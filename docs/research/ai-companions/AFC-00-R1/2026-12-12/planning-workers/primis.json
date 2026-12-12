@@ -1,0 +1,490 @@
+[
+  {
+    "arm": "serial",
+    "gpu": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+    "renderer": "gl_compatibility",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "opengl3",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "low",
+    "scene_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "cpu_seconds_per_wall_second": 1.066,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 36.26559285307303,
+        "cpu_user_seconds": 35.92,
+        "cpu_system_seconds": 1.49
+      },
+      "last": {
+        "elapsed_seconds": 94.69156441604719,
+        "cpu_user_seconds": 97.3,
+        "cpu_system_seconds": 2.39
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797103060199744,
+        1797103120123617
+      ],
+      "cpu_seconds_per_wall_second": 1.066
+    },
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 16.6820602141047,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.8340576011522539,
+      "frame_ms": {
+        "p50": 59.52,
+        "p95": 63.679,
+        "p99": 66.181,
+        "max": 76.738
+      },
+      "clock_budget_pass": false,
+      "one_second_observed_pace": {
+        "min": 0.7933328308892071,
+        "max": 0.8627722405907496
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 3342,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 5894,
+          "p50_us": 3618,
+          "p95_us": 4231,
+          "p99_us": 4491,
+          "ticks": 9009
+        },
+        "prepare": {
+          "max_us": 261,
+          "p50_us": 47,
+          "p95_us": 60,
+          "p99_us": 89,
+          "ticks": 9009
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 6654,
+          "p50_us": 4811,
+          "p95_us": 5507,
+          "p99_us": 5779,
+          "ticks": 3003
+        },
+        "prepare": {
+          "max_us": 1669,
+          "p50_us": 1054,
+          "p95_us": 1195,
+          "p99_us": 1273,
+          "ticks": 3003
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "2799b73d80e59157a8f7235ccd7bf94d8241a1e4233de387ad89eab51189bf5d",
+      "fixture.json": "621cb0e09a815efc949ae02c099acdd0dfac356c83da14d565ea09516d6f8471",
+      "report.json": "bece8e1b5f79c3cb90f920c6c55126f8abfa0bab012ea9d36ebd9244d71ffa72",
+      "resources.json": "a9c4fafa725e3a5db034f9c3ab39d1e0c480ace7ed752dd8a30c6126c0bc43c3"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0045789999999,
+    "warmup_s": 10.001879,
+    "frames": 1001,
+    "measured_sim_ticks": 12000,
+    "frame_misses_60hz": 1001,
+    "longest_miss_streak_60hz": 1001,
+    "slowest_one_percent_fps": 14.52
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+    "renderer": "gl_compatibility",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "opengl3",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "low",
+    "scene_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "cpu_seconds_per_wall_second": 1.0816,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 35.25885407603346,
+        "cpu_user_seconds": 35.0,
+        "cpu_system_seconds": 1.65
+      },
+      "last": {
+        "elapsed_seconds": 93.68283600010909,
+        "cpu_user_seconds": 97.24,
+        "cpu_system_seconds": 2.6
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797103156441774,
+        1797103216387389
+      ],
+      "cpu_seconds_per_wall_second": 1.0816
+    },
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 16.709325146175,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.8354392321763168,
+      "frame_ms": {
+        "p50": 59.482,
+        "p95": 63.527,
+        "p99": 65.931,
+        "max": 78.135
+      },
+      "clock_budget_pass": false,
+      "one_second_observed_pace": {
+        "min": 0.7908185960992874,
+        "max": 0.8613627140964879
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 3357,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 8433,
+          "p50_us": 3628,
+          "p95_us": 4223,
+          "p99_us": 4511,
+          "ticks": 9027
+        },
+        "prepare": {
+          "max_us": 309,
+          "p50_us": 47,
+          "p95_us": 60,
+          "p99_us": 89,
+          "ticks": 9027
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 11141,
+          "p50_us": 4726,
+          "p95_us": 5343,
+          "p99_us": 5631,
+          "ticks": 3009
+        },
+        "prepare": {
+          "max_us": 6883,
+          "p50_us": 927,
+          "p95_us": 1042,
+          "p99_us": 1110,
+          "ticks": 3009
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "7acea12fbd4ae284c33d9c004fc9225467c0ec19c130ebc799a53b21e6513199",
+      "fixture.json": "fe41c1114d527e2e0608e078a3107ad09df8630d5cf978f649bdd305bc11ac3f",
+      "report.json": "13ac48fe65b46ae88bf3addb84e2dc4cd4a38afc84916c097cf1dd1e809fca79",
+      "resources.json": "038039c5ecfa5e8d3bdb1eb9eaef045bf28bf44f1931acc93172f49bcad3186f"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.026362,
+    "warmup_s": 10.052182,
+    "frames": 1003,
+    "measured_sim_ticks": 12024,
+    "frame_misses_60hz": 1003,
+    "longest_miss_streak_60hz": 1003,
+    "slowest_one_percent_fps": 14.464
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+    "renderer": "gl_compatibility",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "opengl3",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "low",
+    "scene_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "cpu_seconds_per_wall_second": 1.0807,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 35.255297382129356,
+        "cpu_user_seconds": 34.99,
+        "cpu_system_seconds": 1.61
+      },
+      "last": {
+        "elapsed_seconds": 93.67929912311956,
+        "cpu_user_seconds": 97.15,
+        "cpu_system_seconds": 2.59
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797103252631949,
+        1797103312574135
+      ],
+      "cpu_seconds_per_wall_second": 1.0807
+    },
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 16.7269400180761,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.8363358317789272,
+      "frame_ms": {
+        "p50": 59.331,
+        "p95": 63.874,
+        "p99": 66.411,
+        "max": 78.853
+      },
+      "clock_budget_pass": false,
+      "one_second_observed_pace": {
+        "min": 0.7796397089994785,
+        "max": 0.8659999749822229
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 3357,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 5513,
+          "p50_us": 3625,
+          "p95_us": 4241,
+          "p99_us": 4538,
+          "ticks": 9036
+        },
+        "prepare": {
+          "max_us": 222,
+          "p50_us": 47,
+          "p95_us": 60,
+          "p99_us": 88,
+          "ticks": 9036
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 10603,
+          "p50_us": 4721,
+          "p95_us": 5344,
+          "p99_us": 5622,
+          "ticks": 3012
+        },
+        "prepare": {
+          "max_us": 6351,
+          "p50_us": 928,
+          "p95_us": 1039,
+          "p99_us": 1092,
+          "ticks": 3012
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "da56c1ee870f97fa93608ce70ea236f0a86a61088b87181eda0c5f67641268ef",
+      "fixture.json": "27403bf33a2c1071767e410d7f5a0cc4a57364fa5cc228ef612dbeb48bd08438",
+      "report.json": "64dc785b268b4acc8f5f1a63b2119bba6a4d1165e1ba1b0c2f7b4e65dd13d351",
+      "resources.json": "e7e42b543d8bfdad3e4e3e8d8cbebbfeb0e09fbc2b10f345510e462f61d8a5b4"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.022933,
+    "warmup_s": 10.035616,
+    "frames": 1004,
+    "measured_sim_ticks": 12036,
+    "frame_misses_60hz": 1004,
+    "longest_miss_streak_60hz": 1004,
+    "slowest_one_percent_fps": 14.463
+  },
+  {
+    "arm": "serial",
+    "gpu": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+    "renderer": "gl_compatibility",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "opengl3",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "low",
+    "scene_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "cpu_seconds_per_wall_second": 1.0652,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 35.25856503099203,
+        "cpu_user_seconds": 35.03,
+        "cpu_system_seconds": 1.54
+      },
+      "last": {
+        "elapsed_seconds": 93.68095110193826,
+        "cpu_user_seconds": 96.41,
+        "cpu_system_seconds": 2.39
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797103348792893,
+        1797103408746667
+      ],
+      "cpu_seconds_per_wall_second": 1.0652
+    },
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 16.6071117649127,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.8303995882818812,
+      "frame_ms": {
+        "p50": 59.771,
+        "p95": 63.934,
+        "p99": 66.697,
+        "max": 78.85
+      },
+      "clock_budget_pass": false,
+      "one_second_observed_pace": {
+        "min": 0.790378719843347,
+        "max": 0.8584288653382639
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 3339,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 5497,
+          "p50_us": 3640,
+          "p95_us": 4243,
+          "p99_us": 4518,
+          "ticks": 8973
+        },
+        "prepare": {
+          "max_us": 291,
+          "p50_us": 47,
+          "p95_us": 59,
+          "p99_us": 87,
+          "ticks": 8973
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 6455,
+          "p50_us": 4827,
+          "p95_us": 5557,
+          "p99_us": 5837,
+          "ticks": 2991
+        },
+        "prepare": {
+          "max_us": 1499,
+          "p50_us": 1058,
+          "p95_us": 1205,
+          "p99_us": 1277,
+          "ticks": 2991
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "a85065b3d6c04bedce04d4b6fb82d9e8b2f93dcc7dbc6701072f7e6e2d376717",
+      "fixture.json": "a362d60cbc2dab27f6073b50df5d85937d78d36107377609951dc10e504f4500",
+      "report.json": "e5afdb165f5ce2248bca45b053ac27aee8b05f28709797430067574a856c5c76",
+      "resources.json": "3439946efd9a7f18d132cdb6fa4eea01121060fca0c9f824b38b2c22c7d18c5b"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.034521,
+    "warmup_s": 10.049942,
+    "frames": 997,
+    "measured_sim_ticks": 11952,
+    "frame_misses_60hz": 997,
+    "longest_miss_streak_60hz": 997,
+    "slowest_one_percent_fps": 14.336
+  }
+]
