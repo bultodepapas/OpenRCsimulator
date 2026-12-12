@@ -1,0 +1,463 @@
+{
+  "revision": "972a0a9c5a7b30afb3522acf9373a730d3e6ac6d",
+  "runs": [
+    {
+      "arm": "serial",
+      "report_sha256": "13974c9c5d90eb7e012e38e36e2a97c732b5d07d5f96aea588949aeccdc91f9b",
+      "checked_engine_log_sha256": "4b90058f18c97bf11ae1639cfc57c995e70fca7e6cbca545aa184e77bbfbcc0b",
+      "cases": [
+        {
+          "count": 1,
+          "pilot_command": {
+            "p50_usec": 233,
+            "p95_usec": 429,
+            "p99_usec": 584,
+            "max_usec": 1270
+          },
+          "remaining_prepare": {
+            "p50_usec": 27,
+            "p95_usec": 59,
+            "p99_usec": 88,
+            "max_usec": 273
+          },
+          "fleet_callbacks": {
+            "p50_usec": 1804,
+            "p95_usec": 3394,
+            "p99_usec": 4522,
+            "max_usec": 7584
+          },
+          "complete_callback": {
+            "p50_usec": 2276,
+            "p95_usec": 4278,
+            "p99_usec": 5877,
+            "max_usec": 9063
+          }
+        },
+        {
+          "count": 2,
+          "pilot_command": {
+            "p50_usec": 507,
+            "p95_usec": 830,
+            "p99_usec": 996,
+            "max_usec": 1194
+          },
+          "remaining_prepare": {
+            "p50_usec": 43,
+            "p95_usec": 80,
+            "p99_usec": 116,
+            "max_usec": 154
+          },
+          "fleet_callbacks": {
+            "p50_usec": 3321,
+            "p95_usec": 5191,
+            "p99_usec": 6403,
+            "max_usec": 9131
+          },
+          "complete_callback": {
+            "p50_usec": 3784,
+            "p95_usec": 5783,
+            "p99_usec": 7073,
+            "max_usec": 9885
+          }
+        },
+        {
+          "count": 3,
+          "pilot_command": {
+            "p50_usec": 950,
+            "p95_usec": 2863,
+            "p99_usec": 3822,
+            "max_usec": 4711
+          },
+          "remaining_prepare": {
+            "p50_usec": 69,
+            "p95_usec": 150,
+            "p99_usec": 222,
+            "max_usec": 311
+          },
+          "fleet_callbacks": {
+            "p50_usec": 5771,
+            "p95_usec": 9846,
+            "p99_usec": 12223,
+            "max_usec": 22290
+          },
+          "complete_callback": {
+            "p50_usec": 6295,
+            "p95_usec": 10683,
+            "p99_usec": 13025,
+            "max_usec": 23547
+          }
+        }
+      ]
+    },
+    {
+      "arm": "detached-inline",
+      "report_sha256": "1a676e4e20766c4f2c85149a2a0bd474e248a4b8a1b4c1aa77083247e80a8736",
+      "checked_engine_log_sha256": "affebcfd1368c6a0f0a74ee9ed4b21b19cc907a0e580f5114884f43608468a72",
+      "cases": [
+        {
+          "count": 1,
+          "pilot_command": {
+            "p50_usec": 277,
+            "p95_usec": 504,
+            "p99_usec": 743,
+            "max_usec": 943
+          },
+          "remaining_prepare": {
+            "p50_usec": 27,
+            "p95_usec": 65,
+            "p99_usec": 96,
+            "max_usec": 215
+          },
+          "fleet_callbacks": {
+            "p50_usec": 1862,
+            "p95_usec": 3131,
+            "p99_usec": 5067,
+            "max_usec": 7786
+          },
+          "complete_callback": {
+            "p50_usec": 2351,
+            "p95_usec": 4014,
+            "p99_usec": 5841,
+            "max_usec": 9443
+          }
+        },
+        {
+          "count": 2,
+          "pilot_command": {
+            "p50_usec": 610,
+            "p95_usec": 1016,
+            "p99_usec": 1512,
+            "max_usec": 2010
+          },
+          "remaining_prepare": {
+            "p50_usec": 50,
+            "p95_usec": 105,
+            "p99_usec": 151,
+            "max_usec": 217
+          },
+          "fleet_callbacks": {
+            "p50_usec": 3728,
+            "p95_usec": 5949,
+            "p99_usec": 7950,
+            "max_usec": 11387
+          },
+          "complete_callback": {
+            "p50_usec": 4231,
+            "p95_usec": 6602,
+            "p99_usec": 8880,
+            "max_usec": 12217
+          }
+        },
+        {
+          "count": 3,
+          "pilot_command": {
+            "p50_usec": 1077,
+            "p95_usec": 3078,
+            "p99_usec": 4198,
+            "max_usec": 5374
+          },
+          "remaining_prepare": {
+            "p50_usec": 73,
+            "p95_usec": 164,
+            "p99_usec": 232,
+            "max_usec": 308
+          },
+          "fleet_callbacks": {
+            "p50_usec": 5844,
+            "p95_usec": 9744,
+            "p99_usec": 12682,
+            "max_usec": 16815
+          },
+          "complete_callback": {
+            "p50_usec": 6344,
+            "p95_usec": 10366,
+            "p99_usec": 13260,
+            "max_usec": 18610
+          }
+        }
+      ]
+    },
+    {
+      "arm": "detached-inline",
+      "report_sha256": "f68817fe4d7c5009919db8114328c92e992356903efa32ed26aa089b6bd61a4c",
+      "checked_engine_log_sha256": "57ba758363888ef19a9c2d94287c027fa321bb586d714c4576feb8c97f33babf",
+      "cases": [
+        {
+          "count": 1,
+          "pilot_command": {
+            "p50_usec": 270,
+            "p95_usec": 501,
+            "p99_usec": 708,
+            "max_usec": 898
+          },
+          "remaining_prepare": {
+            "p50_usec": 27,
+            "p95_usec": 65,
+            "p99_usec": 95,
+            "max_usec": 138
+          },
+          "fleet_callbacks": {
+            "p50_usec": 1817,
+            "p95_usec": 3389,
+            "p99_usec": 5140,
+            "max_usec": 5768
+          },
+          "complete_callback": {
+            "p50_usec": 2285,
+            "p95_usec": 4217,
+            "p99_usec": 6174,
+            "max_usec": 6813
+          }
+        },
+        {
+          "count": 2,
+          "pilot_command": {
+            "p50_usec": 614,
+            "p95_usec": 1053,
+            "p99_usec": 1518,
+            "max_usec": 1979
+          },
+          "remaining_prepare": {
+            "p50_usec": 50,
+            "p95_usec": 107,
+            "p99_usec": 167,
+            "max_usec": 236
+          },
+          "fleet_callbacks": {
+            "p50_usec": 3743,
+            "p95_usec": 6035,
+            "p99_usec": 8784,
+            "max_usec": 12404
+          },
+          "complete_callback": {
+            "p50_usec": 4261,
+            "p95_usec": 7028,
+            "p99_usec": 9811,
+            "max_usec": 14131
+          }
+        },
+        {
+          "count": 3,
+          "pilot_command": {
+            "p50_usec": 1069,
+            "p95_usec": 2899,
+            "p99_usec": 3564,
+            "max_usec": 4115
+          },
+          "remaining_prepare": {
+            "p50_usec": 73,
+            "p95_usec": 131,
+            "p99_usec": 203,
+            "max_usec": 261
+          },
+          "fleet_callbacks": {
+            "p50_usec": 5798,
+            "p95_usec": 8995,
+            "p99_usec": 11581,
+            "max_usec": 16531
+          },
+          "complete_callback": {
+            "p50_usec": 6358,
+            "p95_usec": 9633,
+            "p99_usec": 12329,
+            "max_usec": 17851
+          }
+        }
+      ]
+    },
+    {
+      "arm": "serial",
+      "report_sha256": "69a07b28aab81f26aa5daed6f10c072ea11018c66fc6d43a878535333df88dc7",
+      "checked_engine_log_sha256": "1b25efae22197750c00280aeadde441a8292a5b81025175b94cbee7f4dd5288a",
+      "cases": [
+        {
+          "count": 1,
+          "pilot_command": {
+            "p50_usec": 223,
+            "p95_usec": 399,
+            "p99_usec": 538,
+            "max_usec": 810
+          },
+          "remaining_prepare": {
+            "p50_usec": 25,
+            "p95_usec": 56,
+            "p99_usec": 83,
+            "max_usec": 172
+          },
+          "fleet_callbacks": {
+            "p50_usec": 1730,
+            "p95_usec": 2821,
+            "p99_usec": 3708,
+            "max_usec": 6506
+          },
+          "complete_callback": {
+            "p50_usec": 2176,
+            "p95_usec": 3612,
+            "p99_usec": 4740,
+            "max_usec": 8065
+          }
+        },
+        {
+          "count": 2,
+          "pilot_command": {
+            "p50_usec": 519,
+            "p95_usec": 878,
+            "p99_usec": 1130,
+            "max_usec": 1893
+          },
+          "remaining_prepare": {
+            "p50_usec": 45,
+            "p95_usec": 92,
+            "p99_usec": 147,
+            "max_usec": 248
+          },
+          "fleet_callbacks": {
+            "p50_usec": 3493,
+            "p95_usec": 5520,
+            "p99_usec": 6843,
+            "max_usec": 9741
+          },
+          "complete_callback": {
+            "p50_usec": 3958,
+            "p95_usec": 6220,
+            "p99_usec": 7779,
+            "max_usec": 11025
+          }
+        },
+        {
+          "count": 3,
+          "pilot_command": {
+            "p50_usec": 981,
+            "p95_usec": 2744,
+            "p99_usec": 3590,
+            "max_usec": 4672
+          },
+          "remaining_prepare": {
+            "p50_usec": 71,
+            "p95_usec": 137,
+            "p99_usec": 212,
+            "max_usec": 328
+          },
+          "fleet_callbacks": {
+            "p50_usec": 5747,
+            "p95_usec": 9535,
+            "p99_usec": 13537,
+            "max_usec": 24072
+          },
+          "complete_callback": {
+            "p50_usec": 6279,
+            "p95_usec": 10294,
+            "p99_usec": 15012,
+            "max_usec": 25691
+          }
+        }
+      ]
+    }
+  ],
+  "probe_sha256": "e0bba377870184796691880213a8b81752cfce284aa138b8140458b5dd16923a",
+  "engine": "4.8-beta2 (official)",
+  "processor": "Intel(R) Core(TM) i5-10500 CPU @ 3.10GHz",
+  "collision_world_identity": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+  "source_sha256": {
+    "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+    "app/ai/companions/circuit_controller.gd": "3624536ab2ede52139de22868e4fbfa39869d5def2072cd82c86fdd0c81e958f",
+    "app/ai/companions/config.gd": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4",
+    "app/ai/companions/manager.gd": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585",
+    "app/ai/companions/pilot.gd": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1",
+    "app/ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
+    "app/app_root.gd": "43909b9a6b1ea7c6be23477923dab5a06b5a2586d7361319284e4b01b791f6b2",
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "de6a11eec8b98f9238e7e90ba30d87b0d8c2d8acf4cf64b98b2c2a4392cd66a3",
+    "app/data/ai/companions/behavior-manifest.json": "412d00f62035405bc50882b1ec81bb89477cea95877850913395f25f7a8f9c63",
+    "app/data/ai/companions/fields/club-default.json": "bfd594576deef96ac46dd78b95bc6f3aca66148b56d4ae3e61a01aa329763611",
+    "app/data/aircraft/jensen_ugly_stik_60.json": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+    "app/data/fields/default.json": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d",
+    "app/data/fields/lake.json": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74",
+    "app/main.gd": "8239ae7e9f314e68e671a9ac952a04790aaf88441eb1f0401040b7b2e92fe1ba",
+    "app/project.godot": "b0ce0b2b9512be9293d111aa4cc2a6f06f08615fd45dc94d1efa228509b21d42",
+    "app/scenery/collision_setup.gd": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045",
+    "app/scenery/collision_world.gd": "d17581f248e0bdee1fd35f8f31da278bb9732731bb90306d0133df82350aaac9",
+    "app/sim/environment.gd": "9721e0b8cadf944f4587e32351eee8d202b29e65559044175f55d1bdd9f0b04b",
+    "app/sim/flight_session.gd": "937a177281587c56c17ba12cb3fbc506b823c3039b3aff4442a2543475558f8c",
+    "app/sim/simulation.gd": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727",
+    "scenery_layout": "c9fe3162ce778ed833c47036eee968bd968e4e6edc87846a870e21cb63a7caa9"
+  },
+  "player_identity": {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+  },
+  "fingerprints": [
+    {
+      "count": 0,
+      "decision_sha256": "",
+      "trace_fingerprints": {
+        "player": {
+          "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+          "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+        }
+      }
+    },
+    {
+      "count": 1,
+      "decision_sha256": "6d64ebc740a69b618515f52cab39f31f6d385caccd3601fc13d2fa3ee2bd47e3",
+      "trace_fingerprints": {
+        "companion-1": {
+          "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+          "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+        },
+        "player": {
+          "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+          "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+        }
+      }
+    },
+    {
+      "count": 2,
+      "decision_sha256": "98fce0ddf03f6fe491ebdad280c11b974be0a4c698c37f68613c681d46cc7c4d",
+      "trace_fingerprints": {
+        "companion-1": {
+          "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+          "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+        },
+        "companion-2": {
+          "command_sha256": "688351cc3b251f4c0731ec94b7b99b8d1c827f681a506848d9d18e36418a5501",
+          "state_sha256": "79a5996d85fa8dfbc49b6a915fd6aa98b8359a542fadbe15a822f031090028d4"
+        },
+        "player": {
+          "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+          "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+        }
+      }
+    },
+    {
+      "count": 3,
+      "decision_sha256": "3f2105f065a7abfcba3dc8372743507c4e6a894dcf34707cc1618b1fa1ad70ec",
+      "trace_fingerprints": {
+        "companion-1": {
+          "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+          "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+        },
+        "companion-2": {
+          "command_sha256": "5ae02ee5de3c13d7e71f6f82bea28bfd777ead2f373dde59ae8cd4fb78796415",
+          "state_sha256": "c51285fab7cfcf11111515f69949550088fa46073e50f5dad8e8580f3abcef4c"
+        },
+        "companion-3": {
+          "command_sha256": "a5fe2bbfb4eb1fee2d690a4a0aeba723128b965668fbc8b84a9fcef9031c3a26",
+          "state_sha256": "4bbc346d1105f0bbe3792831afc39ca6509bbb88c479fc36af506efd86ded35f"
+        },
+        "player": {
+          "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+          "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+        }
+      }
+    }
+  ],
+  "unwrapped_control": {
+    "all_actor_state_and_applied_command_hashes_match": true,
+    "report_sha256": "896635eaedc2505600af07899193184a832026e2468f990dca28574a2ed8a2be",
+    "checked_engine_log_sha256": "0c6cdb7846c27fcced778aeab422aeeb19f584fce978e85ccc414716c35f9172"
+  }
+}
