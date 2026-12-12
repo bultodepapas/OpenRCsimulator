@@ -192,7 +192,9 @@ func _layout_current() -> void:
 		_check("tools/scenery/place.py present", false, tool)
 		return
 	var out: Array = []
-	var code := OS.execute("python3", [tool, "--check"], out, true)
+	# The checked runner knows its interpreter even on Windows workers without a python3 alias.
+	var python := OS.get_environment("OPENRC_CHECK_PYTHON")
+	var code := OS.execute("python3" if python.is_empty() else python, ["-X", "utf8", tool, "--check"], out, true)
 	_check("app/data/scenery/default.json matches tools/scenery/place.py", code == 0, str(out))
 
 

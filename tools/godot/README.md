@@ -12,6 +12,10 @@ project scripts; the wrapper does not change engine options or project settings.
 `Validate extension JSON:` failure records also fail the verdict: the pinned
 editor can report incompatible APIs with that prefix and still return exit zero.
 
+GDScript checks that call a Python generator can use `OPENRC_CHECK_PYTHON`.
+The runner sets it to its own interpreter for the child process. This also works
+on Windows test workers whose Python installation has no `python3` command.
+
 From the repository root, PowerShell:
 
 ```powershell
