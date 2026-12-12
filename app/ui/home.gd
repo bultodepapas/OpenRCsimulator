@@ -68,6 +68,7 @@ signal controls_requested(from: Control)
 signal settings_requested(from: Control)
 signal statistics_requested(from: Control, aircraft_id: String)
 var statistics_service: Node
+var _statistics_card_revision := -1
 var statistics_button: Button
 var aircraft_statistics_button: Button
 var _statistics_aircraft_summary: Label
@@ -1783,6 +1784,15 @@ func _refresh_statistics_summary() -> void:
 			_statistics_time(float(all.get("airborne_seconds", 0.0))), int(all.get("completed", 0)), int(all.get("best_streak", 0))]
 		if not bool(all.get("available", true)):
 			_statistics_pilot_summary.text = tr("Statistics unavailable")
+	_statistics_card_revision = statistics_service.revision
+
+
+## The Statistics screen can delete records while it covers Home.
+func set_active(active: bool) -> void:
+	var returning := active and not _active
+	super(active)
+	if returning and statistics_service != null and statistics_service.revision != _statistics_card_revision:
+		_refresh_statistics_summary()
 
 
 func _statistics_time(seconds: float) -> String:

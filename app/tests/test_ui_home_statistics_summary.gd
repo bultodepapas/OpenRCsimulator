@@ -60,6 +60,7 @@ func _service_with(records: Array) -> CountingService:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en")
 	# Default aircraft: 3 completed flights of 3600 s; another aircraft: 1 completed flight of 600 s.
 	var records: Array = [
 		_flight(0, Catalog.DEFAULT_ID, "completed", 3600.0),
@@ -114,6 +115,17 @@ func _run() -> void:
 		home._statistics_aircraft_summary.text.begins_with("Lifetime · 3 h 30 min airborne · 4 completed")
 		and home._statistics_pilot_summary.text.begins_with("Pilot total · 3 h 40 min airborne · 5 completed"),
 		home._statistics_aircraft_summary.text + " | " + home._statistics_pilot_summary.text)
+
+	service.summary_requests.clear()
+	home.set_active(false)
+	home.set_active(true)
+	_check("uncovering Home at the same revision skips both reads", service.summary_requests.is_empty())
+	home.set_active(false)
+	service.data.records.pop_back()
+	service._mark_dirty()
+	home.set_active(true)
+	_check("returning after a history change refreshes both cards", service.summary_requests == PackedStringArray([Catalog.DEFAULT_ID, ""])
+		and home._statistics_aircraft_summary.text == own_text and home._statistics_pilot_summary.text == pilot_text)
 
 	service._available = false
 	home._refresh_statistics_summary()
