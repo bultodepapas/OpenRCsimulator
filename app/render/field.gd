@@ -130,8 +130,10 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true) -> Node3D:
+		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true,
+		camera_local_trees := false) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
+	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()

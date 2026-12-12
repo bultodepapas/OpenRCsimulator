@@ -40,7 +40,7 @@ const INTERVAL_MISS := AutoGraphicsPolicy.CALIBRATION_INTERVAL_MISS
 const INTERVAL_MARGIN_MS := AutoGraphicsPolicy.CALIBRATION_INTERVAL_MARGIN_MS
 const PIXEL_TOLERANCE := 1.5
 const HIGH_METHOD := "forward_plus"
-## Under a separate render thread (rendering/driver/threads/thread_model = 2) every RenderingServer timing read is
+## Under a separate render thread every RenderingServer timing read is
 ## a render-thread sync: reading each frame took a 4K RTX 3090 flight from ~320 to 19-73 fps (VQ-07h T5). There
 ## the GPU/CPU timings are read at most every 50 ms (about 400 samples in SAMPLE_S); frame intervals need no read
 ## and stay per frame. With the default model (Safe) every frame is read, as before.
@@ -231,8 +231,9 @@ func _flight_active() -> bool:
 	return sim is Node and is_instance_valid(sim) and not bool(sim.get("paused")) and int(sim.get("tick")) > 0
 
 
+## Called on the main thread. A launch override can differ from the project setting.
 static func uses_separate_render_thread() -> bool:
-	return int(ProjectSettings.get_setting("rendering/driver/threads/thread_model", 1)) == 2
+	return not RenderingServer.is_on_render_thread()
 
 
 ## Whether this frame reads the RenderingServer timings: always with the default thread model, at most every

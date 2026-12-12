@@ -27,6 +27,7 @@ var speed := 0.0
 var peak_speed := 0.0
 var min_agl := INF
 var throttle := 0.0
+var nitro_track := false
 var pitch := 0.0
 var yaw := 0.0
 var updates := 0
@@ -42,6 +43,7 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 			if owner.identities_snapshot().get("vehicle_id") != options.aircraft:
 				return {ok = false, reason = "prepared car differs from requested car"}
 			family = "car"
+			nitro_track = options.aircraft == "monster-car-2" and owner.spawn_id == "track_start"
 		"rc-blimp-5m":
 			if owner.options.start != "air" or float(owner.options.wind_speed_mps) != 0.0:
 				return {ok = false, reason = "airship cruise requires a calm airborne release"}
@@ -136,8 +138,8 @@ func _sample(tick: int) -> void:
 			done = true
 		return
 	if family == "car":
-		# Modulate the forward trigger to keep both drivetrains on the start straight.
-		throttle = clampf(0.40 * (2.0 - speed), 0.0, 0.75)
+		# The Nitro approaches the dirt tabletop from a short run-up.
+		throttle = clampf(0.8 * (3.3 - speed), 0.0, 1.0) if nitro_track else clampf(0.40 * (2.0 - speed), 0.0, 0.75)
 	else:
 		# The blimp's ordinary pitch mix vectors the motors and moves the elevator.
 		pitch = clampf(-0.03 * rad_to_deg(euler[1]) + 0.3 * velocity[2], -0.5, 0.5)

@@ -1,13 +1,15 @@
-"""Exercise loading-probe teardown with real mixer playback and an intentional retained reference.
+"""Exercise loading-probe evidence and teardown, including real mixer playback.
 
 python research/performance/test_loading_probe.py --godot <pinned-engine>
-Fixtures stay outside app/ and cannot modify user settings.
+The live Linux/Windows fixture uses a private Godot profile; macOS skips that fixture.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -269,6 +271,203 @@ func _run() -> void:
 '''
 
 
+EVIDENCE_FIXTURE = r'''extends "__PROBE__"
+
+class MockSession extends Node:
+	var status := {}
+
+	func stage_backend_status() -> Dictionary:
+		return status
+
+class InvalidSession extends Node:
+	func stage_backend_status() -> Variant:
+		return "invalid"
+
+class SoundApp extends Node:
+	var trace_flight_sound_preparation := false
+
+
+func _run() -> void:
+	var failures := 0
+	var session := MockSession.new()
+	# A native request can legitimately fall back to the reference: retain both facts.
+	session.status = {requested = "native", identity = {backend = "gdscript_reference"}, reason = "not admitted"}
+	var reference := _stage_backend_snapshot(session)
+	if not reference.available or reference.status.requested != "native" \
+			or reference.status.identity.backend != "gdscript_reference" or reference.status.reason != "not admitted" \
+			or reference.observed_usec <= 0:
+		failures += 1
+	session.status = {requested = "native", identity = {backend = "native", binary_sha256 = "native-binary"}, reason = ""}
+	var native := _stage_backend_snapshot(session)
+	session.status.identity.binary_sha256 = "changed"
+	if not native.available or native.status.identity.backend != "native" \
+			or native.status.identity.binary_sha256 != "native-binary":
+		failures += 1
+	if reference.status.identity.backend != "gdscript_reference": # Snapshot is per cycle, not an alias.
+		failures += 1
+	var absent := Node.new()
+	var invalid := InvalidSession.new()
+	if _stage_backend_snapshot(absent).available or _stage_backend_snapshot(invalid).available:
+		failures += 1
+	session.status = {requested = "native", identity = {}, reason = "bad identity"}
+	if _stage_backend_snapshot(session).available:
+		failures += 1
+	session.status = {requested = "native", identity = {backend = 7}, reason = ""}
+	if _stage_backend_snapshot(session).available:
+		failures += 1
+	session.status = {identity = {backend = "native"}, reason = ""}
+	if _stage_backend_snapshot(session).available:
+		failures += 1
+	session.free()
+	absent.free()
+	invalid.free()
+
+	var sound := SoundApp.new()
+	var unsupported := Node.new()
+	if not _configure_sound_trace(sound, false) or sound.trace_flight_sound_preparation \
+			or not _configure_sound_trace(sound, true) or not sound.trace_flight_sound_preparation \
+			or not _configure_sound_trace(unsupported, false) or _configure_sound_trace(unsupported, true):
+		failures += 1
+	sound.free()
+	unsupported.free()
+
+	# Exercise the same dynamically loaded production cache and actual counter changes.
+	var world: Script = load("res://scenery/collision_world.gd")
+	if not world.has_method("cache_diagnostics"):
+		push_error("production collision diagnostics are not callable")
+		quit(1)
+		return
+	world.clear_cache()
+	var field := {id = "cache-probe", pilot = {north = 0.0, east = 0.0, down = 0.0},
+		objects = [{id = "tree", type = "treeline", positions = [[10.0, 5.0, 0.0]]}], flight_cues = []}
+	var scenery := {groups = []}
+	var before: Dictionary = world.cache_diagnostics()
+	var cold: Dictionary = world.build(field, scenery)
+	var after_cold: Dictionary = world.cache_diagnostics()
+	var warm: Dictionary = world.build(field, scenery)
+	var after_warm: Dictionary = world.cache_diagnostics()
+	var cold_delta := _collision_cache_delta(before, after_cold)
+	var warm_delta := _collision_cache_delta(after_cold, after_warm)
+	if not cold.ok or not warm.ok or cold_delta.delta != {hits = 0, misses = 1, bypasses = 0} \
+			or warm_delta.delta != {hits = 1, misses = 0, bypasses = 0}:
+		failures += 1
+	var reset_delta := _collision_cache_delta(after_warm, before)
+	var missing_delta := _collision_cache_delta(before, {main_thread = true, hits = 0})
+	var off_thread := _collision_cache_delta({main_thread = false}, after_warm)
+	var negative_delta := _collision_cache_delta({main_thread = true, hits = -1, misses = 0, bypasses = 0}, after_warm)
+	if reset_delta.delta != null or missing_delta.delta != null or off_thread.delta != null or negative_delta.delta != null \
+			or not reset_delta.has("reason") or not missing_delta.has("reason") or not off_thread.has("reason"):
+		failures += 1
+	world.clear_cache()
+	if failures:
+		push_error("loading evidence regressions: %d failures" % failures)
+	else:
+		print("PASS backend, sound hook and collision cache evidence")
+	quit(1 if failures else 0)
+'''
+
+
+LIVE_EVIDENCE_FIXTURE = r'''extends "__PROBE__"
+
+func _run() -> void:
+	var output := OS.get_cmdline_user_args()[0]
+	var private_profile := OS.get_cmdline_user_args()[1].simplify_path().replace("\\", "/").trim_suffix("/").to_lower()
+	var actual_profile := ProjectSettings.globalize_path("user://").simplify_path().replace("\\", "/").to_lower()
+	if not actual_profile.begins_with(private_profile + "/"):
+		_fail("fixture Godot user directory is outside its private profile")
+		return
+	var prefs_script: Script = load("res://app_state/preferences.gd")
+	var prefs: Dictionary = prefs_script.DEFAULTS.duplicate(true)
+	prefs.aircraft = "jensen-das-ugly-stik-60"
+	prefs.language = "en"
+	prefs.first_flight_hint_seen = true
+	_settings_path = output + ".settings.cfg"
+	if prefs_script.save_to(_settings_path, prefs) != OK:
+		_fail("fixture cannot write private preferences")
+		return
+	var packed: PackedScene = load("res://app_root.tscn")
+	var app: Node = packed.instantiate()
+	_app = app
+	app.user_args = PackedStringArray()
+	app.preferences_path = _settings_path
+	app.flight_loading_enabled = true # Exercise staged loading without claiming a rendered sample.
+	app.home_flight_prefetch_mode = "off"
+	if not _configure_sound_trace(app, true):
+		_fail("fixture cannot enable sound tracing")
+		return
+	root.add_child(app)
+	if not app.controllers.select_devices(-1, -1):
+		_fail("fixture cannot select keyboard")
+		return
+	for _frame in 8:
+		await process_frame
+	var world: Script = load("res://scenery/collision_world.gd")
+	var cycles := []
+	for index in 2:
+		var home: Node = app.home
+		if not is_instance_valid(home) or home.fly_button.disabled:
+			_fail("fixture Home Fly is unavailable")
+			return
+		var before: Dictionary = world.cache_diagnostics()
+		home.fly_button.pressed.emit()
+		var handoff := await _wait_for_flight(app, home)
+		if not handoff.ok:
+			_fail("fixture handoff failed: " + handoff.error)
+			return
+		var after: Dictionary = world.cache_diagnostics()
+		var session: Node = handoff.flight.session
+		var backend := _stage_backend_snapshot(session)
+		var expected: Dictionary = session.stage_backend_status()
+		var cache := _collision_cache_delta(before, after)
+		var stamps: Dictionary = app.last_flight_loading.get("sound_preparation_stamps", {})
+		if not backend.available or backend.status != expected or cache.delta == null \
+				or not stamps.has("flight_audio") or not stamps.has("sound_operations_end"):
+			_fail("fixture could not capture real backend, cache or sound evidence")
+			return
+		cycles.append({backend = backend, cache = cache, stamps = stamps})
+		app.end_flight()
+		var end := Time.get_ticks_usec() + RETURN_HOME_TIMEOUT_USEC
+		while (app.home == null or app.home_build_pending) and Time.get_ticks_usec() < end:
+			await process_frame
+		if app.home == null or app.home_build_pending or app.flight != null:
+			_fail("fixture could not restore Home")
+			return
+	var shutdown := await _cleanup()
+	if not shutdown.audio_released or not shutdown.settings_removed or not shutdown.preparation_drained:
+		_fail("fixture cleanup incomplete")
+		return
+	var file := FileAccess.open(output, FileAccess.WRITE)
+	if file == null:
+		_fail("fixture cannot write results")
+		return
+	file.store_string(JSON.stringify({cycles = cycles}))
+	file.close()
+	print("PASS real Home Fly backend, cache and sound evidence across two cycles")
+	quit(0)
+'''
+
+
+def run_live_evidence(engine: str, folder: Path, profile: Path) -> None:
+    live_script = folder / "live_evidence_fixture.gd"
+    live_script.write_text(LIVE_EVIDENCE_FIXTURE.replace("__PROBE__", PROBE.as_posix()), encoding="utf-8")
+    live_output = folder / "live-evidence.json"
+    live_marker = "PASS real Home Fly backend, cache and sound evidence across two cycles"
+    live = subprocess.run([sys.executable, str(ROOT / "tools/godot/run_checked.py"),
+                           "--out-dir", str(folder / "checks"), "--timeout", "180", "--require-text",
+                           live_marker, "--", engine, "--headless", "--path", str(ROOT / "app"),
+                           "--audio-driver", "Dummy", "--script", str(live_script), "--", str(live_output),
+                           str(profile)], capture_output=True, text=True, timeout=190)
+    live_log = live.stdout + live.stderr
+    assert live.returncode == 0 and live_marker in live_log, live_log
+    assert not Path(str(live_output) + ".settings.cfg").exists(), live_log
+    live_report = json.loads(live_output.read_text())
+    assert len(live_report["cycles"]) == 2, live_report
+    assert all(cycle["backend"]["available"] and cycle["cache"]["delta"] is not None
+               and cycle["stamps"]["sound_operations_end"] >= cycle["stamps"]["flight_audio"]
+               for cycle in live_report["cycles"]), live_report
+    print("PASS real Home Fly evidence across two headless cycles", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path)
@@ -276,6 +475,12 @@ def main():
     engine = str(args.godot.resolve())
     with tempfile.TemporaryDirectory(prefix="openrc-loading-probe-") as directory:
         folder = Path(directory)
+        profile = folder / "profile"
+        profile.mkdir()
+        (profile / "config").mkdir()
+        (profile / "cache").mkdir()
+        os.environ.update(APPDATA=str(profile), LOCALAPPDATA=str(profile), XDG_DATA_HOME=str(profile),
+                          XDG_CONFIG_HOME=str(profile / "config"), XDG_CACHE_HOME=str(profile / "cache"))
         script = folder / "fixture.gd"
         script.write_text(FIXTURE.format(probe=PROBE.as_posix()), encoding="utf-8")
         for mode in ("success", "failure", "retained"):
@@ -318,6 +523,16 @@ def main():
         assert output.read_bytes() == b"existing report" and settings.read_bytes() == b"existing settings"
         print("PASS existing files preserved")
 
+        diagnostic_output = folder / "headless-diagnostics.json"
+        rejected = subprocess.run([engine, "--headless", "--path", str(ROOT / "app"), "--audio-driver",
+                                   "Dummy", "--script", str(PROBE), "--", "--output=" + str(diagnostic_output),
+                                   "--trace-sound", "--observe-collision-cache"],
+                                  capture_output=True, text=True, timeout=15)
+        rejected_log = rejected.stdout + rejected.stderr
+        assert rejected.returncode == 1 and "require a native renderer" in rejected_log, rejected_log
+        assert "Unknown or invalid option" not in rejected_log and not diagnostic_output.exists(), rejected_log
+        print("PASS diagnostic options accepted before headless refusal")
+
         handoff_script = folder / "handoff_fixture.gd"
         handoff_script.write_text(HANDOFF_FIXTURE.format(probe=PROBE.as_posix()), encoding="utf-8")
         handoff = subprocess.run([engine, "--headless", "--path", str(ROOT / "app"), "--audio-driver",
@@ -344,6 +559,26 @@ def main():
         assert not re.search(r"(?m)^(?:SCRIPT )?ERROR:", preparation_log), preparation_log
         assert "instances were leaked" not in preparation_log, preparation_log
         print("PASS preparation drain before teardown", flush=True)
+
+        evidence_script = folder / "evidence_fixture.gd"
+        evidence_script.write_text(EVIDENCE_FIXTURE.replace("__PROBE__", PROBE.as_posix()), encoding="utf-8")
+        evidence = subprocess.run([sys.executable, str(ROOT / "tools/godot/run_checked.py"),
+                                   "--out-dir", str(folder / "checks"), "--timeout", "30", "--require-text",
+                                   "PASS backend, sound hook and collision cache evidence", "--", engine,
+                                   "--headless", "--path", str(ROOT / "app"), "--audio-driver",
+                                   "Dummy", "--verbose", "--script", str(evidence_script)],
+                                  capture_output=True, text=True, timeout=35)
+        evidence_log = evidence.stdout + evidence.stderr
+        assert evidence.returncode == 0, evidence_log
+        assert "PASS backend, sound hook and collision cache evidence" in evidence_log, evidence_log
+        assert not re.search(r"(?m)^(?:SCRIPT )?ERROR:", evidence_log), evidence_log
+        assert "instances were leaked" not in evidence_log, evidence_log
+        print("PASS backend, sound hook and collision cache evidence", flush=True)
+
+        if sys.platform in ("linux", "win32"):
+            run_live_evidence(engine, folder, profile)
+        else:
+            print("SKIP real Home Fly evidence: private Godot profile is not established on this OS", flush=True)
     return 0
 
 

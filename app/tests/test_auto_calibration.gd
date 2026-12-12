@@ -51,7 +51,14 @@ func _check(name: String, ok: bool, detail: Variant = "") -> void:
 ## VQ-07h T5: with a separate render thread each timing read is a render-thread sync, so reads are rate-limited
 ## there; the default thread model reads every frame exactly as before.
 func _test_read_rate() -> void:
-	_check("this project renders with the default (Safe) thread model", not AutoCalibration.uses_separate_render_thread())
+	var setting := "rendering/driver/threads/thread_model"
+	_check("the default project requests Safe rendering", int(ProjectSettings.get_setting(setting, 1)) == 1)
+	var configured: Variant = ProjectSettings.get_setting(setting)
+	var separate := not RenderingServer.is_on_render_thread()
+	# Changing the preference after startup cannot move the running renderer.
+	ProjectSettings.set_setting(setting, 1 if separate else 2)
+	_check("calibration follows the running renderer", AutoCalibration.uses_separate_render_thread() == separate)
+	ProjectSettings.set_setting(setting, configured)
 	var every_frame := true
 	for frame in 10:
 		every_frame = every_frame and AutoCalibration.reads_timings(false, 1000 + frame * 3000, 1000 + (frame - 1) * 3000)

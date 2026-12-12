@@ -8,6 +8,7 @@ extends SceneTree
 
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
+const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const SceneGeometry := preload("res://render/ray_tracing/scene_geometry.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
@@ -74,6 +75,71 @@ class FakeEngineController extends "res://render/ray_tracing/controller.gd":
 		return -1
 
 
+## VQ-RT-E4 stage 2: the same fake engine with lane patch 0008's MultiMesh status keys.
+class FakeMultiMeshController extends FakeEngineController:
+	func _init() -> void:
+		engine_status.merge({"multimesh_batches": 0, "multimesh_items": 0, "multimesh_items_dropped": 0,
+			"last_multimesh_rebuilds": 0}, true)
+
+
+## Lane patch 0011 on top: the engine owns the traced instances' sun shadows and answers per instance. `traced` holds
+## the instances it reports as traced (RID -> true).
+class FakeOwnershipController extends FakeMultiMeshController:
+	var traced := {}
+
+	func _init() -> void:
+		super()
+		methods[&"openrc_rt_set_engine_shadow_ownership"] = true
+		methods[&"openrc_rt_instance_is_traced"] = true
+		engine_status.merge({"engine_shadow_ownership": false, "traced_instances": 0, "instances_partial": 0,
+			"excluded_from_shadow_maps": 0}, true)
+
+	func _engine(method: StringName, arguments: Array = []) -> Variant:
+		var result: Variant = super(method, arguments)
+		match method:
+			&"openrc_rt_set_engine_shadow_ownership":
+				engine_status.engine_shadow_ownership = bool(arguments[0])
+			&"openrc_rt_instance_is_traced":
+				return traced.get(arguments[0], false) and marks.has(arguments[0])
+		return result
+
+
+## Lane patch 0010 on top of 0011: per-caster colours. `colors` holds the colour of each instance now (RID -> Color);
+## `color_calls` counts the setter per instance; `unmarked_colors` counts calls for an instance that is not marked.
+class FakeColorController extends FakeOwnershipController:
+	var colors := {}
+	var color_calls := {}
+	var unmarked_colors := 0
+
+	func _init() -> void:
+		super()
+		methods[&"instance_set_openrc_rt_caster_color"] = true
+		methods[&"openrc_rt_set_specular"] = true
+
+	func _engine(method: StringName, arguments: Array = []) -> Variant:
+		var result: Variant = super(method, arguments)
+		if method == &"instance_set_openrc_rt_caster_color":
+			if not marks.has(arguments[0]):
+				unmarked_colors += 1
+			colors[arguments[0]] = arguments[1]
+			color_calls[arguments[0]] = int(color_calls.get(arguments[0], 0)) + 1
+		return result
+
+
+## The projected field cues' manager, as far as the controller uses it.
+class FakeManager extends Node:
+	var projectors: Array = []
+	var suppressed: Array = []
+
+	func suppress_sources(sources: Array) -> int:
+		suppressed = sources.duplicate()
+		return sources.size()
+
+
+class FakeProjector extends Node:
+	var source: Node3D
+
+
 ## The field shadow policy's two queries the static world uses.
 class FakePolicy extends Node:
 	var natives: Array = []
@@ -103,6 +169,16 @@ func _run() -> void:
 	await _test_owned_recheck()
 	await _test_yield_and_retire()
 	_test_freed_nodes()
+	await _test_multimesh()
+	await _test_multimesh_handback()
+	await _test_multimesh_staleness()
+	await _test_multimesh_absent()
+	await _test_traced_only_marks()
+	await _test_engine_ownership()
+	await _test_engine_ownership_teardown()
+	await _test_mark_refresh()
+	await _test_caster_colors()
+	await _test_colors_absent()
 	Controller._claim = null
 	ShadowSettings.apply({})
 	print("RT engine scene: %d passed, %d failed" % [checks - failures, failures])
@@ -129,7 +205,7 @@ func _box(node_name: String, size := Vector3(1, 1, 1)) -> MeshInstance3D:
 func _rids(nodes: Array) -> Array:
 	var rids: Array = []
 	for node: Variant in nodes:
-		rids.append((node as MeshInstance3D).get_instance())
+		rids.append((node as GeometryInstance3D).get_instance())
 	rids.sort()
 	return rids
 
@@ -180,15 +256,17 @@ func _test_fallback() -> void:
 
 ## A controller bound in engine mode over `model`, at BINDING with the self-test passed, as configure() would leave it
 ## on the lane engine (configure itself needs Forward+ and a RenderingDevice). Returns the harness parts.
-func _harness(model: Node3D, field: Node3D = null) -> Dictionary:
+func _harness(model: Node3D, field: Node3D = null, controller: FakeEngineController = null,
+		scene_request := "engine") -> Dictionary:
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	var sun := DirectionalLight3D.new()
 	root.add_child(sun)
 	ShadowSettings.apply_sun(sun, true)
-	var controller := FakeEngineController.new()
+	if controller == null:
+		controller = FakeEngineController.new()
 	root.add_child(controller)
-	controller.caster_scene = "engine"
+	controller.caster_scene = scene_request
 	controller.set("_model", model)
 	controller.set("_camera", camera)
 	controller.set("_sun", sun)
@@ -198,7 +276,7 @@ func _harness(model: Node3D, field: Node3D = null) -> Dictionary:
 	if field != null:
 		controller.world_casters = true
 		controller.world_root = field
-	check("harness: the engine scene is resolved", controller._resolve_caster_scene())
+	check("harness: the engine scene is resolved", controller._resolve_caster_scene() == (scene_request == "engine"))
 	controller._prepare_static()
 	var scene := EngineScene.new()
 	scene.engine = Callable(controller, &"_engine")
@@ -520,3 +598,614 @@ func _test_freed_nodes() -> void:
 	scene.disable()
 	model.free()
 	controller.free()
+
+
+# --- VQ-RT-E4 stage 2: MultiMesh batches (lane patch 0008) ---
+
+## A batch of `items` opaque unit boxes 2 m apart, with a custom AABB (the dummy renderer computes no MultiMesh AABB).
+func _batch(node_name: String, items := 2) -> MultiMeshInstance3D:
+	var batch := MultiMeshInstance3D.new()
+	batch.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.material = StandardMaterial3D.new()
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = items
+	for i in items:
+		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(i * 2.0, 0.5, 0.0)))
+	batch.multimesh = multimesh
+	batch.custom_aabb = AABB(Vector3(-0.5, 0.0, -0.5), Vector3(items * 2.0, 1.0, 1.0))
+	return batch
+
+
+## The static field plus a parked-aircraft batch (exclusive: contact decal) and a prop batch (shared), both casting.
+func _batch_world() -> Dictionary:
+	var built := _static_field()
+	var scenery: Node = (built.field as Node3D).get_node("Scenery")
+	for owner_name: String in ["ParkedAircraft", "AirfieldDetail"]:
+		var owner := Node3D.new()
+		owner.name = owner_name
+		scenery.add_child(owner)
+	var parked := _batch("stik_west")
+	parked.position = Vector3(10, 0, -10)
+	scenery.get_node("ParkedAircraft").add_child(parked)
+	var rock := _batch("rock_0", 3)
+	rock.position = Vector3(-6, 0, 8)
+	scenery.get_node("AirfieldDetail").add_child(rock)
+	built.parked = parked
+	built.rock = rock
+	var aircraft := Node3D.new()
+	aircraft.name = "Aircraft"
+	var fuselage := _box("Fuselage")
+	aircraft.add_child(fuselage)
+	built.aircraft = aircraft
+	built.fuselage = fuselage
+	return built
+
+
+## Marking and ownership with the fake engine reporting the MultiMesh keys.
+func _test_multimesh() -> void:
+	var built := _batch_world()
+	var field: Node3D = built.field
+	var aircraft: Node3D = built.aircraft
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var parked: MultiMeshInstance3D = built.parked
+	var rock: MultiMeshInstance3D = built.rock
+	var prop: MeshInstance3D = built.prop
+	var shelter: MeshInstance3D = built.shelter
+	var policy: FakePolicy = built.policy
+	var fuselage: MeshInstance3D = built.fuselage
+	var harness := _harness(aircraft, field, FakeMultiMeshController.new())
+	var controller: FakeEngineController = harness.controller
+	var classes: Array = controller._static_batches.map(func(entry: Dictionary) -> String:
+		return "%s:%s" % [(entry.node as WeakRef).get_ref().name, "exclusive" if entry.exclusive else "shared"])
+	classes.sort()
+	check("multimesh: the probe finds the keys and the plan admits both batches", controller._multimesh_api
+		and classes == ["rock_0:shared", "stik_west:exclusive"], str(classes))
+	_frames(controller, 1)
+	check("multimesh: the first traced frame marks the shared batch with the shared nodes",
+		_marked(controller) == _rids([fuselage, prop, rock]), "%d marked" % controller.marks.size())
+	policy.cues_shown = false
+	_frames(controller, 1)
+	check("multimesh: with the cues off the exclusive batch is marked too",
+		_marked(controller) == _rids([fuselage, prop, shelter, rock, parked]))
+	check("multimesh: nothing owned before confirmation", rock.cast_shadow == ON and parked.cast_shadow == ON)
+	_frames(controller, 3)
+	check("multimesh: owned after confirmation with no dropped item", controller.state == Controller.State.ACTIVE
+		and controller.owns_static() and rock.cast_shadow == OFF and parked.cast_shadow == OFF
+		and int(rock.get_meta(Controller.PRIOR_CAST_META)) == ON and controller._batches_owned.size() == 2)
+	var described: Dictionary = controller.describe()
+	var batches: Dictionary = described.static.multimesh
+	check("multimesh: describe() reports batches, items, owned and the engine's status", batches.requested
+		and int(batches.admitted) == 2 and int(batches.items) == 5 and int(batches.owned) == 2 and batches.dropped == ""
+		and (batches.engine as Dictionary).has("multimesh_items_dropped") and (batches.batches as Array).size() == 2
+		and described.engine_scene.marked.multimesh_shared == 1 and described.engine_scene.marked.multimesh_exclusive == 1,
+		str(batches))
+	controller.yield_world_casters()
+	check("multimesh: the policy's hand-over restores the batches", rock.cast_shadow == ON and parked.cast_shadow == ON
+		and not rock.has_meta(Controller.PRIOR_CAST_META))
+	controller.resume_world_casters()
+	check("multimesh: and takes them again", rock.cast_shadow == OFF and parked.cast_shadow == OFF)
+	policy.cues_shown = true
+	_frames(controller, 1)
+	check("multimesh: cues back, the exclusive batch is unmarked and released", _marked(controller)
+		== _rids([fuselage, prop, rock]) and parked.cast_shadow == ON and rock.cast_shadow == OFF)
+	controller.retire()
+	check("multimesh: retire restores every batch and removes every mark", controller.marks.is_empty()
+		and rock.cast_shadow == ON and parked.cast_shadow == ON and not rock.has_meta(Controller.PRIOR_CAST_META))
+	_teardown(harness, [aircraft, field, policy])
+
+
+## The engine's counts: a skipped batch at confirmation keeps the batches out; dropped items while owned hand them back.
+func _test_multimesh_handback() -> void:
+	for case: String in ["skipped_at_confirm", "dropped_while_owned"]:
+		var built := _batch_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var rock: MultiMeshInstance3D = built.rock
+		var prop: MeshInstance3D = built.prop
+		var fuselage: MeshInstance3D = built.fuselage
+		var controller := FakeMultiMeshController.new()
+		var harness := _harness(aircraft, field, controller)
+		if case == "skipped_at_confirm":
+			controller.engine_status.skipped_multimesh = 1
+			_frames(controller, 4)
+		else:
+			_frames(controller, 4)
+			check("handback: owned first", rock.cast_shadow == OFF and controller.owns_static())
+			controller.engine_status.multimesh_items_dropped = 7
+			_frames(controller, 1)
+			check("handback: the status is read only at the slow cadence", rock.cast_shadow == OFF)
+			controller._engine_check_due_ms = 0
+			_frames(controller, 1)
+		var dropped := str(controller._describe_static().multimesh.dropped)
+		check("handback %s: batches back in the shadow maps and unmarked" % case, rock.cast_shadow == ON
+			and not rock.has_meta(Controller.PRIOR_CAST_META) and not controller.marks.has(rock.get_instance())
+			and controller._static_batches.is_empty(), "%d %s" % [rock.cast_shadow, dropped])
+		check("handback %s: the reason is recorded" % case, dropped.contains("skipped 1") if case == "skipped_at_confirm"
+			else dropped.contains("dropped 7"), dropped)
+		check("handback %s: the static meshes and the aircraft stay owned" % case, controller.state == Controller.State.ACTIVE
+			and controller.owns_aircraft() and prop.cast_shadow == OFF and controller.marks.has(prop.get_instance())
+			and controller.marks.has(fuselage.get_instance()))
+		_frames(controller, 3)
+		check("handback %s: never marked again" % case, not controller.marks.has(rock.get_instance()))
+		controller.retire()
+		_teardown(harness, [aircraft, field, built.policy])
+
+
+## A batch that is hidden, freed or whose item counts change drops the batches only (one-shot, like the static world).
+func _test_multimesh_staleness() -> void:
+	for case: String in ["hidden", "freed", "items", "visible_count", "moved"]:
+		var built := _batch_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var rock: MultiMeshInstance3D = built.rock
+		var parked: MultiMeshInstance3D = built.parked
+		var prop: MeshInstance3D = built.prop
+		var harness := _harness(aircraft, field, FakeMultiMeshController.new())
+		var controller: FakeEngineController = harness.controller
+		_frames(controller, 4)
+		var expected := ""
+		match case:
+			"hidden":
+				rock.visible = false
+				expected = "visibility_changed"
+			"freed":
+				rock.free()
+				expected = "left_tree"
+			"items":
+				rock.multimesh.instance_count = 4
+				expected = "items_changed"
+			"visible_count":
+				rock.multimesh.visible_instance_count = 1
+				expected = "items_changed"
+			"moved":
+				rock.position.x += 1.0
+				expected = "moved"
+		if case in ["items", "visible_count", "moved"]:
+			_frames(controller, 1)
+			check("stale %s: not walked every frame" % case, controller._static_batches.size() == 2)
+			controller._static_check_due_ms = 0
+		_frames(controller, 1)
+		var described: Dictionary = controller._describe_static()
+		check("stale %s: the batches are dropped with the reason" % case, controller._static_batches.is_empty()
+			and str(described.multimesh.dropped) == expected and described.dropped == ""
+			and parked.cast_shadow == ON and not controller.marks.has(parked.get_instance()), str(described.multimesh.dropped))
+		check("stale %s: the static meshes stay owned and marked" % case, prop.cast_shadow == OFF
+			and controller.marks.has(prop.get_instance()) and controller.owns_static())
+		controller.retire()
+		_teardown(harness, [aircraft, field, built.policy])
+
+
+## No MultiMesh path without the patch 0008 keys, or in script mode, even with the keys.
+func _test_multimesh_absent() -> void:
+	for case: String in ["no_keys", "script"]:
+		var built := _batch_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var rock: MultiMeshInstance3D = built.rock
+		var parked: MultiMeshInstance3D = built.parked
+		var controller: FakeEngineController = FakeEngineController.new() if case == "no_keys" else FakeMultiMeshController.new()
+		var harness := _harness(aircraft, field, controller, "engine" if case == "no_keys" else "script")
+		check("absent %s: no MultiMesh probe, plan or batch" % case, not controller._multimesh_api
+			and controller._static_batches.is_empty() and not controller._static_plan.has("multimesh"))
+		if case == "no_keys":
+			_frames(controller, 4)
+			check("absent no_keys: the batches are never marked or owned", controller.state == Controller.State.ACTIVE
+				and not controller.marks.has(rock.get_instance()) and not controller.marks.has(parked.get_instance())
+				and rock.cast_shadow == ON and parked.cast_shadow == ON)
+			var described: Dictionary = controller.describe()
+			check("absent no_keys: describe() says why", not described.static.multimesh.requested
+				and str(described.static.multimesh.reason).contains("patch 0008")
+				and described.engine_scene.marked.keys() == ["aircraft", "static_shared", "static_exclusive"],
+				str(described.static.multimesh))
+		controller.retire()
+		_teardown(harness, [aircraft, field, built.policy])
+
+
+# --- VQ-RT-E4: traced-only casters and engine-owned shadow ownership (lane patch 0011) ---
+
+## The batch world plus a traced-only batch (cast Off under Population) and a traced-only cell, and a projected cue
+## source (a station with its manager) whose cue the engine's answers hide.
+func _ownership_world() -> Dictionary:
+	var built := _batch_world()
+	var field: Node3D = built.field
+	var scenery: Node = field.get_node("Scenery")
+	var population := Node3D.new()
+	population.name = "Population"
+	scenery.add_child(population)
+	var hatch := _batch("hatch_0")
+	hatch.cast_shadow = OFF
+	hatch.position = Vector3(-10, 0, -12)
+	population.add_child(hatch)
+	var cell := _box("cell_7_7", Vector3(2, 1.2, 2))
+	cell.cast_shadow = OFF
+	cell.position = Vector3(20, 0.6, 5)
+	scenery.add_child(cell)
+	var station := Node3D.new()
+	station.name = "station"
+	station.position = Vector3(0, 0, -4)
+	var model := _box("model", Vector3(1.5, 1.2, 0.8))
+	station.add_child(model)
+	field.add_child(station)
+	var manager := FakeManager.new()
+	manager.name = "ProjectedFieldShadows"
+	var projector := FakeProjector.new()
+	projector.source = station
+	manager.add_child(projector)
+	manager.projectors = [projector]
+	field.add_child(manager)
+	(built.policy as FakePolicy).natives.append(model)
+	built.hatch = hatch
+	built.cell = cell
+	built.station = station
+	built.model = model
+	built.manager = manager
+	# Aircraft parts of different sizes: the sample is the three with the most triangles.
+	var aircraft: Node3D = built.aircraft
+	for spec: Array in [["Wing", SphereMesh.new()], ["Fin", CylinderMesh.new()], ["Wheel", BoxMesh.new()]]:
+		var part := MeshInstance3D.new()
+		part.name = spec[0]
+		part.mesh = spec[1]
+		(part.mesh as PrimitiveMesh).material = StandardMaterial3D.new()
+		aircraft.add_child(part)
+		built[str(spec[0]).to_lower()] = part
+	return built
+
+
+## Every tracked node's cast setting, for the no-write checks.
+func _casts(nodes: Array) -> Array:
+	return nodes.map(func(node: Variant) -> String:
+		return "%s=%d%s" % [(node as Node).name, (node as GeometryInstance3D).cast_shadow,
+			"*" if (node as Node).has_meta(Controller.PRIOR_CAST_META) else ""])
+
+
+## Engine mode with 0006/0008 only: traced-only nodes and batches are marked with the shared ones, never owned.
+func _test_traced_only_marks() -> void:
+	var built := _ownership_world()
+	var field: Node3D = built.field
+	var aircraft: Node3D = built.aircraft
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var hatch: MultiMeshInstance3D = built.hatch
+	var cell: MeshInstance3D = built.cell
+	var harness := _harness(aircraft, field, FakeMultiMeshController.new())
+	var controller: FakeEngineController = harness.controller
+	var classes: Array = (controller._static_nodes + controller._static_batches).map(func(entry: Dictionary) -> String:
+		return "%s:%s" % [(entry.node as WeakRef).get_ref().name, "traced_only" if entry.traced_only else
+			("exclusive" if entry.exclusive else "shared")])
+	classes.sort()
+	check("traced only: the engine plan admits the cast-Off batch and cell as traced only", classes.has("hatch_0:traced_only")
+		and classes.has("cell_7_7:traced_only") and classes.has("Prop:shared") and classes.has("PitShelter_a:exclusive"),
+		str(classes))
+	_frames(controller, 1)
+	check("traced only: marked with the first traced frame", controller.marks.has(hatch.get_instance())
+		and controller.marks.has(cell.get_instance()))
+	_frames(controller, 3)
+	check("traced only: never owned (no cast write, no saved setting)", controller.state == Controller.State.ACTIVE
+		and hatch.cast_shadow == OFF and cell.cast_shadow == OFF and not hatch.has_meta(Controller.PRIOR_CAST_META)
+		and not cell.has_meta(Controller.PRIOR_CAST_META) and not controller._batches_owned.has(hatch)
+		and not controller._static_owned.has(cell))
+	check("traced only: describe() counts the kinds", controller.describe().engine_scene.marked.get("multimesh_traced_only", 0) == 1
+		and controller.describe().engine_scene.marked.get("static_traced_only", 0) == 1, str(controller.describe().engine_scene.marked))
+	aircraft.visible = false
+	_frames(controller, 1)
+	check("traced only: unmarked while nothing is traced", not controller.marks.has(hatch.get_instance())
+		and not controller.marks.has(cell.get_instance()))
+	aircraft.visible = true
+	_frames(controller, 1)
+	check("traced only: marked again with the next traced frame", controller.marks.has(hatch.get_instance())
+		and controller.marks.has(cell.get_instance()))
+	controller.retire()
+	_teardown(harness, [aircraft, field, built.policy])
+
+
+## Lane patch 0011: no cast setting is ever written; the cues follow the engine's per-instance answers.
+func _test_engine_ownership() -> void:
+	var built := _ownership_world()
+	var field: Node3D = built.field
+	var aircraft: Node3D = built.aircraft
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var tracked: Array = [built.fuselage, built.wing, built.fin, built.wheel, built.prop, built.shelter, built.parked,
+		built.rock, built.hatch, built.cell, built.model]
+	var initial := _casts(tracked)
+	var controller := FakeOwnershipController.new()
+	controller.engine_status.pending_builds = 5 # no longer a gate
+	var harness := _harness(aircraft, field, controller)
+	var policy: FakePolicy = built.policy
+	var manager: FakeManager = built.manager
+	check("ownership: the probe finds patch 0011", controller._engine_ownership and controller._engine_rules)
+	_frames(controller, 1)
+	var enabled_at := controller.index_of(EngineScene.ENABLE, 1, true)
+	var owned_at := controller.index_of(EngineScene.OWNERSHIP, 0, true)
+	check("ownership: switched on once, after the engine scene", enabled_at >= 0 and owned_at > enabled_at
+		and controller.count(EngineScene.OWNERSHIP) == 1 and controller.engine_status.engine_shadow_ownership)
+	var sample: Array = controller._aircraft_sample.map(func(reference: WeakRef) -> String: return reference.get_ref().name)
+	check("ownership: the sample is the three largest aircraft casters", sample == ["Wing", "Fin", "Fuselage"], str(sample))
+	_frames(controller, 3)
+	check("ownership: active with builds still queued, nothing owned before the engine says so",
+		controller.state == Controller.State.ACTIVE and not controller.owns_aircraft() and not controller.owns_static())
+	check("ownership: no cast setting written on the way to active", _casts(tracked) == initial, str(_casts(tracked)))
+	for node: Variant in [built.wing, built.fin, built.fuselage, built.model]:
+		controller.traced[(node as GeometryInstance3D).get_instance()] = true
+	var queries := controller.count(EngineScene.IS_TRACED)
+	_frames(controller, Controller.TRACED_CONFIRM - 1)
+	check("ownership: at most one aircraft and one source query per frame",
+		controller.count(EngineScene.IS_TRACED) - queries <= 2 * (Controller.TRACED_CONFIRM - 1))
+	check("ownership: the cue stays until enough consecutive traced answers", not controller.owns_aircraft()
+		and manager.suppressed.is_empty())
+	_frames(controller, 1)
+	check("ownership: then the aircraft's cue hides", controller.owns_aircraft())
+	check("ownership: and the traced source's cue", manager.suppressed == [built.station] and controller.owns_static(),
+		str(manager.suppressed))
+	controller.traced.erase((built.fin as GeometryInstance3D).get_instance())
+	var shown_after := -1
+	for frame in 3:
+		_frames(controller, 1)
+		if not controller.owns_aircraft() and shown_after < 0:
+			shown_after = frame + 1
+	check("ownership: the first untraced answer shows the cue again", shown_after >= 1 and shown_after <= 3, str(shown_after))
+	controller.traced.erase((built.model as GeometryInstance3D).get_instance())
+	_frames(controller, 1)
+	check("ownership: an untraced source shows its cue at once", manager.suppressed.is_empty() and not controller.owns_static())
+	policy.cues_shown = false
+	_frames(controller, 1)
+	check("ownership: the exclusive casters are marked while the cues are off",
+		controller.marks.has((built.shelter as GeometryInstance3D).get_instance())
+		and controller.marks.has((built.parked as GeometryInstance3D).get_instance()))
+	controller.yield_world_casters()
+	controller.resume_world_casters()
+	controller.yield_ownership()
+	check("ownership: yield releases every mark", controller.marks.is_empty() and not controller.owns_aircraft())
+	controller.resume()
+	_frames(controller, 3)
+	check("ownership: resumed and marked again", controller.state == Controller.State.ACTIVE
+		and controller.marks.has((built.fuselage as GeometryInstance3D).get_instance()))
+	check("ownership: no cast setting written through yield and resume", _casts(tracked) == initial, str(_casts(tracked)))
+	var described: Dictionary = controller.describe()
+	check("ownership: describe() reports the mode and the engine's keys", described.engine_ownership.enabled
+		and described.engine_scene.status.has("excluded_from_shadow_maps"), str(described.engine_ownership))
+	controller.retire()
+	check("ownership: no cast setting written at retire, the cues shown", _casts(tracked) == initial
+		and manager.suppressed.is_empty() and controller.marks.is_empty(), str(_casts(tracked)))
+	_teardown(harness, [aircraft, field, built.policy])
+
+
+## Teardown order and the health check: ownership off before the engine scene is disabled; only engine_error fails.
+func _test_engine_ownership_teardown() -> void:
+	var built := _ownership_world()
+	var field: Node3D = built.field
+	var aircraft: Node3D = built.aircraft
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var tracked: Array = [built.fuselage, built.wing, built.prop, built.rock, built.hatch]
+	var initial := _casts(tracked)
+	var controller := FakeOwnershipController.new()
+	var harness := _harness(aircraft, field, controller)
+	_frames(controller, 4)
+	controller.engine_status.blas_failed = 3
+	controller.engine_status.tlas_instances = 0
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("health: failed builds and one empty-TLAS check do not end ray tracing", controller.state == Controller.State.ACTIVE)
+	controller.engine_status.tlas_instances = 4
+	controller.engine_status.engine_error = "BLAS build failed"
+	for _check in 2:
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+	var health: Dictionary = controller.describe().engine_ownership
+	check("health: an engine error is a recorded warning, not the end", controller.state == Controller.State.ACTIVE
+		and health.engine_error == "BLAS build failed" and int(health.error_checks) == 2, str(health))
+	controller.engine_status.tlas_instances = 0
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("health: one empty-TLAS check is tolerated", controller.state == Controller.State.ACTIVE)
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("health: a TLAS empty for two checks restarts the engine scene once", controller.state == Controller.State.READY
+		and controller.reason.contains("TLAS stayed empty") and int(controller.describe().engine_ownership.restarts) == 1
+		and controller.engine_status.engine_scene and controller.engine_status.engine_shadow_ownership, controller.reason)
+	controller.engine_status.tlas_instances = 4
+	_frames(controller, 3)
+	check("health: re-marked and active again after the restart", controller.state == Controller.State.ACTIVE
+		and controller.marks.has((built.fuselage as GeometryInstance3D).get_instance()))
+	var disables_before := controller.count(EngineScene.ENABLE)
+	controller.engine_status.engine_scene = false # turned off behind the controller
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	var calls_after: Array = controller.calls.slice(0)
+	var ownership_off := -1
+	var disabled := -1
+	for index in range(calls_after.size() - 1, -1, -1):
+		if disabled < 0 and calls_after[index][0] == EngineScene.ENABLE and not bool(calls_after[index][1][1]):
+			disabled = index
+		if ownership_off < 0 and calls_after[index][0] == EngineScene.OWNERSHIP and not bool(calls_after[index][1][0]):
+			ownership_off = index
+	check("health: a second failure ends ray tracing with the reason", controller.state == Controller.State.FAILED
+		and controller.reason.contains("engine scene was disabled") and controller.count(EngineScene.ENABLE) > disables_before,
+		controller.reason)
+	check("health: ownership is switched off before the engine scene", ownership_off >= 0 and disabled > ownership_off)
+	check("health: no cast setting written", _casts(tracked) == initial, str(_casts(tracked)))
+	_teardown(harness, [aircraft, field, built.policy])
+	# A setting an earlier owner left Off is restored when the engine takes over.
+	built = _ownership_world()
+	field = built.field
+	aircraft = built.aircraft
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var wing: MeshInstance3D = built.wing
+	wing.set_meta(Controller.PRIOR_CAST_META, ON)
+	wing.cast_shadow = OFF
+	controller = FakeOwnershipController.new()
+	harness = _harness(aircraft, field, controller)
+	_frames(controller, 1)
+	check("ownership: a cast setting left Off by an earlier owner is restored", wing.cast_shadow == ON
+		and not wing.has_meta(Controller.PRIOR_CAST_META))
+	controller.retire()
+	_teardown(harness, [aircraft, field, built.policy])
+
+
+## Every engine mode: a replaced mesh loses its mark in the engine; the slow check marks it again, and a node that
+## left the tree and came back.
+func _test_mark_refresh() -> void:
+	for mode: String in ["0006", "0011"]:
+		var built := _ownership_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var controller: FakeEngineController = FakeEngineController.new() if mode == "0006" else FakeOwnershipController.new()
+		var harness := _harness(aircraft, field, controller)
+		_frames(controller, 4)
+		var wing: MeshInstance3D = built.wing
+		var fin: MeshInstance3D = built.fin
+		check("refresh %s: active" % mode, controller.state == Controller.State.ACTIVE and controller.marks.has(wing.get_instance()))
+		# A broken propeller or fracture swaps the mesh: the engine drops the mark with the base change.
+		wing.mesh = SphereMesh.new()
+		controller.marks.erase(wing.get_instance())
+		_frames(controller, 1)
+		check("refresh %s: not marked again every frame" % mode, not controller.marks.has(wing.get_instance()))
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("refresh %s: the slow check marks the replaced mesh again" % mode, controller.marks.has(wing.get_instance())
+			and harness.scene.remarks >= 1 and controller.state == Controller.State.ACTIVE, Controller.State.keys()[controller.state])
+		aircraft.remove_child(fin)
+		check("refresh %s: a part that leaves the tree is unmarked" % mode, not controller.marks.has(fin.get_instance()))
+		aircraft.add_child(fin)
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("refresh %s: and marked again when it is back" % mode, controller.marks.has(fin.get_instance()))
+		controller.retire()
+		_teardown(harness, [aircraft, field, built.policy])
+
+
+## Lane patch 0010: a colour per marked caster, once per mark, none without the API, none in script-scene mode.
+func _test_caster_colors() -> void:
+	var airplane: Dictionary = AirplaneBuilder.build(AirplaneBuilder.STIK_ID)
+	var model := airplane.get("root") as Node3D
+	root.add_child(model)
+	await process_frame
+	Projected.tag_articulation(airplane)
+	# Bind-time cost of the colours of the whole Stik caster set, textures averaged from a cold cache.
+	CasterColor.clear_cache()
+	var started := Time.get_ticks_usec()
+	var casters := EngineScene.aircraft_casters(model)
+	var examples: Array[String] = []
+	for node in casters:
+		var color := CasterColor.for_mesh_instance(node)
+		if examples.size() < 3:
+			examples.append("%s=#%s" % [node.name, color.to_html(false)])
+	print("Stik caster colours: %d parts, %.2f ms, %d textures averaged, e.g. %s" % [casters.size(),
+		(Time.get_ticks_usec() - started) / 1000.0, CasterColor.averages_computed, ", ".join(examples)])
+	CasterColor.clear_cache()
+
+	var controller := FakeColorController.new()
+	controller.specular_samples = 2
+	controller._specular_api = true
+	var harness := _harness(model, null, controller)
+	_frames(controller, 3)
+	var scene: RefCounted = harness.scene
+	check("colours: the scene knows the API", scene.colors)
+	var once := not controller.marks.is_empty()
+	for rid: RID in controller.marks:
+		once = once and int(controller.color_calls.get(rid, 0)) == 1
+	check("colours: every marked caster gets its colour exactly once", once and controller.color_calls.size() == controller.marks.size()
+		and controller.count(EngineScene.COLOR) == controller.marks.size(), "%d calls for %d marks" % [
+		controller.count(EngineScene.COLOR), controller.marks.size()])
+	check("colours: never for an unmarked instance", controller.unmarked_colors == 0)
+	var valid := true
+	for rid: RID in controller.colors:
+		var color: Color = controller.colors[rid]
+		valid = valid and color.a == 1.0 and maxf(color.r, maxf(color.g, color.b)) >= CasterColor.MIN_CHANNEL - 0.001
+	check("colours: opaque and never decoding as unset", valid)
+	var before := controller.count(EngineScene.COLOR)
+	_frames(controller, 3)
+	check("colours: nothing per frame", controller.count(EngineScene.COLOR) == before)
+	var described: Dictionary = controller.describe().engine_scene
+	check("colours: describe() reports them", described.colors.api and int(described.colors.set) == controller.marks.size()
+		and described.colors.examples.size() == 3 and (described.colors.examples.values()[0] as String).length() == 6
+		and int(described.colors.fallback) <= int(described.colors.set), str(described.colors))
+	print("Stik colours described: ", described.colors)
+	# The specular call carries the hit-colour flag only with the API.
+	var specular: Array = controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_specular")
+	check("specular: five arguments with the colour API", not specular.is_empty() and specular[-1][1].size() == 5
+		and specular[-1][1][4] == true, str(specular[-1][1] if not specular.is_empty() else []))
+	# A mesh swap re-marks the part and sets its colour again.
+	var wing: MeshInstance3D = null
+	for node in scene.marked_nodes():
+		if wing == null or node.mesh.get_surface_count() > 0:
+			wing = node
+			break
+	var rid := wing.get_instance()
+	var calls_before := int(controller.color_calls[rid])
+	var swapped := StandardMaterial3D.new()
+	swapped.albedo_color = Color(0.9, 0.1, 0.1)
+	var sphere := SphereMesh.new()
+	sphere.material = swapped
+	wing.mesh = sphere
+	controller.marks.erase(rid)
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("colours: a mesh swap re-marks and sets the colour again", controller.marks.has(rid)
+		and int(controller.color_calls[rid]) == calls_before + 1
+		and (controller.colors[rid] as Color).is_equal_approx(Color(0.9, 0.1, 0.1)), str(controller.colors[rid]))
+	# A livery change (another material on the same mesh) is picked up by the slow check without a new mark.
+	var marks_before := controller.count(EngineScene.MARK)
+	var livery := StandardMaterial3D.new()
+	livery.albedo_color = Color(0.1, 0.2, 0.8)
+	wing.set_surface_override_material(0, livery)
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("colours: a material change is coloured again by the slow check", int(controller.color_calls[rid]) == calls_before + 2
+		and (controller.colors[rid] as Color).is_equal_approx(Color(0.1, 0.2, 0.8))
+		and controller.count(EngineScene.MARK) == marks_before, str(controller.colors[rid]))
+	controller.retire()
+	check("colours: retire leaves no mark", controller.marks.is_empty() and controller.unmarked_colors == 0)
+	_teardown(harness, [model])
+
+
+## Without the API (patch 0006/0011 engine) and in script-scene mode no colour is ever set.
+func _test_colors_absent() -> void:
+	var airplane: Dictionary = AirplaneBuilder.build(AirplaneBuilder.STIK_ID)
+	var model := airplane.get("root") as Node3D
+	root.add_child(model)
+	await process_frame
+	Projected.tag_articulation(airplane)
+	var controller := FakeColorController.new()
+	controller.methods.erase(&"instance_set_openrc_rt_caster_color")
+	controller.specular_samples = 2
+	controller._specular_api = true
+	var harness := _harness(model, null, controller)
+	_frames(controller, 3)
+	check("no API: marked but no colour", not controller.marks.is_empty() and controller.color_calls.is_empty()
+		and not harness.scene.colors and controller.describe().engine_scene.colors.set == 0)
+	var specular: Array = controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_specular")
+	check("no API: the specular call keeps four arguments", not specular.is_empty() and specular[-1][1].size() == 4)
+	controller.retire()
+	_teardown(harness, [model])
+
+	# Script-scene mode never creates the engine scene object (configure() does so only for a resolved engine request).
+	var script_mode := FakeColorController.new()
+	script_mode.caster_scene = "script"
+	check("script scene: not resolved, no scene object, no colour call", not script_mode._resolve_caster_scene()
+		and script_mode._engine_scene == null and script_mode.count(EngineScene.COLOR) == 0
+		and script_mode.count(EngineScene.MARK) == 0)
+	script_mode.free()

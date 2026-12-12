@@ -334,7 +334,9 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		var height := _prefab_height(chosen)
 		var radius := _prefab_radius(chosen)
 		var err := _check_point(r[0], r[1], height, radius, group.zone, geo, profile)
-		if err.is_empty() and _tree_clash(r[0], r[1], radius, trees, profile.tree_clearance_m):
+		# Field trees are pilot-relative. Scenery placements use world north/east.
+		if err.is_empty() and _tree_clash(r[0] - geo.pilot_north, r[1] - geo.pilot_east,
+				radius, trees, profile.tree_clearance_m):
 			err = "within %.1f m of a treeline tree" % profile.tree_clearance_m
 		if not err.is_empty():
 			errors.append("%s[%d] %s at (%.1f, %.1f): %s" % [path, i, chosen, r[0], r[1], err])

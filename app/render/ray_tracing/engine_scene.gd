@@ -5,18 +5,43 @@
 ## projected cue's casters, render/projected_shadow.gd); static nodes come from the controller's static plan.
 ## Main thread only; every engine call goes through `engine` (the controller's `_engine`), so tests can replace it.
 ## Rendering only: nothing here writes to the simulation.
+##
+## Stage 2 (lane patch 0008): admitted MultiMesh batches of the static plan are marked the same way (their instance;
+## the engine adds one TLAS instance per item and surface), shared ones with the first traced frame and exclusive ones
+## with the exclusive state. Marking a batch makes the engine keep a CPU copy of its items (one GPU read-back if they
+## were uploaded in bulk).
+##
+## Traced-only nodes and batches (static_casters.gd TRACED_ONLY) are marked with the shared ones: nothing of theirs is
+## owned. Marks follow mesh swaps: the engine drops a mark when an instance's base changes, so `refresh` (the
+## controller's slow check) marks again every wanted node whose base changed or that re-entered the tree.
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
+const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 
-enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE }
-const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive"]
+enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE, STATIC_TRACED_ONLY,
+	MULTIMESH_TRACED_ONLY }
+const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive", "multimesh_shared",
+	"multimesh_exclusive", "static_traced_only", "multimesh_traced_only"]
+## Lane patch 0011: the engine owns each traced instance's sun shadow.
+const OWNERSHIP := &"openrc_rt_set_engine_shadow_ownership"
+const IS_TRACED := &"openrc_rt_instance_is_traced"
+## The engine's ownership status (patch 0011).
+const OWNERSHIP_STATUS_KEYS: Array[String] = ["engine_shadow_ownership", "traced_instances", "instances_partial",
+	"excluded_from_shadow_maps"]
 const MARK := &"instance_set_openrc_rt_caster"
+## Lane patch 0010: the colour the ray-traced reflections show where they hit a marked instance.
+const COLOR := &"instance_set_openrc_rt_caster_color"
 const ENABLE := &"openrc_rt_set_engine_scene"
 ## The engine status keys describe() reports in engine mode.
 const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "engine_error", "instances",
 	"tlas_instances", "blas_count", "pending_builds", "blas_failed", "skipped_hidden", "skipped_multimesh",
-	"skipped_skinned", "skipped_other", "skipped_alpha_tested", "skipped_surfaces", "last_build_usec"]
+	"skipped_skinned", "skipped_other", "skipped_alpha_tested", "skipped_surfaces", "last_build_usec",
+	"multimesh_batches", "multimesh_items", "multimesh_items_dropped", "last_multimesh_rebuilds",
+	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps"]
+## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
+const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
+	"skipped_multimesh", "last_multimesh_rebuilds"]
 ## Verdict of `verdict` while BLAS builds are still queued (at most eight per frame): wait, it is progress.
 const PENDING := "pending"
 
@@ -26,11 +51,20 @@ var engine: Callable
 var enabled := false
 ## The marks are applied (the controller's scene is live).
 var live := false
+## The engine has lane patch 0010 (set by the controller): a colour is set once per mark and when the material changes.
+var colors := false
 var _world: World3D
 var _aircraft: Array[WeakRef] = []
-## instance id -> {node: WeakRef, mesh: RID (the base the mark covers), kind: Kind, exiting: Callable}
+## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
+var multimesh := false
+## instance id -> {node: WeakRef, mesh: RID (the base the mark covers: mesh or MultiMesh), kind: Kind, exiting: Callable,
+## and with the colour API: color: Color, surface: int, material: int (instance id), fallback: bool}
 var _marks := {}
 var _exclusive_marked := false
+## Marks applied again by `refresh` (mesh swaps, re-entered nodes), for describe().
+var remarks := 0
+## Colours set again by `refresh` after a material change, for describe().
+var recolors := 0
 
 
 ## The aircraft's ray-traced casters: exactly the MeshInstance3D nodes whose casting triangles the projected cue's
@@ -100,9 +134,35 @@ func set_aircraft(model: Node3D) -> void:
 		_aircraft.append(weakref(node))
 
 
-## Applies the marks: the aircraft set and the static plan's shared nodes, then the exclusive ones per `exclusive`.
-## Repeated calls are no-ops until `unmark_all`.
-func mark_all(static_nodes: Array[Dictionary], exclusive: bool) -> void:
+## Up to `count` aircraft casters with the most triangles (the main casters), largest first; the controller asks the
+## engine whether these are traced.
+func aircraft_sample(count: int = 3) -> Array[MeshInstance3D]:
+	var nodes: Array[MeshInstance3D] = []
+	for reference: WeakRef in _aircraft:
+		var node := reference.get_ref() as MeshInstance3D
+		if node != null and node.mesh != null:
+			nodes.append(node)
+	var triangles := {}
+	for node in nodes:
+		var total := 0
+		for surface in node.mesh.get_surface_count():
+			total += _surface_triangles(node.mesh, surface)
+		triangles[node] = total
+	nodes.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool:
+		return int(triangles[a]) > int(triangles[b]) if triangles[a] != triangles[b] else str(a.name) < str(b.name))
+	return nodes.slice(0, count)
+
+
+static func _surface_triangles(mesh: Mesh, surface: int) -> int:
+	if not mesh is ArrayMesh:
+		return mesh.get_faces().size() / 3
+	var indices := (mesh as ArrayMesh).surface_get_array_index_len(surface)
+	return (indices if indices > 0 else (mesh as ArrayMesh).surface_get_array_len(surface)) / 3
+
+
+## Applies the marks: the aircraft set and the static plan's shared nodes and `batches` (MultiMeshInstance3D entries of
+## the same shape), then the exclusive ones per `exclusive`. Repeated calls are no-ops until `unmark_all`.
+func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
 	if not enabled:
 		return
 	if not live:
@@ -112,26 +172,69 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool) -> void:
 			var node := reference.get_ref() as MeshInstance3D
 			if node != null:
 				_mark(node, Kind.AIRCRAFT)
-		for entry: Dictionary in static_nodes:
-			var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
+		for entry: Dictionary in static_nodes + batches:
+			var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 			if node != null and not bool(entry.exclusive):
-				_mark(node, Kind.STATIC_SHARED)
-	sync_exclusive(static_nodes, exclusive)
+				_mark(node, kind_of(entry, node))
+	sync_exclusive(static_nodes, exclusive, batches)
 
 
-## Marks or unmarks the exclusive static nodes when `exclusive` changed; otherwise nothing.
-func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool) -> void:
+## The mark kind of a static plan entry ({exclusive, traced_only}) for `node` (a mesh or a batch).
+static func kind_of(entry: Dictionary, node: GeometryInstance3D) -> Kind:
+	var batch := node is MultiMeshInstance3D
+	if bool(entry.get("traced_only", false)):
+		return Kind.MULTIMESH_TRACED_ONLY if batch else Kind.STATIC_TRACED_ONLY
+	if bool(entry.exclusive):
+		return Kind.MULTIMESH_EXCLUSIVE if batch else Kind.STATIC_EXCLUSIVE
+	return Kind.MULTIMESH_SHARED if batch else Kind.STATIC_SHARED
+
+
+## While live: marks again every wanted node in the tree whose mark is missing or covers an older base (a replaced
+## mesh or MultiMesh, a node that left the tree and came back): the aircraft set, the shared and traced-only static
+## entries, and the exclusive ones while they are marked. No engine call for unchanged nodes. Returns the number of
+## marks applied.
+func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -> int:
+	if not live:
+		return 0
+	var before := remarks
+	for reference: WeakRef in _aircraft:
+		var node := reference.get_ref() as MeshInstance3D
+		if node != null and node.is_inside_tree() and _stale(node):
+			_mark(node, Kind.AIRCRAFT)
+			remarks += 1
+		elif node != null and node.is_inside_tree():
+			_refresh_color(node)
+	for entry: Dictionary in static_nodes + batches:
+		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
+		if node == null or not node.is_inside_tree() or (bool(entry.exclusive) and not _exclusive_marked):
+			continue
+		if _stale(node):
+			_mark(node, kind_of(entry, node))
+			remarks += 1
+		else:
+			_refresh_color(node)
+	return remarks - before
+
+
+## Whether `node` has no mark or one that covers another base than its current one.
+func _stale(node: GeometryInstance3D) -> bool:
+	var known: Variant = _marks.get(node.get_instance_id())
+	return known == null or (known as Dictionary).mesh != _base(node)
+
+
+## Marks or unmarks the exclusive static nodes and batches when `exclusive` changed; otherwise nothing.
+func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
 	if not live or exclusive == _exclusive_marked:
 		return
 	_exclusive_marked = exclusive
-	for entry: Dictionary in static_nodes:
+	for entry: Dictionary in static_nodes + batches:
 		if not bool(entry.exclusive):
 			continue
-		var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
+		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 		if node == null:
 			continue
 		if exclusive:
-			_mark(node, Kind.STATIC_EXCLUSIVE)
+			_mark(node, kind_of(entry, node))
 		else:
 			_unmark(node.get_instance_id())
 
@@ -150,13 +253,22 @@ func unmark_static() -> void:
 	_exclusive_marked = false
 
 
-## Marked nodes per kind name.
+## Stage 2: removes the MultiMesh marks only (the batches are handed back; the static meshes stay).
+func unmark_batches() -> void:
+	for id: int in _marks.keys():
+		if int(_marks[id].kind) in [Kind.MULTIMESH_SHARED, Kind.MULTIMESH_EXCLUSIVE, Kind.MULTIMESH_TRACED_ONLY]:
+			_unmark(id)
+
+
+## Marked nodes per kind name: the stage 1 kinds always, the MultiMesh ones when batches may be marked, any other kind
+## when marked.
 func counts() -> Dictionary:
 	var result := {}
-	for name: String in KIND_NAMES:
+	for name: String in KIND_NAMES.slice(0, Kind.MULTIMESH_SHARED if not multimesh else Kind.STATIC_TRACED_ONLY):
 		result[name] = 0
 	for id: int in _marks:
-		result[KIND_NAMES[int(_marks[id].kind)]] += 1
+		var name := KIND_NAMES[int(_marks[id].kind)]
+		result[name] = int(result.get(name, 0)) + 1
 	return result
 
 
@@ -170,7 +282,17 @@ func deformed_names() -> Array[String]:
 	return names
 
 
-## The marked nodes (live ones only), for tests and diagnostics.
+## The marked MultiMesh batches (live ones only), for tests and diagnostics.
+func marked_batches() -> Array[MultiMeshInstance3D]:
+	var batches: Array[MultiMeshInstance3D] = []
+	for id: int in _marks:
+		var batch := (_marks[id].node as WeakRef).get_ref() as MultiMeshInstance3D
+		if batch != null:
+			batches.append(batch)
+	return batches
+
+
+## The marked mesh nodes (live ones only), for tests and diagnostics.
 func marked_nodes(kind: int = -1) -> Array[MeshInstance3D]:
 	var nodes: Array[MeshInstance3D] = []
 	for id: int in _marks:
@@ -189,18 +311,36 @@ func describe(status: Dictionary) -> Dictionary:
 		"verdict": verdict(status)}
 	if int(status.get("skipped_skinned", 0)) > 0 or int(status.get("skipped_multimesh", 0)) > 0:
 		# The engine reports counts only; the marked nodes it skips for their skeleton or blend shapes are named here.
-		# Marked nodes are never MultiMesh: a multimesh count comes from instances this controller did not mark.
+		# A multimesh count is a batch the engine refused (2D, indirect, no CPU copy) or one this controller did not mark.
 		result.skipped_marked_deformed = deformed_names()
+	result.colors = _describe_colors()
 	return result
 
 
-## Marks `node` unless it is marked with its current mesh already. The engine drops a mark when the instance's base
-## changes, so a node whose mesh was replaced is marked again.
-func _mark(node: MeshInstance3D, kind: Kind) -> void:
-	if node.mesh == null:
+## Lane patch 0010: the colours set now: counts (set, fallback) and up to three example node names with their hex.
+func _describe_colors() -> Dictionary:
+	var set_count := 0
+	var fallback := 0
+	var examples := {}
+	for id: int in _marks:
+		var record: Dictionary = _marks[id]
+		if not record.has("color"):
+			continue
+		set_count += 1
+		fallback += 1 if bool(record.fallback) else 0
+		var node := (record.node as WeakRef).get_ref() as Node
+		if node != null and examples.size() < 3:
+			examples[str(node.name)] = (record.color as Color).to_html(false)
+	return {"api": colors, "set": set_count, "fallback": fallback, "recolors": recolors, "examples": examples}
+
+
+## Marks `node` (a MeshInstance3D or MultiMeshInstance3D) unless it is marked with its current base already. The engine
+## drops a mark when the instance's base changes, so a node whose mesh or MultiMesh was replaced is marked again.
+func _mark(node: GeometryInstance3D, kind: Kind) -> void:
+	var mesh := _base(node)
+	if not mesh.is_valid():
 		return
 	var id := node.get_instance_id()
-	var mesh := node.mesh.get_rid()
 	var known: Variant = _marks.get(id)
 	if known != null and (known as Dictionary).mesh == mesh:
 		known.kind = kind
@@ -209,7 +349,19 @@ func _mark(node: MeshInstance3D, kind: Kind) -> void:
 	var exiting: Callable = known.exiting if known != null else _on_node_exiting.bind(id)
 	if known == null:
 		node.tree_exiting.connect(exiting)
-	_marks[id] = {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
+	var record := {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
+	_marks[id] = record
+	_apply_color(node, record)
+
+
+## The resource the instance draws (its base in the RenderingServer), or an invalid RID.
+static func _base(node: GeometryInstance3D) -> RID:
+	if node is MeshInstance3D:
+		return (node as MeshInstance3D).mesh.get_rid() if (node as MeshInstance3D).mesh != null else RID()
+	if node is MultiMeshInstance3D:
+		var batch := node as MultiMeshInstance3D
+		return batch.multimesh.get_rid() if batch.multimesh != null else RID()
+	return RID()
 
 
 ## A freed node's instance is gone with it; only a live one is unmarked in the engine.
@@ -218,12 +370,36 @@ func _unmark(id: int) -> void:
 	if known == null:
 		return
 	_marks.erase(id)
-	var node := (known.node as WeakRef).get_ref() as MeshInstance3D
+	var node := (known.node as WeakRef).get_ref() as GeometryInstance3D
 	if node == null:
 		return
 	engine.call(MARK, [node.get_instance(), false])
 	if node.tree_exiting.is_connected(known.exiting):
 		node.tree_exiting.disconnect(known.exiting)
+
+
+## Lane patch 0010: computes the node's colour and hands it to the engine; keeps it in the mark record. Never for an
+## unmarked node (callers pass marked nodes only) and never without the engine API.
+func _apply_color(node: GeometryInstance3D, record: Dictionary) -> void:
+	if not colors:
+		return
+	var resolved := CasterColor.resolve(node)
+	record.color = resolved.color
+	record.surface = resolved.surface
+	record.material = resolved.material
+	record.fallback = resolved.fallback
+	engine.call(COLOR, [node.get_instance(), resolved.color])
+
+
+## The slow check's look at a livery change: the chosen surface's active material is another object than at the mark.
+func _refresh_color(node: GeometryInstance3D) -> void:
+	var record: Variant = _marks.get(node.get_instance_id())
+	if not colors or record == null or not (record as Dictionary).has("surface"):
+		return
+	var material := CasterColor.active_material(node, int(record.surface))
+	if (material.get_instance_id() if material != null else 0) != int(record.material):
+		_apply_color(node, record)
+		recolors += 1
 
 
 func _on_node_exiting(id: int) -> void:

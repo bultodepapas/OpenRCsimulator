@@ -233,6 +233,20 @@ def validate_rendering(requested_manifest, resolved_manifest, runtime, phases, r
         required = 1 if name == "startup" else count * cycles
         if actual_counts[name] < required:
             issues.append(f"requested phase records are missing: {name}")
+    if "render_thread" in requested_manifest:
+        mode = requested_manifest["render_thread"]
+        if mode not in ("safe", "separate") or not isinstance(execution, dict) or execution.get("render_thread_requested") != mode:
+            issues.append("launcher render thread differs from the requested workload or is missing")
+        identity = runtime.get("identity") if isinstance(runtime, dict) else None
+        probe = identity.get("frame_phases") if isinstance(identity, dict) else None
+        if (not isinstance(probe, dict) or probe.get("render_thread_source") != "rendering_server_main_thread"
+                or probe.get("separate_render_thread") is not (mode == "separate")):
+            issues.append("observed render thread differs from the requested workload or is missing")
+        timing = identity.get("diagnostics") if isinstance(identity, dict) else None
+        if (not isinstance(timing, dict) or timing.get("render_timing_available") is not False
+                or timing.get("render_timing_unavailable_reason") != "viewport timing disabled for render thread comparison"
+                or type(timing.get("gpu_polls_including_warmup")) is not int or timing["gpu_polls_including_warmup"] != 0):
+            issues.append("render thread comparison lacks the disabled viewport timing receipt")
     if requested:
         if not issues:
             result["status"] = "not_requested"

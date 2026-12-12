@@ -783,16 +783,17 @@ public:
 		result["source_sha256"] = "";
 		result["toolchain_sha256"] = "";
 		result["binary_sha256"] = "";
-		godot::Ref<godot::FileAccess> receipt_file = godot::FileAccess::open(
-				"res://native/ground_vehicle/build-receipt.json", godot::FileAccess::READ);
+		const godot::String os_name = godot::OS::get_singleton()->get_name();
+		const char *receipt_path = os_name == "macOS" ? "res://native/ground_vehicle/macos/build-receipt.json"
+				: "res://native/ground_vehicle/build-receipt.json";
+		godot::Ref<godot::FileAccess> receipt_file = godot::FileAccess::open(receipt_path, godot::FileAccess::READ);
 		if (receipt_file.is_null() || !receipt_file->is_open()) return result;
 		const godot::Variant parsed = godot::JSON::parse_string(receipt_file->get_as_text());
 		if (parsed.get_type() != godot::Variant::DICTIONARY) return result;
 		const godot::Dictionary receipt = static_cast<godot::Dictionary>(parsed);
 		if (!matches_text(receipt, "backend", "native") || !matches_text(receipt, "backend_version", kBackendVersion) ||
 				!matches_number(receipt, "abi_version", kAbiVersion) || !matches_text(receipt, "solver_version", kSolverVersion)) return result;
-		const godot::String os_name = godot::OS::get_singleton()->get_name();
-		const char *platform_key = os_name == "Windows" ? "windows" : (os_name == "Linux" ? "linux" : "");
+		const char *platform_key = os_name == "Windows" ? "windows" : (os_name == "Linux" ? "linux" : (os_name == "macOS" ? "macos" : ""));
 		if (platform_key[0] == '\0') return result;
 		const godot::Variant platforms_variant = lookup(receipt, "platforms");
 		if (platforms_variant.get_type() != godot::Variant::DICTIONARY) return result;

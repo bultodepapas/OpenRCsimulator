@@ -107,7 +107,13 @@ func _run_checks() -> void:
 	var detached := Node.new()
 	_check("a root outside the tree is refused", not FramePhases.new().start(detached))
 	detached.free()
+	var separate := not RenderingServer.is_on_render_thread()
+	var setting := "rendering/driver/threads/thread_model"
+	var configured: Variant = ProjectSettings.get_setting(setting)
+	ProjectSettings.set_setting(setting, 1 if separate else 2)
 	_check("probe starts once on a live root", live.start(root) and not live.start(root))
+	ProjectSettings.set_setting(setting, configured)
+	_check("metadata records the running renderer", live.metadata().separate_render_thread == separate)
 	var observer := Observer.new()
 	observer.probe = live
 	root.add_child(observer)
@@ -129,10 +135,13 @@ func _run_checks() -> void:
 		exact = exact and _sum(row) == observer.intervals[index]
 		for key: String in FramePhases.DURATIONS:
 			nonnegative = nonnegative and int(row[key]) >= 0
-	_check("live iterations produce valid splits", valid >= 20, "%d of %d" % [valid, observer.splits.size()])
+	if separate:
+		_check("all live splits are invalid with a separate render thread", observer.splits.size() >= 20 and valid == 0)
+	else:
+		_check("live iterations produce valid splits", valid >= 20, "%d of %d" % [valid, observer.splits.size()])
+		_check("live splits observe physics ticks", ticks > 0, str(ticks))
 	_check("live valid splits sum exactly to their intervals", exact)
 	_check("live durations are non-negative", nonnegative)
-	_check("live splits observe physics ticks", ticks > 0, str(ticks))
 	_check("brackets sit at the extreme priorities", root.get_node_or_null("FramePhasesFirst") != null
 		and root.get_node("FramePhasesFirst").process_priority == FramePhases.MIN_PRIORITY
 		and root.get_node("FramePhasesLast").process_physics_priority == FramePhases.MAX_PRIORITY)

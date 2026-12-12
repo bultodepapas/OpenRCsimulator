@@ -151,6 +151,6 @@ static func build_table() -> Dictionary:
 		for entry: Array in MAC_SCREENS:
 			var screen: Vector2i = entry[0]
 			var decision := Report.decide({adapter = adapter, os = "macOS", arm64 = arm, screen = screen,
-				scale = entry[1], refresh = entry[2], cpu_threads = TYPICAL_CPU_THREADS})
+				scale = entry[1], refresh = entry[2], cpu_threads = TYPICAL_CPU_THREADS, metalfx_spatial_available = arm})
 			table["macOS|%dx%d@%dx%dHz|%s" % [screen.x, screen.y, int(entry[1]), int(entry[2]), adapter]] = Report.compact(decision)
 	return table

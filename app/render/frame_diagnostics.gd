@@ -213,6 +213,8 @@ func _timing_gate(display_server: String, os_name: String, rendering_method: Str
 
 
 static func _timing_unavailable_reason(display_server: String, os_name: String, rendering_method: String) -> String:
+	if TimingLease.render_thread_experiment():
+		return "viewport timing disabled for render thread comparison"
 	if display_server == "headless":
 		return "headless display has no viewport rendering timings"
 	if os_name == "macOS" and rendering_method == "gl_compatibility":

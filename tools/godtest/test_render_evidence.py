@@ -123,6 +123,31 @@ class RawRenderEvidenceTests(unittest.TestCase):
 
 
 class RequestedRenderEvidenceTests(unittest.TestCase):
+    def test_explicit_render_thread_requires_launcher_and_observed_mode(self):
+        for separate in (True, False):
+            requested, resolved, runtime, phases, raw, execution = request_fixture()
+            mode = "separate" if separate else "safe"
+            requested["render_thread"] = resolved["render_thread"] = mode
+            execution["render_thread_requested"] = mode
+            probe = {"separate_render_thread": separate, "render_thread_source": "rendering_server_main_thread"}
+            runtime["identity"]["frame_phases"] = probe
+            runtime["identity"]["diagnostics"].update(render_timing_available=False, gpu_polls_including_warmup=0,
+                                                       render_timing_unavailable_reason="viewport timing disabled for render thread comparison")
+            args = (requested, resolved, runtime, phases, raw, execution)
+            self.assertEqual(validate_rendering(*args)["status"], "complete")
+            runtime["identity"]["diagnostics"]["gpu_polls_including_warmup"] = 1
+            self.assertEqual(validate_rendering(*args)["status"], "incomplete")
+            runtime["identity"]["diagnostics"]["gpu_polls_including_warmup"] = 0
+            for invalid in (not separate, None, int(separate)):
+                probe["separate_render_thread"] = invalid
+                self.assertEqual(validate_rendering(*args)["status"], "incomplete")
+            probe["separate_render_thread"] = separate
+            del execution["render_thread_requested"]
+            self.assertEqual(validate_rendering(*args)["status"], "incomplete")
+            execution["render_thread_requested"] = mode
+            del probe["render_thread_source"]  # older probes only read the project setting
+            self.assertEqual(validate_rendering(*args)["status"], "incomplete")
+
     def test_matching_rendered_workload_is_accepted(self):
         result = validate_rendering(*request_fixture())
         self.assertEqual(result["status"], "complete", result)

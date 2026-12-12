@@ -2640,6 +2640,8 @@ func _finish_ablation(run: RenderProbe.Ablation, reply: Dictionary) -> Dictionar
 
 
 func _cmd_ablate(request: Dictionary) -> Dictionary:
+	if RenderProbe.TimingLease.render_thread_experiment():
+		return _fail("ablation timing is disabled for the render thread comparison")
 	if not RenderProbe.available():
 		return _fail("ablate needs a renderer: launch without --headless")
 	if _ablation != null:

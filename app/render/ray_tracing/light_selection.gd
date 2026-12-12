@@ -18,6 +18,8 @@ const CARRIED_MIN_STOP_M := 0.10
 const CARRIED_MAX_STOP_M := 1.5
 ## Field lamps stand clear of every caster; the stop only clears the lamp head and its bracket.
 const FIELD_STOP_M := 0.20
+## FW-93: the pilot-station lamp has no housing and sits just above a slatted barrier, so a 0.20 m stop would cut into it.
+const BARE_LAMP_STOP_M := 0.05
 ## A sun direction within this cosine (about 2.6°) of a directional light could match it (the engine tests 0.99999).
 const DECOY_MAX_COS := 0.999
 ## Directions toward the light from below the ground, which no sun, moon or lightning light uses.
@@ -137,6 +139,11 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	for entry in list:
 		ids.append(entry.id)
 	return {"list": list, "ids": ids, "dropped": dropped, "reserved": landing_count + spill}
+
+
+## Stop distance of a field lamp from its `role` meta: the bare pilot-station lamp stops closer than a housed flood.
+static func field_stop(role: String) -> float:
+	return BARE_LAMP_STOP_M if role == "pilot_station" else FIELD_STOP_M
 
 
 ## The engine's light list: rendered position in xyz, stop distance in w.

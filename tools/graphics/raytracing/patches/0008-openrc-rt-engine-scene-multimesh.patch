@@ -24,7 +24,7 @@ No code is adapted from other projects in this patch beyond what 0006 credits; t
 MeshStorage (_multimesh_re_create_aabb).
 
 diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
-index 42581ad..3f363b9 100644
+index 024a2e2..8509fa3 100644
 --- a/doc/classes/RenderingServer.xml
 +++ b/doc/classes/RenderingServer.xml
 @@ -2037,7 +2037,8 @@
@@ -38,10 +38,10 @@ index 42581ad..3f363b9 100644
  			</description>
  		</method>
 diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
-index 61c799d..25a3c9a 100644
+index c00d1d9..1cbe194 100644
 --- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 +++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
-@@ -5680,6 +5680,14 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+@@ -5698,6 +5698,14 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
  	engine.instances.reset();
  	engine.spheres.reset();
  	engine.surface_flags.reset();
@@ -56,7 +56,7 @@ index 61c799d..25a3c9a 100644
  	engine.blas_count = 0;
  	engine.blas_input_bytes = 0;
  	engine.blas_device_bytes = 0;
-@@ -5862,6 +5870,88 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+@@ -5880,6 +5888,88 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
  	r_status["skipped_surfaces"] = (int64_t)engine.skipped_surfaces;
  	r_status["skipped_other"] = (int64_t)engine.skipped_other;
  	r_status["last_build_usec"] = (int64_t)engine.last_build_usec;
@@ -145,7 +145,7 @@ index 61c799d..25a3c9a 100644
  }
  
  bool RenderForwardClustered::openrc_rt_engine_scene_is_available() {
-@@ -5915,6 +6005,12 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -5933,6 +6023,12 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  	engine.pending_builds = 0;
  	engine.instances.clear();
  	engine.spheres.clear();
@@ -158,7 +158,7 @@ index 61c799d..25a3c9a 100644
  
  	uint32_t builds = 0;
  	for (uint32_t i = 0; i < p_caster_count; i++) {
-@@ -5924,11 +6020,13 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -5942,11 +6038,13 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  			continue;
  		}
  		const RSE::InstanceType base_type = ginstance->data->base_type;
@@ -175,7 +175,7 @@ index 61c799d..25a3c9a 100644
  			engine.skipped_other++; // Particles.
  			continue;
  		}
-@@ -5944,8 +6042,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -5962,8 +6060,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  		if (ginstance->dirty_list_element.in_list()) {
  			_geometry_instance_update(ginstance); // The surface caches must reflect the current materials.
  		}
@@ -186,7 +186,7 @@ index 61c799d..25a3c9a 100644
  		if (surface_count <= 0) {
  			engine.skipped_other++;
  			continue;
-@@ -5975,6 +6073,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -5993,6 +6091,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  		// An instance joins the TLAS only once every traced surface has its BLAS.
  		const uint32_t first = engine.instances.size();
  		bool complete = true;
@@ -194,7 +194,7 @@ index 61c799d..25a3c9a 100644
  		for (uint32_t j = 0; j < (uint32_t)surface_count; j++) {
  			const uint8_t casts = engine.surface_flags[j];
  			if (!(casts & OPENRC_RT_SURFACE_CASTS_SOLID)) {
-@@ -6000,14 +6099,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -6018,14 +6117,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  			}
  
  			RD::AccelerationStructureInstance as_instance;
@@ -214,7 +214,7 @@ index 61c799d..25a3c9a 100644
  		}
  
  		if (!complete) {
-@@ -6019,6 +6121,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+@@ -6037,6 +6139,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
  	engine.last_blas_builds = builds;
  	engine.tlas_instances = engine.instances.size();
  
@@ -233,7 +233,7 @@ index 61c799d..25a3c9a 100644
  	if (engine.tlas.is_null() || engine.instances.size() > engine.tlas_capacity) {
  		uint32_t capacity = MAX(engine.tlas_capacity * 2, OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY);
 diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
-index 6adee7e..9bcff54 100644
+index 01ed28c..914a516 100644
 --- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
 +++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
 @@ -815,6 +815,17 @@ private:
@@ -290,7 +290,7 @@ index 6adee7e..9bcff54 100644
  	void _openrc_rt_engine_status(Dictionary &r_status) const;
  	static void _openrc_rt_engine_mesh_changed(RID p_mesh);
  
-@@ -972,6 +994,7 @@ public:
+@@ -976,6 +998,7 @@ public:
  	virtual bool openrc_rt_engine_scene_is_available() override;
  	virtual bool openrc_rt_set_engine_scene_enabled(bool p_enabled) override;
  	virtual void openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) override;
@@ -446,7 +446,7 @@ index ca16249..5c2066f 100644
  
  void RendererSceneCull::openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) {
 diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
-index 035e387..9756b6d 100644
+index aeaf4ab..f9ce9b1 100644
 --- a/servers/rendering/renderer_scene_render.h
 +++ b/servers/rendering/renderer_scene_render.h
 @@ -70,6 +70,9 @@ public:

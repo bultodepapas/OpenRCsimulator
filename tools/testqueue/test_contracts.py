@@ -155,6 +155,14 @@ class ContractFixture(unittest.TestCase):
                 self._call("bridge", handle=submitted["job"] + ":wrong", command="key", args={}, port=47870)
             connect.assert_not_called()
 
+    def test_managed_render_thread_override(self):
+        for mode in ("safe", "separate"):
+            flags = ["--render-thread", mode]
+            self.assertEqual(presets.validate("debug-session", {"argv": flags})["argv"], flags)
+        for flags in (["--render-thread"], ["--render-thread", "other"], ["--render-thread", "safe", "--render-thread", "separate"]):
+            with self.assertRaises(ValueError):
+                presets.validate("debug-session", {"argv": flags})
+
     def test_app_argument_named_headless_requires_rendered_claim(self):
         from tools.debug import debugctl
         from tools.godot import run_checked

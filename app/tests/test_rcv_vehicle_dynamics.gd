@@ -310,6 +310,7 @@ func _initialize() -> void:
 		Vehicle._sha256_is_valid(reference_identity.get("source_sha256", ""))
 		and str(reference_identity.get("implementation_artifact_kind", ""))
 		in ["gdscript_source", "gdscript_remapped_bytecode"])
+	_test_mac_native_admission()
 	_test_backend_trajectory_equivalence(start, model, flat)
 	_test_generalized_solve(start, model)
 	_test_energy_opt_out(start, model, flat)
@@ -330,6 +331,39 @@ func _initialize() -> void:
 
 	print("RCV-05 vehicle dynamics: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _test_mac_native_admission() -> void:
+	_check("Mac ground native selection requires an ARM64 editor",
+		Vehicle._native_platform_for("macOS", "arm64", true) == "macos"
+		and Vehicle._native_platform_for("macOS", "arm64", false).is_empty()
+		and Vehicle._native_platform_for("macOS", "x86_64", true).is_empty())
+	var descriptor := ConfigFile.new()
+	descriptor.set_value("configuration", "entry_symbol", "openrc_ground_vehicle_library_init")
+	descriptor.set_value("libraries", "macos.arm64", Vehicle.MAC_NATIVE_LIBRARY)
+	_check("Mac descriptor binds the exact hashed dylib", Vehicle._mac_native_descriptor_matches(descriptor)
+		and Vehicle._native_binary_candidate_paths("macos") == PackedStringArray([Vehicle.MAC_NATIVE_LIBRARY]))
+	descriptor.set_value("libraries", "macos", "res://other.dylib")
+	_check("Mac descriptor rejects another eligible dylib", not Vehicle._mac_native_descriptor_matches(descriptor))
+
+	var receipt := {format = "openrc-ground-vehicle-native-receipt", development_host_only = true,
+		backend = Vehicle.BACKEND_NATIVE, backend_version = Vehicle.BACKEND_NATIVE_VERSION,
+		abi_version = Vehicle.BACKEND_ABI_VERSION, solver_version = Vehicle.SOLVER_VERSION}
+	var row := {platform = "macos", architecture = "arm64", backend = Vehicle.BACKEND_NATIVE,
+		backend_version = Vehicle.BACKEND_NATIVE_VERSION, abi_version = Vehicle.BACKEND_ABI_VERSION,
+		solver_version = Vehicle.SOLVER_VERSION, source_sha256 = "source".sha256_text(),
+		toolchain_sha256 = "toolchain".sha256_text(), binary_sha256 = "library".sha256_text(),
+		engine_sha256 = "verified editor".sha256_text()}
+	receipt.platforms = {macos = row}
+	_check("Mac source receipt accepts its ARM64 row", Vehicle._native_platform_receipt(receipt, "macos") == row)
+	row.architecture = "x86_64"
+	_check("Mac source receipt rejects Intel artifacts", Vehicle._native_platform_receipt(receipt, "macos").is_empty())
+	row.architecture = "arm64"
+	row.erase("engine_sha256")
+	_check("Mac source receipt requires the verified editor digest", Vehicle._native_platform_receipt(receipt, "macos").is_empty())
+	row.engine_sha256 = "verified editor".sha256_text()
+	receipt.development_host_only = false
+	_check("Mac source receipt requires the development scope", Vehicle._native_platform_receipt(receipt, "macos").is_empty())
 
 
 func _test_backend_trajectory_equivalence(start: PackedFloat64Array, model: Dictionary, road: Callable) -> void:

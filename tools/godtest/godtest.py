@@ -57,6 +57,7 @@ def parser():
         command.add_argument("--camera", choices=("pilot", "chase", "flyby", "orbit", "closeup", "fpv"))
         command.add_argument("--rendering-method", choices=("auto", "forward_plus", "mobile", "gl_compatibility"))
         command.add_argument("--rendering-driver", choices=("auto", "vulkan", "metal", "d3d12", "opengl3"))
+        command.add_argument("--render-thread", choices=("safe", "separate"), help="Override the engine's render thread for this run")
         command.add_argument("--window-mode", choices=("windowed", "borderless"))
         command.add_argument("--max-fps", type=int, choices=(0, 30, 60, 90, 120, 144, 165, 240))
         command.add_argument("--vsync-mode", choices=("enabled", "disabled"))
@@ -481,7 +482,7 @@ def _install_cancellation_handlers() -> None:
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]

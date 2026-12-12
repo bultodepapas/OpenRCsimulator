@@ -45,15 +45,18 @@ def godot_executable(root: Path, explicit: Path | None, platform: str) -> Path:
     return root / ".tools/Godot_v4.8-beta2_linux.x86_64"
 
 
-def extension_descriptor(library_prefix: str) -> str:
+def extension_descriptor(library_prefix: str, *, macos: bool = False) -> str:
+    libraries = (
+        f'macos.arm64 = "{library_prefix}libopenrc_ground_vehicle.dylib"\n' if macos else
+        f'windows = "{library_prefix}openrc_ground_vehicle.dll"\n'
+        f'linux = "{library_prefix}libopenrc_ground_vehicle.so"\n'
+    )
     return (
         '[configuration]\n'
         'entry_symbol = "openrc_ground_vehicle_library_init"\n'
         'compatibility_minimum = "4.7"\n'
         'reloadable = false\n\n'
-        '[libraries]\n'
-        f'windows = "{library_prefix}openrc_ground_vehicle.dll"\n'
-        f'linux = "{library_prefix}libopenrc_ground_vehicle.so"\n'
+        '[libraries]\n' + libraries
     )
 
 
@@ -304,7 +307,10 @@ def run_smoke_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
     shutil.copy2(library, project / library.name)
     receipt_source = locked.TOOL_ROOT / "build-receipt.json"
     if receipt_source.is_file():
-        receipt_destination = project / "native/ground_vehicle/build-receipt.json"
+        receipt_dir = project / "native/ground_vehicle"
+        if locked.host_platform_name() == "macos":
+            receipt_dir /= "macos"
+        receipt_destination = receipt_dir / "build-receipt.json"
         receipt_destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(receipt_source, receipt_destination)
     (project / "project.godot").write_text(
@@ -312,7 +318,7 @@ def run_smoke_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         encoding="utf-8",
     )
     (project / "openrc_ground_vehicle.gdextension").write_text(
-        extension_descriptor("res://"), encoding="utf-8"
+        extension_descriptor("res://", macos=locked.host_platform_name() == "macos"), encoding="utf-8"
     )
     (project / "verify.gd").write_text(
         'extends SceneTree\n\n'
@@ -348,7 +354,7 @@ def run_smoke_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         encoding="utf-8",
     )
     result = _run_godot(godot, ["--headless", "--path", str(project), "--script", "res://verify.gd"], ROOT)
-    if result.returncode or "OPENRC_NATIVE_FLOAT64_SMOKE_OK" not in result.stdout:
+    if result.returncode or _godot_error_lines(result.stdout) or "OPENRC_NATIVE_FLOAT64_SMOKE_OK" not in result.stdout:
         raise SystemExit(f"Native extension load/float64 smoke test failed:\n{result.stdout}")
     print("Verified GDExtension load and PackedFloat64Array round-trip.")
 
@@ -378,7 +384,7 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
     )
     shutil.copy2(library, project / library.name)
     (project / "openrc_ground_vehicle.gdextension").write_text(
-        extension_descriptor("res://"), encoding="utf-8"
+        extension_descriptor("res://", macos=locked.host_platform_name() == "macos"), encoding="utf-8"
     )
     _copy_tree_files(ROOT / "app", project, [
         "physics/math3d.gd",
@@ -402,7 +408,10 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
     shutil.copy2(HERE / "geometry_parity.gd", project / "geometry_parity.gd")
     receipt_source = locked.TOOL_ROOT / "build-receipt.json"
     if receipt_source.is_file():
-        receipt_destination = project / "native/ground_vehicle/build-receipt.json"
+        receipt_dir = project / "native/ground_vehicle"
+        if locked.host_platform_name() == "macos":
+            receipt_dir /= "macos"
+        receipt_destination = receipt_dir / "build-receipt.json"
         receipt_destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(receipt_source, receipt_destination)
     result = _run_godot(godot, ["--headless", "--path", str(project), "--script", "res://parity_harness.gd"], ROOT)

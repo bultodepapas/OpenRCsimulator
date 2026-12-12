@@ -36,7 +36,7 @@ static func available() -> bool:
 ## Measurement is shared through TimingLease: turning the probe off releases only its own interest, so a running
 ## `--frame-diagnostics` or GOD TEST observer of the same viewport keeps its GPU timing.
 func set_measure(on: bool) -> void:
-	measuring = on and available()
+	measuring = on and available() and not TimingLease.render_thread_experiment()
 	if not measuring:
 		_release_all()
 		return

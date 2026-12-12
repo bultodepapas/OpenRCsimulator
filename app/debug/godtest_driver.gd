@@ -1271,6 +1271,13 @@ func _process(delta: float) -> void:
 		paused = int(_session_paused())
 		crashed = _car_disabled_flag() if config.aircraft in CARS else int(not bound_session.crash.is_empty())
 	var sample: Dictionary = diagnostics.sample()
+	if config.has("render_thread"):
+		# The comparison disables synchronous viewport timers in both arms.
+		# Omit unavailable durations so exporters cannot plot them as measured zeroes.
+		sample.erase("render_cpu_ms")
+		sample.erase("render_gpu_ms")
+		sample.erase("render_gpu_status")
+		sample.erase("frame_setup_cpu_ms")
 	sample.merge(frame_phases.split(began - wall_usec, began))
 	sample.merge({phase_index = phases.size(), cycle = cycle, sim_tick = tick, sim_time_s = sim_s,
 		paused = paused, crashed = crashed, render_frames_drawn = drawn, render_interval_draws = interval_draws,

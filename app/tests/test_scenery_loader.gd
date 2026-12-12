@@ -5,6 +5,7 @@ extends SceneTree
 const Loader = preload("res://scenery/scenery_loader.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const Scenery = preload("res://scenery/scenery.gd")
+const CollisionWorld = preload("res://scenery/collision_world.gd")
 
 var _failures := 0
 var _field: Dictionary
@@ -28,6 +29,7 @@ func _initialize() -> void:
 	_check("load_from reads the same file", Loader.load_from(Loader.DEFAULT_PATH, _field).ok)
 	_check("a missing file is refused", not Loader.load_from("res://data/scenery/missing.json", _field).ok)
 	_mutations()
+	_tree_clearance_at_pilot_offsets()
 	_switch()
 	_layout_current()
 	print("all scenery loader checks passed" if _failures == 0 else "%d scenery loader checks failed" % _failures)
@@ -39,6 +41,57 @@ func _group(id: String) -> Dictionary:
 		if g.id == id:
 			return g
 	return {}
+
+
+func _tree_clearance_at_pilot_offsets() -> void:
+	var field_input: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FieldLoader.DEFAULT_PATH))
+	field_input.erase("flight_cues")
+	field_input.erase("rotorcraft_pad")
+	field_input.surfaces = field_input.surfaces.filter(func(s: Dictionary) -> bool: return s.type != "rotorpad")
+	var surfaces: Array = field_input.surfaces.duplicate(true)
+	field_input.objects[0].positions.value = [[300.0, 400.0, 0.0]]
+	var scenery_input := _raw.duplicate(true)
+	var bales := _group("countryside-farm-bales").duplicate(true)
+	scenery_input.groups = [bales]
+	for origin: Array in [[0.0, 0.0], [10.0, -20.0], [-15.0, 25.0], [900000.013, -800000.007]]:
+		field_input.pilot.north.value = origin[0]
+		field_input.pilot.east.value = origin[1]
+		for i in surfaces.size():
+			field_input.surfaces[i].center_north.value = surfaces[i].center_north.value + origin[0]
+			field_input.surfaces[i].center_east.value = surfaces[i].center_east.value + origin[1]
+		var field := FieldLoader.validate(field_input)
+		_check("test field validates at %s" % str(origin), field.ok, str(field.errors))
+		if not field.ok:
+			continue
+		var built := CollisionWorld.build(field.field, {groups = []})
+		var tree: Dictionary = {}
+		if built.ok:
+			for proxy: Dictionary in built.world.proxies:
+				if proxy.id == "tree:treeline:0000:trunk":
+					tree = proxy
+					break
+		_check("trunk is at the translated field position", not tree.is_empty()
+			and tree.north == origin[0] + 300.0 and tree.east == origin[1] + 400.0)
+		if tree.is_empty():
+			continue
+		bales.zone = "countryside"
+		var clear := [310.0, 400.0] if origin == [0.0, 0.0] else [300.0, 400.0]
+		bales.placements.value = [[clear[0], clear[1], 0.0]]
+		var accepted := Loader.validate(scenery_input, field.field)
+		_check("clear bale accepted at %s" % str(clear), accepted.ok, str(accepted.errors))
+		var boundary: float = tree.north + scenery_input.profile.tree_clearance_m.value + Loader._prefab_radius(bales.prefab)
+		for delta: float in [-0.001, 0.001]:
+			bales.placements.value = [[boundary + delta, tree.east, 0.0]]
+			var edge := Loader.validate(scenery_input, field.field)
+			_check("one millimetre either side of tree clearance at %s" % str(origin), edge.ok == (delta > 0.0), str(edge.errors))
+		bales.placements.value = [[tree.north, tree.east, 0.0]]
+		var clash := Loader.validate(scenery_input, field.field)
+		_check("bale on installed trunk refused at %s" % str(origin), not clash.ok and clash.scenery.is_empty()
+			and clash.errors.size() == 1 and clash.errors[0].contains("treeline tree"), str(clash.errors))
+		bales.zone = "horizon"
+		var zone := Loader.validate(scenery_input, field.field)
+		_check("zone refusal precedes tree clearance", not zone.ok and zone.errors.size() == 1
+			and zone.errors[0].contains("closer than 1 km"), str(zone.errors))
 
 
 ## Applies `edit` to a deep copy and expects the loader to refuse it with an error containing `needle`.

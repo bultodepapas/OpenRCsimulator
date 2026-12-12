@@ -596,15 +596,27 @@ func _tick_flight_dynamic_resolution() -> void:
 			_flight_dynamic_resolution = FlightCompatibilityResolution.new()
 		else:
 			return
-	var has_session := has_home and is_instance_valid(flight) and flight.session != null
-	var active: bool = has_session and not _loading_active and not _quit_audio_pending \
-		and not is_instance_valid(_flight_graphics_calibration) and flight.session.sim != null \
-		and not flight.session.sim.paused and flight.session.holds.is_empty() and screens.top() == null
+	var session: Node
+	var running := false
+	if has_home and is_instance_valid(flight):
+		session = flight.session
+		running = is_instance_valid(session) and is_instance_valid(session.sim) \
+			and not session.sim.paused and session.holds.is_empty()
+	elif has_home and is_instance_valid(ground_vehicle):
+		session = ground_vehicle.session
+		var menu: CanvasLayer = ground_vehicle.dashboard if "dashboard" in ground_vehicle else ground_vehicle.hud
+		running = is_instance_valid(session) and session.prepared and not session.paused \
+			and is_instance_valid(menu) and not menu.menu_visible
+	var active := running and not _loading_active and not _quit_audio_pending \
+		and not is_instance_valid(_flight_graphics_calibration) and screens.top() == null
+	_flight_dynamic_resolution.tick(get_viewport(), session.get_instance_id() if is_instance_valid(session) else 0,
+		active and _dynamic_resolution_window_ready(), config)
+
+
+func _dynamic_resolution_window_ready() -> bool:
 	var window := get_window()
-	if active:
-		active = window != null and window.mode != Window.MODE_MINIMIZED \
-			and DisplayServer.window_can_draw(window.get_window_id()) and bool(window_focus_probe.call())
-	_flight_dynamic_resolution.tick(get_viewport(), flight.session.get_instance_id() if has_session else 0, active, config)
+	return window != null and window.mode != Window.MODE_MINIMIZED \
+		and DisplayServer.window_can_draw(window.get_window_id()) and bool(window_focus_probe.call())
 
 
 func _frame_generation_boundary(reason: String) -> void:
@@ -1017,6 +1029,78 @@ func _drain_activity_preparation() -> bool:
 		and _home_activity_revision == revision
 
 
+## A cancelled launch must leave Home able to finish any pending change to its backdrop.
+func _suspend_preview_for_launch() -> void:
+	_loading_restore_home_rebuild = _home_rebuild_queued
+	_home_rebuild_queued = false
+	_home_rebuild_source = null
+	if home_scene != null:
+		home_scene.suspend_preview()
+
+
+## The loading surface owns foreground checkpoints until a complete activity can replace Home.
+func _prepare_activity_launch(departing_home: Control, vehicle_id: String, staged: bool) -> bool:
+	if not staged:
+		return await _drain_activity_preparation()
+	_loading_active = true
+	_loading_cancelled = false
+	_loading_quit_requested = false
+	_loading_focus_lost = false
+	_loading_started_usec = Time.get_ticks_usec()
+	_loading_phase_usec = _loading_started_usec
+	_loading_phase = ""
+	last_flight_loading = {status = "loading", phases = [], aircraft = vehicle_id, landscape = landscape_id, accepted_usec = _loading_started_usec}
+	_suspend_preview_for_launch()
+	_loading_screen = FlightLoading.new(departing_home.theme)
+	_loading_screen.configure("%s · %s" % [tr(VehicleRoster.short_name(vehicle_id)), departing_home.start_button.text])
+	_loading_screen.show_preparation_notice(false)
+	_loading_screen.cancel_requested.connect(cancel_flight_loading)
+	screens.push("loading", _loading_screen, null, false)
+	if not await _flight_loading_checkpoint("Preparing resources"):
+		if is_inside_tree():
+			_cancel_loading_before_candidate(departing_home)
+		return false
+	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
+		_home_preparation_route_pending = true
+		await shutdown_home_flight_preparation()
+		_home_preparation_route_pending = false
+		_home_prefetch_suspended = false
+		if not is_inside_tree() or _home_preparation_quit_pending:
+			return false
+	if not await _flight_loading_checkpoint("Checking landscape"):
+		if is_inside_tree():
+			_cancel_loading_before_candidate(departing_home)
+		return false
+	return true
+
+
+func _attach_activity_candidate(candidate: Node3D, departing_home: Control, staged: bool) -> bool:
+	if staged:
+		candidate.process_mode = Node.PROCESS_MODE_DISABLED
+		if candidate.has_method("prepare_activity"):
+			candidate.startup_checkpoint = _flight_loading_checkpoint
+	add_child(candidate)
+	if staged:
+		if candidate.has_method("prepare_activity"):
+			await candidate.prepare_activity()
+		if not is_inside_tree():
+			return false
+		if _loading_cancelled:
+			remove_child(candidate)
+			candidate.queue_free()
+			_cancel_loading_before_candidate(departing_home, "", true)
+			return false
+		candidate.process_mode = Node.PROCESS_MODE_INHERIT
+	return true
+
+
+func _commit_activity_loading() -> void:
+	_loading_screen.set_committing()
+	_remove_flight_loading_screen()
+	screens.pop(false, false)
+	_finish_flight_loading("ready")
+
+
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
 func start_ground_vehicle(vehicle_id: String = "") -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
@@ -1032,7 +1116,10 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
 		return
-	if departing_home != null:
+	var staged := departing_home != null and flight_loading_enabled
+	if staged and not await _prepare_activity_launch(departing_home, vehicle_id, staged):
+		return
+	if departing_home != null and not staged:
 		screens.pop(false, false)
 	if home_scene != null:
 		remove_child(home_scene)
@@ -1058,9 +1145,12 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 			candidate.sky_config = preferences.get("sky_config", SkyConfig.defaults()).duplicate(true)
 		if controllers != null and _has_property(candidate, "controller_registry"):
 			candidate.controller_registry = controllers.registry
-		add_child(candidate)
+		if not await _attach_activity_candidate(candidate, departing_home, staged):
+			return
 		error = str(candidate.get("startup_error"))
 		if error.is_empty():
+			if staged:
+				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate
 			selected_ground_vehicle_id = vehicle_id
@@ -1071,6 +1161,9 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 			return
 		remove_child(candidate)
 		candidate.queue_free()
+	if staged:
+		_cancel_loading_before_candidate(departing_home, error, true)
+		return
 	if home_scene != null:
 		add_child(home_scene)
 		home_scene.camera.make_current()
@@ -1094,34 +1187,7 @@ func start_airship(skin_id: String = "") -> void:
 	if departing_home != null and not screens.is_top("home"):
 		return
 	var staged := departing_home != null and flight_loading_enabled
-	if staged:
-		_loading_active = true
-		_loading_cancelled = false
-		_loading_quit_requested = false
-		_loading_focus_lost = false
-		_loading_started_usec = Time.get_ticks_usec()
-		last_flight_loading = {status = "loading", phases = [], aircraft = "rc-blimp-5m", landscape = landscape_id}
-		_loading_screen = FlightLoading.new(departing_home.theme)
-		_loading_screen.configure("%s · %s" % [tr(VehicleRoster.short_name("rc-blimp-5m")), departing_home.start_button.text])
-		_loading_screen.show_preparation_notice(false)
-		_loading_screen.cancel_requested.connect(cancel_flight_loading)
-		screens.push("loading", _loading_screen, null, false)
-		if not await _flight_loading_checkpoint("Preparing resources"):
-			if is_inside_tree():
-				_cancel_loading_before_candidate(departing_home)
-			return
-	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
-		_home_preparation_route_pending = true
-		await shutdown_home_flight_preparation()
-		_home_preparation_route_pending = false
-		_home_prefetch_suspended = false
-		if not is_inside_tree() or _home_preparation_quit_pending:
-			return
-		if not staged and not screens.is_top("home"):
-			return
-	if staged and not await _flight_loading_checkpoint("Checking landscape"):
-		if is_inside_tree():
-			_cancel_loading_before_candidate(departing_home)
+	if not await _prepare_activity_launch(departing_home, "rc-blimp-5m", staged):
 		return
 	if skin_id.is_empty():
 		skin_id = home.airship_skin_id if home != null else "tiburon-blanco"
@@ -1140,9 +1206,6 @@ func start_airship(skin_id: String = "") -> void:
 		if departing_home != null:
 			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 			candidate.start_index = 1 if departing_home.start_choice == "runway" else 0
-		if staged:
-			candidate.startup_checkpoint = _flight_loading_checkpoint
-			candidate.process_mode = Node.PROCESS_MODE_DISABLED
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()
@@ -1151,24 +1214,12 @@ func start_airship(skin_id: String = "") -> void:
 			candidate.controller_registry = controllers.registry
 			candidate.controller_profile_for = Callable(controllers, "profile_for_device")
 			candidate.controller_confirmation = Callable(controllers, "_confirmed_gamepad_connection")
-		add_child(candidate)
-		if staged:
-			await candidate.prepare_activity()
-			if not is_inside_tree():
-				return
-			if _loading_cancelled:
-				remove_child(candidate)
-				candidate.queue_free()
-				_cancel_loading_before_candidate(departing_home, "", true)
-				return
-			candidate.process_mode = Node.PROCESS_MODE_INHERIT
+		if not await _attach_activity_candidate(candidate, departing_home, staged):
+			return
 		error = str(candidate.get("startup_error"))
 		if error.is_empty():
 			if staged:
-				_loading_screen.set_committing()
-				_remove_flight_loading_screen()
-				screens.pop(false, false)
-				_finish_flight_loading("ready")
+				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate
 			selected_airship_skin = skin_id
@@ -1233,7 +1284,10 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
 		return
-	if departing_home != null:
+	var staged := departing_home != null and flight_loading_enabled
+	if staged and not await _prepare_activity_launch(departing_home, vehicle_id, staged):
+		return
+	if departing_home != null and not staged:
 		screens.pop(false, false)
 	if home_scene != null:
 		remove_child(home_scene)
@@ -1251,9 +1305,12 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		candidate.sky_config = preferences.get("sky_config", SkyConfig.defaults()).duplicate(true)
 		if controllers != null:
 			candidate.controller_registry = controllers.registry
-		add_child(candidate)
+		if not await _attach_activity_candidate(candidate, departing_home, staged):
+			return
 		error = str(candidate.get("startup_error"))
 		if error.is_empty():
+			if staged:
+				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate
 			ground_vehicle.home_requested.connect(end_ground_vehicle)
@@ -1263,6 +1320,9 @@ func start_multirotor(vehicle_id: String = "") -> void:
 			return
 		remove_child(candidate)
 		candidate.queue_free()
+	if staged:
+		_cancel_loading_before_candidate(departing_home, error, true)
+		return
 	if home_scene != null:
 		add_child(home_scene)
 		home_scene.camera.make_current()
@@ -1741,12 +1801,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 		_loading_phase = ""
 		last_flight_loading = {status = "loading", phases = [], aircraft = route_aircraft_id,
 			landscape = launch_landscape, accepted_usec = _loading_started_usec}
-		# Stop obsolete preview work before the first feedback frame; preserve its bounded resource cache.
-		_loading_restore_home_rebuild = _home_rebuild_queued
-		_home_rebuild_queued = false
-		_home_rebuild_source = null
-		if home_scene != null:
-			home_scene.suspend_preview()
+		_suspend_preview_for_launch()
 		_loading_screen = FlightLoading.new(departing_home.theme if departing_home != null else null)
 		_loading_screen.name = "FlightLoading"
 		_loading_screen.configure("%s · %s · %s" % [tr(Catalog.short_name(route_aircraft_id)),
@@ -1893,9 +1948,9 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 		if trace_sound:
 			flight.trace_sound_preparation = true
 	add_child(flight)
-	_frame_generation_bind_flight()
 	if staged and _has_property(flight, "startup_complete") and not flight.startup_complete:
 		await flight.startup_finished
+	_frame_generation_bind_flight()
 	if trace_sound and not flight.sound_preparation_stamps.is_empty():
 		last_flight_loading.sound_preparation_stamps = flight.sound_preparation_stamps
 	if staged and not _loading_cancelled and flight.startup_error.is_empty() \

@@ -20,6 +20,22 @@
 ## (render/ray_tracing/engine_scene.gd), enables the engine scene for the world's scenario and sends only the sun,
 ## lamp and ambient parameters each frame. Ownership follows the same rule, confirmed from the engine's status.
 ## The script registry stays the default and the reference.
+##
+## VQ-RT-E4 stage 2: when the engine's status also reports MultiMesh keys (patch 0008), admitted static MultiMesh
+## batches (static_casters.gd collect_batches) are marked too and follow the static nodes' rules. They are taken out of
+## the shadow maps only while the engine reports no dropped item and no skipped batch; if either appears (checked at
+## confirmation and at the once-per-second status read) or a batch goes stale, every batch is handed back for the rest
+## of the flight and the static meshes stay.
+##
+## VQ-RT-E4 engine rules: in engine mode the static plan also lists TRACED_ONLY nodes and batches (cast_shadow Off for
+## cost; static_casters.gd), marked whenever the scene is live and never owned.
+##
+## VQ-RT-E4 engine ownership (lane patch 0011, when the engine has `openrc_rt_set_engine_shadow_ownership`): the engine
+## leaves an instance out of the sun's shadow maps only in frames in which it traced it fully. The controller then
+## writes no cast setting at all, and the aggregate confirmation is no longer an ownership gate (a slow health check
+## fails only on `engine_error`). `owns_aircraft()` (which hides the projected Sun cue) follows the engine's
+## per-instance answers for the aircraft's largest casters, one query per frame with hysteresis; the projected cues
+## of SHARED static sources follow the same rule, one query per frame.
 extends Node
 
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
@@ -80,6 +96,8 @@ var ambient_range_m := 1.5
 var specular_samples := 0
 var specular_range_m := 2.5
 var specular_max_roughness := 0.35
+## Lane patch 0010: the specular term shows the colour of what it hits (the engine default); developer-only off switch.
+var specular_hit_color := true
 ## Optional: returns the cosine-weighted mean sky radiance (linear RGB) that lights an upward surface, for
 ## environments whose ambient light comes from the sky. Without it the fallback ratio is used.
 var sky_ambient: Callable
@@ -159,6 +177,40 @@ var caster_scene := "script"
 ## The engine-owned scene's marks and enable state; null in script mode (then no engine-scene call is made).
 var _engine_scene: RefCounted = null
 var _caster_scene_reason := "not_started"
+## VQ-RT-E4 stage 2: the engine-owned scene traces marked MultiMesh batches (its status has the patch 0008 keys).
+var _multimesh_api := false
+## Admitted batches ({node: WeakRef, exclusive, transform, multimesh: WeakRef, mesh: WeakRef, instance_count,
+## visible_count}), the ones owned now (untyped, as `_static_owned`), a staleness flag raised by their signals and why
+## they were handed back (for describe(); empty while they take part).
+var _static_batches: Array[Dictionary] = []
+var _batches_owned: Array = []
+var _batch_dirty := ""
+var _batches_dropped := ""
+## VQ-RT-E4: the engine scene is effective, so the static plan follows the engine rules (TRACED_ONLY, no chunks).
+var _engine_rules := false
+## Lane patch 0011: the engine owns the traced instances' sun shadows; no cast setting is written.
+var _engine_ownership := false
+## Ownership mode: the aircraft casters asked about (WeakRef, largest first), the next one, consecutive traced answers
+## and the verdict owns_aircraft() reports.
+var _aircraft_sample: Array = []
+var _aircraft_cursor := 0
+var _aircraft_streak := 0
+var _aircraft_traced := false
+## Ownership mode: per SHARED static source {source: WeakRef, nodes: [WeakRef], cursor, streak, hidden}, the next one.
+var _source_states: Array[Dictionary] = []
+var _source_cursor := 0
+var _traced_queries := 0
+## Ownership mode health: the first engine_error text, the health checks that saw one (a warning: the affected
+## instances keep their shadow-map shadow), consecutive checks with an empty TLAS while casters are marked, and the
+## restarts of the engine scene (one is allowed; the next failure ends ray tracing).
+var _engine_error_seen := ""
+var _engine_error_checks := 0
+var _empty_tlas_checks := 0
+var _scene_restarts := 0
+## Ownership mode: consecutive traced answers before a cue hides; the first untraced answer shows it again.
+const TRACED_CONFIRM := 6
+## Ownership mode: the aircraft casters with the most triangles that are asked about.
+const TRACED_SAMPLE := 3
 var _engine_check_due_ms := 0
 ## Confirmation checks that found BLAS builds still queued; they wait without counting as failed attempts.
 var _engine_pending_checks := 0
@@ -233,6 +285,8 @@ static func status_confirms(status: Dictionary) -> bool:
 
 ## True while the ray-traced shadow is the aircraft's sun shadow. The projected Sun cue must not draw then.
 func owns_aircraft() -> bool:
+	if _engine_ownership:
+		return state == State.ACTIVE and _aircraft_traced # the engine's per-instance answers (patch 0011)
 	return state == State.ACTIVE and not _owned.is_empty()
 
 
@@ -263,6 +317,7 @@ func resume() -> void:
 	if _engine_scene != null and _engine_scene.enabled and _owned.is_empty():
 		_engine_scene.unmark_all()
 		_engine_scene.set_aircraft(_model)
+		_take_aircraft_sample()
 
 
 ## Ends ray tracing for this aircraft: restores casting now and frees GPU objects on the render thread.
@@ -301,9 +356,10 @@ func describe() -> Dictionary:
 		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
 			"reason": _caster_scene_reason},
 		"engine_scene": _engine_scene.describe(status) if _engine_scene != null else {},
+		"engine_ownership": _describe_ownership(),
 		"engine_status": status, "lights": _describe_lamps(),
 		"owned_meshes": _owned.size(), "registry": _registry.describe() if _registry != null else {},
-		"static": _describe_static(),
+		"static": _describe_static(status),
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
 		"sun_to_ambient": [_effect.sun_to_ambient.x, _effect.sun_to_ambient.y, _effect.sun_to_ambient.z] if _effect != null else [],
 		"sky_ambient": sky_ambient.call() if sky_ambient.is_valid() else Vector3.ZERO,
@@ -347,6 +403,9 @@ func _engine_has(method: StringName) -> bool:
 ## VQ-RT-E4: honours `caster_scene == "engine"` only on the integrated seam of an engine whose status offers the
 ## engine-owned scene; otherwise the script registry is used and `_caster_scene_reason` records why.
 func _resolve_caster_scene() -> bool:
+	_multimesh_api = false
+	_engine_rules = false
+	_engine_ownership = false
 	if caster_scene != "engine":
 		_caster_scene_reason = "requested" if caster_scene == "script" else "unknown request '%s'" % caster_scene
 		return false
@@ -362,7 +421,20 @@ func _resolve_caster_scene() -> bool:
 		_caster_scene_reason = "engine scene unavailable" + (": " + error if error != "" else "")
 		return false
 	_caster_scene_reason = ""
+	_multimesh_api = _engine_has_multimesh(status)
+	_engine_rules = true
+	_engine_ownership = _engine_has_ownership()
 	return true
+
+
+## Lane patch 0011: whether the engine decides per instance which casters leave the sun's shadow maps.
+func _engine_has_ownership() -> bool:
+	return _engine_has(EngineScene.OWNERSHIP) and _engine_has(EngineScene.IS_TRACED)
+
+
+## VQ-RT-E4 stage 2: whether the engine traces marked MultiMesh batches; patch 0008 adds these status keys.
+func _engine_has_multimesh(status: Dictionary) -> bool:
+	return status.has("multimesh_batches") and status.has("multimesh_items_dropped") and status.has("skipped_multimesh")
 
 
 ## Main thread; waits for the render thread.
@@ -414,8 +486,15 @@ func _begin_engine_scene() -> bool:
 	if not is_instance_valid(_model) or not _model.is_inside_tree() or _model.get_world_3d() == null:
 		_bind_error = "aircraft is not in a world"
 		return false
+	_engine_scene.multimesh = _multimesh_api
+	_engine_scene.colors = _engine_has(EngineScene.COLOR) # lane patch 0010: a colour per marked caster
+	if _engine_ownership:
+		_restore_stale_priors() # nothing may stay Off from an earlier owner: the engine now chooses per frame
 	_engine_scene.enable(_model.get_world_3d())
+	if _engine_ownership:
+		_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
+	_take_aircraft_sample()
 	_engine_check_due_ms = 0
 	_engine_pending_checks = 0
 	return true
@@ -427,6 +506,8 @@ func _end_engine_scene() -> void:
 	if _engine_scene == null or not _engine_scene.enabled:
 		return
 	_stop_tracing()
+	if _engine_ownership:
+		_engine(EngineScene.OWNERSHIP, [false])
 	_engine_scene.disable()
 
 
@@ -435,6 +516,8 @@ func _prepare_static() -> void:
 	_static_plan = {}
 	_static_nodes.clear()
 	_static_sources.clear()
+	_static_batches.clear()
+	_source_states.clear()
 	if not world_casters:
 		return
 	if not is_instance_valid(world_root) or not world_root.is_inside_tree():
@@ -444,7 +527,9 @@ func _prepare_static() -> void:
 	var observer := _camera.global_position if is_instance_valid(_camera) and _camera.is_inside_tree() \
 		else world_root.global_position
 	var started := Time.get_ticks_usec()
-	_static_plan = StaticCasters.prepare(StaticCasters.collect(world_root), observer)
+	# VQ-RT-E4: MultiMesh batches only for an engine-owned scene that traces them; the engine rules in engine mode.
+	_static_plan = StaticCasters.prepare(StaticCasters.collect(world_root, _multimesh_api, _engine_rules), observer,
+		StaticCasters.WORLD_REACH_M, _engine_rules)
 	_static_collect_ms = (Time.get_ticks_usec() - started) / 1000.0
 	if str(_static_plan.get("error", "")) != "":
 		_static_bind_error = str(_static_plan.error)
@@ -453,13 +538,27 @@ func _prepare_static() -> void:
 	_static_policy = weakref(policy) if is_instance_valid(policy) else null
 	for entry: Dictionary in _static_plan.nodes:
 		var node := entry.node as MeshInstance3D
-		_static_nodes.append({"node": weakref(node), "exclusive": bool(entry.exclusive), "transform": entry.transform})
+		_static_nodes.append({"node": weakref(node), "exclusive": bool(entry.exclusive),
+			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform})
 		# visibility_changed also reaches a node when an ancestor is hidden; tree_exiting when it or an ancestor leaves.
 		node.visibility_changed.connect(_on_static_visibility_changed)
 		node.tree_exiting.connect(_on_static_tree_exiting)
 	for source: Node3D in _static_plan.sources:
 		_static_sources.append(weakref(source))
-	if not _static_nodes.is_empty():
+		var source_nodes: Array = []
+		for entry: Dictionary in _static_plan.nodes:
+			if entry.get("source") == source:
+				source_nodes.append(weakref(entry.node))
+		_source_states.append({"source": weakref(source), "nodes": source_nodes, "cursor": 0, "streak": 0, "hidden": false})
+	for entry: Dictionary in (_static_plan.get("multimesh", {}) as Dictionary).get("batches", []):
+		var batch := entry.node as MultiMeshInstance3D
+		_static_batches.append({"node": weakref(batch), "exclusive": bool(entry.exclusive),
+			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform,
+			"multimesh": entry.multimesh, "mesh": entry.mesh, "instance_count": int(entry.instance_count),
+			"visible_count": int(entry.visible_count)})
+		batch.visibility_changed.connect(_on_batch_visibility_changed)
+		batch.tree_exiting.connect(_on_batch_tree_exiting)
+	if not _static_nodes.is_empty() or not _static_batches.is_empty():
 		add_to_group(WORLD_OWNER_GROUP)
 		_static_check_due_ms = Time.get_ticks_msec() + STATIC_CHECK_MS
 
@@ -546,6 +645,8 @@ func _pre_draw() -> void:
 	_submit_frame(caster)
 	if state == State.ACTIVE and _engine_scene != null:
 		_recheck_engine_scene()
+	if state == State.ACTIVE and _engine_ownership:
+		_poll_traced()
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
 		# Tracing must be seen running before the aircraft leaves the shadow maps; until then both draw.
@@ -566,7 +667,11 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 		if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
 			_fail("engine did not confirm the traced scene")
 		return
-	if _engine_scene != null:
+	if _engine_scene != null and _engine_ownership:
+		# Lane patch 0011: the engine keeps every instance it does not trace fully in the shadow maps, so a running
+		# scene is enough; an engine error is recorded as a warning.
+		_note_engine_error(status)
+	elif _engine_scene != null:
 		# VQ-RT-E4: the engine's own scene must be complete: enabled, no error or failed build, nothing queued and at
 		# least one instance in its TLAS. Queued builds are progress (eight per frame): checked again later.
 		var verdict: String = EngineScene.verdict(status)
@@ -585,6 +690,8 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 			if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
 				_fail(verdict)
 			return
+		# VQ-RT-E4 stage 2: the batches leave the shadow maps only if the engine traces every item of them.
+		_check_batches(status)
 	if _take_casting():
 		_confirm_attempts = 0
 		_engine_pending_checks = 0
@@ -601,8 +708,17 @@ func _recheck_engine_scene() -> void:
 	if now < _engine_check_due_ms:
 		return
 	_engine_check_due_ms = now + ENGINE_CHECK_MS
-	var verdict: String = EngineScene.verdict(_engine_status())
+	var status := _engine_status()
+	if _engine_ownership:
+		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
+		if _ownership_health(status):
+			_engine_scene.refresh(_static_nodes, _static_batches)
+		return
+	_check_batches(status)
+	var verdict: String = EngineScene.verdict(status)
 	if verdict == "" or verdict == EngineScene.PENDING:
+		# A replaced mesh lost its mark in the engine (crash parts, a broken propeller): mark it again.
+		_engine_scene.refresh(_static_nodes, _static_batches)
 		return
 	if verdict.begins_with("failed:"):
 		_fail(verdict.trim_prefix("failed: "))
@@ -675,7 +791,7 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
-	_engine_scene.mark_all(_static_nodes, _reconcile_static())
+	_engine_scene.mark_all(_static_nodes, _reconcile_static(), _static_batches)
 	_scene_live = true
 	_submitted_light = caster
 	if caster != null:
@@ -694,8 +810,16 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 	if _ambient_api:
 		_engine(&"openrc_rt_set_ambient", [ambient_samples, ambient_range_m, 1.0])
 	if _specular_api:
-		_engine(&"openrc_rt_set_specular", [specular_samples, specular_range_m, specular_max_roughness, 1.0])
+		_engine(&"openrc_rt_set_specular", _specular_arguments())
 	_lamps = lamps
+
+
+## The arguments of openrc_rt_set_specular: the fifth (hit colour, patch 0010) only when the engine has the colour API.
+func _specular_arguments() -> Array:
+	var arguments: Array = [specular_samples, specular_range_m, specular_max_roughness, 1.0]
+	if _engine_has(EngineScene.COLOR):
+		arguments.append(specular_hit_color)
+	return arguments
 
 
 ## The ambient and specular terms need the scene alive even when neither the sun nor a lamp traces.
@@ -794,7 +918,7 @@ func _scan_lamps() -> void:
 		for node: Node in lamp_owner.find_children("*", "Light3D", true, false):
 			if node is SpotLight3D or node is OmniLight3D:
 				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
-					"stop": Lights.FIELD_STOP_M})
+					"stop": Lights.field_stop(str(node.get_meta("role", "")))})
 
 
 func _describe_lamps() -> Dictionary:
@@ -845,6 +969,9 @@ func _take_casting() -> bool:
 	if _held or not is_instance_valid(_model):
 		return false
 	_owned.clear()
+	if _engine_ownership:
+		_take_static() # no cast setting is written: the engine chooses per instance and frame
+		return true
 	for item: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := item as MeshInstance3D
 		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -859,6 +986,8 @@ func _take_casting() -> bool:
 func _restore_casting() -> void:
 	_restore_meshes(_owned)
 	_owned.clear()
+	_aircraft_streak = 0
+	_aircraft_traced = false
 	_restore_static()
 
 
@@ -867,7 +996,7 @@ static func _restore_meshes(meshes: Array) -> void:
 	for item: Variant in meshes:
 		if not is_instance_valid(item):
 			continue
-		var mesh := item as MeshInstance3D
+		var mesh := item as GeometryInstance3D # aircraft and static meshes, static MultiMesh batches
 		if mesh != null and mesh.has_meta(PRIOR_CAST_META):
 			mesh.cast_shadow = int(mesh.get_meta(PRIOR_CAST_META)) as GeometryInstance3D.ShadowCastingSetting
 			mesh.remove_meta(PRIOR_CAST_META)
@@ -876,7 +1005,9 @@ static func _restore_meshes(meshes: Array) -> void:
 ## True while the ray-traced scene draws the sun shadow of the admitted static field objects (VQ-RT-S5): they are out
 ## of the shadow maps and their projected field cues are hidden.
 func owns_static() -> bool:
-	return state == State.ACTIVE and not _static_owned.is_empty()
+	if _engine_ownership:
+		return state == State.ACTIVE and _static_hidden_cues > 0
+	return state == State.ACTIVE and (not _static_owned.is_empty() or not _batches_owned.is_empty())
 
 
 ## VQ-RT-S5: called by the field shadow policy (group WORLD_OWNER_GROUP) before it snapshots or restores cast
@@ -908,7 +1039,7 @@ func _exclusive_wanted() -> bool:
 ## the previous take owned nothing.
 func _reconcile_static() -> bool:
 	var exclusive := _exclusive_wanted()
-	if _static_active and exclusive != _static_exclusive_taken and _world_held == 0:
+	if _static_active and exclusive != _static_exclusive_taken and _world_held == 0 and not _engine_ownership:
 		_restore_static()
 		_take_static()
 	return exclusive
@@ -917,20 +1048,32 @@ func _reconcile_static() -> bool:
 ## The admitted static nodes leave the shadow maps, each remembering its setting (Off included, so the restore is
 ## exact), and the cues of their projector sources are hidden. Refused while the field policy holds them.
 func _take_static() -> void:
-	if _world_held > 0 or _static_nodes.is_empty() or _static_active:
+	if _world_held > 0 or (_static_nodes.is_empty() and _static_batches.is_empty()) or _static_active:
 		return
 	_static_active = true
 	var exclusive := _exclusive_wanted()
 	_static_exclusive_taken = exclusive
+	if _engine_ownership:
+		return # lane patch 0011: nothing is switched; cues follow the engine's answers (_poll_traced)
 	for entry: Dictionary in _static_nodes:
 		var mesh := (entry.node as WeakRef).get_ref() as MeshInstance3D
-		if mesh == null or not mesh.is_inside_tree() or (bool(entry.exclusive) and not exclusive):
+		if mesh == null or not mesh.is_inside_tree() or (bool(entry.exclusive) and not exclusive) \
+				or bool(entry.get("traced_only", false)):
 			continue
 		if mesh.has_meta(PRIOR_CAST_META):
 			continue # never overwrite a setting another owner saved
 		mesh.set_meta(PRIOR_CAST_META, int(mesh.cast_shadow))
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_static_owned.append(mesh)
+	# VQ-RT-E4 stage 2: batches by the same rule. None has a projected cue of its own to hide (static_casters.gd).
+	for entry: Dictionary in _static_batches:
+		var batch := (entry.node as WeakRef).get_ref() as MultiMeshInstance3D
+		if batch == null or not batch.is_inside_tree() or (bool(entry.exclusive) and not exclusive) \
+				or bool(entry.get("traced_only", false)) or batch.has_meta(PRIOR_CAST_META):
+			continue
+		batch.set_meta(PRIOR_CAST_META, int(batch.cast_shadow))
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_batches_owned.append(batch)
 	var manager: Node = world_root.get_node_or_null(FIELD_SHADOWS) if is_instance_valid(world_root) else null
 	if manager != null and manager.has_method(&"suppress_sources") and not _static_owned.is_empty():
 		var sources: Array = []
@@ -944,12 +1087,160 @@ func _take_static() -> void:
 func _restore_static() -> void:
 	_restore_meshes(_static_owned)
 	_static_owned.clear()
+	_restore_meshes(_batches_owned)
+	_batches_owned.clear()
 	_static_active = false
 	var manager: Object = _static_manager.get_ref() if _static_manager != null else null
 	if manager != null:
 		manager.call(&"suppress_sources", [])
 	_static_manager = null
 	_static_hidden_cues = 0
+	for source_state: Dictionary in _source_states:
+		source_state.streak = 0
+		source_state.hidden = false
+
+
+## Lane patch 0011: an engine_error only means its instances keep their shadow-map shadow; recorded and warned once.
+func _note_engine_error(status: Dictionary) -> void:
+	var error := str(status.get("engine_error", ""))
+	if error.is_empty():
+		return
+	_engine_error_checks += 1
+	if _engine_error_seen.is_empty():
+		_engine_error_seen = error
+		push_warning("Ray tracing: the engine reported '%s'; the affected casters keep their shadow-map shadow." % error)
+
+
+## Lane patch 0011 health check while ACTIVE. Steps back only when the engine scene was turned off behind the
+## controller, or its TLAS stayed empty for two checks while casters are marked and the sun is traced: the scene is
+## then restarted once; a second time ends ray tracing. False when it stepped back or failed.
+func _ownership_health(status: Dictionary) -> bool:
+	_note_engine_error(status)
+	if status.get("engine_scene", false) != true:
+		return _restart_engine_scene("engine scene was disabled")
+	if _engine_scene.live and not _engine_scene.counts().values().all(func(count: int) -> bool: return count == 0) \
+			and _submitted_light != null and int(status.get("tlas_instances", 0)) <= 0:
+		_empty_tlas_checks += 1
+		if _empty_tlas_checks >= 2:
+			return _restart_engine_scene("engine TLAS stayed empty")
+	else:
+		_empty_tlas_checks = 0
+	return true
+
+
+## Lane patch 0011: disables and re-enables the engine scene once (its marks are applied again with the next traced
+## frame, after a new confirmation); a second request ends ray tracing with `why`.
+func _restart_engine_scene(why: String) -> bool:
+	if _scene_restarts >= 1:
+		_fail(why)
+		return false
+	_scene_restarts += 1
+	_empty_tlas_checks = 0
+	_restore_casting() # no cast setting in this mode: the cue verdicts reset and the static cues show
+	_stop_tracing()
+	_engine(EngineScene.OWNERSHIP, [false])
+	_engine_scene.disable()
+	_engine_scene.enable(_model.get_world_3d())
+	_engine(EngineScene.OWNERSHIP, [true])
+	_engine_scene.set_aircraft(_model)
+	_take_aircraft_sample()
+	state = State.READY
+	reason = "engine scene restarted: " + why
+	_confirmed_from = -1
+	return false
+
+
+## Lane patch 0011: the aircraft casters asked about, the largest TRACED_SAMPLE by triangles.
+func _take_aircraft_sample() -> void:
+	_aircraft_sample.clear()
+	_aircraft_cursor = 0
+	_aircraft_streak = 0
+	_aircraft_traced = false
+	if _engine_scene == null:
+		return
+	for node: MeshInstance3D in _engine_scene.aircraft_sample(TRACED_SAMPLE):
+		_aircraft_sample.append(weakref(node))
+
+
+## Lane patch 0011, main thread while ACTIVE: at most one aircraft query and one static-source query per frame (each
+## waits for the render thread). TRACED_CONFIRM consecutive traced answers hide the cue; one untraced answer shows it.
+func _poll_traced() -> void:
+	if not _aircraft_sample.is_empty():
+		var node := (_aircraft_sample[_aircraft_cursor % _aircraft_sample.size()] as WeakRef).get_ref() as GeometryInstance3D
+		_aircraft_cursor = (_aircraft_cursor + 1) % _aircraft_sample.size()
+		if _is_traced(node):
+			_aircraft_streak += 1
+		else:
+			_aircraft_streak = 0
+		_aircraft_traced = _aircraft_streak >= maxi(TRACED_CONFIRM, _aircraft_sample.size())
+	if _source_states.is_empty() or not _static_active or _world_held > 0:
+		return
+	var source_state := _source_states[_source_cursor % _source_states.size()]
+	_source_cursor = (_source_cursor + 1) % _source_states.size()
+	var nodes: Array = source_state.nodes
+	if nodes.is_empty():
+		return
+	var node := (nodes[int(source_state.cursor) % nodes.size()] as WeakRef).get_ref() as GeometryInstance3D
+	source_state.cursor = (int(source_state.cursor) + 1) % nodes.size()
+	var was_hidden := bool(source_state.hidden)
+	if _is_traced(node):
+		source_state.streak = int(source_state.streak) + 1
+		source_state.hidden = int(source_state.streak) >= maxi(TRACED_CONFIRM, nodes.size())
+	else:
+		source_state.streak = 0
+		source_state.hidden = false
+	if bool(source_state.hidden) != was_hidden:
+		_apply_cue_suppression()
+
+
+func _is_traced(node: GeometryInstance3D) -> bool:
+	if node == null or not node.is_inside_tree():
+		return false
+	_traced_queries += 1
+	return _engine(EngineScene.IS_TRACED, [node.get_instance()]) == true
+
+
+## Lane patch 0011: hides the projected cues of the sources the engine traces now and shows the others.
+func _apply_cue_suppression() -> void:
+	var manager: Node = world_root.get_node_or_null(FIELD_SHADOWS) if is_instance_valid(world_root) else null
+	if manager == null or not manager.has_method(&"suppress_sources"):
+		return
+	var sources: Array = []
+	for source_state: Dictionary in _source_states:
+		var source: Object = (source_state.source as WeakRef).get_ref()
+		if bool(source_state.hidden) and source != null:
+			sources.append(source)
+	_static_hidden_cues = int(manager.call(&"suppress_sources", sources))
+	_static_manager = weakref(manager)
+
+
+## Lane patch 0011, at enable: a cast setting an earlier owner saved and did not restore goes back now, so nothing
+## stays Off while the engine decides (aircraft meshes, static nodes, batches).
+func _restore_stale_priors() -> void:
+	var nodes: Array = []
+	if is_instance_valid(_model):
+		nodes.append_array(_model.find_children("*", "GeometryInstance3D", true, false))
+	for entry: Dictionary in _static_nodes + _static_batches:
+		var node: Object = (entry.node as WeakRef).get_ref()
+		if node != null:
+			nodes.append(node)
+	_restore_meshes(nodes)
+
+
+func _describe_ownership() -> Dictionary:
+	if not _engine_ownership:
+		return {"enabled": false}
+	var sample: Array = []
+	for reference: WeakRef in _aircraft_sample:
+		var node := reference.get_ref() as Node
+		sample.append(str(node.name) if node != null else "<freed>")
+	var hidden := 0
+	for source_state: Dictionary in _source_states:
+		hidden += 1 if bool(source_state.hidden) else 0
+	return {"enabled": true, "aircraft_traced": _aircraft_traced, "streak": _aircraft_streak, "sample": sample,
+		"queries": _traced_queries, "sources": _source_states.size(), "hidden_sources": hidden,
+		"remarks": _engine_scene.remarks if _engine_scene != null else 0, "engine_error": _engine_error_seen,
+		"error_checks": _engine_error_checks, "restarts": _scene_restarts}
 
 
 func _on_static_visibility_changed() -> void:
@@ -966,7 +1257,7 @@ func _on_static_tree_exiting() -> void:
 ## left the tree, was freed or moved, or the spheres stopped fitting, the whole static world is dropped for the rest
 ## of the flight. Signals raise the flag at once; transforms are compared once per second (no per-frame walk).
 func _check_static_world() -> void:
-	if _static_nodes.is_empty():
+	if _static_nodes.is_empty() and _static_batches.is_empty():
 		return
 	if _static_dirty.is_empty() and _registry != null and bool(_registry.get("static_fit_failed")):
 		_static_dirty = "sphere_fit"
@@ -974,6 +1265,10 @@ func _check_static_world() -> void:
 	if _static_dirty.is_empty() and now >= _static_check_due_ms:
 		_static_check_due_ms = now + STATIC_CHECK_MS
 		_static_dirty = _static_change()
+		if _batch_dirty.is_empty():
+			_batch_dirty = _batch_change()
+	if not _batch_dirty.is_empty():
+		_drop_batches(_batch_dirty) # VQ-RT-E4 stage 2: the batches only; the static meshes stay
 	if not _static_dirty.is_empty():
 		_drop_static(_static_dirty)
 
@@ -991,9 +1286,75 @@ func _static_change() -> String:
 	return ""
 
 
+## VQ-RT-E4 stage 2: whether an admitted batch left the tree, was freed, hidden or moved, or its MultiMesh, mesh or
+## item counts changed since flight load ("" when none did).
+func _batch_change() -> String:
+	for entry: Dictionary in _static_batches:
+		var batch := (entry.node as WeakRef).get_ref() as MultiMeshInstance3D
+		if batch == null or not batch.is_inside_tree():
+			return "left_tree"
+		if not batch.is_visible_in_tree():
+			return "hidden"
+		if not batch.global_transform.is_equal_approx(entry.transform):
+			return "moved"
+		var multimesh := batch.multimesh
+		if multimesh == null or multimesh != (entry.multimesh as WeakRef).get_ref() \
+				or multimesh.mesh != (entry.mesh as WeakRef).get_ref():
+			return "multimesh_replaced"
+		if multimesh.instance_count != int(entry.instance_count) or multimesh.visible_instance_count != int(entry.visible_count):
+			return "items_changed"
+	return ""
+
+
+## VQ-RT-E4 stage 2, from the engine status: hands every batch back when the engine dropped items or skipped a batch.
+func _check_batches(status: Dictionary) -> void:
+	if _static_batches.is_empty():
+		return
+	var dropped := int(status.get("multimesh_items_dropped", 0))
+	var skipped := int(status.get("skipped_multimesh", 0))
+	if dropped > 0:
+		_drop_batches("engine dropped %d MultiMesh items" % dropped)
+	elif skipped > 0:
+		_drop_batches("engine skipped %d MultiMesh batches" % skipped)
+
+
+func _on_batch_visibility_changed() -> void:
+	if _batch_dirty.is_empty():
+		_batch_dirty = "visibility_changed"
+
+
+func _on_batch_tree_exiting() -> void:
+	if _batch_dirty.is_empty():
+		_batch_dirty = "left_tree"
+
+
+## VQ-RT-E4 stage 2: the batches take no further part in this flight. Their marks go and their casts are restored in
+## the same call, before the next frame is drawn; the static meshes keep their state. `why` is reported by describe().
+func _drop_batches(why: String = "") -> void:
+	if _engine_scene != null:
+		_engine_scene.unmark_batches()
+	_restore_meshes(_batches_owned)
+	_batches_owned.clear()
+	for entry: Dictionary in _static_batches:
+		var batch := (entry.node as WeakRef).get_ref() as MultiMeshInstance3D
+		if batch == null:
+			continue
+		if batch.visibility_changed.is_connected(_on_batch_visibility_changed):
+			batch.visibility_changed.disconnect(_on_batch_visibility_changed)
+		if batch.tree_exiting.is_connected(_on_batch_tree_exiting):
+			batch.tree_exiting.disconnect(_on_batch_tree_exiting)
+	_static_batches.clear()
+	_batch_dirty = ""
+	if not why.is_empty() and _batches_dropped.is_empty():
+		_batches_dropped = why
+	if _static_nodes.is_empty() and is_in_group(WORLD_OWNER_GROUP):
+		remove_from_group(WORLD_OWNER_GROUP)
+
+
 ## The static world takes no further part in this flight: casts and cues are restored, the signals disconnected and
 ## the registry stops including its chunks and spheres. `why` is reported by describe(); retire and fail pass none.
 func _drop_static(why: String = "") -> void:
+	_drop_batches(why)
 	if _engine_scene != null:
 		_engine_scene.unmark_static()
 	_restore_static()
@@ -1007,6 +1368,7 @@ func _drop_static(why: String = "") -> void:
 			node.tree_exiting.disconnect(_on_static_tree_exiting)
 	_static_nodes.clear()
 	_static_sources.clear()
+	_source_states.clear()
 	if not why.is_empty() and _static_dropped.is_empty():
 		_static_dropped = why
 	if _registry != null:
@@ -1015,7 +1377,7 @@ func _drop_static(why: String = "") -> void:
 		remove_from_group(WORLD_OWNER_GROUP)
 
 
-func _describe_static() -> Dictionary:
+func _describe_static(status: Dictionary = {}) -> Dictionary:
 	if not world_casters:
 		return {"requested": false}
 	var plan := _static_plan
@@ -1031,7 +1393,29 @@ func _describe_static() -> Dictionary:
 		"hidden_cues": _static_hidden_cues, "held": _world_held, "chunks": (plan.get("chunks", []) as Array).size(),
 		"triangles": int(plan.get("triangles", 0)), "collect_ms": snappedf(_static_collect_ms, 0.1),
 		"refused": StaticCasters.summarize_refused(plan.get("refused", [])), "spheres": static_spheres,
-		"dropped": _static_dropped, "error": _static_bind_error}
+		"dropped": _static_dropped, "error": _static_bind_error, "multimesh": _describe_batches(status)}
+
+
+## VQ-RT-E4 stage 2: the admitted batches (at flight load and now), their items, owned count, refusals and the
+## engine's MultiMesh status.
+func _describe_batches(status: Dictionary) -> Dictionary:
+	var batches: Dictionary = _static_plan.get("multimesh", {})
+	if batches.is_empty():
+		var why := "script scene" if _engine_scene == null else "engine has no MultiMesh status (patch 0008)"
+		return {"requested": false, "reason": why}
+	var listed: Array = []
+	for entry: Dictionary in batches.batches:
+		if listed.size() < 8:
+			listed.append("%s: %d items, %d triangles, %s" % [str(entry.path), int(entry.items), int(entry.triangles),
+				"exclusive" if entry.exclusive else "shared"])
+	var engine_status := {}
+	for key: String in EngineScene.MULTIMESH_STATUS_KEYS:
+		if status.has(key):
+			engine_status[key] = status[key]
+	return {"requested": true, "admitted": (batches.batches as Array).size(), "live": _static_batches.size(),
+		"items": int(batches.items), "instances": int(batches.instances), "triangles": int(batches.triangles),
+		"owned": _batches_owned.size(), "batches": listed, "refused": StaticCasters.summarize_refused(batches.refused),
+		"dropped": _batches_dropped, "engine": engine_status}
 
 
 func _fail(why: String) -> void:

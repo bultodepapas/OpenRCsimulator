@@ -13,12 +13,32 @@
 ## - A mesh that casts natively in every technique (cast_shadow not Off) under the field's Scenery is SHARED.
 ## Vegetation, terrain, water, decals, MultiMesh batches, alpha-tested and vertex-displaced surfaces and anything
 ## animated stay with the shadow maps.
+##
+## VQ-RT-E4 stage 2 (`allow_multimesh`, engine-owned scene with lane patch 0008 only): MultiMesh batches under the
+## field's prop owners (MULTIMESH_OWNERS) may join too. The engine instances them per item, so they are listed
+## separately, never merged. A batch follows the same rules as a mesh (casts natively, opaque, no vertex motion, no
+## visibility range); people, vegetation, birds and batches of any other owner are refused. Batches whose shadow cue is
+## a contact decal in the shared PopulationContacts mesh (MULTIMESH_DECAL_OWNERS) are EXCLUSIVE: one batch's decal
+## cannot be hidden alone. Projected field cues never draw MultiMesh items other than people, so a batch elsewhere that
+## casts natively in every technique is SHARED with nothing to hide.
+##
+## VQ-RT-E4 engine rules (`engine_rules`, the engine-owned scene only; the script registry keeps the rules above):
+## - TRACED_ONLY: a mesh refused only because its cast_shadow is Off (a cell without a projected cue, the tractor) and a
+##   prop batch with cast_shadow Off (cars, parked aircraft, rocks) are traced although they cast nothing natively:
+##   their native shadow is off for cost, not by design. Nothing is owned (no cast setting, no cue). Flat ground
+##   pieces (bounds lower than FLAT_M) and ground overlays (GROUND_OVERLAY names) are refused.
+## - A visibility range that is only a far cut-off no longer refuses; a LOD set (a range that begins above zero, a
+##   sibling whose range does, or a visibility parent) still does.
+## - Blended surfaces are left out (the engine skips them) when another surface casts; only alpha-tested and
+##   vertex-displacing surfaces refuse a whole node or batch.
+## - The plan lists nodes, not chunks: the engine builds one BLAS per mesh surface, so the registry's chunk and
+##   triangle caps do not apply; the 120 m reach does.
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
 const SceneGeometry := preload("res://render/ray_tracing/scene_geometry.gd")
 
-enum Ownership { SHARED, EXCLUSIVE }
+enum Ownership { SHARED, EXCLUSIVE, TRACED_ONLY }
 
 ## Greedy grid used to cluster objects into chunks, metres.
 const CHUNK_CELL_M := 16.0
@@ -43,16 +63,36 @@ const SCENERY := "Scenery"
 const SCENERY_SKIP: Array[String] = ["Population", "ParkedAircraft", "ImportedVegetationBatches", "BotanicalHabitats",
 	"WoodlandEdges", "AirfieldDetail", "Birds", "Motion", "PopulationContacts", "BuildingRoofs"]
 const SCENERY_SKIP_PREFIXES: Array[String] = ["ImportedHedge_", "shadows_"]
+## VQ-RT-E4 stage 2: Scenery children whose MultiMesh batches may be traced (cars, parked aircraft, small props);
+## a batch anywhere else is refused.
+const MULTIMESH_OWNERS: Array[String] = ["Population", "ParkedAircraft", "AirfieldDetail"]
+## Owners whose batches' contact decals share one mesh (scenery.gd PopulationContacts), hidden only with every cue.
+const MULTIMESH_DECAL_OWNERS: Array[String] = ["Population", "ParkedAircraft"]
+## Population batches of people (scenery/population.gd HUMAN_POSES): skinned-looking, animated, alpha-cut.
+const PEOPLE_ASSETS: Array[String] = ["standing", "sitting", "pilot", "working"]
+const PEOPLE_SHADER := "res://scenery/population_person.gdshader"
+## Lane patch 0008 traces at most this many TLAS instances (items x traced surfaces) from MultiMeshes per frame.
+const MAX_MULTIMESH_INSTANCES := 4096
+## Engine rules: a TRACED_ONLY node or batch whose bounds (per item for a batch) are lower than this lies flat on the
+## ground (a decal, a mark, a paving piece) and is refused.
+const FLAT_M := 0.03
+## Engine rules: names of ground overlays, contact decals and water, refused as TRACED_ONLY (path below the field).
+const GROUND_OVERLAY := "(?i)shadow|decal|contact|overlay|marking|stripe|puddle|pool|terrain|ground|road|runway|taxiway|apron|soil|collar|lake|water"
 
 static var _vertex_write: RegEx = null
+static var _vegetation: RegEx = null
 static var _include: RegEx = null
 static var _comments: RegEx = null
 static var _unshaded: RegEx = null
+static var _overlay: RegEx = null
 
 
 ## Main thread, once per flight. Returns {candidates: [{node, ownership, source}], refused: [{node, path, reason}],
 ## sources: [Node3D]} where `sources` are the projector sources whose cue the controller hides while it owns them.
-static func collect(field: Node3D) -> Dictionary:
+## With `allow_multimesh` it also returns {multimesh: [{node, ownership, path, items, surfaces, triangles_per_item,
+## bounds}], multimesh_refused: [...]} (collect_batches), and MultiMesh nodes leave the mesh path's refusals.
+## `engine_rules`: the engine-owned scene's rules (TRACED_ONLY, far cut-off ranges; see the header).
+static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: bool = false) -> Dictionary:
 	var result := {"candidates": [], "refused": [], "sources": []}
 	if field == null or not is_instance_valid(field):
 		return result
@@ -69,18 +109,19 @@ static func collect(field: Node3D) -> Dictionary:
 				continue
 			visited[source] = true
 			_collect_source(field, source, int(projector.get_meta("population_triangles", 0)) > 0, natives, wind,
-				visited, shader_cache, result)
+				visited, shader_cache, result, engine_rules)
 	# Native casters outside every projector (pit shelters, people batches).
 	for caster: Variant in natives:
 		if not is_instance_valid(caster) or visited.has(caster):
 			continue
 		visited[caster] = true
 		if not caster is MeshInstance3D:
-			_refuse(result, field, caster, "multimesh" if caster is MultiMeshInstance3D else "not_a_mesh")
+			if not (allow_multimesh and caster is MultiMeshInstance3D): # judged by collect_batches instead
+				_refuse(result, field, caster, "multimesh" if caster is MultiMeshInstance3D else "not_a_mesh")
 			continue
 		var reason := animated_reason(caster, field, wind)
 		if reason.is_empty():
-			reason = admission_reason(caster, false, shader_cache)
+			reason = admission_reason(caster, false, shader_cache, engine_rules)
 		if reason.is_empty():
 			result.candidates.append({"node": caster, "ownership": Ownership.EXCLUSIVE, "source": null})
 		else:
@@ -88,13 +129,15 @@ static func collect(field: Node3D) -> Dictionary:
 	# Anything else under Scenery that casts natively in every technique.
 	var scenery := field.get_node_or_null(SCENERY)
 	if scenery != null:
-		_walk_scenery(field, scenery, wind, visited, shader_cache, result)
+		_walk_scenery(field, scenery, wind, visited, shader_cache, result, allow_multimesh, engine_rules)
+	if allow_multimesh:
+		collect_batches(field, natives, wind, shader_cache, result)
 	return result
 
 
 ## One projector source: SHARED when every mesh its cue draws is admitted and it draws no people, EXCLUSIVE otherwise.
 static func _collect_source(field: Node3D, source: Node3D, carries_people: bool, natives: Array, wind: Array,
-		visited: Dictionary, shader_cache: Dictionary, result: Dictionary) -> void:
+		visited: Dictionary, shader_cache: Dictionary, result: Dictionary, engine_rules: bool = false) -> void:
 	var animated := animated_reason(source, field, wind)
 	var entries := Projected.mesh_entries(source, false)
 	var reasons: Array[String] = []
@@ -106,7 +149,7 @@ static func _collect_source(field: Node3D, source: Node3D, carries_people: bool,
 		if reason.is_empty():
 			reason = animated_reason(mesh, field, wind)
 		if reason.is_empty():
-			reason = admission_reason(mesh, false, shader_cache)
+			reason = admission_reason(mesh, false, shader_cache, engine_rules)
 		if reason.is_empty() and not natives.has(mesh):
 			reason = "not_a_native_caster"
 		if reason.is_empty() and dropped_surfaces(mesh) > 0 and projects_above(mesh, entry.to_model):
@@ -126,7 +169,7 @@ static func _collect_source(field: Node3D, source: Node3D, carries_people: bool,
 
 
 static func _walk_scenery(field: Node3D, node: Node, wind: Array, visited: Dictionary, shader_cache: Dictionary,
-		result: Dictionary) -> void:
+		result: Dictionary, allow_multimesh: bool = false, engine_rules: bool = false) -> void:
 	for child: Node in node.get_children():
 		if node.get_parent() == field and node.name == SCENERY:
 			var child_name := str(child.name)
@@ -134,30 +177,40 @@ static func _walk_scenery(field: Node3D, node: Node, wind: Array, visited: Dicti
 				continue
 		if child is MeshInstance3D and not visited.has(child):
 			var mesh := child as MeshInstance3D
-			var reason := admission_reason(mesh, true, shader_cache)
+			var reason := admission_reason(mesh, true, shader_cache, engine_rules)
+			var ownership := Ownership.SHARED
+			if reason == "cast_shadow_off" and engine_rules:
+				# Engine rules: off for cost only, so traced without a native shadow (TRACED_ONLY), if nothing else refuses.
+				reason = admission_reason(mesh, false, shader_cache, true)
+				if reason.is_empty():
+					reason = ground_reason(mesh, field)
+				ownership = Ownership.TRACED_ONLY
 			if reason.is_empty():
 				reason = animated_reason(mesh, field, wind)
 			if reason.is_empty():
-				result.candidates.append({"node": mesh, "ownership": Ownership.SHARED, "source": null})
+				result.candidates.append({"node": mesh, "ownership": ownership, "source": null})
 			else:
 				_refuse(result, field, mesh, reason)
-		elif child is MultiMeshInstance3D and not visited.has(child) \
+		elif child is MultiMeshInstance3D and not visited.has(child) and not allow_multimesh \
 				and (child as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_refuse(result, field, child, "multimesh")
-		_walk_scenery(field, child, wind, visited, shader_cache, result)
+		_walk_scenery(field, child, wind, visited, shader_cache, result, allow_multimesh, engine_rules)
 
 
 ## Why `node` is not a static world caster, or "" when its geometry may be traced. `require_cast`: the mesh must cast
-## natively now (cast_shadow not Off); field-policy casters are judged by material only.
-static func admission_reason(node: MeshInstance3D, require_cast: bool = true, shader_cache: Dictionary = {}) -> String:
+## natively now (cast_shadow not Off); field-policy casters are judged by material only. `engine_rules`: a far
+## cut-off visibility range is allowed (range_reason).
+static func admission_reason(node: MeshInstance3D, require_cast: bool = true, shader_cache: Dictionary = {},
+		engine_rules: bool = false) -> String:
 	if require_cast and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		return "cast_shadow_off"
 	if node.mesh == null or node.mesh.get_surface_count() == 0:
 		return "no_mesh"
 	if not (node.is_visible_in_tree() if node.is_inside_tree() else node.visible):
 		return "hidden"
-	if node.visibility_range_begin > 0.0 or node.visibility_range_end > 0.0:
-		return "visibility_range" # the shadow maps drop it with distance; a traced copy would not
+	var range_refusal := range_reason(node, engine_rules)
+	if not range_refusal.is_empty():
+		return range_refusal
 	if node.transparency > 0.0:
 		return "transparency" # faded instances cast dithered shadows natively
 	if node.material_overlay != null:
@@ -177,10 +230,50 @@ static func admission_reason(node: MeshInstance3D, require_cast: bool = true, sh
 	return "" if casting > 0 else ("blended" if blended > 0 else "no_casting_surface")
 
 
+## Why the visibility range of `node` keeps it out, or "". Script rules: any range (the shadow maps drop it with
+## distance; a traced copy would not). Engine rules: only a LOD set — a range that begins above zero, a sibling whose
+## range does (the complementary level), or a visibility parent; a lone far cut-off is traced beyond it.
+static func range_reason(node: GeometryInstance3D, engine_rules: bool = false) -> String:
+	if not engine_rules:
+		return "visibility_range" if node.visibility_range_begin > 0.0 or node.visibility_range_end > 0.0 else ""
+	if node.visibility_range_begin > 0.0 or not node.visibility_parent.is_empty():
+		return "visibility_range_lod"
+	if node.visibility_range_end > 0.0 and node.get_parent() != null:
+		for sibling: Node in node.get_parent().get_children():
+			if sibling != node and sibling is GeometryInstance3D and (sibling as GeometryInstance3D).visibility_range_begin > 0.0:
+				return "visibility_range_lod"
+	return ""
+
+
+## Engine rules, TRACED_ONLY meshes: "flat" when the world bounds are lower than FLAT_M, "ground_overlay" for a decal,
+## mark, paving or water name in its path below `field`, else "".
+static func ground_reason(node: MeshInstance3D, field: Node) -> String:
+	var box: AABB = node.global_transform * node.mesh.get_aabb() if node.is_inside_tree() else node.mesh.get_aabb()
+	if box.size.y < FLAT_M:
+		return "flat"
+	return "ground_overlay" if overlay_name(node, field) else ""
+
+
+## Whether the name of `node` or of an ancestor below `field` names a ground overlay.
+static func overlay_name(node: Node, field: Node) -> bool:
+	if _overlay == null:
+		_overlay = RegEx.create_from_string(GROUND_OVERLAY)
+	var walk: Node = node
+	while walk != null and walk != field:
+		if _overlay.search(str(walk.name)) != null:
+			return true
+		walk = walk.get_parent()
+	return false
+
+
 ## "" when the surface casts solid, "blended" when it casts nothing natively (dropped from the traced geometry), or
 ## the reason that keeps the whole mesh in the shadow maps.
 static func surface_reason(node: MeshInstance3D, surface: int, shader_cache: Dictionary = {}) -> String:
-	var material := node.get_active_material(surface)
+	return material_reason(node.get_active_material(surface), shader_cache)
+
+
+## surface_reason for a surface drawn with `material` (null: Godot's opaque default).
+static func material_reason(material: Material, shader_cache: Dictionary = {}) -> String:
 	if material == null:
 		return "" # Godot's default material is opaque.
 	if material.next_pass != null:
@@ -290,17 +383,295 @@ static func animated_reason(node: Node, field: Node, wind: Array = []) -> String
 
 
 static func _refuse(result: Dictionary, field: Node, node: Node, reason: String) -> void:
-	result.refused.append({"node": node, "path": str(field.get_path_to(node)) if field.is_ancestor_of(node) else str(node.name),
-		"reason": reason})
+	result.refused.append(_refusal(field, node, reason))
+
+
+static func _refusal(field: Node, node: Node, reason: String) -> Dictionary:
+	return {"node": node, "path": str(field.get_path_to(node)) if field.is_ancestor_of(node) else str(node.name),
+		"reason": reason}
+
+
+## VQ-RT-E4 stage 2, main thread, once per flight: judges every MultiMesh batch under `field`, the prop owners' first
+## (so their verdicts lead the refusal examples). Adds result.multimesh (admitted, see `collect`) and
+## result.multimesh_refused. `natives`: the field policy's native casters (judged by material only, EXCLUSIVE).
+static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_cache: Dictionary, result: Dictionary) -> void:
+	result.multimesh = []
+	result.multimesh_refused = []
+	var owner_of := {}
+	var ordered: Array[Node] = []
+	var scenery := field.get_node_or_null(SCENERY)
+	if scenery != null:
+		for owner_name: String in MULTIMESH_OWNERS:
+			var owner := scenery.get_node_or_null(owner_name)
+			if owner == null:
+				continue
+			for node: Node in owner.find_children("*", "MultiMeshInstance3D", true, false):
+				owner_of[node] = owner_name
+				ordered.append(node)
+	for node: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
+		if not owner_of.has(node):
+			owner_of[node] = ""
+			ordered.append(node)
+	for node: Node in ordered:
+		var batch := node as MultiMeshInstance3D
+		var native := natives.has(batch)
+		var owner_name := str(owner_of[batch])
+		var reason := batch_reason(batch, field, owner_name, wind, native, shader_cache)
+		var bounds := AABB()
+		if reason.is_empty():
+			bounds = batch_bounds(batch)
+			if bounds.size == Vector3.ZERO:
+				reason = "multimesh_no_bounds"
+		if not reason.is_empty():
+			(result.multimesh_refused as Array).append(_refusal(field, batch, reason))
+			continue
+		# Cast Off (and not a policy caster): its native shadow is off for cost, so it is traced only (engine rules).
+		var ownership := Ownership.SHARED
+		if native or (batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and MULTIMESH_DECAL_OWNERS.has(owner_name)):
+			ownership = Ownership.EXCLUSIVE
+		elif batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			ownership = Ownership.TRACED_ONLY
+		var casting := batch_casting(batch, shader_cache)
+		(result.multimesh as Array).append({"node": batch, "ownership": ownership,
+			"path": str(field.get_path_to(batch)), "items": batch_items(batch.multimesh),
+			"surfaces": int(casting.surfaces), "triangles_per_item": int(casting.triangles), "bounds": bounds})
+
+
+## Why the MultiMesh `batch` (under the prop owner `owner`, "" for none) is not traced, or "". Class first (people,
+## vegetation, birds, other owners, animation), then the mesh rules of `admission_reason` under engine rules, with
+## `multimesh_` reasons: cast_shadow Off does not refuse (TRACED_ONLY), a far cut-off range does not, a LOD set does,
+## flat items (mesh bounds x item scale lower than FLAT_M) and ground-overlay names do.
+static func batch_reason(batch: MultiMeshInstance3D, field: Node, owner: String = "", wind: Array = [],
+		native: bool = false, shader_cache: Dictionary = {}) -> String:
+	var path := str(field.get_path_to(batch)) if field != null and field.is_ancestor_of(batch) else str(batch.name)
+	if _vegetation == null:
+		_vegetation = RegEx.create_from_string("(?i)vegetation|botanical|woodland|hedge|meadow|tree|grass|clover|flower"
+			+ "|fern|shrub|bush|reed|lily|nymphaea|plant|corn|wheat|foliage")
+	if owner.is_empty():
+		if _under(batch, field, "Birds"):
+			return "multimesh_birds"
+		return "multimesh_vegetation" if _vegetation.search(path) != null else "multimesh_owner"
+	if is_person(batch):
+		return "multimesh_population"
+	if _vegetation.search(path) != null:
+		return "multimesh_vegetation"
+	var animated := animated_reason(batch, field, wind)
+	if not animated.is_empty():
+		return "multimesh_" + animated
+	if overlay_name(batch, field):
+		return "multimesh_ground_overlay"
+	if not batch.is_inside_tree():
+		return "multimesh_not_in_tree"
+	if not batch.is_visible_in_tree():
+		return "multimesh_hidden"
+	var multimesh := batch.multimesh
+	if multimesh == null or multimesh.mesh == null or multimesh.mesh.get_surface_count() == 0:
+		return "multimesh_no_mesh"
+	if multimesh.transform_format != MultiMesh.TRANSFORM_3D:
+		return "multimesh_2d" # the engine refuses 2D transforms (skipped_multimesh)
+	if batch_items(multimesh) <= 0:
+		return "multimesh_empty"
+	var range_refusal := range_reason(batch, true)
+	if not range_refusal.is_empty():
+		return "multimesh_" + range_refusal
+	if multimesh.mesh.get_aabb().size.y * batch.global_transform.basis.get_scale().y < FLAT_M:
+		return "multimesh_flat"
+	if batch.transparency > 0.0:
+		return "multimesh_transparency"
+	if batch.material_overlay != null:
+		return "multimesh_overlay"
+	return batch_surface_reason(batch, shader_cache)
+
+
+## The surface rules for every triangle surface of the batch's mesh: blended surfaces are left out (the engine skips
+## them), any other refusal (alpha test, vertex motion, unshaded, ...) refuses the batch; at least one must cast.
+static func batch_surface_reason(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}) -> String:
+	var mesh := batch.multimesh.mesh
+	var casting := 0
+	for surface in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
+		var reason := material_reason(material, shader_cache)
+		match reason:
+			"":
+				casting += 1
+			"alpha_tested":
+				return "multimesh_alpha"
+			"blended":
+				continue
+			"vertex_displacement":
+				return "multimesh_vertex_shader"
+			_:
+				return "multimesh_" + reason
+	return "" if casting > 0 else "multimesh_no_casting_surface"
+
+
+## The surfaces of the batch's mesh that cast solid (one TLAS instance per item each) and their triangles per item.
+static func batch_casting(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}) -> Dictionary:
+	var mesh := batch.multimesh.mesh
+	var surfaces := 0
+	var triangles := 0
+	for surface in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
+		if not material_reason(material, shader_cache).is_empty():
+			continue
+		surfaces += 1
+		triangles += surface_triangles(mesh, surface)
+	return {"surfaces": surfaces, "triangles": triangles}
+
+
+## Triangles of one surface: index count of an ArrayMesh, faces of a primitive mesh (one surface).
+static func surface_triangles(mesh: Mesh, surface: int) -> int:
+	if not mesh is ArrayMesh:
+		return mesh.get_faces().size() / 3
+	var array_mesh := mesh as ArrayMesh
+	var indices := array_mesh.surface_get_array_index_len(surface)
+	return (indices if indices > 0 else array_mesh.surface_get_array_len(surface)) / 3
+
+
+## A Population batch of people: by its pose tag or the people's shader.
+static func is_person(batch: MultiMeshInstance3D) -> bool:
+	if str(batch.get_meta("source_asset", "")) in PEOPLE_ASSETS:
+		return true
+	var mesh: Mesh = batch.multimesh.mesh if batch.multimesh != null else null
+	for surface in (mesh.get_surface_count() if mesh != null else 0):
+		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
+		if material is ShaderMaterial and (material as ShaderMaterial).shader != null \
+				and (material as ShaderMaterial).shader.resource_path == PEOPLE_SHADER:
+			return true
+	return false
+
+
+static func _under(node: Node, field: Node, owner_name: String) -> bool:
+	var walk := node.get_parent()
+	while walk != null and walk != field:
+		if walk.name == owner_name:
+			return true
+		walk = walk.get_parent()
+	return false
+
+
+## Items the engine draws: visible_instance_count, or every instance when it is -1.
+static func batch_items(multimesh: MultiMesh) -> int:
+	var shown := multimesh.visible_instance_count
+	return multimesh.instance_count if shown < 0 else mini(shown, multimesh.instance_count)
+
+
+## World bounds of the batch's items, or an empty AABB. Sources, first non-empty: the node's custom AABB, the
+## MultiMesh's custom AABB, the builder's CPU copy of the item transforms (meta `instance_transforms`), the engine's
+## AABB of the items (computed from the CPU data, no read-back; empty in the headless dummy renderer).
+static func batch_bounds(batch: MultiMeshInstance3D) -> AABB:
+	var multimesh := batch.multimesh
+	if multimesh == null or multimesh.mesh == null or not batch.is_inside_tree():
+		return AABB()
+	var local := batch.custom_aabb
+	if local.size == Vector3.ZERO:
+		local = multimesh.custom_aabb
+	if local.size == Vector3.ZERO:
+		var transforms: Array = batch.get_meta("instance_transforms", [])
+		if multimesh.instance_count > 0 and transforms.size() >= multimesh.instance_count:
+			var box := multimesh.mesh.get_aabb()
+			for index in multimesh.instance_count:
+				var placed: AABB = (transforms[index] as Transform3D) * box
+				local = placed if index == 0 else local.merge(placed)
+	if local.size == Vector3.ZERO:
+		local = multimesh.get_aabb()
+	if local.size == Vector3.ZERO:
+		return AABB()
+	return batch.global_transform * local
+
+
+## Triangle surfaces of `mesh` (each becomes one TLAS instance per item in the engine).
+static func triangle_surfaces(mesh: Mesh) -> int:
+	var count := 0
+	for surface in mesh.get_surface_count():
+		if not (mesh is ArrayMesh) or (mesh as ArrayMesh).surface_get_primitive_type(surface) == Mesh.PRIMITIVE_TRIANGLES:
+			count += 1
+	return count
+
+
+## Triangles of one item, for the report: index counts of an ArrayMesh's triangle surfaces, faces otherwise.
+static func mesh_triangles(mesh: Mesh) -> int:
+	if not mesh is ArrayMesh:
+		return mesh.get_faces().size() / 3
+	var array_mesh := mesh as ArrayMesh
+	var total := 0
+	for surface in array_mesh.get_surface_count():
+		if array_mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var indices := array_mesh.surface_get_array_index_len(surface)
+		total += (indices if indices > 0 else array_mesh.surface_get_array_len(surface)) / 3
+	return total
+
+
+## Whether every corner of `box` lies within `reach_m` of `observer`, horizontally (as `within_reach`).
+static func box_within_reach(box: AABB, observer: Vector3, reach_m: float) -> bool:
+	for corner in 8:
+		var point := box.get_endpoint(corner)
+		if Vector2(point.x - observer.x, point.z - observer.z).length() > reach_m:
+			return false
+	return true
+
+
+## VQ-RT-E4 stage 2, main thread: the reach filter and the engine's per-frame instance cap for the admitted batches of
+## `collect_batches`, nearest bounds centre to `observer` first; once a batch does not fit, it and every farther one is
+## refused (`multimesh_cap`). Returns {batches: [{node, exclusive, path, items, surfaces, instances, triangles_per_item,
+## triangles, bounds, transform, multimesh: WeakRef, mesh: WeakRef, instance_count, visible_count}], refused, items,
+## instances, triangles}.
+static func prepare_batches(candidates: Array, refused_in: Array, observer: Vector3, reach_m: float = WORLD_REACH_M,
+		max_instances: int = MAX_MULTIMESH_INSTANCES) -> Dictionary:
+	var refused: Array = refused_in.duplicate()
+	var near: Array[Dictionary] = []
+	for candidate: Dictionary in candidates:
+		if box_within_reach(candidate.bounds, observer, reach_m):
+			near.append(candidate)
+		else:
+			refused.append({"node": candidate.node, "path": candidate.path, "reason": "multimesh_out_of_reach"})
+	var order: Array = range(near.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var da := ((near[a].bounds as AABB).get_center() - observer).length_squared()
+		var db := ((near[b].bounds as AABB).get_center() - observer).length_squared()
+		return da < db if da != db else a < b)
+	var batches: Array[Dictionary] = []
+	var items := 0
+	var instances := 0
+	var triangles := 0
+	var capped := false
+	for index: int in order:
+		var candidate := near[index]
+		var batch_instances := int(candidate.items) * int(candidate.surfaces)
+		if batch_instances > max_instances or capped or instances + batch_instances > max_instances:
+			capped = capped or batch_instances <= max_instances
+			refused.append({"node": candidate.node, "path": candidate.path, "reason": "multimesh_cap"})
+			continue
+		var node := candidate.node as MultiMeshInstance3D
+		var batch_triangles := int(candidate.triangles_per_item) * int(candidate.items)
+		batches.append({"node": node, "exclusive": int(candidate.ownership) == Ownership.EXCLUSIVE,
+			"traced_only": int(candidate.ownership) == Ownership.TRACED_ONLY, "path": candidate.path,
+			"items": int(candidate.items), "surfaces": int(candidate.surfaces), "instances": batch_instances,
+			"triangles_per_item": int(candidate.triangles_per_item), "triangles": batch_triangles,
+			"bounds": candidate.bounds, "transform": node.global_transform, "multimesh": weakref(node.multimesh),
+			"mesh": weakref(node.multimesh.mesh), "instance_count": node.multimesh.instance_count,
+			"visible_count": node.multimesh.visible_instance_count})
+		items += int(candidate.items)
+		instances += batch_instances
+		triangles += batch_triangles
+	return {"batches": batches, "refused": refused, "items": items, "instances": instances, "triangles": triangles}
 
 
 ## Main thread. Builds the traced geometry for `collected` (from `collect`): units (one per hidden projector source, or
 ## one per mesh), the reach filter and the total and per-chunk triangle caps around `observer` (the pilot camera at
 ## flight load), world-space chunks validated by SceneGeometry and the merged spheres, verified to contain every chunk.
 ## Returns {chunks: [{geometry, exclusive, triangles, bounds, units}], nodes: [{node, exclusive, transform}],
-## sources: [Node3D], refused: [...], spheres_shared, spheres_all, triangles, error}. With a non-empty `error` nothing
-## may be traced.
-static func prepare(collected: Dictionary, observer: Vector3 = Vector3.ZERO, reach_m: float = WORLD_REACH_M) -> Dictionary:
+## sources: [Node3D], refused: [...], spheres_shared, spheres_all, triangles, error}, plus `multimesh`
+## (prepare_batches) when `collected` has batches. With a non-empty `error` nothing may be traced.
+static func prepare(collected: Dictionary, observer: Vector3 = Vector3.ZERO, reach_m: float = WORLD_REACH_M,
+		engine_rules: bool = false) -> Dictionary:
+	if engine_rules:
+		return prepare_nodes(collected, observer, reach_m)
 	var refused: Array = (collected.get("refused", []) as Array).duplicate()
 	var units: Array[Dictionary] = []
 	var by_source := {}
@@ -370,10 +741,78 @@ static func prepare(collected: Dictionary, observer: Vector3 = Vector3.ZERO, rea
 	# The spheres are the trace gate: a chunk outside them would cast nothing while its nodes are out of the maps.
 	var error := "" if spheres_contain(shared_bounds, spheres_shared) and spheres_contain(all_bounds, spheres_all) \
 		else "sphere_fit"
-	return {"chunks": chunks if error.is_empty() else [], "nodes": nodes if error.is_empty() else [],
+	var result := {"chunks": chunks if error.is_empty() else [], "nodes": nodes if error.is_empty() else [],
 		"admitted_paths": paths, "sources": sources if error.is_empty() else [], "refused": refused,
 		"triangles": triangles if error.is_empty() else 0, "spheres_shared": spheres_shared, "spheres_all": spheres_all,
 		"observer": observer, "error": error}
+	if collected.has("multimesh"):
+		# VQ-RT-E4 stage 2: batches stay out of the chunks and spheres (the engine instances them and bounds each).
+		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m)
+	return result
+
+
+## VQ-RT-E4 engine rules: the plan of `prepare` without chunks, spheres or triangle caps (the engine builds one BLAS
+## per mesh surface and its own spheres). Units (a SHARED projector source's meshes together) within the reach are
+## listed node by node with their class; `triangles` counts their casting surfaces. Nodes carry `traced_only`.
+static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZERO, reach_m: float = WORLD_REACH_M) -> Dictionary:
+	var refused: Array = (collected.get("refused", []) as Array).duplicate()
+	var units: Array[Dictionary] = []
+	var by_source := {}
+	for candidate: Dictionary in collected.get("candidates", []):
+		var source: Node3D = candidate.get("source")
+		if source != null and by_source.has(source):
+			(units[by_source[source]].nodes as Array).append(candidate.node)
+			continue
+		if source != null:
+			by_source[source] = units.size()
+		units.append({"nodes": [candidate.node], "ownership": int(candidate.ownership), "source": source})
+	var nodes: Array[Dictionary] = []
+	var paths: Array[String] = []
+	var sources: Array[Node3D] = []
+	var triangles := 0
+	var counts := {"shared": 0, "exclusive": 0, "traced_only": 0}
+	for unit: Dictionary in units:
+		if not within_reach(unit.nodes, observer, reach_m):
+			for node: Node in unit.nodes:
+				refused.append({"node": node, "path": str(node.name), "reason": "out_of_reach"})
+			continue
+		var unit_triangles := 0
+		for node: Node in unit.nodes:
+			unit_triangles += casting_triangles(node as MeshInstance3D)
+		if unit_triangles == 0:
+			for node: Node in unit.nodes:
+				refused.append({"node": node, "path": str(node.name), "reason": "no_casting_surface"})
+			continue
+		triangles += unit_triangles
+		var ownership := int(unit.ownership)
+		var label: String = ["shared", "exclusive", "traced_only"][ownership]
+		for node: Node in unit.nodes:
+			nodes.append({"node": node, "exclusive": ownership == Ownership.EXCLUSIVE,
+				"traced_only": ownership == Ownership.TRACED_ONLY, "transform": (node as Node3D).global_transform,
+				"triangles": casting_triangles(node as MeshInstance3D), "source": unit.source})
+			paths.append(str(node.name) + ("" if ownership == Ownership.SHARED else " (%s)" % label))
+			counts[label] = int(counts[label]) + 1
+		if unit.source != null:
+			sources.append(unit.source)
+	var result := {"chunks": [], "nodes": nodes, "admitted_paths": paths, "sources": sources, "refused": refused,
+		"triangles": triangles, "spheres_shared": [] as Array[Vector4], "spheres_all": [] as Array[Vector4],
+		"observer": observer, "error": "", "engine_rules": true, "classes": counts}
+	if collected.has("multimesh"):
+		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m)
+	return result
+
+
+## Triangles of the natively casting (non-blended) triangle surfaces of `node`, from index counts (no copy).
+static func casting_triangles(node: MeshInstance3D) -> int:
+	if node == null or node.mesh == null:
+		return 0
+	var total := 0
+	for surface in node.mesh.get_surface_count():
+		if node.mesh is ArrayMesh and (node.mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		if surface_reason(node, surface).is_empty():
+			total += surface_triangles(node.mesh, surface)
+	return total
 
 
 ## Whether the bounds of every node lie within `reach_m` of `observer`, measured horizontally to the farthest corner.

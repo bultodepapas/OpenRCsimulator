@@ -107,7 +107,16 @@ var _soundscape_audio: Node
 func smoke_capabilities() -> Dictionary:
  return SmokeSystem.capabilities({}, "HX-700/X-Cell engine and outlet pairing is not established.")
 
+var startup_checkpoint := Callable()
+var startup_complete := false
+signal startup_finished
+
 func _ready() -> void:
+ await _prepare_flight()
+ startup_complete=true
+ startup_finished.emit()
+
+func _prepare_flight() -> void:
  var args: Dictionary=_user_args()
  var requested_backend: String=str(args.get("physics-backend","native"))
  if requested_backend not in ["native","gdscript_reference"]:
@@ -132,11 +141,17 @@ func _ready() -> void:
  var build_field := func() -> void:
   _field_node=_build_landscape_field(snapshot)
   if _field_node!=null: add_child(_field_node)
- var world: Dictionary=World.build(self,field,build_field,{},snapshot,night_options)
+ var world: Dictionary
+ if startup_checkpoint.is_valid():
+  world=await World.build_staged(self,field,_build_field_staged.bind(snapshot),{},snapshot,night_options,startup_checkpoint)
+  if world.get("cancelled",false): return
+ else:
+  world=World.build(self,field,build_field,{},snapshot,night_options)
  _environment=world.environment
  if not is_instance_valid(_field_node): _refuse("Landscape field could not be built."); return
  var lake_error: String=str(_field_node.get_meta("lake_error",""))
  if not lake_error.is_empty(): _refuse("Lake configuration refused: "+lake_error); return
+ if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing aircraft"): return
  livery=str(args.get("livery",livery))
  if not creator_visual.is_empty() and (aircraft_id!=HeliDonor.DONOR_ID or not HeliDonor.is_helicopter(creator_visual.get("source"))):
   _refuse(HeliDonor.UNAVAILABLE); return
@@ -260,6 +275,14 @@ func _build_creator_visual() -> bool:
 
 func _build_landscape_field(snapshot: Dictionary) -> Node3D:
  return Landscapes.build(landscape_id,field,snapshot)
+
+
+func _build_field_staged(snapshot: Dictionary) -> Dictionary:
+ _field_node=await Landscapes.build_staged(landscape_id,field,snapshot,startup_checkpoint)
+ if _field_node==null: return {cancelled=true}
+ var attach_started:=Time.get_ticks_usec()
+ add_child(_field_node)
+ return {cancelled=false,field_build_ms=float(_field_node.get_meta("field_build_ms",0.0))+(Time.get_ticks_usec()-attach_started)/1000.0}
 
 
 func _refuse(reason: String) -> void:

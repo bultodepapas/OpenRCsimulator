@@ -2,7 +2,7 @@
 
 [Plan](../../../plans/optional-ray-tracing.md#63-engine-lane-and-integrated-shadows) · [Lane patches](../../../../tools/graphics/raytracing/README.md#patches) · [Inputs](../2026-12-11-next-tier-inputs.md#3-the-forks-acceleration-structures) · [Probe](../../../../research/performance/raytracing/e4_engine_scene_probe.gd)
 
-**Result:** the engine builds the ray-traced caster scene itself, in C++, from the meshes' own vertex and index buffers. An application only marks instances. A box and the stock Ugly Stik cast correct traced shadows through it on the first build. The game does not use it yet: the controller still feeds the script-side registry.
+**Result:** the engine builds the ray-traced caster scene itself, in C++, from the meshes' own vertex and index buffers. An application only marks instances. A box and the stock Ugly Stik cast correct traced shadows through it on the first build. The game can use it behind the developer argument `--rt_scene=engine` and then gives the same shadow as the script-side registry; the registry stays the default.
 
 ![The same scene with the engine's caster scene enabled and disabled](engine-scene-on-off.jpg)
 
@@ -10,7 +10,7 @@ Both casters have their own shadow casting off, so every shadow on the left come
 
 | Identity | Value |
 | --- | --- |
-| Patch | [`0006-openrc-rt-engine-caster-scene.patch`](../../../../tools/graphics/raytracing/patches/0006-openrc-rt-engine-caster-scene.patch) on 0001–0005: 13 files, about 1,000 lines; first draft SHA-256 `53ab9416…7142c0`; compiled on the first attempt in 4 minutes |
+| Patch | [`0006-openrc-rt-engine-caster-scene.patch`](../../../../tools/graphics/raytracing/patches/0006-openrc-rt-engine-caster-scene.patch) on 0001–0005: 13 files, about 1,000 lines; first draft SHA-256 `53ab9416…7142c0`, compiled on the first attempt in 4 minutes; revised the same day to `b0696785…61b2a` |
 | Device | NVIDIA GeForce RTX 3060 Ti, driver 620.70.10, Forward+ on Vulkan, 1920×1080, 4× MSAA |
 | Reference | Position formats, compressed positions and TLAS growth are adapted from the NVIDIA fork's `render_raytracing.cpp` under the MIT licence; the notice is in the patch header |
 
@@ -30,12 +30,51 @@ Both casters have their own shadow casting off, so every shadow on the left come
 | Stock Ugly Stik, 90 marked instances | Correct aircraft shadow through the compressed-position path; 96 BLAS, none failed, 16 spheres; two instances counted as skinned |
 | Known-answer fixture on this build | 90 passed, 0 failed |
 | Feature-off game capture | SHA-256 `7f0cec87…`, identical to the official engine |
-| Validation layers | **One error, twice per run:** `VUID-VkPipelineShaderStageCreateInfo-pName-00707` from the minimal ray-tracing pipeline the patch creates for the TLAS build. A stage is created with a module of another execution model. Returned to the author. |
+| Validation layers, first draft | One error, twice per run: `VUID-VkPipelineShaderStageCreateInfo-pName-00707` from the minimal ray-tracing pipeline the patch creates for the TLAS build. The engine's shader container sorts stages by type while the patch listed its modules in another order. |
+| Validation layers, revision | No message, in the probe and in two game captures |
+| Game, aircraft close-up, script registry against engine scene | 25 pixels differ out of 2 million; controller active in both; engine scene: 86 aircraft instances marked, 131 BLAS, none failed |
+| Game, flightline barrier with the static world | Same barrier shadow in both; 3 static objects marked; 130 BLAS |
+
+## Independent review
+
+A Good Enemy helper read patches 0005 to 0007 and the application's engine-scene code on 2026-12-12, without running anything. Its verdict: 0006 is acceptable for development use; the ownership model must change before the engine scene becomes the default caster path. Accepted findings:
+
+| Finding | Action |
+| --- | --- |
+| The application switches a caster's own shadow off after polling aggregate status once per second, while the engine decides per instance and per frame what it traces. An owned part whose mesh is replaced, as crash and broken-propeller code do, loses its mark in the engine and then has no shadow at all. | The decision moves into the engine: patch 0011, being drafted, excludes an instance from the sun's shadow maps only in frames where the engine actually traces it. The application then stops switching shadows in engine mode. |
+| The Stik's gear carries blend shapes driven by wheel load, so it alternates between traced and skipped. | Same patch: an instance that is not fully traced keeps its shadow-map shadow in that frame. |
+| A surface whose BLAS failed is dropped while its instance still joins the TLAS. | Same patch: all surfaces or none. |
+| The engine's scene state is global to the renderer. A SubViewport of another world rendered in the same frame would shade against the flight world's TLAS. | Same patch: the terms are active only while the engine scenario is rendered. |
+| Index values in mesh buffers are range-checked in debug builds only. A malformed imported mesh could feed an acceleration-structure build with out-of-range reads. | Same patch if the maximum index can be recorded when a surface is created; until then only stock and admitted aircraft are marked. |
+| With about 130 casters the 16 bounding spheres may merge into a few large ones, so most fragments near the field would trace. | Measure with the static world and MultiMesh batches before choosing defaults. |
+
+Not adopted: nothing was rejected. Not verified by the review: draw-list state during the TLAS build, the specializer's handling of ray-query instructions without a result, and behaviour in the editor.
+
+## Stage 2 on the application side
+
+Written and checked headless on 2026-12-12 (`test_rt_static` 184 checks, `test_rt_engine_scene` 156); patches 0008 and 0011 are not built yet, so nothing below has run on a GPU.
+
+- The first census of the Club field admitted no MultiMesh batch at all: every parked car, parked aircraft and rock batch is built with shadow casting off and relies on a painted contact patch. The plan's scene contract now names these [traced-only casters](../../../plans/optional-ray-tracing.md#42-scene-contract).
+- Census with that rule, engine scene only: 14 batches with 28 items, 537,007 triangles and 412 TLAS instances of the engine's 4,096: three car batches with 11 cars, eight parked-aircraft batches with 13 aircraft, three rock batches. Canopy glass is left out by surface. One more static mesh joins; the others are beyond the 120 m reach.
+- People, vegetation, birds, flat pieces and anything that alpha-tests or moves vertices stay out.
+- With patch 0011 the controller no longer switches any shadow setting in engine mode. It marks casters, marks again a part whose mesh was replaced, and hides its projected cues from the engine's per-instance answer.
+- Expected on the GPU: about 108 caster bounds merged by the engine into 16, and a traced shadow on top of the painted contact patch under cars and parked aircraft, because those patches share one mesh with the people's.
+
+## Patches 0008 and 0011 on the GPU
+
+Built together with 0009 and 0010 on 2026-12-12; all compiled on the first attempt.
+
+| Check | Result |
+| --- | --- |
+| MultiMesh probe: 200 boxes in one batch, shadow casting off | 14 of 14 checks: 200 TLAS instances from one BLAS, traced shadow at 0.37 of the lit ground, the status follows a moved item and a changed visible count, no shadow once disabled |
+| Ownership probe: two boxes with their own shadow casting left on | 28 of 28 checks: exactly one shadow per box with the engine scene on; a box whose mesh is swapped keeps a shadow-map shadow; a box with a blend weight is not traced and keeps one; all return to shadow maps when the scene is disabled |
+| Engine-scene probe, specular probe, hit-colour probe | Pass |
+| Validation layers on all five probes | No message |
+| Known-answer fixture; feature-off game capture | 90 of 90; SHA-256 `7f0cec87…`, identical to the official engine |
 
 ## Open
 
-- The validation error, and why two rigid parts of the aircraft count as skinned.
+- A flight in engine mode with ownership has not been captured or measured yet.
 - No cost or memory measurement. The usage flags on every mesh buffer with the setting on are unmeasured.
-- The application's controller does not use it yet; a helper is writing that side behind `--rt_scene=engine`.
-- No comparison image against the script-side registry.
-- Stages 2 and 3: MultiMesh batches and skinned meshes.
+- Surfaces that alpha-test are traced by the script registry when opaque enough, and skipped by the engine.
+- Stage 3, skinned meshes, is not started.

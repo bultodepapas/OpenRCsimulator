@@ -45,6 +45,10 @@ def validate(preset: str, options: dict) -> dict:
                 index += 1
                 if index >= len(argv) or not re.fullmatch(r"[1-9][0-9]{1,4}x[1-9][0-9]{1,4}", argv[index]):
                     raise ValueError("invalid resolution")
+            elif value == "--render-thread":
+                index += 1
+                if index >= len(argv) or argv[index] not in {"safe", "separate"} or engine_argv.count(value) != 1:
+                    raise ValueError("render thread requires one mode: safe or separate")
             elif value not in allowed:
                 raise ValueError("unsupported managed debug option: " + value)
             index += 1

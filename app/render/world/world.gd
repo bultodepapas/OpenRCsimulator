@@ -1132,6 +1132,9 @@ static func adapt(environment: Environment, target: Vector3, clock_s: float, sha
 ## copies and the near grass. Time flow re-applies the haze, lobe and sun uniforms to them.
 static func haze_materials(root: Node) -> Array:
 	var found := []
+	# Many field instances share a shader. Querying its uniforms can wait on the
+	# render thread. Keep the result only for this walk so edits take effect on the next.
+	var shader_uses_haze: Dictionary[Shader, bool] = {}
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
@@ -1148,11 +1151,17 @@ static func haze_materials(root: Node) -> Array:
 			for i in mesh.get_surface_count():
 				candidates.append(mesh.surface_get_material(i))
 		for m: Variant in candidates:
-			if m is ShaderMaterial and not found.has(m) and (m as ShaderMaterial).shader != null:
-				for u: Dictionary in (m as ShaderMaterial).shader.get_shader_uniform_list():
+			if not m is ShaderMaterial or m.shader == null or found.has(m):
+				continue
+			var shader: Shader = m.shader
+			if not shader_uses_haze.has(shader):
+				shader_uses_haze[shader] = false
+				for u: Dictionary in shader.get_shader_uniform_list():
 					if u.name == "haze_lin":
-						found.append(m)
+						shader_uses_haze[shader] = true
 						break
+			if shader_uses_haze[shader]:
+				found.append(m)
 	return found
 
 
