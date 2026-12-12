@@ -294,9 +294,12 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	player.free()
 
 	var distributions: Dictionary = {}
+	var fleet_samples: Array = []
 	for group: Dictionary in phase_samples.values():
+		fleet_samples.append_array(group.fleet_callbacks)
 		for channel: String in group:
 			group[channel] = _summarize(group[channel])
+	distributions["fleet_callbacks"] = _summarize(fleet_samples)
 	for bucket_name: String in bucket_names:
 		distributions[bucket_name.trim_suffix("_usec")] = _summarize(samples[bucket_name])
 	var measurement: Dictionary = {
