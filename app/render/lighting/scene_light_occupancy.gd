@@ -5,9 +5,12 @@ extends RefCounted
 var _field: WeakRef
 var _tree: SceneTree
 # Large scenes use one conservative overlap group. Small sets can price every receiver.
+const FlightShell := preload("res://render/aircraft_flight_shell.gd")
 const MAX_EXACT_RECEIVERS := 96
 var _receivers := {}
-var _coarse := false
+var _shells := {}
+var _last_bounds := {}
+var _bounds_frame := -1
 var exact_pairing := false
 var _cameras := {}
 var _patches := {}
@@ -42,6 +45,8 @@ func detach() -> void:
 			light.visibility_changed.disconnect(entry.callback)
 	_peers.clear()
 	_receivers.clear()
+	_shells.clear()
+	_last_bounds.clear()
 	_cameras.clear()
 	_patches.clear()
 	exact_pairing = false
@@ -54,15 +59,17 @@ func _added(node: Node) -> void:
 	if node is Camera3D:
 		_cameras[node.get_instance_id()] = weakref(node)
 		return
+	if node is FlightShell:
+		var parent := node.get_parent() as Node3D
+		if parent != null and parent.get_world_3d() == (_field.get_ref() as Node3D).get_world_3d():
+			_shells[node.get_instance_id()] = true
+			_changed()
+		return
 	if node is GeometryInstance3D:
-		if _coarse: return
 		var field := _field.get_ref() as Node3D
 		if node.get_world_3d() == field.get_world_3d():
 			_receivers[node.get_instance_id()] = weakref(node)
-			if _receivers.size() > MAX_EXACT_RECEIVERS:
-				_coarse = true
-				_receivers.clear()
-			_changed()
+			if _receivers.size() <= MAX_EXACT_RECEIVERS + 1: _changed()
 		return
 	if not (node is OmniLight3D or node is SpotLight3D):
 		return
@@ -93,6 +100,9 @@ func _visibility_changed(id: int) -> void:
 
 func _removed(node: Node) -> void:
 	var id := node.get_instance_id()
+	if _shells.erase(id):
+		_changed()
+		return
 	if _cameras.erase(id): return
 	if _receivers.erase(id):
 		if _receivers.size() <= MAX_EXACT_RECEIVERS: _changed()
@@ -127,8 +137,16 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 	exact_pairing = false
 	if envelope.paired <= 0 or envelope.limits["world/spot"] <= envelope.paired:
 		return
+	var demand := Vector2i(envelope.fixed["world/spot"], envelope.fixed["world/omni"])
+	for group: Dictionary in groups:
+		if group.get("enabled", true) and group.minimum <= envelope.get("level", 5):
+			demand += Vector2i(group.costs.get("world/spot", 0), group.costs.get("world/omni", 0))
+	_last_bounds.clear()
+	if demand.x <= envelope.paired and demand.y <= envelope.paired:
+		return
 	var bounds: Array[AABB] = []
-	if not _coarse:
+	var labels: Array[String] = []
+	if _shells.is_empty() and _receivers.size() <= MAX_EXACT_RECEIVERS:
 		for ref: WeakRef in _receivers.values():
 			var receiver := ref.get_ref() as GeometryInstance3D
 			if not is_instance_valid(receiver):
@@ -137,13 +155,13 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 			if not (receiver is MeshInstance3D and receiver.skin == null and receiver.mesh != null) or receiver.is_physics_interpolated_and_enabled():
 				bounds.clear()
 				break
-			var local_box := receiver.custom_aabb
-			if not local_box.has_volume(): local_box = receiver.get_aabb()
-			var box := receiver.global_transform * local_box.grow(receiver.extra_cull_margin + 0.001)
+			var box := _receiver_bounds(receiver)
 			if not box.is_finite():
 				bounds.clear()
 				break
 			bounds.append(box)
+			_last_bounds[receiver.get_instance_id()] = box
+			labels.append(str(receiver.get_path()).sha256_text().left(16))
 	exact_pairing = not bounds.is_empty()
 	if not exact_pairing:
 		bounds.append(AABB())
@@ -153,10 +171,29 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 		for i in bounds.size():
 			if exact_pairing and group.has("bounds") and not bounds[i].intersects(group.bounds):
 				continue
-			var scope := "receiver/%d/%s" % [i, kind] if exact_pairing else "receiver/field/" + kind
+			var scope := "receiver/%s/%s" % [labels[i], kind] if exact_pairing else "receiver/field/" + kind
 			group.costs[scope] = group.costs[world_scope]
 			envelope.limits[scope] = envelope.paired
 			envelope.fixed[scope] = mini(envelope.fixed[world_scope], envelope.paired)
+
+
+static func _receiver_bounds(receiver: GeometryInstance3D) -> AABB:
+	var box := receiver.custom_aabb
+	if box == AABB(): box = receiver.get_aabb()
+	return receiver.global_transform * box.grow(receiver.extra_cull_margin + 0.001)
+
+
+func poll_receiver_changes() -> void:
+	var frame := Engine.get_process_frames()
+	if not exact_pairing or _bounds_frame == frame: return
+	_bounds_frame = frame
+	for id: int in _last_bounds:
+		var ref := _receivers.get(id) as WeakRef
+		var receiver := ref.get_ref() as MeshInstance3D if ref != null else null
+		if receiver == null or receiver.skin != null or receiver.mesh == null or receiver.is_physics_interpolated_and_enabled() \
+				or _receiver_bounds(receiver) != _last_bounds[id]:
+			_changed()
+			return
 
 
 static func light_bounds(light: Light3D) -> AABB:
@@ -187,11 +224,16 @@ static func ground_patch(spot: SpotLight3D, height: float) -> PackedVector3Array
 	var pose := spot.global_transform if spot.is_inside_tree() else spot.transform
 	var axis := -pose.basis.z.normalized()
 	var patch := PackedVector3Array()
-	if axis.y >= -0.0001: return patch
-	var distance := (height - pose.origin.y) / axis.y
-	if distance < 0.0 or distance >= spot.spot_range: return patch
-	var center := pose.origin + axis * distance
+	var dy := height - pose.origin.y
+	if absf(dy) >= spot.spot_range: return patch
+	var along := Vector3(axis.x, 0.0, axis.z)
+	var disc_radius := sqrt(spot.spot_range * spot.spot_range - dy * dy)
+	var radial := disc_radius
+	if not is_zero_approx(axis.y) and dy / axis.y >= 0.0:
+		radial = minf(disc_radius, along.length() * dy / axis.y)
+	var center := pose.origin + Vector3.UP * dy + along.normalized() * radial
 	var cosine := cos(deg_to_rad(spot.spot_angle))
+	if axis.dot((center - pose.origin).normalized()) < cosine: return patch
 	for i in 12:
 		var angle := TAU * i / 12.0
 		var direction := Vector3(cos(angle), 0.0, sin(angle))

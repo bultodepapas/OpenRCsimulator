@@ -72,8 +72,8 @@ static func field_limits(occupied: Vector2i) -> Dictionary:
 	if method == "gl_compatibility":
 		paired = mini(paired, int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)))
 		cap = mini(cap, int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)))
-	return {"limits": {"world/spot": cap, "world/omni": cap}, "paired": paired,
-		"fixed": {"world/spot": mini(cap, occupied.x), "world/omni": mini(cap, occupied.y)}}
+	return {"limits": {"world/spot": cap, "world/omni": cap}, "paired": paired, "level": level,
+		"fixed": {"world/spot": occupied.x, "world/omni": occupied.y}}
 
 
 

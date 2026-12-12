@@ -57,7 +57,9 @@ static func select(groups: Array, level: int, limits: Dictionary, fixed: Diction
 		var blocker := ""
 		for scope: String in costs:
 			if int(used.get(scope, 0)) + int(costs[scope]) > int(limits[scope]):
-				if blocker.is_empty() or scope < blocker:
+				# Prefer the world ceiling to a redundant full shared-view ceiling.
+				if blocker.is_empty() or (scope.begins_with("world/") and blocker.begins_with("view/")) \
+						or (scope < blocker and not (scope.begins_with("view/") and blocker.begins_with("world/"))):
 					blocker = scope
 		if not blocker.is_empty():
 			denied[group.id] = blocker

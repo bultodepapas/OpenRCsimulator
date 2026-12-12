@@ -83,6 +83,13 @@ func _run() -> void:
 	camera.position.x = 50
 	_check(Occupancy.coverage(patch, views) == 0.0, "offscreen patch consumes no projected area")
 	camera.position.x = 0
+	var grazing := SpotLight3D.new()
+	grazing.position.y = 5
+	grazing.rotation.x = deg_to_rad(-5.0)
+	grazing.spot_range = 20
+	grazing.spot_angle = 35
+	_check(Occupancy.ground_patch(grazing, 0.0).size() >= 3, "grazing cone reaches the ground before its axis does")
+	grazing.free()
 	var low := _select(field, lights, 1)
 	_check(low.ok and low.used["world/spot"] == 2, "Essential admits the powered landing pair")
 	var rendered := DisplayServer.get_name() != "headless"

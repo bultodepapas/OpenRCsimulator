@@ -100,7 +100,6 @@ var _marker_outward: SpotLight3D
 var _selected_marker := -1
 var _occupancy: Occupancy
 var _peer_revision := -1
-var _pair_frame := -1
 var _last_view_check := -1
 var _view_signature := 0
 var _budget_revision := -1
@@ -258,18 +257,17 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		var signature := hash(facts)
 		view_changed = signature != _view_signature
 		_view_signature = signature
+	if _occupancy != null: _occupancy.poll_receiver_changes()
 	var peers := _occupancy.revision if _occupancy != null else -1
 	var marker := _marker_id(index)
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
-	var pair_frame := Engine.get_process_frames() if _occupancy != null and _occupancy.exact_pairing else -1
-	if not view_changed and _pair_frame == pair_frame and _budget_revision == ScenePolicy.revision and (not manages_direct_lights or (
+	if not view_changed and _budget_revision == ScenePolicy.revision and (not manages_direct_lights or (
 			_peer_revision == peers and _budget_marker == marker and _budget_damage == damage
 			and _budget_powered == powered and _rank_cell == _target_cell)):
 		return false
 	var was_managed := manages_direct_lights
 	_budget_revision = ScenePolicy.revision
 	_budget_damage = damage
-	_pair_frame = pair_frame
 	_peer_revision = peers
 	_budget_marker = marker
 	_budget_powered = powered
@@ -315,9 +313,22 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 				for scope: String in envelope.limits:
 					envelope.limits[scope] = mini(envelope.limits[scope], envelope.paired)
 					envelope.fixed[scope] = mini(envelope.fixed[scope], envelope.limits[scope])
+		# Each shared-world view is conservatively charged every admitted native source.
+		# A second view never allocates another world slot.
+		for camera in views:
+			var view_key := "view/" + str(camera.get_viewport().get_path()).sha256_text().left(16)
+			for kind: String in ["spot", "omni"]:
+				var scope := view_key + "/" + kind
+				var native_scope := "world/" + kind
+				envelope.limits[scope] = envelope.limits[native_scope]
+				envelope.fixed[scope] = envelope.fixed[native_scope]
+				for group: Dictionary in groups:
+					if group.costs.has(native_scope): group.costs[scope] = group.costs[native_scope]
 		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed)
 		result["limits"] = envelope.limits
 		result["external_spot_omni"] = _occupancy.counts if _occupancy != null else Vector2i.ZERO
+		if not result.ok:
+			result["used"] = envelope.fixed.duplicate()
 		if result.ok:
 			next_grants = result.grants
 		set_meta("scene_light_budget", result)
