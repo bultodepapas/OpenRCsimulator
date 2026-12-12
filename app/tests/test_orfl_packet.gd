@@ -61,6 +61,15 @@ func _streamed_payload(file: FileAccess) -> void:
 	file.seek(offset)
 	_check("streamed frame matches frozen bytes", file.get_buffer(frame.size()) == frame)
 
+	# Deliberately damage the supplied digest. The writer must use it, and the reader must catch it.
+	offset = file.get_position()
+	digest[0] ^= 1
+	var damaged := Packet.append_payload(file, payload, PackedByteArray(), FILE_LIMIT, digest)
+	file.seek(offset)
+	var rejected := Packet.read_packet(file)
+	_check("writer uses the supplied digest without rehashing; reader validates the payload",
+		damaged.ok and not rejected.ok and rejected.error == "Packet checksum mismatch.")
+
 
 func _packed_values(file: FileAccess) -> void:
 	file.seek_end()
@@ -104,6 +113,11 @@ func _packet_limits(file: FileAccess) -> void:
 	var offset := file.get_position()
 	var length := file.get_length()
 	# Packed Variant data is padded to a multiple of four bytes. One extra byte exceeds the limit.
+	var raw_bytes := PackedByteArray()
+	raw_bytes.resize(PAYLOAD_LIMIT + 1)
+	var invalid := Packet.append_payload(file, raw_bytes, FIRST_CHAIN.hex_decode(), FILE_LIMIT)
+	_check("one raw byte beyond the packet limit is refused before writing", not invalid.ok
+		and invalid.code == ERR_INVALID_DATA and file.get_position() == offset and file.get_length() == length)
 	var too_big := Packet.append_packet(file, _padded_value(PAYLOAD_LIMIT - overhead + 1), FIRST_CHAIN.hex_decode(), 0)
 	_check("packet limit checked before file limit", not too_big.ok and too_big.code == ERR_INVALID_DATA
 		and too_big.error == "Flight log packet exceeds bounded format.")

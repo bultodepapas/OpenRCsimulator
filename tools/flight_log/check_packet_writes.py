@@ -23,9 +23,14 @@ def main():
     if enabled() and not inherited("rendered"):
         parser.error("run through the admitted Linux integration suite")
     engine = args.godot.resolve(strict=True)
-    args.out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="orfl-files-", dir=args.out) as directory:
+    checks = args.out.resolve()
+    checks.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="orfl-files-", dir=checks) as directory:
         for mode in ("control", "limited", "magic", "initial-row"):
+            # A process-wide file limit also affects Godot's logs and user data.
+            profile = Path(directory) / mode
+            for key, child_dir in (("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")):
+                os.environ[key] = str(profile / child_dir)
             command = [str(engine), "--headless", "--audio-driver", "Dummy", "--path", str(ROOT / "app"),
                        "--script", "res://tests/probe_orfl_packet_write_error.gd", "--", mode, directory]
             if mode != "control":
@@ -38,7 +43,7 @@ def main():
                         assert stream.read(8) == b"ORFL0001"
                         limit = 8 + 36 + struct.unpack("<I", stream.read(4))[0] + 2
                 command = [sys.executable, str(Path(__file__).resolve()), "--limit-child", str(limit), *command]
-            result = run_checked(command, args.out, label=f"orfl-{mode}", timeout=180,
+            result = run_checked(command, checks, label=f"orfl-{mode}", timeout=180,
                                  required=[f"ORFL write probe {mode}: 0 failures"])
             print(f"{mode}: {result['reason']} ({result['report']})", flush=True)
             if not result["ok"]:
