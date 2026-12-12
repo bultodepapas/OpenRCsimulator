@@ -14,17 +14,17 @@
 | FPV5, pad takeoff | 361 | 50.0 | 43.3 | 22.6 | 23.8 | 0 |
 | FPV5, hover | 397 | 49.5 | 43.9 | 22.7 | 22.8 | 0 |
 
-* **Runway.** The first launch had a 113.2 ms interval within 0.14 s of release. Two later stock runs peaked at 41.3–42.4 ms about 6.4 s into the roll. This separates first-use work from a reproducible point on the runway. The specific cause of the first spike is unresolved.
+* **Runway.** The first launch had a 113.2 ms interval within 0.14 s of release. Two later stock runs peaked at 41.3–42.4 ms about 6.4 s into the roll. The initial spike did not recur in those two runs. Its cause remains unresolved.
 * **Lake.** The pilot drove the runway takeoff. The harness then positioned the aircraft in the air for two independent segments. One flew across both shores. The other descended into the water at 12 m/s. The flight session confirmed a water impact. In two warm runs, the longest draw interval ended about 0.22 s into the descent, one sample before the first reported collision. It measured 52.4–52.9 ms. The interval ending with the collision measured 33.4 ms. In the first launch, the approach peaked at 64.2 ms. There was no comparable stall while flying over open water.
 * **Other vehicles.** The Bisonte's slowest frame was its second, in the first 0.11 s of driving. The car moved 15.6 m. The FPV5 completed takeoff and an eight-second hover. The Stik and Bisonte reported native physics. The drone used its GDScript model. The checked drone run reported four retained objects at exit.
 
-The fixed-wing rows use phase-complete maneuver files. The parallel 150-second application collector was closed early by the harness. Its timestamps and GPU counters provide context during their recorded interval. The four uncontrolled chase-camera launches failed the runway/lake route checks and showed no active ghost pass. Their FPS are excluded.
+The fixed-wing rows use phase-complete maneuver files. The parallel 150-second application collector was closed early by the harness. Its timestamps and GPU counters provide context during their recorded interval. Three of four additional chase-camera launches failed the maneuver gates. This series supplies no matched active-optics comparison.
 
 ## Shared camera optics
 
 The pilot eye shader now stops evaluating the corona outside the veil's existing angular cutoff. In lens views the projected ghost centres lie on a line. The vertex shader computes a rectangle around the two end centres plus the maximum ghost radius, adjusted for aspect ratio. Fragments outside that rectangle have zero opacity and skip the depth and ghost calculations. Both changes apply to the shared sun and moon effect.
 
-The Metal image fixture compares every RGB8 channel with the original shader and then hides the effect to check its visible contribution. It includes an unobstructed source, a partial blocker, full occlusion, sources near the edge, landscape and portrait formats, and pilot and lens optics. The timed fixture alternates original and candidate in four paired blocks after warm-up, collecting the GPU time of the entire test viewport. Profiling a running scene and timing an isolated shader answer different questions. [Apple GPU profiling guide](https://developer.apple.com/documentation/xcode/optimizing-gpu-performance)
+The Metal image fixture uses synthetic sunlight and compares every RGB8 channel with the original shader and then hides the effect to check its visible contribution. It includes an unobstructed source, a partial blocker, full occlusion, sources near the edge, landscape and portrait formats, and pilot and lens optics. The timed fixture alternates original and candidate in four paired blocks after warm-up, collecting the GPU time of the entire test viewport. Profiling a running scene and timing an isolated shader answer different questions. [Apple GPU profiling guide](https://developer.apple.com/documentation/xcode/optimizing-gpu-performance)
 
 ## Experiments left out
 

@@ -213,6 +213,7 @@ static func opaque_material() -> StandardMaterial3D:
 static func pit_shelter_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PIT_SHELTER_SHADER
+	material.set_shader_parameter("zinc_roughness", load("res://assets/landscape/flightline/Metal026_1K-JPG_Roughness.jpg"))
 	material.set_shader_parameter("roof_albedo", load("res://assets/landscape/pit-shelter/corrugated_iron_02_diff_2k.jpg"))
 	material.set_shader_parameter("roof_normal", load("res://assets/landscape/pit-shelter/corrugated_iron_02_nor_gl_2k.png"))
 	material.set_shader_parameter("roof_arm", load("res://assets/landscape/pit-shelter/corrugated_iron_02_arm_2k.jpg"))

@@ -1,12 +1,17 @@
 // Shared opaque material for the merged open pit shelter surface.
 // MeshKit vertex tags select photographed corrugated steel (magenta/cyan) and
 // timber (red=X, green=Z, blue=Y, orange/azure=diagonal grain), and slab (yellow).
-// Other geometry keeps its
-// vertex colour, matching scenery.opaque_material() in Compatibility rendering.
+// Small red, yellow and violet tags select zinc, ply and rubber respectively.
+// Other geometry retains its authored vertex colour.
 shader_type spatial;
 render_mode cull_back;
 
 #include "res://scenery/vertex_color_linear.gdshaderinc"
+
+// MeshKit bakes each placement into the vertices. Origin X/Z and the horizontal
+// local X axis restore the shelter frame for projected maps on rotated layouts.
+uniform vec4 shelter_frame = vec4(0.0, 0.0, 1.0, 0.0);
+uniform sampler2D zinc_roughness : repeat_enable, filter_linear_mipmap_anisotropic;
 
 uniform sampler2D roof_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D roof_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -51,14 +56,16 @@ uniform vec2 slab_tile_size_m = vec2(1.1, 0.55);
 uniform float slab_normal_strength : hint_range(0.0, 1.0) = 0.32;
 uniform vec3 slab_tint : source_color = vec3(0.88, 0.86, 0.82);
 
-varying vec2 roof_uv_local;
-varying vec2 wood_uv_local;
+varying vec3 local_m;
+varying flat float fitting;
+varying flat float timber_cut;
+varying flat float shelter_seed;
 varying float roof_surface_tag;
 varying float roof_top_facing;
 varying float wood_surface_tag;
 varying float wood_grain_axis;
 varying float wood_seed;
-varying vec2 slab_uv_local;
+varying flat float face_up;
 varying float slab_surface_tag;
 
 void vertex() {
@@ -97,115 +104,136 @@ void vertex() {
 	float wood_tone = max(mesh_color.r, max(mesh_color.g, mesh_color.b));
 	wood_seed = clamp((wood_tone - 0.5) * 2.0, 0.0, 1.0);
 
-	// Face normals decide which finish is visible, while vertex markers restrict
-	// PBR sampling to the intended roof sheets and timber parts.
-	roof_top_facing = smoothstep(-0.08, 0.22, normalize(NORMAL).y);
-	roof_uv_local = VERTEX.xz / max(roof_tile_size_m, vec2(0.001));
-	slab_uv_local = VERTEX.xz / max(slab_tile_size_m, vec2(0.001));
+	// Exact byte tags keep the service fittings distinct from the timber palette.
+	bool low_red = abs(mesh_color.r - 0.25) < 0.003;
+	bool zinc = low_red && mesh_color.g == 0.0 && mesh_color.b == 0.0;
+	bool ply = low_red && abs(mesh_color.g - 0.25) < 0.003 && mesh_color.b == 0.0;
+	bool rubber = low_red && mesh_color.g == 0.0 && abs(mesh_color.b - 0.25) < 0.003;
+	fitting = zinc ? 1.0 : (ply ? 2.0 : (rubber ? 3.0 : 0.0));
 
-	// Project the tagged axis onto each face so grain stays lengthwise on posts,
-	// beams, rafters, purlins, and braces with no mesh UVs.
-	vec3 grain_axis = vec3(0.0, 1.0, 0.0);
-	if (wood_grain_axis < 0.5) {
-		grain_axis = vec3(1.0, 0.0, 0.0);
-	} else if (wood_grain_axis < 1.5) {
-		grain_axis = vec3(0.0, 0.0, 1.0);
-	} else if (wood_grain_axis > 2.5 && wood_grain_axis < 3.5) {
-		grain_axis = normalize(vec3(0.5, 0.65, 0.0));
-	} else if (wood_grain_axis > 3.5) {
-		grain_axis = normalize(vec3(-0.5, 0.65, 0.0));
-	}
-	vec3 n = normalize(NORMAL);
-	vec3 projected_grain = grain_axis - n * dot(grain_axis, n);
-	if (length(projected_grain) < 0.001) {
-		vec3 fallback_axis = abs(grain_axis.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-		projected_grain = fallback_axis - n * dot(fallback_axis, n);
-	}
-	vec3 wood_u_axis = normalize(projected_grain);
-	vec3 wood_v_axis = normalize(cross(n, wood_u_axis));
-	wood_uv_local = vec2(dot(VERTEX, wood_u_axis), dot(VERTEX, wood_v_axis))
-		/ max(wood_tile_size_m, vec2(0.001));
-	// The encoded tone gives adjacent wood pieces slight UV and albedo variation.
-	wood_uv_local += vec2((wood_seed - 0.5) * 0.16, (wood_seed - 0.5) * 0.08);
-}
+	vec2 x_axis = shelter_frame.zw;
+	vec2 z_axis = vec2(-x_axis.y, x_axis.x);
+	vec2 offset = VERTEX.xz - shelter_frame.xy;
+	local_m = vec3(dot(offset, x_axis), VERTEX.y, dot(offset, z_axis));
+	vec3 n = normalize(vec3(dot(NORMAL.xz, x_axis), NORMAL.y, dot(NORMAL.xz, z_axis)));
+	face_up = abs(n.y);
+	roof_top_facing = float(roof_top_tag);
+	shelter_seed = fract(dot(shelter_frame.xy, vec2(0.0713, 0.1397)));
 
-vec3 normal_from_uv(vec3 base_normal, vec2 uv_dx, vec2 uv_dy,
-		vec3 position_dx, vec3 position_dy, vec3 sampled_normal, float strength) {
-	float determinant = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
-	if (abs(determinant) < 0.000001) {
-		return base_normal;
+	// Grain and the tangent-space normal maps follow the same frame on every face.
+	vec3 u = vec3(1.0, 0.0, 0.0);
+	if (wood_z_tag) {
+		u = vec3(0.0, 0.0, 1.0);
+	} else if (wood_y_tag) {
+		u = vec3(0.0, 1.0, 0.0);
+	} else if (wood_diag_pos_tag || wood_diag_neg_tag) {
+		u = normalize(vec3(wood_diag_pos_tag ? 0.5 : -0.5, 0.65, 0.0));
 	}
-	vec3 tangent = (position_dx * uv_dy.y - position_dy * uv_dx.y) / determinant;
-	vec3 bitangent = (position_dy * uv_dx.x - position_dx * uv_dy.x) / determinant;
-	tangent = normalize(tangent - base_normal * dot(base_normal, tangent));
-	bitangent = normalize(bitangent - base_normal * dot(base_normal, bitangent)
-		- tangent * dot(tangent, bitangent));
-	vec3 tangent_normal = sampled_normal * 2.0 - 1.0;
-	tangent_normal.xy *= strength;
-	tangent_normal = normalize(tangent_normal);
-	return normalize(tangent * tangent_normal.x + bitangent * tangent_normal.y
-		+ base_normal * tangent_normal.z);
+	if (abs(dot(u, n)) > 0.999) {
+		u = abs(n.y) > 0.8 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+	}
+	u = normalize(u - n * dot(u, n));
+	vec3 v = normalize(cross(n, u));
+	if (roof_top_tag || roof_under_tag || slab_tag) {
+		// V increases toward the low eave, on both faces of the metal sheet.
+		if (v.z < 0.0) { v = -v; }
+		UV = local_m.xz / (slab_tag ? slab_tile_size_m : roof_tile_size_m);
+	} else {
+		UV = vec2(dot(local_m, u), dot(local_m, v));
+	}
+	TANGENT = vec3(u.x * x_axis.x + u.z * z_axis.x, u.y, u.x * x_axis.y + u.z * z_axis.y);
+	BINORMAL = vec3(v.x * x_axis.x + v.z * z_axis.x, v.y, v.x * x_axis.y + v.z * z_axis.y);
+
+	timber_cut = 0.0;
+	if (wood_tag || ply) {
+		// Change the cut per post/rafter at 3.5 m framing centres. A longitudinal
+		// beam takes one uninterrupted cut. Bench centres are spaced at 4.6 m.
+		float member = wood_x_tag ? floor(local_m.z * 0.6 + 0.5) : floor(local_m.x / 3.5 + 0.5);
+		if (ply) { member = floor((local_m.x + 11.6) / 4.6 + 0.5); }
+		float row = wood_y_tag || wood_diag_pos_tag || wood_diag_neg_tag ? sign(local_m.z) : 0.0;
+		timber_cut = fract(member * 0.618 + row * 0.271 + wood_seed * 0.31 + shelter_seed);
+		UV = UV / wood_tile_size_m + vec2(timber_cut * 0.83, timber_cut * 0.93);
+	} else if (zinc || rubber) {
+		UV = UV / (zinc ? 0.42 : 0.17) + vec2(shelter_seed);
+	}
 }
 
 void fragment() {
-	// Untagged scenery keeps its MeshKit palette color in linear space.
 	ALBEDO = vertex_color_to_linear(COLOR.rgb);
 	ROUGHNESS = 0.88;
 	METALLIC = 0.0;
 	SPECULAR = 0.3;
 	AO = 1.0;
-
-	// Evaluate derivatives before the per-tag branches so they remain defined for
-	// every fragment. Both tangent frames follow their planar local projections.
-	vec3 position_dx = dFdx(VERTEX);
-	vec3 position_dy = dFdy(VERTEX);
-	vec2 roof_uv_dx = dFdx(roof_uv_local);
-	vec2 roof_uv_dy = dFdy(roof_uv_local);
-	vec2 wood_uv_dx = dFdx(wood_uv_local);
-	vec2 wood_uv_dy = dFdy(wood_uv_local);
-	vec2 slab_uv_dx = dFdx(slab_uv_local);
-	vec2 slab_uv_dy = dFdy(slab_uv_local);
-	vec3 base_normal = normalize(NORMAL);
-
+	NORMAL_MAP = vec3(0.5, 0.5, 1.0);
+	// Preserve mip selection at discontinuities between adjacent roof sheets.
+	vec2 uv_dx = dFdx(UV);
+	vec2 uv_dy = dFdy(UV);
 	if (roof_surface_tag > 0.5) {
-		vec3 photo_color = texture(roof_albedo, roof_uv_local).rgb;
-		vec3 arm = texture(roof_arm, roof_uv_local).rgb;
-		float weather = clamp(roof_weathering_strength, 0.0, 1.0);
-		float top_mask = roof_top_facing;
-		float underside = 1.0 - top_mask;
-		vec3 side_tint = mix(roof_underside_tint.rgb, roof_top_tint.rgb, top_mask);
-		vec3 surface_color = mix(roof_clean_sheet_tint.rgb, photo_color, weather);
-		ALBEDO = surface_color * side_tint;
+		// Each of the 38 folded sheets takes its own lengthwise cut from the
+		// galvanized-steel photograph. The ribs stay aligned down the slope.
+		float panel = clamp(floor((local_m.x + 14.3) * (38.0 / 28.6)), 0.0, 37.0);
+		float cut = fract((panel + shelter_seed * 3.0) * 0.7548777);
+		vec2 uv = UV + vec2(shelter_seed, cut);
+		vec3 photo = textureGrad(roof_albedo, uv, uv_dx, uv_dy).rgb;
+		vec3 arm = textureGrad(roof_arm, uv, uv_dx, uv_dy).rgb;
+		float top = roof_top_facing;
+		float replaced = smoothstep(0.90, 0.98, cut);
+		float runoff = smoothstep(1.6, 2.9, local_m.z) * top;
+		float weather = clamp(roof_weathering_strength * (0.86 + 0.22 * cut - 0.55 * replaced
+			+ 0.14 * runoff) * mix(0.62, 1.0, top), 0.0, 1.0);
+		ALBEDO = mix(roof_clean_sheet_tint.rgb, photo, weather) * mix(roof_underside_tint.rgb, roof_top_tint.rgb, top);
 		ROUGHNESS = clamp(mix(roof_clean_roughness, arm.g, weather)
-			+ roof_underside_roughness_add * underside, 0.0, 1.0);
-		METALLIC = clamp(mix(mix(roof_clean_metallic, arm.b, weather),
-			roof_underside_metallic, underside), 0.0, 1.0);
+			+ roof_underside_roughness_add * (1.0 - top) + 0.07 * runoff - 0.055 * replaced, 0.0, 1.0);
+		METALLIC = mix(roof_underside_metallic, mix(roof_clean_metallic, arm.b, weather), top);
 		AO = mix(1.0, arm.r, weather);
-		NORMAL = normal_from_uv(base_normal, roof_uv_dx, roof_uv_dy,
-			position_dx, position_dy, texture(roof_normal, roof_uv_local).rgb,
-			roof_normal_strength);
-	} else if (wood_surface_tag > 0.5) {
-		vec3 photo_color = texture(wood_albedo, wood_uv_local).rgb;
-		vec3 roughness_sample = texture(wood_roughness, wood_uv_local).rgb;
-		float weather = clamp(wood_weathering_strength, 0.0, 1.0);
-		float seed_tone = mix(0.97, 1.03, wood_seed);
-		ALBEDO = photo_color * mix(vec3(1.0), wood_weathering_tint, weather) * seed_tone;
-		ROUGHNESS = clamp(mix(roughness_sample.r,
-			max(roughness_sample.r, wood_weathered_roughness), weather), 0.0, 1.0);
-		METALLIC = 0.0;
-		SPECULAR = 0.3;
-		AO = 1.0;
-		NORMAL = normal_from_uv(base_normal, wood_uv_dx, wood_uv_dy,
-			position_dx, position_dy, texture(wood_normal, wood_uv_local).rgb,
-			wood_normal_strength);
+		NORMAL_MAP = textureGrad(roof_normal, uv, uv_dx, uv_dy).rgb;
+		NORMAL_MAP_DEPTH = roof_normal_strength;
+	} else if (wood_surface_tag > 0.5 || fitting == 2.0) {
+		vec3 photo = texture(wood_albedo, UV).rgb;
+		float rough = texture(wood_roughness, UV).r;
+		NORMAL_MAP = texture(wood_normal, UV).rgb;
+		NORMAL_MAP_DEPTH = wood_normal_strength;
+		float grey = dot(photo, vec3(0.2126, 0.7152, 0.0722));
+		if (fitting == 2.0) {
+			// Alternating veneers on the cut edge resolve to their mean at a distance.
+			float layer_phase = local_m.y / 0.006;
+			float veneer = cos(layer_phase * 6.283185) * (1.0 - smoothstep(0.12, 0.50, fwidth(layer_phase)));
+			float edge = 1.0 - face_up;
+			ALBEDO = mix(photo * 1.28, vertex_color_to_linear(vec3(0.68, 0.52, 0.34)), 0.28 + 0.32 * edge);
+			ALBEDO *= 1.0 + edge * veneer * 0.18;
+			ROUGHNESS = clamp(0.36 + rough * 0.45 + edge * 0.14, 0.0, 1.0);
+			NORMAL_MAP_DEPTH *= 0.45;
+		} else {
+			float exposure = clamp(wood_weathering_strength + 0.22 * timber_cut, 0.0, 1.0);
+			float splash = 1.0 - smoothstep(0.17, 0.42, local_m.y + (rough - 0.5) * 0.45);
+			ALBEDO = mix(photo, vec3(grey) * wood_weathering_tint * 1.14, exposure);
+			ALBEDO *= mix(vec3(0.91 + 0.16 * timber_cut), vec3(0.56, 0.53, 0.48), splash);
+			ROUGHNESS = clamp(mix(rough, max(rough, wood_weathered_roughness), exposure) - 0.09 * splash, 0.0, 1.0);
+		}
 	} else if (slab_surface_tag > 0.5) {
-		ALBEDO = texture(slab_albedo, slab_uv_local).rgb * slab_tint;
-		ROUGHNESS = texture(slab_roughness, slab_uv_local).r;
-		METALLIC = 0.0;
-		SPECULAR = 0.3;
-		NORMAL = normal_from_uv(base_normal, slab_uv_dx, slab_uv_dy,
-			position_dx, position_dy, texture(slab_normal, slab_uv_local).rgb,
-			slab_normal_strength);
+		float grain = texture(slab_roughness, UV).r;
+		float mottling = smoothstep(0.48, 0.555, texture(slab_roughness, UV * 0.19 + shelter_seed).r);
+		vec2 inset = vec2(14.3, 2.8) - abs(local_m.xz);
+		float perimeter = 1.0 - smoothstep(0.025, 0.32, min(inset.x, inset.y) + 0.14 * (mottling - 0.5));
+		vec2 foot = vec2(abs(fract(local_m.x / 3.5 + 0.5) - 0.5) * 3.5, abs(abs(local_m.z) - 2.4));
+		float dirt = max(perimeter * 0.57, 1.0 - smoothstep(0.10, 0.37, length(foot) + 0.07 * mottling));
+		// Shoes polish the front of each workbench. Floor outside this service strip keeps its tooth.
+		float tread = 1.0 - smoothstep(0.20, 0.76, abs(local_m.z - 0.55) + 0.25 * (mottling - 0.5));
+		ALBEDO = texture(slab_albedo, UV).rgb * slab_tint * mix(vec3(0.91 + 0.055 * mottling),
+			vec3(0.55, 0.49, 0.41), dirt * (0.62 + 0.38 * mottling));
+		ROUGHNESS = clamp(0.38 + grain * 0.76 - 0.13 * tread + 0.10 * dirt, 0.0, 1.0);
+		NORMAL_MAP = texture(slab_normal, UV).rgb;
+		NORMAL_MAP_DEPTH = slab_normal_strength * (1.0 - 0.42 * tread);
+	} else if (fitting == 1.0) {
+		float patina = texture(zinc_roughness, UV).r;
+		float soil = (1.0 - smoothstep(0.12, 0.35, local_m.y)) * smoothstep(0.46, 0.73, patina);
+		ALBEDO = mix(vertex_color_to_linear(vec3(0.67, 0.69, 0.70)) * (0.85 + 0.18 * patina),
+			vertex_color_to_linear(vec3(0.40, 0.34, 0.27)), soil * 0.64);
+		ROUGHNESS = 0.25 + 0.43 * patina + 0.13 * soil;
+		METALLIC = 0.85 - 0.54 * soil;
+	} else if (fitting == 3.0) {
+		float grain = texture(slab_roughness, UV).r;
+		ALBEDO = vertex_color_to_linear(vec3(0.11, 0.115, 0.108)) * (0.8 + 0.4 * grain);
+		ROUGHNESS = 0.79 + 0.17 * grain;
 	}
-	// No ALPHA assignment: roof, timber, and retained vertex-colour geometry stay opaque.
 }
