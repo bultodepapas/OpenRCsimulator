@@ -105,7 +105,7 @@ var _view_signature := 0
 var _budget_revision := -1
 var _budget_initialized := false
 var _capture_budget_details := OS.get_cmdline_user_args().has("--capture")
-var _budget_marker := ""
+var _budget_marker_index := -1
 var _budget_damage := -1
 var _budget_powered := false
 var manages_direct_lights := false
@@ -267,14 +267,14 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	var marker := _marker_id(index)
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
 	if not view_changed and _budget_revision == ScenePolicy.revision and (not requested or (
-			_peer_revision == peers and _budget_marker == marker and _budget_damage == damage
+			_peer_revision == peers and _budget_marker_index == index and _budget_damage == damage
 			and _budget_powered == powered and _rank_cell == _target_cell)):
 		return false
 	var was_managed := manages_direct_lights
 	_budget_revision = ScenePolicy.revision
 	_budget_damage = damage
 	_peer_revision = peers
-	_budget_marker = marker
+	_budget_marker_index = index
 	_budget_powered = powered
 	_rank_cell = _target_cell
 	var next_grants := {}

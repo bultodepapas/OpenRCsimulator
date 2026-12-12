@@ -433,6 +433,15 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 	_check("threshold grant is atomic", receipt.ok and receipt.grants.has("marker/threshold"))
 	var inward := helper.get_node("NearThresholdInside") as SpotLight3D
 	var outward := helper.get_node("NearThresholdOutside") as SpotLight3D
+	# Both targets lie in the same four-metre ranking cell but reach different threshold stakes.
+	helper.update_marker_target(threshold + Vector3.FORWARD * 1.1)
+	var previous_receipt: Dictionary = helper.get_meta("scene_light_budget")
+	var previous_binding: String = inward.get_meta("scene_light_fixture_id")
+	helper.update_marker_target(threshold + Vector3.FORWARD * 3.6)
+	_check("moving the pooled pair to another stake reprices its receivers within one ranking cell",
+		inward.visible and inward.get_meta("scene_light_fixture_id") != previous_binding
+		and not is_same(previous_receipt, helper.get_meta("scene_light_budget")))
+	helper.update_marker_target(threshold)
 	var isolated := SubViewport.new()
 	isolated.own_world_3d = true
 	root.add_child(isolated)
