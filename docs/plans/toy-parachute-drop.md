@@ -387,6 +387,9 @@ First optional effect: brief star-like cluster of at most 6–8 tiny sparks per 
 
 ### 12.7 Native-first performance, shared world grants and accessibility
 
+The proposed [adaptive scene lighting budget](adaptive-lighting-budget.md) is the canonical follow-up for scene-wide allocation. During migration retain the existing bounded spare-grant adapter below. After LB-08c is admitted, register toy locator as importance class 2, canopy uplight as class 3, rim accents as class 4 and optional sparks as class 5; raster/RT grants, accessibility and existing power policy remain separate. Do not require the new allocator to deliver the base toy feature, or treat the earlier toy-specific caps as permanent global rules.
+
+
 Use native Godot meshes/materials/Light3D and RenderingServer/MultiMesh where measured. Lighting is presentation-only and should not enter C++ physics kernel or its 240 Hz hot loop. Reference/native physics remains identical with lighting on/off. Prefer data-only fixed arrays, shared meshes and bounded per-instance uniforms; no custom C++ lighting backend until profiling proves a need. No GPU compute or extra thread merely to animate four toys. Cache resolved pattern uniforms, update only changed values, skip hidden/off/settled unused emitters; avoid per-frame dictionary rebuilding and duplicating materials unnecessarily. Use main-thread scene publication, as required by render rules.
 
 Budget proposal:
