@@ -13,7 +13,18 @@ At Essential, allow zero optional direct lights and keep the active landing or g
 
 - The Graphics picker supports Automatic and five persistent manual levels, with preview, Keep and Revert. Automatic starts low on modest or unknown GPUs. Manual levels work in a normal launch. Automatic uses the original allocation by default while the hardware recommendations are being measured. Use `-- --managed-scene-lights` to test the experimental Automatic recommendation. [Current policy and trial caps](../../app/render/lighting/scene_light_policy.gd)
 - The Club allocator already ranks fixtures by importance and visible contribution, accounts for spot and omni lights, and protects landing and guidance cues before spending capacity on scenery. Aircraft, vehicles, FPV gates and field fixtures already use the detail setting. Denied lamps can retain visible lenses or markers. RT uses the lights actually admitted to the scene. [Selector](../../app/render/lighting/scene_light_selector.gd) · [Aircraft lighting](../AIRCRAFT-LIGHTING.md) · [RT selection](../../app/render/ray_tracing/light_selection.gd)
-- At 1080p, the RTX 3090 and RTX 3060 Ti each went from **1 spot / 0 omnis** at Essential to **12 spots / 5 omnis** at Maximum in the recorded Club scene. Patched RT matched **1** and **7** positional lights respectively at those levels. PRIMIS UHD 630 went from **1 / 0** to **8 / 4** in Compatibility. Ángela M1 went from **1 / 0** to **8 / 5** on Metal at 2560×1600. PRIMIS supplied the low-end GPU evidence in place of Megatrón. These counts establish that the control works. The controlled cost measurements are next. [Windows](../research/night-flight-lighting/adaptive-windows.json) · [Uranio](../research/night-flight-lighting/adaptive-uranio.json) · [PRIMIS](../research/night-flight-lighting/adaptive-primis.json) · [Ángela](../research/night-flight-lighting/adaptive-angela.json)
+- Earlier Essential and Maximum captures verified level changes on the RTX 3060 Ti and Intel UHD 630. PRIMIS supplied the low-end GPU checks in place of Megatrón. [Uranio](../research/night-flight-lighting/adaptive-uranio.json) · [PRIMIS](../research/night-flight-lighting/adaptive-primis.json)
+
+**Measured Maximum at 1080p.** The dark Club scene had 17 powered local lights. Each timing covered 60 seconds of active simulation. P95 is whole-frame time.
+
+| Device and renderer | Active local lights | Mean FPS | P95 |
+| --- | ---: | ---: | ---: |
+| Windows RTX 3090, native raster | 17 | 372.92 | 3.19 ms |
+| Windows RTX 3090, Full RT | 17 | 164.04 | 7.14 ms |
+| Ángela M1, Forward+ Metal | 17 | 29.49 | 36.23 ms |
+| Ángela M1, Mobile Metal | 13 | 54.67 | 20.15 ms |
+
+The Windows native renderer used production physics. The RT package used reference physics. On that same package and physics backend, RT Off measured 187.00 FPS and 6.59 ms p95. Enabling Full RT added 0.55 ms to p95 in this run. In the close-up, the RT renderer matched 14 of the 17 submitted lights in its last light-buffer update. A wide view within range of the shelter lamps matched all 17. An isolated receiver test matched all 32 test lights and verified the shadow from light 32. On Mobile, four shelter spots reached the per-surface limit. The macOS package supports raster lighting. [Windows timing and receiver checks](../research/night-flight-lighting/adaptive-windows-maximum.json) · [Ángela timing, including Retina](../research/night-flight-lighting/adaptive-angela.json)
 
 ## Phase 2 · Measure how cost scales with light count — next
 
