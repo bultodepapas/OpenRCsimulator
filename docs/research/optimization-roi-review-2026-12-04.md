@@ -73,13 +73,15 @@ Row 17’s **R2-PERF-02 Birds Off** is also implemented. On the stock field, 120
 
 The [10 December baseline](god-test/2026-12-10-baseline.md) followed changes for rows 1–11 and 14. In row 14, spreading flight-log encoding and hashing over the block cut its median write-tick cost from 3.3–4.0 ms to 0.34–0.49 ms on the development VM. The buffered flush itself took under 10 µs there. [Flight-log measurements](../FLIGHT-LOGGING.md#durability-cost-and-limits)
 
-Outstanding work includes the GPU readback for runtime-generated [cloud tiles](../../app/render/cloud_shadow_map.gd) in row 4, the [fixed/adaptive flight comparison](../plans/dynamic-resolution.md) in row 12, and duplicate [propeller thrust and torque evaluations](../../research/native-kernel/src/nk_stage.hpp) with spatial weather and wake in row 13. Row 19 still needs repeated [companion comparisons](../plans/ai-flight-companions.md) across flight regimes.
+**R2 / L11a-R3 runway meadow, 12 December 2026.** Early filtering preserves High species ranks. Across ten alternating headless pairs on Megatron’s Linux VM, median build time with warm assets and an empty layout cache fell from **304.4 to 186.8 ms** on Low and **325.8 to 259.3 ms** on Balanced. All 12 layouts and placement plans matched byte for byte. High and cache hits showed no consistent gain. [Measurements](visual-quality-implementation/grass-quality/evidence/2026-12-12-runway-meadow.json) · [Reproducer](../../research/performance/runway_meadow_pair.gd)
+
+**Open proposals** include avoiding runtime [cloud tile](../../app/render/cloud_shadow_map.gd) readback (4), reusing [propeller evaluations](../../research/native-kernel/src/nk_stage.hpp) with spatial weather and wake (13), reducing truck model and corner calculations (15), trimming drone race, allocator and input work (16), and skipping the discarded macOS FPV identity prewarm (17). Measurement gaps include [fixed versus adaptive resolution](../plans/dynamic-resolution.md) (12), physical input latency (18) and repeated [companion comparisons](../plans/ai-flight-companions.md) across flight regimes (19).
 
 ### Leads with no source check
 
 These were reported by an audit and not opened in current source. Treat each as a question.
 
-- **Low meadow builds the High candidate set** (R2), **indivisible lake and field construction units** (R3, N5), **NearGrass collapse after submission** (F30, R9) and **projected-shadow preparation before Off** (F35, R4).
+- **Indivisible lake and field construction units** (R3, N5), **NearGrass collapse after submission** (F30, R9) and **projected-shadow preparation before Off** (F35, R4).
 - **Per-frame audio and HUD work**: F12, F15, F16, F18. Flight audio moved to the native kernel after these reports (NK-7), so most are probably gone.
 - **Reference-path glow, servo and fuel revalidation**: F20–F24.
 - **Nitro audio synthesis on the process thread** (S01): 609 µs per 368 frames in a detached component test.
