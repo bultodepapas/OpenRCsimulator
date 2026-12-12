@@ -146,6 +146,9 @@ func _init() -> void:
 	_apply_preview_layout()
 	resized.connect(_on_resized)
 	_viewport_container.resized.connect(_on_resized)
+	# The container selects UPDATE_ALWAYS on reveal or tree entry. Its coalesced
+	# canvas draw runs after that change, just before the viewport is displayed.
+	_viewport_container.draw.connect(_request_redraw)
 
 
 func _ready() -> void:
@@ -1082,7 +1085,7 @@ func _on_resized() -> void:
 
 
 func _request_redraw() -> void:
-	if is_instance_valid(_viewport):
+	if is_instance_valid(_viewport) and _viewport_container.is_visible_in_tree():
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _playing else SubViewport.UPDATE_ONCE
 
 

@@ -161,9 +161,11 @@ class AggStoreTests(unittest.TestCase):
         self.store.put_day("2026-07-18", "v0.2.7", "gpu", "no_data", [], NOW)
         self.store.put_day("2026-07-19", "v0.2.7", "gpu", "no_data", [], NOW)
         today = NOW + 1800  # 2027-01-15; cutoff is 180 days earlier = 2026-07-19
-        self.assertEqual(self.store.purge(today)["deleted_aggregate_rows"], 1)
+        self.store.put_day("2026-07-20", "v0.2.7", "gpu", "no_data", [], NOW)
+        self.assertEqual(self.store.purge(today)["deleted_aggregate_rows"], 2)
         self.assertIsNone(self.store.get_day("2026-07-18", "v0.2.7", "gpu"))
-        self.assertIsNotNone(self.store.get_day("2026-07-19", "v0.2.7", "gpu"))
+        self.assertIsNone(self.store.get_day("2026-07-19", "v0.2.7", "gpu"))
+        self.assertIsNotNone(self.store.get_day("2026-07-20", "v0.2.7", "gpu"))
 
     def test_read_only_view_reads_live_wal_and_holds_a_committed_snapshot(self):
         day = "2027-01-14"

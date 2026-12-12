@@ -1,5 +1,7 @@
 # Where the renderer can block
 
+> The [12 December matrix](review.md#thread-identity) adds independent thread witnesses and a disposable correction in both consumers. Rendered export coverage remains open.
+
 Audit of OpenRC at `e3ab8902` against the [project pin](../../../app/get-godot.sh#L4-L5) and [Godot 4.8 beta 2](https://godotengine.org/download/archive/4.8-beta2/). The engine links below use the full revision `cafc17a192acf67903910a68aeb3c076c0907a4b`. These findings identify synchronization points and conditions for reaching them. The amount of time lost on a given GPU remains an experimental question.
 
 ## 1. Determine which thread actually renders
@@ -34,7 +36,7 @@ done
 
 ## 2. Separate measurement overhead from drawing
 
-[God Test](../../../app/debug/godtest_driver.gd#L1263-L1270) calls [sample](../../../app/render/frame_diagnostics.gd#L117-L146). With a valid enabled viewport there are three timing reads. The [lease](../../../app/render/render_timing_lease.gd#L26-L47) coordinates enabling measurements. [Calibration](../../../app/render/auto_calibration.gd#L146-L155) independently reads GPU time and only requests [CPU plus setup](../../../app/render/auto_calibration.gd#L267-L273) for a positive finite GPU reading.
+[God Test](https://github.com/bultodepapas/OpenRCsimulator/blob/54cab7a4a09c31fd324dba1319e0da0c432448b9/app/debug/godtest_driver.gd#L1263-L1270) calls [sample](../../../app/render/frame_diagnostics.gd#L117-L146). With a valid enabled viewport there are three timing reads. The [lease](../../../app/render/render_timing_lease.gd#L26-L47) coordinates enabling measurements. [Calibration](../../../app/render/auto_calibration.gd#L146-L155) independently reads GPU time and only requests [CPU plus setup](../../../app/render/auto_calibration.gd#L267-L273) for a positive finite GPU reading.
 
 | Operation | What the pinned engine does |
 | --- | --- |
@@ -66,7 +68,7 @@ For a Vulkan trace, keep GPU intervals in their native clock domain unless synch
 
 ## 5. Test the cost that can remain after the optics fix
 
-[Quad](../../../app/vehicles/multirotor/multirotor_scene.gd#L380-L385) and [ground](../../../app/vehicles/ground/ground_scene.gd#L456-L458) use the [synchronous field builder](../../../app/render/field.gd#L115-L128). The [staged alternative](../../../app/render/field.gd#L132-L155) is distinct. [Field collection](../../../app/render/field.gd#L389-L421) traverses eligible MeshInstance3D nodes without consulting camera optics and checks the time budget after a capture. [Capture](../../../app/render/sun/skyline.gd#L124-L132) attaches sources to meshes. Only [touched sources](../../../app/render/sun/skyline.gd#L217-L229) enter the [completion cleanup](../../../app/render/sun/skyline.gd#L63-L89).
+[Quad](../../../app/vehicles/multirotor/multirotor_scene.gd#L380-L385) and [ground](https://github.com/bultodepapas/OpenRCsimulator/blob/54cab7a4a09c31fd324dba1319e0da0c432448b9/app/vehicles/ground/ground_scene.gd#L456-L458) use the [synchronous field builder](../../../app/render/field.gd#L115-L128). The [staged alternative](../../../app/render/field.gd#L132-L155) is distinct. [Field collection](../../../app/render/field.gd#L389-L421) traverses eligible MeshInstance3D nodes without consulting camera optics and checks the time budget after a capture. [Capture](../../../app/render/sun/skyline.gd#L124-L132) attaches sources to meshes. Only [touched sources](../../../app/render/sun/skyline.gd#L217-L229) enter the [completion cleanup](../../../app/render/sun/skyline.gd#L63-L89).
 
 A [lens returns before stepping](../../../app/render/landscape_upgrade/sun_glare.gd#L237-L254). Lens-only use can therefore retain captured sources while meshes remain alive. Switching mid-build can defer reaping a completed worker until another eye update or [teardown](../../../app/render/landscape_upgrade/sun_glare.gd#L66-L69). [Joining](../../../app/render/sun/skyline.gd#L146-L149) remains necessary under the [pool contract](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/doc/classes/WorkerThreadPool.xml#L61-L72). These are lifetime risks. A persistent leak has yet to be demonstrated.
 

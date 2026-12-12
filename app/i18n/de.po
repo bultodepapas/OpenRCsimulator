@@ -14298,8 +14298,8 @@ msgstr "Setzt die Grafik auf die Empfehlung für diese GPU zurück und misst sie
 msgid "Help improve OpenRC Simulator"
 msgstr "Hilf mit, OpenRC Simulator zu verbessern"
 
-msgid "Recommended: share technical telemetry."
-msgstr "Empfohlen: technische Telemetrie teilen."
+msgid "We recommend sharing technical telemetry for this launch."
+msgstr "Wir empfehlen, technische Telemetrie für diese Sitzung zu teilen."
 
 msgid "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
 msgstr "Wenn du Aktivieren wählst, senden wir Leistungszusammenfassungen wie FPS- und Frametime-Bereiche, grobe CPU-/GPU- und Speicherkategorien, Betriebssystem, Grafik-Renderer und -API, Auflösungsbereich, VSync/Bildratenbegrenzung, ob die Grafikeinstellungen angepasst sind, sowie die mitgelieferten Flugzeuge und Aktivitäten, die du nutzt. Außerdem senden wir die grobe Eingabemethode, Dauer und Ergebnis der Aktivität, ob die Flugphysik mit der schnellen nativen Engine oder dem langsameren Ersatz lief, unterstützte Zählungen von Starts, Landungen und Modellflugzeug-Abstürzen sowie feste Kategorien von Softwarefehlern. Modellflugzeug-Abstürze sind keine Absturzabbilder der Anwendung. Wir nutzen diese Berichte, um langsame Konfigurationen zu finden und den Simulator zu verbessern."
@@ -14343,8 +14343,8 @@ msgstr "Technische Telemetrie teilen"
 msgid "Telemetry is not available in this build."
 msgstr "Telemetrie ist in diesem Build nicht verfügbar."
 
-msgid "Telemetry is on. Batches sent this session: %d."
-msgstr "Telemetrie ist aktiviert. In dieser Sitzung gesendete Pakete: %d."
+msgid "Telemetry is on for this launch. Batches sent this session: %d."
+msgstr "Telemetrie ist für diese Sitzung aktiviert. In dieser Sitzung gesendete Pakete: %d."
 
 msgid "Telemetry is off until you choose."
 msgstr "Telemetrie bleibt aus, bis du dich entscheidest."
@@ -14966,3 +14966,99 @@ msgstr "Wähle für dieses Fahrzeug den Vereinsflugplatz oder das Grüne Paradie
 
 msgid "Preparing Pontocho"
 msgstr "Pontochō wird vorbereitet"
+
+msgid "Ray tracing (experimental)"
+msgstr "Raytracing (experimentell)"
+
+msgid "Ray-tracing quality"
+msgstr "Raytracing-Qualität"
+
+msgid "Aircraft shadows"
+msgstr "Flugzeugschatten"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Experimentell. Berechnet den Sonnenschatten des Flugzeugs per Raytracing auf Grafikkarten, die es unterstützen. Die automatische Grafik schaltet es nie ein. Änderungen gelten ab dem nächsten Flug."
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "Höhere Qualität verfolgt mehr Strahlen für weichere Schattenkanten und braucht mehr GPU-Zeit."
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "Diese Grafikkarte wurde nicht mit Raytracing getestet; es funktioniert möglicherweise nicht."
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "Raytracing: angefordert %s → aktiv %s"
+
+msgid "Changes apply at the next flight."
+msgstr "Änderungen gelten ab dem nächsten Flug."
+
+msgid "Ray tracing is turned off."
+msgstr "Raytracing ist ausgeschaltet."
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "Dieser Raytracing-Modus ist in dieser Spielversion noch nicht verfügbar."
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "Raytracing benötigt den Forward+-Renderer."
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "Raytracing ist für diese Aktivität noch nicht verfügbar."
+
+msgid "Ray tracing applies only to the main view."
+msgstr "Raytracing gilt nur für die Hauptansicht."
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "Raytracing benötigt aktive native Sonnenschatten."
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "Dieses Grafikgerät wurde noch nicht auf Raytracing geprüft."
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "Die Raytracing-Geräterichtlinie fehlt oder ist ungültig."
+
+msgid "This graphics device does not support ray queries."
+msgstr "Dieses Grafikgerät unterstützt keine Ray-Queries."
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "Dieses Grafikgerät unterstützt die Raytracing-Pipeline nicht, die diese Spielversion benötigt."
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "Raytracing wird auf Software- oder emulierten Grafikgeräten nicht angeboten."
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "Raytracing benötigt derzeit eine dedizierte Grafikkarte."
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "Der Grafiktreiber ist zu alt für Raytracing; aktualisiere ihn, um diese Option zu nutzen."
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "Die Grafikkarte hat nicht genug Videospeicher für Raytracing."
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "Raytracing führt vor dem Einschalten einen kurzen Selbsttest aus."
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "Raytracing hat seinen Selbsttest auf diesem Grafikgerät nicht bestanden."
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "Raytracing wurde deaktiviert, weil die letzte Sitzung damit nicht sauber beendet wurde. Schalte es aus und behalte die Änderung bei, um es erneut zu versuchen."
+
+msgid "Ray tracing is unavailable."
+msgstr "Raytracing ist nicht verfügbar."
+
+msgid "Screen page"
+msgstr "Displayseite"
+
+msgid "Test motion"
+msgstr "Bewegung testen"
+
+msgid "End test"
+msgstr "Test beenden"
+
+msgid "Next position"
+msgstr "Nächste Position"
+
+msgid "Could not load the %s faceplate."
+msgstr "Die Senderansicht für %s konnte nicht geladen werden."
+
+msgid "Aircraft pack voltage"
+msgstr "Akkuspannung des Flugmodells"

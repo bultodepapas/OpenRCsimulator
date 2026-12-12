@@ -41,10 +41,12 @@ PARITY_APP_FILES = (
     "physics/ground_vehicle/vehicle_environment.gd",
     "physics/ground_vehicle/vehicle_data.gd",
     "physics/ground_vehicle/course.gd",
+    "physics/ground_vehicle/airfield_track.gd",
     "data/lake_loader.gd",
     "data/fields/lake.json",
     "data/vehicles/ground/mt8_bisonte.json",
     "data/ground_vehicle/practice.json",
+    "data/ground_vehicle/airfield_track.json",
 )
 
 
@@ -94,6 +96,7 @@ def source_inputs(source_root: Path) -> list[Path]:
         native / "build.py",
         native / "toolchain-lock.json",
         native / "parity_harness.gd",
+        native / "geometry_parity.gd",
         source_root / SHARED_BUILDER_REL,
     ]
     paths.extend(sorted((native / "src").glob("*.cpp")))

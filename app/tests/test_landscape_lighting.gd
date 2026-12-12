@@ -54,6 +54,23 @@ func _initialize() -> void:
 		var window_shader := panes.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 		_check("warm panes cap output with the shared live exposure", window_shader.shader.code.contains("world_exposure"))
 	var omnis: Array = helper.find_children("*", "OmniLight3D", true, false)
+	# FW-92: window spill pools and the per-pavilion veranda light cap.
+	var pavilion_nodes: Array = helper.find_children("PavilionLighting_*", "Node3D", true, false)
+	var spill_batches: Array = helper.find_children("PavilionWindowSpill", "MultiMeshInstance3D", true, false)
+	_check("one window-spill batch per decorated pavilion", spill_batches.size() == pavilion_nodes.size() and not pavilion_nodes.is_empty(),
+		"%d %d" % [spill_batches.size(), pavilion_nodes.size()])
+	var spill_shader_ok := true
+	var spill_count_ok := true
+	for batch: MultiMeshInstance3D in spill_batches:
+		var spill_mat := batch.multimesh.mesh.material as ShaderMaterial
+		spill_shader_ok = spill_shader_ok and spill_mat != null and not spill_mat.shader.code.contains("TIME")
+		# 2 front windows x (porch + ground) + 4 side/rear ground pools + 2 sconce pools
+		spill_count_ok = spill_count_ok and batch.multimesh.instance_count == 10 and not batch.visible
+	_check("window spill has 10 pools per pavilion, hidden by day", spill_count_ok)
+	_check("window spill material has no TIME read and no Light3D", spill_shader_ok)
+	var veranda_lights: Array = helper.find_children("VerandaPool_*", "OmniLight3D", true, false)
+	_check("veranda lights: two per pavilion up to the cap",
+		veranda_lights.size() == 2 * mini(pavilion_nodes.size(), AirfieldLighting.VERANDA_MAX_PAVILIONS), str(veranda_lights.size()))
 	var spots: Array = helper.find_children("*", "SpotLight3D", true, false)
 	_check("exactly two veranda pool lights", omnis.size() == 2, str(omnis.size()))
 	_check("helper never duplicates existing flood spots", spots.is_empty())
@@ -71,6 +88,8 @@ func _initialize() -> void:
 		and is_zero_approx(float(spill_material.get_shader_parameter("night_factor"))) and not spill.visible)
 	for spot: SpotLight3D in existing_spots:
 		_check("day flood energy is zero: " + spot.name, is_zero_approx(spot.light_energy))
+	var pilot_lamp := field_lights.get_node_or_null(FieldLights.PILOT_LAMP_NODE) as OmniLight3D
+	_check("daylight hides the pilot-station lamp light", pilot_lamp != null and pilot_lamp.light_energy == 0.0 and not pilot_lamp.visible)
 	var flood_sprite := field_lights.get_node("flood_west_lamp") as MeshInstance3D
 	var flood_material := flood_sprite.mesh.surface_get_material(0) as ShaderMaterial
 	_check("day marker sprites are dimmed without hiding fixture geometry", is_zero_approx(float(flood_material.get_shader_parameter("radiance"))))
@@ -173,6 +192,16 @@ func _initialize() -> void:
 		and is_zero_approx(float(helper.get_meta("night_factor"))))
 	_check("auto restores full night", helper.set_activation("auto")
 		and is_equal_approx(float(helper.get_meta("night_factor")), 1.0))
+	_check("pilot-station lamp lights at night within its display cap", pilot_lamp.visible and pilot_lamp.light_energy > 0.0
+		and pilot_lamp.light_energy <= AirfieldLighting.PILOT_LAMP_DISPLAY_CAP / maxf(day_env.tonemap_exposure, 0.001) + 1e-6,
+		"%s %s %s" % [pilot_lamp.visible, pilot_lamp.light_energy, day_env.tonemap_exposure])
+	_check("off profile switches the pilot-station lamp light off", helper.set_profile("off") and pilot_lamp.light_energy == 0.0
+		and not pilot_lamp.visible)
+	_check("off profile hides window spill", spill_batches.all(func(n: MultiMeshInstance3D) -> bool: return not n.visible))
+	_check("club profile restores the pilot-station lamp light", helper.set_profile("club") and pilot_lamp.visible
+		and pilot_lamp.light_energy > 0.0)
+	_check("window spill is visible at night and lit", spill_batches.all(func(n: MultiMeshInstance3D) -> bool:
+		return n.visible and is_equal_approx(float((n.multimesh.mesh.material as ShaderMaterial).get_shader_parameter("night_factor")), 1.0)))
 	_check("two veranda pools brighten at night", omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy > 0.0))
 	var spots_restore := true
 	for i in existing_spots.size():

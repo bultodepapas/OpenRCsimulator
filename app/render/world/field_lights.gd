@@ -26,6 +26,12 @@ const STAKE_UNITS := {points = "m", height = "m", intensity = "cd", size = "m", 
 const STAKE_REQUIRED: Array[String] = ["points", "height", "intensity", "size"]
 const FLOOD_HEAD_SIZE_M := 0.5
 const POLE_RADIUS_M := 0.07
+## FW-93: the pilot-station lamp also lights its surroundings with one shadowless warm Omni (starts dark; the night
+## driver in landscape_upgrade/airfield_lighting.gd sets the energy under its display cap, like the veranda pools).
+const PILOT_LAMP_NODE := "PilotStationLamp"
+const PILOT_LAMP_ENERGY := 0.05 # base, before the exposure display cap; art-directed, not a lux claim.
+const PILOT_LAMP_RANGE_M := 4.5
+const PILOT_LAMP_COLOR := Color("#ffd9aa")
 
 
 ## Validates a lights file: {ok, errors, lights}. `lights.fixtures` keep plain values (quantities unwrapped).
@@ -498,9 +504,26 @@ static func build(lights: Dictionary) -> Node3D:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.extra_cull_margin = 16.0
 			root.add_child(node)
+			if str(fx.get("role", "")) == "pilot_station" and mm.instance_count > 0:
+				root.add_child(_pilot_station_omni(mm.get_instance_transform(0).origin))
 	root.set_meta("spots", spots)
 	root.set_meta("installation_count", lights.get("installations", []).size())
 	return root
+
+
+static func _pilot_station_omni(position: Vector3) -> OmniLight3D:
+	var omni := OmniLight3D.new()
+	omni.name = PILOT_LAMP_NODE
+	omni.position = position
+	omni.light_color = PILOT_LAMP_COLOR
+	omni.light_energy = 0.0
+	omni.omni_range = PILOT_LAMP_RANGE_M
+	omni.light_specular = 0.05
+	omni.shadow_enabled = false
+	omni.visible = false
+	omni.set_meta("lu03_base_energy", PILOT_LAMP_ENERGY)
+	omni.set_meta("role", "pilot_station")
+	return omni
 
 
 static func _add_pole(root: Node3D, node_name: String, north: float, east: float, height: float,

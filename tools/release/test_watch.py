@@ -1,8 +1,11 @@
 """Offline release watcher tests. No test contacts GitHub or sleeps in real time."""
 import copy
+from datetime import datetime, timezone
 import io
 import json
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -22,7 +25,7 @@ RUN_ID = 123
 
 def options(**changes):
     values = dict(run_id=RUN_ID, repository=REPO, expected_commit=COMMIT, expected_tag=TAG,
-                  once=False, poll_seconds=10, max_poll_seconds=30, timeout_seconds=1000)
+                  once=False, wait_terminal=False, poll_seconds=10, max_poll_seconds=30, timeout_seconds=1000)
     values.update(changes)
     return SimpleNamespace(**values)
 
@@ -148,6 +151,61 @@ class WatchTests(unittest.TestCase):
                 gate = job(50, "Release builds (Windows, Linux, macOS)", "completed", conclusion)
                 result, sleeps, _, _ = self.observe(GitHub([(run(), [gate])]))
                 self.assertEqual((result, sleeps), (code, []))
+
+    def test_terminal_wait_observes_the_whole_run_without_masking_blocked_gates(self):
+        for conclusion, code in [("failure", 1), ("timed_out", 1), ("cancelled", 3), ("skipped", 4)]:
+            with self.subTest(conclusion=conclusion):
+                gate = job(50, "Release builds (Windows, Linux, macOS)", "completed", conclusion)
+                github = GitHub([(run(), [gate]), (run(), [gate]),
+                                 (run("completed", "failure"), [gate])])
+                result, sleeps, output, errors = self.observe(github, wait_terminal=True)
+                self.assertEqual((result, sleeps), (code, [10, 15]))
+                self.assertNotIn("SUCCESS", output)
+                if conclusion in ("cancelled", "skipped"):
+                    self.assertEqual(errors.count("waiting for workflow completion"), 1)
+                else:
+                    self.assertEqual(errors.count("job conclusion: " + conclusion), 1)
+
+    def test_terminal_wait_remembers_a_previously_blocked_gate(self):
+        failed = job(1, sorted(watch.GATES)[0], "completed", "failure")
+        github = GitHub([(run(), [failed]), (run("completed", "success"), gates())])
+        result, _, output, errors = self.observe(github, wait_terminal=True)
+        self.assertEqual(result, 1)
+        self.assertNotIn("SUCCESS", output)
+        self.assertIn("blocked during this observation", errors)
+
+    def test_terminal_wait_once_timeout_and_changed_attempt_remain_inconclusive(self):
+        failed = job(50, "CI required", "completed", "failure")
+        self.assertEqual(self.observe(GitHub([(run(), [failed])]), wait_terminal=True, once=True)[0], 7)
+        result, sleeps, _, errors = self.observe(GitHub([(run(), [failed])]),
+                                                wait_terminal=True, timeout_seconds=25)
+        self.assertEqual((result, sleeps), (5, [10, 15]))
+        self.assertIn("TIMEOUT", errors)
+        changed = run()
+        changed["run_attempt"] = 2
+        result, _, output, _ = self.observe(GitHub([(run(), [failed]), (changed, [failed])]),
+                                            wait_terminal=True)
+        self.assertEqual(result, 2)
+        self.assertNotIn("SUCCESS", output)
+
+    def test_step_transitions_do_not_change_backoff_requests_or_repeat_output(self):
+        first = job(60, "Visual captures", steps=[
+            {"number": 1, "name": "Import\nresources", "conclusion": None, "status": "in_progress"}])
+        second = copy.deepcopy(first)
+        second["steps"][0].update(number=2, name="Capture scenes")
+        snapshots = [(run(), [first]), (run(), [second]), (run(), [second]),
+                     (run("completed", "success"), gates())]
+        github = GitHub(snapshots)
+        result, sleeps, output, _ = self.observe(github)
+        plain = GitHub([(state, [dict(j, steps=[]) for j in jobs]) for state, jobs in snapshots])
+        baseline = self.observe(plain)
+        self.assertEqual(result, 0)
+        self.assertEqual(sleeps, [10, 15, 22.5])
+        self.assertEqual(sleeps, baseline[1])
+        self.assertEqual(github.requests, plain.requests)
+        self.assertEqual(output.count("Active Visual captures"), 2)
+        self.assertIn("Import resources", output)
+        self.assertEqual(output.count("Capture scenes"), 1)
 
     def test_run_identity_rejected(self):
         for field, value in [("id", 124), ("head_sha", "c" * 40), ("head_branch", "main"),
@@ -353,6 +411,120 @@ class WatchTests(unittest.TestCase):
                             "--expected-commit", "short"])
         self.assertEqual(error.exception.code, 2)
         monitor.assert_not_called()
+
+
+class StatusFileTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="openrc-observation-")
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.path = self.root / "status.json"
+        self.now = lambda: datetime(2026, 12, 11, 12, 2, tzinfo=timezone.utc)
+
+    def read(self):
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def test_fresh_file_keeps_identity_timing_and_an_explicit_terminal_verdict(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        self.assertFalse(self.read()["publication_gates_succeeded"])
+        completed = gates()
+        completed[0].update(started_at="2026-12-11T12:00:00Z", completed_at="2026-12-11T12:01:00Z")
+        status.observe(run("completed", "success"), completed)
+        pending_verdict = self.read()
+        self.assertFalse(pending_verdict["publication_gates_succeeded"])
+        self.assertEqual(pending_verdict["identity"]["commit"], COMMIT)
+        self.assertEqual(pending_verdict["observation"]["run_attempt"], 1)
+        self.assertEqual(pending_verdict["observation"]["jobs"][0]["elapsed_seconds"], 60)
+        status.finish(0)
+        self.assertTrue(self.read()["publication_gates_succeeded"])
+        self.assertEqual(self.read()["observer"]["exit_code"], 0)
+        self.assertFalse(list(self.root.glob(".release-observation-*")))
+
+    def test_existing_state_is_not_overwritten_or_used_to_bless_a_new_run(self):
+        self.path.write_text("old evidence", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            watch.StatusFile(self.path, options(), now=self.now)
+        self.assertEqual(self.path.read_text(), "old evidence")
+
+    def test_optional_times_are_omitted_and_live_steps_are_sanitized(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        active = job(9, "Visual\ncaptures", steps=[
+            {"number": 3, "name": "Render\x1b scene", "status": "in_progress", "conclusion": None}])
+        active.update(started_at="not a date", completed_at=123)
+        status.observe(run(), [active])
+        observed = self.read()["observation"]["jobs"][0]
+        self.assertIsNone(observed["started_at"])
+        self.assertIsNone(observed["elapsed_seconds"])
+        self.assertEqual(observed["name"], "Visual captures")
+        self.assertEqual(observed["active_steps"][0]["name"], "Render  scene")
+        for value in [None, "", "2026-12-11T12:00:00", "9999-12-31T23:59:59-01:00"]:
+            self.assertIsNone(watch.timestamp(value))
+        status.finish(7)
+        self.assertFalse(self.read()["publication_gates_succeeded"])
+
+    def test_zero_exit_alone_and_a_failed_local_write_cannot_bless_observation(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        status.finish(0)
+        self.assertFalse(self.read()["publication_gates_succeeded"])
+        previous = self.path.read_bytes()
+        with mock.patch.object(watch.os, "replace", side_effect=OSError("disk error")):
+            with self.assertRaises(OSError):
+                status.observe(run(), [])
+        self.assertEqual(self.path.read_bytes(), previous)
+        self.assertFalse(list(self.root.glob(".release-observation-*")))
+
+    def test_completed_or_queued_jobs_do_not_accrue_time_without_a_valid_end(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        jobs = [job(10, "done without end", "completed", "success"),
+                job(11, "done with bad end", "completed", "success"),
+                job(12, "queued with start", "queued"), job(13, "active")]
+        for entry in jobs:
+            entry["started_at"] = "2026-12-11T12:00:00Z"
+        jobs[1]["completed_at"] = "bad timestamp"
+        status.observe(run(), jobs)
+        elapsed = [entry["elapsed_seconds"] for entry in self.read()["observation"]["jobs"]]
+        self.assertEqual(elapsed, [None, None, None, 120])
+
+    def test_reused_job_attempts_are_distinct_from_the_observed_run_attempt(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        current = run()
+        current["run_attempt"] = 2
+        jobs = [dict(job(10, "retained export", "completed", "success"), run_attempt=1),
+                dict(job(11, "current integration"), run_attempt=2),
+                dict(job(12, "unavailable attempt"), run_attempt=True)]
+        status.observe(current, jobs)
+        observation = self.read()["observation"]
+        self.assertEqual(observation["run_attempt"], 2)
+        self.assertEqual([entry["run_attempt"] for entry in observation["jobs"]], [1, 2, None])
+
+    def test_cli_status_collision_stops_before_observing_github(self):
+        self.path.write_text("retain", encoding="utf-8")
+        with mock.patch.object(watch, "watch") as monitor, mock.patch("sys.stderr", new_callable=io.StringIO):
+            code = watch.main(["--run-id", str(RUN_ID), "--repository", REPO, "--expected-tag", TAG,
+                               "--expected-commit", COMMIT, "--status-file", str(self.path)])
+        self.assertEqual(code, 6)
+        monitor.assert_not_called()
+        self.assertEqual(self.path.read_text(), "retain")
+
+    def test_cli_writes_terminal_or_pending_status_from_the_real_watch_path(self):
+        original = watch.watch
+        for terminal, expected in [(True, 0), (False, 7)]:
+            with self.subTest(terminal=terminal):
+                path = self.root / f"cli-{terminal}.json"
+                github = GitHub([(run("completed", "success"), gates())] if terminal else [(run(), [])])
+                def observe(args, status_file=None):
+                    self.assertTrue(args.wait_terminal)
+                    clock = Clock()
+                    return original(args, api=github, clock=clock, sleep=clock.sleep,
+                                    out=io.StringIO(), err=io.StringIO(), status_file=status_file)
+                with mock.patch.object(watch, "watch", side_effect=observe):
+                    code = watch.main(["--run-id", str(RUN_ID), "--repository", REPO,
+                                       "--expected-tag", TAG, "--expected-commit", COMMIT,
+                                       "--wait-terminal", "--once", "--status-file", str(path)])
+                result = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(code, expected)
+                self.assertEqual(result["observer"]["exit_code"], expected)
+                self.assertEqual(result["publication_gates_succeeded"], terminal)
 
 
 if __name__ == "__main__":

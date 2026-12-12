@@ -1,0 +1,130 @@
+{
+  "step": "HELI-16 / F18",
+  "date": "2026-12-12",
+  "baseline_commit": "127d7ee01ede02762f0a49be6a034bf276d6b513",
+  "activity_sha256": {
+    "baseline": "078c4b00ba1113aeb94d21ea912a7f8ca2b2802efd4bbc8b050faba9e026fa74",
+    "candidate": "cbc1146f2f40097e2d672f0f7ff2b3a6fbabbb490db7ac7696b71284289f969a"
+  },
+  "benchmark": "research/helicopter/bench_hud_presentation.gd",
+  "benchmark_sha256": "3f9e7db6756a3d7df5330288b20a70a0861554d36f0c6967c63aa75b5acc40eb",
+  "host": "Uranio, Linux x86_64, AMD Ryzen 5 5500, NVIDIA GeForce RTX 3060 Ti",
+  "engine": "4.8-beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "nvidia_driver": "620.70.10",
+  "workload": "Stock X-Cell .60 on the pad, pilot camera, lake off, soundscape off. Timing and pixel checks used the same baseline app tree and imports with only app/helicopter_main.gd swapped between the listed hashes. Order alternated by pair, baseline first in odd pairs, with a fresh process per arm. The integration commit was applied afterward for the integrated checks.",
+  "backend": "gdscript_reference requested and observed in both timed arms. The installed Linux native receipt rejected the current environment.gd hash in the preliminary native request.",
+  "callback": {
+    "method": "Headless, fixed simulation state, 300 warmup and 3000 timed complete _present calls per case. One row per run.",
+    "columns": ["p50_us", "p95_us", "p99_us", "max_us"],
+    "keyboard_hidden": {
+      "baseline": [
+        [169, 177, 183, 255],
+        [170, 178, 181, 264],
+        [169, 177, 185, 256],
+        [167, 175, 178, 198],
+        [169, 177, 184, 203],
+        [168, 176, 182, 250]
+      ],
+      "candidate": [
+        [112, 123, 139, 172],
+        [111, 117, 119, 146],
+        [113, 120, 122, 141],
+        [112, 119, 121, 136],
+        [111, 118, 121, 176],
+        [114, 122, 128, 344]
+      ]
+    },
+    "keyboard_visible": {
+      "baseline": [
+        [171, 179, 190, 263],
+        [171, 178, 182, 263],
+        [170, 177, 185, 207],
+        [168, 175, 180, 212],
+        [170, 178, 181, 208],
+        [170, 178, 186, 241]
+      ],
+      "candidate": [
+        [149, 157, 161, 972],
+        [150, 158, 161, 206],
+        [152, 160, 163, 187],
+        [150, 158, 160, 182],
+        [148, 156, 160, 915],
+        [152, 161, 167, 187]
+      ],
+      "text_sha256": "34d56312a53bfbb4f71c4d8a4d2bfec6991b49241a1b7131093dce8afb5faaf7"
+    },
+    "gamepad_hidden": {
+      "baseline": [
+        [492, 500, 518, 631],
+        [497, 509, 532, 712],
+        [495, 513, 531, 582],
+        [491, 498, 517, 551],
+        [506, 523, 565, 871],
+        [497, 507, 529, 639]
+      ],
+      "candidate": [
+        [112, 119, 122, 136],
+        [111, 118, 120, 949],
+        [113, 119, 121, 141],
+        [113, 119, 121, 149],
+        [111, 118, 120, 147],
+        [113, 120, 122, 143]
+      ]
+    },
+    "gamepad_visible": {
+      "baseline": [
+        [503, 512, 531, 566],
+        [493, 502, 515, 556],
+        [505, 518, 533, 577],
+        [494, 503, 529, 618],
+        [504, 515, 529, 561],
+        [503, 517, 540, 720]
+      ],
+      "candidate": [
+        [487, 518, 551, 619],
+        [483, 491, 505, 629],
+        [495, 503, 522, 564],
+        [484, 493, 509, 552],
+        [474, 483, 497, 540],
+        [487, 497, 522, 566]
+      ],
+      "text_sha256": "18e1cd2c35267211336f5a682aa65107e6a4b736f9fd21281d02d491754a4508"
+    }
+  },
+  "pause_menu": {
+    "method": "Three rendered pairs with a connected synthetic gamepad. Ten seconds warmup, 60 seconds of monotonic engine frame intervals. Forward+, 1920x1080 window and viewport texture, scale 1, uncapped, VSync disabled, private Xwayland display.",
+    "columns": ["duration_s", "frames", "mean_fps", "1pct_low_fps", "p50_ms", "p95_ms", "p99_ms", "max_ms", "over_16.67_ms", "peak_gpu_c"],
+    "baseline": [
+      [60.005, 11103, 185.0, 128.9, 5.31, 5.78, 7.52, 10.74, 0, 70],
+      [60.001, 11026, 183.8, 128.6, 5.34, 5.73, 7.62, 9.26, 0, 75],
+      [60.002, 10916, 181.9, 127.2, 5.4, 5.78, 7.65, 9.42, 0, 76]
+    ],
+    "candidate": [
+      [60.003, 11014, 183.6, 128.4, 5.35, 5.75, 7.58, 9.81, 0, 74],
+      [60.002, 10884, 181.4, 127.9, 5.42, 5.81, 7.57, 9.57, 0, 75],
+      [60.005, 10825, 180.4, 125.6, 5.44, 5.93, 7.73, 10.35, 0, 76]
+    ]
+  },
+  "hud_draw": {
+    "check": "research/helicopter/check_hud_reveal.gd",
+    "check_sha256": "504fc5b2de2953b70c87eb396b8b0a540cb3692332f2957305e149033783ae1d",
+    "method": "At fixed 60 FPS, isolate the 2D canvas and hash its upper-left 1200x600 pixels. Baseline and candidate produced the same crop and text on the first draw of each case.",
+    "columns": ["crop_sha256", "label_text_sha256"],
+    "matching": {
+      "initial": ["672258535c33909703fb3cb1a41f4dfa42e7232c8305cdab7b37ae7e5039ea5d", "34d56312a53bfbb4f71c4d8a4d2bfec6991b49241a1b7131093dce8afb5faaf7"],
+      "first_resume": ["fa22dd6d65179d93c1838251753e60b0dcc6b5d04ad7940291840396aa6976a8", "2944a4a79f0ac8b63cbe6ecc43faafbc96e45569d8a12207036a5f96c320fe0f"],
+      "first_restart": ["83a916a8a305e4ccc20167d6153fcaf2c48e72f4b2708cdfa784d9f5187cdcdf", "08bbbce99035b8a89dc8bfa0c9c3c4a839172d41c205442b4ba4a86a75d05cd8"],
+      "first_calibration": ["ad9c884230732ca5cdde5418f17be431e37f52b1c4eeda26862e6e95365a0ad2", "16b86d4fee352adbc074da530a5aa2a92d3396a26680b612c3928e02610b8863"]
+    }
+  },
+  "checks": {
+    "integration_commit": "c841f6099193900b006c44f9e01196d7304dc7ae",
+    "hud": "HELI H06 collective HUD: 78 checks, 0 failed",
+    "controls": "HELI-20 controller actions: 40 checks, 0 failed",
+    "rotor": "32 checks, 0 failed",
+    "integrated-hud": "HELI H06 collective HUD: 78 checks, 0 failed",
+    "integrated-activity": "NK-3 helicopter activity backend: 21 checks, 0 failures",
+    "negative-control": "HELI H06 collective HUD: 78 checks, 1 failed"
+  }
+}

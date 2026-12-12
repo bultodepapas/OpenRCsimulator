@@ -2,17 +2,18 @@
 ## backup must not restore a grant). It holds the choice and the notice it answered, nothing that identifies the
 ## player. Loading fails closed: a missing file means "not asked yet"; anything unreadable, foreign or newer
 ## means "unreadable" (off, not asked again automatically). Saving writes a temporary file, reads it back, then
-## replaces the old one; there is no restorable backup, so an interrupted save can only lose the file (the next
-## launch asks again) and never bring back an earlier "enabled".
+## replaces the old one. If storage refuses all changes, a historical "enabled" file can survive. The service
+## requires a fresh explicit grant before this process can collect.
 extends RefCounted
 
 const DEFAULT_PATH := "user://telemetry_consent.cfg"
 const FORMAT := "openrc-telemetry-consent v1"
 const SECTION := "telemetry"
-const CHOICES: Array[String] = ["enabled", "disabled"]
+# "enabled" is a historical file value. Current clients persist only a decline or a request to ask again.
+const CHOICES: Array[String] = ["enabled", "disabled", "ask"]
 
 
-## {choice: "unset"|"enabled"|"disabled"|"unreadable", notice: String}
+## {choice: "unset"|"enabled"|"disabled"|"ask"|"unreadable", notice: String}
 static func load_choice(path := DEFAULT_PATH) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"choice": "unset", "notice": ""}

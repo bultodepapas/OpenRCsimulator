@@ -36,6 +36,8 @@ var _gust_transition_height := 0.0
 var _gust_values := PackedFloat64Array()
 var _gust_max_duration := 0.0
 var _turbulence_rms := 0.0
+# [normal north, normal east, origin, width, speed, amplitude]; empty for v1/v2.
+var _band := PackedFloat64Array()
 
 
 ## Validate, detach, and freeze a spatial provider. A failure never yields a zero-wind fallback.
@@ -95,6 +97,13 @@ func _prepare_profile_and_gusts() -> void:
 		_gust_max_duration = maxf(_gust_max_duration, float(event.duration_s))
 	_gust_values = gust_values
 	_turbulence_rms = float(_config.turbulence.rms_mps)
+	_band = PackedFloat64Array()
+	if _config.format == Config.FORMAT_V3:
+		var band: Dictionary = _config.traveling_band
+		_band = PackedFloat64Array([
+			float(band.normal_ne[0]), float(band.normal_ne[1]), float(band.origin_normal_m),
+			float(band.width_m), float(band.speed_mps), float(band.amplitude_mps),
+		])
 
 
 ## A detached canonical schema object. Mutating the return value cannot change this field.
@@ -157,6 +166,11 @@ func absolute_speed_bound_mps() -> float:
 	bound += 2.0 * (1.0 + 1.875 / TAU_F64) * rms * sqrt(count)
 	if _thermal_field != null:
 		bound += float(_thermal_field.absolute_speed_bound_mps())
+	if not _band.is_empty():
+		# Admission allows a unit-length tolerance. Account for its possible excess
+		# so the bound remains conservative without changing the authored direction.
+		var normal_length := sqrt(_band[0] * _band[0] + _band[1] * _band[1])
+		bound += absf(_band[5]) * maxf(1.0, normal_length)
 	return bound
 
 
@@ -205,6 +219,18 @@ func sample_world(position_ned: PackedFloat64Array, simulation_time_s: float) ->
 			wind[axis] += thermal_wind[axis]
 			if not is_finite(wind[axis]):
 				return _sample_failure("combined spatial and thermal field evaluation overflowed")
+	if not _band.is_empty():
+		var s := (_band[0] * position_ned[0] + _band[1] * position_ned[1] - _band[2] - _band[4] * epoch_time) / _band[3]
+		if s > 0.0 and s < 1.0:
+			var v := 4.0 * s * (1.0 - s)
+			var pulse := (v * v) * v
+			var wall := _smooth5(clampf(height_agl / _gust_transition_height, 0.0, 1.0))
+			var scale := (_band[5] * pulse) * wall
+			if scale != 0.0:
+				wind[0] += -_band[1] * scale
+				wind[1] += _band[0] * scale
+				if not is_finite(wind[0]) or not is_finite(wind[1]):
+					return _sample_failure("combined spatial and traveling band evaluation overflowed")
 	return _sample_success(wind)
 
 

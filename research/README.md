@@ -10,6 +10,9 @@ Folder names can differ between tools and reports. Use this map rather than rena
 
 | Tools and inputs | Purpose | Evidence / authoritative home |
 | --- | --- | --- |
+| [Source impact](one-engine/source_impact.py) · [Tick probe](one-engine/observation_probe.cpp) · [Contact probe](one-engine/contact_probe.cpp) | Literal dependencies, evidence scope, native stages and four-wheel forces | [Reproduce the comparisons](../docs/research/one-engine-boundaries-2026-12-11.md#reproduce) |
+| [ONE physics probe](one-engine/physics_probe.py) | C++ wheel, energy, drag and lake checks across native source trees | [Reproduction and limits](../docs/research/one-engine-physics-2026-12-11.md#reproduce) |
+| [one-engine](one-engine/inventory.py) | Git-based session, activity and vehicle ID inventory | [ONE baseline and reproduction](../docs/research/one-engine-2026-12-11.md#reproduce-the-baseline) |
 | [aero](aero/) | Aerodynamic consistency experiments | [Aerodynamics and wake](../docs/research/README.md#flight-model-and-simulation) |
 | [d1](d1/) | Early stall-model checks | [Flight repair history](../docs/research/flight-repair-implementation.md) |
 | [aircraft-data](aircraft-data/) | Data preparation, stall search and schema checks | [Aircraft validation](../docs/research/aircraft-validation/), [aircraft contract](../docs/AIRCRAFT_CONTRACT.md) |
@@ -79,6 +82,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [camera-views](camera-views/) | [Camera audit](../docs/research/camera-views/CAM-AUD-2026-10-24/README.md), [CAM-23…27 fixes](../docs/research/camera-views/CAM-23-27/README.md), [CAM-02b/17/29](../docs/research/camera-views/CAM-02b-17-29/README.md), [CAM-06/06b/28](../docs/research/camera-views/CAM-06-28/README.md), [CAM-09](../docs/research/camera-views/CAM-09/README.md), [remaining plan](../docs/plans/camera-views.md) |
 | [field-world](field-world/) | [World evidence](../docs/research/field-world/), [current guide](../docs/FIELD-WORLD-PLAN.md) |
 | [time-of-day](time-of-day/) | [TOD evidence](../docs/research/time-of-day-investigations/), [current guide](../docs/TIME-OF-DAY-PLAN.md) |
+| [RC airfield field comparisons](rc-airfield-wind/field/README.md) | [Turbulence, terrain and pilot exercises](../docs/plans/rc-airfield-wind.md) |
 | [wind](wind/) | [Wind evidence](../docs/WIND-ATMOSPHERE-REFERENCE.md#evidence-wind-implementation), [current guide](../docs/WIND-ATMOSPHERE-REFERENCE.md) |
 | [sun](sun/) | [SUN evidence](../docs/research/sun/), [remaining plan](../docs/plans/sun.md) |
 | [scenery](scenery/) | [Scenery evidence](../docs/research/scenery-implementation/), [current guide](../docs/SCENERY-PLAN.md) |

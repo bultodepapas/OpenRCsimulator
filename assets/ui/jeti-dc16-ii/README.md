@@ -1,0 +1,5 @@
+# JETI DC-16 II Carbon Line Red faceplate
+
+[front-original.jpg](front-original.jpg) is JETI model's front photograph of the Duplex DC-16 II Carbon Line RED Lacquered AS, article JDEX-TDC16II-CLRL-AS. The original is 1017 × 900 pixels. SHA-256 is `458ed95356208be59e9a0af0f8761a683e4664717c1c2c1d5225b057e490617e`. Copyright JETI model s.r.o. Retrieved 2026-12-12. The project owner confirmed permission for this simulator's transmitter faceplates. [Original JPEG](https://www.jetimodel.com/data/products/47555941_4578_dc16ii-red-laq-01-kopie-jpg.jpg) · [Manufacturer gallery and control specifications](https://www.jetimodel.com/katalog/transmitter-duplex-dc-16-ii-carbon-line-red-as-2.htm)
+
+From the repository root, install `tools/ui/requirements.txt` and run `python tools/ui/build_transmitter_overlays.py` to reproduce the cropped shell, picker thumbnail and separate stick cap. The builder removes the bright status lamp, photographed menu, studio floor and stick shafts from the live shell. [Faceplate builder](../../../tools/ui/build_transmitter_overlays.py)

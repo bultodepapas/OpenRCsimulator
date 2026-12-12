@@ -6,6 +6,7 @@
 | --- | --- |
 | A publication, dataset or model reference | [Sources, data and conversions](#sources-data-and-conversions) · [Aircraft source index](aircraft-reference-index.md) · [Earlier model snapshots](#earlier-source-and-model-snapshots) |
 | A physical law or handling result | [Flight model and simulation](#flight-model-and-simulation) · [Ground physics](#ground-physics) · [Flight-test battery](#flight-test-battery) · [Wind and atmosphere](#wind-and-atmosphere) |
+| Cross-family runtime | [Adversarial review and accepted findings](one-engine-review-2026-12-12.md) · [ONE source inventory, branch comparison and port decisions](one-engine-2026-12-11.md) · [Wheel, airflow and lake experiments](one-engine-physics-2026-12-11.md) · [Dependencies, four-wheel forces and tick timing](one-engine-boundaries-2026-12-11.md) |
 | A vehicle family | [Fixed-wing sources](aircraft-reference-index.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) |
 | A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) |
 | A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) |
@@ -46,7 +47,7 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 ## Whole-project audit
 
-- [Godot and native C++ bottlenecks, 2026-12-11](godot-native-2026-12-11/README.md) covers seven fixed-wing timer pairs, FPV, rendering, ground dynamics and live services. See the [ordered work plan](../plans/godot-native-boundaries.md).
+- [Godot and native C++ boundaries, 2026-12-12](godot-native-2026-12-11/review.md) covers Windows ground parity, thread identity, observer tests and performance admission. See the [original experiments](godot-native-2026-12-11/README.md) and [implementation plan](../plans/godot-native-boundaries.md).
 - [Development-practice selection, 2026-11-19](development-practices-2026-11-19.md) evaluates 34 Godot, simulation and agent-instruction practices against the current source, with explicit apply/retain/reject/defer decisions and primary references. The selected guidance lives in existing architecture, verification and instruction documents; no runtime optimization is claimed.
 - [Unmerged optimization proposals ranked by return on effort, 2026-12-04](optimization-roi-review-2026-12-04.md) consolidates the optimization proposals of 24 unmerged branches and pull requests and the external evaluators' queue into one ordered list at `e61f5e1f`: 19 ranked rows with evidence grade and source-check status, the benchmark defects to repair first, measured negatives and delivered items. No benchmark ran; the roadmap and the owning plans keep priority and acceptance.
 - [CPU/GPU optimization audit, 2026-11-19](performance-audit-2026-11-19/README.md) records 35 findings and review items at `894357de`: four reproduced defects, two source-supported defects, measurement gaps and qualified optimization/policy candidates. Includes pinned-engine counterexamples, calibration checks, native/math recommendations, source identities and implementation verification plans; no new rendered performance claim.
@@ -78,6 +79,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 ### God Test vehicle coverage
 
 The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) records the rendered scenarios for 15 vehicles on Megatron, Uranio and ANGEL, with a per-attempt ledger and the reasons for incomplete or ineligible results.
+
+The [11 December broad Megatron/Uranio baseline](god-test/2026-12-11-broad-baseline.md) covers all 15 selectable vehicles, stock skins, day/night FPV and camera switching, additional glow installations and five continuous runway-to-impact recordings with exact native replays, retaining shared-host and performance limits.
 
 ### Intel UHD 630
 
@@ -155,6 +158,10 @@ unqualified for full hardware acceptance.
 [AE-00 customization investigation, 2026-10-19](aircraft-editor/AE-00/README.md) records the current code seams, official Godot research, moving-tree diagnostics and an isolated retained-color probe. Compiler/legacy-trial failures and the probe's pause/reset assertions remain open. The resulting requirements and subphases live in the [AE implementation packages](../plans/aircraft-editor.md#56-implementation-packages-and-order).
 
 ### RC monster truck
+
+[RCV-45 prepared native geometry](rc-monster-truck/RCV-45/README.md) ports the unchanged terrain and track calculations into a session-owned native context, with exact sampler comparisons, two-car controls and qualified-scope performance evidence.
+
+[RCV-44 cost diagnosis](rc-monster-truck/RCV-44/README.md) separates the missing native source installation from solver CPU cost, records matched reference/native session trajectories and adds explicit two-car benchmark admission and recording completeness checks. Rendered target qualification remains open.
 
 [RCV-00](rc-monster-truck/README.md) records the original repository/session/menu audit, primary vehicle-physics references, T-Maxx scale and mechanism evidence, free asset candidates and measurement gaps. Later [runtime evidence](rc-monster-truck/RCV-runtime/README.md) and the [operating/research guide](../../research/rc-monster-truck/README.md) describe the experimental ground activity. The [active plan](../plans/rc-monster-truck.md) owns remaining integration and qualification gates; the original source review does not establish physical validation.
 
@@ -304,7 +311,7 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Flight overlays
 
-[HUD-01…10 evidence](flight-overlays/HUD-01-10/README.md) records the overlay tests, trace identity with overlays on and the per-frame cost. The [flight overlays plan](../plans/flight-overlays.md) owns open work.
+[HUD-01…10 evidence](flight-overlays/HUD-01-10/README.md) records the overlay tests, trace identity with overlays on and the per-frame cost. The [six-face transmitter checks](flight-overlays/HUD-15-19/README.md) cover picker behavior, flight invariance and headless M1 callback timings. The [flight overlays plan](../plans/flight-overlays.md) owns open work.
 
 ### Camera views
 
@@ -316,7 +323,7 @@ The [external 3D environment survey, 2 December 2026](3d-environment-research-20
 
 Shadow follow-up: [runtime and primary-source audit, 2026-10-31](shadows-2026-10-31.md) checks current projection/native paths, engine-pin capabilities, free tools and negative contact-shadow evidence. Its [18 further internet investigations](shadows-2026-10-31.md#second-round-18-internet-investigations) evaluate Godot internals, techniques, libraries, addons and GPU tools. [Six additional C++ investigations](shadows-2026-10-31.md#third-round-six-c-efficiency-investigations) assess bulk APIs, geometry helpers, worker jobs, native submission/import and extension-versus-engine integration. Each has an experiment and disposition. The [VQ-04b shadow plan](../plans/shadows.md) integrates the findings into detailed shadows, settings, targeted efficiency work and 1080p-first qualification; implementation remains pending.
 
-Optional ray tracing: the [plan inputs of 2026-12-11](ray-tracing/2026-12-11-plan-inputs.md) record the pinned-engine API probe, the Uranio RTX 3060 Ti extension probe, the findings carried over from the two external audit branches and a source review of engine, SDK, hardware and techniques. Step records: [F1/F2 known-answer ray queries](ray-tracing/VQ-RT-F2/README.md), [F3/F5/F6 self-test, caster scene and feasibility ledger](ray-tracing/VQ-RT-F6/README.md) and the [S1 composite probe](ray-tracing/VQ-RT-S1/README.md), all on one shared RTX 3060 Ti host; nothing is qualified as a product feature.
+Optional ray tracing: the [inputs for the next tiers](ray-tracing/2026-12-11-next-tier-inputs.md) hold a census of receivers, night lights, reflections and geometry classes with a technique review; the [plan inputs of 2026-12-11](ray-tracing/2026-12-11-plan-inputs.md) record the pinned-engine API probe, the Uranio RTX 3060 Ti extension probe, the findings carried over from the two external audit branches and a source review of engine, SDK, hardware and techniques. Step records: [F1/F2 known-answer ray queries](ray-tracing/VQ-RT-F2/README.md), [F3/F5/F6 self-test, caster scene and feasibility ledger](ray-tracing/VQ-RT-F6/README.md) the [S1 composite probe and first in-game capture](ray-tracing/VQ-RT-S1/README.md) the [E1 engine-lane baseline](ray-tracing/VQ-RT-E1/README.md), [E3 sun visibility inside the engine's lighting](ray-tracing/VQ-RT-E3/README.md) [N1 ray-traced shadows for lamps and landing lights](ray-tracing/VQ-RT-N1/README.md), [O1 ray-traced ambient occlusion](ray-tracing/VQ-RT-O1/README.md), [S5 static world casters](ray-tracing/VQ-RT-S5/README.md), [E4 engine-owned caster scene](ray-tracing/VQ-RT-E4/README.md) and the [P1 first look at the NVIDIA fork's path tracer](ray-tracing/VQ-RT-P1/README.md), all on one shared RTX 3060 Ti host; nothing is qualified as a product feature.
 
 DLSS/FSR follow-up: [2026-10-24 investigation](advanced-graphics-2026-10-21/dlss-fsr-2026-10-24.md), [stock FSR2 evidence](visual-quality-implementation/VQ-07/fsr2-2026-10-24/README.md), and [custom-engine FSR3/DLSS evidence](visual-quality-implementation/VQ-07/native-reconstruction-2026-10-24/README.md) retain their build-specific scope. The [2026-10-28 AMD re-audit](advanced-graphics-2026-10-21/amd-fsr-2026-10-28.md) verifies SDK2.4's new Vulkan path and informs the [FSR completion plan](../plans/amd-fsr-completion.md). FSR4 and frame generation remain pending implementation/qualification.
 

@@ -1,0 +1,309 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index e39f3bf..b6df886 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3041,7 +3041,7 @@
+ 		<method name="openrc_rt_get_status" experimental="OpenRC engine patch.">
+ 			<return type="Dictionary" />
+ 			<description>
+-				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
++				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_is_available" experimental="OpenRC engine patch.">
+@@ -3050,6 +3050,17 @@
+ 				Returns [code]true[/code] if the Forward+ scene shader was built with inline ray queries for the sun's visibility. This requires [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] at startup and a Vulkan device that supports ray queries.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_set_ambient" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="samples" type="int" />
++			<param index="1" name="range_m" type="float" />
++			<param index="2" name="strength" type="float" />
++			<description>
++				Sets the ray-traced ambient visibility: geometry in the scene set with [method openrc_rt_set_scene] occludes ambient light on nearby receivers. [param samples] (clamped to [code]0..16[/code], [code]0[/code] disables it) cosine-weighted rays of length [param range_m] (clamped to [code]0.05..10[/code] meters) are traced per fragment; a hit at distance [code]t[/code] occludes by [code]1 - t / range_m[/code]. The visibility is [code]1 - strength * occlusion[/code] ([param strength] clamped to [code]0..1[/code]).
++				It is combined with screen-space ambient occlusion by taking the minimum, so it scales the same terms as SSAO and also works with SSAO disabled. Only receivers within [param range_m] of a caster sphere are traced.
++				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_lights" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="lights" type="PackedVector4Array" />
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 83e81e2..fd1d450 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -4015,6 +4015,19 @@ void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_li
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
++void RenderForwardClustered::openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) {
++	if (!openrc_rt.available) {
++		return;
++	}
++
++	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++	ubo.ambient_samples = (uint32_t)CLAMP(p_samples, 0, 16);
++	ubo.ambient_range = Math::is_finite(p_range_m) ? CLAMP(p_range_m, 0.05f, 10.0f) : 0.05f;
++	ubo.ambient_strength = Math::is_finite(p_strength) ? CLAMP(p_strength, 0.0f, 1.0f) : 0.0f;
++
++	openrc_rt.ubo_dirty = true;
++}
++
+ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	Dictionary status;
+ 	status["available"] = openrc_rt.available;
+@@ -4024,6 +4037,9 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["sphere_count"] = (int)openrc_rt.ubo.sphere_count;
+ 	status["light_count"] = (int)openrc_rt.ubo.light_count;
+ 	status["light_samples"] = (int)openrc_rt.ubo.light_samples;
++	status["ambient_samples"] = (int)openrc_rt.ubo.ambient_samples;
++	status["ambient_range"] = openrc_rt.ubo.ambient_range;
++	status["ambient_strength"] = openrc_rt.ubo.ambient_strength;
+ 	status["frame_index"] = (int64_t)openrc_rt.ubo.frame_index;
+ 	status["tan_angular_radius"] = openrc_rt.ubo.tan_angular_radius;
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index f7ee45a..91db757 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -818,8 +818,12 @@ private:
+ 		uint32_t light_samples;
+ 		uint32_t light_pad[2]; // std140: lights[] starts on a 16-byte boundary.
+ 		float lights[8][4]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
++		uint32_t ambient_samples; // 0 disables ray-traced ambient visibility.
++		float ambient_range;
++		float ambient_strength;
++		uint32_t ambient_pad0;
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 240, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(sizeof(OpenRCRayTracingUBO) == 256, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+@@ -913,6 +917,7 @@ public:
+ 	virtual bool openrc_rt_is_available() override;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) override;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) override;
++	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) override;
+ 	virtual Dictionary openrc_rt_get_status() override;
+ 
+ 	RenderForwardClustered();
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 5af9b72..d68b29d 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -898,6 +898,10 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint light_pad0;
+ 	uint light_pad1;
+ 	vec4 lights[8]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
++	uint ambient_samples; // 0 disables ray-traced ambient visibility.
++	float ambient_range;
++	float ambient_strength;
++	uint ambient_pad0;
+ }
+ openrc_rt;
+ #endif
+@@ -1239,6 +1243,60 @@ float openrc_rt_positional_visibility(vec3 light_view_position) {
+ 	}
+ 	return 1.0;
+ }
++
++// Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at
++// distance t within ambient_range occludes by 1 - t / ambient_range, so far occluders fade out.
++float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
++	uint sample_count = min(openrc_rt.ambient_samples, 16u);
++	if (openrc_rt.enabled == 0u || sample_count == 0u) {
++		return 1.0;
++	}
++
++	float range = openrc_rt.ambient_range;
++	// Same capped normal offset as the shadow queries.
++	vec3 origin = world_position + world_geometric_normal * min(0.004 + 0.002 * view_distance, 0.05);
++
++	// Exact early-out: every hit lies within `range` of the origin, so a caster sphere must come that close.
++	bool reachable = false;
++	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	for (uint i = 0u; i < sphere_count; i++) {
++		vec4 sphere = openrc_rt.caster_spheres[i];
++		if (length(sphere.xyz - origin) <= sphere.w + range) {
++			reachable = true;
++			break;
++		}
++	}
++	if (!reachable) {
++		return 1.0;
++	}
++
++	uvec2 pixel = uvec2(gl_FragCoord.xy);
++	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x85EBCA6Bu)));
++	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++
++	vec3 axis_z = world_geometric_normal;
++	vec3 axis_x = normalize(cross(abs(axis_z.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), axis_z));
++	vec3 axis_y = cross(axis_z, axis_x);
++
++	float occlusion = 0.0;
++	for (uint i = 0u; i < sample_count; i++) {
++		// Cosine-weighted hemisphere: a Vogel point on the unit disc lifted onto the hemisphere (Malley's method).
++		float disc_radius = sqrt((float(i) + 0.5) / float(sample_count));
++		float disc_angle = float(i) * 2.3999632 + rotation;
++		vec3 ray_dir = normalize((axis_x * cos(disc_angle) + axis_y * sin(disc_angle)) * disc_radius + axis_z * sqrt(max(1.0 - disc_radius * disc_radius, 0.0)));
++
++		// Closest hit, not the first one: the occlusion weight needs the hit distance.
++		rayQueryEXT ray_query;
++		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, gl_RayFlagsOpaqueEXT, 0x01u, origin, 0.0, ray_dir, range);
++		while (rayQueryProceedEXT(ray_query)) {
++		}
++		if (rayQueryGetIntersectionTypeEXT(ray_query, true) != gl_RayQueryCommittedIntersectionNoneEXT) {
++			occlusion += 1.0 - rayQueryGetIntersectionTEXT(ray_query, true) / range;
++		}
++	}
++
++	return 1.0 - openrc_rt.ambient_strength * (occlusion / float(sample_count));
++}
+ #endif // OPENRC_RT_QUERY
+ 
+ #endif //!defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+@@ -1878,6 +1936,23 @@ void fragment_shader(in SceneData scene_data) {
+ 	emission *= scene_data.emissive_exposure_normalization;
+ #endif
+ 
++#if defined(OPENRC_RT_QUERY) && !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
++	// OpenRC: receiver for the ray-traced sun, positional-light and ambient visibility, shared through module-scope
++	// variables. The geometric normal comes from the position derivatives the engine already takes in
++	// uniform control flow (vertex_ddx, vertex_ddy). sc_openrc_rt_active() removes all of it from idle pipelines.
++	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u) {
++		openrc_rt_receiver_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
++		vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
++		float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
++		openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
++		if (dot(openrc_rt_normal_view, view) < 0.0) {
++			openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
++		}
++		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
++		openrc_rt_receiver_distance = length(vertex);
++	}
++#endif
++
+ #if !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+ 
+ #ifndef AMBIENT_LIGHT_DISABLED
+@@ -2295,6 +2370,13 @@ void fragment_shader(in SceneData scene_data) {
+ 		ao_light_affect = mix(ao_light_affect, max(ao_light_affect, implementation_data.ssao_light_affect), implementation_data.ssao_ao_affect);
+ 	}
+ 
++#ifdef OPENRC_RT_QUERY
++	// OpenRC: ray-traced ambient visibility joins SSAO by min in `ao`, so it scales exactly what SSAO scales.
++	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u && openrc_rt.ambient_samples != 0u) {
++		ao = min(ao, openrc_rt_ambient_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance));
++	}
++#endif
++
+ 	{ // process reflections
+ 
+ 		vec4 reflection_accum = vec4(0.0, 0.0, 0.0, 0.0);
+@@ -2562,23 +2644,6 @@ void fragment_shader(in SceneData scene_data) {
+ 	direct_specular_light += specular_light_interp.rgb * f0;
+ #endif
+ 
+-#if defined(OPENRC_RT_QUERY) && !defined(SHADOWS_DISABLED) && !defined(USE_VERTEX_LIGHTING)
+-	// OpenRC: receiver for the ray-traced sun and positional-light visibility, shared through module-scope
+-	// variables. The geometric normal comes from the position derivatives the engine already takes in
+-	// uniform control flow (vertex_ddx, vertex_ddy). sc_openrc_rt_active() removes all of it from idle pipelines.
+-	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u) {
+-		openrc_rt_receiver_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
+-		vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
+-		float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
+-		openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
+-		if (dot(openrc_rt_normal_view, view) < 0.0) {
+-			openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
+-		}
+-		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
+-		openrc_rt_receiver_distance = length(vertex);
+-	}
+-#endif
+-
+ 	{ // Directional light.
+ 
+ 		// Do shadow and lighting in two passes to reduce register pressure.
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index acf3818..2b848d2 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1406,6 +1406,7 @@ public:
+ 	PASS0R(bool, openrc_rt_is_available)
+ 	PASS6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	PASS2(openrc_rt_set_lights, const PackedVector4Array &, int)
++	PASS3(openrc_rt_set_ambient, int, float, float)
+ 	PASS0R(Dictionary, openrc_rt_get_status)
+ 
+ 	virtual void update();
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index bf1b6b2..81f20f1 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -358,6 +358,7 @@ public:
+ 	virtual bool openrc_rt_is_available() { return false; }
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {}
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) {}
++	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) {}
+ 	virtual Dictionary openrc_rt_get_status() {
+ 		Dictionary status;
+ 		status["available"] = false;
+@@ -366,6 +367,7 @@ public:
+ 		status["sphere_count"] = 0;
+ 		status["light_count"] = 0;
+ 		status["active"] = false;
++		status["ambient_samples"] = 0;
+ 		return status;
+ 	}
+ 
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 3860edc..9493e58 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -370,6 +370,7 @@ public:
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
++	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index ca61428..44f3356 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3600,6 +3600,7 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_is_available"), &RenderingServer::openrc_rt_is_available);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_scene", "tlas", "sun_direction_world", "sun_tan_angular_radius", "samples", "caster_spheres", "frame_index"), &RenderingServer::openrc_rt_set_scene);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_lights", "lights", "samples"), &RenderingServer::openrc_rt_set_lights);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_ambient", "samples", "range_m", "strength"), &RenderingServer::openrc_rt_set_ambient);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
+ 
+ #ifndef DISABLE_DEPRECATED
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index 40e1c59..e831b05 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1062,6 +1062,7 @@ public:
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
++	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 2b02a76..520a406 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -916,6 +916,7 @@ public:
+ 	FUNC0R(bool, openrc_rt_is_available)
+ 	FUNC6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	FUNC2(openrc_rt_set_lights, const PackedVector4Array &, int)
++	FUNC3(openrc_rt_set_ambient, int, float, float)
+ 	FUNC0R(Dictionary, openrc_rt_get_status)
+ 
+ 	/* CAMERA ATTRIBUTES */

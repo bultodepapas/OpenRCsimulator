@@ -521,6 +521,12 @@ for t in "${unit_tests[@]}"; do
   if [ "$(basename "$t")" = "test_crash_wreck.gd" ]; then test_timeout=180; fi
   # Multiple complete scenery/aircraft rebuilds; not a physics-tick performance gate.
   case "$(basename "$t")" in
+    test_longitudinal_wind_landing.gd) test_timeout=360 ;; # Three matched command tapes and three same-surface rollouts at 240 Hz.
+    test_crosswind_landing.gd) test_timeout=480 ;; # Four full 240 Hz finals, fixed-command controls and spatial rollouts.
+    test_runway_approach.gd) test_timeout=180 ;; # Reciprocal practice starts, reset and direct Main; 53 s on the shared Linux host.
+    test_banked_thermal_glide.gd) test_timeout=600 ;; # Matched, stopped-prop turning glides through the drifting cell.
+    test_traveling_band_flight.gd) test_timeout=180 ;; # Three timestep refinements, active-band rollback and a 240 Hz final.
+    test_thermal_glide_card.gd) test_timeout=180 ;; # Paired 1,920-tick spatial glides.
     test_half_power_start.gd) test_timeout=600 ;; # D6e-R3: eight airplanes, each solved and flown three times at 240 Hz; measured 219 s on the shared VM, 300 s under load
     test_glow_session.gd) test_timeout=180 ;; # Four coupled installations with replay and takeoff; measured 67 s on Linux.
     test_companions_lifecycle.gd) test_timeout=180 ;; # 50 headless + 10 visual/audio rebuild cycles; measured 67.719 s natively on 4.8 beta1.
@@ -589,6 +595,12 @@ collect_unit_roster > "$ROSTER_CURRENT"
 python3 "$ROSTER_HELPER" finish "$HERE" "$ROSTER_CURRENT" "$ROSTER_DONE" "$ROSTER_STATE" "$UNIT_RECEIPT" units
 fi
 if [[ "$TEST_PART" != all && "$TEST_PART" != integration && "$TEST_PART" != integration-runtime ]]; then exit 0; fi
+
+if [[ "$(uname -s)" == Linux ]]; then
+section "ONE-1c: ORFL writes at a Linux file size limit"; section_body() {
+python3 "$HERE/../tools/flight_log/check_packet_writes.py" --godot "$GODOT" --out "$CHECK_OUT"
+}; end_section
+fi
 
 section "GOD-13: complete Automatic profile survives persistence and Home loading"; section_body() {
 PROFILE_DIR="$(mktemp -d "$CHECK_OUT/godtest-profile.XXXXXX")"

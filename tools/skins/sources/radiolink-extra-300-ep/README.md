@@ -15,13 +15,13 @@ as `site/assets/brands/radiolink/`.
 
 [`build_extra300ep_radiolink.py`](../../build_extra300ep_radiolink.py) bakes them
 into the four stock covering atlases of the Extra 300 EP. The header logo sits on
-white film on both rear flanks. The square logo, with only its empty black margin
+white film on both rear flanks and both upper wings. The square logo, with only its empty black margin
 trimmed, sits under both wings: each pixel's brightest channel is its coverage, so
 white and red stay as drawn and the black field becomes the charcoal underside.
 Both are only scaled and projected with their original aspect: no ink is cropped,
 recoloured, redrawn or filled. The livery's red (`#e62227`) and charcoal
-(`#322d2d`) are sampled from the header logo's opaque pixels; the sunburst, rim
-arc, wedge, chevron, separators and "T16D" lettering (bundled Noto Sans CJK JP,
+(`#322d2d`) are sampled from the header logo's opaque pixels; the wedge, diagonal
+bands, separators and "T16D" lettering (bundled Noto Sans CJK JP,
 SIL OFL 1.1) are original artwork. The sources stay outside runtime assets; only
 the baked covering ships.
 

@@ -295,10 +295,10 @@ func _check_extra_ep_radiolink() -> void:
 	check("Radiolink paints the cowl red and the spinner charcoal", cowl != null and spinner != null
 		and cowl.albedo_color.is_equal_approx(Color("#e62227")) and spinner.albedo_color.is_equal_approx(Color("#322d2d")))
 	var shell := airframe.find_child("Film_Fuselaje", true, false) as MeshInstance3D
-	check("Radiolink keeps finer fuselage LODs for its flank logos", shell != null and shell.lod_bias >= 16.0)
+	check("Radiolink keeps finer fuselage LODs for its flank logos", shell != null and shell.lod_bias >= 32.0)
 	VehiclePaint.apply(airframe, family)
 	check("the factory paint restores the fuselage LOD bias", shell != null
-		and not shell.has_meta(VehiclePaint.ORIGINAL_LOD_BIAS) and shell.lod_bias < 16.0)
+		and not shell.has_meta(VehiclePaint.ORIGINAL_LOD_BIAS) and shell.lod_bias < 32.0)
 	var factory := _materials_named(airframe, "Film_Fuselaje")
 	check("the factory Extra 300 EP covering returns without the livery", factory.size() == 1
 		and not factory[0].has_meta(VehiclePaint.ORIGIN_META) and factory[0].albedo_texture != null

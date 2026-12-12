@@ -1,0 +1,46 @@
+--- a/app/main.gd
++++ b/app/main.gd
+@@ -1541 +1541 @@
+-	if flight_log != null and _flight_log_label != null:
++	if _failure_overlays_visible and flight_log != null and _flight_log_label != null:
+@@ -2635 +2635,4 @@
+-		(_flight_log_label.get_parent() as CanvasLayer).visible = on
++		var log_layer := _flight_log_label.get_parent() as CanvasLayer
++		if on and not log_layer.visible and flight_log != null:
++			_update_flight_log_label()
++		log_layer.visible = on
+--- a/app/ui/pause_menu.gd
++++ b/app/ui/pause_menu.gd
+@@ -421,2 +421 @@
+-	status_label.text = status_text(_session)
+-	status_label.visible = status_label.text != ""
++	_refresh_controller_status()
+@@ -426,2 +424,0 @@
+-	_refresh_controller_value()
+-	_refresh_controller_recovery()
+@@ -489,2 +486,3 @@
+-	var screen := get_node_or_null("Screen") as Control
+-	if screen != null and not screen.theme_changed.is_connected(_update_large_text_panel_width):
++	var screen := get_node("Screen") as Control
++	screen.visibility_changed.connect(_on_screen_visibility_changed)
++	if not screen.theme_changed.is_connected(_update_large_text_panel_width):
+@@ -544,4 +542,15 @@
+-		status_label.text = status_text(_session)
+-		status_label.visible = not status_label.text.is_empty()
+-		_refresh_controller_value()
+-		_refresh_controller_recovery()
++		if _menu_active():
++			_refresh_controller_status()
++
++
++func _on_screen_visibility_changed() -> void:
++	if _menu_active() and is_instance_valid(_session):
++		_controller_status_elapsed = 0.0
++		_refresh_controller_status()
++
++
++func _refresh_controller_status() -> void:
++	status_label.text = status_text(_session)
++	status_label.visible = not status_label.text.is_empty()
++	_refresh_controller_value()
++	_refresh_controller_recovery()

@@ -25,6 +25,7 @@ func _settle(frames := 3) -> void:
 
 
 func _run() -> void:
+	await _check_creator_return()
 	root.size = Vector2i(1280, 720)
 	var preview := PreviewScript.new() as Control
 	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -312,6 +313,66 @@ func _run() -> void:
 	await process_frame
 	print("workshop preview checks: %d failures" % _failures)
 	quit(_failures)
+
+
+func _check_creator_return() -> void:
+	root.size = Vector2i(1920, 1080)
+	var library := "user://test_preview_reveal_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var workshop := preload("res://ui/workshop.gd").new()
+	workshop.initial_aircraft_id = AIRCRAFT_ID
+	workshop.variants_root = library.path_join("variants")
+	workshop.creator_store_root = library.path_join("creator")
+	root.add_child(workshop)
+	await _settle(5)
+	var preview := workshop._preview
+	var viewport := preview._viewport
+	var original_size := viewport.size
+	var camera_pose := preview._camera.transform
+	_check("wide Workshop has a visible model before opening Creator",
+		preview.is_visible_in_tree() and is_instance_valid(preview._airplane_root))
+	workshop.open_creator()
+	await _settle()
+	_check("Creator hides the stock viewport", workshop.creator_active() and not preview.is_visible_in_tree()
+		and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	workshop.close_creator()
+	await _settle()
+	_check("same-size Creator return restores one-shot preview", preview.is_visible_in_tree()
+		and viewport.size == original_size and preview._camera.transform == camera_pose
+		and viewport.render_target_update_mode == SubViewport.UPDATE_ONCE,
+		"size=%s mode=%d" % [viewport.size, viewport.render_target_update_mode])
+
+	# A second cover or a Play command may arrive before the revealed canvas draws.
+	preview.hide()
+	preview.show()
+	preview.hide()
+	await _settle()
+	_check("a covered preview stays disabled after a rapid reveal",
+		viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	preview.set_view_mode("compare")
+	preview.set_comparison_original(true)
+	_check("hidden comparison validates its lighting without scheduling a draw",
+		preview.get_lighting_capability_report().state == "original"
+		and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	preview.set_comparison_original(false)
+	preview.set_view_mode("inspect")
+	preview.show()
+	preview.toggle_playback()
+	await _settle()
+	_check("playback on reveal keeps the viewport live", preview.is_processing()
+		and preview._playhead_tick > 0 and viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	preview.hide()
+	_check("covering playback stops the preview clock", not preview.is_processing())
+	workshop.queue_free()
+	await _settle()
+	_remove_library(ProjectSettings.globalize_path(library))
+
+
+func _remove_library(path: String) -> void:
+	for directory: String in DirAccess.get_directories_at(path):
+		_remove_library(path.path_join(directory))
+	for file: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	DirAccess.remove_absolute(path)
 
 
 func _check_reflection_reference(preview: Control) -> void:

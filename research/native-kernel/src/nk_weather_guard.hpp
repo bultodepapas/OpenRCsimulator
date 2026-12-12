@@ -443,7 +443,7 @@ class WeatherGuard {
 			if (!append_fields(spatial_, identity->get("spatial_values"), {
 					"_config", "_reference_speed", "_roughness_length", "_displacement_height", "_wall_height", "_surface_top",
 					"_free_air_join_height", "_direction_cosine", "_direction_sine", "_log_denominator", "_wall_scale",
-					"_wall_scale_slope", "_gust_transition_height", "_gust_values", "_gust_max_duration", "_turbulence_rms", "_modes"})) return false;
+					"_wall_scale_slope", "_gust_transition_height", "_gust_values", "_gust_max_duration", "_turbulence_rms", "_modes", "_band"})) return false;
 			if (object_variant(thermal_)) {
 				if (!append_fields(thermal_, identity->get("thermal_values"), {"_config"})) return false;
 			} else if (thermal_.get_type() != Variant::NIL) return false;

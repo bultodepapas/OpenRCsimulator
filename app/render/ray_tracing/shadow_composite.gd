@@ -96,7 +96,8 @@ void main() {
 	if (facing <= 0.0 && p.options.w < 0.5) { return; }
 
 	// Offset by about two pixel footprints, which also bounds the raster level-of-detail error.
-	vec3 origin = position + normal * (0.004 + 0.002 * distance_to_camera) + l * 0.002;
+	// Capped: an offset that keeps growing with distance would lift far receivers through thin parts.
+	vec3 origin = position + normal * min(0.004 + 0.002 * distance_to_camera, 0.10) + l * 0.002;
 	vec3 t = normalize(cross(abs(l.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), l));
 	vec3 b = cross(l, t);
 	uint count = uint(max(p.options.y, 1.0));

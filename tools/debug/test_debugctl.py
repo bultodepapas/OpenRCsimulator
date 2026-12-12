@@ -564,6 +564,14 @@ class DebugctlTests(unittest.TestCase):
         self.run_cli("ping")
         self.assertEqual(self.bridge.requests[-1]["token"], "s3cret")
 
+    def test_client_port_collision_never_sends_a_ping(self) -> None:
+        target = self.bridge.port
+        with patch.object(socket.socket, "getsockname", return_value=("127.0.0.1", target)):
+            with self.assertRaises(ConnectionRefusedError):
+                debugctl.request("ping", to_port=target)
+            self.assertTrue(debugctl.port_free(target))
+        self.assertFalse(self.bridge.requests)
+
     def test_bridge_errors_exit_one(self) -> None:
         status, out, err = self.run_cli("nope")
         self.assertEqual((status, out), (1, ""))

@@ -25,6 +25,7 @@ signal time_of_day_requested(from: Control)
 signal failure_settings_requested(from: Control)
 signal companions_requested(from: Control)
 signal overlays_requested(from: Control)
+signal radio_appearance_requested(from: Control)
 signal active_alerts_requested(from: Control)
 signal statistics_requested(from: Control, aircraft_id: String)
 var statistics_button: Button
@@ -53,6 +54,7 @@ var time_of_day_button: Button
 var failure_settings_button: Button
 var companions_button: Button
 var overlays_button: Button
+var radio_appearance_button: Button
 var active_alerts_button: Button
 var end_button: Button
 var help_button: Button
@@ -212,6 +214,11 @@ func _init(can_end := true, trial_mode := false) -> void:
 	controls_button.pressed.connect(func() -> void: controls_requested.emit(controls_button))
 	Widgets.mark_row(controls_button, "open")
 	essentials_container.add_child(controls_button)
+	radio_appearance_button = _button("Radio appearance", "QuietButton", "RadioAppearance")
+	radio_appearance_button.visible = false
+	radio_appearance_button.pressed.connect(func() -> void: radio_appearance_requested.emit(radio_appearance_button))
+	Widgets.mark_row(radio_appearance_button, "open")
+	essentials_container.add_child(radio_appearance_button)
 	change_aircraft_button = _button("Change aircraft", "QuietButton", "ChangeAircraft")
 	change_aircraft_button.visible = false # the shell offers it where Home is the return destination
 	change_aircraft_button.tooltip_text = "Ends this flight and opens the aircraft catalog."
@@ -418,13 +425,10 @@ func _restore_scroll_after_layout() -> void:
 
 func refresh() -> void:
 	continue_button.disabled = not _session.is_flyable()
-	status_label.text = status_text(_session)
-	status_label.visible = status_label.text != ""
+	_refresh_controller_status()
 	_refresh_physics()
 	_refresh_snapshot()
 	_refresh_controls_label()
-	_refresh_controller_value()
-	_refresh_controller_recovery()
 	_sync_sections()
 	failure_config_label.text = failure_config_text(_failure_config)
 	# UI-33 (UI-30 PS-5): next-flight failures are shown only where this pause can change them.
@@ -486,8 +490,9 @@ func active_failure_text(session: Node, notices_enabled: bool) -> String:
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_changed) # disconnected automatically when the menu is freed
-	var screen := get_node_or_null("Screen") as Control
-	if screen != null and not screen.theme_changed.is_connected(_update_large_text_panel_width):
+	var screen := get_node("Screen") as Control
+	screen.visibility_changed.connect(_on_screen_visibility_changed)
+	if not screen.theme_changed.is_connected(_update_large_text_panel_width):
 		screen.theme_changed.connect(_update_large_text_panel_width)
 	var viewport := get_viewport()
 	if viewport != null:
@@ -541,10 +546,21 @@ func _process(delta: float) -> void:
 	_controller_status_elapsed += delta
 	if _controller_status_elapsed >= 0.1 and is_instance_valid(_session):
 		_controller_status_elapsed = 0.0
-		status_label.text = status_text(_session)
-		status_label.visible = not status_label.text.is_empty()
-		_refresh_controller_value()
-		_refresh_controller_recovery()
+		if _menu_active():
+			_refresh_controller_status()
+
+
+func _on_screen_visibility_changed() -> void:
+	if _menu_active() and is_instance_valid(_session):
+		_controller_status_elapsed = 0.0
+		_refresh_controller_status()
+
+
+func _refresh_controller_status() -> void:
+	status_label.text = status_text(_session)
+	status_label.visible = not status_label.text.is_empty()
+	_refresh_controller_value()
+	_refresh_controller_recovery()
 
 
 ## Whether the selected flight controller blocks Continue (lost, or connected but not yet armed).

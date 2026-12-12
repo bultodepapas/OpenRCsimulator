@@ -1,0 +1,835 @@
+{
+  "date": "2026-12-11",
+  "base_commit": "d73405fcdc9af01133a7647ce28df273f502e642",
+  "candidate": "base plus v0.5.1 version and developer-only RT delivery gate; provisional companion manifest pins in an isolated project",
+  "platform": "Linux x86_64 VM vscode-megatron, official Godot 4.8.beta2.official.cafc17a19, headless reference",
+  "cause": "Ray-tracing presentation/admission integration changed mixed-purpose Main/AppRoot; ordinary RT activation remains unavailable pending S3. No companion controller change.",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "before": "6dba6c926786b2925ed3cb666d6d59c4655675679f7830b3e2e74234a0cbfb3b",
+      "after": "864da61a193a3e298737e7fc9e6f14d3f3b5539da1b84284f2dc1f834b36f6fd"
+    },
+    "res://main.gd": {
+      "before": "5d5ee350783c14c4d1f5da34cd35001f194649f5700587c4ea9c56419ed6f83d",
+      "after": "a0a8077bced5e504b531f4376bec07ae3546d1693211eb894387ea074caf1913"
+    }
+  },
+  "complete_source_comparison": {
+    "res://ai/companions/agent.gd": {
+      "before": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+      "after": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd"
+    },
+    "res://ai/companions/airspace.gd": {
+      "before": "6e45e981e60be04e9ed5b6d6dd8ea21861b90bc100cd242420a7a8b7c61f8920",
+      "after": "6e45e981e60be04e9ed5b6d6dd8ea21861b90bc100cd242420a7a8b7c61f8920"
+    },
+    "res://ai/companions/circuit_controller.gd": {
+      "before": "3624536ab2ede52139de22868e4fbfa39869d5def2072cd82c86fdd0c81e958f",
+      "after": "3624536ab2ede52139de22868e4fbfa39869d5def2072cd82c86fdd0c81e958f"
+    },
+    "res://ai/companions/config.gd": {
+      "before": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4",
+      "after": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4"
+    },
+    "res://ai/companions/manager.gd": {
+      "before": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585",
+      "after": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585"
+    },
+    "res://ai/companions/observation_airdata.gd": {
+      "before": "ec7fe1badbbec72364a6b3eff6dc8f50c40a76cf60c918c73ebce026bf9569c8",
+      "after": "ec7fe1badbbec72364a6b3eff6dc8f50c40a76cf60c918c73ebce026bf9569c8"
+    },
+    "res://ai/companions/pilot.gd": {
+      "before": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1",
+      "after": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1"
+    },
+    "res://ai/companions/profile_loader.gd": {
+      "before": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
+      "after": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719"
+    },
+    "res://ai/companions/seed_allocator.gd": {
+      "before": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1",
+      "after": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1"
+    },
+    "res://ai/companions/static_trajectory.gd": {
+      "before": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2",
+      "after": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2"
+    },
+    "res://app_root.gd": {
+      "before": "6dba6c926786b2925ed3cb666d6d59c4655675679f7830b3e2e74234a0cbfb3b",
+      "after": "864da61a193a3e298737e7fc9e6f14d3f3b5539da1b84284f2dc1f834b36f6fd"
+    },
+    "res://data/field_loader.gd": {
+      "before": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
+      "after": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1"
+    },
+    "res://data/lake_loader.gd": {
+      "before": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
+      "after": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6"
+    },
+    "res://main.gd": {
+      "before": "5d5ee350783c14c4d1f5da34cd35001f194649f5700587c4ea9c56419ed6f83d",
+      "after": "a0a8077bced5e504b531f4376bec07ae3546d1693211eb894387ea074caf1913"
+    },
+    "res://scenery/collision_world.gd": {
+      "before": "4e107c125ba4e21609e13a4a91a263a55572ae6ce31136011fe3da9a9cbd4567",
+      "after": "4e107c125ba4e21609e13a4a91a263a55572ae6ce31136011fe3da9a9cbd4567"
+    },
+    "res://workshop/strict_json.gd": {
+      "before": "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5",
+      "after": "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "6fd6642d37d954eb92323fa59622fc713f85ffcb88211b66abdda77490e000a8",
+    "after": "c58e0103da4cbfe1e41b36ee35257e07cc9e038c6d6e708d73a152a8bcb2311c"
+  },
+  "production_report": {
+    "prior_qualified_receipt": "2026-12-10-row8-behavior-renewal.json",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    },
+    "retained_report": "2026-12-11-ray-tracing-production.json"
+  },
+  "checked_suites": {
+    "airspace": {
+      "ok": true,
+      "reused_unchanged_app_inputs": true,
+      "report": "tmp/release-v051-pjvg0xhp/companions/airspace/godot-_qrvlr9u/report.json",
+      "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/airspace",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_airspace.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "65f0ada6-28e3-48b9-b094-e5cd26fcbc91",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_airspace.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:37:55.539767+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/airspace/godot-_qrvlr9u/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/airspace/godot-_qrvlr9u/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 5.236842,
+        "log_bytes": 5032,
+        "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc"
+      },
+      "report_sha256": "27995d8ddcf8aa36c154dec5a34db74d0db7edc0fdb1b12490442fda5dad7875",
+      "engine_log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc",
+      "result_markers": [
+        "AFC-02 static airspace validation: 48 checks, 0 failed"
+      ]
+    },
+    "behavior_manifest": {
+      "ok": true,
+      "reused_unchanged_app_inputs": true,
+      "report": "tmp/release-v051-pjvg0xhp/companions/behavior_manifest/godot-88tp3uek/report.json",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/behavior_manifest",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_behavior_manifest.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "a0b1294f-ef5f-458c-aad1-69343db12af8",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_behavior_manifest.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:38:00.850819+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/behavior_manifest/godot-88tp3uek/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/behavior_manifest/godot-88tp3uek/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 8.057052,
+        "log_bytes": 365,
+        "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+      },
+      "report_sha256": "a82de95368b452bc593c1390acc595fde90e3af6676bb5afdf19fa01283f355e",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "result_markers": [
+        "companion behavior manifest: 39 checks, 0 failed"
+      ]
+    },
+    "draft_refresh-with-authoring": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/draft_refresh-with-authoring/godot-zqxrm03l/report.json",
+      "log_sha256": "f4c25a68594ad176a9852d459a1346b4c7baaf950d899c5c1a0c9dc85e52a72c",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/draft_refresh-with-authoring",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_draft_refresh.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "497949ed-9cd1-44ef-9a06-39acce31aea4",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_draft_refresh.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:39:04.215238+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/draft_refresh-with-authoring/godot-zqxrm03l/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/draft_refresh-with-authoring/godot-zqxrm03l/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 5
+        },
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 4,
+            "message": "'res://assets/scenery/population/hatch.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 22,
+            "message": "'res://assets/scenery/population/crossover.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 40,
+            "message": "'res://assets/scenery/population/sedan.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 60,
+            "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+            "context": [
+              "     at: push_warning (core/variant/variant_utility.cpp:1034)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _prepare_flight (res://main.gd:1308)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 144,
+            "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+            "context": [
+              "     at: push_warning (core/variant/variant_utility.cpp:1034)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _prepare_flight (res://main.gd:1308)"
+            ]
+          }
+        ],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 30.414594,
+        "log_bytes": 16880,
+        "log_sha256": "f4c25a68594ad176a9852d459a1346b4c7baaf950d899c5c1a0c9dc85e52a72c"
+      },
+      "report_sha256": "c5b7a83787845a67202034443d5415ee9cce6d62e3f0fc1438b0aae927815f70",
+      "engine_log_sha256": "f4c25a68594ad176a9852d459a1346b4c7baaf950d899c5c1a0c9dc85e52a72c",
+      "result_markers": [
+        "companions draft refresh: 60 checks, 0 failed"
+      ]
+    },
+    "manager": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/manager/godot-6myr5h1m/report.json",
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/manager",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_manager.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "fbf9e30f-8407-4432-8e89-e60cfe9684ea",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_manager.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:39:34.686503+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/manager/godot-6myr5h1m/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/manager/godot-6myr5h1m/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 31.849928,
+        "log_bytes": 1412,
+        "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+      },
+      "report_sha256": "22a3c748b3d8acd1c8f6c724330853b555e048ddf43d5858df44d0f109998d79",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "result_markers": [
+        "companions manager: 53 checks, 0 failed"
+      ]
+    },
+    "observation": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/observation/godot-pclb76_q/report.json",
+      "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/observation",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_observation.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "740504c7-dff9-42a5-b7a6-8952753f780d",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_observation.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:40:06.605525+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/observation/godot-pclb76_q/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/observation/godot-pclb76_q/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 19.183833,
+        "log_bytes": 2520,
+        "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"
+      },
+      "report_sha256": "790de2a8702b14869f7e35a5ec715f28a63df4fef012ee00f68db8ba1669a3e5",
+      "engine_log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25",
+      "result_markers": [
+        "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0"
+      ]
+    },
+    "presentation": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/presentation/godot-4cg3wnyk/report.json",
+      "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/presentation",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_presentation.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "efb31942-b59e-44a5-bc1c-63105462b08c",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_presentation.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:40:25.848690+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/presentation/godot-4cg3wnyk/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/presentation/godot-4cg3wnyk/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 7.870374,
+        "log_bytes": 300,
+        "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"
+      },
+      "report_sha256": "8b2edd5b10c780586f262afb6556019a38027c2794c27cdb0b43017b3663bc15",
+      "engine_log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0",
+      "result_markers": [
+        "companion presentation: 13 checks, 0 failed"
+      ]
+    },
+    "profiles": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/profiles/godot-p7e5zrmg/report.json",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/profiles",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_profiles.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "90f9a3ea-1aa2-45c1-b3f3-af6e7b4d00d9",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_profiles.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:40:33.767708+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/profiles/godot-p7e5zrmg/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/profiles/godot-p7e5zrmg/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 5.678331,
+        "log_bytes": 5243,
+        "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+      },
+      "report_sha256": "7cfa34cb16c42449521eb69602f27dc7413bab77b37639d7ca372b79f214819e",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "result_markers": [
+        "AFC-02 companion profile validation: 95 checks, 0 failed"
+      ]
+    },
+    "shell": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/shell/godot-wiwm24e8/report.json",
+      "log_sha256": "26f9fdc95085bd90cd69fea9260ad784cefdf060d6ef083f254199ca1fac8793",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/shell",
+        "--timeout",
+        "600",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_companions_shell.gd"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "fb4b4e31-2b52-4725-a3f9-63179645cd40",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_companions_shell.gd"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:40:39.505940+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/shell/godot-wiwm24e8/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/shell/godot-wiwm24e8/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 6
+        },
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 3,
+            "message": "'res://assets/scenery/population/hatch.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 21,
+            "message": "'res://assets/scenery/population/crossover.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 39,
+            "message": "'res://assets/scenery/population/sedan.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+            "context": [
+              "     at: open (core/io/resource_format_binary.cpp:1015)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _source (res://scenery/population.gd:231)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 76,
+            "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+            "context": [
+              "     at: push_warning (core/variant/variant_utility.cpp:1034)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _prepare_flight (res://main.gd:1308)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 121,
+            "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+            "context": [
+              "     at: push_warning (core/variant/variant_utility.cpp:1034)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _prepare_flight (res://main.gd:1308)"
+            ]
+          },
+          {
+            "severity": "warning",
+            "kind": "WARNING",
+            "line": 138,
+            "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+            "context": [
+              "     at: push_warning (core/variant/variant_utility.cpp:1034)",
+              "     GDScript backtrace (most recent call first):",
+              "         [0] _prepare_flight (res://main.gd:1308)"
+            ]
+          }
+        ],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 36.497185,
+        "log_bytes": 11531,
+        "log_sha256": "26f9fdc95085bd90cd69fea9260ad784cefdf060d6ef083f254199ca1fac8793"
+      },
+      "report_sha256": "6f993b53518c201a8823ce356a0b79a0b33b5b435849b3a88f282610ba3b3c6c",
+      "engine_log_sha256": "26f9fdc95085bd90cd69fea9260ad784cefdf060d6ef083f254199ca1fac8793",
+      "result_markers": [
+        "Companions shell: 0 failed"
+      ]
+    },
+    "production": {
+      "ok": true,
+      "exit_code": 0,
+      "report": "tmp/release-v051-pjvg0xhp/companions/production/godot-l92nj0ac/report.json",
+      "log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d",
+      "command": [
+        "/usr/bin/python3",
+        "/home/bulto/OpenRCsimulator/tools/godot/run_checked.py",
+        "--out-dir",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/production",
+        "--timeout",
+        "1200",
+        "--require-text",
+        "COMPANION PRODUCTION CHECK COMPLETE",
+        "--",
+        "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/research/ai-companions/production_probe.gd",
+        "--",
+        "--out=/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/production.json"
+      ],
+      "checked_runner": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "9fdf8643-19b3-4453-84e5-fbfe407d4b6c",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/candidate/research/ai-companions/production_probe.gd",
+          "--",
+          "--out=/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/production.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T15:41:16.062618+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/production/godot-l92nj0ac/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v051-pjvg0xhp/companions/production/godot-l92nj0ac/report.json",
+        "timeout_seconds": 1200.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [
+          "COMPANION PRODUCTION CHECK COMPLETE"
+        ],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 175.140182,
+        "log_bytes": 862,
+        "log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d"
+      },
+      "report_sha256": "5c5284cb52907d94dac436e0c507a22fc3f7479c186e45e3242e94c575722814",
+      "engine_log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d",
+      "result_markers": []
+    }
+  },
+  "limits": "Bounded headless software evidence only. No rendering, physical validation, target-hardware performance or native desktop/package claim.",
+  "solver_identity": "62834355e61006941b316de5ab15b4baf163c379e7acbf5a08a96ab440051573 (unchanged by this renewal)"
+}

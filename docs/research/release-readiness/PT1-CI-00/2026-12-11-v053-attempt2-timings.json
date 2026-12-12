@@ -1,0 +1,45 @@
+{
+  "format": "openrc-release-job-timings-v1",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "source_commit": "b1f094e3f178b3c0cea25d086ace691f3a0e11cb",
+  "tag": "v0.5.3",
+  "run_id": 48850050435,
+  "observed_attempt": 2,
+  "workflow_conclusion": "success",
+  "method": "Completed coherent GitHub observation retained by the sole owned watcher; job timestamp differences rounded to2decimals. Only the3executed follow-up jobs are retained here.",
+  "api_endpoint_for_reproduction": "repos/bultodepapas/OpenRCsimulator/actions/runs/48850050435/attempts/2/jobs?per_page=100",
+  "local_observation_sha256": "a6e552c910e9b8052fb690231c4079d648046f35d6e8264cd0c2b7e58315f99c",
+  "jobs": [
+    {
+      "id": 150336751965,
+      "name": "Godot app (integration 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T22:02:36+00:00",
+      "completed_at": "2026-12-11T23:35:00+00:00",
+      "run_attempt": 2,
+      "duration_minutes": 92.4
+    },
+    {
+      "id": 150385020311,
+      "name": "CI required",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T23:35:03+00:00",
+      "completed_at": "2026-12-11T23:38:05+00:00",
+      "run_attempt": 2,
+      "duration_minutes": 3.03
+    },
+    {
+      "id": 150386492779,
+      "name": "GitHub release (v* tags)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T23:38:07+00:00",
+      "completed_at": "2026-12-11T23:44:58+00:00",
+      "run_attempt": 2,
+      "duration_minutes": 6.85
+    }
+  ],
+  "limits": "Same-source bounded infrastructure retry. Other successful jobs/exports were reused from attempt1. These are uncontrolled job durations, not billed minutes, matched speedups, physical qualification or a current ETA. CI publication completed; independent downloaded-file and website verification are separate."
+}

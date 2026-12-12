@@ -1,0 +1,663 @@
+{
+  "format": "openrc-d11g-release-qualification-v1",
+  "date_utc": "2026-12-11",
+  "baseline_commit": "01554a058433f0c3487079d34289252153d9d7cc",
+  "candidate": "same source plus v0.5.3 metadata; generated consumer repairs already in base",
+  "host": "Linux x86_64, vscode-megatron",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "qualified_inventory_count": 152,
+  "inventory_changes": [
+    "app/project.godot"
+  ],
+  "prior_aggregate": "291df3239f5ffde7f6d5c0a6f820c1e4eeb9a61549f95d9a90bfb0840c60bb30",
+  "renewed_aggregate": "140db438a6d03c64260e8eb188e0fb1bc67b8749f60c050edd721ce4e38bdf8c",
+  "all_numerical_and_provenance_fields_equal": true,
+  "aircraft_bytes_unchanged": true,
+  "candidate_import_source_preserved": true,
+  "negative_controls": [
+    "physics-source comment",
+    "project version 0.5.4"
+  ],
+  "reports": {
+    "baseline-report.json": {
+      "sha256": "1735b1f9c2344a19ee0ffee775d019f49bfa7841dfb486c3bf2d7e1269df3e0d",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "candidate-unrenewed.json": {
+      "sha256": "f91b4e1c7681c83eaa731a6c8bc90b9744b306bb3952d8328dd247a0bcfde6f4",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-renewed.json": {
+      "sha256": "c0e025b9fd41e9d719d3c72acae0e17ec8050cb441f2f88ebe1737d092dace5d",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "negative-source.json": {
+      "sha256": "3108854470c2573d95bffb01fc1cc42edf8d6eb5618babb1334f1a8f0e9ec030",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "negative-version.json": {
+      "sha256": "0237400b06d2a4100f7c3ccc82870bd3fb4f2da6c90d5b8de370c4ae8df2ea16",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-restored.json": {
+      "sha256": "c0e025b9fd41e9d719d3c72acae0e17ec8050cb441f2f88ebe1737d092dace5d",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    }
+  },
+  "checks": [
+    {
+      "label": "reused-baseline-updater",
+      "command": [
+        "python3",
+        "research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "docs/research/aero-consistency/D11g/2026-12-11-release-v052/candidate-report.json",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    },
+    {
+      "label": "candidate-import",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/candidate-import-checked",
+        "--timeout",
+        "600",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--editor",
+        "--import"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "a0c113dc3fc5dad0c47c3a01841a90f8a8b0041e55c70b8f1f5cde1461388e0e"
+    },
+    {
+      "label": "candidate-unrenewed",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/candidate-unrenewed-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v053-5fjjotq8/candidate-unrenewed.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "12dbfddc82572e759060c3965ce7363bf25a2b83cb5cfbf689827e1fa9f6ad80"
+    },
+    {
+      "label": "candidate-unrenewed-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v053-5fjjotq8/candidate-unrenewed.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "candidate-renewed",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/candidate-renewed-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v053-5fjjotq8/candidate-renewed.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    {
+      "label": "candidate-renewed-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v053-5fjjotq8/candidate-renewed.json",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    },
+    {
+      "label": "negative-source",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/negative-source-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v053-5fjjotq8/negative-source.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "ce37b83022e7aed8c4efc9a7a90253a2785e66711c7b0d9aeb755f8b24a12876"
+    },
+    {
+      "label": "negative-source-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v053-5fjjotq8/negative-source.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "negative-version",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/negative-version-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v053-5fjjotq8/negative-version.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "786e1b09452c07faa3b15d1f8babc77bf78edb8ac7a9470dd0345cdef811f483"
+    },
+    {
+      "label": "negative-version-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v053-5fjjotq8/negative-version.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "candidate-restored",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v053-5fjjotq8/candidate-restored-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v053-5fjjotq8/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v053-5fjjotq8/candidate-restored.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    {
+      "label": "candidate-restored-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v053-5fjjotq8/candidate-restored.json",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    }
+  ],
+  "limits": "Sampled model consistency on Linux only; not physical validation, Windows or native-package qualification. Full publication gates remain separate.",
+  "baseline_evidence_reuse": {
+    "source_report": "docs/research/aero-consistency/D11g/2026-12-11-release-v052/candidate-report.json",
+    "source_report_sha256": "1735b1f9c2344a19ee0ffee775d019f49bfa7841dfb486c3bf2d7e1269df3e0d",
+    "qualified_input_entries_compared": 153,
+    "all_current_input_hashes_match": true,
+    "original_evidence": "docs/research/aero-consistency/D11g/2026-12-11-release-v052/qualification.json",
+    "unchanged_scope": "Same pinned engine/getter and Linux x86_64 host; all153 recorded inputs and current aircraft verified by strict updater. Generated consumer repairs are outside this inventory."
+  },
+  "retained_candidate_report": "candidate-report.json",
+  "retained_baseline_report": "../2026-12-11-release-v052/candidate-report.json",
+  "checked_runner_evidence": {
+    "reused-qualified-baseline": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "b278c43f-557c-4e23-bbc6-6be05be69d55",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v052-xlb2ib4q/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v052-xlb2ib4q/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v052-xlb2ib4q/candidate-restored.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T16:26:34.116068+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v052-xlb2ib4q/candidate-restored-checked/godot-ehptjqqc/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v052-xlb2ib4q/candidate-restored-checked/godot-ehptjqqc/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 2.077376,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "ad423344ffbe6940a4ddc1e25b2227de9aeffa64b72126e718e88002b645cd00",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-import-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "a9bb0702-f13c-455f-88a0-13b7cfc2edf4",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--editor",
+          "--import"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:35:46.137861+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-import-checked/godot-mxmgjs8w/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-import-checked/godot-mxmgjs8w/report.json",
+        "timeout_seconds": 600.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 32.513819,
+        "log_bytes": 198390,
+        "log_sha256": "a0c113dc3fc5dad0c47c3a01841a90f8a8b0041e55c70b8f1f5cde1461388e0e"
+      },
+      "report_sha256": "6289ec1d953f8c28a96893933601cab57a982a78470c1a35ecfb6de2f3b0baa8",
+      "engine_log_sha256": "a0c113dc3fc5dad0c47c3a01841a90f8a8b0041e55c70b8f1f5cde1461388e0e"
+    },
+    "candidate-unrenewed-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "505d03d3-c308-44c9-a9ae-a087b2f6542b",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-unrenewed.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:36:22.354619+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-unrenewed-checked/godot-k3ev306p/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-unrenewed-checked/godot-k3ev306p/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 1,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "process_exit",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 2.25862,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "63a0f580e1d1a7f081583fc5e88ca45b9ec463cf8dfa34029ca48bbe689751bb",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-renewed-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "ca3ff0ce-c039-405a-bd44-81c152f4d479",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-renewed.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:36:24.809937+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-renewed-checked/godot-gw087zzo/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-renewed-checked/godot-gw087zzo/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 2.36001,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "a82ff361dc932a8182fc0d7d85e8382b0cda4540d54005942e53c0979b0ee597",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-source-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "8a89cd90-09ed-4059-ad8b-bd4005d7fa6d",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-source.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:36:27.362892+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-source-checked/godot-6r5yagba/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-source-checked/godot-6r5yagba/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 1,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "process_exit",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 2.360709,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "a2e58b7d5b24906c93dff94e1b197f8e0a48ce8c50f7667988bbe4279a36b0ae",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-version-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "302434e3-2ac9-49db-bb1a-fa343e59af36",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-version.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:36:29.919207+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-version-checked/godot-mspk4l80/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/negative-version-checked/godot-mspk4l80/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 1,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "process_exit",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 2.258084,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "dd947e836097f40c67088cca464bf265b50cbb369ed46b61949cd7f657be9c95",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-restored-checked": {
+      "report": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "74e30b2a-04b3-4051-affd-b31f4421e01c",
+        "command": [
+          "/home/bulto/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+          "--",
+          "--json",
+          "--check",
+          "--report-file",
+          "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-restored.json"
+        ],
+        "cwd": "/home/bulto/OpenRCsimulator",
+        "started_utc": "2026-12-11T18:36:32.380961+00:00",
+        "label": "godot",
+        "log": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-restored-checked/godot-enesvh6e/engine.log",
+        "report": "/home/bulto/OpenRCsimulator/tmp/release-v053-5fjjotq8/candidate-restored-checked/godot-enesvh6e/report.json",
+        "timeout_seconds": 120.0,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "diagnostics": [],
+        "missing_required_text": [],
+        "reason": "passed",
+        "detail": "",
+        "exit_code": 0,
+        "ok": true,
+        "elapsed_seconds": 2.258702,
+        "log_bytes": 70,
+        "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+      },
+      "report_sha256": "6db9cb499db8a40bf5a8e97321058312d2916ff45b4fd0b04a5e67d2918c0c34",
+      "engine_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    }
+  }
+}

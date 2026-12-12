@@ -534,9 +534,10 @@ func _test_missing_anchors(stage: Node3D, profile: Dictionary) -> void:
 	var removed_spill: OmniLight3D = vfx._spills[0].light
 	removed_spill.free()
 	rig.advance(4.01, _telemetry(10.0, 0.0))
+	# FW-RGB-18C: the grant the freed tape spill released goes to the aircraft's lamp wash.
 	_check("freed spill light no longer requests a scene grant or counts as allocated",
-		int(vfx.budget_info().scene_grant.spill_lights) == 1
-			and int(vfx.budget_info().spill_lights_allocated) == 1)
+		int(vfx.budget_info().spill_lights_allocated) == 1
+			and int(vfx.budget_info().scene_grant.spill_lights) == 2 and bool(vfx.budget_info().lamp_wash.visible))
 	detached_anchor.get_parent().remove_child(detached_anchor)
 	rig.kit.add_child(detached_anchor)
 	var removed_instance: MultiMeshInstance3D = trail.instance

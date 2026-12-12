@@ -67,6 +67,90 @@ func reason(view: Viewport) -> String:
 	return str(view.get_meta(Budget.META, {}).get("reason", ""))
 
 
+## "control" leaves the trial uninterrupted. Cover/blur interrupt a trial before it has proved its gain.
+func check_trial(host: Node, base: float, second: bool, event: String, mid_sample: bool, gain: bool) -> void:
+	var label := "base=%s second=%s event=%s mid_sample=%s gain=%s: " % [base, second, event, mid_sample, gain]
+	root.scaling_3d_scale = base
+	var budget := make_budget(host)
+	var proven := base * (0.85 if second else 1.0)
+	var trial := base * (0.70 if second else 0.85)
+	var slow_ms := 15.0 if second else 16.7
+	# Reach a new trial exactly at the decision boundary. The second trial follows a proven first reduction.
+	drive(budget, 1 + Budget.SETTLE_FRAMES + 2 * Budget.SAMPLE_FRAMES, 20.0 if second else slow_ms)
+	if second:
+		drive(budget, Budget.SETTLE_FRAMES + 2 * Budget.SAMPLE_FRAMES, slow_ms)
+	if mid_sample:
+		drive(budget, Budget.SETTLE_FRAMES + (Budget.SAMPLE_FRAMES >> 1), slow_ms)
+	check(label + "starts on an unproven step", is_equal_approx(root.scaling_3d_scale, trial) and reason(root) == "stepped")
+	if event != "control":
+		for _repeat in (2 if mid_sample else 1):
+			top = event != "cover"
+			focused = event != "blur"
+			drive(budget, 1, slow_ms)
+			check(label + "gives the player the viewport", is_equal_approx(root.scaling_3d_scale, base) and not root.has_meta(Budget.META))
+			top = true
+			focused = true
+			drive(budget, 1, slow_ms)
+			check(label + "resumes at the proven scale", is_equal_approx(root.scaling_3d_scale, proven))
+		drive(budget, Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, slow_ms)
+		check(label + "needs two fresh slow windows", is_equal_approx(root.scaling_3d_scale, proven) and reason(root) == "slow")
+		drive(budget, Budget.SAMPLE_FRAMES, slow_ms)
+		check(label + "continues adapting after interruption", is_equal_approx(root.scaling_3d_scale, trial) and reason(root) == "stepped")
+	drive(budget, Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, 7.0 if gain else slow_ms)
+	var expected := trial if gain else proven
+	var decision := "holds" if gain else ("no further gain" if second else "not pixel-bound")
+	check(label + "judges the completed trial", is_equal_approx(root.scaling_3d_scale, expected) and reason(root) == decision)
+	top = false
+	drive(budget, 1, slow_ms)
+	top = true
+	drive(budget, 1, slow_ms)
+	check(label + "reapplies its completed decision", is_equal_approx(root.scaling_3d_scale, expected))
+	budget.free()
+	check(label + "exit restores the player setting", is_equal_approx(root.scaling_3d_scale, base) and not root.has_meta(Budget.META))
+
+
+func check_external_writer(host: Node, writer: String) -> void:
+	var config := {"reconstruction": "native", "render_scale": 100, "msaa_3d": 0}
+	Reconstruction.apply(root, config)
+	var budget := make_budget(host)
+	# Exercise an unowned viewport, a coincident override, a covered second trial, and a stopped decision.
+	if writer in ["scale", "policy", "both"]:
+		drive(budget, 1 + Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, 16.7)
+		check(writer + " starts after one slow window", reason(root) == "slow")
+	else:
+		window(budget, 16.7)
+		check(writer + " starts on trial", is_equal_approx(root.scaling_3d_scale, 0.85))
+		if writer == "covered":
+			window(budget, 15.0)
+			check("writer covers second trial", is_equal_approx(root.scaling_3d_scale, 0.70))
+			top = false
+			drive(budget, 1, 16.7)
+		elif writer == "stopped":
+			window(budget, 16.7)
+			check("writer changes a stopped visit", reason(root) == "not pixel-bound")
+	if writer == "scale":
+		root.scaling_3d_scale = 0.9
+	else:
+		if writer == "coincident":
+			config.render_scale = 85
+		elif writer in ["both", "stopped"]:
+			config.render_scale = 75
+		# Reapplying an identical config also produces a new policy identity, as it does on a real resize.
+		Reconstruction.apply(root, config)
+	var new_base := root.scaling_3d_scale
+	var policy: Dictionary = root.get_meta(Reconstruction.POLICY_META)
+	top = true
+	drive(budget, 1, 16.7)
+	check(writer + " discards the old decision on handoff", is_equal_approx(root.scaling_3d_scale, new_base) and not root.has_meta(Budget.META))
+	drive(budget, Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, 16.7)
+	check(writer + " keeps the new setting for the first fresh slow window", is_equal_approx(root.scaling_3d_scale, new_base) and reason(root) == "slow")
+	drive(budget, Budget.SAMPLE_FRAMES, 16.7)
+	check(writer + " starts a fresh trial from the new scale", is_equal_approx(root.scaling_3d_scale, new_base * 0.85) and reason(root) == "stepped")
+	budget.free()
+	check(writer + " retains the player's scale and policy on exit", is_equal_approx(root.scaling_3d_scale, new_base)
+		and is_same(root.get_meta(Reconstruction.POLICY_META), policy) and not root.has_meta(Budget.META))
+
+
 func _run() -> void:
 	var view := root
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
@@ -225,6 +309,15 @@ func _run() -> void:
 	Engine.max_fps = 0
 	defaults.free()
 
+	for base: float in [1.0, 0.9]:
+		for second: bool in [false, true]:
+			check_trial(host, base, second, "control", false, false)
+			for event: String in ["cover", "blur"]:
+				for mid_sample: bool in [false, true]:
+					for gain: bool in [false, true]:
+						check_trial(host, base, second, event, mid_sample, gain)
+	for writer: String in ["scale", "policy", "both", "coincident", "covered", "stopped"]:
+		check_external_writer(host, writer)
 	host.free()
 	print("Home render budget: %d/%d checks passed" % [checks - failures, checks])
 	quit(1 if failures else 0)

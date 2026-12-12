@@ -351,6 +351,13 @@ gains about 15–38 µs. The OS-buffered flush itself costs under 10 µs.
 
 Each `.orfl` file starts with `ORFL0001`. Packets contain a bounded little-endian
 32-bit length, SHA-256 digest and Godot Variant payload. Object decoding is disabled.
+All three recorders use the [same packet writer and reader](../app/sim/orfl_packet.gd).
+The writer advances the chain after checking each store and the file position after flushing.
+A short write closes the recorder and leaves the partial tail on disk. Starting a new recording
+requires a fresh path. The fixed-wing recovery reader can return the last complete block.
+The [Linux fault test](../tools/flight_log/check_packet_writes.py) cuts a real file in the length,
+checksum and payload. It also exercises failure during recording start.
+
 The header, ordered data blocks and footer are versioned. The footer contains row
 counts, final tick and an ordered digest chain. This detects corruption, truncation,
 reordering and dropped blocks; it is not a cryptographic signature proving authorship.

@@ -1,0 +1,308 @@
+{
+  "format": "openrc-release-job-timings-v1",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "source_commit": "b1f094e3f178b3c0cea25d086ace691f3a0e11cb",
+  "tag": "v0.5.3",
+  "run_id": 48850050435,
+  "observed_attempt": 1,
+  "artifact_producing_attempt": null,
+  "workflow_conclusion": "failure",
+  "failure_scope": "Integration dependency installation failed: the Microsoft Ubuntu package repository returned HTTP403 before tests. The aggregate CI required job failed and publication was skipped. All other executed jobs succeeded.",
+  "api_endpoint": "repos/bultodepapas/OpenRCsimulator/actions/runs/48850050435/attempts/1/jobs?per_page=100",
+  "jobs": [
+    {
+      "id": 150212737972,
+      "name": "CI selection and release preflight",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:41:29Z",
+      "completed_at": "2026-12-11T18:45:49Z",
+      "duration_minutes": 4.33
+    },
+    {
+      "id": 150212741031,
+      "name": "Publication source rebind evidence",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-11T18:41:27Z",
+      "completed_at": "2026-12-11T18:41:26Z",
+      "duration_minutes": null
+    },
+    {
+      "id": 150215591914,
+      "name": "Website source and download checks",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T18:48:38Z",
+      "duration_minutes": 2.77
+    },
+    {
+      "id": 150215591956,
+      "name": "RC native Linux build",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T18:49:50Z",
+      "duration_minutes": 3.97
+    },
+    {
+      "id": 150215591965,
+      "name": "three.js prototype (archived bake-off build)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:51Z",
+      "completed_at": "2026-12-11T18:48:42Z",
+      "duration_minutes": 2.85
+    },
+    {
+      "id": 150215592045,
+      "name": "Godot visual captures",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T21:57:04Z",
+      "duration_minutes": 191.2
+    },
+    {
+      "id": 150215592157,
+      "name": "NK-13 kernel UBSan stage and trajectory oracles (Linux)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T18:58:22Z",
+      "duration_minutes": 12.5
+    },
+    {
+      "id": 150215592197,
+      "name": "RC native Windows build",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T18:58:41Z",
+      "duration_minutes": 12.82
+    },
+    {
+      "id": 150215592211,
+      "name": "Godot app (units 3)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:11:37Z",
+      "duration_minutes": 25.75
+    },
+    {
+      "id": 150215592293,
+      "name": "Godot app (integration 0)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T18:48:05Z",
+      "duration_minutes": 2.22
+    },
+    {
+      "id": 150215592361,
+      "name": "NK-4 native kernel qualification (Windows)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:14:26Z",
+      "duration_minutes": 28.57
+    },
+    {
+      "id": 150215592380,
+      "name": "Godot app (units 5)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:53Z",
+      "completed_at": "2026-12-11T19:14:10Z",
+      "duration_minutes": 28.28
+    },
+    {
+      "id": 150215592383,
+      "name": "NK-3 native kernel qualification (macOS ARM64) / Experimental fixed-wing source correctness",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:54Z",
+      "completed_at": "2026-12-11T19:56:03Z",
+      "duration_minutes": 70.15
+    },
+    {
+      "id": 150215592401,
+      "name": "Godot app (units 1)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:09:07Z",
+      "duration_minutes": 23.25
+    },
+    {
+      "id": 150215592425,
+      "name": "Godot app (units 7)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:31:20Z",
+      "duration_minutes": 45.47
+    },
+    {
+      "id": 150215592472,
+      "name": "Godot app (units 0)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:10:34Z",
+      "duration_minutes": 24.7
+    },
+    {
+      "id": 150215592522,
+      "name": "Godot app (units 6)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:53Z",
+      "completed_at": "2026-12-11T19:14:39Z",
+      "duration_minutes": 28.77
+    },
+    {
+      "id": 150215592633,
+      "name": "Godot app (units 2)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:17:40Z",
+      "duration_minutes": 31.8
+    },
+    {
+      "id": 150215593846,
+      "name": "Godot app (units 4)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:52Z",
+      "completed_at": "2026-12-11T19:15:09Z",
+      "duration_minutes": 29.28
+    },
+    {
+      "id": 150215594854,
+      "name": "Visual group shadow (${{ matrix.group }})",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-11T18:45:50Z",
+      "completed_at": "2026-12-11T18:45:50Z",
+      "duration_minutes": null
+    },
+    {
+      "id": 150215596361,
+      "name": "Vulkan capture shadow (${{ matrix.renderer }})",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-11T18:45:50Z",
+      "completed_at": "2026-12-11T18:45:50Z",
+      "duration_minutes": null
+    },
+    {
+      "id": 150215623814,
+      "name": "NK-3 native kernel qualification (Linux)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:45:54Z",
+      "completed_at": "2026-12-11T19:14:47Z",
+      "duration_minutes": 28.88
+    },
+    {
+      "id": 150223848927,
+      "name": "RC native production checks (windows)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:58:43Z",
+      "completed_at": "2026-12-11T19:13:10Z",
+      "duration_minutes": 14.45
+    },
+    {
+      "id": 150223849087,
+      "name": "RC native production checks (linux)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T18:58:44Z",
+      "completed_at": "2026-12-11T19:10:25Z",
+      "duration_minutes": 11.68
+    },
+    {
+      "id": 150234168986,
+      "name": "Release builds (Windows, Linux, macOS)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T19:14:49Z",
+      "completed_at": "2026-12-11T19:44:31Z",
+      "duration_minutes": 29.7
+    },
+    {
+      "id": 150252979650,
+      "name": "NK-4 Windows package qualification",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T19:44:33Z",
+      "completed_at": "2026-12-11T19:58:45Z",
+      "duration_minutes": 14.2
+    },
+    {
+      "id": 150333479946,
+      "name": "CI required",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-11T21:57:08Z",
+      "completed_at": "2026-12-11T21:59:40Z",
+      "duration_minutes": 2.53
+    },
+    {
+      "id": 150333483616,
+      "name": "Visual group shadow comparison",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-11T21:57:05Z",
+      "completed_at": "2026-12-11T21:57:05Z",
+      "duration_minutes": null
+    },
+    {
+      "id": 150335026341,
+      "name": "GitHub release (v* tags)",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-11T21:59:40Z",
+      "completed_at": "2026-12-11T21:59:40Z",
+      "duration_minutes": null
+    }
+  ],
+  "method": "GitHub job completed_at minus started_at in minutes, rounded to two decimals; skipped jobs have null duration. Explicit attempt endpoint returned all29jobs in one page; count checked against total_count.",
+  "first_executed_start_to_last_completion_minutes": 198.18,
+  "summed_executed_job_minutes": 670.12,
+  "limits": "One failed workflow attempt on uncontrolled hosted runners/cache state. Job durations overlap, exclude queueing before the first job starts, are not billed minutes or a current ETA, and do not measure a CI/token speedup. Integration stopped during setup; its duration is not a full integration measurement. No publication ran in this attempt. Producing artifact attempt remains unverified until downloaded manifest inspection."
+}

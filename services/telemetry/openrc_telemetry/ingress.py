@@ -4,6 +4,7 @@ Never logs request bodies, addresses, headers or validation messages: only fixed
 """
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from hashlib import sha256
 import hmac
@@ -20,8 +21,9 @@ from starlette.routing import Route
 from . import report as report_mod
 from .config import Config, ReleasePatterns
 from .contract import MAX_BODY, ContractError, body_digest, http_status, load_contracts
-from .counters import IngestCounters, flush as flush_counters
+from .counters import CounterCoverage, IngestCounters
 from .limits import RateLimiter
+from .preflight import receiver_compatibility
 from .storage import AggStore, RawStore, StorageUnavailable
 
 log = logging.getLogger("openrc_telemetry")
@@ -62,6 +64,7 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
                raw=None, aggregates=None, counters=None):
     config = config or Config.from_env()
     contracts = load_contracts(config.schema_dir)
+    schema_sha256, schema_compatible = receiver_compatibility(contracts)
     raw = raw or RawStore(config.raw_path, config.max_raw_bytes)
     aggregates = aggregates or AggStore(config.aggregates_path)
     counters = counters or IngestCounters()
@@ -138,6 +141,16 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
     async def healthz(request):
         return JSONResponse({"status": "ok"})
 
+    async def compatibility(request):
+        tag = request.path_params["tag"]
+        try:
+            report_mod.check_release(tag)
+        except ContractError:
+            return error(400)
+        admitted = schema_compatible and not config.suspend_all and tag in releases and tag not in suspended
+        return JSONResponse({"format": 1, "release_id": tag, "schema_sha256": schema_sha256, "compatible": admitted},
+                            headers={"Cache-Control": "no-store"})
+
     def render_report(week, release):
         title, body, digest = report_mod.material(contracts, aggregates, week, release)
         return {"title": title, "body": body, "digest": digest}
@@ -174,6 +187,8 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
                 return await handler(request)
             except Exception:  # noqa: BLE001 - fixed category only; never log the exception text
                 log.error("internal category=unhandled")
+                if handler is post_batches:
+                    count("internal_unavailable")
                 return error(503)
         return wrapper
 
@@ -183,21 +198,46 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
 
     @asynccontextmanager
     async def lifespan(_app):
-        # uvicorn re-raises SIGTERM after its graceful shutdown, so code after uvicorn.run() never runs under
-        # systemd; persist the in-memory counters here, while the server is still shutting down.
+        coverage = CounterCoverage(counters, aggregates, clock, monotonic,
+                                   config.suspend_all or bool(config.suspended_releases))
+        stop = asyncio.Event()
+
+        async def wait_until_stop(delay):
+            try:
+                await asyncio.wait_for(stop.wait(), delay)
+                return True
+            except TimeoutError:
+                return False
+
+        async def checkpoint():
+            try:
+                await run_in_threadpool(coverage.checkpoint)
+            except StorageUnavailable:
+                log.warning("counters category=storage_unavailable")
+
+        async def persist_counters():
+            while not await wait_until_stop(coverage.INTERVAL):
+                await checkpoint()
+
+        async def rotate_keys():
+            while not await wait_until_stop(limiter.maintain()):
+                pass
+
+        await checkpoint()
+        tasks = [asyncio.create_task(persist_counters()), asyncio.create_task(rotate_keys())]
         try:
             yield
         finally:
-            try:
-                await run_in_threadpool(flush_counters, counters, aggregates)
-            except StorageUnavailable:
-                log.warning("counters category=storage_unavailable")
+            stop.set()
+            await asyncio.gather(*tasks)
+            await checkpoint()  # Includes accepted requests whose response was sent just before shutdown.
 
     app = Starlette(
         lifespan=lifespan,
         routes=[
             Route("/v1/batches", guarded(post_batches), methods=["POST"]),
             Route("/healthz", guarded(healthz), methods=["GET"]),
+            Route("/v1/compatibility/{tag}", guarded(compatibility), methods=["GET"]),
             Route("/v1/reports/weekly", guarded(weekly_report), methods=["GET"]),
         ],
         exception_handlers={HTTPException: http_exception},

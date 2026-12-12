@@ -1,6 +1,7 @@
 ## VQ-RT-F4: optional ray-tracing settings. Pure normalization and effective-policy resolution with reasons,
 ## following render/shadow_settings.gd (docs/plans/optional-ray-tracing.md §4.6). No GPU objects, no file IO,
-## no simulation access. The single `apply` commit and persistence belong to later integration steps.
+## no simulation access. Persistence lives in app_state/display_preferences.gd; the runtime facts, crash latch and
+## self-test record live in render/ray_tracing/admission.gd.
 extends RefCounted
 
 const MODES: Array[String] = ["off", "aircraft_shadows"]
@@ -10,7 +11,8 @@ const SAMPLES := {"low": 4, "medium": 8, "high": 16}
 const DEFAULTS := {"ray_tracing": "off", "ray_tracing_quality": "high"}
 const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY}
 ## Modes whose rendering effect exists in this build. A requested mode outside this list is kept as the request
-## but resolves ineffective with `effect_unavailable`.
+## but resolves ineffective with `effect_unavailable`. Seam A2 remains developer-only until the
+## VQ-RT-S3 image, cost and pilot checkpoint admits it for release.
 const DELIVERED_MODES: Array[String] = []
 ## Reason codes produced by `resolve`, in evaluation order, then the capability reasons of
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
@@ -20,9 +22,24 @@ const CAPABILITY_REASONS: Array[String] = ["policy_invalid", "ray_query_unsuppor
 	"software_adapter", "adapter_type_unsupported", "driver_too_old", "memory_insufficient", "self_test_pending",
 	"self_test_failed", "crash_latch_open"]
 
+## Test seam only: an Array of modes that stands in for DELIVERED_MODES (Settings rows and admission); null uses
+## DELIVERED_MODES. Production code never writes it.
+static var test_delivered_modes: Variant = null
+
+
+## The modes whose effect this build delivers.
+static func delivered_modes() -> Array:
+	return test_delivered_modes if test_delivered_modes is Array else DELIVERED_MODES
+
 
 static func delivered(mode: String) -> bool:
-	return DELIVERED_MODES.has(mode)
+	return delivered_modes().has(mode)
+
+
+## Settings shows the ray-tracing rows only while some mode has an effect: the game never offers an option that
+## does nothing. The saved keys load, validate, save and reset either way.
+static func any_delivered() -> bool:
+	return not delivered_modes().is_empty()
 
 
 ## Unknown keys are dropped; missing, invalid or wrongly typed values take their defaults independently.
@@ -96,8 +113,8 @@ static func describe(resolved: Dictionary) -> Dictionary:
 	}
 
 
-## Short player-facing sentence for a reason code. Plain English for now; the Settings row wiring and translation
-## keys are added by the UI step (VQ-RT-F4 Settings row), not here.
+## Short player-facing sentence for a reason code, in English. Settings translates it with tr(); every sentence has
+## an entry in each i18n/*.po catalog.
 static func reason_text(code: String) -> String:
 	match code:
 		"off_requested":
@@ -133,5 +150,5 @@ static func reason_text(code: String) -> String:
 		"self_test_failed":
 			return "Ray tracing failed its self-test on this graphics device."
 		"crash_latch_open":
-			return "Ray tracing was disabled because the last session using it did not end cleanly."
+			return "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 	return "Ray tracing is unavailable."

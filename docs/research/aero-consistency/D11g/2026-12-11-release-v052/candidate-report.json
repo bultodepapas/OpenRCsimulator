@@ -1,0 +1,697 @@
+{
+	"about_arp": {
+		"CLq": 2.3574257732845374,
+		"Cmq": -8.082101784164095,
+		"Cnr": -0.13604012801947268
+	},
+	"about_cg": {
+		"CLq": 2.3574257732845374,
+		"Cmq": -7.928815588194173,
+		"Cnr": -0.1335802424533328
+	},
+	"aircraft_id": "jensen-das-ugly-stik-60",
+	"alpha_sensitivity_about_cg": [
+		{
+			"CLq": 2.465798153025895,
+			"Cmq_about_cg": -7.882827840819535,
+			"Cnr_about_cg": -0.13681305590437906,
+			"alpha_deg": 0.0
+		},
+		{
+			"CLq": 2.4103239493708846,
+			"Cmq_about_cg": -7.895873160074377,
+			"Cnr_about_cg": -0.1354648138993857,
+			"alpha_deg": 2.0
+		},
+		{
+			"CLq": 2.3617900208368128,
+			"Cmq_about_cg": -7.925095563963791,
+			"Cnr_about_cg": -0.13376507955880204,
+			"alpha_deg": 4.0
+		},
+		{
+			"CLq": 2.3206741895900262,
+			"Cmq_about_cg": -7.970108277446484,
+			"Cnr_about_cg": -0.1317326595812141,
+			"alpha_deg": 6.0
+		}
+	],
+	"condition": {
+		"central_difference_step_rad_s": 0.05,
+		"controls": "neutral",
+		"density_kg_m3": 1.225,
+		"speed_mps": 15.0,
+		"trim_alpha_deg": 4.195979159664104,
+		"trim_alpha_rad": 0.07323365168120345,
+		"wake": "settled instantaneous Aero.wing_wake_velocity output; no ground effect"
+	},
+	"data_check": {
+		"historical_provenance": true,
+		"issues": [],
+		"passed": true
+	},
+	"derivation_identity": {
+		"normalized_input": {
+			"excluded_leaves": [
+				"aero.coefficients.Cmq.value",
+				"aero.coefficients.Cmq.source",
+				"aero.coefficients.CLq.value",
+				"aero.coefficients.CLq.source",
+				"aero.coefficients.Cnr.value",
+				"aero.coefficients.Cnr.source"
+			],
+			"ok": true,
+			"scheme": "utf8-source-text-v1",
+			"sha256": "a41da0a68ee0c62f7a937a73915e010cfe9d4d49a391e2548c6f8a13187b8a79"
+		},
+		"solver_source_scheme": "sha256-app-physics-gd-recursive-v2",
+		"solver_sources": [
+			{
+				"path": "app/data/ground/wheel_profiles.json",
+				"sha256": "58a2526829a3e9e529ac16f79a7d135614618c3d70350c2187d804a476e40665"
+			},
+			{
+				"path": "app/physics/aero.gd",
+				"sha256": "c0141d609c9e12866dba457c04a412a5609c0ca637222d2057e71771b522ebb8"
+			},
+			{
+				"path": "app/physics/air_data.gd",
+				"sha256": "1a654768ab8871f83f4fdf4df1b5732fc94750283fd5d6fc1b4e066526637b50"
+			},
+			{
+				"path": "app/physics/aircraft_contact_contract.gd",
+				"sha256": "ca8e621e6c438358b5ac0895dd211d596c5445dbf7b3c5e4c7b859d1189e4d6b"
+			},
+			{
+				"path": "app/physics/aircraft_contract.gd",
+				"sha256": "379746e005fa50a9f488552c4e34f531578a84c616ee35313e5aa85170315278"
+			},
+			{
+				"path": "app/physics/aircraft_data.gd",
+				"sha256": "40ac986ed4acf3fba84373a61a030dad299a6c1e89783fe42f9689756dd9580c"
+			},
+			{
+				"path": "app/physics/aircraft_ground_accuracy.gd",
+				"sha256": "b440d01a315f18aeb228a1bcb6eec06dde1ef2a9ba494a9168bf0089cd501dc6"
+			},
+			{
+				"path": "app/physics/aircraft_ground_battery.gd",
+				"sha256": "928dd024a55b13987e4fd7aaf1e007be45b8815694c33842db9c9244738b2fbd"
+			},
+			{
+				"path": "app/physics/aircraft_ground_damage.gd",
+				"sha256": "912581560817138ef5686108653773a3b3dbb13401021e31d9eec6f886c9be1f"
+			},
+			{
+				"path": "app/physics/aircraft_ground_dynamics.gd",
+				"sha256": "d3e155c2777d0a7c26244be583f0558f01d28a35af4e508b3e06cc3001d2f61d"
+			},
+			{
+				"path": "app/physics/aircraft_ground_electric.gd",
+				"sha256": "1f08b77d0666007daa6296f4cec3b1d95eb53139a3d977d90de8946783708bdd"
+			},
+			{
+				"path": "app/physics/aircraft_ground_impulse.gd",
+				"sha256": "2c32b7c91a3f9afdaf1865fcb9c9b2d6a9e78bf2ae3ad366040b44cc9b1ead3d"
+			},
+			{
+				"path": "app/physics/aircraft_ground_profile.gd",
+				"sha256": "b51fa509a7c9685444f3cdf9cf27ed864dd6a1c25f38ab2eb5a54c324f790af2"
+			},
+			{
+				"path": "app/physics/aircraft_ground_source.gd",
+				"sha256": "7f0a95021be7405eaaed7314e1861e463fbf14bfb677f2b62acd06b2019dce0e"
+			},
+			{
+				"path": "app/physics/aircraft_ground_stage.gd",
+				"sha256": "65954ed8076ea07b0c32920f98b47a68dfbef2ffb42e9d50493d43ceb0c32056"
+			},
+			{
+				"path": "app/physics/aircraft_ground_step.gd",
+				"sha256": "7142280d140cad06cf3ea1faa4e4b8ec612dc4b9588eb49abe6e0c603124c6b4"
+			},
+			{
+				"path": "app/physics/aircraft_ground_traction.gd",
+				"sha256": "f4d70f954442eee6339bb9a3be5e841e1b797ec063df58c34c199c40e51a7883"
+			},
+			{
+				"path": "app/physics/aircraft_ground_unloaded.gd",
+				"sha256": "60217139cd64b4d576d9a8a7d434881b94dcd2897c2d909e7ac97d0407de8d4b"
+			},
+			{
+				"path": "app/physics/aircraft_modules.gd",
+				"sha256": "b6601333e649e5a3bba4a0b5640c34a73d2d26d63b6e2b6022455d94f37370d5"
+			},
+			{
+				"path": "app/physics/airship/airship_data.gd",
+				"sha256": "91bdd61980a45e7da024a890bc2021374c541b1baba2f5f8f6b46110bdb14c24"
+			},
+			{
+				"path": "app/physics/airship/airship_dynamics.gd",
+				"sha256": "bd7e41681caa293f3912ad2a5dcf9be17b6a40bfd4763ee768a70c6df02d55ef"
+			},
+			{
+				"path": "app/physics/atmosphere.gd",
+				"sha256": "800bc5b098b4e51c4758e3a0cf1e505e9ab0cc451fbbca102b3a0094e2bf89be"
+			},
+			{
+				"path": "app/physics/battery/battery_data.gd",
+				"sha256": "d0649c7113284496c3257a10313e697f201452c514d28a098c179eba090efc3c"
+			},
+			{
+				"path": "app/physics/battery/esc_supervisor.gd",
+				"sha256": "df32dc65f89501f8ebe07c173abe821a8a5c569c79c97bbd003c9629b2e58c5d"
+			},
+			{
+				"path": "app/physics/battery/pack_ecm.gd",
+				"sha256": "ff5dd20f3c2ac83e747a12126198d29e4f7dc4bc35fd35f2ee23a0fe60ae89d9"
+			},
+			{
+				"path": "app/physics/contact_assembly_resolution.gd",
+				"sha256": "27d6b5a9cbe07ff6372652d34944b695f6f24e6da3e530a557ee3881d84e422f"
+			},
+			{
+				"path": "app/physics/contact_assembly_strategy.gd",
+				"sha256": "40a4594da5369ee78d32be55fc6651275ace827e813c5069f785af4dffa0f9f4"
+			},
+			{
+				"path": "app/physics/contact_capacity.gd",
+				"sha256": "c39caa313d8fde14842f81b1b3daa04ed30172a06ed2dacacd04e5cd54b3bc01"
+			},
+			{
+				"path": "app/physics/control_actuators.gd",
+				"sha256": "1eed4b39dbd194ef26f55295250e6187023d562c1a788df9a0bae31d80b62988"
+			},
+			{
+				"path": "app/physics/control_surfaces.gd",
+				"sha256": "8c0054a2abe900225d0e0fafa7b3df3586e9d1de0e6dca5457be11635a0dd447"
+			},
+			{
+				"path": "app/physics/cruise_trim.gd",
+				"sha256": "1efe9c4772551532dcf2c833a3ed19a79c88bd0c9ffd8323f84e9f6de11b3e0f"
+			},
+			{
+				"path": "app/physics/dynamics.gd",
+				"sha256": "d16ca37b4f6bfd29af4afb6481b90f11daf7712dbd0f51bf310d50dae0a0330f"
+			},
+			{
+				"path": "app/physics/effective_mass.gd",
+				"sha256": "3ef462e14bc65ebcf4a99a78b8a064b9ec07715aaba60cd1fe30ab7453f9949f"
+			},
+			{
+				"path": "app/physics/electric_battery_step.gd",
+				"sha256": "3690528e9f9ac5c4576caabbae3acea5c3683139ca49d3879d38f99cb4a57488"
+			},
+			{
+				"path": "app/physics/electric_motor.gd",
+				"sha256": "4abd3455f49d59dc26e51843225a617fcb36f0c74ff4fabc81d2f1a015b5de10"
+			},
+			{
+				"path": "app/physics/electric_stop.gd",
+				"sha256": "e6c89c109fdd3f26d7a97b8e542b7398b228136121a56f9e42baebd92363abf6"
+			},
+			{
+				"path": "app/physics/electric_supply.gd",
+				"sha256": "ebe6a97d19194bc397ab91cefa4a4afcb1a174b64b53efd741f8b41e22c81229"
+			},
+			{
+				"path": "app/physics/event_bracket.gd",
+				"sha256": "92e5bd10e7eb49c0e69d16cab49dcaae12a5c253b6c2a305770896e754300ddf"
+			},
+			{
+				"path": "app/physics/event_step.gd",
+				"sha256": "b8d29d8d7b990ffbef9e4c9809f542d433bc10948b93242729ebd7cf4ba0a888"
+			},
+			{
+				"path": "app/physics/fixed_datum_body.gd",
+				"sha256": "bb0c9ec1238acbbe4b786db4e54ae61a647658b3656f36257a7de7824d715e1e"
+			},
+			{
+				"path": "app/physics/flaps.gd",
+				"sha256": "9dbbc35cb2e3edef04359c31fe18a91dd0f4d8b23732cc31b69176afe1cdbff9"
+			},
+			{
+				"path": "app/physics/flight_modes.gd",
+				"sha256": "e7c24d4992a301e68e268c2efd3943508c0a7c1128bf5ef01de01cf636804743"
+			},
+			{
+				"path": "app/physics/fuel_properties.gd",
+				"sha256": "eabd2f37920f83936e869d28b1be5975d8d329e98906fe52b0da4af5cdece014"
+			},
+			{
+				"path": "app/physics/gear_damage.gd",
+				"sha256": "8aa2cc1e966967ef191dfdad1d597253cecabefb741a3234158b081c258e5900"
+			},
+			{
+				"path": "app/physics/generalized_coordinates.gd",
+				"sha256": "dfc38f8a268930683538b182c4c3d07c3aca48bec16bd2ea6bd4aeb4cbaef47d"
+			},
+			{
+				"path": "app/physics/glow/carburetor.gd",
+				"sha256": "2f172faf92565467067df370293052d2ac253c4d68631e597c9986d58dc42e8a"
+			},
+			{
+				"path": "app/physics/glow/flight.gd",
+				"sha256": "f800e89f0f59a487675e197bcab4bdad1e4e80e28a86f2e9d54253e3c27ab576"
+			},
+			{
+				"path": "app/physics/glow/four_stroke.gd",
+				"sha256": "a9d9a4151713955e2a3247349527f5181a0821b10770f4ae6f196ed1b3e22978"
+			},
+			{
+				"path": "app/physics/glow/fuel_feed.gd",
+				"sha256": "d90e14139fcfc98dd724f7c97f2e5c6d403db59ed935477cd1dc0cd4e81d8101"
+			},
+			{
+				"path": "app/physics/glow/fuel_mass.gd",
+				"sha256": "43187d7495fcc2f1d19acfc511c8de8a7512b87cf094616e87ff4c2e47cb4f55"
+			},
+			{
+				"path": "app/physics/glow/installation.gd",
+				"sha256": "743669589c65ac083aa32f5bccf899ef5039f2f9476f943786cec59b28f59593"
+			},
+			{
+				"path": "app/physics/glow/lifecycle.gd",
+				"sha256": "33de28dbacca94864b5307f9f0d290f452adb613676a6c51ff8885f12fafcfb7"
+			},
+			{
+				"path": "app/physics/glow/operating_point.gd",
+				"sha256": "fe8f7718eaae59cb17279cb3b4fc2d4072e7e80e2e84376d0250ef55d7f45e7b"
+			},
+			{
+				"path": "app/physics/glow/profile.gd",
+				"sha256": "ea77427d916a75163ac66bbb6361d0339aeae6572d77989fab996df58ddba522"
+			},
+			{
+				"path": "app/physics/glow/propeller.gd",
+				"sha256": "24b7dfb2803b4e546891bcccbc5aa549fdc1352ea46152280ddcb1999618215e"
+			},
+			{
+				"path": "app/physics/glow/source.gd",
+				"sha256": "57f729133ee2ab08843ab5adcdf06c1ca5bbed845f25655340118e5011dd0338"
+			},
+			{
+				"path": "app/physics/glow/thermal.gd",
+				"sha256": "597c51aec355366decafe6d70668f61156ca77f69330b72f554a34b98bb48e65"
+			},
+			{
+				"path": "app/physics/glow/two_stroke.gd",
+				"sha256": "10dc8b59d92e5335c7d5167adb9c4f29978618591db8fe8928ba21e45480b622"
+			},
+			{
+				"path": "app/physics/glow/vibration.gd",
+				"sha256": "9634f0fbb70a6e092f6f8e5a514b1d9c0d77f971e4fa61ea98bdab52db7515a5"
+			},
+			{
+				"path": "app/physics/ground_contact.gd",
+				"sha256": "19784e88b2d4b0f8e4164a5d8a82c3d6774f9cb169ba7bd97f1ab1af687fb6b6"
+			},
+			{
+				"path": "app/physics/ground_effect.gd",
+				"sha256": "62fc76291c36c3899e65660b216ebf22aff5fa54516d7544be88f1ec8d1f9e3a"
+			},
+			{
+				"path": "app/physics/ground_start.gd",
+				"sha256": "951fe85a58faa16e8b9f6e65f3a8a2ef31e286147fd12452b2c42e8795e7508b"
+			},
+			{
+				"path": "app/physics/ground_support.gd",
+				"sha256": "c2e1b42f05f3cef25a7ed2a908acd672878c81557611393c005c4621a993dd9e"
+			},
+			{
+				"path": "app/physics/ground_surfaces.gd",
+				"sha256": "0bc7f3638920841a294690c81b5b19d90bfb14431bf6f7788e6f2ac708758128"
+			},
+			{
+				"path": "app/physics/ground_terrain.gd",
+				"sha256": "3703ba2ed59d77b710b9b83e1b1991c878255072f1f0ac7adabd345697b96a97"
+			},
+			{
+				"path": "app/physics/ground_traction.gd",
+				"sha256": "8a36fcd35c3eb3d4e33bf45b9129134af86b43a2d6958ff3a60a97ea7f894649"
+			},
+			{
+				"path": "app/physics/ground_vehicle/airfield_course.gd",
+				"sha256": "7e9bc35fc50a7099159b95e9139527a4745d2a28e342359edfb9e735b6481ae3"
+			},
+			{
+				"path": "app/physics/ground_vehicle/airfield_track.gd",
+				"sha256": "8e7098ab347384eef95340f4e6a884930b8e4e5a3f6e48feff488e0c7061a0e2"
+			},
+			{
+				"path": "app/physics/ground_vehicle/course.gd",
+				"sha256": "e2b47e8f339311647342c25018e71093f1cf200071a2d92d4396974a2dc7747e"
+			},
+			{
+				"path": "app/physics/ground_vehicle/four_corner.gd",
+				"sha256": "1c5107890b587bbea988534cd50f3515545c9faec88b46c70bb9813adcb3ca6f"
+			},
+			{
+				"path": "app/physics/ground_vehicle/nitro_dynamics.gd",
+				"sha256": "4d63af121921040b267cead6da5ee3e95ee8edaee732c37fb2f7ff58978478aa"
+			},
+			{
+				"path": "app/physics/ground_vehicle/quarter_car.gd",
+				"sha256": "8ff27ae9d66f50f2b6f60b6532f01d27944037a8fa54ff5d951e8e81d8ba37ad"
+			},
+			{
+				"path": "app/physics/ground_vehicle/scenery_walls.gd",
+				"sha256": "b0aacb3800f4285002da154c97537d846668c7acd4c24661b96285e2fad1d1bb"
+			},
+			{
+				"path": "app/physics/ground_vehicle/support_bench_data.gd",
+				"sha256": "4b10e7215952bae418d1a1c3f722d377b0071c241bcfaf102b12420d629ef289"
+			},
+			{
+				"path": "app/physics/ground_vehicle/suspension_bench_data.gd",
+				"sha256": "f8acfb63497530b9d9ddc5799356d41b2d956b87f51e9260b3e8902392880dcb"
+			},
+			{
+				"path": "app/physics/ground_vehicle/vehicle_damage.gd",
+				"sha256": "a2d8eae35336dc4453a6e2b64e09289d9a024061119d6b8effa045638b987046"
+			},
+			{
+				"path": "app/physics/ground_vehicle/vehicle_data.gd",
+				"sha256": "d83ac301435403fba95317e5b691f93c249ba105a224201a5978b3723421c7ae"
+			},
+			{
+				"path": "app/physics/ground_vehicle/vehicle_dynamics.gd",
+				"sha256": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46"
+			},
+			{
+				"path": "app/physics/ground_vehicle/vehicle_environment.gd",
+				"sha256": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad"
+			},
+			{
+				"path": "app/physics/ground_wheels.gd",
+				"sha256": "fa2c2473b26ee093d0e4fef2c1b232877751e9564ebce5725d0f5eb368099d87"
+			},
+			{
+				"path": "app/physics/hull_contact.gd",
+				"sha256": "9f063e177e28e706769233d06325b14ec9b467bb121c16dc48373a1ba8d48727"
+			},
+			{
+				"path": "app/physics/hull_crossing.gd",
+				"sha256": "6492dfdf6255047fdf45882ba6c881769ac55542ff1b09447db045bf3e8d4d8a"
+			},
+			{
+				"path": "app/physics/impact_snapshot.gd",
+				"sha256": "ead4ce710cd26ad0c20a1188d5232ebd62351662880c29c645be904869c01dd0"
+			},
+			{
+				"path": "app/physics/integrator.gd",
+				"sha256": "6bac447d3744c59813c3fabc567e0edc21f24680138a12ea317a441e1a5de11d"
+			},
+			{
+				"path": "app/physics/intended_hull_support.gd",
+				"sha256": "c4e9c16ddb9a99a383799bc96df3b051f86a695ac9b44e418171e4be67780819"
+			},
+			{
+				"path": "app/physics/lake_surface.gd",
+				"sha256": "e95a66d76275da4dc2388c8cc3c5703dabd8116d0f7253743322eb2077a602dc"
+			},
+			{
+				"path": "app/physics/linearize.gd",
+				"sha256": "a0b3713eee03b27ab9f1ddfa0a87c3cc73e7c6ae32645a627db5fcd29e185fde"
+			},
+			{
+				"path": "app/physics/liquid_fuel.gd",
+				"sha256": "4941c07c9bdd819b92cb7415e2816e55eb8b5f7a081df3dee789c2cb91bc798a"
+			},
+			{
+				"path": "app/physics/mass_inventory.gd",
+				"sha256": "1fa317ae0258b4d48e1d6e14396b3e3adc6b29e31e1082ec6a0565b20bf1366d"
+			},
+			{
+				"path": "app/physics/math3d.gd",
+				"sha256": "4c2eee2f8ef4d38352014628ba9665fdd4f50d4b1edcf90ffc680c7763de8832"
+			},
+			{
+				"path": "app/physics/multirotor/actuator_map.gd",
+				"sha256": "d09b54a80890fef231bd09bb57050ec5a1f0fb9992ed4c221bf563614a89148d"
+			},
+			{
+				"path": "app/physics/multirotor/airframe.gd",
+				"sha256": "50787469821ef326206a42d37eb604edcaf9a4d9b529b2bf5896c79e8be1a9af"
+			},
+			{
+				"path": "app/physics/multirotor/allocator.gd",
+				"sha256": "754befccc91dd1ac25684cefeb523bfc12dc16c436e7a84040975a4337a4dcfc"
+			},
+			{
+				"path": "app/physics/multirotor/controlled_plant.gd",
+				"sha256": "725ecbc9d164ea73a2b0aad574462c564279339bd6df788a131920aa071ffc4c"
+			},
+			{
+				"path": "app/physics/multirotor/electric_bus.gd",
+				"sha256": "e7a29eecf04e28b8fcbc1561b36cbc11eda8fb71f09956e58830aaeb58f05839"
+			},
+			{
+				"path": "app/physics/multirotor/flight_controller.gd",
+				"sha256": "d9a1155de833b9c761101c0a6f4a9b63a5d3c153e11d18b27723379c65de7e42"
+			},
+			{
+				"path": "app/physics/multirotor/plant.gd",
+				"sha256": "c11a5900c02d311fd8222917123ebcdae931bff25bf861d8a5a1969f4b8a0ce4"
+			},
+			{
+				"path": "app/physics/multirotor/powertrain.gd",
+				"sha256": "027ab3cc2cf3f446d70eec96a7c7f00d7781a1e15230fce2b50a6ef6df53d39b"
+			},
+			{
+				"path": "app/physics/multirotor/rates.gd",
+				"sha256": "8cc80a83290fdadfdf656aeeb0caca0f13c7b4117b2992523c81b27b690eb1fc"
+			},
+			{
+				"path": "app/physics/multirotor/rotor.gd",
+				"sha256": "9210aaf70c8a85d15b378da5594131331e957f20d68741d10f3e7997894abb0e"
+			},
+			{
+				"path": "app/physics/multirotor_data.gd",
+				"sha256": "b1aa9b31db8cd1d5c6b4109499ec991bb0fcc1a180390d304659973eeee06ffa"
+			},
+			{
+				"path": "app/physics/normal_compliance.gd",
+				"sha256": "7fdda97336cffec821a420d0666e6f8eb530ae77c628e767b212b1d31590d785"
+			},
+			{
+				"path": "app/physics/normal_contact_admission.gd",
+				"sha256": "95f40d4dfc7a7ba671254fb020b25ca8b257445ddc8cc9bb51eedc7628805673"
+			},
+			{
+				"path": "app/physics/physical_identity.gd",
+				"sha256": "af80165c937ea486858265da2c6d560d534319c399dbf8d2326c49547c83f628"
+			},
+			{
+				"path": "app/physics/propulsion.gd",
+				"sha256": "e85734749f6f1fae5ad61858a267d4393b9b21bd2f0c85afd0dc19946f816f6f"
+			},
+			{
+				"path": "app/physics/rc_track_crossing.gd",
+				"sha256": "1e6c7eab68572789712e1e6f08814019cb27df1463baf0d7a5fa8824adead9b5"
+			},
+			{
+				"path": "app/physics/resource_event_step.gd",
+				"sha256": "2b1a1bc803792300be42904d4c398496819188451e2a27385724b408b27170c6"
+			},
+			{
+				"path": "app/physics/retractable_gear.gd",
+				"sha256": "3a08b68085e2aab67dca9a591bf7bdb3d85d51a209353e1d96415af1576123a4"
+			},
+			{
+				"path": "app/physics/rigid_body.gd",
+				"sha256": "4e9a11a45bc6a442a6bf987d4efebbca11a893e5b6451d22e2d74b1b2905e5ce"
+			},
+			{
+				"path": "app/physics/rotor_coupling.gd",
+				"sha256": "fa52e266fe523f7d9eae6aaaf20f0f72cf0efad07978d6bbddd8df5b6f623330"
+			},
+			{
+				"path": "app/physics/rotorcraft/aerodynamic_stage.gd",
+				"sha256": "65370bdeb2231d1eaebfdb5cd83bf347b4addc0b368a3fb0f1435d8dbc42c0bd"
+			},
+			{
+				"path": "app/physics/rotorcraft/airframe.gd",
+				"sha256": "67864cefa926575ad0440e9e8177f4f064dd8a7607bb31f6a6fe1f421ed8bc83"
+			},
+			{
+				"path": "app/physics/rotorcraft/drive.gd",
+				"sha256": "d411ec84cf16d4f72ac63e4b66c21eb5785071da569157a8f309fd9f7933371e"
+			},
+			{
+				"path": "app/physics/rotorcraft/dynamic_inflow.gd",
+				"sha256": "13dd83f694efd62a2ad0a844c9527b6473c5cc127de91b3dd2af205566d5fb14"
+			},
+			{
+				"path": "app/physics/rotorcraft/electronics.gd",
+				"sha256": "e29d958fe447495f935d822a451e8732e2d5abd9e6c46b06b41eab28cb07aa4f"
+			},
+			{
+				"path": "app/physics/rotorcraft/flight_dynamics.gd",
+				"sha256": "23ac5de0861022db862d834a6abced6e424245561509c92444ca1157eeb03303"
+			},
+			{
+				"path": "app/physics/rotorcraft/geared_coupling.gd",
+				"sha256": "c5157438d057090328582a664c3a05f87fb1a1c89c316413b9448e085634ccc1"
+			},
+			{
+				"path": "app/physics/rotorcraft/ground_start.gd",
+				"sha256": "02cd992c5ffc8ca631c26d7f2df5140aa5af7c3e9b7ab7f77e420dc9e5f78eb6"
+			},
+			{
+				"path": "app/physics/rotorcraft/hx700_flex_bench.gd",
+				"sha256": "eac6e89ddd3bedd2aae0502a41588664e0d3f69f34431ba062dad7575f0b35c6"
+			},
+			{
+				"path": "app/physics/rotorcraft/impact_detector.gd",
+				"sha256": "5bd5946dbe1070cdb8cff7f6a2c273c0b829eb280a708fe93e4beb1afb613693"
+			},
+			{
+				"path": "app/physics/rotorcraft/inflow.gd",
+				"sha256": "9bb479612409de4cbd38d8ab3916ea0a89577a4411fd6ede29c2bad3530e7f9d"
+			},
+			{
+				"path": "app/physics/rotorcraft/lifecycle.gd",
+				"sha256": "49ea5e610107d1f3618a6bc4e7738b3b29e1fc55bb9dfdf497d7615f7a73256c"
+			},
+			{
+				"path": "app/physics/rotorcraft/main_rotor.gd",
+				"sha256": "273f33105a9494cd4c78f0f16dfad548051f1ba65902d89ab763b87932af9df9"
+			},
+			{
+				"path": "app/physics/rotorcraft/main_rotor_stage.gd",
+				"sha256": "e41258cfd75488672b91a719c7b89e209c5a2ac5e0397f407b45b88ba40490bf"
+			},
+			{
+				"path": "app/physics/rotorcraft/performance_context.gd",
+				"sha256": "f5aabb613725d0961072cceafb877ba01f136806d5602f578f8b46b5e4d2b6e0"
+			},
+			{
+				"path": "app/physics/rotorcraft/rotor_disc_terrain.gd",
+				"sha256": "e5c4528aae83fa42c5ce0a4aa931c871740f584849de40b738c7353922a52f2c"
+			},
+			{
+				"path": "app/physics/rotorcraft/simulation_step_adapter.gd",
+				"sha256": "1655d08242b70ff2646a5813d61f46d46fafa705b4e9db0feed9dc0002a0d13c"
+			},
+			{
+				"path": "app/physics/rotorcraft/skid_contact.gd",
+				"sha256": "5cc5593d2ffb8336511e1fb7576e2e28c798b6e725b530322a837ab2d3539598"
+			},
+			{
+				"path": "app/physics/rotorcraft/swash.gd",
+				"sha256": "f2d60b93cb08f7a85c9a77cf393212dc09c85eda60732faaef677243606cb923"
+			},
+			{
+				"path": "app/physics/rotorcraft/tail_rotor.gd",
+				"sha256": "121569733794dd56fc8bafc65add22bb57a7f81ca5db804e1e3c19618f23db2d"
+			},
+			{
+				"path": "app/physics/rotorcraft/trim.gd",
+				"sha256": "f97dd407d05bc37966e2fb25a088eae3d2a7d8418b049710ded2cdf5dc7ea9b9"
+			},
+			{
+				"path": "app/physics/rotorcraft_data.gd",
+				"sha256": "f2e43bfce0728c5ab622d19ed7a3b499390b91a114bd659da8615577878d49ba"
+			},
+			{
+				"path": "app/physics/slew_interval.gd",
+				"sha256": "35c7e1145c2d954698de3102f388dc25ef874b0a42eb3073acb754f55fd0c10a"
+			},
+			{
+				"path": "app/physics/slew_trajectory.gd",
+				"sha256": "13be929d8345a2bab5cbd92473d6d700d7e84ce226ddf23b0ebe5c6fc83f1dd8"
+			},
+			{
+				"path": "app/physics/slipstream.gd",
+				"sha256": "aa33272176a6f622136539ed367ebf309300d981a8272823e1fcb90f4551be19"
+			},
+			{
+				"path": "app/physics/swirl_loads.gd",
+				"sha256": "930ee14099f8dd273bf60a7417f67320d4903b944601eaf67ffc0348fca1a0b0"
+			},
+			{
+				"path": "app/physics/trim.gd",
+				"sha256": "2a20692b6f1629a0fee381688cd4e86d8628d12f984065106f7875465f57c6fa"
+			},
+			{
+				"path": "app/physics/turbine.gd",
+				"sha256": "a4a7ae297adb894423b052021075da37d1667c2c2ba40afb370c792b1be093b0"
+			},
+			{
+				"path": "app/physics/wash_transport.gd",
+				"sha256": "e71e2ffa272a81a1591900a506b0a9ce1234e9949ac8787d34ab1e19139b5606"
+			},
+			{
+				"path": "app/physics/wheel_coupling.gd",
+				"sha256": "da6e39d0109f56963194e4609a7d3d4f8c40cb2db1db4058c5b1aca59c9e9e0f"
+			},
+			{
+				"path": "app/physics/wheel_geometry.gd",
+				"sha256": "219c9654f8cab79bfeb518c0994117eb7387857f9d0f02f03e6c1a573ac5d60b"
+			},
+			{
+				"path": "app/physics/wheel_profiles.gd",
+				"sha256": "47f785d9365aa0d888cbc45396f9afbc200725937c0857442df427d666463300"
+			},
+			{
+				"path": "app/physics/wind_aircraft_flow.gd",
+				"sha256": "0328fc032c902d959da37d8c72f926785af554b1cea86ef34aa0ed883bc90386"
+			},
+			{
+				"path": "app/physics/wind_config.gd",
+				"sha256": "4824223a8fb6c85ad6edd347a24d74bf1d5152451db6263d4eba2a621a981f66"
+			},
+			{
+				"path": "app/physics/wind_field.gd",
+				"sha256": "dbf50f0a45cbe55a3e225a4a162001a271f6df25de95adc2d7665500425ea776"
+			},
+			{
+				"path": "app/physics/wind_spatial_config.gd",
+				"sha256": "f7a05dc2990092aa9558e941249d50eee7b5c7d33a4e6b583c474fd3218d534d"
+			},
+			{
+				"path": "app/physics/wind_spatial_field.gd",
+				"sha256": "873800debb660a65567182f639bfa47e996b15ec67d31250e1d6b6d2d757e644"
+			},
+			{
+				"path": "app/physics/wind_spatial_presets.gd",
+				"sha256": "82b5388be121f8538e529f7227d0b22fbceb5cee4b80f7a98046a6cf19667a72"
+			},
+			{
+				"path": "app/physics/wind_thermal_field.gd",
+				"sha256": "2e2b33f3cf0ae0247d7bef8a8ff75ea03d814dbd4d4eb1c2a60ae6c9a71e075e"
+			},
+			{
+				"path": "app/physics/wind_turbulence.gd",
+				"sha256": "f8723c0855ce1410defa302904b876731ff8b17f5329d5e38d60f496007b3fd0"
+			},
+			{
+				"path": "app/physics/wing_polar.gd",
+				"sha256": "0bac361ded5d5276464121c531dcd21f4b5168ee91d1656382821376d105cf56"
+			},
+			{
+				"path": "app/project.godot",
+				"sha256": "66d57500a2e5e89ba4a965165c7cf6e4f8ec9bc58de6bb964a6f52974a692c63"
+			},
+			{
+				"path": "research/aero/d11g/derive_rate_derivatives.gd",
+				"sha256": "22d62281ca94dfbd9906cc6aa43180b3579d0926d6965c4ad69516b7dfeff09c"
+			}
+		]
+	},
+	"engine_hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+	"interpretation": "Reproduces this model's rate-derivative contract only; it is not physical validation.",
+	"law": "section-plane-source-weighted-wake-velocity-v4",
+	"provenance": {
+		"CLq": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.3574. Model-derived, not measured or physically validated.",
+		"Cmq": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9288 and CLq=2.3574; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated.",
+		"Cnr": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13358; ARP Cnr=-0.136 includes the CYr side-force arm. Model-derived, not measured or physically validated."
+	},
+	"rounded_4_significant_digits": {
+		"CLq": 2.357,
+		"Cmq": -8.082,
+		"Cnr": -0.136
+	},
+	"schema": "d11g-rate-derivatives-v2"
+}

@@ -35,6 +35,7 @@ var phases: Array[Dictionary] = []
 var phase: Dictionary = {}
 var phase_frames := PackedFloat64Array()
 var phase_frame_count := 0
+var phase_has_draw_interval := false
 var events: FileAccess
 var trajectory: FileAccess
 var running := false
@@ -1093,7 +1094,13 @@ func _wait_home(wait_for_rebuild: bool = false) -> bool:
 
 func _dwell(seconds: float) -> void:
 	var deadline := Time.get_ticks_usec() + int(maxf(0.0, seconds) * 1000000)
-	while running and Time.get_ticks_usec() < deadline:
+	# The first callback can span selection and Home. A long load can consume
+	# the entire dwell in that one frame. Observe a draw wholly inside Home.
+	var needs_home_draw: bool = phase.get("name") == "home" and DisplayServer.get_name() != "headless"
+	while running and (Time.get_ticks_usec() < deadline or (needs_home_draw and not phase_has_draw_interval)):
+		if needs_home_draw and _phase_expired():
+			_fail("phase dwell deadline reached")
+			return
 		await get_tree().process_frame
 
 
@@ -1214,6 +1221,9 @@ func _capture_failure_snapshot(reason: String, detail: Dictionary = {}) -> void:
 
 
 func _process(delta: float) -> void:
+	if finishing and Time.get_ticks_usec() - last_progress_usec >= 1000000:
+		last_progress_usec = Time.get_ticks_usec()
+		_progress("finishing")
 	if not running or sealed: return
 	_drain_engine_errors()
 	var began := Time.get_ticks_usec()
@@ -1274,6 +1284,8 @@ func _process(delta: float) -> void:
 		if phase_frame_count >= MAX_PHASE_FRAMES:
 			_fail("phase frame bound reached")
 			return
+		if phase_frame_count > 0 and drawable and interval_draws > 0:
+			phase_has_draw_interval = true
 		phase_frame_count += 1
 		if phase.has("dynamic_resolution"):
 			_observe_dynamic_resolution(began)
@@ -1313,6 +1325,7 @@ func _begin(name_value: String) -> void:
 		start_drawn = Engine.get_frames_drawn(), start_undrawable = undrawable_intervals, start_focus_losses = focus_losses}
 	phase_frames.clear()
 	phase_frame_count = 0
+	phase_has_draw_interval = false
 	if name_value in PILOT_PHASES:
 		if config.has("render_scale") or config.get("graphics", "fixed") == "automatic":
 			phase.start_flight_3d_scaling = _flight_3d_scaling()
@@ -1511,6 +1524,11 @@ func _finish(success: bool) -> void:
 		observer_usec = observer_usec, focus_losses = focus_losses, requested_resolution_match = resolution_match,
 		rendered = DisplayServer.get_name() != "headless" and drawable_intervals > 0 and undrawable_intervals == 0,
 		performance_qualified = false, qualification_reason = "single instrumented run; host and repeat qualification remain separate"}
+	# Publishing runtime.json lets the supervisor quit the engine immediately.
+	# Home may still be loading main.tscn on a worker that needs the main loop.
+	if success and is_instance_valid(app):
+		await app.shutdown_home_flight_preparation()
+		_drain_engine_errors()
 	# Close the streams before publishing the final report: its existence ends supervision.
 	if events != null:
 		events.flush()

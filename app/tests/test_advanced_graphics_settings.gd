@@ -105,7 +105,7 @@ func _run() -> void:
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
 	# VQ-07h-A7: the info tooltip explains Automatic's choice for this GPU and its measurement state.
 	settings._refresh_graphics_info()
-	var automatic_text: String = settings._graphics_info.tooltip_text
+	var automatic_text: String = settings._graphics_summary.tooltip_text
 	_check("graphics info tooltip explains Automatic for this GPU",
 		automatic_text.contains(tr("Automatic for this GPU: %s mode, %s scene detail.").get_slice("%s", 0))
 		and automatic_text.contains(tr("GPU estimate: %s.").get_slice("%s", 0)))
@@ -121,7 +121,7 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		print("requested VSync off; platform effective mode: ", DisplayServer.window_get_vsync_mode())
 		var effective_vsync := tr("On") if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED else tr("Off")
-		_check("effective VSync is visible to the player", settings._graphics_info.text.contains(
+		_check("effective VSync is visible to the player", settings._graphics_summary.text.contains(
 			tr("Output: %d × %d · VSync: %s") % [root.size.x, root.size.y, effective_vsync]))
 	var reconstruction_caps := Reconstruction.runtime_capabilities()
 	var saved_graphics: Dictionary = app.display_preferences.config.duplicate(true)
@@ -170,6 +170,7 @@ func _run() -> void:
 		and settings._fsr2_sharpness_slider.tooltip_text.contains("saved value is kept"))
 	settings._draft.reconstruction = "dlss_quality"
 	settings._on_graphics_option_changed()
+	settings._shadow_group_button.button_pressed = true
 	settings._refresh_graphics_info()
 	var dlss_policy := Reconstruction.resolve("dlss_quality", reconstruction_caps)
 	_check("DLSS preference remains selected regardless of availability",

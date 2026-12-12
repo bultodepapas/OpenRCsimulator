@@ -58,6 +58,22 @@ func _run() -> void:
 	_check("Home opens without an automatic sound", app.menu_audio.cue_count(&"accept") == 0
 		and app.menu_audio.cue_count(&"focus") == 0)
 
+	# Present the exact same numeric value that idle Home already holds on behalf of an unlimited player.
+	app._home_idle_cap_experiment = true
+	var budget: Node = app.home_scene.get_node("HomeRenderBudget")
+	budget.idle_cap_eligible = func() -> bool: return true
+	budget._uncapped_limit = 0
+	Engine.max_fps = 30
+	var display: Dictionary = app.display_preferences.config.duplicate(true)
+	display.max_fps = 30
+	app._apply_presentation(display)
+	budget.wake()
+	_check("applying a matching FPS preference transfers ownership to Settings", Engine.max_fps == 30
+		and budget._uncapped_limit == -1)
+	budget.idle_cap_eligible = Callable()
+	app._home_idle_cap_experiment = false
+	app._apply_presentation(app.display_preferences.config)
+
 	# Open Settings with a real Enter event on Home's Settings button.
 	app.home.settings_button.grab_focus()
 	await ui.tap(KEY_ENTER)

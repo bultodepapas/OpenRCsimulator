@@ -306,7 +306,16 @@ func _loader_checks() -> void:
 		if startup.failure_count > 0:
 			break
 		await process_frame
-	check("null loaded scene fails without attempting handoff", startup.failure_count == 1 and not startup._committing)
+	check("null loaded scene silences the cue and fails without handoff", startup.failure_count == 1
+		and startup.intro._flyby == null and not startup._committing)
+	var retired: WeakRef = startup.intro._flyby_playback
+	startup.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	for _frame in 300:
+		if startup.quit_count > 0:
+			break
+		await process_frame
+	check("close after a failed load releases the flyby playback", retired != null and retired.get_ref() == null
+		and startup.quit_count == 1)
 	startup.free()
 	await _frames()
 	root.child_entered_tree.disconnect(_on_child_entered)
@@ -493,8 +502,12 @@ func _input_handoff_checks() -> void:
 	var semantic := _fixture()
 	root.add_child(semantic)
 	await _wait_started(semantic.gate)
+	var voice: AudioStreamPlayer = semantic.intro._flyby
+	check("interactive entrance starts its stereo cue at menu level", voice != null and voice.playing
+		and is_equal_approx(voice.volume_linear, DisplayPreferences.DEFAULTS.menu_volume))
 	semantic.intro.skip_button.pressed.emit()
 	check("semantic action reaches startup without a physical event", semantic._skip and semantic._held_skip_inputs.is_empty())
+	check("Skip silences the cue while the scene worker is still busy", voice != null and not voice.playing)
 	semantic.gate.release.post()
 	semantic.free()
 	await _frames()
@@ -527,6 +540,41 @@ func _saved_startup_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS + ".display"))
 	TranslationServer.set_locale("en")
+
+
+func _sound_checks() -> void:
+	var display := ConfigFile.new()
+	display.set_value("meta", "schema", 1)
+	for levels: Array in [[0, 1, 0.0], [1, 0, 0.0], [0.5, 0.6, 0.3], ["loud", 0.5, 0.5], [0.4, -1, 0.14]]:
+		display.set_value("audio", "master_volume", levels[0])
+		display.set_value("audio", "menu_volume", levels[1])
+		display.save(PREFS + ".display")
+		var gain: float = Startup.read_presentation(PREFS).intro_gain
+		check("saved master and menu gains %s" % str(levels), is_equal_approx(gain, levels[2]))
+	var intro := Intro.new()
+	root.add_child(intro)
+	intro.play_flyby(0.0)
+	check("muting the entrance allocates no voice", intro._flyby == null)
+	intro.play_flyby(0.3)
+	intro.set_process(false)
+	intro._flyby.seek(1.4)
+	await create_timer(0.12).timeout
+	intro._process(0.016)
+	check("after missed draws the reveal catches up to the cue", intro.elapsed >= 1.39)
+	intro.seek(1.0)
+	intro.play_flyby(0.3)
+	check("seeking a review frame silences the cue", intro._flyby == null)
+	intro.free()
+	display.set_value("accessibility", "reduced_motion", true)
+	display.save(PREFS + ".display")
+	var startup := _fixture()
+	root.add_child(startup)
+	await _wait_started(startup.gate)
+	check("reduced motion goes directly to the silent resolved mark", startup.intro._flyby == null
+		and not startup.intro.playing and startup.intro.elapsed == Intro.DURATION)
+	startup.gate.release.post()
+	startup.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS + ".display"))
 
 
 func _late_press_checks() -> void:
@@ -662,7 +710,8 @@ func _run() -> void:
 	check("malformed values use defaults", choices.language == "en" and not choices.reduced_motion)
 	DirAccess.remove_absolute(PREFS)
 	DirAccess.remove_absolute(PREFS + ".display")
-	check("missing preferences use defaults", Startup.read_presentation(PREFS) == {"language": "en", "reduced_motion": false, "ui_scale": 1.0})
+	check("missing preferences use defaults", Startup.read_presentation(PREFS) == {"language": "en",
+		"reduced_motion": false, "ui_scale": 1.0, "intro_gain": DisplayPreferences.DEFAULTS.menu_volume})
 	var intro := Intro.new()
 	root.add_child(intro)
 	for resolution in [Vector2i(1920, 1080), Vector2i(3840, 2160), Vector2i(1280, 720)]:
@@ -678,6 +727,7 @@ func _run() -> void:
 	check("presentation nodes released", weak.get_ref() == null)
 	await _scale_checks()
 	await _saved_startup_checks()
+	await _sound_checks()
 	await _semantic_checks()
 	await _initial_error_focus_checks()
 	await _input_handoff_checks()

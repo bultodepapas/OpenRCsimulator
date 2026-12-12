@@ -44,7 +44,7 @@ const CLOUD_EDGE := 0.25
 
 ## {sun_deg, afternoon, clouds, density} from a lighting snapshot ({} = the flow state or the legacy default) and
 ## the Birds preference.
-## Cloud cover is the rendered weather's (Atmosphere.cloud_state_snapshot); snapshots only carry a fixed constant.
+## Cloud cover comes from the rendered weather. Lighting snapshots only carry a fixed constant.
 ## `clouds` >= 0 overrides it (tests, captures).
 static func conditions(lighting: Dictionary, quality: String = "high", clouds: float = -1.0) -> Dictionary:
 	var source: Dictionary = lighting
@@ -58,7 +58,7 @@ static func conditions(lighting: Dictionary, quality: String = "high", clouds: f
 
 
 static func cloud_cover() -> float:
-	return float(Atmosphere.cloud_state_snapshot().get("cloud_cover", 0.0))
+	return Atmosphere.cloud_cover()
 
 
 ## The true solar elevation (deg).

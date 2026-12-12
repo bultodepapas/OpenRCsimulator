@@ -1,5 +1,15 @@
 # AFC-02-R6: seeds, behavior identity and flight status
 
+The 2026-12-11 [ray-tracing integration renewal](2026-12-11-ray-tracing-behavior-renewal.json)
+updates the Main and AppRoot behavior-source pins; the other fourteen declared
+inputs retain their accepted hashes. Ordinary ray tracing remains unavailable
+pending VQ-RT-S3. Eight checked companion suites passed in an isolated project,
+including normal Home-to-Fly admission. The three-companion, 28,800-tick Club/calm
+[production report](2026-12-11-ray-tracing-production.json) is byte-identical to
+the accepted 2026-12-10 result. The solver pin is unchanged by this renewal.
+This is Linux headless reference-backend software evidence, not rendering,
+physical validation or native-package qualification.
+
 The 2026-11-15 Temporal camera-cut [behavior renewal](../AFC-02/rebinds/2026-11-15-temporal-cut-behavior.json)
 updates only the Main source pin. All 19 checked runs passed on the official Godot
 4.8 beta 2 engine, including stale-source refusal, the behavior mutations and a

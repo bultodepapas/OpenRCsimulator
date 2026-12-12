@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 HERE = Path(__file__).resolve().parent
@@ -204,15 +205,34 @@ def refresh_receipt(platform: str, library: Path, platform_lock: dict, lock: dic
     return record
 
 
-def stage_app_native(lock: dict, dependency_license: Path | None = None) -> None:
+def atomic_install(destination: Path, *, source: Path | None = None, contents: str | None = None) -> None:
+    with tempfile.NamedTemporaryFile(prefix=".openrc-native-", dir=destination.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        if source is not None:
+            shutil.copy2(source, temporary)
+        else:
+            temporary.write_text(contents, encoding="utf-8")
+            temporary.chmod(0o644)
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def stage_app_native(lock: dict, dependency_license: Path | None = None, *, host_only: bool = False) -> None:
     source_hash = source_digest()
     staged: dict[str, dict] = {}
-    for platform in ("windows", "linux"):
+    platforms = (locked.host_platform_name(),) if host_only else ("windows", "linux")
+    if any(platform not in ("windows", "linux") for platform in platforms):
+        raise SystemExit("Development host installation supports Windows and Linux x86_64 only.")
+    if host_only and locked.host_arch_name() != "x86_64":
+        raise SystemExit("Development host installation requires x86_64.")
+    for platform in platforms:
         library = locked.TOOL_ROOT / expected_library_name(platform)
         receipt = locked.TOOL_ROOT / f"build-receipt.{platform}.json"
         if not library.is_file() or not receipt.is_file():
             raise SystemExit(
-                "Native installation requires both verified Windows and Linux x86_64 builds in "
+                f"Native installation requires verified {', '.join(platforms)} x86_64 builds in "
                 f"{locked.TOOL_ROOT}; missing {platform}. Build each platform first."
             )
         record = json.loads(receipt.read_text(encoding="utf-8"))
@@ -230,10 +250,11 @@ def stage_app_native(lock: dict, dependency_license: Path | None = None) -> None
     if not destination.resolve().is_relative_to((ROOT / "app").resolve()):
         raise SystemExit(f"Refusing to install native output outside app/: {destination}")
     destination.mkdir(parents=True, exist_ok=True)
-    for platform in ("windows", "linux"):
-        shutil.copy2(locked.TOOL_ROOT / expected_library_name(platform), destination / expected_library_name(platform))
+    for platform in platforms:
+        name = expected_library_name(platform)
+        atomic_install(destination / name, source=locked.TOOL_ROOT / name)
     descriptor = extension_descriptor("res://native/ground_vehicle/")
-    (destination / "openrc_ground_vehicle.gdextension").write_text(descriptor, encoding="utf-8")
+    atomic_install(destination / "openrc_ground_vehicle.gdextension", contents=descriptor)
     receipt = {
         "format": "openrc-ground-vehicle-native-receipt",
         "backend": "native",
@@ -242,9 +263,13 @@ def stage_app_native(lock: dict, dependency_license: Path | None = None) -> None
         "solver_version": lock["solver_version"],
         "platforms": staged,
     }
-    (destination / "build-receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    shutil.copy2(dependency_license, destination / "LICENSE.godot-cpp.md")
-    print(f"Installed Windows and Linux native outputs with receipt and godot-cpp license under {destination}.")
+    if host_only:
+        receipt["development_host_only"] = True
+    atomic_install(destination / "LICENSE.godot-cpp.md", source=dependency_license)
+    # Publish the new identity only after every described file is in place.
+    atomic_install(destination / "build-receipt.json", contents=json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+    scope = "development host-only" if host_only else "Windows and Linux"
+    print(f"Installed {scope} native outputs with receipt and godot-cpp license under {destination}.")
 
 
 def check_windows_toolchain(lock: dict) -> None:
@@ -366,12 +391,15 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         "physics/ground_vehicle/vehicle_environment.gd",
         "physics/ground_vehicle/vehicle_data.gd",
         "physics/ground_vehicle/course.gd",
+        "physics/ground_vehicle/airfield_track.gd",
         "data/lake_loader.gd",
         "data/fields/lake.json",
         "data/vehicles/ground/mt8_bisonte.json",
         "data/ground_vehicle/practice.json",
+        "data/ground_vehicle/airfield_track.json",
     ])
     shutil.copy2(HERE / "parity_harness.gd", project / "parity_harness.gd")
+    shutil.copy2(HERE / "geometry_parity.gd", project / "geometry_parity.gd")
     receipt_source = locked.TOOL_ROOT / "build-receipt.json"
     if receipt_source.is_file():
         receipt_destination = project / "native/ground_vehicle/build-receipt.json"
@@ -425,10 +453,11 @@ def main() -> int:
     install = parser.add_mutually_exclusive_group()
     install.add_argument("--install-app", action="store_true", help="build, then stage matched Windows/Linux outputs under app/native/ground_vehicle")
     install.add_argument("--install-only", action="store_true", help="validate and stage existing artifacts without building or downloading")
+    install.add_argument("--install-host-only", action="store_true", help="development only: validate and stage existing current-host artifacts; not a two-platform export installation")
     args = parser.parse_args()
-    if args.install_only:
+    if args.install_only or args.install_host_only:
         if args.jobs is not None or args.output is not None or args.godot is not None or args.skip_smoke or args.skip_parity:
-            parser.error("--install-only cannot be combined with build, smoke or parity options")
+            parser.error("install-only modes cannot be combined with build, smoke or parity options")
         lock = locked.load_lock()
         license_path = locked.TOOL_ROOT / "LICENSE.godot-cpp.md"
         sources = json.loads((ROOT / "research/native-slipstream/sources.json").read_text(encoding="utf-8"))
@@ -439,7 +468,7 @@ def main() -> int:
         license_hash = hashlib.sha256(license_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if license_hash != matching[0].get("license_file_sha256"):
             raise SystemExit("Staged godot-cpp license does not match the pinned source record")
-        stage_app_native(lock, license_path)
+        stage_app_native(lock, license_path, host_only=args.install_host_only)
         return 0
     if args.jobs is None:
         args.jobs = 2

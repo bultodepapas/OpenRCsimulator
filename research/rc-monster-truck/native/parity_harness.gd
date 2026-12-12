@@ -7,6 +7,7 @@ const GroundTerrain := preload("res://physics/ground_terrain.gd")
 const LakeSurface := preload("res://physics/lake_surface.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const M := preload("res://physics/math3d.gd")
+const GeometryParity := preload("res://geometry_parity.gd")
 const ABS_TOLERANCE := 2.0e-8
 const REL_TOLERANCE := 2.0e-10
 const FLOAT_OUTPUTS := [
@@ -66,6 +67,9 @@ func _initialize() -> void:
 	_run_external_generalized_loads(resting, scenarios[1], model, road, batch)
 	_run_lake_terrain_parity()
 	_run_evaluate_profile(scenarios[1], model, road, batch)
+	var geometry_checks: Dictionary = GeometryParity.run(_native)
+	_checks += int(geometry_checks.checks)
+	_failures += int(geometry_checks.failures)
 	if _failures == 0:
 		print("OPENRC_NATIVE_PARITY_OK checks=%d" % _checks)
 		quit(0)

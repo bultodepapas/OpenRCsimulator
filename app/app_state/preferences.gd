@@ -197,7 +197,7 @@ static func _load_locked(path: String) -> Dictionary:
 			prefs.weather_config = checked_weather.config.duplicate(true)
 	if cfg.has_section("hud"):
 		var hud := {}
-		for key: String in ["preset", "visible", "units", "stick_mode", "radio_model", "positions", "layout_locked", "widget_size", "widget_opacity", "widget_compact", "session_stats_scope"] + OverlaySettings.WARNING_DEFAULTS.keys():
+		for key: String in ["preset", "visible", "units", "stick_mode", "radio_model", "radio_page", "positions", "layout_locked", "widget_size", "widget_opacity", "widget_compact", "session_stats_scope"] + OverlaySettings.WARNING_DEFAULTS.keys():
 			if cfg.has_section_key("hud", key):
 				hud[key] = cfg.get_value("hud", key)
 		prefs.hud = OverlaySettings.validate(hud)
@@ -394,6 +394,8 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("hud", "units", hud.units)
 	cfg.set_value("hud", "stick_mode", hud.stick_mode)
 	cfg.set_value("hud", "radio_model", hud.radio_model)
+	if hud.has("radio_page"):
+		cfg.set_value("hud", "radio_page", hud.radio_page)
 	if hud.has("positions"):
 		cfg.set_value("hud", "positions", hud.positions)
 	if hud.has("layout_locked"):

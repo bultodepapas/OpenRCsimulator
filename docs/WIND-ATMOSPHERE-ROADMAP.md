@@ -4,6 +4,8 @@
 
 The [project roadmap](../ROADMAP.md) sets project priorities. This contract gives the M5-W and M5-ATM owners the prerequisites and evidence required to change a weather route, qualify an airflow law or promote a preset. The [technical reference](WIND-ATMOSPHERE-REFERENCE.md) owns equations, vehicle domains, findings and dated results.
 
+For fixed-wing work at RC flying height, use the [airfield wind plan](plans/rc-airfield-wind.md) for the reciprocal crosswind landing experiment, traveling gusts, thermal energy, turbulence measurements and obstacle-flow options.
+
 The 31 October 2026 audit supplied the finding numbers below. Home helicopter preflight and two bounded query optimizations have since landed. A delivered slice covers only its stated route and conditions. Preserve separate identities for legacy wind, vertical atmosphere, spatial fields, thermals and point inflow. Each vehicle adapter owns the forces it derives from the environment.
 
 ## Execution rules and dependencies

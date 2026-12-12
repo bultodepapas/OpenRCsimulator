@@ -195,6 +195,13 @@ def parse_args(items: list[str]) -> dict:
     return args
 
 
+def _bind_client_port(client: socket.socket, target: int) -> bool:
+    # A loopback connect to a closed ephemeral port can connect to itself on Linux.
+    # Bind first so the probe never occupies both ends while the engine is starting.
+    client.bind(("127.0.0.1", 0))
+    return client.getsockname()[1] != target
+
+
 def request(cmd: str, args: dict | None = None, timeout: float = 900.0, to_port: int | None = None) -> dict:
     if admission.enabled() and not admission.inherited("control"):
         from tools.testqueue.integration import request as managed_request
@@ -203,7 +210,12 @@ def request(cmd: str, args: dict | None = None, timeout: float = 900.0, to_port:
     secret = token(to_port)
     if secret:
         payload["token"] = secret
-    with socket.create_connection(("127.0.0.1", to_port or port()), timeout=timeout) as conn:
+    target = to_port or port()
+    with socket.socket() as conn:
+        conn.settimeout(timeout)
+        if not _bind_client_port(conn, target):
+            raise ConnectionRefusedError(f"bridge port {target} is not listening yet")
+        conn.connect(("127.0.0.1", target))
         conn.sendall((json.dumps(payload) + "\n").encode())
         data = b""
         while not data.endswith(b"\n"):
@@ -259,7 +271,7 @@ def wait_ready(timeout: float, process: subprocess.Popen | None = None, to_port:
 
 def port_free(number: int) -> bool:
     with socket.socket() as probe:
-        return probe.connect_ex(("127.0.0.1", number)) != 0
+        return not _bind_client_port(probe, number) or probe.connect_ex(("127.0.0.1", number)) != 0
 
 
 def free_port() -> int:

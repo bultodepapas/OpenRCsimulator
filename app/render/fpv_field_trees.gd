@@ -17,8 +17,10 @@ const UPDATE_TRAVEL_M := 3.0
 var _radius: float
 var _previous_eye := Vector3.INF
 var _cells := {}
+var _trunks := PackedVector4Array() # local x, bottom, z, top for the camera distance test
 var _trees: Array = []
 var _parts := {}
+var _detail_ids := {} # Species -> tree IDs in visible MultiMesh slot order, independent of card slots.
 var _near := {}
 var _pending_treeline := {}
 
@@ -56,10 +58,6 @@ func _prepare(object_data: Dictionary) -> void:
 		var origin: Vector3 = tree.origin
 		if Vegetation.queue(batches, asset, Vegetation.fit_to_height(asset, tree.height, tree.placement), id).is_empty():
 			continue # retain the card if an optional detailed model is unavailable
-		var cell := Vector2i(floori(origin.x / CELL_M), floori(origin.z / CELL_M))
-		if not _cells.has(cell):
-			_cells[cell] = []
-		_cells[cell].append(id)
 		# The visibility square can span at most two adjacent diameter-wide cells on each axis.
 		# Count the four possible 2x2 windows containing this tree, including coincident trees.
 		if not windows.has(asset):
@@ -85,17 +83,32 @@ func _prepare(object_data: Dictionary) -> void:
 		representatives[asset] = [tallest]
 	var models := Vegetation.build(representatives, false, {tree_wind = Detail._tree_wind_enabled()})
 	add_child(models)
+	_trunks.resize(_trees.size())
 	for asset: String in representatives:
 		_parts[asset] = []
+		_detail_ids[asset] = []
 		var source_parts := Vegetation.get_parts(asset)
 		for i in source_parts.size():
 			var node := models.get_node_or_null("%s_Part_%02d" % [asset, i]) as MultiMeshInstance3D
 			if node == null:
 				continue
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Every close tree uses the mesh's authored vertex colors without an instance tint.
+			node.multimesh.instance_count = 0
+			node.multimesh.use_colors = false
 			node.multimesh.instance_count = capacities[asset]
 			node.multimesh.visible_instance_count = 0
-			_parts[asset].append({node = node, transform = source_parts[i].transform, bounds = source_parts[i].bounds})
+			_parts[asset].append({node = node, transform = source_parts[i].transform,
+				bounds = source_parts[i].bounds, placed_bounds = []})
+	# Index only species that supplied a drawable model. Others keep their cards.
+	for id in _trees.size():
+		var tree: Dictionary = _trees[id]
+		if not _parts.has(tree.asset) or _parts[tree.asset].is_empty():
+			continue
+		var origin: Vector3 = tree.origin
+		_trunks[id] = Vector4(origin.x, origin.y, origin.z, origin.y + float(tree.height))
+		var cell := Vector2i(floori(origin.x / CELL_M), floori(origin.z / CELL_M))
+		_cells.get_or_add(cell, []).append(id)
 
 
 func _process(_delta: float) -> void:
@@ -120,11 +133,8 @@ func update_focus(eye: Vector3) -> void:
 	for x in range(floori((eye.x - outer) / CELL_M), floori((eye.x + outer) / CELL_M) + 1):
 		for z in range(floori((eye.z - outer) / CELL_M), floori((eye.z + outer) / CELL_M) + 1):
 			for id: int in _cells.get(Vector2i(x, z), []):
-				var tree: Dictionary = _trees[id]
-				if _parts[tree.asset].is_empty():
-					continue
-				var closest: Vector3 = tree.origin
-				closest.y = clampf(eye.y, closest.y, closest.y + float(tree.height))
+				var trunk := _trunks[id]
+				var closest := Vector3(trunk.x, clampf(eye.y, trunk.y, trunk.w), trunk.z)
 				var reach := outer if _near.has(id) else _radius
 				if closest.distance_squared_to(eye) <= reach * reach:
 					selected[id] = true
@@ -132,37 +142,72 @@ func update_focus(eye: Vector3) -> void:
 		return
 	# Collapse the replaced cards at their own roots (the scenery damage renderer uses the
 	# same degenerate transform). Their encoded position, sector bounds and instance IDs persist.
-	var changed := {}
+	var arrivals := {}
+	var disjoint := true
 	for id: int in _near:
-		if not selected.has(id):
-			var tree: Dictionary = _trees[id]
-			changed[tree.asset] = true
-			tree.batch.set_instance_transform(tree.slot, Transform3D(Basis.IDENTITY, tree.origin))
+		if selected.has(id):
+			disjoint = false
+			continue
+		var tree: Dictionary = _trees[id]
+		arrivals.get_or_add(tree.asset, [])
+		tree.batch.set_instance_transform(tree.slot, Transform3D(Basis.IDENTITY, tree.origin))
 	for id: int in selected:
 		if not _near.has(id):
 			var tree: Dictionary = _trees[id]
-			changed[tree.asset] = true
+			arrivals.get_or_add(tree.asset, []).append(id)
 			tree.batch.set_instance_transform(tree.slot, Transform3D(Basis.from_scale(Vector3.ZERO), tree.origin))
 	_near = selected
-	for asset: String in changed:
-		for part: Dictionary in _parts[asset]:
-			var node: MultiMeshInstance3D = part.node
-			var batch := node.multimesh
-			var count := 0
-			var bounds := AABB()
-			for id: int in selected:
-				var tree: Dictionary = _trees[id]
-				if tree.asset != asset:
+	for asset: String in arrivals:
+		var changed_slots: Array
+		if disjoint: # New grove, first promotion, or every model left the view.
+			_detail_ids[asset] = arrivals[asset]
+			changed_slots = range(_detail_ids[asset].size())
+		else:
+			changed_slots = _compact_slots(_detail_ids[asset], arrivals[asset])
+		_update_parts(asset, changed_slots)
+
+
+func _compact_slots(ids: Array, arrivals: Array) -> Array[int]:
+	var changed_slots: Array[int] = []
+	var slot := 0
+	while slot < ids.size():
+		if not _near.has(ids[slot]):
+			# Fill a vacancy with an arrival or compact the tail. A departing tail
+			# needs no upload. Recheck the vacancy until it holds a survivor.
+			if not arrivals.is_empty():
+				ids[slot] = arrivals.pop_back()
+			else:
+				var tail: int = ids.pop_back()
+				if slot == ids.size():
+					break
+				ids[slot] = tail
+				if not _near.has(tail):
 					continue
-				var transform_value: Transform3D = tree.placement * part.transform
-				batch.set_instance_transform(count, transform_value)
-				batch.set_instance_color(count, Color.WHITE)
-				batch.set_instance_custom_data(count, Color(fposmod(id * 0.61803398875, 1.0), 0, 0, 1))
-				var placed: AABB = transform_value * (part.bounds as AABB)
-				bounds = placed if count == 0 else bounds.merge(placed)
-				count += 1
-			if count > 0:
-				# Include the maximum sway of every admitted tree species.
-				node.custom_aabb = bounds.grow(Treeline.WIND_LEAN_M + 0.02)
-				batch.custom_aabb = node.custom_aabb
-			batch.visible_instance_count = count
+			changed_slots.append(slot)
+		slot += 1
+	for id: int in arrivals:
+		changed_slots.append(ids.size())
+		ids.append(id)
+	return changed_slots
+
+
+func _update_parts(asset: String, changed_slots: Array) -> void:
+	var ids: Array = _detail_ids[asset]
+	for part: Dictionary in _parts[asset]:
+		var node: MultiMeshInstance3D = part.node
+		var batch := node.multimesh
+		var placed_bounds: Array = part.placed_bounds
+		placed_bounds.resize(ids.size())
+		for index: int in changed_slots:
+			var id: int = ids[index]
+			var pose: Transform3D = _trees[id].placement * part.transform
+			batch.set_instance_transform(index, pose)
+			batch.set_instance_custom_data(index, Color(fposmod(id * 0.61803398875, 1.0), 0, 0, 1))
+			placed_bounds[index] = pose * (part.bounds as AABB)
+		if not ids.is_empty():
+			var bounds: AABB = placed_bounds[0]
+			for index in range(1, ids.size()):
+				bounds = bounds.merge(placed_bounds[index])
+			node.custom_aabb = bounds.grow(Treeline.WIND_LEAN_M + 0.02)
+			batch.custom_aabb = node.custom_aabb
+		batch.visible_instance_count = ids.size()

@@ -173,6 +173,7 @@ func _manager() -> void:
 	await process_frame
 	_check("full layout: no overlap, all on screen", _layout_ok(manager, false), _rects(manager))
 	manager.set_radio_model("radiolink_t16d")
+	await _await_face(manager, "radiolink_t16d")
 	await process_frame
 	_check("Radiolink choice updates artwork and keeps Full layout clear at 720p",
 		manager.frames.transmitter.radio_model == "radiolink_t16d"
@@ -180,6 +181,7 @@ func _manager() -> void:
 		and manager.frames.transmitter.gimbals.custom_minimum_size == Transmitter.RADIOLINK_SIZE
 		and _layout_ok(manager, false), _rects(manager))
 	manager.set_radio_model("jeti_ds24_ii")
+	await _await_face(manager, "jeti_ds24_ii")
 	await process_frame
 	_check("JETI remains selectable", manager.frames.transmitter.radio_model == "jeti_ds24_ii"
 		and manager.frames.transmitter.gimbals.custom_minimum_size == Transmitter.JETI_SIZE)
@@ -468,6 +470,7 @@ func _dialog() -> void:
 	dialog.units_picker.item_selected.emit(2)
 	dialog.radio_picker.item_selected.emit(1)
 	dialog.mode_picker.item_selected.emit(0)
+	await _await_face(manager, "radiolink_t16d")
 	_check("units, radio and stick mode apply at once", manager.settings.units == "imperial"
 		and manager.settings.radio_model == "radiolink_t16d" and manager.settings.stick_mode == 1)
 	dialog.preset_picker.item_selected.emit(0)
@@ -496,6 +499,12 @@ func _dialog() -> void:
 	dialog.queue_free()
 	manager.queue_free()
 	await process_frame
+
+
+func _await_face(manager: CanvasLayer, id: String) -> void:
+	var limit := Time.get_ticks_msec() + 3000
+	while manager.frames.transmitter.radio_model != id and Time.get_ticks_msec() < limit:
+		await process_frame
 
 
 func _dialog_resize_focus() -> void:

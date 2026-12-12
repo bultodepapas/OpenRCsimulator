@@ -66,6 +66,7 @@ signal preview_state_changed(id: String, state: String)
 signal _preview_frame
 var preview_resources: Node
 var preview_geometry: Node
+var idle_cap_eligible := Callable()
 var presentation_pending := false
 var _presentation_generation := 0
 var _preview_failed := false
@@ -209,6 +210,7 @@ func _ready() -> void:
 	# Lowers Home's 3D resolution only while Home misses the refresh; restores it when Home is covered or left.
 	var budget := HomeRenderBudget.new()
 	budget.name = "HomeRenderBudget"
+	budget.idle_cap_eligible = idle_cap_eligible
 	add_child(budget)
 
 

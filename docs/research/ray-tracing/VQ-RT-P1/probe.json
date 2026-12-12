@@ -1,0 +1,54 @@
+{
+  "captures": [
+    {
+      "file": "three-quarter-raster.png",
+      "frame_ms_max": 25.73,
+      "frame_ms_p50": 25.18,
+      "frames_timed": 30,
+      "name": "three-quarter-raster",
+      "save_error": 0
+    },
+    {
+      "file": "three-quarter-pathtraced.png",
+      "frame_ms_max": 25.37,
+      "frame_ms_p50": 25.13,
+      "frames_timed": 30,
+      "name": "three-quarter-pathtraced",
+      "save_error": 0
+    },
+    {
+      "file": "low-side-raster.png",
+      "frame_ms_max": 25.9,
+      "frame_ms_p50": 25.1,
+      "frames_timed": 30,
+      "name": "low-side-raster",
+      "save_error": 0
+    },
+    {
+      "file": "low-side-pathtraced.png",
+      "frame_ms_max": 25.41,
+      "frame_ms_p50": 25.1,
+      "frames_timed": 30,
+      "name": "low-side-pathtraced",
+      "save_error": 0
+    }
+  ],
+  "engine": "4.8-dev (custom_build)",
+  "format": 1,
+  "pathtracing_members": {
+    "pathtracing_debug_mode": 0,
+    "pathtracing_denoiser": 1,
+    "pathtracing_enabled": false,
+    "pathtracing_max_bounces": 3,
+    "pathtracing_samples_per_pixel": 1
+  },
+  "scene": {
+    "aircraft": "jensen-das-ugly-stik-60",
+    "bounces": 3,
+    "denoiser": 0,
+    "night": false,
+    "settle_frames": 60,
+    "spp": 4
+  },
+  "step": "VQ-RT-P1 path-tracer probe"
+}

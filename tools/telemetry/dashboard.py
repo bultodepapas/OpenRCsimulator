@@ -56,7 +56,7 @@ INGEST_SERIES = [
 ]
 NOT_OUTCOMES = {"forwarded_for_present"}
 INGRESS_INTERRUPTION = {"rate_limited", "storage_unavailable", "suspended_all", "suspended_release",
-                        "rejected:unapproved_release"}
+                        "rejected:unapproved_release", "rejected:schema", "internal_unavailable"}
 FLIGHT_TABLES = [("flight_gpu", "GPU family"), ("flight_pacing", "Frame pacing limit"),
                  ("flight_resolution", "Resolution class"), ("flight_platform", "OS / graphics driver"),
                  ("flight_vehicle", "Vehicle")]
@@ -84,13 +84,13 @@ e = html.escape
 
 
 def remote_command(ct, root, env_file, days, weeks, floor):
-    """Shell command run on the SSH host. Only OPENRC_TELEMETRY_* lines of the service environment are exported
-    to the snapshot process (tokens such as GITHUB_TOKEN stay out)."""
+    """Pass only read-side path, admission and status settings to the snapshot process."""
     inner = (f"cd {shlex.quote(root + '/services/telemetry')} && set -a && "
-             f". <(grep -E '^(export )?OPENRC_TELEMETRY_[A-Z0-9_]+=' {shlex.quote(env_file)}) && set +a && "
+             f". <(grep -E '^(export )?OPENRC_TELEMETRY_(DATA_DIR|RAW_DIR|AGGREGATES_DIR|RELEASES|SUSPEND_ALL|SUSPEND_RELEASES|TRUST_PROXY|MAX_RAW_BYTES)=' {shlex.quote(env_file)}) && set +a && "
              f"exec runuser -u telemetry -- {shlex.quote(root + '/venv/bin/python')} - "
              f"--days {int(days)} --weeks {int(weeks)} --floor {int(floor)}")
-    return f"pct exec {int(ct)} -- bash -c {shlex.quote(inner)}" if ct else f"bash -c {shlex.quote(inner)}"
+    clean = f"env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bash -c {shlex.quote(inner)}"
+    return f"pct exec {int(ct)} -- {clean}" if ct else clean
 
 
 def snapshot_path(out):
@@ -197,7 +197,8 @@ def ingest_rows(snapshot):
                 counts["rejected"] += count
             else:
                 counts["other"] += count
-        rows.append({"day": entry["day"], "counts": counts, "detail": detail})
+        rows.append({"day": entry["day"], "counts": counts, "detail": detail,
+                     "ingress_coverage": entry.get("ingress_coverage", "unknown")})
     return rows
 
 
@@ -206,7 +207,8 @@ def day_start(iso):
 
 
 def interrupted_ingress(entries):
-    return {entry["day"] for entry in entries if any(entry["counts"].get(key, 0) for key in INGRESS_INTERRUPTION)}
+    return {entry["day"] for entry in entries if entry.get("ingress_coverage") == "partial"
+            or any(entry["counts"].get(key, 0) for key in INGRESS_INTERRUPTION)}
 
 
 def coverage_model(snapshot, rows):
@@ -247,7 +249,7 @@ def coverage_model(snapshot, rows):
                 state = tables["cells"] if complete_tables <= tables.keys() else day_state.get(row["day"], "partial")
                 cells[(release, row["day"])] = (state, tables)
             elif row["day"] in rolled_days:
-                complete = marks.get(row["day"]) == "complete"
+                complete = marks.get(row["day"]) == "complete" and row.get("ingress_coverage") == "verified"
                 cells[(release, row["day"])] = ("none" if complete and row["day"] not in interrupted else "unknown", {})
             else:
                 cells[(release, row["day"])] = (day_state[row["day"]], {})
@@ -265,6 +267,12 @@ def receiver_alerts(snapshot, rows, day_state):
         out.append(("critical", "All releases suspended", "OPENRC_TELEMETRY_SUSPEND_ALL answers every batch with 410"))
     if not status["retention_ok"]:
         out.append(("critical", "Raw row past 48 h", f"oldest raw row {status['oldest_raw_age_h']} h: run purge"))
+    if both("rejected:schema"):
+        out.append(("warning", "Batch schema refusals", f"{both('rejected:schema')} schema refusals today/yesterday. "
+                    "Check compatibility with published client catalogues."))
+    if both("internal_unavailable"):
+        out.append(("critical", "Receiver request failures", f"{both('internal_unavailable')} internal failures "
+                    "today/yesterday. Inspect receiver service health."))
     if both("storage_unavailable"):
         out.append(("critical", "Storage unavailable", f"{both('storage_unavailable')} batches answered 503 "
                     "today/yesterday (disk full or database error)"))
@@ -598,6 +606,9 @@ def report_section(index, report, hidden, spans, interrupted):
     affected = sum(day["day"] in interrupted for day in report["days"])
     coverage_note = (f'<p class="note">Receiver-wide ingress interruptions on {affected} day(s). '
                      'The rollup covers accepted batches.</p>') if affected else ""
+    unknown = sum(d.get("ingress_coverage", "unknown") == "unknown" for d in report["days"])
+    if unknown:
+        coverage_note += f'<p class="note">Receiver coverage unknown on {unknown} day(s).</p>'
     head = (f'<div class="reporthead"><div class="days">{"".join(chips)}</div><p class="sub">{ready} of 7 days rolled '
             f'up · cell floor {report["floor"]} session-days {note}</p>{coverage_note}'
             '<p class="note">Category counts can overlap. A ≥ sign marks a conservative lower bound. '
@@ -645,7 +656,13 @@ def coverage_grid(rows, releases, cells, day_state):
             previous = label
     month_row = "".join(f'<th class="m" colspan="{n}">{e(label)}</th>' for label, n in months)
     head = "".join(f'<th class="d" title="{e(d)}">{e(d[8:])}</th>' for d in days)
-    body = []
+    ingress_cells = []
+    for row in rows:
+        state = row.get("ingress_coverage", "unknown")
+        cls = {"verified": "good", "partial": "warning", "pending": "neutral"}.get(state, "muted")
+        ingress_cells.append(f'<td class="cov st-{cls}" title="{e(row["day"])} · {e(state)}">'
+                             f'<span class="vh">{e(state)}</span></td>')
+    body = [f"<tr><th>Receiver coverage</th>{''.join(ingress_cells)}</tr>"]
     for release in releases or ["(none)"]:
         tds = []
         for day in days:
@@ -1045,9 +1062,10 @@ def path_label(path, repo):
 def latest_week_players(snapshot):
     """Lower bound on observed session-days in the newest disclosed release/week."""
     for report in snapshot.get("insights") or []:
-        rows = table_rows(report_tables(report).get("mix_os"))
-        if rows:
-            return report["week"], report["release_id"], max(row["sessions"] for row in rows)
+        tables = report_tables(report)
+        largest = max((row["sessions"] for table in tables.values() for row in table_rows(table)), default=0)
+        if largest:
+            return report["week"], report["release_id"], largest
     return None
 
 
@@ -1244,7 +1262,7 @@ def release_age_reports(snapshot, release):
         days = report.get("days", [])
         if (report["release_id"] != release["tag"] or not report.get("week_closed") or len(days) != 7
                 or any(day["status"] not in ("ready", "no_data") or commits.get(day["day"]) != "complete"
-                       or day["day"] in interrupted
+                       or day.get("ingress_coverage") != "verified" or day["day"] in interrupted
                        for day in days)):
             continue
         age = (date.fromisoformat(days[0]["day"]) - published).days
@@ -1401,9 +1419,11 @@ def overview_section(snapshot, rows, alert_items):
     ga_period, ga_provisional = "", set()
     ga_current, ga_previous, zone = current, previous, "property timezone unavailable"
     if website:
-        today, zone_ok = ga4.property_today(website.get("time_zone"), now)
+        age = timestamp_age(website.get("collected_utc"), now)
+        website_now = now - age if age is not None else now
+        today, zone_ok = ga4.property_today(website.get("time_zone"), website_now)
         if website.get("zone_fallback"):
-            today, zone_ok = ga4.property_today(None, now)
+            today, zone_ok = ga4.property_today(None, website_now)
         zone = website.get("time_zone") if zone_ok else "UTC fallback"
         cutoff = website.get("comparison_through", (today - timedelta(days=1)).isoformat())
         ga_provisional = set(website.get("provisional_days", [])) | {today.isoformat()}
@@ -1436,11 +1456,14 @@ def overview_section(snapshot, rows, alert_items):
     else:
         for index, title in enumerate(("Website sessions", "Website download requests"), 1):
             metrics.insert(index, week_metric(title, "website", "GA4", zone, ga_current, ga_previous, {}, None))
-    accepted = {r["day"]: r["counts"]["accepted"] for r in rows}
+    accepted = {r["day"]: r["counts"]["accepted"] for r in rows
+                if r["counts"]["accepted"] or r.get("ingress_coverage") == "verified"}
+    uncertain = {r["day"] for r in rows if r.get("ingress_coverage") != "verified"
+                 or any(r["detail"].get(key) for key in INGRESS_INTERRUPTION)}
     players = latest_week_players(snapshot)
     metrics.append(week_metric("Telemetry batches", "receiver", "Receiver", "UTC", current, previous, accepted,
                                utc_stamp(now), f"≥{fmt_int(players[2])} session-days · {players[0]} · {players[1]}"
-                               if players else "Player rollup unavailable or below the disclosure floor"))
+                               if players else "Player rollup unavailable or below the disclosure floor", uncertain=uncertain))
 
     charts = []
     if model:
@@ -1780,9 +1803,11 @@ def players_section(snapshot, insight_html, rows):
                 f'Weekly categories require at least {snapshot["floor"]} session-days.</p></div>')
     observed_weeks = {report["week"] for report in snapshot["insights"]
                       if any(day["status"] == "ready" for day in report.get("days", ()))}
+    week_status = "closed" if players and any(
+        r.get("week_closed") for r in snapshot["insights"] if r["week"] == players[0]) else "provisional"
     tiles_html = stat_tiles([
         ("Observed session-days, newest disclosed week", f"≥{fmt_int(players[2])}" if players else "-",
-         f"{players[0]} · {players[1]}" if players else ""),
+         f"{players[0]} · {players[1]} · {week_status}" if players else ""),
         ("Weeks with data", fmt_int(len(observed_weeks)), "selected range"),
     ])
     return tiles_html + insight_html

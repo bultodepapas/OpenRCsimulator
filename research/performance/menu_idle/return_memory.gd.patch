@@ -1,0 +1,85 @@
+--- warm.gd
++++ return_memory.gd
+@@ -22 +22 @@
+-const CIRCUITS_PER_WARM_JOURNEY := 4
++const CIRCUITS_PER_WARM_JOURNEY := 1
+@@ -29,35 +29,26 @@
+-func _window(what: String) -> void:
+-	var warmup_time: int = Time.get_ticks_msec() + 900
+-	while Time.get_ticks_msec() < warmup_time:
+-		await process_frame
+-	var started: int = Time.get_ticks_usec()
+-	var last := started
+-	var system_start := Time.get_unix_time_from_system()
+-	var times := PackedFloat64Array()
+-	var gpu := PackedFloat64Array()
+-	var root_draws := PackedInt32Array()
+-	var gpu_usec := 0.0
+-	var frame_id := Engine.get_frames_drawn()
+-	var rid := root.get_viewport_rid()
+-	print("MENU_WINDOW ",what," start ",system_start)
+-	while Time.get_ticks_usec() - started < WINDOW_USEC:
+-		await process_frame
+-		await RenderingServer.frame_post_draw
+-		var now := Time.get_ticks_usec()
+-		if Engine.get_frames_drawn() != frame_id:
+-			var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+-			if ms > 0.0:
+-				gpu.append(ms)
+-				gpu_usec += 1000.0 * ms
+-			root_draws.append(RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+-		frame_id = Engine.get_frames_drawn()
+-		times.append((now-last)/1000.0)
+-		last=now
+-	var wall := (Time.get_ticks_usec()-started)/1000000.0
+-	times.sort()
+-	gpu.sort()
+-	root_draws.sort()
+-	var result := {journey=journey, name=what, start_epoch=system_start, end_epoch=Time.get_unix_time_from_system(),wall_s=wall, frames=times.size(),p50_ms=times[times.size()/2],p95_ms=times[ceili(0.95*times.size())-1],worst_ms=times[-1],gpu_positive=gpu.size(),root_gpu_ms_per_s=gpu_usec/1000.0/wall,root_visible_drawcalls_median=root_draws[root_draws.size()/2] if not root_draws.is_empty() else -1,scale=root.scaling_3d_scale, cap=Engine.max_fps,vsync=DisplayServer.window_get_vsync_mode(), focus=root.has_focus()}
+-	windows.append(result)
+-	print("MENU_WINDOW ",JSON.stringify(result))
+-
++## Memory repeat only. Keep one actual postdraw in every presentation state.
++func _window(_what: String) -> void:
++	await process_frame
++	await RenderingServer.frame_post_draw
++
++
++## Read resident categories at the same logical point as the Godot resource counters.
++## These kernel records cover this process only; allocator release and eviction are left to the runtime.
++func _linux_memory() -> Dictionary:
++	var fields := {}
++	for source: String in ["/proc/self/status", "/proc/self/smaps_rollup"]:
++		var file := FileAccess.open(source, FileAccess.READ)
++		if file == null:
++			return {}
++		for _line_index in 384:
++			var line := file.get_line()
++			if line.is_empty():
++				break
++			var split := line.split(":", false, 1)
++			if split.size() != 2 or split[0] not in ["VmRSS", "VmHWM", "RssAnon", "RssFile", "RssShmem", "Private_Clean", "Private_Dirty", "Pss", "Swap", "SwapPss"]:
++				continue
++			var value := split[1].strip_edges().split(" ", false)[0]
++			fields[split[0] + "_KiB"] = int(value)
++		file.close()
++	fields["epoch"] = Time.get_unix_time_from_system()
++	return fields
+@@ -75 +66 @@
+-	var cycles := 6
++	var cycles := 13
+@@ -280,0 +272 @@
++		sample["linux_at_return"] = _linux_memory()
+@@ -289,0 +282 @@
++			"linux": _linux_memory(),
+@@ -298,0 +292,4 @@
++	var late_home: Array = []
++	for _mark in 4:
++		await create_timer(2.0).timeout
++		late_home.append(_linux_memory())
+@@ -300 +297 @@
+-	var report := { "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,
++	var report := {"memory_tail_2s":late_home, "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,
+@@ -313 +310 @@
+-		"process_id": OS.get_process_id(), "window_usec": WINDOW_USEC, "circuits_per_warm_journey": CIRCUITS_PER_WARM_JOURNEY,
++		"process_id": OS.get_process_id(), "window_usec": 0, "circuits_per_warm_journey": CIRCUITS_PER_WARM_JOURNEY,

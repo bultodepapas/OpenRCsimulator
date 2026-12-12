@@ -1,143 +1,391 @@
-# O2 Transmitter (HUD-05): selectable JETI DS-24 II / Radiolink T16D artwork with live controls.
-# Mode 2: left = throttle (vertical) + rudder, right = elevator + aileron. Mode 1 swaps throttle and elevator.
+# O2 is a presentation of the sampled flight controls. The selected face is independent of the input device.
 extends "res://render/overlays/overlay_frame.gd"
 
-const Settings := preload("res://render/overlays/overlay_settings.gd")
-const JETI_IMAGE: Texture2D = preload("res://assets/ui/jeti_ds24_ii_orange.png")
-const RADIOLINK_IMAGE: Texture2D = preload("res://assets/ui/radiolink_t16d.png")
-const JETI_SIZE := Vector2(180.0, 222.0)
-const RADIOLINK_SIZE := Vector2(180.0, 213.0)
-const JETI_CENTRES := [Vector2(39.0, 126.0), Vector2(139.0, 126.0)]
-const RADIOLINK_CENTRES := [Vector2(39.0, 108.0), Vector2(139.0, 108.0)]
-const JETI_DISPLAY := Rect2(58.0, 23.0, 67.0, 64.0)
-const RADIOLINK_DISPLAY := Rect2(62.0, 154.0, 56.0, 42.0)
-const ORANGE := Color("ff8d40")
-const RED := Color("ff5259")
-const LCD_TEXT := Color("e2f4ff")
-const LCD_DIM := Color("9ab6c8")
+signal screen_updated()
+
+const Faces := preload("res://render/overlays/transmitter_faces.gd")
+const Units := preload("res://render/overlays/units.gd")
+const FlightData := preload("res://render/overlays/flight_data.gd")
+const JETI_SIZE: Vector2 = Faces.MODELS.jeti_ds24_ii.size
+const RADIOLINK_SIZE: Vector2 = Faces.MODELS.radiolink_t16d.size
 
 var gimbals: Control
 var footer: Label
 var mode := 2
 var radio_model := "jeti_ds24_ii"
-## Normalised screen positions (x right, y down, −1…1) and trims, set by refresh(), drawn by gimbals.
-var _layout: Array = [Vector2.ZERO, Vector2.ZERO]
-var _trims: Array = [Vector2.ZERO, Vector2.ZERO]
+var active_texture: Texture2D
+var _face: Dictionary = Faces.MODELS.jeti_ds24_ii
+var _shell: Control
+var _lcd: Control
+var _lamps: Control
+var _caps: Array[Node2D] = []
+var _cap_texture: Texture2D
+var _layout := [Vector2.ZERO, Vector2.ZERO]
+var _trims := [Vector2.ZERO, Vector2.ZERO]
+var _axes := Vector4.ZERO
+var _trim_axes := Vector4.ZERO
+var _has_controls := false
+var _test_lamps := false
+
+var _page := "controls"
+var _system := "si"
+var _height := NAN
+var _vertical := NAN
+var _seconds := NAN
+var _volts := NAN
+var _used := NAN
+var _fuel_ml := NAN
+var _flap_detent := -1
+var _tag := ""
+var _lines := PackedStringArray()
+var _summary := ""
 
 
 func _init() -> void:
 	super("transmitter", tr("Transmitter"))
-	gimbals = Control.new()
-	gimbals.name = "Gimbals"
-	gimbals.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gimbals.custom_minimum_size = JETI_SIZE
-	gimbals.draw.connect(_draw_gimbals)
-	body.add_child(gimbals)
+	_shell = _canvas(body, "Face", _draw_shell)
+	_shell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gimbals = _canvas(_shell, "Gimbals", _draw_gimbals)
+	for side in 2:
+		var cap := Node2D.new()
+		cap.name = "LeftCap" if side == 0 else "RightCap"
+		cap.draw.connect(_draw_cap.bind(cap))
+		gimbals.add_child(cap)
+		cap.hide()
+		_caps.append(cap)
+	_lcd = _canvas(_shell, "LCD", _draw_display)
+	_lamps = _canvas(_shell, "Lamps", _draw_lamps)
 	footer = text_label("", LABEL_SIZE, UiTheme.TEXT_2)
 	body.add_child(footer)
-	_set_title()
+	_configure_geometry()
+	_format_display()
 
 
-## [left, right] stick positions on screen (x right, y down, each −1…1). sticks: { roll, pitch, yaw } (−1…1,
-## pitch +1 = stick back) and throttle (0…1, the stick, not the held command). A stick pulled back sits low.
-static func stick_layout(stick_mode: int, sticks: Dictionary) -> Array:
-	var throttle_y: float = 1.0 - 2.0 * clampf(float(sticks.throttle), 0.0, 1.0)
-	var pitch_y: float = clampf(float(sticks.pitch), -1.0, 1.0)
-	var yaw_x: float = clampf(float(sticks.yaw), -1.0, 1.0)
-	var roll_x: float = clampf(float(sticks.roll), -1.0, 1.0)
-	if stick_mode == 1:
-		return [Vector2(yaw_x, pitch_y), Vector2(roll_x, throttle_y)]
-	return [Vector2(yaw_x, throttle_y), Vector2(roll_x, pitch_y)]
+func _canvas(parent: Control, node_name: String, paint: Callable) -> Control:
+	var canvas := Control.new()
+	canvas.name = node_name
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.draw.connect(paint)
+	parent.add_child(canvas)
+	return canvas
 
 
-## Trim marks per gimbal, same scale as the sticks (trims are fractions of the maximum throw). Throttle has none.
-static func trim_layout(stick_mode: int, trims: Dictionary) -> Array:
-	var pitch: float = clampf(float(trims.get("pitch", 0.0)), -1.0, 1.0)
-	var yaw: float = clampf(float(trims.get("yaw", 0.0)), -1.0, 1.0)
-	var roll: float = clampf(float(trims.get("roll", 0.0)), -1.0, 1.0)
-	if stick_mode == 1:
-		return [Vector2(yaw, pitch), Vector2(roll, 0.0)]
-	return [Vector2(yaw, 0.0), Vector2(roll, pitch)]
-
-
-## Every frame. sticks/trims: see stick_layout() and trim_layout(). The footer is set at 10 Hz by the manager.
-func refresh(sticks: Dictionary, trims: Dictionary, stick_mode: int) -> void:
-	var next_layout := stick_layout(stick_mode, sticks)
-	var next_trims := trim_layout(stick_mode, trims)
-	if stick_mode == mode and next_layout == _layout and next_trims == _trims:
-		return
-	if stick_mode != mode:
-		mode = stick_mode
-		_set_title()
-	_layout = next_layout
-	_trims = next_trims
-	gimbals.queue_redraw()
-
-
-func set_radio_model(value: String) -> void:
-	if not Settings.RADIO_MODELS.has(value) or value == radio_model:
+## The manager passes a ready asset, or null for the resource-free fallback at startup.
+func apply_face(value: String, texture: Texture2D) -> void:
+	if not Faces.MODELS.has(value) or (value == radio_model and active_texture == texture):
 		return
 	radio_model = value
-	gimbals.custom_minimum_size = RADIOLINK_SIZE if radio_model == "radiolink_t16d" else JETI_SIZE
+	active_texture = texture
+	_face = Faces.MODELS[value]
+	_cap_texture = Faces.stick_cap(value) if texture != null else null
+	_configure_geometry()
+	_format_display()
+
+
+## Standalone widget/fixture entry point. Flight uses the manager's asynchronous loader.
+func set_radio_model(value: String) -> void:
+	var path := Faces.texture_path(value)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	var texture := load(path) as Texture2D
+	if texture != null:
+		apply_face(value, texture)
+
+
+func _configure_geometry() -> void:
+	_shell.custom_minimum_size = _face.size
+	gimbals.custom_minimum_size = _face.size
+	_lcd.position = _face.glass.position
+	_lcd.size = _face.glass.size
+	_lcd.clip_contents = true
+	_lamps.size = _face.size
 	_set_title()
+	_shell.queue_redraw()
 	gimbals.queue_redraw()
+	_lamps.queue_redraw()
+	_lcd.queue_redraw()
+	_position_caps()
+	for cap in _caps:
+		cap.queue_redraw()
 
 
 func _set_title() -> void:
-	title_label.text = ("RADIOLINK T16D · M%d" if radio_model == "radiolink_t16d" else "JETI DS-24 II · M%d") % mode
+	var caption := Faces.title(radio_model) if active_texture != null else tr("Transmitter")
+	title_label.text = "%s · M%d" % [caption.to_upper(), mode]
+
+
+## x/y are left/right horizontal axes, z/w are throttle and elevator in screen coordinates.
+static func _stick_axes(sticks: Dictionary) -> Vector4:
+	return Vector4(clampf(float(sticks.yaw), -1.0, 1.0), clampf(float(sticks.roll), -1.0, 1.0),
+		1.0 - 2.0 * clampf(float(sticks.throttle), 0.0, 1.0), clampf(float(sticks.pitch), -1.0, 1.0))
+
+
+static func _trim_values(trims: Dictionary) -> Vector4:
+	return Vector4(clampf(float(trims.get("yaw", 0.0)), -1.0, 1.0), clampf(float(trims.get("roll", 0.0)), -1.0, 1.0),
+		0.0, clampf(float(trims.get("pitch", 0.0)), -1.0, 1.0))
+
+
+static func _place_axes(axes: Vector4, stick_mode: int, pair: Array) -> void:
+	pair[0] = Vector2(axes.x, axes.w if stick_mode == 1 else axes.z)
+	pair[1] = Vector2(axes.y, axes.z if stick_mode == 1 else axes.w)
+
+
+## Detached [left, right] pairs. The frame path below reuses the widget's own pair storage.
+static func stick_layout(stick_mode: int, sticks: Dictionary) -> Array:
+	var pair := [Vector2.ZERO, Vector2.ZERO]
+	_place_axes(_stick_axes(sticks), stick_mode, pair)
+	return pair
+
+
+static func trim_layout(stick_mode: int, trims: Dictionary) -> Array:
+	var pair := [Vector2.ZERO, Vector2.ZERO]
+	_place_axes(_trim_values(trims), stick_mode, pair)
+	return pair
+
+
+## Sticks move every changed frame. The LCD samples them in set_screen_sample(), or immediately in the motion test.
+func refresh(sticks: Dictionary, trims: Dictionary, stick_mode: int, immediate_screen := false) -> void:
+	var axes := _stick_axes(sticks)
+	var trim_axes := _trim_values(trims)
+	if _has_controls and stick_mode == mode and axes == _axes and trim_axes == _trim_axes:
+		return
+	var first := not _has_controls
+	_has_controls = true
+	if stick_mode != mode:
+		mode = stick_mode
+		_set_title()
+	_axes = axes
+	_trim_axes = trim_axes
+	_place_axes(axes, mode, _layout)
+	_place_axes(trim_axes, mode, _trims)
+	_position_caps()
+	gimbals.queue_redraw()
+	if _page == "controls" and (first or immediate_screen):
+		_format_display()
+
+
+func clear_controls(stick_mode: int) -> void:
+	if stick_mode != mode:
+		mode = stick_mode
+		_set_title()
+	if not _has_controls:
+		return
+	_has_controls = false
+	for cap in _caps:
+		cap.hide()
+	gimbals.queue_redraw()
+	_format_display()
+
+
+func _position_caps() -> void:
+	for side in 2:
+		var centre: Vector2 = _face.pivots[side]
+		var offset: Vector2 = _layout[side] * _face.travel
+		_caps[side].position = centre + offset.limit_length(_face.radius - _face.cap_size * 0.5)
+		_caps[side].visible = _has_controls
+
+
+func set_test_lamps(on: bool) -> void:
+	if _test_lamps != on:
+		_test_lamps = on
+		_lamps.queue_redraw()
+
+
+## Only detached scalar fields are retained. Shared battery histories belong to the battery instruments.
+func set_screen_sample(page: String, telemetry: Dictionary, system: String, reading: Dictionary,
+		mass: Dictionary, equipment: Dictionary) -> void:
+	_page = page
+	_system = system
+	_height = _number(telemetry, "height_agl")
+	_vertical = _number(telemetry, "vertical_speed")
+	_seconds = _number(telemetry, "time_s")
+	var pack_valid := not telemetry.is_empty() and bool(reading.get("valid", false))
+	_volts = _number(reading, "pack_voltage_v") if pack_valid else NAN
+	_used = _number(reading, "used_mah") if pack_valid else NAN
+	var fuel_valid := not telemetry.is_empty() and bool(mass.get("ok", false)) and bool(mass.get("finite_fuel", false))
+	_fuel_ml = _number(mass, "volume_ml") if fuel_valid else NAN
+	var detent := _requested_detent(equipment) if not telemetry.is_empty() else -1
+	if detent != _flap_detent:
+		_flap_detent = detent
+		_lcd.queue_redraw()
+	_format_display()
+
+
+static func _number(source: Dictionary, key: String) -> float:
+	var value: Variant = source.get(key)
+	return float(value) if value is float or value is int else NAN
+
+
+## A linear AUX position between detents cannot identify a three-position switch state.
+static func _requested_detent(equipment: Dictionary) -> int:
+	var flaps: Dictionary = equipment.get("flaps", {})
+	var detents: Array = equipment.get("flap_detents", [])
+	if not flaps.get("available", false) or detents.size() != 3 or equipment.get("waiting", {}).get("flaps", false):
+		return -1
+	var requested := _number(flaps, "requested")
+	for index in detents.size():
+		if is_equal_approx(requested, float(detents[index])):
+			return index
+	return -1
+
+
+func screen_summary() -> String:
+	return _summary
+
+
+func _format_display() -> void:
+	var lines := PackedStringArray()
+	var summary := PackedStringArray()
+	var tag: String
+	var mono: bool = _face.style == "mono"
+	match _page:
+		"flight":
+			var height := Units.format(Units.length(_height, _system))
+			var climb := Units.format(Units.vertical(_vertical, _system), true)
+			tag = "AGL"
+			lines.append(height)
+			summary.append(_field(tr("Height") + " AGL", height, is_finite(_height)))
+			if _face.style == "timer":
+				var time := FlightData.clock(_seconds) if is_finite(_seconds) and _seconds >= 0.0 else "–"
+				lines.append(time)
+				summary.append(_field(tr("Elapsed sim time"), time, time != "–"))
+			elif not mono:
+				lines.append(climb)
+				summary.append(_field(tr("Vertical speed"), climb, is_finite(_vertical)))
+		"power":
+			if is_finite(_volts) and _volts >= 0.0:
+				tag = "PACK"
+				lines.append("%.2f V" % _volts)
+				summary.append(_field(tr("Aircraft pack voltage"), lines[0], true))
+				if not mono and is_finite(_used) and _used >= 0.0:
+					lines.append("%d mAh" % roundi(_used))
+					summary.append(_field(tr("Used"), lines[1], true))
+			elif is_finite(_fuel_ml) and _fuel_ml >= 0.0:
+				tag = "FUEL"
+				lines.append("%d mL" % roundi(_fuel_ml))
+				summary.append(_field(tr("Fuel"), lines[0], true))
+			else:
+				tag = "PACK"
+				lines.append("–")
+				summary.append(tr("Unavailable"))
+		_:
+			tag = "THR"
+			if _has_controls:
+				var throttle: Vector2 = _layout[1 if mode == 1 else 0]
+				var elevator: Vector2 = _layout[0 if mode == 1 else 1]
+				var aileron: Vector2 = _layout[1]
+				lines.append("%d%%" % roundi(50.0 * (1.0 - throttle.y)))
+				summary.append(_field(tr("Throttle"), lines[0], true))
+				if not mono:
+					var roll := "%+d%%" % roundi(aileron.x * 100.0)
+					var pitch := "%+d%%" % roundi(elevator.y * 100.0)
+					lines.append("A %s   E %s" % [roll, pitch])
+					summary.append(_field(tr("Aileron"), roll, true))
+					summary.append(_field(tr("Elevator"), pitch, true))
+			else:
+				lines.append("–")
+				summary.append(tr("Unavailable"))
+	if _flap_detent >= 0:
+		summary.append("SIM %s %d/3" % [tr("Flaps request"), _flap_detent + 1])
+	var description := " · ".join(summary)
+	if _tag != tag or _lines != lines:
+		_lines = lines
+		_tag = tag
+		_lcd.queue_redraw()
+	if _summary != description:
+		_summary = description
+		screen_updated.emit()
+
+
+static func _field(label: String, value: String, valid: bool) -> String:
+	return label + " " + (value if valid else TranslationServer.translate("Unavailable"))
+
+
+func _draw_shell() -> void:
+	if active_texture != null:
+		_shell.draw_texture_rect(active_texture, Rect2(Vector2.ZERO, _face.size), false)
+		return
+	_shell.draw_rect(Rect2(Vector2.ZERO, _face.size), Color("18232f"))
+	for centre: Vector2 in _face.pivots:
+		_shell.draw_circle(centre, _face.radius, Color("080e15"))
+		_shell.draw_arc(centre, _face.radius, 0.0, TAU, 40, Color("687880"), 1.0, true)
 
 
 func _draw_gimbals() -> void:
-	var radiolink := radio_model == "radiolink_t16d"
-	var artwork: Texture2D = RADIOLINK_IMAGE if radiolink else JETI_IMAGE
-	var device_size: Vector2 = RADIOLINK_SIZE if radiolink else JETI_SIZE
-	var centres: Array = RADIOLINK_CENTRES if radiolink else JETI_CENTRES
-	var accent: Color = RED if radiolink else ORANGE
-	gimbals.draw_texture_rect(artwork, Rect2(Vector2.ZERO, device_size), false)
-	_draw_display(radiolink, accent)
-	for side in 2:
-		var centre: Vector2 = centres[side]
-		# Cover the photographed, stationary stick within the real metal gimbal ring.
-		gimbals.draw_circle(centre, 18.0, Color("080d13"))
-		gimbals.draw_circle(centre, 15.5, Color("151d25"))
-		gimbals.draw_arc(centre, 18.5, 0.0, TAU, 48, Color("53606a"), 1.0, true)
-		gimbals.draw_line(centre + Vector2(-13.0, 0.0), centre + Vector2(13.0, 0.0), Color(LCD_DIM, 0.28), 1.0)
-		gimbals.draw_line(centre + Vector2(0.0, -13.0), centre + Vector2(0.0, 13.0), Color(LCD_DIM, 0.28), 1.0)
-		var trim: Vector2 = _trims[side]
-		if trim.x != 0.0:
-			var tx := centre.x + trim.x * 12.0
-			gimbals.draw_line(Vector2(tx, centre.y + 22.0), Vector2(tx, centre.y + 27.0), accent, 2.0)
-		if trim.y != 0.0:
-			var ty := centre.y + trim.y * 12.0
-			var edge := centre.x + (24.0 if side == 1 else -24.0)
-			gimbals.draw_line(Vector2(edge, ty), Vector2(edge + (-5.0 if side == 1 else 5.0), ty), accent, 2.0)
-		var tip: Vector2 = centre + (_layout[side] as Vector2) * 12.0
-		gimbals.draw_line(centre + Vector2(1.5, 2.0), tip + Vector2(1.5, 2.0), Color.BLACK, 6.0, true)
-		gimbals.draw_line(centre, tip, Color("87949b"), 4.0, true)
-		gimbals.draw_circle(tip + Vector2(1.0, 1.5), 6.5, Color("03070a"))
-		gimbals.draw_circle(tip, 5.8, Color("aab3b6"))
-		gimbals.draw_circle(tip, 4.4, Color("172029"))
-		gimbals.draw_circle(tip, 2.5, accent)
-
-
-func _draw_display(radiolink: bool, accent: Color) -> void:
-	var display: Rect2 = RADIOLINK_DISPLAY if radiolink else JETI_DISPLAY
-	gimbals.draw_rect(display, Color("0d1e30"))
-	gimbals.draw_rect(display, Color("5285a1"), false, 1.0)
-	gimbals.draw_rect(Rect2(display.position, Vector2(display.size.x, 10.0 if radiolink else 12.0)), Color("143d58"))
-	var font: Font = ThemeDB.fallback_font
-	var throttle_y: float = (_layout[1] as Vector2).y if mode == 1 else (_layout[0] as Vector2).y
-	var throttle: int = roundi((1.0 - throttle_y) * 50.0)
-	var roll: int = roundi((_layout[1] as Vector2).x * 100.0)
-	var pitch: int = roundi((_layout[0] as Vector2).y * 100.0) if mode == 1 else roundi((_layout[1] as Vector2).y * 100.0)
-	if radiolink:
-		gimbals.draw_string(font, Vector2(65.0, 163.0), "OPENRC SIM", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, LCD_TEXT)
-		gimbals.draw_string(font, Vector2(65.0, 174.0), "M%d  THR %d%%" % [mode, throttle], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, accent)
-		gimbals.draw_string(font, Vector2(65.0, 185.0), "A%+d E%+d" % [roll, pitch], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, LCD_TEXT)
+	if not _has_controls:
 		return
-	gimbals.draw_string(font, Vector2(62.0, 32.0), "OPENRC  SIM", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LCD_TEXT)
-	gimbals.draw_string(font, Vector2(62.0, 45.0), "DS-24 II  M%d" % mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, accent)
-	gimbals.draw_line(Vector2(62.0, 49.0), Vector2(121.0, 49.0), Color(LCD_DIM, 0.55), 1.0)
-	gimbals.draw_string(font, Vector2(62.0, 59.0), "THR  %3d%%" % throttle, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LCD_TEXT)
-	gimbals.draw_string(font, Vector2(62.0, 70.0), "AIL %+4d%%" % roll, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LCD_TEXT)
-	gimbals.draw_string(font, Vector2(62.0, 81.0), "ELE %+4d%%" % pitch, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LCD_TEXT)
+	var accent: Color = _face.accent
+	var travel: Vector2 = _face.travel
+	for side in 2:
+		var centre: Vector2 = _face.pivots[side]
+		var tip := _caps[side].position
+		var shadow := Vector2(1, 1.5)
+		gimbals.draw_line(centre + shadow, tip + shadow, Color("121416"), 4.0, true)
+		gimbals.draw_line(centre, tip, Color("9da9af"), 3.0, true)
+		var trim: Vector2 = _trims[side]
+		var radius: float = _face.radius
+		if trim.x != 0.0:
+			var x_mark := centre + Vector2(trim.x * travel.x, radius + 2.0)
+			gimbals.draw_line(x_mark, x_mark + Vector2(0, 4), accent, 2.0)
+		if trim.y != 0.0:
+			var edge := 1.0 if side == 1 else -1.0
+			var y_mark := centre + Vector2(edge * (radius + 3.0), trim.y * travel.y)
+			gimbals.draw_line(y_mark, y_mark - Vector2(edge * 4, 0), accent, 2.0)
+
+
+func _draw_cap(canvas: Node2D) -> void:
+	var extent := Vector2.ONE * float(_face.cap_size)
+	if _cap_texture != null:
+		var rim := extent.x * 0.48
+		canvas.draw_circle(Vector2(0.6, 0.8), rim + 0.4, Color("101417c0"), true, -1.0, true)
+		canvas.draw_texture_rect(_cap_texture, Rect2(-extent * 0.5, extent), false)
+		canvas.draw_arc(Vector2.ZERO, rim, PI, TAU * 0.82, 10, Color("e2e6e3bd"), 0.8, true)
+	else:
+		canvas.draw_circle(Vector2.ZERO, extent.x * 0.5, Color("b6c1c4"), true, -1.0, true)
+		canvas.draw_circle(Vector2.ZERO, extent.x * 0.3, _face.accent, true, -1.0, true)
+
+
+func _draw_lamps() -> void:
+	if not _test_lamps:
+		return
+	for index in _face.lamps.size():
+		var lamp: Rect2 = _face.lamps[index]
+		var tint: Color = _face.lamp_colors[index]
+		_lamps.draw_set_transform(lamp.get_center(), 0.0, lamp.size * 0.5)
+		if _face.style == "mono":
+			_lamps.draw_circle(Vector2.ZERO, 1.0, Color(tint, 0.25), true, -1.0, true)
+			_lamps.draw_circle(Vector2.ZERO, 0.65, Color(tint, 0.45), true, -1.0, true)
+		elif radio_model == "jeti_ds24_ii":
+			_lamps.draw_arc(Vector2.ZERO, 1.0, 0, TAU, 40, tint, 0.22, true)
+		else:
+			_lamps.draw_circle(Vector2.ZERO, 1.0, tint, true, -1.0, true)
+
+
+func _draw_display() -> void:
+	var mono: bool = _face.style == "mono"
+	var bounds := Rect2(Vector2.ZERO, _lcd.size)
+	var ink := Color("102d39") if mono else Color("f1f7f8")
+	var band := 8.0 if mono else 10.0
+	_lcd.draw_rect(bounds, Color("aed8d9") if mono else Color("0e1f2f"))
+	_lcd.draw_rect(Rect2(Vector2.ZERO, Vector2(bounds.size.x, band)), Color("c5e5df") if mono else Color("214358"))
+	var header_width := bounds.size.x - (13.0 if _flap_detent >= 0 else 4.0)
+	_fit_text("SIM " + _tag, Vector2(2, band - 1.0), header_width, 7, ink)
+	if _flap_detent >= 0:
+		var base := Vector2(bounds.size.x - 7, band - 2)
+		_lcd.draw_line(base, base + Vector2((_flap_detent - 1) * 3, -4), ink, 1.5, true)
+		_lcd.draw_circle(base, 1.0, ink)
+	if _lines.is_empty():
+		return
+	var area := bounds.size.y - band
+	var hero_baseline := band + area * (0.55 if _lines.size() > 1 else 0.72)
+	_fit_text(_lines[0], Vector2(2, hero_baseline), bounds.size.x - 4.0, mini(15, roundi(area * 0.63)), ink)
+	if _lines.size() > 1:
+		_fit_text(_lines[1], Vector2(2, bounds.size.y - 3), bounds.size.x - 4.0, 9, _face.accent)
+
+
+func _fit_text(value: String, baseline: Vector2, width: float, preferred: int, tint: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var font_size := preferred
+	while font_size > 5 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	_lcd.draw_string(font, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, tint)

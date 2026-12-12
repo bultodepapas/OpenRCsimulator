@@ -198,21 +198,15 @@ static func _compute_layout(field: Dictionary, quality: String, exclusions: Arra
 		return result
 	var grid := NearGrass._build_exclusion_grid(exclusions)
 	var candidates: Array[Dictionary] = []
-	_colonies(candidates, field, area, exclusions, grid)
-	_scatter(candidates, field, area, exclusions, grid)
-	# Expensive accents are capped on the complete high-quality set by stable rank, so lower
-	# qualities keep a nested subset with identical species, positions and sizes.
-	_cap_species(candidates)
-	var keep_fraction := float(QUALITY_FRACTION.get(quality, 1.0))
-	var keep_root := sqrt(keep_fraction)
+	var keep_root := sqrt(float(QUALITY_FRACTION.get(quality, 1.0)))
+	_colonies(candidates, field, area, exclusions, grid, keep_root)
+	_scatter(candidates, field, area, exclusions, grid, keep_root)
 	var surface_rects := _surface_rects(field)
 	var triangles := 0
 	# A33: get_asset deep-copies the whole catalog entry; a handful of species repeat over thousands
 	# of plants. Positive counts are cached for this call only; misses keep asking the library.
 	var triangle_counts := {}
 	for plant: Dictionary in candidates:
-		if float(plant.group_u) >= keep_root or float(plant.member_u) >= keep_root:
-			continue
 		var asset_id := str(plant.asset_id)
 		var source_triangles := int(triangle_counts.get(asset_id, 0))
 		if source_triangles <= 0:
@@ -349,7 +343,8 @@ static func _area(field: Dictionary) -> Dictionary:
 
 
 static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictionary,
-		exclusions: Array, grid: Dictionary) -> void:
+		exclusions: Array, grid: Dictionary, keep_root: float) -> void:
+	var accents: Array[Dictionary] = []
 	var first_n := floori(float(area.min_n) / COLONY_CELL_M)
 	var first_e := floori(float(area.min_e) / COLONY_CELL_M)
 	var last_n := floori(float(area.max_n) / COLONY_CELL_M)
@@ -367,7 +362,6 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 				continue
 			var kind := _colony_kind(north, east, edge, Palette.hash01(SEED, cell_id, 6))
 			var recipe: Dictionary = COLONIES[kind]
-			var vigor := _vigor(north, east, edge)
 			var members_range: Vector2i = recipe.members
 			var radius_range: Vector2 = recipe.radius_m
 			var lush := clampf(richness * (0.6 + 0.6 * Palette.hash01(SEED, cell_id, 7)), 0.0, 1.0)
@@ -376,12 +370,19 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 			var radius := clampf(MEMBER_SPACING_M * sqrt(float(members)) * 0.62, radius_range.x, radius_range.y)
 			var aspect := lerpf(0.55, 1.0, Palette.hash01(SEED, cell_id, 8))
 			var axis := TAU * Palette.hash01(SEED, cell_id, 9)
-			var group_u := Palette.hash01(SEED, cell_id, 4)
-			# Clump-shared parameters (Ghost of Tsushima-style clumping): height, colour and facing.
-			var clump_height := lerpf(0.75, 1.15, Palette.hash01(SEED, cell_id, 10))
-			var clump_dry := clampf(_dryness(north, east) + (Palette.hash01(SEED, cell_id, 19) - 0.5) * 0.5, 0.0, 1.0)
-			var clump_facing := TAU * Palette.hash01(SEED, cell_id, 20)
-			var facing_spread := lerpf(0.35, 1.0, Palette.hash01(SEED, cell_id, 23)) * PI
+			var keep_group := keep_root == 1.0 or Palette.hash01(SEED, cell_id, 4) < keep_root
+			# Only visible colonies need shared height, colour and facing.
+			var vigor: float
+			var clump_height: float
+			var clump_dry: float
+			var clump_facing: float
+			var facing_spread: float
+			if keep_group:
+				vigor = _vigor(north, east, edge)
+				clump_height = lerpf(0.75, 1.15, Palette.hash01(SEED, cell_id, 10))
+				clump_dry = clampf(_dryness(north, east) + (Palette.hash01(SEED, cell_id, 19) - 0.5) * 0.5, 0.0, 1.0)
+				clump_facing = TAU * Palette.hash01(SEED, cell_id, 20)
+				facing_spread = lerpf(0.35, 1.0, Palette.hash01(SEED, cell_id, 23)) * PI
 			var spiral_phase := TAU * Palette.hash01(SEED, cell_id, 24)
 			for index: int in members:
 				var seed := cell_id * 32 + index
@@ -389,6 +390,13 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 				# and the exponent pulls them toward the clump centre.
 				var spiral_r := sqrt((float(index) + 0.5) / float(members))
 				var r := 0.0 if index == 0 else clampf(pow(spiral_r, 1.2) + (Palette.hash01(SEED, seed, 11) - 0.5) * 0.18, 0.0, 1.0)
+				var mix: Dictionary = recipe.centre if r < 0.45 else recipe.edge
+				var asset_id := _pick(mix, Palette.hash01(SEED, seed, 13))
+				var capped := SPECIES_CAPS.has(asset_id)
+				var keep := keep_group and (keep_root == 1.0 or index == 0 \
+					or Palette.hash01(SEED, seed, 18) < keep_root)
+				if not keep and not capped:
+					continue
 				var angle := spiral_phase + float(index) * GOLDEN_ANGLE + (Palette.hash01(SEED, seed, 12) - 0.5) * 0.6
 				var local := Vector2(cos(angle) * r * radius, sin(angle) * r * radius * aspect).rotated(axis)
 				var plant_n := north + local.x
@@ -397,29 +405,32 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 					continue
 				if not NearGrass.accepts(plant_n, plant_e, field, exclusions, grid):
 					continue
+				# Hidden accents still compete for the High species caps in generation order.
+				# A visible accent shares this record so capping can replace its asset in place.
+				var plant := {"asset_id": asset_id}
+				if capped:
+					plant["rank"] = Palette.hash01(SEED, seed, 17)
+					accents.append(plant)
+				if not keep:
+					continue
 				# Large plants first at the centre, smaller fill toward the margin.
-				var mix: Dictionary = recipe.centre if r < 0.45 else recipe.edge
 				var profile := lerpf(1.0, 0.4, pow(r, 1.3))
 				var jitter := lerpf(0.78, 1.12, Palette.hash01(SEED, seed, 14))
 				var size_u := profile * jitter * vigor * clump_height
-				output.append({
-					"asset_id": _pick(mix, Palette.hash01(SEED, seed, 13)),
-					"colony": kind,
-					"north": plant_n,
-					"east": plant_e,
-					"size_u": size_u,
-					"yaw_rad": clump_facing + (Palette.hash01(SEED, seed, 16) - 0.5) * 2.0 * facing_spread,
-					"tint": _tint(clump_dry, size_u),
-					"seed": SEED + seed,
-					"rank": Palette.hash01(SEED, seed, 17),
-					"group_u": group_u,
-					"member_u": 0.0 if index == 0 else Palette.hash01(SEED, seed, 18),
-				})
+				plant["colony"] = kind
+				plant["north"] = plant_n
+				plant["east"] = plant_e
+				plant["size_u"] = size_u
+				plant["yaw_rad"] = clump_facing + (Palette.hash01(SEED, seed, 16) - 0.5) * 2.0 * facing_spread
+				plant["tint"] = _tint(clump_dry, size_u)
+				plant["seed"] = SEED + seed
+				output.append(plant)
+	_cap_species(accents)
 
 
 ## Sparse single tufts break up the lawn between colonies.
 static func _scatter(output: Array[Dictionary], field: Dictionary, area: Dictionary,
-		exclusions: Array, grid: Dictionary) -> void:
+		exclusions: Array, grid: Dictionary, keep_root: float) -> void:
 	var first_n := floori(float(area.min_n) / SCATTER_CELL_M)
 	var first_e := floori(float(area.min_e) / SCATTER_CELL_M)
 	var last_n := floori(float(area.max_n) / SCATTER_CELL_M)
@@ -427,6 +438,9 @@ static func _scatter(output: Array[Dictionary], field: Dictionary, area: Diction
 	for cell_n: int in range(first_n, last_n + 1):
 		for cell_e: int in range(first_e, last_e + 1):
 			var cell_id := _cell_id(cell_n, cell_e) + 33554432
+			# Scatter uses only uncapped grasses, so a rejected cell needs no placement work.
+			if keep_root < 1.0 and Palette.hash01(SEED, cell_id, 4) >= keep_root:
+				continue
 			var north := (float(cell_n) + Palette.hash01(SEED, cell_id, 1)) * SCATTER_CELL_M
 			var east := (float(cell_e) + Palette.hash01(SEED, cell_id, 2)) * SCATTER_CELL_M
 			var edge := _edge_distance(area, north, east)
@@ -447,9 +461,6 @@ static func _scatter(output: Array[Dictionary], field: Dictionary, area: Diction
 				"yaw_rad": TAU * Palette.hash01(SEED, cell_id, 16),
 				"tint": _tint(_dryness(north, east), 0.4),
 				"seed": SEED + cell_id,
-				"rank": Palette.hash01(SEED, cell_id, 17),
-				"group_u": Palette.hash01(SEED, cell_id, 4),
-				"member_u": 0.0,
 			})
 
 
@@ -485,19 +496,18 @@ static func _distance_thinning(area: Dictionary, north: float, east: float) -> f
 	return lerpf(1.0, 0.55, smoothstep(40.0, 75.0, distance))
 
 
-static func _cap_species(candidates: Array[Dictionary]) -> void:
+static func _cap_species(accents: Array[Dictionary]) -> void:
 	var ranked: Dictionary = {}
-	for index: int in candidates.size():
-		var asset_id := str(candidates[index].asset_id)
-		if SPECIES_CAPS.has(asset_id):
-			if not ranked.has(asset_id):
-				ranked[asset_id] = []
-			(ranked[asset_id] as Array).append(Vector2(float(candidates[index].rank), float(index)))
+	for index: int in accents.size():
+		var asset_id := str(accents[index].asset_id)
+		if not ranked.has(asset_id):
+			ranked[asset_id] = []
+		(ranked[asset_id] as Array).append(Vector2(float(accents[index].rank), float(index)))
 	for asset_id: String in ranked.keys():
 		var entries: Array = ranked[asset_id]
 		entries.sort()
 		for order: int in range(int(SPECIES_CAPS[asset_id]), entries.size()):
-			var plant: Dictionary = candidates[int((entries[order] as Vector2).y)]
+			var plant: Dictionary = accents[int((entries[order] as Vector2).y)]
 			plant["asset_id"] = SUBSTITUTES.get(asset_id, "grass_lolipop_small")
 
 

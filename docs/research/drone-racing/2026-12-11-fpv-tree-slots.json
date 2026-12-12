@@ -1,0 +1,284 @@
+{
+  "baseline_commit": "dc3caa4885c59de675fbb3a45a5addad24a3b368",
+  "godot": "4.8.beta2.official.cafc17a19",
+  "source_sha256": {
+    "app/render/fpv_field_trees.gd": "f6fb79602853ba12710699363b0587b092ce3d77ca692fb578fba26dfb294531",
+    "app/tests/test_fpv_field_trees.gd": "5fa98fa95fc55fb8de0b08d43a76a23cc66fc98616213b8933f9e1132bf9ce71",
+    "research/performance/fpv_tree_slots_pair.gd": "2d62815835f5643bc5dd26b948e5f3116625d4e49fbf755a6b927c1c543aff01",
+    "app/data/fields/default.json": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+  },
+  "baseline_script_sha256": "5aa6377c1c7367dcb77cbfbab800c9f10c57c5ae1118a7917bce3280e7395ffa",
+  "method": "Pass a copy of the baseline revision of app/render/fpv_field_trees.gd as the sole user argument to research/performance/fpv_tree_slots_pair.gd. Use the pinned engine and checked runner. Club Field, High tree radius, native 1920x1080 SubViewport. Six alternating pairs, 32 laps of 102 calls per arm. CPU timings cover update_focus on the prepared detached forest. Draw counts and image hashes come from separate display-backed views.",
+  "one_lap_detailed_setters": {
+    "method": "Count each call at the detailed batch.set_instance_transform/color/custom_data sites on separate disposable copies. Replay each route from an empty forest. Excludes card writes. Each transform has a matching custom-data write. Only baseline writes a color per transform.",
+    "transform_calls_baseline_candidate": {
+      "north": [
+        629,
+        94
+      ],
+      "south": [
+        815,
+        112
+      ],
+      "teleport": [
+        1785,
+        1785
+      ],
+      "held_including_first_promotion": [
+        24,
+        24
+      ]
+    }
+  },
+  "linux_software": {
+    "machine": "vscode-megatron, i5-10500 Linux development VM",
+    "renderer": "Compatibility, Mesa llvmpipe",
+    "wind_enabled_matched_views": 8,
+    "wind_disabled_matched_views": 8,
+    "log_sha256_wind_enabled": "ea72941cdce91089e357e88eb145d1d39e30e45225ba9f716d1606c939424243",
+    "log_sha256_wind_disabled": "ff1917df5afdfa65d9ad7f00ff686a88cb77a173cd96771861ad55046cb000ff"
+  },
+  "megatron_compatibility": {
+    "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+    "timings": {
+      "north": {
+        "baseline": {
+          "mean_us_by_pair": [
+            24.16,
+            25.03,
+            26.32,
+            25.58,
+            26.04,
+            25.09
+          ],
+          "p99_us_by_pair": [
+            70,
+            86,
+            86,
+            84,
+            87,
+            82
+          ]
+        },
+        "candidate": {
+          "mean_us_by_pair": [
+            17.4,
+            16.83,
+            17.16,
+            16.36,
+            17.03,
+            18.57
+          ],
+          "p99_us_by_pair": [
+            56,
+            53,
+            54,
+            51,
+            52,
+            58
+          ]
+        }
+      },
+      "south": {
+        "baseline": {
+          "mean_us_by_pair": [
+            30.1,
+            32.37,
+            29.24,
+            28.96,
+            31.27,
+            29.71
+          ],
+          "p99_us_by_pair": [
+            91,
+            96,
+            81,
+            81,
+            91,
+            90
+          ]
+        },
+        "candidate": {
+          "mean_us_by_pair": [
+            18.85,
+            18.9,
+            20.46,
+            18.75,
+            18.6,
+            19.3
+          ],
+          "p99_us_by_pair": [
+            50,
+            48,
+            59,
+            52,
+            50,
+            55
+          ]
+        }
+      },
+      "teleport": {
+        "baseline": {
+          "mean_us_by_pair": [
+            68.19,
+            70.39,
+            70.24,
+            67.59,
+            66.93,
+            70.06
+          ],
+          "p99_us_by_pair": [
+            142,
+            138,
+            140,
+            134,
+            132,
+            135
+          ]
+        },
+        "candidate": {
+          "mean_us_by_pair": [
+            62.22,
+            61.27,
+            62.02,
+            62.42,
+            59.06,
+            60.29
+          ],
+          "p99_us_by_pair": [
+            116,
+            121,
+            115,
+            116,
+            112,
+            117
+          ]
+        }
+      },
+      "held": {
+        "baseline": {
+          "mean_us_by_pair": [
+            0.25,
+            0.43,
+            0.45,
+            0.31,
+            0.24,
+            0.23
+          ],
+          "p99_us_by_pair": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "candidate": {
+          "mean_us_by_pair": [
+            0.23,
+            0.22,
+            0.42,
+            0.25,
+            0.25,
+            0.21
+          ],
+          "p99_us_by_pair": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "views": [
+      {
+        "east_m": -380,
+        "wind_m_s": "(0.0, 0.0, 0.0)",
+        "matching_image_sha256": "4a0b0e3d9c46a85fe6710da42b119a676a6503bcd9339393c8a11c1a2bb1f28f",
+        "draws": 10,
+        "primitives": 27384
+      },
+      {
+        "east_m": -364,
+        "wind_m_s": "(0.0, 0.0, 0.0)",
+        "matching_image_sha256": "d3d930b66c98781cd095838adc02d7aaf74b6ac81900d349cc993c19d6152c75",
+        "draws": 12,
+        "primitives": 27384
+      },
+      {
+        "east_m": -348,
+        "wind_m_s": "(0.0, 0.0, 0.0)",
+        "matching_image_sha256": "2eda416ba019b389e4eb2c6d6ca628b57f63fd961ba424eb7cf67c93c0ae2dc1",
+        "draws": 10,
+        "primitives": 20368
+      },
+      {
+        "east_m": -360,
+        "wind_m_s": "(0.0, 0.0, 0.0)",
+        "matching_image_sha256": "7ed21f80a21faae60e80432bc1a96d5cd7ab721993a9d6f25df8c5e03771e863",
+        "draws": 10,
+        "primitives": 20368
+      },
+      {
+        "east_m": -380,
+        "wind_m_s": "(6.0, 0.0, 2.0)",
+        "matching_image_sha256": "cb2c34aa7080ce872ec85b119d77ea6b30f615fc7b6c2fee98110662a99b8f29",
+        "draws": 10,
+        "primitives": 27384
+      },
+      {
+        "east_m": -364,
+        "wind_m_s": "(6.0, 0.0, 2.0)",
+        "matching_image_sha256": "46233bf6c6ba627bb68d1dc505ce5225e9a9a3ef1002badaf919bf023cf3f14c",
+        "draws": 12,
+        "primitives": 27384
+      },
+      {
+        "east_m": -348,
+        "wind_m_s": "(6.0, 0.0, 2.0)",
+        "matching_image_sha256": "e7451f89c2b5bf687c6ed15038115165d00bf6ec513839b178d3b71f369fca38",
+        "draws": 10,
+        "primitives": 20368
+      },
+      {
+        "east_m": -360,
+        "wind_m_s": "(6.0, 0.0, 2.0)",
+        "matching_image_sha256": "50b124933f4d66dbc2991d39b6f2fab62c8636519b0ede34e07ea6299e73a602",
+        "draws": 10,
+        "primitives": 20368
+      }
+    ],
+    "engine_log_sha256": "d093070ff941e51e93aff0a852ed7d59c5be423bd7a29d0aa5ec2c09443a5302",
+    "machine": "Megatron CT206, Intel Core i5-10500",
+    "driver": "OpenGL 4.6, Mesa 25.0.7-2+deb13u1, X11 on Weston",
+    "source_mode": "Sparse production project with verified imported tree and font resources",
+    "engine_sha512": "428dca05774fb1b163d13a362bb00d0eb82a447634bf717d24fca9944d9f10e75a8bca30222b648ec87da7125339895d8c6985de0a8767b4df5a44d00de35dc9",
+    "rendered_handoff_pixels": {
+      "near": 1434,
+      "models_hidden": 0,
+      "cards_restored": 1549
+    },
+    "checked_runner": {
+      "test": "passed",
+      "pair": "passed",
+      "errors": 0,
+      "warnings": [
+        "guest superuser",
+        "GameMode daemon unavailable"
+      ]
+    }
+  },
+  "software_checks": {
+    "headless": [
+      "test_fpv_field_trees",
+      "test_field_tree_detail",
+      "test_mr_forest"
+    ],
+    "mutation": "A disposable renderer with an incorrect wind phase for tree 17 failed the moving-slot test on llvmpipe."
+  },
+  "scope": "Component CPU cost, native instance setters, visible geometry and matched 1080p pixels. Whole-flight frame time, physical display pacing and driver transfer bytes were not measured."
+}

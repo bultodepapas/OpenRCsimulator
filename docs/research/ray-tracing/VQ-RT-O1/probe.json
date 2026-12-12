@@ -1,0 +1,133 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"captures": [
+		{
+			"name": "three-quarter-plain",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 0,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "three-quarter-traced",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 16,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "low-side-plain",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 0,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "low-side-traced",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 16,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "top-plain",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 0,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "top-traced",
+			"status": {
+				"active": true,
+				"ambient_range": 1.5,
+				"ambient_samples": 16,
+				"ambient_strength": 1.0,
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 0,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		}
+	],
+	"engine": "4.8-beta (custom_build)",
+	"failed": "",
+	"format": 1,
+	"registry": {
+		"casters": 7,
+		"error": "",
+		"generation": 1,
+		"instances": 7,
+		"ready": true,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"scene": {
+		"aircraft": "jensen-das-ugly-stik-60",
+		"range_m": 1.5,
+		"samples": 16,
+		"ssao": false,
+		"strength": 1.0
+	},
+	"step": "VQ-RT-O1 ambient probe"
+}

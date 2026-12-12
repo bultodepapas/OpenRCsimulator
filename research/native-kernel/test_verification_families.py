@@ -193,29 +193,39 @@ def make_weather(stage):
     data = base(key)
     if not stage:
         directions = {"direction-0.0", "direction-45.0", "direction-90.0", "direction-135.0", "direction-180.0",
-                      "direction-270.0", "direction-360.0", "column-and-ou", "warm-uniform-atmosphere", "spatial-and-column"}
+                      "direction-270.0", "direction-360.0", "column-and-ou", "warm-uniform-atmosphere", "spatial-and-column",
+                      "custom-spatial-band"}
         refusals = {"unknown_key", "wrong_array_type", "nonfinite_speed", "period_before_duration", "wrong_boolean_type",
                     "nonfinite_temperature", "nonpositive_temperature", "wrong_temperature_type", "spatial_ou_conflict",
-                    "incomplete_mode", "nonfinite_mode", "invalid_gust_maximum", "invalid_ground_extension"}
+                    "incomplete_mode", "nonfinite_mode", "invalid_gust_maximum", "invalid_ground_extension",
+                    "band_in_v1", "band_missing", "band_wrong_type", "band_wrong_length", "band_nonfinite", "band_nonunit",
+                    "band_origin_range", "band_width_range", "band_speed_range", "band_amplitude_range", "band_with_thermal",
+                    "band_uniform"}
+        witnesses = {name: True for name in ("before", "leading-edge", "rising", "center", "falling", "trailing-edge",
+                                               "after", "wall-half", "ground", "epoch-offset", "oblique-center")}
         data["weather"] = {"presets": list(builder.WEATHER_PRESETS), "scenarios": list(builder.WEATHER_PRESETS | directions),
-            "refusals": {name: dict(refused=True, cleared=True, error="refused") for name in refusals}}
+            "refusals": {name: dict(refused=True, cleared=True, error="refused") for name in refusals},
+            "band_witnesses": witnesses}
         data["coverage"]["weather"] = dict(point_queries=10000, air_queries=200, real_ou_windows=1, thermal_cell_samples=1)
         comparisons(data, ("weather_wind",), 10000)
         comparisons(data, ("weather_atmosphere", "weather_temperature"), 200)
-        comparisons(data, ("weather_refusal",), 13)
-        comparisons(data, ("weather_spatial_provider_guard",), 1)
+        comparisons(data, ("weather_refusal",), len(refusals))
+        comparisons(data, ("weather_spatial_provider_guard", "weather_band_provider_guard"), 1)
+        comparisons(data, ("weather_band_expected", "weather_band_native"), len(witnesses))
     else:
-        names = builder.WEATHER_PRESETS | {"custom-noncardinal", "custom-column-and-ou", "custom-spatial-column"}
+        names = builder.WEATHER_PRESETS | {"custom-noncardinal", "custom-column-and-ou", "custom-spatial-column", "custom-spatial-band"}
         coverage = {name: dict(states=500, finite_stages=490, finite_spatial_flows=1, spatial_gradient_stages=1) for name in names}
-        tape_names = {"active-gust", "spatial-active-gust", "spatial-active-thermal", "standard-column", "turbulent"} | {
+        tape_names = {"active-gust", "spatial-active-gust", "spatial-active-thermal", "spatial-active-band", "standard-column", "turbulent"} | {
             name for name in builder.WEATHER_PRESETS if name.startswith("spatial-")}
         data[key] = {"include_spatial": True, "skipped_spatial": [], "scenarios": list(names),
-            "scenario_coverage": coverage, "trajectories": {name: tape(name) for name in tape_names}}
-        data["coverage"][key] = dict(states=10000, finite_shaped=9800, malformed=1, real_ou_window_states=1,
+            "scenario_coverage": coverage, "trajectories": {name: tape(name) for name in tape_names},
+            "band_station_witness": dict(gradient=True, changed_loads=True, finite=True, matched=True)}
+        data["coverage"][key] = dict(states=len(names) * 500, finite_shaped=len(names) * 490, malformed=1, real_ou_window_states=1,
             finite_spatial_flows=1, spatial_gradient_stages=1, spatial_domain_refusals=1)
-        comparisons(data, ("stage_shape",), 10000)
-        comparisons(data, ("stage_bytes", "stage_derivative", "stage_loads", "stage_rotor_momentum"), 9800)
+        comparisons(data, ("stage_shape",), len(names) * 500)
+        comparisons(data, ("stage_bytes", "stage_derivative", "stage_loads", "stage_rotor_momentum"), len(names) * 490)
         comparisons(data, ("weather_provider_guard", "weather_spatial_component_refusal"), 1)
+        comparisons(data, ("weather_band_station_datum", "weather_band_station_delta", "weather_band_station_prop", "weather_band_joint_stage"), 1)
         comparisons(data, ("weather_trajectory_tick",), len(tape_names) * 65)
     return finish(data)
 
@@ -437,6 +447,21 @@ class FamilyPromotion(unittest.TestCase):
         data = make_legacy_ground()
         next(row for row in data["legacy_ground"]["trajectories"] if row["contacts"] == 24)["anchor_values"] = 64
         self.assertTrue(builder.verification_error("legacy_ground", data))
+
+    def test_band_evidence_cannot_qualify_without_witnesses(self):
+        for name in ("leading-edge", "center", "trailing-edge", "epoch-offset", "oblique-center"):
+            with self.subTest(point=name):
+                data = make_weather(False)
+                data["weather"]["band_witnesses"][name] = False
+                self.assertTrue(builder.verification_error("weather", data))
+        for key in ("gradient", "changed_loads", "finite", "matched"):
+            with self.subTest(stage=key):
+                data = make_weather(True)
+                data["weather_stage"]["band_station_witness"][key] = False
+                self.assertTrue(builder.verification_error("weather_stage", data))
+        data = make_weather(True)
+        data["weather_stage"]["trajectories"].pop("spatial-active-band")
+        self.assertTrue(builder.verification_error("weather_stage", data))
 
     def test_incomplete_process_or_uncovered_native_ticks_cannot_promote(self):
         for key, data in self.fixtures().items():

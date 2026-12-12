@@ -155,14 +155,13 @@ addEventListener('hashchange',selectLanguage);selectLanguage();
 """
 
 
-def refresh_kit_guide(source, destination, family, guide):
-    """Replace only generated documentation; retain all model and notice bytes."""
+def refresh_kit_member(source, destination, family, member, content):
+    """Replace one documentation member, preserving every other entry."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
         raise ValueError("Invalid skin-kit family")
-    needle = b'data-aircraft-id=""'
-    if guide.count(needle) != 1:
-        raise ValueError("Guide must have one empty aircraft identity")
-    stamped = guide.replace(needle, f'data-aircraft-id="{family}"'.encode("ascii"), 1)
+    if (member not in ("guide.html", "BETA-DISTRIBUTION.txt")
+            and not (member == "ASSET-LICENSE.txt" and family == "guaro3d-twin-porter")) or not content.strip():
+        raise ValueError("Need a supported, nonempty documentation member")
     before = source.stat()
     if source.is_symlink() or not source.is_file() or destination.exists():
         raise ValueError("Need a regular kit and a fresh output path")
@@ -171,7 +170,8 @@ def refresh_kit_guide(source, destination, family, guide):
     with zipfile.ZipFile(source) as incoming:
         members = incoming.infolist()
         names = [info.filename for info in members]
-        if (len(names) > 512 or len(set(names)) != len(names) or names.count("guide.html") != 1
+        if (len(names) > 512 or len(set(names)) != len(names) or names.count(member) != 1
+                or names.count("guide.html") != 1
                 or "Aircraft.blend" not in names or "kit.json" not in names
                 or sum(info.file_size for info in members) > 1024 * 1024 * 1024):
             raise ValueError("Invalid skin-kit inventory")
@@ -189,10 +189,11 @@ def refresh_kit_guide(source, destination, family, guide):
         if kit.get("format") != "openrc-skin-kit-v1" or kit.get("aircraft_id") != family:
             raise ValueError("Skin-kit family differs from the registry")
         with zipfile.ZipFile(destination, "x") as outgoing:
+            outgoing.comment = incoming.comment
             for info in members:
                 attributes[info.filename] = (info.external_attr, info.date_time)
-                if info.filename == "guide.html":
-                    outgoing.writestr(copy.copy(info), stamped)
+                if info.filename == member:
+                    outgoing.writestr(copy.copy(info), content)
                     continue
                 digest = hashlib.sha256()
                 with incoming.open(info) as reader, outgoing.open(copy.copy(info), "w") as writer:
@@ -202,53 +203,77 @@ def refresh_kit_guide(source, destination, family, guide):
                 original_hashes[info.filename] = digest.hexdigest()
     after = source.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-        raise ValueError("Skin kit changed during guide refresh")
+        raise ValueError("Skin kit changed during documentation refresh")
     with zipfile.ZipFile(destination) as result:
-        if result.namelist() != names or result.read("guide.html") != stamped:
-            raise ValueError("Refreshed kit inventory or guide differs")
+        if result.namelist() != names or result.read(member) != content:
+            raise ValueError("Refreshed kit inventory or documentation differs")
         for name, expected in original_hashes.items():
             with result.open(name) as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
-                    raise ValueError("Guide refresh changed model, paint, script or rights bytes")
+                    raise ValueError("Documentation refresh changed an unrelated member")
         for name, expected in attributes.items():
             info = result.getinfo(name)
             if (info.external_attr, info.date_time) != expected:
-                raise ValueError("Guide refresh changed archive attributes")
+                raise ValueError("Documentation refresh changed archive attributes")
 
 
-def refresh_kits(output_dir):
-    guide = build().encode("utf-8")
-    if OUTPUT.read_bytes() != guide:
+def refresh_kit_guide(source, destination, family, guide):
+    """Replace only the stamped guide; retain all model and notice bytes."""
+    needle = b'data-aircraft-id=""'
+    if guide.count(needle) != 1:
+        raise ValueError("Guide must have one empty aircraft identity")
+    stamped = guide.replace(needle, f'data-aircraft-id="{family}"'.encode("ascii"), 1)
+    refresh_kit_member(source, destination, family, "guide.html", stamped)
+
+
+def refresh_kits(output_dir, notices=False):
+    guide = None if notices else build().encode("utf-8")
+    if not notices and OUTPUT.read_bytes() != guide:
         raise ValueError("Generate the standalone guide before refreshing kits")
     if output_dir.resolve().is_relative_to(ROOT.resolve()):
         raise ValueError("Refresh into external scratch, then review the resulting archives")
     output_dir.mkdir(parents=True, exist_ok=False)
     models = json.loads((ROOT / "app/assets/skin-kit/models.json").read_text(encoding="utf-8"))["models"]
+    count = 0
     for family, model in models.items():
+        notice = ROOT / "app/assets/aircraft-notices" / f"{family}.txt"
+        member = "BETA-DISTRIBUTION.txt"
+        if family == "guaro3d-twin-porter":
+            notice = HERE / "licenses/guaro3d-twin-porter.txt"
+            member = "ASSET-LICENSE.txt"
+        if notices and not notice.is_file():
+            continue
         resource = model["kit"]
         if not resource.startswith("res://assets/skin-kit/"):
             raise ValueError("Kit path must stay in the stock kit directory")
         source = (ROOT / "app" / resource.removeprefix("res://")).resolve()
         if source.parent != OUTPUT.parent.resolve() or source.suffix != ".zip":
             raise ValueError("Invalid stock kit path")
-        refresh_kit_guide(source, output_dir / source.name, family, guide)
-        print(f"Guide refreshed; all other entry bytes preserved: {family}", flush=True)
-    return len(models)
+        if notices:
+            refresh_kit_member(source, output_dir / source.name, family,
+                               member, notice.read_bytes())
+        else:
+            refresh_kit_guide(source, output_dir / source.name, family, guide)
+        count += 1
+        print(f"Documentation refreshed; all other entry bytes preserved: {family}", flush=True)
+    return count
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--refresh-kits', action='store_true', help='refresh only guide.html in existing kit copies')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--refresh-kits', action='store_true', help='refresh only guide.html in existing kit copies')
+    modes.add_argument('--refresh-notices', action='store_true', help='refresh only supplemental notices in existing kit copies')
     parser.add_argument('--output-dir', type=Path, help='fresh external scratch directory for refreshed kits')
     args = parser.parse_args()
-    if args.refresh_kits:
+    if args.refresh_kits or args.refresh_notices:
         if args.check or args.output_dir is None:
-            parser.error('--refresh-kits requires --output-dir and cannot use --check')
-        print(f'Refreshed {refresh_kits(args.output_dir)} kit guides; source archives were not modified')
+            parser.error('refresh requires --output-dir and cannot use --check')
+        print(f'Refreshed {refresh_kits(args.output_dir, args.refresh_notices)} kits; source archives were not modified')
         return
     if args.output_dir is not None:
-        parser.error('--output-dir requires --refresh-kits')
+        parser.error('--output-dir requires --refresh-kits or --refresh-notices')
     content = build()
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding='utf-8') != content:

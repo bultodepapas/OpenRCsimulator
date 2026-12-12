@@ -47,3 +47,11 @@ RT_RESOLUTION=1920x1080 RT_USER_ARGS="--aircraft=jensen-das-ugly-stik-60 --heigh
 ## S1: composite probe
 
 [`s1_composite_probe.gd`](s1_composite_probe.gd) renders a small Forward+ scene and captures the same view without an aircraft shadow, with the shadow map, with the ray-traced composite, with both and as raw visibility. It calibrates the composite from the shadow-map capture and reports mask overlap and umbra darkness in `probe.json`. Arguments after `--`: `--aircraft=<id>`, `--height=<m>`, `--msaa=<0..3>`.
+
+## Engine-lane and fork probes
+
+These run with the application as project on an engine other than the official pin. Each file's header gives its arguments.
+
+- [`n1_light_probe.gd`](n1_light_probe.gd): ray-traced shadows of a positional lamp and a landing light on the lane engine. [N1 record](../../../docs/research/ray-tracing/VQ-RT-N1/README.md).
+- [`o1_ambient_probe.gd`](o1_ambient_probe.gd): ray-traced ambient occlusion under a uniform sky on the lane engine. [O1 record](../../../docs/research/ray-tracing/VQ-RT-O1/README.md).
+- [`p1_pathtrace_probe.gd`](p1_pathtrace_probe.gd): rasterized against path-traced captures on the NVIDIA fork. It sets the fork's `Environment` members by name, so it parses on any engine and reports when they are missing. [P1 record](../../../docs/research/ray-tracing/VQ-RT-P1/README.md).

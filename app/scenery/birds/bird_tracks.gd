@@ -14,6 +14,7 @@ const MIN_SPEED := 2.0 # m/s; slower is hovering, not a circuit (a kestrel's hov
 const MAX_SPEED := 40.0 # m/s; swift dives reach ~23 m/s (Hedrick et al. 2018)
 const MIN_SEGMENT_S := 0.25 # so the shader's +-0.8 s bank window spans at most 8 segments
 const BANK_STEP_S := 0.8 # sky_birds.gdshader BANK_STEP_S
+const MAX_WINDOW_SEGMENTS := 8 # same bank window as sky_birds.gdshader, including multiple short laps
 const MAX_MOTIF_SEGMENTS := 16 # sky_birds.gdshader MAX_MOTIF_SEGMENTS
 const MAX_CLIMB_RATE := 10.0 # m/s
 
@@ -146,10 +147,10 @@ static func lateral_acceleration(track: Dictionary, tt: float) -> float:
 	var period: float = track.period
 	var w0: float = tt - BANK_STEP_S
 	var w1: float = tt + BANK_STEP_S
-	var offset: float = -period if w0 < 0.0 else 0.0
+	var offset: float = floorf(w0 / period) * period if w0 < 0.0 else 0.0
 	var index: int = segment_index(track, w0 - offset)
 	var lateral := 0.0
-	for k: int in segments.size() + 2:
+	for k: int in MAX_WINDOW_SEGMENTS:
 		var seg: Dictionary = segments[index]
 		var start: float = float(seg.t) + offset
 		var end: float = (float(segments[index + 1].t) if index + 1 < segments.size() else period) + offset
@@ -251,7 +252,8 @@ static func _bounds(track: Dictionary) -> Array[Vector3]:
 			var h1: float = h0 + kappa * length
 			var k_lo: int = ceili(minf(h0, h1) / (PI * 0.5))
 			var k_hi: int = floori(maxf(h0, h1) / (PI * 0.5))
-			for k: int in range(k_lo, k_hi + 1):
+			# Every further turn repeats the same four horizontal extrema. The endpoints bound height.
+			for k: int in range(k_lo, mini(k_hi + 1, k_lo + 4)):
 				along.append((k * PI * 0.5 - h0) / kappa)
 		for d: float in along:
 			var p: Array[float] = _advance(s.x, s.y, s.h, kappa, d)

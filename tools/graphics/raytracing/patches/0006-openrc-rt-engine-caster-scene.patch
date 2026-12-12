@@ -1,0 +1,1428 @@
+OpenRC ray-tracing lane, patch 0006: engine-owned caster scene, stage 1 (VQ-RT-E4)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0004. Number 0005 is the idle-cost fix.
+
+Adds RenderingServer.instance_set_openrc_rt_caster(instance, enabled) and
+RenderingServer.openrc_rt_set_engine_scene(scenario, enabled). With the engine scene enabled, the Forward+ renderer
+builds one BLAS per mesh surface from the mesh's own vertex and LOD 0 index buffers (no copy, at most 8 builds per
+frame), rebuilds a TLAS over the scenario's marked static and rigid mesh instances every frame before the scenario is
+drawn (mask 0x01, two-sided, capacity grown geometrically), binds it at set 1 binding 39 in place of the application's
+TLAS, and writes up to 16 caster spheres derived from the instance bounds into the binding-40 block, which grows from
+256 to 448 bytes. openrc_rt_set_scene() keeps supplying the sun, samples and frame index. MultiMesh instances and
+instances deformed by a skeleton or non-zero blend weights are counted and skipped. openrc_rt_get_status() gains the
+engine keys.
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: no buffer usage flags, no lists, the instance
+only stores an inert flag. With it on and a device with ray query, ray-tracing pipeline and buffer device address
+support, every mesh vertex and LOD 0 index buffer is created as an acceleration-structure build input from startup on.
+
+Adapted code: the BLAS source description in _fill_surface_geometry_data() and _populate_surface_blas() (position
+formats, compressed positions decoded by the surface AABB folded into the instance transform, 16/32-bit and index-less
+surfaces) and the TLAS capacity growth in build_acceleration_structures() are adapted from the NVIDIA RTX fork of Godot
+Engine, https://github.com/NVIDIA-RTX/godot at commit 135dff3887a3d2ccf45cafbd9bdffa7b718e1e76, file
+servers/rendering/renderer_rd/forward_clustered/render_raytracing.cpp, distributed under this license:
+
+  Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+  the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index b6df886..42581ad 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -2031,6 +2031,16 @@
+ 				Sets the render layers that this instance will be drawn to. Equivalent to [member VisualInstance3D.layers].
+ 			</description>
+ 		</method>
++		<method name="instance_set_openrc_rt_caster" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="instance" type="RID" />
++			<param index="1" name="enabled" type="bool" />
++			<description>
++				Marks the 3D geometry [param instance] as a ray-traced caster. While [method openrc_rt_set_engine_scene] is enabled for the instance's scenario, the Forward+ renderer traces the marked instances itself instead of a TLAS supplied to [method openrc_rt_set_scene].
++				The mark is independent of the instance's cast-shadow setting and render layers. It moves with the instance to another scenario and is cleared when the instance's base changes, so a replaced mesh is traced only after it is marked again; mark an instance after its base is set. Every frame, a visible marked instance whose base is a mesh drawn undeformed (no skeleton bound to bone weights, every blend-shape weight zero), and whose [member GeometryInstance3D.transparency] is [code]0.0[/code], contributes each mesh surface that the renderer would draw into a shadow map with a material that does not alpha-test (alpha scissor or alpha hash), at the surface's highest level of detail. Alpha-blended surfaces are left out. [MultiMesh] instances and instances deformed by a skeleton or by non-zero blend-shape weights are not traced yet; [method openrc_rt_get_status] counts every instance and surface that is left out.
++				[b]Note:[/b] Has no effect unless the engine-owned caster scene is available (see [method openrc_rt_set_engine_scene]); the mark is then only stored on the instance. Marking does not remove the instance from shadow maps: set [member GeometryInstance3D.cast_shadow] for that.
++			</description>
++		</method>
+ 		<method name="instance_set_pivot_data">
+ 			<return type="void" />
+ 			<param index="0" name="instance" type="RID" />
+@@ -3042,6 +3052,7 @@
+ 			<return type="Dictionary" />
+ 			<description>
+ 				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
++				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code].
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_is_available" experimental="OpenRC engine patch.">
+@@ -3061,6 +3072,16 @@
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_set_engine_scene" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="scenario" type="RID" />
++			<param index="1" name="enabled" type="bool" />
++			<description>
++				If [param enabled] is [code]true[/code], the Forward+ renderer owns the ray-traced caster scene of [param scenario]: the instances marked with [method instance_set_openrc_rt_caster]. Each mesh surface gets one bottom-level acceleration structure built from the mesh's own vertex and index buffers, kept until the mesh is freed or its surfaces change; at most eight are built per frame, and an instance joins the scene once all its traced surfaces are built. Every frame, before the scenario is drawn, the renderer rebuilds the top-level acceleration structure (mask [code]0x01[/code], two-sided) and derives up to sixteen caster spheres from the instances' bounding boxes.
++				While it is enabled, [method openrc_rt_set_scene] still sets the sun, samples and frame index, but its [code]tlas[/code] and [code]caster_spheres[/code] arguments are ignored. Tracing starts with the first [method openrc_rt_set_scene] call after enabling and stops when the sun direction is zero. One scenario owns the caster scene at a time; enabling another scenario takes it over. Disabling it, or freeing the scenario, frees every acceleration structure it built; nothing is traced until [method openrc_rt_set_scene] supplies a TLAS again.
++				[b]Note:[/b] Available only with [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] enabled at startup on a Vulkan device that supports ray queries, the ray-tracing pipeline and buffer device addresses; [method openrc_rt_get_status] reports it as [code]engine_scene_available[/code]. Only then do mesh vertex and index buffers carry acceleration-structure build input usage, from startup on, whether or not the engine scene is enabled.
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_lights" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="lights" type="PackedVector4Array" />
+@@ -3083,7 +3104,8 @@
+ 				Sets the scene traced for the sun's visibility in the Forward+ scene shader. The result becomes part of the shadow term of the directional light whose direction matches [param sun_direction_world], for every fragment that uses the engine's directional light path.
+ 				[param tlas] is a top-level acceleration structure created and built on the main [RenderingDevice] (see [method get_rendering_device]); it must stay valid and built while it is set. An invalid [RID] disables the effect. Instances should use mask [code]0x01[/code].
+ 				[param sun_direction_world] is the world-space direction from a surface toward the sun. [param sun_tan_angular_radius] is the tangent of the solar disc's angular radius; [code]0.0[/code] gives hard shadows. [param samples] (clamped to [code]1..32[/code]) rays are traced per fragment on the solar disc.
+-				Only fragments whose cone toward the solar disc reaches one of the first four [param caster_spheres] (world-space centre in [code]xyz[/code], radius in [code]w[/code]) are traced; with no spheres, nothing is traced. [param frame_index] rotates the per-pixel sample pattern.
++				Only fragments whose cone toward the solar disc reaches one of the first sixteen [param caster_spheres] (world-space centre in [code]xyz[/code], radius in [code]w[/code]) are traced; with no spheres, nothing is traced. [param frame_index] rotates the per-pixel sample pattern.
++				While [method openrc_rt_set_engine_scene] is enabled, [param tlas] and [param caster_spheres] are ignored and the renderer's own caster scene is traced.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code]. Free the TLAS only after calling this method with an invalid [RID].
+ 			</description>
+ 		</method>
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index fd1d450..61c799d 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3953,6 +3953,12 @@ void RenderForwardClustered::openrc_rt_set_scene(RID p_tlas, const Vector3 &p_su
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
++	if (openrc_rt_engine.enabled) {
++		// OpenRC engine scene: the TLAS and caster spheres come from the marked instances; p_tlas and
++		// p_caster_spheres are ignored. The sun, samples and frame index still come from here.
++		_openrc_rt_engine_set_sun(p_sun_direction_world, p_sun_tan_angular_radius, p_samples, p_frame_index);
++		return;
++	}
+ 
+ 	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
+ 
+@@ -4043,6 +4049,7 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["frame_index"] = (int64_t)openrc_rt.ubo.frame_index;
+ 	status["tan_angular_radius"] = openrc_rt.ubo.tan_angular_radius;
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
++	_openrc_rt_engine_status(status);
+ 	return status;
+ }
+ 
+@@ -5385,6 +5392,676 @@ void RenderForwardClustered::_update_shader_quality_settings() {
+ 	base_uniforms_changed(); //also need this
+ }
+ 
++/* OpenRC engine-owned ray-traced caster scene (experimental, VQ-RT-E4 stage 1) */
++
++// Adapted in part from the NVIDIA RTX fork of Godot Engine (https://github.com/NVIDIA-RTX/godot, commit
++// 135dff3887a3d2ccf45cafbd9bdffa7b718e1e76), servers/rendering/renderer_rd/forward_clustered/render_raytracing.cpp:
++// the BLAS source description in _fill_surface_geometry_data() and _populate_surface_blas(), and the TLAS capacity
++// growth in build_acceleration_structures(). Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md);
++// MIT license, the same terms as this file.
++
++static constexpr uint8_t OPENRC_RT_SURFACE_CASTS_SOLID = 1; // A shadow-pass material of the surface does not alpha-test.
++static constexpr uint8_t OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED = 2; // A shadow-pass material alpha-tests (scissor or hash).
++static constexpr uint32_t OPENRC_RT_SPHERE_CLUSTERS = 32; // Above this, spheres are clustered before the exact merge.
++static constexpr real_t OPENRC_RT_SPHERE_PAD = 0.01; // Metres added to every caster sphere against float rounding.
++
++// The smallest sphere that contains both.
++static Vector4 _openrc_rt_sphere_union(const Vector4 &p_a, const Vector4 &p_b) {
++	const Vector3 a(p_a.x, p_a.y, p_a.z);
++	const Vector3 d = Vector3(p_b.x, p_b.y, p_b.z) - a;
++	const real_t distance = d.length();
++	if (distance + p_b.w <= p_a.w) {
++		return p_a;
++	}
++	if (distance + p_a.w <= p_b.w) {
++		return p_b;
++	}
++	// Here distance > |r_a - r_b| >= 0.
++	const real_t radius = (distance + p_a.w + p_b.w) * (real_t)0.5;
++	const Vector3 center = a + d * ((radius - p_a.w) / distance);
++	return Vector4(center.x, center.y, center.z, radius);
++}
++
++// The sphere around the box p_box (local space) under p_transform: centre of the box, radius of its farthest corner.
++static Vector4 _openrc_rt_sphere_from_box(const Transform3D &p_transform, const AABB &p_box) {
++	const Vector3 half = p_box.size * (real_t)0.5;
++	const Vector3 center = p_transform.xform(p_box.position + half);
++	real_t radius_squared = 0.0;
++	for (int i = 0; i < 4; i++) {
++		const Vector3 diagonal((i & 1) ? -half.x : half.x, (i & 2) ? -half.y : half.y, half.z);
++		radius_squared = MAX(radius_squared, p_transform.basis.xform(diagonal).length_squared());
++	}
++	return Vector4(center.x, center.y, center.z, Math::sqrt(radius_squared) + OPENRC_RT_SPHERE_PAD);
++}
++
++// Greedy reduction to at most p_max spheres, each containing the spheres it replaces. Above OPENRC_RT_SPHERE_CLUSTERS
++// spheres, farthest-point clustering first brings the count down in O(n * clusters); then the pair whose union is
++// smallest is merged until p_max remain, which keeps small nearby casters (an aircraft's parts) together.
++static void _openrc_rt_reduce_spheres(LocalVector<Vector4> &r_spheres, uint32_t p_max) {
++	uint32_t count = r_spheres.size();
++	if (count <= p_max || p_max == 0) {
++		return;
++	}
++
++	if (count > OPENRC_RT_SPHERE_CLUSTERS) {
++		LocalVector<real_t> distance_squared;
++		LocalVector<uint32_t> nearest;
++		distance_squared.resize(count);
++		nearest.resize(count);
++
++		uint32_t seed = 0; // The largest sphere seeds the first cluster.
++		for (uint32_t i = 1; i < count; i++) {
++			if (r_spheres[i].w > r_spheres[seed].w) {
++				seed = i;
++			}
++		}
++		uint32_t clusters = 0;
++		while (true) {
++			const Vector3 seed_center(r_spheres[seed].x, r_spheres[seed].y, r_spheres[seed].z);
++			for (uint32_t i = 0; i < count; i++) {
++				const real_t d2 = Vector3(r_spheres[i].x, r_spheres[i].y, r_spheres[i].z).distance_squared_to(seed_center);
++				if (clusters == 0 || d2 < distance_squared[i]) {
++					distance_squared[i] = d2;
++					nearest[i] = clusters;
++				}
++			}
++			clusters++;
++			if (clusters == OPENRC_RT_SPHERE_CLUSTERS) {
++				break;
++			}
++			uint32_t farthest = 0;
++			for (uint32_t i = 1; i < count; i++) {
++				if (distance_squared[i] > distance_squared[farthest]) {
++					farthest = i;
++				}
++			}
++			if (distance_squared[farthest] <= 0.0) {
++				break; // Every centre coincides with a seed.
++			}
++			seed = farthest;
++		}
++
++		LocalVector<Vector4> merged;
++		LocalVector<uint8_t> started;
++		merged.resize(clusters);
++		started.resize_initialized(clusters);
++		for (uint32_t i = 0; i < count; i++) {
++			const uint32_t c = nearest[i];
++			merged[c] = started[c] ? _openrc_rt_sphere_union(merged[c], r_spheres[i]) : r_spheres[i];
++			started[c] = 1;
++		}
++		r_spheres.clear();
++		for (uint32_t c = 0; c < clusters; c++) {
++			if (started[c]) {
++				r_spheres.push_back(merged[c]);
++			}
++		}
++		count = r_spheres.size();
++		if (count <= p_max) {
++			return;
++		}
++	}
++
++	// Exact greedy merge on at most OPENRC_RT_SPHERE_CLUSTERS spheres; union radii kept in a lower-triangular table.
++	real_t union_radius[OPENRC_RT_SPHERE_CLUSTERS][OPENRC_RT_SPHERE_CLUSTERS];
++	for (uint32_t i = 1; i < count; i++) {
++		for (uint32_t j = 0; j < i; j++) {
++			union_radius[i][j] = _openrc_rt_sphere_union(r_spheres[i], r_spheres[j]).w;
++		}
++	}
++	while (count > p_max) {
++		uint32_t best_i = 1;
++		uint32_t best_j = 0;
++		for (uint32_t i = 1; i < count; i++) {
++			for (uint32_t j = 0; j < i; j++) {
++				if (union_radius[i][j] < union_radius[best_i][best_j]) {
++					best_i = i;
++					best_j = j;
++				}
++			}
++		}
++		// best_j < best_i: the union replaces best_j, the last sphere moves into best_i.
++		r_spheres[best_j] = _openrc_rt_sphere_union(r_spheres[best_i], r_spheres[best_j]);
++		const uint32_t last = count - 1;
++		if (best_i != last) {
++			r_spheres[best_i] = r_spheres[last];
++		}
++		count--;
++		const uint32_t changed[2] = { best_j, best_i };
++		for (uint32_t c = 0; c < 2; c++) {
++			const uint32_t k = changed[c];
++			if (k >= count) {
++				continue;
++			}
++			for (uint32_t m = 0; m < count; m++) {
++				if (m != k) {
++					union_radius[MAX(k, m)][MIN(k, m)] = _openrc_rt_sphere_union(r_spheres[k], r_spheres[m]).w;
++				}
++			}
++		}
++	}
++	r_spheres.resize(count);
++}
++
++void RenderForwardClustered::_openrc_rt_engine_init() {
++	// Only with the startup setting on (openrc_rt.available) is anything here done; otherwise the mesh storage
++	// creates its buffers exactly as before.
++	if (!openrc_rt.available) {
++		return;
++	}
++	RenderingDevice *rd = RD::get_singleton();
++	if (!rd->has_feature(RD::SUPPORTS_RAYTRACING_PIPELINE) || !rd->has_feature(RD::SUPPORTS_BUFFER_DEVICE_ADDRESS)) {
++		// The pinned tlas_build() needs a hit-SBT range, which needs a ray-tracing pipeline.
++		print_verbose("OpenRC ray tracing: the engine-owned caster scene needs ray-tracing pipeline and buffer device address support; it is unavailable.");
++		return;
++	}
++	openrc_rt_engine.available = true;
++	// From now on new mesh surfaces can be acceleration-structure build inputs, so a later enable needs no re-upload.
++	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
++	mesh_storage->openrc_rt_as_input = true;
++	mesh_storage->openrc_rt_mesh_changed_callback = &RenderForwardClustered::_openrc_rt_engine_mesh_changed;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_finish() {
++	if (!openrc_rt_engine.available) {
++		return;
++	}
++	openrc_rt_engine.enabled = false;
++	_openrc_rt_engine_release();
++	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
++	if (mesh_storage != nullptr) {
++		mesh_storage->openrc_rt_mesh_changed_callback = nullptr;
++		mesh_storage->openrc_rt_as_input = false;
++	}
++	openrc_rt_engine.available = false;
++}
++
++bool RenderForwardClustered::_openrc_rt_engine_create_sbt() {
++	// The same three one-line stages as the application's device.gd. They are never invoked: the pipeline exists only so
++	// that a one-entry hit-SBT range can be allocated for the TLAS instances. Compiled at enable time with the RD's own
++	// GLSL front end, like the application's copy; a ShaderRD .glsl file would also work but adds a generated header
++	// and a shader-cache entry for code that never runs.
++	static const char *stage_code[3] = {
++		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(0.0);\n}\n",
++		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadInEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(1.0);\n}\n",
++		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadInEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(0.0);\n}\n",
++	};
++	// Ascending RD stage order: the shader container pairs the i-th SPIR-V module with the i-th stage in that order.
++	static const RD::ShaderStage stages[3] = { RD::SHADER_STAGE_RAYGEN, RD::SHADER_STAGE_CLOSEST_HIT, RD::SHADER_STAGE_MISS };
++
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	RenderingDevice *rd = RD::get_singleton();
++
++	Vector<RD::ShaderStageSPIRVData> spirv;
++	for (int i = 0; i < 3; i++) {
++		String error;
++		RD::ShaderStageSPIRVData stage;
++		stage.shader_stage = stages[i];
++		stage.spirv = rd->shader_compile_spirv_from_source(stages[i], String(stage_code[i]), RD::SHADER_LANGUAGE_GLSL, &error);
++		if (stage.spirv.is_empty()) {
++			engine.error = "hit-SBT workaround shader stage " + itos(i) + " did not compile: " + error;
++			ERR_FAIL_V_MSG(false, "OpenRC ray tracing: " + engine.error);
++		}
++		spirv.push_back(stage);
++	}
++
++	engine.sbt_shader = rd->shader_create_from_spirv(spirv, "OpenRC RT hit-SBT workaround");
++	if (engine.sbt_shader.is_null()) {
++		engine.error = "hit-SBT workaround shader could not be created";
++		ERR_FAIL_V_MSG(false, "OpenRC ray tracing: " + engine.error);
++	}
++
++	RD::PipelineShader pipeline_shader;
++	pipeline_shader.shader = engine.sbt_shader;
++	RD::HitGroup hit_group;
++	hit_group.closest_hit_shader = pipeline_shader;
++	engine.sbt_pipeline = rd->raytracing_pipeline_create(Span<RD::PipelineShader>(&pipeline_shader, 1), Span<RD::PipelineShader>(&pipeline_shader, 1), Span<RD::HitGroup>(&hit_group, 1), 1);
++	if (engine.sbt_pipeline.is_null()) {
++		engine.error = "hit-SBT workaround pipeline could not be created";
++		ERR_FAIL_V_MSG(false, "OpenRC ray tracing: " + engine.error);
++	}
++
++	engine.hit_sbt = rd->hit_sbt_create(engine.sbt_pipeline, 1);
++	if (engine.hit_sbt.is_null()) {
++		engine.error = "hit shader binding table could not be created";
++		ERR_FAIL_V_MSG(false, "OpenRC ray tracing: " + engine.error);
++	}
++
++	const uint32_t hit_group_index = 0;
++	engine.sbt_range = rd->hit_sbt_range_alloc(engine.hit_sbt, 1);
++	if (engine.sbt_range == 0 || rd->hit_sbt_range_update(engine.hit_sbt, engine.sbt_range, 0, Span<uint32_t>(&hit_group_index, 1)) != OK) {
++		engine.sbt_range = 0;
++		engine.error = "hit shader binding table range could not be filled";
++		ERR_FAIL_V_MSG(false, "OpenRC ray tracing: " + engine.error);
++	}
++	return true;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_release() {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	RenderingDevice *rd = RD::get_singleton();
++
++	// Freed objects are disposed of by the RD only after the frames that used them have completed.
++	for (KeyValue<RID, OpenRCRTMeshBLAS> &E : engine.meshes) {
++		for (const OpenRCRTSurfaceBLAS &surface : E.value.surfaces) {
++			if (surface.blas.is_valid()) {
++				rd->free_rid(surface.blas);
++			}
++		}
++	}
++	engine.meshes.clear();
++
++	if (engine.tlas.is_valid()) {
++		if (openrc_rt.scene_tlas == engine.tlas) {
++			openrc_rt.scene_tlas = RID();
++		}
++		rd->free_rid(engine.tlas);
++		engine.tlas = RID();
++	}
++	engine.tlas_capacity = 0;
++	engine.tlas_valid = false;
++	engine.sphere_count = 0;
++
++	// The table depends on the pipeline and the pipeline on the shader: dependents first.
++	if (engine.hit_sbt.is_valid()) {
++		rd->free_rid(engine.hit_sbt);
++		engine.hit_sbt = RID();
++	}
++	engine.sbt_range = 0;
++	if (engine.sbt_pipeline.is_valid()) {
++		rd->free_rid(engine.sbt_pipeline);
++		engine.sbt_pipeline = RID();
++	}
++	if (engine.sbt_shader.is_valid()) {
++		rd->free_rid(engine.sbt_shader);
++		engine.sbt_shader = RID();
++	}
++
++	engine.instances.reset();
++	engine.spheres.reset();
++	engine.surface_flags.reset();
++	engine.blas_count = 0;
++	engine.blas_input_bytes = 0;
++	engine.blas_device_bytes = 0;
++	engine.blas_failed = 0;
++	engine.marked = 0;
++	engine.tlas_instances = 0;
++	engine.pending_builds = 0;
++	engine.last_blas_builds = 0;
++	engine.skipped_hidden = 0;
++	engine.skipped_multimesh = 0;
++	engine.skipped_skinned = 0;
++	engine.skipped_alpha_tested = 0;
++	engine.skipped_surfaces = 0;
++	engine.skipped_other = 0;
++	engine.last_build_usec = 0;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_publish() {
++	// The engine scene reuses the application's slot: its TLAS goes to set 1, binding 39 (through scene_tlas) and its
++	// spheres are already in the UBO. Tracing needs a built TLAS and a sun from openrc_rt_set_scene().
++	const OpenRCRTEngineScene &engine = openrc_rt_engine;
++	const bool tracing = engine.enabled && engine.tlas_valid && engine.sun_valid;
++	openrc_rt.scene_tlas = tracing ? engine.tlas : RID();
++	openrc_rt.ubo.enabled = tracing ? 1 : 0;
++	openrc_rt.ubo.sphere_count = tracing ? engine.sphere_count : 0;
++	openrc_rt.ubo_dirty = true;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index) {
++	// The sun part of openrc_rt_set_scene(), unchanged.
++	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++
++	Vector3 sun_direction = p_sun_direction_world;
++	const bool sun_valid = sun_direction.is_finite() && sun_direction.length_squared() > 1e-12;
++	sun_direction = sun_valid ? sun_direction.normalized() : Vector3(0, 1, 0);
++
++	ubo.sun_direction[0] = (float)sun_direction.x;
++	ubo.sun_direction[1] = (float)sun_direction.y;
++	ubo.sun_direction[2] = (float)sun_direction.z;
++	ubo.tan_angular_radius = Math::is_finite(p_sun_tan_angular_radius) ? CLAMP(p_sun_tan_angular_radius, 0.0f, 1.0f) : 0.0f;
++	ubo.samples = (uint32_t)CLAMP(p_samples, 1, 32);
++	ubo.frame_index = (uint32_t)p_frame_index;
++
++	openrc_rt_engine.sun_valid = sun_valid;
++	_openrc_rt_engine_publish();
++}
++
++void RenderForwardClustered::_openrc_rt_engine_build_blas(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceBLAS &r_surface) {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	RenderingDevice *rd = RD::get_singleton();
++
++	RendererRD::MeshStorage::OpenRCRTSurfaceGeometry geometry;
++	if (!RendererRD::MeshStorage::get_singleton()->openrc_rt_mesh_surface_get_geometry(p_mesh, p_surface, geometry) || !geometry.as_input || geometry.primitive != RSE::PRIMITIVE_TRIANGLES || geometry.vertex_buffer.is_null() || geometry.vertex_count == 0) {
++		r_surface.failed = true;
++		engine.blas_failed++;
++		return;
++	}
++
++	// Position stream at the start of the vertex buffer (as in the NVIDIA fork): 2D float, compressed 16-bit UNORM
++	// (decoded by the surface AABB, folded into the instance transform), or 3D float.
++	const bool is_2d = geometry.format & RSE::ARRAY_FLAG_USE_2D_VERTICES;
++	const bool compressed = !is_2d && (geometry.format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES);
++	uint32_t stride;
++	RD::DataFormat vertex_format;
++	if (is_2d) {
++		stride = sizeof(float) * 2;
++		vertex_format = RD::DATA_FORMAT_R32G32_SFLOAT;
++	} else if (compressed) {
++		stride = sizeof(uint16_t) * 4;
++		vertex_format = RD::DATA_FORMAT_R16G16B16A16_UNORM;
++	} else {
++		stride = sizeof(float) * 3;
++		vertex_format = RD::DATA_FORMAT_R32G32B32_SFLOAT;
++	}
++
++	// Spans checked with 64-bit arithmetic; the RD checks them in 32 bits. Index values are only checked by debug builds.
++	const bool indexed = geometry.index_buffer.is_valid() && geometry.index_count > 0;
++	const uint64_t index_size = geometry.vertex_count <= 65536 ? sizeof(uint16_t) : sizeof(uint32_t); // As mesh_add_surface().
++	const uint64_t vertex_bytes = uint64_t(geometry.vertex_count) * stride;
++	const uint64_t index_bytes = indexed ? uint64_t(geometry.index_count) * index_size : 0;
++	if (vertex_bytes > geometry.vertex_buffer_size || (indexed && (index_bytes > geometry.index_buffer_size || geometry.index_count % 3 != 0)) || (!indexed && geometry.vertex_count % 3 != 0)) {
++		r_surface.failed = true;
++		engine.blas_failed++;
++		return;
++	}
++
++	RD::AccelerationStructureGeometry as_geometry;
++	as_geometry.flags = RD::ACCELERATION_STRUCTURE_GEOMETRY_OPAQUE_BIT;
++	as_geometry.vertex_buffer = geometry.vertex_buffer;
++	as_geometry.vertex_offset = 0;
++	as_geometry.vertex_stride = stride;
++	as_geometry.vertex_count = geometry.vertex_count;
++	as_geometry.vertex_format = vertex_format;
++	if (indexed) {
++		as_geometry.index_buffer = geometry.index_buffer;
++		as_geometry.index_offset = 0;
++		as_geometry.index_count = geometry.index_count;
++	}
++
++	const uint64_t memory_before = rd->get_memory_usage(RD::MEMORY_TOTAL);
++	RID blas = rd->blas_create(Span<RD::AccelerationStructureGeometry>(&as_geometry, 1), RD::ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT);
++	if (blas.is_null()) {
++		r_surface.failed = true;
++		engine.blas_failed++;
++		return;
++	}
++	if (rd->blas_build(blas) != OK) {
++		rd->free_rid(blas);
++		r_surface.failed = true;
++		engine.blas_failed++;
++		return;
++	}
++	const uint64_t memory_after = rd->get_memory_usage(RD::MEMORY_TOTAL);
++	rd->set_resource_name(blas, "OpenRC RT engine BLAS");
++
++	r_surface.blas = blas;
++	r_surface.position_transform = compressed ? Transform3D(Basis::from_scale(geometry.aabb.size), geometry.aabb.position) : Transform3D();
++	r_surface.input_bytes = vertex_bytes + index_bytes;
++	r_surface.device_bytes = memory_after > memory_before ? memory_after - memory_before : 0;
++	engine.blas_count++;
++	engine.blas_input_bytes += r_surface.input_bytes;
++	engine.blas_device_bytes += r_surface.device_bytes;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_free_mesh(RID p_mesh) {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	OpenRCRTMeshBLAS *mesh_blas = engine.meshes.getptr(p_mesh);
++	if (mesh_blas == nullptr) {
++		return;
++	}
++
++	RenderingDevice *rd = RD::get_singleton();
++	bool freed = false;
++	for (const OpenRCRTSurfaceBLAS &surface : mesh_blas->surfaces) {
++		if (surface.blas.is_valid()) {
++			rd->free_rid(surface.blas);
++			engine.blas_count--;
++			engine.blas_input_bytes -= surface.input_bytes;
++			engine.blas_device_bytes -= surface.device_bytes;
++			freed = true;
++		}
++		if (surface.failed) {
++			engine.blas_failed--;
++		}
++	}
++	engine.meshes.erase(p_mesh);
++
++	if (freed && engine.tlas_valid) {
++		// The TLAS may reference a freed BLAS: the empty TLAS is bound until the next update rebuilds it.
++		engine.tlas_valid = false;
++		_openrc_rt_engine_publish();
++	}
++}
++
++void RenderForwardClustered::_openrc_rt_engine_mesh_changed(RID p_mesh) {
++	// Mesh storage, render thread, before the mesh's buffers are freed or rewritten.
++	if (singleton != nullptr && singleton->openrc_rt_engine.enabled) {
++		singleton->_openrc_rt_engine_free_mesh(p_mesh);
++	}
++}
++
++void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) const {
++	const OpenRCRTEngineScene &engine = openrc_rt_engine;
++	r_status["engine_scene_available"] = engine.available;
++	r_status["engine_scene"] = engine.enabled;
++	r_status["engine_error"] = engine.error;
++	r_status["instances"] = (int64_t)engine.marked;
++	r_status["tlas_instances"] = (int64_t)engine.tlas_instances;
++	r_status["blas_count"] = (int64_t)engine.blas_count;
++	r_status["blas_bytes"] = (int64_t)engine.blas_input_bytes;
++	r_status["blas_bytes_estimated"] = true;
++	r_status["blas_device_bytes"] = (int64_t)engine.blas_device_bytes;
++	r_status["blas_failed"] = (int64_t)engine.blas_failed;
++	r_status["pending_builds"] = (int64_t)engine.pending_builds;
++	r_status["last_blas_builds"] = (int64_t)engine.last_blas_builds;
++	r_status["skipped_hidden"] = (int64_t)engine.skipped_hidden;
++	r_status["skipped_multimesh"] = (int64_t)engine.skipped_multimesh;
++	r_status["skipped_skinned"] = (int64_t)engine.skipped_skinned;
++	r_status["skipped_alpha_tested"] = (int64_t)engine.skipped_alpha_tested;
++	r_status["skipped_surfaces"] = (int64_t)engine.skipped_surfaces;
++	r_status["skipped_other"] = (int64_t)engine.skipped_other;
++	r_status["last_build_usec"] = (int64_t)engine.last_build_usec;
++}
++
++bool RenderForwardClustered::openrc_rt_engine_scene_is_available() {
++	return openrc_rt_engine.available;
++}
++
++bool RenderForwardClustered::openrc_rt_set_engine_scene_enabled(bool p_enabled) {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	if (!engine.available) {
++		return false;
++	}
++	if (p_enabled == engine.enabled) {
++		return engine.enabled;
++	}
++
++	if (p_enabled) {
++		engine.error = String();
++		if (!_openrc_rt_engine_create_sbt()) {
++			_openrc_rt_engine_release();
++			return false;
++		}
++		engine.enabled = true;
++		engine.sun_valid = false; // Tracing starts with the next openrc_rt_set_scene().
++		engine.tlas_valid = false;
++	} else {
++		engine.enabled = false;
++		_openrc_rt_engine_release();
++	}
++
++	// In both directions the previous scene no longer applies: nothing is traced until the next openrc_rt_set_scene().
++	_openrc_rt_engine_publish();
++	return engine.enabled;
++}
++
++void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	if (!engine.enabled) {
++		return;
++	}
++	const uint64_t start_usec = OS::get_singleton()->get_ticks_usec();
++	RenderingDevice *rd = RD::get_singleton();
++	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
++
++	engine.marked = p_counts.marked;
++	engine.skipped_hidden = p_counts.hidden;
++	engine.skipped_other = p_counts.not_geometry;
++	engine.skipped_multimesh = 0;
++	engine.skipped_skinned = 0;
++	engine.skipped_alpha_tested = 0;
++	engine.skipped_surfaces = 0;
++	engine.pending_builds = 0;
++	engine.instances.clear();
++	engine.spheres.clear();
++
++	uint32_t builds = 0;
++	for (uint32_t i = 0; i < p_caster_count; i++) {
++		GeometryInstanceForwardClustered *ginstance = static_cast<GeometryInstanceForwardClustered *>(p_casters[i]);
++		if (ginstance == nullptr || ginstance->data == nullptr) {
++			engine.skipped_other++;
++			continue;
++		}
++		const RSE::InstanceType base_type = ginstance->data->base_type;
++		if (base_type == RSE::INSTANCE_MULTIMESH) {
++			engine.skipped_multimesh++; // Stage 2.
++			continue;
++		}
++		if (base_type != RSE::INSTANCE_MESH) {
++			engine.skipped_other++; // Particles.
++			continue;
++		}
++		if (ginstance->mesh_instance.is_valid() && !mesh_storage->openrc_rt_mesh_instance_is_rigid(ginstance->mesh_instance)) {
++			engine.skipped_skinned++; // A bound skeleton or non-zero blend weights deform it in a per-instance buffer (stage 3).
++			continue;
++		}
++		if (ginstance->force_alpha < 0.999f) {
++			engine.skipped_other++; // GeometryInstance3D.transparency dithers its native shadow.
++			continue;
++		}
++
++		if (ginstance->dirty_list_element.in_list()) {
++			_geometry_instance_update(ginstance); // The surface caches must reflect the current materials.
++		}
++		const RID mesh = ginstance->data->base;
++		const int surface_count = mesh_storage->mesh_get_surface_count(mesh);
++		if (surface_count <= 0) {
++			engine.skipped_other++;
++			continue;
++		}
++
++		// A surface is traced exactly when the renderer would draw it into a shadow map with a material that does not
++		// alpha-test, whatever the instance's cast-shadow setting (the application turns that off for its casters).
++		// The surface caches cover the surface's material or override, its next passes and the overlay.
++		engine.surface_flags.resize(surface_count);
++		memset(engine.surface_flags.ptr(), 0, surface_count);
++		for (const GeometryInstanceSurfaceDataCache *surface_cache = ginstance->surface_caches; surface_cache != nullptr; surface_cache = surface_cache->next) {
++			if (surface_cache->surface_index >= (uint32_t)surface_count || !(surface_cache->flags & GeometryInstanceSurfaceDataCache::FLAG_PASS_SHADOW)) {
++				continue;
++			}
++			const bool alpha_tested = surface_cache->shader != nullptr && surface_cache->shader->uses_alpha_clip;
++			engine.surface_flags[surface_cache->surface_index] |= alpha_tested ? OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED : OPENRC_RT_SURFACE_CASTS_SOLID;
++		}
++
++		OpenRCRTMeshBLAS *mesh_blas = engine.meshes.getptr(mesh);
++		if (mesh_blas == nullptr) {
++			mesh_blas = &engine.meshes.insert(mesh, OpenRCRTMeshBLAS())->value;
++		}
++		if (mesh_blas->surfaces.size() < (uint32_t)surface_count) {
++			mesh_blas->surfaces.resize(surface_count); // Surfaces added later keep the earlier ones' indices.
++		}
++
++		// An instance joins the TLAS only once every traced surface has its BLAS.
++		const uint32_t first = engine.instances.size();
++		bool complete = true;
++		for (uint32_t j = 0; j < (uint32_t)surface_count; j++) {
++			const uint8_t casts = engine.surface_flags[j];
++			if (!(casts & OPENRC_RT_SURFACE_CASTS_SOLID)) {
++				if (casts & OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED) {
++					engine.skipped_alpha_tested++;
++				} else {
++					engine.skipped_surfaces++; // Casts nothing natively (alpha-blended, depth draw off, ...).
++				}
++				continue;
++			}
++			OpenRCRTSurfaceBLAS &surface = mesh_blas->surfaces[j];
++			if (surface.blas.is_null() && !surface.failed) {
++				if (builds >= OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME) {
++					engine.pending_builds++;
++					complete = false;
++					continue;
++				}
++				builds++;
++				_openrc_rt_engine_build_blas(mesh, j, surface);
++			}
++			if (surface.failed) {
++				continue; // Counted in blas_failed.
++			}
++
++			RD::AccelerationStructureInstance as_instance;
++			as_instance.transform = ginstance->transform * surface.position_transform;
++			as_instance.id = engine.instances.size() & 0xFFFFFF;
++			as_instance.mask = 0x01;
++			as_instance.hit_sbt_range = engine.sbt_range;
++			// Two-sided: Godot's raster front face is clockwise, a ray-query front face counter-clockwise.
++			as_instance.flags = RD::ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT;
++			as_instance.blas = surface.blas;
++			engine.instances.push_back(as_instance);
++		}
++
++		if (!complete) {
++			engine.instances.resize(first);
++		} else if (engine.instances.size() > first) {
++			engine.spheres.push_back(_openrc_rt_sphere_from_box(ginstance->transform, ginstance->data->aabb));
++		}
++	}
++	engine.last_blas_builds = builds;
++	engine.tlas_instances = engine.instances.size();
++
++	// TLAS: rebuilt every frame, capacity grown geometrically.
++	if (engine.tlas.is_null() || engine.instances.size() > engine.tlas_capacity) {
++		uint32_t capacity = MAX(engine.tlas_capacity * 2, OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY);
++		while (capacity < engine.instances.size()) {
++			capacity *= 2;
++		}
++		RID tlas = rd->tlas_create(capacity, RD::ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT);
++		if (tlas.is_null()) {
++			engine.error = "TLAS creation failed (capacity " + itos(capacity) + ")";
++			engine.tlas_valid = false;
++			_openrc_rt_engine_publish();
++			ERR_FAIL_MSG("OpenRC ray tracing: " + engine.error);
++		}
++		if (engine.tlas.is_valid()) {
++			if (openrc_rt.scene_tlas == engine.tlas) {
++				openrc_rt.scene_tlas = RID();
++			}
++			rd->free_rid(engine.tlas);
++		}
++		engine.tlas = tlas;
++		engine.tlas_capacity = capacity;
++		rd->set_resource_name(tlas, "OpenRC RT engine TLAS");
++	}
++	engine.tlas_valid = rd->tlas_build(engine.tlas, engine.instances) == OK;
++	if (!engine.tlas_valid) {
++		engine.error = "TLAS build failed";
++	}
++
++	// Caster spheres, at most OPENRC_RT_MAX_SPHERES.
++	_openrc_rt_reduce_spheres(engine.spheres, (uint32_t)OPENRC_RT_MAX_SPHERES);
++	engine.sphere_count = engine.spheres.size();
++	for (uint32_t i = 0; i < (uint32_t)OPENRC_RT_MAX_SPHERES; i++) {
++		const Vector4 sphere = i < engine.sphere_count ? engine.spheres[i] : Vector4();
++		openrc_rt.ubo.caster_spheres[i][0] = (float)sphere.x;
++		openrc_rt.ubo.caster_spheres[i][1] = (float)sphere.y;
++		openrc_rt.ubo.caster_spheres[i][2] = (float)sphere.z;
++		openrc_rt.ubo.caster_spheres[i][3] = (float)sphere.w;
++	}
++
++	_openrc_rt_engine_publish();
++	engine.last_build_usec = OS::get_singleton()->get_ticks_usec() - start_usec;
++}
++
+ RenderForwardClustered::RenderForwardClustered() {
+ 	singleton = this;
+ 
+@@ -5564,9 +6241,14 @@ RenderForwardClustered::RenderForwardClustered() {
+ 	motion_vectors_store = memnew(RendererRD::MotionVectorsStore);
+ 	mfx_temporal_effect = memnew(RendererRD::MFXTemporalEffect);
+ #endif
++
++	// OpenRC (experimental): the engine-owned ray-traced caster scene, before the first mesh is created.
++	_openrc_rt_engine_init();
+ }
+ 
+ RenderForwardClustered::~RenderForwardClustered() {
++	_openrc_rt_engine_finish();
++
+ 	if (ss_effects != nullptr) {
+ 		memdelete(ss_effects);
+ 		ss_effects = nullptr;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 91db757..6adee7e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -800,6 +800,75 @@ private:
+ 	void _pre_opaque_render(RenderDataRD *p_render_data, bool p_use_ssao, bool p_use_ssil, bool p_use_ssr, bool p_use_sscs, bool p_use_gi, const RID *p_normal_roughness_slices, const RID *p_voxel_gi_buffer_slices);
+ 	void _process_sss(Ref<RenderSceneBuffersRD> p_render_buffers, const Projection &p_camera);
+ 
++	/* OpenRC engine-owned ray-traced caster scene (experimental, VQ-RT-E4 stage 1) */
++
++	// One BLAS per mesh surface, built from the mesh's raster vertex and LOD 0 index buffers without a copy.
++	struct OpenRCRTSurfaceBLAS {
++		RID blas;
++		Transform3D position_transform; // Folded into the instance transform; decodes compressed positions.
++		uint64_t input_bytes = 0; // Positions and indices the BLAS was built from (owned by the mesh).
++		uint64_t device_bytes = 0; // Device memory allocated while it was created and built (approximate).
++		bool failed = false; // Cannot be traced (format, primitive or build failure); not retried until the mesh changes.
++	};
++
++	struct OpenRCRTMeshBLAS {
++		LocalVector<OpenRCRTSurfaceBLAS> surfaces; // Indexed by surface.
++	};
++
++	struct OpenRCRTEngineScene {
++		bool available = false; // Scene queries, ray-tracing pipeline and device addresses; mesh buffers are build inputs.
++		bool enabled = false;
++		bool sun_valid = false; // The last openrc_rt_set_scene() supplied a usable sun direction.
++		bool tlas_valid = false; // The TLAS was built from live BLAS only.
++		RID tlas;
++		uint32_t tlas_capacity = 0;
++		uint32_t sphere_count = 0; // Spheres of the last update, already in the UBO.
++
++		// Stock tlas_build() refuses an instance without a hit-SBT range even for ray queries, so one minimal
++		// ray-tracing pipeline with a one-entry range is kept while the engine scene is enabled.
++		RID sbt_shader;
++		RID sbt_pipeline;
++		RID hit_sbt;
++		RD::HitShaderBindingTableRange sbt_range = 0;
++
++		HashMap<RID, OpenRCRTMeshBLAS> meshes;
++		LocalVector<RD::AccelerationStructureInstance> instances; // Scratch, reused every frame.
++		LocalVector<Vector4> spheres; // Scratch.
++		LocalVector<uint8_t> surface_flags; // Scratch: native-shadow and alpha-test flags per surface of one instance.
++
++		// Status.
++		String error;
++		uint32_t blas_count = 0;
++		uint64_t blas_input_bytes = 0;
++		uint64_t blas_device_bytes = 0;
++		uint32_t marked = 0;
++		uint32_t tlas_instances = 0;
++		uint32_t pending_builds = 0;
++		uint32_t last_blas_builds = 0;
++		uint32_t blas_failed = 0;
++		uint32_t skipped_hidden = 0;
++		uint32_t skipped_multimesh = 0;
++		uint32_t skipped_skinned = 0;
++		uint32_t skipped_alpha_tested = 0;
++		uint32_t skipped_other = 0;
++		uint32_t skipped_surfaces = 0;
++		uint64_t last_build_usec = 0;
++	} openrc_rt_engine;
++
++	static constexpr uint32_t OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME = 8;
++	static constexpr uint32_t OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY = 64;
++
++	void _openrc_rt_engine_init();
++	void _openrc_rt_engine_finish();
++	bool _openrc_rt_engine_create_sbt();
++	void _openrc_rt_engine_release();
++	void _openrc_rt_engine_publish();
++	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
++	void _openrc_rt_engine_build_blas(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceBLAS &r_surface);
++	void _openrc_rt_engine_free_mesh(RID p_mesh);
++	void _openrc_rt_engine_status(Dictionary &r_status) const;
++	static void _openrc_rt_engine_mesh_changed(RID p_mesh);
++
+ 	/* Debug */
+ 	void _debug_draw_cluster(Ref<RenderSceneBuffersRD> p_render_buffers);
+ 
+@@ -813,7 +882,7 @@ private:
+ 		uint32_t samples;
+ 		uint32_t frame_index;
+ 		uint32_t sphere_count;
+-		float caster_spheres[4][4]; // World-space centre (xyz) and radius (w).
++		float caster_spheres[16][4]; // World-space centre (xyz) and radius (w).
+ 		uint32_t light_count;
+ 		uint32_t light_samples;
+ 		uint32_t light_pad[2]; // std140: lights[] starts on a 16-byte boundary.
+@@ -823,12 +892,12 @@ private:
+ 		float ambient_strength;
+ 		uint32_t ambient_pad0;
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 256, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(sizeof(OpenRCRayTracingUBO) == 448, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+ 		OPENRC_RT_UBO_BINDING = 40,
+-		OPENRC_RT_MAX_SPHERES = 4,
++		OPENRC_RT_MAX_SPHERES = 16,
+ 		OPENRC_RT_MAX_LIGHTS = 8,
+ 	};
+ 
+@@ -898,6 +967,12 @@ public:
+ 
+ 	virtual uint32_t geometry_instance_get_pair_mask() override;
+ 
++	/* OPENRC ENGINE-OWNED RAY-TRACED CASTER SCENE (EXPERIMENTAL) */
++
++	virtual bool openrc_rt_engine_scene_is_available() override;
++	virtual bool openrc_rt_set_engine_scene_enabled(bool p_enabled) override;
++	virtual void openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) override;
++
+ 	/* PIPELINES */
+ 
+ 	virtual void mesh_generate_pipelines(RID p_mesh, bool p_background_compilation) override;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index d68b29d..4cea04b 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -892,7 +892,7 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint samples;
+ 	uint frame_index;
+ 	uint sphere_count;
+-	vec4 caster_spheres[4]; // World-space centre (xyz) and radius (w).
++	vec4 caster_spheres[16]; // World-space centre (xyz) and radius (w).
+ 	uint light_count;
+ 	uint light_samples;
+ 	uint light_pad0;
+@@ -1107,7 +1107,7 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 	// The 1.01 factor and the 0.02 m slack only add margin for float error.
+ 	float sphere_scale = sqrt(1.0 + tan_radius * tan_radius);
+ 	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	uint sphere_count = min(openrc_rt.sphere_count, 16u);
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		vec3 to_center = sphere.xyz - origin;
+@@ -1171,7 +1171,7 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 
+ 	// Exact early-out: trace only when the segment (widened by the jitter disc) can touch a caster's bounding sphere.
+ 	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	uint sphere_count = min(openrc_rt.sphere_count, 16u);
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		vec3 to_center = sphere.xyz - origin;
+@@ -1258,7 +1258,7 @@ float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_nor
+ 
+ 	// Exact early-out: every hit lies within `range` of the origin, so a caster sphere must come that close.
+ 	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	uint sphere_count = min(openrc_rt.sphere_count, 16u);
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		if (length(sphere.xyz - origin) <= sphere.w + range) {
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+index 8577ffb..e776006 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+@@ -379,6 +379,15 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
+ 	const BitField<RD::BufferCreationBits> as_storage_flag = (use_as_storage || requested_storage_buffer) ? RD::BUFFER_CREATION_AS_STORAGE_BIT : 0;
+ 	const BitField<RD::BufferCreationBits> requested_storage_flag = requested_storage_buffer ? RD::BUFFER_CREATION_AS_STORAGE_BIT : 0;
+ 
++	// OpenRC: only with the engine-owned ray-traced caster scene available, the vertex and LOD 0 index buffers can be
++	// read by acceleration-structure builds. Otherwise these bits are zero and the buffers are created as before.
++	BitField<RD::BufferCreationBits> openrc_rt_input_bits = 0;
++	if (openrc_rt_as_input) {
++		openrc_rt_input_bits.set_flag(RD::BUFFER_CREATION_DEVICE_ADDRESS_BIT);
++		openrc_rt_input_bits.set_flag(RD::BUFFER_CREATION_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT);
++		s->openrc_rt_as_input = true;
++	}
++
+ 	if (new_surface.vertex_data.size()) {
+ 		// If we have an uncompressed surface that contains normals, but not tangents, we need to differentiate the array
+ 		// from a compressed array in the shader. To do so, we allow the normal to read 4 components out of the buffer
+@@ -391,10 +400,10 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
+ 			Vector<uint8_t> new_vertex_data;
+ 			new_vertex_data.resize_initialized(new_surface.vertex_data.size() + sizeof(uint16_t) * 2);
+ 			memcpy(new_vertex_data.ptrw(), new_surface.vertex_data.ptr(), new_surface.vertex_data.size());
+-			s->vertex_buffer = RD::get_singleton()->vertex_buffer_create(new_vertex_data.size(), new_vertex_data, as_storage_flag);
++			s->vertex_buffer = RD::get_singleton()->vertex_buffer_create(new_vertex_data.size(), new_vertex_data, as_storage_flag.get_combined(openrc_rt_input_bits));
+ 			s->vertex_buffer_size = new_vertex_data.size();
+ 		} else {
+-			s->vertex_buffer = RD::get_singleton()->vertex_buffer_create(new_surface.vertex_data.size(), new_surface.vertex_data, as_storage_flag);
++			s->vertex_buffer = RD::get_singleton()->vertex_buffer_create(new_surface.vertex_data.size(), new_surface.vertex_data, as_storage_flag.get_combined(openrc_rt_input_bits));
+ 			s->vertex_buffer_size = new_surface.vertex_data.size();
+ 		}
+ 	}
+@@ -417,7 +426,7 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
+ 	if (new_surface.index_count) {
+ 		bool is_index_16 = new_surface.vertex_count <= 65536 && new_surface.vertex_count > 0;
+ 
+-		s->index_buffer = RD::get_singleton()->index_buffer_create(new_surface.index_count, is_index_16 ? RD::INDEX_BUFFER_FORMAT_UINT16 : RD::INDEX_BUFFER_FORMAT_UINT32, new_surface.index_data, false, requested_storage_flag);
++		s->index_buffer = RD::get_singleton()->index_buffer_create(new_surface.index_count, is_index_16 ? RD::INDEX_BUFFER_FORMAT_UINT16 : RD::INDEX_BUFFER_FORMAT_UINT32, new_surface.index_data, false, requested_storage_flag.get_combined(openrc_rt_input_bits));
+ 		s->index_buffer_size = new_surface.index_data.size();
+ 		s->index_count = new_surface.index_count;
+ 		s->index_array = RD::get_singleton()->index_array_create(s->index_buffer, 0, s->index_count);
+@@ -577,6 +586,8 @@ void MeshStorage::mesh_surface_update_vertex_region(RID p_mesh, int p_surface, i
+ 	ERR_FAIL_UNSIGNED_INDEX((uint32_t)p_surface, mesh->surface_count);
+ 	ERR_FAIL_COND(mesh->surfaces[p_surface]->vertex_buffer.is_null());
+ 
++	_openrc_rt_mesh_changed(p_mesh);
++
+ 	uint64_t data_size = p_data.size();
+ 	const uint8_t *r = p_data.ptr();
+ 
+@@ -616,6 +627,8 @@ void RendererRD::MeshStorage::mesh_surface_update_index_region(RID p_mesh, int p
+ 	ERR_FAIL_UNSIGNED_INDEX((uint32_t)p_surface, mesh->surface_count);
+ 	ERR_FAIL_COND(mesh->surfaces[p_surface]->index_buffer.is_null());
+ 
++	_openrc_rt_mesh_changed(p_mesh);
++
+ 	uint64_t data_size = p_data.size();
+ 	const uint8_t *r = p_data.ptr();
+ 
+@@ -650,6 +663,38 @@ RID MeshStorage::mesh_surface_get_index_buffer_rd_rid(RID p_mesh, int p_surface)
+ 	return mesh->surfaces[p_surface]->index_buffer;
+ }
+ 
++bool MeshStorage::openrc_rt_mesh_surface_get_geometry(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceGeometry &r_geometry) const {
++	const Mesh *mesh = mesh_owner.get_or_null(p_mesh);
++	if (mesh == nullptr || p_surface >= mesh->surface_count) {
++		return false;
++	}
++	const Mesh::Surface *s = mesh->surfaces[p_surface];
++	r_geometry.primitive = s->primitive;
++	r_geometry.format = s->format;
++	r_geometry.aabb = s->aabb;
++	r_geometry.vertex_buffer = s->vertex_buffer;
++	r_geometry.vertex_buffer_size = s->vertex_buffer_size;
++	r_geometry.vertex_count = s->vertex_count;
++	r_geometry.index_buffer = s->index_buffer;
++	r_geometry.index_buffer_size = s->index_buffer_size;
++	r_geometry.index_count = s->index_count;
++	r_geometry.as_input = s->openrc_rt_as_input;
++	return true;
++}
++
++bool MeshStorage::openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const {
++	const MeshInstance *mi = mesh_instance_owner.get_or_null(p_mesh_instance);
++	if (mi == nullptr || mi->mesh == nullptr || (mi->skeleton.is_valid() && mi->mesh->has_bone_weights)) {
++		return false;
++	}
++	for (const float weight : mi->blend_weights) {
++		if (weight != 0.0f) {
++			return false;
++		}
++	}
++	return true;
++}
++
+ void MeshStorage::mesh_surface_set_material(RID p_mesh, int p_surface, RID p_material) {
+ 	Mesh *mesh = mesh_owner.get_or_null(p_mesh);
+ 	ERR_FAIL_NULL(mesh);
+@@ -895,6 +940,8 @@ void MeshStorage::mesh_clear(RID p_mesh) {
+ 	Mesh *mesh = mesh_owner.get_or_null(p_mesh);
+ 	ERR_FAIL_NULL(mesh);
+ 
++	_openrc_rt_mesh_changed(p_mesh);
++
+ 	// Clear instance data before mesh data.
+ 	for (MeshInstance *mi : mesh->instances) {
+ 		_mesh_instance_clear(mi);
+@@ -926,6 +973,8 @@ void MeshStorage::mesh_surface_remove(RID p_mesh, int p_surface) {
+ 	ERR_FAIL_NULL(mesh);
+ 	ERR_FAIL_UNSIGNED_INDEX((uint32_t)p_surface, mesh->surface_count);
+ 
++	_openrc_rt_mesh_changed(p_mesh);
++
+ 	// Clear instance data before mesh data.
+ 	for (MeshInstance *mi : mesh->instances) {
+ 		_mesh_instance_remove_surface(mi, p_surface);
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+index 7d16177..92a2ecb 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+@@ -141,6 +141,9 @@ private:
+ 
+ 			RID material;
+ 
++			// OpenRC: the vertex and LOD 0 index buffers were created as acceleration-structure build input.
++			bool openrc_rt_as_input = false;
++
+ 			uint32_t render_index = 0;
+ 			uint64_t render_pass = 0;
+ 
+@@ -180,6 +183,12 @@ private:
+ 
+ 	mutable RID_Owner<Mesh, true> mesh_owner;
+ 
++	_FORCE_INLINE_ void _openrc_rt_mesh_changed(RID p_mesh) {
++		if (openrc_rt_mesh_changed_callback) {
++			openrc_rt_mesh_changed_callback(p_mesh);
++		}
++	}
++
+ 	/* Mesh Instance API */
+ 
+ 	struct MeshInstance {
+@@ -416,6 +425,32 @@ public:
+ 
+ 	virtual bool mesh_needs_instance(RID p_mesh, bool p_has_skeleton) override;
+ 
++	/* OpenRC engine-owned ray-traced caster scene (experimental) */
++
++	// Set at startup by the Forward+ renderer, and only when its engine-owned caster scene is available (startup
++	// setting rendering/openrc/ray_tracing/scene_queries and device support). Surfaces added afterwards get
++	// acceleration-structure build input usage on their vertex and LOD 0 index buffers. Otherwise nothing changes.
++	bool openrc_rt_as_input = false;
++	// Called on the render thread before the buffers of a mesh's surfaces are freed or rewritten, so that acceleration
++	// structures built from them are released first. Set together with openrc_rt_as_input.
++	void (*openrc_rt_mesh_changed_callback)(RID p_mesh) = nullptr;
++
++	struct OpenRCRTSurfaceGeometry {
++		RSE::PrimitiveType primitive = RSE::PRIMITIVE_MAX;
++		uint64_t format = 0;
++		AABB aabb; // Also the decode box of compressed positions.
++		RID vertex_buffer; // Positions come first, one per vertex, before normals and tangents.
++		uint32_t vertex_buffer_size = 0;
++		uint32_t vertex_count = 0;
++		RID index_buffer; // LOD 0 (full detail); invalid for a surface without indices.
++		uint32_t index_buffer_size = 0;
++		uint32_t index_count = 0;
++		bool as_input = false; // Both buffers carry acceleration-structure build input usage.
++	};
++	bool openrc_rt_mesh_surface_get_geometry(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceGeometry &r_geometry) const;
++	// True when the instance draws its mesh undeformed: no skeleton bound to bone weights and every blend weight zero.
++	bool openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const;
++
+ 	_FORCE_INLINE_ const RID *mesh_get_surface_count_and_materials(RID p_mesh, uint32_t &r_surface_count) {
+ 		Mesh *mesh = mesh_owner.get_or_null(p_mesh);
+ 		ERR_FAIL_NULL_V(mesh, nullptr);
+diff --git a/servers/rendering/renderer_scene_cull.cpp b/servers/rendering/renderer_scene_cull.cpp
+index 1b88799..ca16249 100644
+--- a/servers/rendering/renderer_scene_cull.cpp
++++ b/servers/rendering/renderer_scene_cull.cpp
+@@ -617,6 +617,14 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
+ 
+ 	Scenario *scenario = instance->scenario;
+ 
++	if (instance->openrc_rt_caster && instance->base != p_base) {
++		// OpenRC: a ray-traced caster mark covers one base; a replaced mesh is traced only once marked again.
++		instance->openrc_rt_caster = false;
++		if (scenario) {
++			scenario->openrc_rt_casters.erase(instance);
++		}
++	}
++
+ 	if (instance->base_type != RSE::INSTANCE_NONE) {
+ 		//free anything related to that base
+ 
+@@ -860,6 +868,9 @@ void RendererSceneCull::instance_set_scenario(RID p_instance, RID p_scenario) {
+ 
+ 	if (instance->scenario) {
+ 		instance->scenario->instances.remove(&instance->scenario_item);
++		if (instance->openrc_rt_caster) {
++			instance->scenario->openrc_rt_casters.erase(instance);
++		}
+ 
+ 		if (instance->indexer_id.is_valid()) {
+ 			_unpair_instance(instance);
+@@ -927,6 +938,9 @@ void RendererSceneCull::instance_set_scenario(RID p_instance, RID p_scenario) {
+ 		instance->scenario = scenario;
+ 
+ 		scenario->instances.add(&instance->scenario_item);
++		if (instance->openrc_rt_caster && scene_render->openrc_rt_engine_scene_is_available()) {
++			scenario->openrc_rt_casters.insert(instance);
++		}
+ 
+ 		switch (instance->base_type) {
+ 			case RSE::INSTANCE_LIGHT: {
+@@ -1200,6 +1214,80 @@ void RendererSceneCull::instance_set_ignore_culling(RID p_instance, bool p_enabl
+ 	}
+ }
+ 
++/* OpenRC engine-owned ray-traced caster scene (experimental) */
++
++void RendererSceneCull::instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) {
++	Instance *instance = instance_owner.get_or_null(p_instance);
++	ERR_FAIL_NULL(instance);
++
++	if (instance->openrc_rt_caster == p_enabled) {
++		return;
++	}
++	// The mark moves with the instance to another scenario and is cleared when its base changes. A scenario lists its
++	// marked instances only when the renderer can own a caster scene; the base type is judged every frame by the renderer.
++	instance->openrc_rt_caster = p_enabled;
++	if (instance->scenario && scene_render->openrc_rt_engine_scene_is_available()) {
++		if (p_enabled) {
++			instance->scenario->openrc_rt_casters.insert(instance);
++		} else {
++			instance->scenario->openrc_rt_casters.erase(instance);
++		}
++	}
++}
++
++void RendererSceneCull::openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) {
++	ERR_FAIL_COND(!scenario_owner.owns(p_scenario));
++
++	if (!p_enabled) {
++		if (openrc_rt_engine_scenario == p_scenario) {
++			openrc_rt_engine_scenario = RID();
++			openrc_rt_engine_frame = UINT64_MAX;
++			scene_render->openrc_rt_set_engine_scene_enabled(false);
++		}
++		return;
++	}
++
++	ERR_FAIL_COND_MSG(!scene_render->openrc_rt_engine_scene_is_available(), "OpenRC ray tracing: the engine-owned caster scene is not available. It needs the Forward+ renderer on Vulkan with rendering/openrc/ray_tracing/scene_queries enabled at startup, and a device with ray query and ray-tracing pipeline support.");
++
++	// One scenario at a time: a different scenario takes the caster scene over from the next frame on.
++	openrc_rt_engine_frame = UINT64_MAX;
++	if (scene_render->openrc_rt_set_engine_scene_enabled(true)) {
++		openrc_rt_engine_scenario = p_scenario;
++	} else {
++		openrc_rt_engine_scenario = RID();
++		ERR_PRINT("OpenRC ray tracing: the engine-owned caster scene could not be enabled; see openrc_rt_get_status().");
++	}
++}
++
++void RendererSceneCull::_openrc_rt_submit_engine_scene(Scenario *p_scenario) {
++	const uint64_t frame = RSG::rasterizer->get_frame_number();
++	if (openrc_rt_engine_frame == frame) {
++		return; // Built once per frame, before the first view of the engine scenario; later views reuse it.
++	}
++	openrc_rt_engine_frame = frame;
++
++	RendererSceneRender::OpenRCRTCasterCounts counts;
++	openrc_rt_engine_casters.clear();
++	for (Instance *instance : p_scenario->openrc_rt_casters) {
++		counts.marked++;
++		if (!instance->visible) {
++			counts.hidden++;
++			continue;
++		}
++		if (!((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK) || instance->base_data == nullptr) {
++			counts.not_geometry++;
++			continue;
++		}
++		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
++		if (geom->geometry_instance == nullptr) {
++			counts.not_geometry++;
++			continue;
++		}
++		openrc_rt_engine_casters.push_back(geom->geometry_instance);
++	}
++	scene_render->openrc_rt_update_engine_scene(openrc_rt_engine_casters.ptr(), openrc_rt_engine_casters.size(), counts);
++}
++
+ Vector<ObjectID> RendererSceneCull::instances_cull_aabb(const AABB &p_aabb, RID p_scenario) const {
+ 	Vector<ObjectID> instances;
+ 	Scenario *scenario = scenario_owner.get_or_null(p_scenario);
+@@ -3730,6 +3818,12 @@ void RendererSceneCull::_render_scene(const RendererSceneRender::CameraData *p_c
+ 		prev_camera_data = RSG::viewport->viewport_get_prev_camera_data(p_viewport);
+ 	}
+ 
++	if (p_scenario == openrc_rt_engine_scenario && openrc_rt_engine_scenario.is_valid()) {
++		// OpenRC: the engine-owned caster scene (TLAS at set 1, binding 39) is rebuilt before any pass reads it.
++		RENDER_TIMESTAMP("OpenRC Ray-Traced Caster Scene");
++		_openrc_rt_submit_engine_scene(scenario);
++	}
++
+ 	RENDER_TIMESTAMP("Render 3D Scene");
+ 	scene_render->render_scene(p_render_buffers, p_camera_data, prev_camera_data, scene_cull_result.geometry_instances, scene_cull_result.light_instances, scene_cull_result.reflections, scene_cull_result.voxel_gi_instances, scene_cull_result.decals, scene_cull_result.lightmaps, scene_cull_result.fog_volumes, p_environment, camera_attributes, p_compositor, p_shadow_atlas, occluders_tex, p_reflection_probe.is_valid() ? RID() : scenario->reflection_atlas, p_reflection_probe, p_reflection_probe_pass, p_screen_mesh_lod_threshold, render_shadow_data, max_shadows_used, render_sdfgi_data, cull.sdfgi.region_count, p_window_output_max_value, &sdfgi_update_data, r_render_info);
+ 
+@@ -4425,6 +4519,12 @@ bool RendererSceneCull::free(RID p_rid) {
+ 		while (scenario->instances.first()) {
+ 			instance_set_scenario(scenario->instances.first()->self()->self, RID());
+ 		}
++		if (openrc_rt_engine_scenario == p_rid) {
++			// OpenRC: the renderer releases the caster scene with its scenario.
++			openrc_rt_engine_scenario = RID();
++			openrc_rt_engine_frame = UINT64_MAX;
++			scene_render->openrc_rt_set_engine_scene_enabled(false);
++		}
+ 		scenario->instance_aabbs.reset();
+ 		scenario->instance_data.reset();
+ 		scenario->instance_visibility.reset();
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 2b848d2..0174c74 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -360,6 +360,10 @@ public:
+ 		PagedArray<InstanceData> instance_data;
+ 		VisibilityArray instance_visibility;
+ 
++		// OpenRC: instances marked as ray-traced casters. Kept only when the renderer's engine-owned caster scene is
++		// available (startup setting and device support); otherwise it stays empty.
++		HashSet<Instance *> openrc_rt_casters;
++
+ 		Scenario() {
+ 			indexers[INDEXER_GEOMETRY].set_index(INDEXER_GEOMETRY);
+ 			indexers[INDEXER_VOLUMES].set_index(INDEXER_VOLUMES);
+@@ -389,6 +393,14 @@ public:
+ 	virtual void scenario_add_viewport_visibility_mask(RID p_scenario, RID p_viewport);
+ 	virtual void scenario_remove_viewport_visibility_mask(RID p_scenario, RID p_viewport);
+ 
++	/* OpenRC engine-owned ray-traced caster scene (experimental) */
++
++	RID openrc_rt_engine_scenario; // At most one scenario at a time; its marked instances form the renderer's caster scene.
++	uint64_t openrc_rt_engine_frame = UINT64_MAX; // Frame whose caster list was last handed to the renderer.
++	LocalVector<RenderGeometryInstance *> openrc_rt_engine_casters; // Scratch, reused every frame.
++
++	void _openrc_rt_submit_engine_scene(Scenario *p_scenario);
++
+ 	/* INSTANCING API */
+ 
+ 	struct InstancePair {
+@@ -436,6 +448,7 @@ public:
+ 		bool baked_light : 1; // This flag is only to know if it actually did use baked light.
+ 		bool dynamic_gi : 1; // Same as above for dynamic objects.
+ 		bool redraw_if_visible : 1;
++		bool openrc_rt_caster : 1; // OpenRC: marked as a ray-traced caster (inert unless the engine scene is available).
+ 
+ 		Instance *lightmap = nullptr;
+ 		Rect2 lightmap_uv_scale;
+@@ -577,6 +590,7 @@ public:
+ 			baked_light = true;
+ 			dynamic_gi = false;
+ 			redraw_if_visible = false;
++			openrc_rt_caster = false;
+ 
+ 			lightmap_slice_index = 0;
+ 			lightmap = nullptr;
+@@ -1409,6 +1423,10 @@ public:
+ 	PASS3(openrc_rt_set_ambient, int, float, float)
+ 	PASS0R(Dictionary, openrc_rt_get_status)
+ 
++	/* OpenRC engine-owned ray-traced caster scene (experimental) */
++	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled);
++	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled);
++
+ 	virtual void update();
+ 
+ 	bool free(RID p_rid);
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index 81f20f1..035e387 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -57,6 +57,20 @@ public:
+ 	virtual void geometry_instance_free(RenderGeometryInstance *p_geometry_instance) = 0;
+ 	virtual uint32_t geometry_instance_get_pair_mask() = 0;
+ 
++	/* OpenRC engine-owned ray-traced caster scene (experimental). Only the Forward+ renderer implements it. */
++
++	struct OpenRCRTCasterCounts {
++		uint32_t marked = 0; // Instances marked in the engine scenario.
++		uint32_t hidden = 0; // Marked but not visible.
++		uint32_t not_geometry = 0; // Marked, but the base is not a mesh, multimesh or particles.
++	};
++	virtual bool openrc_rt_engine_scene_is_available() { return false; }
++	// Returns whether the renderer now owns the caster scene.
++	virtual bool openrc_rt_set_engine_scene_enabled(bool p_enabled) { return false; }
++	// Render thread, at most once per frame, before the first view of the engine scenario is drawn. The pointers are
++	// only valid during the call.
++	virtual void openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) {}
++
+ 	/* Lights matched up to Geometry Instances */
+ 	virtual uint32_t get_max_lights_total() = 0;
+ 	virtual uint32_t get_max_lights_per_mesh() = 0;
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 9493e58..49467ae 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -372,6 +372,8 @@ public:
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
++	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
++	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+ 
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 44f3356..85539e7 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3602,6 +3602,8 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_lights", "lights", "samples"), &RenderingServer::openrc_rt_set_lights);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_ambient", "samples", "range_m", "strength"), &RenderingServer::openrc_rt_set_ambient);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
++	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster", "instance", "enabled"), &RenderingServer::instance_set_openrc_rt_caster);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_scene", "scenario", "enabled"), &RenderingServer::openrc_rt_set_engine_scene);
+ 
+ #ifndef DISABLE_DEPRECATED
+ 	ClassDB::bind_method(D_METHOD("has_feature", "feature"), &RenderingServer::has_feature);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index e831b05..cdced3c 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1064,6 +1064,8 @@ public:
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
++	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
++	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+ 	String get_current_rendering_method() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 520a406..a8bb252 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -918,6 +918,8 @@ public:
+ 	FUNC2(openrc_rt_set_lights, const PackedVector4Array &, int)
+ 	FUNC3(openrc_rt_set_ambient, int, float, float)
+ 	FUNC0R(Dictionary, openrc_rt_get_status)
++	FUNC2(instance_set_openrc_rt_caster, RID, bool)
++	FUNC2(openrc_rt_set_engine_scene, RID, bool)
+ 
+ 	/* CAMERA ATTRIBUTES */
+ 

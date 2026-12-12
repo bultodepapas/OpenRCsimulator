@@ -121,6 +121,60 @@ func same_steps(native: Node, reference: Node, count: int, label: String) -> voi
 		"mismatches=%d first=%d" % [mismatches, first])
 
 
+## ONE-7e-a: extend P-51 gear with independent reference, native stage and native whole-tick sessions.
+func gear_route_parity(whole: Node) -> void:
+	var reference := runway(NativeStage.BACKEND_REFERENCE, P51)
+	var stage := runway(NativeStage.BACKEND_NATIVE, P51)
+	for session: Node in [reference, stage, whole]:
+		session.start_choice = Flight.START_AIRBORNE
+		session.reset()
+		check("P-51 starts with stowed gear", session.gear_state().available and session.gear_state().extension == 0.0)
+		check("P-51 accepts airborne extension", session.set_gear_down(true))
+	reference.sim.native_tick_enabled = false
+	stage.sim.native_tick_enabled = false
+	whole.sim.native_tick_enabled = true
+	var identity: Dictionary = whole.stage_backend_identity()
+	var distinct_routes: bool = reference.stage_backend_identity() == NativeStage.reference_identity() \
+		and reference.sim.model.stage == Flight.LiquidFlight.evaluate.bind(reference) \
+		and identity.get("backend") == NativeStage.BACKEND_NATIVE and stage.stage_backend_identity() == identity \
+		and stage.sim._native_integrator() == null and whole.sim._native_integrator() != null
+	check("P-51 installs all three execution paths", distinct_routes, str(identity))
+	if distinct_routes:
+		var stage_kernel: Object = stage._native_stage._native
+		var whole_kernel: Object = whole.sim._native_integrator()
+		var previous_stage_calls: int = stage_kernel.stage_stats().stage_calls
+		var stage_ticks_before: Dictionary = stage_kernel.tick_stats()
+		var whole_before: Dictionary = whole_kernel.tick_stats()
+		var stage_pre_steps: int = stage.native_pre_step_answers
+		var whole_pre_steps: int = whole.native_pre_step_answers
+		var matched := 0
+		for _tick in 240:
+			if not advance(reference) or not advance(stage) or not advance(whole):
+				break
+			var stage_calls: int = stage_kernel.stage_stats().stage_calls
+			if stage_calls <= previous_stage_calls:
+				break
+			previous_stage_calls = stage_calls
+			var expected := physical(reference)
+			var events := var_to_bytes(reference.sim.last_events)
+			if physical(stage) != expected or physical(whole) != expected \
+					or var_to_bytes(stage.sim.last_events) != events or var_to_bytes(whole.sim.last_events) != events:
+				break
+			matched += 1
+		var whole_after: Dictionary = whole_kernel.tick_stats()
+		check("P-51 state, commands and ordered events match at every tick", matched == 240, "%d/240" % matched)
+		check("P-51 gear extends during the comparison", whole.gear_state().extension > 0.0 and whole.gear_state().extension < 1.0)
+		check("P-51 gear actuator runs natively at each pre-step",
+			reference.native_pre_step_answers == 0 and stage.native_pre_step_answers - stage_pre_steps == 240
+			and whole.native_pre_step_answers - whole_pre_steps == 240)
+		check("P-51 stage-only route leaves integration to the reference driver",
+			stage_kernel.tick_stats().calls == stage_ticks_before.calls)
+		check("P-51 whole-tick route answers every tick", int(whole_after.calls) - int(whole_before.calls) == 240
+			and int(whole_after.answers) - int(whole_before.answers) == 240)
+	stage.free()
+	reference.free()
+
+
 func selection() -> void:
 	var session := Flight.new()
 	session.experimental_native_macos = _experimental_native_macos
@@ -634,6 +688,8 @@ func run_all() -> void:
 	var liquid := runway(NativeStage.BACKEND_NATIVE, P51)
 	check("finite-liquid aircraft uses the available backend", liquid.stage_backend_identity().backend ==
 		(NativeStage.BACKEND_NATIVE if prepared.ok else NativeStage.BACKEND_REFERENCE), str(liquid.stage_backend_status()))
+	if prepared.ok:
+		gear_route_parity(liquid)
 	liquid.free()
 	native.free()
 	reference.free()

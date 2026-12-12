@@ -7,7 +7,18 @@ its sources as part of this beta, in binary and source form.
 
 The original delivery's LICENSE.txt, also included in this beta, preserves its authorship and
 terms as received. Its statement that asset terms were not set predates this
-beta-specific authorization. Rights and attributions are retained. This notice
+beta-specific authorization. Rights and attributions are retained. That beta authorization
 does not establish terms for other uses, later releases, modifications,
 sublicensing or distribution outside this beta, and does not apply the
 simulator's MIT code licence to the asset.
+
+Public release authorization — 2026-12-11
+
+The project owner confirmed that the rights holder's permission also covers
+the current model and its adaptations in this new public release, including
+its binary and source distribution. The original attribution and terms remain
+included. This confirmation does not grant an MIT asset licence or establish
+permission for unrelated uses or further releases.
+
+This is the public release requested on 2026-12-11, initially prepared as
+v0.5.1. Repaired candidates retain the same covered model and adaptations.

@@ -153,9 +153,11 @@ func course(north: float, east: float) -> Dictionary:
 	return road.call(north, east) if road.is_valid() else {}
 
 
-## The course sampler a ground-vehicle session installs as `road` (moved from the session, unchanged).
-static func course_road(course_value: Dictionary) -> Callable:
+## Mutable callers retain live sampling; a session can opt into a detached airfield geometry context.
+static func course_road(course_value: Dictionary, freeze_geometry: bool = false) -> Callable:
 	if str(course_value.get("sampler", "")) == AirfieldCourse.FORMAT:
+		if freeze_geometry:
+			return AirfieldCourse.prepare_road(course_value)
 		return func(north_m: float, east_m: float) -> Dictionary:
 			return AirfieldCourse.sample(course_value, north_m, east_m)
 	return func(north_m: float, east_m: float) -> Dictionary:

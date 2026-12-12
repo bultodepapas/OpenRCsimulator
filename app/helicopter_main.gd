@@ -352,8 +352,7 @@ func _lens_crash() -> void:
 func _present(dt: float, requested_fraction: float=-1.0) -> void:
  if session==null or session.sim.state.is_empty(): return
  _ensure_rotor_phase_current()
- var fraction: float=clampf(requested_fraction if requested_fraction>=0.0 else Engine.get_physics_interpolation_fraction(),0.0,1.0)
- if session.sim.paused: fraction=1.0
+ var fraction: float=_presentation_fraction(requested_fraction)
  var s: PackedFloat64Array=session.sim.interpolated(fraction)
  var pos: Vector3=Frames.ned_to_render(s.slice(0,3))
  var body: Basis=Frames.quat_to_render(s.slice(6,10))
@@ -388,33 +387,41 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  World.update(_environment,session.sim.time(),Frames.ned_to_render(wind),pos,_camera)
  if _night_kit!=null and not wreck_active:
   _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed,World.aircraft_local_seconds(lighting_config,session.sim.time()))
+ if _hud_layer.visible: _update_hud(s,wreck_active)
+
+func _presentation_fraction(requested_fraction: float=-1.0) -> float:
+ if session.sim.paused: return 1.0
+ return clampf(requested_fraction if requested_fraction>=0.0 else Engine.get_physics_interpolation_fraction(),0.0,1.0)
+
+func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
  var speed: float=sqrt(s[3]*s[3]+s[4]*s[4]+s[5]*s[5])
- _hud.text=tr("RC HELICOPTER · EXPERIMENTAL RESEARCH TRAINER")+"\n"+(tr("X-Cell reference physics · HX-700 visual") if _creator_label.is_empty() else _creator_label)+"\n"
- _hud.text+=tr("Altitude %.2f m  Speed %.2f m/s  Rotor %.0f / %.0f rpm")%[-s[2],speed,session.sim.aux[0],session.aircraft.context.drive_model.governor_target_main_rad_s*60.0/(2.0*PI)]+"\n"
- _hud.text+=_collective_hud_line()+"\n"
+ var text: String=tr("RC HELICOPTER · EXPERIMENTAL RESEARCH TRAINER")+"\n"+(tr("X-Cell reference physics · HX-700 visual") if _creator_label.is_empty() else _creator_label)+"\n"
+ text+=tr("Altitude %.2f m  Speed %.2f m/s  Rotor %.0f / %.0f rpm")%[-s[2],speed,session.sim.aux[0],session.aircraft.context.drive_model.governor_target_main_rad_s*60.0/(2.0*PI)]+"\n"
+ text+=_collective_hud_line()+"\n"
  if session.radio.connected:
-  _hud.text+=controller_controls_text()+"\n"
+  text+=controller_controls_text()+"\n"
  else:
-  _hud.text+=tr("Arrows: cyclic · A/D: yaw · W/S: collective")+"\n"
-  _hud.text+=tr("B: arm/disarm · H: hold/start · I: flight mode · G: trainer")+"\n"
+  text+=tr("Arrows: cyclic · A/D: yaw · W/S: collective")+"\n"
+  text+=tr("B: arm/disarm · H: hold/start · I: flight mode · G: trainer")+"\n"
  if _night_kit!=null:
-  _hud.text+="L: "+tr("Night lights: "+_night_kit.active_mode)
-  if _night_kit.mode=="auto": _hud.text+=" · "+tr("Night lights: auto")
-  _hud.text+="\n"
- if not session.radio.connected: _hud.text+=tr("R: restart · P: pause/resume · C: camera · Esc: menu")+"\n"
- _hud.text+=tr("TRAINER") if session.trainer_enabled else tr("DIRECT CYCLIC")
- _hud.text+="\n"+(tr(session.pause_reason) if not session.pause_reason.is_empty() else _note)
+  text+="L: "+tr("Night lights: "+_night_kit.active_mode)
+  if _night_kit.mode=="auto": text+=" · "+tr("Night lights: auto")
+  text+="\n"
+ if not session.radio.connected: text+=tr("R: restart · P: pause/resume · C: camera · Esc: menu")+"\n"
+ text+=tr("TRAINER") if session.trainer_enabled else tr("DIRECT CYCLIC")
+ text+="\n"+(tr(session.pause_reason) if not session.pause_reason.is_empty() else _note)
  if wreck_active:
-  _hud.text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)+tr("P: pause/resume wreck · R: restart")
+  text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)+tr("P: pause/resume wreck · R: restart")
  elif session.power_phase()=="DISARMED":
-  _hud.text+="\n"+tr("Center cyclic/yaw and set zero pitch before arming; release hold and wait for governed RPM.")
+  text+="\n"+tr("Center cyclic/yaw and set zero pitch before arming; release hold and wait for governed RPM.")
  # Cold start/coast are expected lifecycle states; their low-RPM model label is
  # retained in telemetry without presenting normal startup as a pilot fault.
  if session.power_phase()=="GOVERNED" and (not _rotor_envelope_flags.within_identified_advance_ratio or not _rotor_envelope_flags.within_small_flap_angle_range):
-  _hud.text+="\n"+tr("Outside the identified main-rotor envelope.")
- if session.calibration!=null: _hud.text+="\n"+str(session.calibration.prompt())
- if recorder.recording: _hud.text+="\nRecording %.1f s · T: stop"%recorder.seconds()
- elif not recorder.note.is_empty(): _hud.text+="\n"+recorder.note
+  text+="\n"+tr("Outside the identified main-rotor envelope.")
+ if session.calibration!=null: text+="\n"+str(session.calibration.prompt())
+ if recorder.recording: text+="\nRecording %.1f s · T: stop"%recorder.seconds()
+ elif not recorder.note.is_empty(): text+="\n"+recorder.note
+ _hud.text=text
 
 func _ground_height(x: float,z: float) -> float:
  var height: float=session.environment.ground(-z,x)[0]
@@ -567,7 +574,11 @@ static func main_rotor_envelope_flags(body: PackedFloat64Array,continuous: Packe
  return flags
 
 func set_overlays_visible(on: bool) -> void:
- if _hud_layer!=null: _hud_layer.visible=on
+ if _hud_layer==null or _hud_layer.visible==on: return
+ if on and session!=null and not session.sim.state.is_empty():
+  _ensure_rotor_phase_current()
+  _update_hud(session.sim.interpolated(_presentation_fraction()),not session.crash.is_empty() and _crash_presentation!=null)
+ _hud_layer.visible=on
 
 func controller_capabilities() -> Dictionary:
  return ControllerActions.HELICOPTER_CAPABILITIES.duplicate()

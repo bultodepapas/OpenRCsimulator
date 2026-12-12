@@ -1,0 +1,41 @@
+fixture,prior_screen,delta_B_minus_A_us,proposal
+faster_A,faster_A,15.0,faster_A
+slower_A,slower_A,-25.0,slower_A
+no_difference,quiet,0.0,quiet
+matched_processes,faster_A,10.0,faster_A
+replayed_pair,faster_A,10.0,missing or repeated launch_id
+underreported_all_a,faster_A,15.0,opportunity mismatch
+underreported_alternating,faster_A,15.0,opportunity mismatch
+stalls,faster_A,15.0,no total saving+window-end hitch
+total_only,faster_A,15.0,no total saving
+event_only,faster_A,15.0,window-end hitch
+changed_solver_sha256,faster_A,15.0,unexpected source or identity
+changed_aircraft_sha256,faster_A,15.0,unexpected source or identity
+changed_tape_sha256,faster_A,15.0,unexpected source or identity
+absent_host,faster_A,15.0,unexpected source or identity
+duplicate_report,faster_A,15.0,missing or repeated report_id
+double_count,faster_A,15.0,invalid refusals
+119_of_120,faster_A,15.0,faster_A
+unnamed_refusal,faster_A,15.0,invalid refusals
+unused_control,faster_A,15.0,insufficient control coverage
+edited_capture,faster_A,15.0,receipt mismatch
+missing_launch,faster_A,15.0,missing or repeated launch_id
+missing_source,rejected or missing field,,unexpected source or identity
+changed_route,faster_A,15.0,inconsistent route tape
+variable_opportunities,faster_A,15.0,faster_A
+same_window_count_wrong_ticks,faster_A,15.0,inconsistent route tape
+unexercised_all_b,faster_A,15.0,inconsistent route tape
+unexercised_alternating_b,faster_A,15.0,inconsistent route tape
+unexercised_b_matched_tapes,faster_A,15.0,unexercised arm
+warmup_drift_switch,faster_A,15.0,unexpected timing layout
+warmup_drift_process,faster_A,10.0,unexpected timing layout
+missing_B_control,rejected,,incomplete controls
+A_control_twice,rejected,,unexercised arm
+one_of_ten_ticks,rejected,,missing or invalid ticks
+duplicate_window,rejected,,opportunity tape length
+overlapping_ticks,rejected,,noncontiguous ticks
+wrong_switch_value,rejected,,switch mismatch
+control_probe_changed,rejected,,unexpected source or identity
+last_process_drift,rejected,,changed fingerprint
+unpaired_process,rejected,,unpaired process
+answers_exceed_eligible,rejected,,invalid refusals

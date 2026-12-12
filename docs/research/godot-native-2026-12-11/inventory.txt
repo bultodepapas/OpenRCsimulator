@@ -1,0 +1,15 @@
+Path and content SHA-256 0cfcf5edfd33811cf50986a20f95086c0d47356f19d356e2ffb910c36a77a6cc
+aircraft C++ 75 files 27486 lines
+app scripts 898 files 396455 lines
+app shader or other source 113 files 9400 lines
+app tests 1369 files 338083 lines
+ground C++ 3 files 2285 lines
+frame hooks 73 hits in 72 files [('app/render/frame_phases.gd', 2), ('app/ai/companions/manager.gd', 1), ('app/aircraft/timber_visual_motion.gd', 1)]
+physics hooks 9 hits in 9 files [('app/debug/debug_bridge.gd', 1), ('app/input/latency_patch.gd', 1), ('app/render/frame_phases.gd', 1)]
+deep duplicate 1723 hits in 306 files [('app/ui/controller_setup.gd', 89), ('app/economy/incident.gd', 82), ('app/app_root.gd', 76)]
+Variant serialization 286 hits in 62 files [('app/sim/native/native_configuration.gd', 26), ('app/sim/native/weather_adapter.gd', 20), ('app/physics/contact_assembly_resolution.gd', 18)]
+reflection 16 hits in 14 files [('app/tools/flight_log_cli.gd', 2), ('app/ui/trace_recovery.gd', 2), ('app/aircraft/hx700_articulated_model.gd', 1)]
+synchronous image/data access 25 hits in 19 files [('app/tools/inspect_hx700.gd', 4), ('app/aircraft/visual_checks.gd', 3), ('app/aircraft/inspect_timber.gd', 2)]
+mesh array access 72 hits in 43 files [('app/aircraft/visual_checks.gd', 9), ('app/aircraft/timber_visual_details.gd', 7), ('app/render/propeller_blur.gd', 3)]
+blocking worker APIs 24 hits in 14 files [('app/debug/debug_bridge.gd', 3), ('app/economy/incident.gd', 3), ('app/sim/trace_chunk_store.gd', 3)]
+shader parameter writes 912 hits in 77 files [('app/render/atmosphere.gd', 109), ('app/scenery/imported_vegetation.gd', 60), ('app/render/lens/lens_stack.gd', 41)]

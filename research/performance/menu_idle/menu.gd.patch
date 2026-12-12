@@ -1,0 +1,100 @@
+--- loading_probe.gd
++++ menu.gd
+@@ -15,0 +16,45 @@
++const Timing := preload("res://render/render_timing_lease.gd")
++var windows: Array = []
++var feedback: Array = []
++var physics: Dictionary = {}
++
++func _feedback_since(start: int, what: String) -> void:
++	await process_frame
++	await RenderingServer.frame_post_draw
++	feedback.append({name = what, elapsed_us = Time.get_ticks_usec()-start})
++
++func _window(what: String) -> void:
++	var warmup_time: int = Time.get_ticks_msec() + 900
++	while Time.get_ticks_msec() < warmup_time:
++		await process_frame
++	var started: int = Time.get_ticks_usec()
++	var last := started
++	var system_start := Time.get_unix_time_from_system()
++	var times := PackedFloat64Array()
++	var gpu := PackedFloat64Array()
++	var root_draws := PackedInt32Array()
++	var gpu_usec := 0.0
++	var frame_id := Engine.get_frames_drawn()
++	var rid := root.get_viewport_rid()
++	print("MENU_WINDOW ",what," start ",system_start)
++	while Time.get_ticks_usec() - started < 30000000:
++		await process_frame
++		await RenderingServer.frame_post_draw
++		var now := Time.get_ticks_usec()
++		if Engine.get_frames_drawn() != frame_id:
++			var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
++			if ms > 0.0:
++				gpu.append(ms)
++				gpu_usec += 1000.0 * ms
++			root_draws.append(RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
++		frame_id = Engine.get_frames_drawn()
++		times.append((now-last)/1000.0)
++		last=now
++	var wall := (Time.get_ticks_usec()-started)/1000000.0
++	times.sort()
++	gpu.sort()
++	root_draws.sort()
++	var result := {name=what, start_epoch=system_start, end_epoch=Time.get_unix_time_from_system(),wall_s=wall, frames=times.size(),p50_ms=times[times.size()/2],p95_ms=times[ceili(0.95*times.size())-1],worst_ms=times[-1],gpu_positive=gpu.size(),root_gpu_ms_per_s=gpu_usec/1000.0/wall,root_visible_drawcalls_median=root_draws[root_draws.size()/2] if not root_draws.is_empty() else -1,scale=root.scaling_3d_scale, cap=Engine.max_fps,vsync=DisplayServer.window_get_vsync_mode(), focus=root.has_focus()}
++	windows.append(result)
++	print("MENU_WINDOW ",JSON.stringify(result))
++
+@@ -111,0 +157 @@
++	var lease := Timing.acquire(root, "menu-settled-probe")
+@@ -116,0 +163,9 @@
++		await _window("home")
++		var help_start := Time.get_ticks_usec()
++		app.open_help()
++		await _feedback_since(help_start, "Home to Help")
++		if not app.screens.is_top("help"):
++			_fail("Help over Home missing")
++			return
++		app.close_help()
++		await process_frame
+@@ -187,0 +243,35 @@
++		physics = flight.session.stage_backend_status()
++		for active_frame in 2:
++			await physics_frame
++		if session.sim.paused:
++			_fail("Flight did not start unheld")
++			return
++		var paused_start := Time.get_ticks_usec()
++		app.open_pause()
++		await _feedback_since(paused_start, "Flight to Pause")
++		if not app.screens.is_top("pause") or not session.sim.paused or not session.holds.has("menu"):
++			_fail("Pause acquisition missing")
++			return
++		var held_tick: int = session.sim.tick
++		await _window("pause")
++		var nested_start := Time.get_ticks_usec()
++		app.pause_menu.help_button.pressed.emit()
++		await _feedback_since(nested_start, "Pause to Help")
++		if not app.screens.is_top("help"):
++			_fail("Help over Pause missing")
++			return
++		await _window("help_over_pause")
++		var back_start := Time.get_ticks_usec()
++		app.close_help()
++		await _feedback_since(back_start, "Help to Pause")
++		if not app.screens.is_top("pause") or held_tick != session.sim.tick:
++			_fail("Paused state advanced or failed reveal")
++			return
++		var continue_start := Time.get_ticks_usec()
++		app.continue_flight()
++		await _feedback_since(continue_start, "Continue")
++		for active_frame in 3:
++			await physics_frame
++		if session.sim.paused or session.sim.tick <= held_tick:
++			_fail("Flight did not recover at next tick")
++			return
+@@ -210 +300,2 @@
+-	var report := {
++	Timing.release(lease)
++	var report := { "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,

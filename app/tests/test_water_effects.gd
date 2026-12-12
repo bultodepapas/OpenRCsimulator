@@ -4,6 +4,13 @@ const Effects = preload("res://render/lake/water_effects.gd")
 const LakeLoader = preload("res://data/lake_loader.gd")
 const Impact = preload("res://physics/impact_snapshot.gd")
 
+class CountedEffects extends Effects:
+	var visual_syncs := 0
+
+	func _sync_visuals() -> void:
+		visual_syncs += 1
+		super()
+
 var _checks: int = 0
 var _failures: int = 0
 
@@ -19,7 +26,7 @@ func run() -> void:
 		_finish()
 		return
 	var lake: Dictionary = loaded.lake
-	var effects := Effects.new()
+	var effects := CountedEffects.new()
 	root.add_child(effects)
 	_check("lake configuration accepts canonical water level", effects.configure(lake, true))
 	_check("fixed visual pool is bounded", effects._rings.size() == Effects.RING_COUNT \
@@ -78,11 +85,23 @@ func run() -> void:
 	effects.update(10.0, false)
 	_check("frame delta and event clock remain bounded", effects._elapsed_s == before_cap + 0.25 \
 		and effects._elapsed_s <= Effects.MAX_EFFECT_DURATION_S)
-	for step: int in 20:
-		effects.update(0.25, false)
+	var steps_to_expiry := ceili((Effects.MAX_EFFECT_DURATION_S - effects._elapsed_s) / Effects.MAX_FRAME_DELTA_S)
+	for step: int in steps_to_expiry - 1:
+		effects.update(Effects.MAX_FRAME_DELTA_S, false)
+	var before_expiry := effects.visual_syncs
+	effects.update(Effects.MAX_FRAME_DELTA_S, false)
 	_check("finite event clock retires every effect mesh", effects._elapsed_s == Effects.MAX_EFFECT_DURATION_S \
 		and not effects._plume.visible and effects._rings.all(func(ring: MeshInstance3D) -> bool: return not ring.visible) \
 		and not effects._droplets.visible)
+	_check("the update reaching expiry publishes the final splash phase", effects.visual_syncs == before_expiry + 1 \
+		and is_equal_approx(effects._plume_material.get_shader_parameter("effect_clock_s"), Effects.MAX_EFFECT_DURATION_S))
+	var sunk_pose := aircraft.global_transform
+	var expired_syncs := effects.visual_syncs
+	for paused: bool in [false, true]:
+		aircraft.global_transform = aircraft_base
+		effects.update(0.1, paused)
+		_check("expired splash stays idle and reapplies the sunk pose (paused=%s)" % paused,
+			effects.visual_syncs == expired_syncs and aircraft.global_transform == sunk_pose)
 
 	var checkpoint: Dictionary = effects.checkpoint()
 	var prepared: Dictionary = effects.prepare_restore(checkpoint)
@@ -115,6 +134,10 @@ func run() -> void:
 	bad_checkpoint = checkpoint.duplicate(true)
 	bad_checkpoint["impact_depth_m"] = Effects.MAX_LAKE_DEPTH_M + 1.0
 	_check("impossible lake depth is rejected", restored.prepare_restore(bad_checkpoint).is_empty())
+	_check("a second impact restarts the restored, expired splash", restored.begin(hit, restored_aircraft))
+	restored.update(0.12)
+	_check("the new splash advances from the unsunk pose", restored._plume.visible \
+		and restored._elapsed_s == advanced_time and restored._aircraft_base_transform == restored_base)
 
 	var dict_fx := Effects.new()
 	root.add_child(dict_fx)
@@ -142,6 +165,8 @@ func run() -> void:
 	ambience.free()
 	disabled_ambience.free()
 
+	_check("restoring an active phase after expiry redraws the splash", effects.restore(before_pause, aircraft) \
+		and effects._plume.visible and aircraft.global_transform == advanced_root)
 	effects.clear()
 	_check("clear restores the visual model and clears the event", not effects._has_event \
 		and aircraft.global_transform == aircraft_base and effects._impact_voice.stream == null and not effects._plume.visible)

@@ -58,6 +58,7 @@ func _run() -> void:
 	forest.free()
 	_check_stock_capacity()
 	_check_dense_capacity()
+	_check_moving_slots()
 	if not _failed:
 		print("FPV field tree tests passed")
 	quit(1 if _failed else 0)
@@ -97,20 +98,89 @@ func _check_stock_capacity() -> void:
 
 func _check_dense_capacity() -> void:
 	var positions := []
+	var counts := [0, 0, 0]
 	for x in range(-10, 10):
 		for z in range(-10, 10):
 			positions.append([x * 0.25, z * 0.25, 0.0])
+			counts[Treeline.identity(x * 0.25, z * 0.25).species] += 1
+	# A distant second grove fills the same capacities with entirely different tree IDs.
+	var remaining := counts.duplicate()
+	for x in range(-15, 15):
+		for z in range(-15, 15):
+			var north := 160.0 + x * 0.25
+			var species: int = Treeline.identity(north, z * 0.25).species
+			if remaining[species] > 0:
+				positions.append([north, z * 0.25, 0.0])
+				remaining[species] -= 1
+	_check(remaining == [0, 0, 0], "Both dense groves contain the same species counts")
 	var forest := Forest.new()
 	forest.build({id = "dense", positions = positions}, {north = 0, east = 0, down = 0}, "low")
-	forest.update_focus(Vector3.ZERO)
-	_check(forest._near.size() == positions.size(), "A custom grove across four grid cells retains every tree")
-	for asset: String in forest._parts:
-		var count := 0
-		for tree: Dictionary in forest._trees:
-			if tree.asset == asset:
-				count += 1
-		for part: Dictionary in forest._parts[asset]:
-			_check(part.node.multimesh.visible_instance_count == count, "Dense custom grove fits the %s buffer" % asset)
+	for north in [0, 160, 0]:
+		forest.update_focus(Vector3(0, 0, -north))
+		_check(forest._near.size() == 400, "One entire dense grove is visible")
+		for species in counts.size():
+			var asset: String = Treeline.DETAIL_ASSETS[species]
+			for part: Dictionary in forest._parts[asset]:
+				var batch: MultiMesh = part.node.multimesh
+				_check(batch.visible_instance_count == counts[species] and batch.instance_count == counts[species],
+					"A disjoint jump fills every %s slot" % asset)
+	forest.free()
+
+
+## Losing a middle slot, replacing a whole grove, emptying it and returning must
+## keep every part paired with its authored tree, including the wind phase.
+func _check_moving_slots() -> void:
+	var positions := []
+	for grove in [0, 400]:
+		for east in range(-48, 49, 4):
+			for north in [-3, 3]:
+				positions.append([north, grove + east, 0])
+	var forest := Forest.new()
+	forest.build({id = "groves", positions = positions}, {north = 0, east = 0, down = 0}, "high")
+	var rendered := DisplayServer.get_name() != "headless"
+	var expected := {}
+	for x in [0, -12, 12, 24, 42, 400, 412, 800, 0]:
+		var eye := Vector3(x, 0, 0)
+		forest.update_focus(eye)
+		for id in positions.size():
+			var distance := Frames.ned_to_render(positions[id]).distance_to(eye)
+			var radius: float = forest._radius + (Forest.EXIT_MARGIN_M if expected.has(id) else 0.0)
+			if distance <= radius:
+				expected[id] = true
+			else:
+				expected.erase(id)
+		_check(forest._near == expected, "Grove membership matches the camera at %d m" % x)
+		for asset: String in forest._parts:
+			var expected_ids: Array = []
+			for id: int in expected:
+				if forest._trees[id].asset == asset:
+					expected_ids.append(id)
+			var ids: Array = forest._detail_ids[asset]
+			var sorted_ids := ids.duplicate()
+			sorted_ids.sort()
+			expected_ids.sort()
+			_check(sorted_ids == expected_ids,
+				"Each visible %s tree has one slot at %d m" % [asset, x])
+			for part: Dictionary in forest._parts[asset]:
+				var node: MultiMeshInstance3D = part.node
+				var batch := node.multimesh
+				_check(batch.visible_instance_count == ids.size(), "All parts publish the visible prefix")
+				_check(not batch.use_colors, "Close trees use their mesh's authored colors without an instance tint")
+				var bounds := AABB()
+				for slot in ids.size():
+					var id: int = ids[slot]
+					var pose: Transform3D = forest._trees[id].placement * part.transform
+					var placed: AABB = pose * (part.bounds as AABB)
+					bounds = placed if slot == 0 else bounds.merge(placed)
+					if rendered:
+						var phase := fposmod(id * 0.61803398875, 1.0)
+						_check(batch.get_instance_transform(slot).is_equal_approx(pose)
+							and absf(batch.get_instance_custom_data(slot).r - phase) < 0.004,
+							"Visible %s slot %d retains tree %d's pose and wind phase" % [asset, slot, id])
+				if not ids.is_empty():
+					bounds = bounds.grow(Treeline.WIND_LEAN_M + 0.02)
+					_check(node.custom_aabb.is_equal_approx(bounds) and batch.custom_aabb.is_equal_approx(bounds),
+						"Wind-expanded bounds follow the surviving %s trees" % asset)
 	forest.free()
 
 
@@ -131,7 +201,6 @@ func _check_rendered_handoff(forest: Node3D, first: Vector3) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	viewport.add_child(forest)
-	forest.set_process(false)
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
 	var target := forest.global_position + first + Vector3.UP * 9.0
@@ -139,7 +208,10 @@ func _check_rendered_handoff(forest: Node3D, first: Vector3) -> void:
 	camera.look_at(target)
 	camera.far = 100.0
 	camera.make_current()
-	forest.update_focus(first)
+	await process_frame
+	await process_frame
+	_check(forest._near.has(0) and forest._near.has(1), "The viewport camera promotes the nearby grove")
+	forest.set_process(false) # Freeze the eye for the model/card isolation below.
 	var models := forest.get_node("ImportedVegetationBatches") as Node3D
 	var near_pixels := await _coverage(viewport)
 	models.hide()

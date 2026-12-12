@@ -1,0 +1,245 @@
+{
+  "host": "Megatron",
+  "gpu": "Intel UHD Graphics 630",
+  "renderer": "OpenGL Compatibility",
+  "source": "54cab7a4a09c31fd324dba1319e0da0c432448b9",
+  "godtest_driver_sha256": "6d9a73efec8a4416a9b46980c2c2fb048c20a364e699e82f0678c45db3f23b31",
+  "supervisor_retry_sha256": "39e9427f1c26753c82a415a49b4b5a11d8038d5d72f50fb939ce8ab2d15f9962",
+  "snapshot_digest": "95b561273c36f4ead9d6335d788cacd509a3dd20eeb718e77e0a43c8ea9b75b1",
+  "imports_digest": "6bc153d0b050de00a46a55b1796aace073432f26222a3d56b01461ec3c50d5de",
+  "load": "Frigate active on eight cameras",
+  "samples": [
+    {
+      "scenario": "runway-menus",
+      "aircraft": "jensen-das-ugly-stik-60",
+      "phase": "recover",
+      "sky": "classic",
+      "scene_detail": "medium",
+      "flight_scale": 1.0,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "native",
+      "wall_seconds": 29.994454,
+      "sim_seconds": 19.041666666666668,
+      "intervals": 522,
+      "fps_mean": 17.423877100382462,
+      "fps_1pct_low": 0.4965824697846948,
+      "frame_ms_p95": 49.219,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "638124a5a1ef9b57aec6273d6d281981d8db750b06f2dacc4d3664abc8cefce5",
+        "manifest.resolved.json": "47448efc6a66896c00102659e743a3d021634945d06e2ea0caa7d048cc223bcf",
+        "frametimes.json.frames.jsonl": "efc8c2405afba513bfcaa346e020c698d788a4f3e2fdb083a8f41f0d0fe41b07",
+        "runtime.json": "5c0ca3545a03c890ca8ef8d612615ae060d58dfd8602d246e5d8df3d7e6cbd95",
+        "execution.json": "dbab9f842be11f69217b1cc4e96b9a29c2d0af7726db96bc6c085b940e1aa9fc"
+      }
+    },
+    {
+      "scenario": "graphics-circuit-jensen-das-ugly-stik-60",
+      "aircraft": "jensen-das-ugly-stik-60",
+      "phase": "runway_circuit",
+      "sky": "classic",
+      "scene_detail": "low",
+      "flight_scale": 0.75,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "native",
+      "wall_seconds": 67.341695,
+      "sim_seconds": 67.24583333333334,
+      "intervals": 2207,
+      "fps_mean": 32.77711641038684,
+      "fps_1pct_low": 18.395710120399922,
+      "frame_ms_p95": 41.619,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "178748d165153b2baf45ad7249353530f543adcfb1807e9a128472a6a6d03bdf",
+        "manifest.resolved.json": "87c4f7993a4f9d73deb7dbf51f056f63874a9ae9d625adab204629fecae8e87e",
+        "frametimes.json.frames.jsonl": "e7897fface963502220d946feb1a90f773ea6f3e82b76763b5fede8891fe377d",
+        "runtime.json": "61bc1d1f35f100a22e834343ac3c54aaa5b9702b4882be797d46c14e2943eeff",
+        "execution.json": "00e82c4b974c6dfbc49db6c6d057f2485f31d4c12cec8ea3f8896beff968efbf"
+      }
+    },
+    {
+      "scenario": "graphics-circuit-sebart-avanti-s-a200-p100rx",
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "phase": "runway_circuit",
+      "sky": "classic",
+      "scene_detail": "low",
+      "flight_scale": 0.75,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "native",
+      "wall_seconds": 156.222903,
+      "sim_seconds": 156.075,
+      "intervals": 4590,
+      "fps_mean": 29.379996619700172,
+      "fps_1pct_low": 17.58724838509977,
+      "frame_ms_p95": 46.343,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "7ab6c80262b546ad4a68e93e867c589246122d6203f12917f54ec8381493df21",
+        "manifest.resolved.json": "ff252162a7e88e2732b66fe8d4c7e73b2479f28d33ce462ab00f894ca5ac2c0a",
+        "frametimes.json.frames.jsonl": "4e8f8e227ee0585586196c33612c22dfc54db9c2381bb0210d0853de97914377",
+        "runtime.json": "096592b68be746db6b35a5d7103f3a550ec98dc3f876526c542ff5344e75fcf0",
+        "execution.json": "c122406747809cb2eb6dc7ec5db1ceb5ad513aa485fa794e89c550810d683ce7"
+      }
+    },
+    {
+      "scenario": "graphics-circuit-sebart-avanti-s-a200-p100rx",
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "phase": "runway_circuit",
+      "sky": "clear",
+      "scene_detail": "low",
+      "flight_scale": 0.75,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "native",
+      "wall_seconds": 156.166054,
+      "sim_seconds": 156.07916666666668,
+      "intervals": 5215,
+      "fps_mean": 33.39534001617526,
+      "fps_1pct_low": 18.69773174939574,
+      "frame_ms_p95": 44.171,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "9cc7f118551f17c954a792a20ed7a25b2e43d80d82caa52d31daa634c7faab73",
+        "manifest.resolved.json": "581248c15d6b9b9d670918596e14e342489e927817d8ede93285003cc8f41d74",
+        "frametimes.json.frames.jsonl": "875a4483b0f1c53b070091f2b305cf437593d4cddfeed28f81ceda58e9754fe4",
+        "runtime.json": "13488628ce10882ab1749d61780de8c51710d903e27bf94bc7c7edde75fcfcfc",
+        "execution.json": "9356af10e49033dbc9a302842a1102a821e12c5450c405f553745b016b7edd89"
+      }
+    },
+    {
+      "scenario": "drone-hover",
+      "aircraft": "openrc-fpv5-x1",
+      "phase": "rotor_hover",
+      "sky": "clear",
+      "scene_detail": "low",
+      "flight_scale": 0.75,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "gdscript_reference",
+      "wall_seconds": 8.026449,
+      "sim_seconds": 8.020833333333332,
+      "intervals": 317,
+      "fps_mean": 39.513586503654636,
+      "fps_1pct_low": 25.474029227202866,
+      "frame_ms_p95": 33.73,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "ec57a3af18b62ae995b84db5c3af6f4fd3f14e11831a662eb5a0498eac7c110c",
+        "manifest.resolved.json": "b579b22c86bb69a5758aea82564d7e11d9c91c341f298a24d81d4c4f432b5efb",
+        "frametimes.json.frames.jsonl": "8f7cfb7eb11e9666ab70015c538f29da710847720644ece282dcdf3e3dade84f",
+        "runtime.json": "15a3cd38f0b518b6055cc98aaafe4169d1c542844c1dccac170ef72015ebc530",
+        "execution.json": "98937db6b3d3edc957e069a7e9312bb74086845c6ab52b483ff4b6c6f141e5e2"
+      }
+    },
+    {
+      "scenario": "blimp-cruise",
+      "aircraft": "rc-blimp-5m",
+      "phase": "airship_cruise",
+      "sky": "clear",
+      "scene_detail": "low",
+      "flight_scale": 0.75,
+      "seed": 1253,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "max_fps": 0,
+      "vsync": "disabled",
+      "backend": "gdscript_reference",
+      "wall_seconds": 8.441605,
+      "sim_seconds": 8.4375,
+      "intervals": 237,
+      "fps_mean": 28.107227293185062,
+      "fps_1pct_low": 20.848535390388825,
+      "frame_ms_p95": 43.217,
+      "rendering": "complete",
+      "performance": "not_qualified",
+      "engine_errors": 0,
+      "engine_log_errors": 0,
+      "stopped": true,
+      "shutdown_forced": false,
+      "sha256": {
+        "report.json": "6ccd8a399e38a046cae8807bd606ddc1bc7bd90434e5ca528f0cacae4efe7f6b",
+        "manifest.resolved.json": "7154423b8c79771c801ef261bab502d4de811a152c300a93207f7d83cff8b689",
+        "frametimes.json.frames.jsonl": "4c8fdb7a4bf1806a236127009abde490b37de91f20a6ed4af451250baf99d93d",
+        "runtime.json": "5c7de99a1a37fdcab41e7f8fa507b02cf6f1b20724517342f9f0b5203dc8a659",
+        "execution.json": "f16657f1e8d959f5209b8ec3433fa1a4b519b21ead751f4a79636d32941a5a44"
+      }
+    }
+  ],
+  "home_probes": [
+    {
+      "probe": "home-probe",
+      "launch_to_bridge_s": 58.42346577299759,
+      "log_errors": 35,
+      "execution_sha256": "bdbc733aee7e49ce73a16afd39bfe25d2ee4c4070d4e2bf2b641ee04b4adb957"
+    },
+    {
+      "probe": "home-probe-fixed",
+      "launch_to_bridge_s": 57.6514462470077,
+      "log_errors": 0,
+      "execution_sha256": "96a46d1f4a001d3e3e38a77b0c48968467696b524a4b4b33cc3c1ea353530462"
+    }
+  ],
+  "medium_stik_partial_case": {
+    "case_complete": false,
+    "circuit_complete": true,
+    "frames": 1541,
+    "sim_seconds": 67.28333333333333,
+    "wall_seconds": 68.14814,
+    "events_sha256": "cafae5219816c6229d1875c27c678c6f124f367741419ed439bda06b33c4efc8"
+  }
+}

@@ -1,5 +1,7 @@
 # Import time is a release risk
 
+> Historical import evidence. The [12 December release investigation](windows.md) identifies a separate Windows geometry failure on the integrated baseline.
+
 [Milestones](../../plans/godot-native-boundaries.md#review-milestones) · [Local control](../../../research/performance/godot-native-2026-12-11/import_probe.py)
 
 ## What failed on GitHub
@@ -25,7 +27,7 @@ The [local record](import.json) covers all 6,827 tracked app files at `54cab7a4`
 | Empty | 343.354 | 91 | Yes | 0 |
 | Reused | 6.624 | 0 | No | 0 |
 
-The first run generated a scene for `Rock_Medium_1.gltf` and completed within 600 s. The asset therefore imports in this environment. Differences in runner resources and [native artifacts installed in CI](../../../.github/workflows/ci.yml#L1187-L1220) prevent assigning the CI timeout to an asset or extrapolating this duration to the release runner. The comparison concerns the project cache. No OS page-cache purge was attempted. This exercise did not run the exporter.
+The first run generated a scene for `Rock_Medium_1.gltf` and completed within 600 s. The asset therefore imports in this environment. Differences in runner resources and [native artifacts installed in CI](https://github.com/bultodepapas/OpenRCsimulator/blob/54cab7a4a09c31fd324dba1319e0da0c432448b9/.github/workflows/ci.yml#L1187-L1220) prevent assigning the CI timeout to an asset or extrapolating this duration to the release runner. The comparison concerns the project cache. No OS page-cache purge was attempted. This exercise did not run the exporter.
 
 After both imports, 13 Corsair paint caches account for 713,874,535 of 949,595,337 bytes across 91 `.scn` files at the root of `.godot/imported`, about 75.2%. The denominator excludes textures outside these scenes, other cache formats and the release pack. These are disk bytes. The active game's resident working set requires separate measurement.
 

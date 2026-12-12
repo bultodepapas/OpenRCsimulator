@@ -40,23 +40,23 @@
 
 *Home with MoonRunner X99, captured in a development build at 1920×1080. [Capture details](docs/media/README.md#readme-gallery).*
 
-> The v0.5.0 download is an early alpha. The flight models still need independent measurements and feedback from RC pilots.
+> The v0.5.3 download is an early alpha. The flight models still need independent measurements and feedback from RC pilots.
 
 ## Download and fly
 
-**[Latest published release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest).** The versioned download links below are for **v0.5.0**. Download your ZIP, extract it and launch. You do **not** need to install Godot or compile anything.
+**[Latest published release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest).** The versioned download links below are for **v0.5.3**. Download your ZIP, extract it and launch. You do **not** need to install Godot or compile anything.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.5.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download)<br>Open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.5.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download)<br>Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.5.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download)<br>Open `OpenRC Simulator.app`. |
+| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.5.3&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download)<br>Open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.5.3&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download)<br>Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.5.3&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download)<br>Open `OpenRC Simulator.app`. |
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.0/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.0/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.0/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.5.0/docs/releases/v0.5.0.md). Archives are unsigned; the macOS app is ad-hoc signed, not notarized. The launch instructions cover platform permissions. If a download does not start, use the [direct release assets](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.5.0).
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.3/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.3/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.3/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.5.3/docs/releases/v0.5.3.md). Archives are unsigned; the macOS app is ad-hoc signed, not notarized. The launch instructions cover platform permissions. If a download does not start, use the [direct release assets](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.5.3).
 
-**New in v0.5.0.** The experimental Extra 300 EP and Guaro3d Twin Porter RC join the aircraft fleet. Kyoto · Pontocho adds a third experimental landscape, and aircraft LEDs illuminate nearby surfaces.
+**New in v0.5.3.** Optimized terrain and grass preparation, new liveries, and improvements to menus and flight recording. Estimated pitch/yaw damping is corrected for the experimental Twin Porter.
 
-If you use v4.0.2, download v0.5.0 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.5.3 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 **For your first flight**
 
@@ -72,7 +72,7 @@ If you use v4.0.2, download v0.5.0 manually. The in-app update notice follows se
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | Arrow keys: pitch/roll; **A / D**: rudder; **W / S**: throttle. **Down** pulls back on the elevator. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.5.0/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.5.3/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 **The hangar and features below describe current source.** The published ZIP can differ from current source. Use the release notes for what your download includes.
 
@@ -147,7 +147,7 @@ At **Club field**, geared airplanes offer runway or airborne starts. At **Green 
 
 ## FPV racing and RC blimp
 
-In v0.5.0, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
+In v0.5.3, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
 
 | ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
 | --- | --- |
@@ -169,7 +169,7 @@ In v0.5.0, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then c
 | **Hear and see the aircraft** | Positional engine/propeller sounds, field ambience, aircraft lights and supported exhaust/show-smoke effects. |
 | **Choose the graphics** | Automatic graphics recommends settings and shows how much confidence to place in the estimate. Standard and High/Forward+ modes are available. Developers can also build a separate [Windows NVIDIA edition](tools/graphics/native/README.md) with DLSS, DLAA and Reflex. |
 
-The current interface offers **English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語**. The v0.5.0 download includes all nine.
+The current interface offers **English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語**. The v0.5.3 download includes all nine.
 
 ### Make a model your own
 

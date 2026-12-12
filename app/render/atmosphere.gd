@@ -246,6 +246,11 @@ static func restore_cloud_transport(raw: Variant) -> bool:
 	return true
 
 
+## Read the current cover without copying the cloud layers and transport offsets.
+static func cloud_cover() -> float:
+	return float(_appearance.get("cloud_cover", Spec.ATMOSPHERE.cloud_coverage))
+
+
 ## Detached cloud data shared by the sky shader and the localized storm-cloud overlay.
 static func cloud_state_snapshot() -> Dictionary:
 	var layers: Array = []
@@ -260,7 +265,7 @@ static func cloud_state_snapshot() -> Dictionary:
 	return {
 		"profile_id": str(_appearance.get("id", "classic")),
 		"seed": int(_appearance_selection.get("seed", Spec.ATMOSPHERE.cloud_seed)),
-		"cloud_cover": float(_appearance.get("cloud_cover", Spec.ATMOSPHERE.cloud_coverage)),
+		"cloud_cover": cloud_cover(),
 		"cloud_density": float(_appearance.get("cloud_density", 0.0)),
 		"cloud_shadow": float(_appearance.get("cloud_shadow", Spec.ATMOSPHERE.cloud_shadow_strength)),
 		"cloud_shadow_strength": float(_appearance.get("cloud_shadow", Spec.ATMOSPHERE.cloud_shadow_strength)) * float(shadow_layer.get("density", 1.0)),
@@ -436,6 +441,17 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 	var a: Dictionary = parameters(lighting)
 	var c: Color = a.haze.srgb_to_linear()
 	return Vector3(c.r, c.g, c.b) * a.haze_energy
+
+
+## VQ-RT-S1: sky radiance averaged over the upper hemisphere with a cosine weight, from the same horizon and zenith
+## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
+static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
+	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
+	if _appearance_enabled:
+		zenith *= _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith))
+	# The 0.77 share was fitted on 2026-12-11 so that a composited shadow matches the shadow map's umbra on the Club
+	# field at the default daytime sky (docs/research/ray-tracing/VQ-RT-S1). Other skies are not yet checked.
+	return (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
 
 
 ## The accepted appearance tint in the same linear units as Environment fog.

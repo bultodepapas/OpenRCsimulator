@@ -1,5 +1,7 @@
 # Which C++ change can pay for itself?
 
+> The [current projection contract](auxiliary-contract.md) checks the remaining budget, available switches and post-contact fallback. No performance implementation has cleared admission.
+
 [Decisions](README.md) · [Roadmap](../../plans/godot-native-boundaries.md) · [Records and controls](evidence.md)
 
 ## Reconsider the first fixed-wing batch

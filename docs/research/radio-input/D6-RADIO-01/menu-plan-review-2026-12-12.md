@@ -1,0 +1,28 @@
+# Independent review of the EdgeTX menu plan
+
+**December 12, 2026.** The review examined the published plan at `aa8645113`, the T18-H7 Linux experiment at `2e4b6bc06`, and the EdgeTX 2.12.5 sources at `0ebe2e98`. The question was whether the original gates could pass with a broken trainer. Findings below come from recorded observations and source inspection. The revised checks are proposed implementation work. [Reviewed plan](https://github.com/bultodepapas/OpenRCsimulator/blob/aa8645113c5dc299ae110422e3ba7bc65da78bc5/docs/plans/radio-display-edgetx.md) · [Revised delivery plan](../../../plans/radio-display-edgetx.md)
+
+## 1. High · The LCD and the channel can pass independently
+
+| Recorded run | Last LCD frame | First commanded stick movement |
+| --- | ---: | ---: |
+| First | 1,078 ms | 1,261 ms |
+| Separate process | 1,066 ms | 1,256 ms |
+
+The host counted frames, heartbeats and channel events independently. Both receipts passed without capturing a frame after the sweep began. Even on a moving LCD, a linear model makes mixer and final output look identical. The revised first journey uses one reversible output edit. The final channel and upper monitor bar must switch sign at fixed stick while the lower mixer bar keeps its sign. Opening a fresh copy must restore the original result. [First receipt](https://github.com/bultodepapas/OpenRCsimulator/blob/2e4b6bc06f0519d1ca09afb2d02eba7b4ab0965f/docs/research/radio-input/D6-RADIO-01/runtime-first.json) · [Repeat receipt](https://github.com/bultodepapas/OpenRCsimulator/blob/2e4b6bc06f0519d1ca09afb2d02eba7b4ab0965f/docs/research/radio-input/D6-RADIO-01/runtime-repeat.json) · [Host verdict](https://github.com/bultodepapas/OpenRCsimulator/blob/2e4b6bc06f0519d1ca09afb2d02eba7b4ab0965f/tools/radio_runtime/main.cpp#L302-L304) · [Monitor bar sources](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/gui/colorlcd/controls/channel_bar.cpp)
+
+## 2. High · A tap can disappear between firmware polls
+
+OpenRC can deliver several pending events together. EdgeTX stores the current Boolean level of each key and polls it. Both edges of a quick tap can arrive before that poll, and a delayed release can turn MDL into a long press. The generic rotary input falls through in this firmware version. The revised plan verifies a short press, a long press and one dial detent on the actual screen, including cancellation when the delivery queue is full. [OpenRC input batch](https://github.com/bultodepapas/OpenRCsimulator/blob/aa8645113c5dc299ae110422e3ba7bc65da78bc5/app/ui/radio_menu_input.gd#L143-L166) · [Simulated key state](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/targets/simu/simpgmspace.cpp#L113-L119) · [Key scanner](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/keys.cpp#L86-L139) · [Rotary dispatch](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/targets/simu/opentxsimulator.cpp#L410-L438)
+
+## 3. High · A responsive Close button can leave the session running
+
+The observation host accepts run lengths of 1.5–30 seconds, exits its event loop at that deadline, and has a hard watchdog ten seconds later. OpenRC can free a screen as soon as the user closes it. An interactive launcher needs to own the child, worker and private model copy beyond the lifetime of that screen. The revised gate checks a session beyond the historical limit and an immediate reopen while the old helper is stuck shutting down. [Host timers and watchdog](https://github.com/bultodepapas/OpenRCsimulator/blob/2e4b6bc06f0519d1ca09afb2d02eba7b4ab0965f/tools/radio_runtime/main.cpp) · [Screen disposal](https://github.com/bultodepapas/OpenRCsimulator/blob/aa8645113c5dc299ae110422e3ba7bc65da78bc5/app/ui/screen_stack.gd#L66-L98)
+
+## 4. Medium · Stopping all telemetry hides a stale-sensor defect
+
+The pinned Crossfire decoder drops battery readings until the telemetry stream is active. Link-status frames maintain that stream. A battery frame supplies four readings, and the firmware ages individual sensors separately from full link loss. The revised telemetry phase checks an individual measurement that stops while the link stays alive, followed by link loss and recovery. Menu training can ship before this protocol is qualified. [Stream and battery decoder](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/telemetry/crossfire.cpp) · [Sensor and link timeouts](https://github.com/EdgeTX/edgetx/blob/0ebe2e98b2085e2251ad6773b26c8a7ab8dd3e99/radio/src/telemetry/telemetry.cpp#L392-L416)
+
+## 5. Medium · A correctly fitted frame can still mislead a pilot
+
+At the current scale, the 76 × 43 logical-pixel TX16S glass becomes roughly 95 × 54 in the picker. This arithmetic establishes the space available. It supplies no pilot readability measurement. A radio left in Channel Monitor can also display a practice input beside gimbals that follow the live flight. The revised plan gives training its own enlarged LCD and qualifies a telemetry page, its data source and its legibility before showing firmware pixels in flight. The matching-board requirement and the existing flight-control qualification gates still apply. [TX16S glass geometry](https://github.com/bultodepapas/OpenRCsimulator/blob/aa8645113c5dc299ae110422e3ba7bc65da78bc5/app/render/overlays/transmitter_faces.gd#L37-L41) · [Picker scale and summary](https://github.com/bultodepapas/OpenRCsimulator/blob/aa8645113c5dc299ae110422e3ba7bc65da78bc5/app/ui/overlays_dialog.gd#L579-L598)

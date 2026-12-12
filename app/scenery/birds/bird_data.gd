@@ -291,10 +291,10 @@ static func _quantity(raw: Variant, unit: String, where: String, errors: Array[S
 	if not KINDS.has(str(q.get("kind", ""))):
 		errors.append("%s: kind must be one of %s" % [where, KINDS])
 		return null
-	if str(q.get("source", "")).strip_edges().is_empty():
+	if not q.get("source") is String or q.source.strip_edges().is_empty():
 		errors.append(where + ": source missing")
 		return null
-	if not q.has("value"):
+	if q.get("value") == null:
 		errors.append(where + ": value missing")
 		return null
 	return q.value

@@ -1,0 +1,13 @@
+variant,override,setting,separate,calibration,phases,poll_10_ms,poll_50_ms,mismatch
+original,omitted,1,False,False,False,True,True,False
+original,safe,1,False,False,False,True,True,False
+original,separate,1,True,False,False,True,True,True
+original,omitted,2,True,True,True,False,True,False
+original,safe,2,False,True,True,False,True,True
+original,separate,2,True,True,True,False,True,False
+experiment,omitted,1,False,False,False,True,True,False
+experiment,safe,1,False,False,False,True,True,False
+experiment,separate,1,True,True,True,False,True,False
+experiment,omitted,2,True,True,True,False,True,False
+experiment,safe,2,False,False,False,True,True,False
+experiment,separate,2,True,True,True,False,True,False

@@ -52,6 +52,7 @@ func _run() -> void:
 	await _resize_warning_exit()
 	await _warnings_in_flight()
 	await _hidden_presentation()
+	await create_timer(0.25).timeout # drain stopped shared-alert playback before engine shutdown
 	print("overlay battery: %d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures else 0)
 

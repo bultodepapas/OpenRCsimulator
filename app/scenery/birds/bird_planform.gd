@@ -80,7 +80,8 @@ static func build(planform: Dictionary, span: float, finger_slots: int) -> Dicti
 			nearest = minf(nearest, absf((float(i) + FINGER_FILL * 0.5) / fingers - 0.45))
 		for i: int in finger_slots:
 			if i >= fingers:
-				_tri(ctx, [t_le, t_le, t_le], [1.0, 1.0, 1.0]) # unused slot: zero area at the tip
+				# Zero area for this species, but the other species still share these shade coordinates.
+				_tri(ctx, [t_le, t_le, t_le], [0.85, 0.85, 1.0])
 				continue
 			var u0: float = float(i) / fingers
 			var u1: float = u0 + FINGER_FILL / fingers

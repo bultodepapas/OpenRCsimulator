@@ -7,7 +7,7 @@ const UiTheme := preload("res://ui/ui_theme.gd")
 const ResetDialog := preload("res://ui/statistics_reset_dialog.gd")
 const Units := preload("res://render/overlays/units.gd")
 const AircraftIdentity := preload("res://statistics/aircraft_identity.gd")
-const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const AircraftLabel := preload("res://statistics/aircraft_label.gd")
 const RecordView := preload("res://statistics/record_view.gd")
 const FailureCatalog := preload("res://failures/catalog.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
@@ -323,7 +323,7 @@ func _build_aircraft_choices(preserve_unseen := true) -> void:
 	if not _selected_aircraft.is_empty() and _matching_scope(_selected_aircraft).is_empty():
 		if preserve_unseen:
 			_aircraft_ids.append(_selected_aircraft)
-			var display_name := _display_aircraft_name(_selected_aircraft, _selected_aircraft)
+			var display_name := AircraftLabel.display_name(_selected_aircraft, _selected_aircraft)
 			_aircraft_names.append(display_name)
 			_scope_picker.add_item(display_name)
 		else:
@@ -692,7 +692,7 @@ func _history_row(record: Dictionary, index: int) -> VBoxContainer:
 	if date.is_empty():
 		date = (tr("Flight %d") % (index + 1)) if record_kind == "flight" else (tr("Record %d") % (index + 1))
 	var record_aircraft_id := str(record.get("aircraft_id", ""))
-	var aircraft := _display_aircraft_name(record_aircraft_id,
+	var aircraft := AircraftLabel.display_name(record_aircraft_id,
 		str(record.get("aircraft_name", record.get("aircraft_id", _selected_aircraft_name()))))
 	var title_parts: PackedStringArray = [date, aircraft]
 	var context := RecordView.from_record(record) if record_kind == "flight" else {}
@@ -952,20 +952,7 @@ func _aircraft_name_for_id(id: String) -> String:
 	var index := _aircraft_ids.find(_matching_scope(id))
 	if not id.is_empty() and index > 0 and index < _aircraft_names.size():
 		return _aircraft_names[index]
-	return _display_aircraft_name(id, id)
-
-
-func _display_aircraft_name(id: String, fallback: String) -> String:
-	# Only the two explicitly registered identity pairs share this catalog label.
-	# Other aircraft and Workshop variants keep their recorded names.
-	if not AircraftIdentity.matches("skywalker-x8", id) \
-			and not AircraftIdentity.matches("stock:skywalker-x8", id):
-		return fallback
-	var catalog_id := "moonrunner-x99" if Catalog.has("moonrunner-x99") else "skywalker-x8"
-	var display_name := str(Catalog.entry(catalog_id).get("name", fallback))
-	if id.begins_with("stock:"):
-		display_name += " · " + id
-	return display_name
+	return AircraftLabel.display_name(id, id)
 
 
 func _record_date(record: Dictionary) -> String:

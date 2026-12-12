@@ -1,0 +1,107 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"captures": [
+		{
+			"name": "lamp-side-plain",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "lamp-side-traced",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 2,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "beam-ahead-plain",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "beam-ahead-traced",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 2,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "top-plain",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 0,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		},
+		{
+			"name": "top-traced",
+			"status": {
+				"available": true,
+				"enabled": true,
+				"frame_index": 0,
+				"light_count": 2,
+				"light_samples": 4,
+				"samples": 1,
+				"sphere_count": 1,
+				"sun_direction": "(0.0, 1.0, 0.0)",
+				"tan_angular_radius": 0.0
+			}
+		}
+	],
+	"engine": "4.8-beta (custom_build)",
+	"failed": "",
+	"format": 1,
+	"registry": {
+		"casters": 7,
+		"error": "",
+		"generation": 1,
+		"instances": 7,
+		"ready": true,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"scene": {
+		"aircraft": "jensen-das-ugly-stik-60",
+		"landing_skip_m": 0.45,
+		"samples": 4
+	},
+	"step": "VQ-RT-N1 light probe"
+}

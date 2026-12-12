@@ -4,7 +4,11 @@ VQ-01c CPU attribution and native-frame reduction; VQ-02a read-only import inven
 The [implementation plan](../../docs/plans/global-performance-visual-quality.md) owns order and gates.
 These tools do not change aircraft data, simulation, graphics settings or user preferences.
 
+[Godot boundary review, 2026-12-12](../../docs/research/godot-native-2026-12-11/review.md#reproduce-the-review) includes the [Linux fixture driver](godot-native-2026-12-11/check_review.py), failure controls and acceptance limits.
+
 [2026-12-11 Godot and native CPU experiments](../../docs/research/godot-native-2026-12-11/measurements.md) documents [the probes](godot-native-2026-12-11/), their prerequisites and how to reproduce the control runs.
+
+[Menu rendering observers](menu_idle/README.md) cover settled Home, Pause, Workshop and input to the first changed focus frame.
 
 [2026-11-19 audit reproduction](audit-2026-11-19/README.md) runs isolated, source-hashed event/calibration counterexamples and the existing 54-check solver control. These are baseline correctness/policy observations, not a performance benchmark; the [full audit](../../docs/research/performance-audit-2026-11-19/README.md) owns findings and limits.
 

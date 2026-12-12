@@ -38,6 +38,20 @@ Shadow masks are the pixels at least 8% darker than the capture without an aircr
 
 7. **Known limits of this seam, unchanged:** specular highlights, emission and other lights inside the shadow are scaled with the diffuse light; a transparent surface drawn over a shadowed pixel is darkened with it; a silhouette pixel under MSAA takes the shadow of its resolved depth.
 
+## In the game
+
+The same day the effect was wired into the flight behind a developer argument, `--rt=aircraft_shadows`, through [`controller.gd`](../../../../app/render/ray_tracing/controller.gd). Players see no change.
+
+![Club field: shadow map on the left, ray-traced composite on the right](in-game-club-stik.jpg)
+
+- The controller binds the aircraft at flight load, rebuilds the TLAS before every frame is drawn, and takes the aircraft out of the shadow maps only after the composite has traced two frames. In the capture it owned 128 meshes through 6 instances of the Ugly Stik's 7 casters.
+- It stands down with the reason `native_shadows_inactive` when the sun is not casting, restores the cast settings before the shadow cue rebinds or the wreck is built, and suppresses the projected Sun cue only while it owns the aircraft.
+- **The light balance had to be fitted.** The game's ambient light comes from the sky, so there is no single ambient colour to read. The balance is now estimated from the atmosphere's horizon and zenith colours with a share of 0.77, fitted so the umbra matches the shadow map on the Club field at the default daytime sky: sRGB (0.184, 0.176, 0.104) against (0.185, 0.170, 0.107). Other skies, times of day and fields are not checked.
+- The capture is tonemapped, so ratios measured on screen are not linear ratios. The first estimate ignored this and came out too dark.
+- Captured through the game's own capture mode on the test host, Forward+ at 1920×1080 with native shadows enabled, official engine.
+
+Not done in the game: any setting, admission check or telemetry; the magnifier inset and the lake reflection, where the aircraft now casts no shadow while owned; aircraft drawn through the flight shell; motion; frame cost.
+
 ## What this does not show
 
 - No flight, no real field, no terrain shader, vegetation or water as receivers.

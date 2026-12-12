@@ -115,10 +115,12 @@ func _run() -> void:
 		_allocated_effect_anchors([companion]) == 2 and _visible_effect_anchors(companion.rig) == 0
 			and _total_particle_instances(companion.rig) == 0)
 	companion.rig.advance(1.03, _telemetry(1.0, 0, 0.0))
-	_check("NAV mode hides actual spills and VFX and returns both grants",
+	# FW-RGB-18C: in NAV the player's lamp wash keeps one of the spill grants its tape released.
+	_check("NAV mode hides actual tape spills and VFX; its lamp wash keeps one spill grant",
 		_visible_spills(player.rig) == 0 and _visible_effect_anchors(player.rig) == 0
 			and _total_particle_instances(player.rig) == 0
-			and _visible_spills(companion.rig) == 2 and _visible_effect_anchors(companion.rig) == 2)
+			and int(player.rig._vfx.budget_info().scene_grant.spill_lights) == 1
+			and _visible_spills(companion.rig) == 1 and _visible_effect_anchors(companion.rig) == 2)
 	player.rig.set_mode("all")
 	player.rig.advance(1.6, _telemetry(10.0, 100, 0.0))
 	player.rig.advance(1.7, _telemetry(10.0, 100, 1.0))

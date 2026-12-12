@@ -1,5 +1,7 @@
 # What would invalidate a performance result?
 
+> The [12 December adversarial controls](review.md#protect-the-decision) expose additional false approvals in this first screen. Its CSV alone cannot authorize an optimization.
+
 [Decisions](README.md) · [Measurement method](measurements.md) · [Admission rule](../../plans/native-kernel-roadmap.md#admission-rule)
 
 ## Challenge the existing switch test
