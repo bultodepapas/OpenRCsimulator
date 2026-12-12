@@ -39,9 +39,8 @@ static func build(lighting: Dictionary = {}, quality: String = "high", path: Str
 	if not loaded.ok:
 		push_warning("birds: %s not built: %s" % [path, "; ".join(loaded.errors)])
 		return null
-	var root := Node3D.new()
+	var root := BirdsRuntime.new()
 	root.name = NODE_NAME
-	root.set_script(BirdsRuntime)
 	var groups: Array[MultiMeshInstance3D] = []
 	for group: String in BirdData.GROUPS:
 		var flocks: Array[Dictionary] = []
@@ -69,9 +68,7 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 		return
 	var c: Dictionary = BirdDirector.conditions(lighting, str(root.get_meta("quality", "high")), clouds)
 	var previous: Dictionary = root.get_meta("conditions", {})
-	root.set_meta("conditions", c)
-	root.set_meta("lighting", lighting.duplicate(true))
-	root.set_meta("preference_serial", BirdDirector.preference_serial)
+	(root as BirdsRuntime).record_lighting(lighting, c, clouds >= 0.0)
 	# A settled zero-density flock is entirely hidden. Keep its lighting current for live re-enable.
 	if c.density == 0.0 and previous.get("density", -1.0) == 0.0 and not pending(root):
 		return
@@ -84,7 +81,9 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 
 
 static func _apply(root: Node, c: Dictionary, animate: bool) -> void:
+	var remaining := DRAWN_PRIMITIVE_LIMIT
 	for node: MultiMeshInstance3D in root.get_meta("bird_groups"):
+		var cost: int = node.get_meta("triangles")
 		var species: Array = node.get_meta("species_data")
 		var shares: Array[float] = []
 		for s: Dictionary in species:
@@ -94,7 +93,11 @@ static func _apply(root: Node, c: Dictionary, animate: bool) -> void:
 		var changed := false
 		for i: int in layout.size():
 			var item: Dictionary = layout[i]
-			var want: bool = float(item.hash) < shares[item.species]
+			# Oversized custom flocks keep a stable selection in group and layout order.
+			# Reserve the final birds first. Departures can still force a snap above.
+			var want: bool = remaining >= cost and float(item.hash) < shares[item.species]
+			if want:
+				remaining -= cost
 			var state := STEADY if want else HIDDEN
 			if state == states[i]:
 				continue
@@ -263,17 +266,14 @@ static func time_offset(seconds: float) -> float:
 	return fposmod(roundf(seconds * 2.0) * 0.5, 1024.0)
 
 
-## The departure displacement (render axes, metres) of a species in a group, as the shader applies it.
-static func departure_vector(species: Dictionary, flocks: Array[Dictionary]) -> Vector3:
+## Each flock leaves away from its own origin, even when two flocks share a species.
+static func departure_vector(species: Dictionary, flock: Dictionary) -> Vector3:
 	var d: Dictionary = species.departure
 	if d.mode == "climb":
 		return Vector3(0.0, float(d.distance), 0.0)
-	for f: Dictionary in flocks:
-		if f.species == species.id:
-			var away: Vector3 = Frames.ned_to_render(f.origin)
-			away.y = 0.0
-			return away.normalized() * float(d.distance) if away.length() > 1.0 else Vector3(float(d.distance), 0.0, 0.0)
-	return Vector3.ZERO
+	var away: Vector3 = Frames.ned_to_render(flock.origin)
+	away.y = 0.0
+	return away.normalized() * float(d.distance) if away.length() > 1.0 else Vector3(float(d.distance), 0.0, 0.0)
 
 
 ## A transition start: the nearest half-second on the 1024 s clock (exact in a half float).
@@ -284,10 +284,16 @@ static func _start(seconds: float) -> float:
 static func _group(group: String, flocks: Array[Dictionary], species: Dictionary) -> MultiMeshInstance3D:
 	var order: Array[String] = []
 	var tracks: Array = []
+	var departures := PackedVector4Array()
+	var bounds: Array[AABB] = []
 	for f: Dictionary in flocks:
 		if not order.has(f.species):
 			order.append(f.species)
-		tracks.append_array(f.tracks)
+		var away := departure_vector(species[f.species], f)
+		for track: Dictionary in f.tracks:
+			tracks.append(track)
+			departures.append(Vector4(away.x, away.y, away.z, 0.0))
+			bounds.append(AABB(_track_render(track.bbox_min), Vector3.ZERO).expand(_track_render(track.bbox_max)))
 	var slots := 0
 	for id: String in order:
 		slots = maxi(slots, int(species[id].planform.fingers))
@@ -298,7 +304,7 @@ static func _group(group: String, flocks: Array[Dictionary], species: Dictionary
 		species_data.append(species[id])
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
-	_set_tables(material, tracks, species_data, builds, flocks)
+	_set_tables(material, tracks, species_data, builds, departures)
 	var layout: Array[Dictionary] = instances(flocks, order)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -309,11 +315,9 @@ static func _group(group: String, flocks: Array[Dictionary], species: Dictionary
 	var box := AABB()
 	for i: int in layout.size():
 		var item: Dictionary = layout[i]
-		var track: Dictionary = tracks[item.track]
-		var local := AABB(_track_render(track.bbox_min), Vector3.ZERO).expand(_track_render(track.bbox_max))
-		var world: AABB = item.transform * local
-		var away: Vector3 = departure_vector(species_data[item.species], flocks)
-		world = world.merge(AABB(world.position + away, world.size))
+		var world: AABB = item.transform * bounds[item.track]
+		var shift := departures[item.track]
+		world = world.merge(AABB(world.position + Vector3(shift.x, shift.y, shift.z), world.size))
 		box = world if i == 0 else box.merge(world)
 	var node := MultiMeshInstance3D.new()
 	node.name = "Birds_" + group
@@ -334,7 +338,7 @@ static func _group(group: String, flocks: Array[Dictionary], species: Dictionary
 
 
 static func _set_tables(material: ShaderMaterial, tracks: Array, species: Array, builds: Array,
-		flocks: Array[Dictionary]) -> void:
+		departures: PackedVector4Array) -> void:
 	var packed: Dictionary = BirdTracks.pack(tracks)
 	var gait_a := PackedVector4Array()
 	var gait_b := PackedVector4Array()
@@ -343,7 +347,6 @@ static func _set_tables(material: ShaderMaterial, tracks: Array, species: Array,
 	var top := PackedVector4Array()
 	var under := PackedVector4Array()
 	var tip := PackedVector4Array()
-	var depart := PackedVector4Array()
 	for i: int in species.size():
 		var s: Dictionary = species[i]
 		var g: Dictionary = s.gait
@@ -356,13 +359,12 @@ static func _set_tables(material: ShaderMaterial, tracks: Array, species: Array,
 		top.append(_rgba(s.colors.top))
 		under.append(_rgba(s.colors.under))
 		tip.append(_rgba(s.colors.tip))
-		var away: Vector3 = departure_vector(s, flocks)
-		depart.append(Vector4(away.x, away.y, away.z, 0.0))
+	material.set_shader_parameter("depart", _pad(departures, TRACK_SLOTS))
 	material.set_shader_parameter("seg_a", _pad(packed.seg_a, SEGMENT_SLOTS))
 	material.set_shader_parameter("seg_b", _pad(packed.seg_b, SEGMENT_SLOTS))
 	material.set_shader_parameter("track_info", _pad(packed.track_info, TRACK_SLOTS))
 	for pair: Array in [["gait_a", gait_a], ["gait_b", gait_b], ["gait_c", gait_c], ["rig", rig],
-			["color_top", top], ["color_under", under], ["color_tip", tip], ["depart", depart]]:
+			["color_top", top], ["color_under", under], ["color_tip", tip]]:
 		material.set_shader_parameter(pair[0], _pad(pair[1], SLOTS))
 
 

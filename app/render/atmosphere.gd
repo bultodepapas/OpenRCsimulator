@@ -246,6 +246,11 @@ static func restore_cloud_transport(raw: Variant) -> bool:
 	return true
 
 
+## Read the current cover without copying the cloud layers and transport offsets.
+static func cloud_cover() -> float:
+	return float(_appearance.get("cloud_cover", Spec.ATMOSPHERE.cloud_coverage))
+
+
 ## Detached cloud data shared by the sky shader and the localized storm-cloud overlay.
 static func cloud_state_snapshot() -> Dictionary:
 	var layers: Array = []
@@ -260,7 +265,7 @@ static func cloud_state_snapshot() -> Dictionary:
 	return {
 		"profile_id": str(_appearance.get("id", "classic")),
 		"seed": int(_appearance_selection.get("seed", Spec.ATMOSPHERE.cloud_seed)),
-		"cloud_cover": float(_appearance.get("cloud_cover", Spec.ATMOSPHERE.cloud_coverage)),
+		"cloud_cover": cloud_cover(),
 		"cloud_density": float(_appearance.get("cloud_density", 0.0)),
 		"cloud_shadow": float(_appearance.get("cloud_shadow", Spec.ATMOSPHERE.cloud_shadow_strength)),
 		"cloud_shadow_strength": float(_appearance.get("cloud_shadow", Spec.ATMOSPHERE.cloud_shadow_strength)) * float(shadow_layer.get("density", 1.0)),
