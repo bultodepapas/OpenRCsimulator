@@ -9,12 +9,12 @@ import time
 import unittest
 from contextlib import closing, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from unittest.mock import patch
 
 from openrc_telemetry import report
 from openrc_telemetry.cli import main
 from openrc_telemetry.contract import ContractError, load_contracts
-from openrc_telemetry.publisher import GitHub, canonical_repository, publish
+from openrc_telemetry.publisher import GitHub, Target, canonical_repository, publish
 from openrc_telemetry.storage import AggStore
 
 from .support import RELEASE, SCHEMA_DIR, TempDir, unix
@@ -23,6 +23,8 @@ WEEK = "2027-W02"
 NOW = unix("2027-01-19T00:00:00Z")  # after Sunday 2027-01-17 + 47 h
 REPO = "Owner/telemetry-ops"
 BOT = "openrc-bot[bot]"
+REPOSITORY_ID, ACTOR_ID, LABEL_ID = "R_test", "BOT_test", "LA_test"
+TARGET = Target(REPO.lower(), REPOSITORY_ID, BOT.lower(), ACTOR_ID)
 TOKEN = "ghp_FAKE_TOKEN_for_tests_0123456789"
 contracts = load_contracts(SCHEMA_DIR)
 
@@ -33,6 +35,8 @@ class FakeGitHub:
     def __init__(self):
         self.issues = []
         self.requests = []
+        self.repo = {"id": REPOSITORY_ID, "nameWithOwner": REPO, "visibility": "PRIVATE", "label": {"id": LABEL_ID}}
+        self.viewer = {"login": BOT, "id": ACTOR_ID}
         self.post_mode = "ok"       # ok | drop_after | drop_before | slow_after | 500_after | 422 | wrong_body
         self.list_mode = "ok"       # ok | 500 | redirect
         self.on_post = None
@@ -53,31 +57,31 @@ class FakeGitHub:
                 self.end_headers()
                 self.wfile.write(data)
 
-            def _authorized(self):
-                owner.requests.append((self.command, self.path))
-                if self.headers.get("Authorization") != f"Bearer {TOKEN}":
-                    self._send(401, {"message": "bad credentials"})
-                    return False
-                return True
-
-            def do_GET(self):
-                if not self._authorized():
-                    return
-                if owner.list_mode == "500":
-                    return self._send(500, {})
-                if owner.list_mode == "redirect":
-                    return self._send(302, {}, {"Location": "http://127.0.0.1:9/elsewhere"})
-                query = parse_qs(urlparse(self.path).query)
-                per, page = int(query["per_page"][0]), int(query["page"][0])
-                issues = owner.issues[(page - 1) * per: page * per]
-                if owner.on_list:
-                    owner.on_list()
-                self._send(200, issues)
-
             def do_POST(self):
-                if not self._authorized():
-                    return
-                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path != "/graphql" or self.headers.get("Authorization") != f"Bearer {TOKEN}":
+                    return self._send(401, {})
+                message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                variables, query = message["variables"], message["query"]
+                operation = query.split()[1].split("(")[0]
+                owner.requests.append((operation, variables))
+                if operation == "Target":
+                    return self._send(200, {"data": {"viewer": owner.viewer, "node": owner.repo}})
+                if operation == "Issues":
+                    if owner.list_mode == "500":
+                        return self._send(500, {})
+                    if owner.list_mode == "redirect":
+                        return self._send(302, {}, {"Location": "http://127.0.0.1:9/elsewhere"})
+                    start, page_size = int(variables["after"] or 0), variables["limit"]
+                    issues = [issue for issue in owner.issues if "pull_request" not in issue]
+                    end = start + page_size
+                    result = issues[start:end]
+                    if owner.on_list:
+                        owner.on_list()
+                    return self._send(200, {"data": {"node": {"visibility": owner.repo["visibility"], "issues": {
+                        "nodes": result, "pageInfo": {"hasNextPage": end < len(issues), "endCursor": str(end)}}}}})
+                if operation != "Create":
+                    return self._send(400, {})
+                payload = variables["input"]
                 if owner.on_post:
                     owner.on_post(payload)
                 mode = owner.post_mode
@@ -89,14 +93,15 @@ class FakeGitHub:
                 issue = owner.add_issue(payload["title"], payload["body"])
                 if mode == "drop_after":
                     self.connection.close()
-                elif mode == "slow_after":
+                    return
+                if mode == "slow_after":
                     time.sleep(1.0)
-                elif mode == "500_after":
-                    self._send(500, {})
-                elif mode == "wrong_body":
-                    self._send(201, {**issue, "body": "tampered"})
-                else:
-                    self._send(201, issue)
+                if mode == "500_after":
+                    return self._send(500, {})
+                if mode == "wrong_body":
+                    issue = {**issue, "body": "tampered"}
+                issue = {**issue, "repository": {"id": owner.repo["id"], "visibility": owner.repo["visibility"]}}
+                self._send(200, {"data": {"createIssue": {"issue": issue}}})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
@@ -105,7 +110,7 @@ class FakeGitHub:
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
 
     def add_issue(self, title, body, login=BOT, **extra):
-        issue = {"number": len(self.issues) + 1, "title": title, "body": body, "user": {"login": login},
+        issue = {"number": len(self.issues) + 1, "title": title, "body": body, "user": {"login": login, "id": ACTOR_ID if login == BOT else "other"},
                  "state": "open", **extra}
         self.issues.append(issue)
         return issue
@@ -138,10 +143,12 @@ class PublisherCase(unittest.TestCase):
         self._tmp.__exit__()
 
     def go(self, *, execute=True, digest=None, now=NOW, github="default", bot=BOT,
-           releases=frozenset({RELEASE}), agg=None):
+           releases=frozenset({RELEASE}), agg=None, reconcile_only=False):
         return publish(self.agg if agg is None else agg, contracts, week=WEEK, release=RELEASE, repository=REPO,
                        approved_digest=digest or self.digest, execute=execute, now=now, releases=releases,
-                       bot_author=bot, github=self.github if github == "default" else github)
+                       bot_author=bot, github=self.github if github == "default" else github,
+                       repository_id=REPOSITORY_ID, actor_id=ACTOR_ID, reconcile_only=reconcile_only,
+                       reviewed_target=TARGET.approval_digest(digest or self.digest))
 
     def intent(self):
         return self.agg.get_publication(canonical_repository(REPO), self.key)
@@ -195,7 +202,7 @@ class CreateTests(PublisherCase):
         self.assertEqual((result.outcome, result.issue_number, result.exit_code), ("published", 1, 0))
         # The durable intent existed, with the attempt flagged, before the POST arrived.
         self.assertEqual((seen["intent"]["state"], seen["intent"]["create_attempts"]), ("creating", 1))
-        self.assertEqual(seen["payload"], {"title": self.title, "body": self.body, "labels": ["telemetry"]})
+        self.assertEqual(seen["payload"], {"title": self.title, "body": self.body, "repositoryId": REPOSITORY_ID, "labelIds": [LABEL_ID]})
         self.assertEqual(self.intent()["state"], "published")
         self.assertEqual(self.intent()["issue_number"], 1)
         before = list(self.fake.requests)
@@ -207,12 +214,14 @@ class CreateTests(PublisherCase):
     def test_changed_report_after_intent_needs_review(self):
         self.fake.list_mode = "500"
         self.assertEqual(self.go().outcome, "pending")
-        self.agg.put_day("2027-01-12", RELEASE, "gpu", "suppressed", [], NOW)
+        # Simulate a restored/edited archive. Ordinary reducers are fenced after finalization.
+        with self.agg.transaction() as conn:
+            conn.execute("UPDATE daily_status SET status='suppressed'")
         _, _, new_digest = report.material(contracts, self.agg, WEEK, RELEASE)
         result = self.go(digest=new_digest)
         self.assertEqual((result.outcome, result.exit_code), ("review_required", 3))
         self.assertEqual(self.go(digest=new_digest).outcome, "review_required")  # sticky
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
 
     def test_pagination_finds_issue_on_a_later_page(self):
         for n in range(250):
@@ -220,20 +229,20 @@ class CreateTests(PublisherCase):
         self.fake.add_issue(self.title, self.body)
         result = self.go()
         self.assertEqual((result.outcome, result.issue_number), ("published", 251))
-        self.assertEqual(self.fake.count("POST"), 0)
-        self.assertEqual(self.fake.count("GET"), 3)
+        self.assertEqual(self.fake.count("Create"), 0)
+        self.assertEqual(self.fake.count("Issues"), 3)
 
     def test_pull_requests_and_other_authors_do_not_block_or_bind(self):
         self.fake.add_issue(self.title, self.body, pull_request={"url": "x"})
         self.fake.add_issue(self.title, self.body, login="intruder")
         result = self.go()
         self.assertEqual((result.outcome, result.issue_number), ("published", 3))
-        self.assertEqual(self.fake.count("POST"), 1)
+        self.assertEqual(self.fake.count("Create"), 1)
 
     def test_crlf_and_trailing_newline_normalisation_still_matches(self):
         self.fake.add_issue(self.title, self.body.replace("\n", "\r\n").rstrip() )
         result = self.go()
-        self.assertEqual((result.outcome, self.fake.count("POST")), ("published", 0))
+        self.assertEqual((result.outcome, self.fake.count("Create")), ("published", 0))
 
 
 class ReconcileTests(PublisherCase):
@@ -241,7 +250,7 @@ class ReconcileTests(PublisherCase):
         self.fake.add_issue(self.title, self.body)
         result = self.go()
         self.assertEqual((result.outcome, result.issue_number), ("published", 1))
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
 
     def test_altered_same_key_issue_requires_review_and_is_sticky(self):
         for title, body in ((self.title, "edited body"),
@@ -252,7 +261,7 @@ class ReconcileTests(PublisherCase):
             result = self.go()
             self.assertEqual((result.outcome, result.exit_code), ("review_required", 3), title)
             self.assertEqual(self.go().outcome, "review_required")
-            self.assertEqual(self.fake.count("POST"), 0)
+            self.assertEqual(self.fake.count("Create"), 0)
 
     def setUp_clean(self):
         self.fake.issues.clear()
@@ -268,17 +277,17 @@ class ReconcileTests(PublisherCase):
         self.fake.add_issue(self.title, self.body)
         self.fake.add_issue(self.title, self.body)
         self.assertEqual(self.go().outcome, "review_required")
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
 
     def test_incomplete_discovery_never_creates(self):
         self.fake.list_mode = "500"
         result = self.go()
         self.assertEqual((result.outcome, result.exit_code), ("pending", 4))
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
         self.fake.list_mode = "redirect"   # redirects are never followed
         self.assertEqual(self.go().outcome, "pending")
-        self.assertEqual(self.fake.requests.count(("GET", "/repos/owner/telemetry-ops/issues?state=all&per_page=100&page=1")), 2)
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Issues"), 2)
+        self.assertEqual(self.fake.count("Create"), 0)
         self.fake.list_mode = "ok"
         self.assertEqual(self.go().outcome, "published")
 
@@ -300,7 +309,8 @@ def _publish_in_process(db_path, github_url, digest):
     with closing(AggStore(db_path)) as store:
         result = publish(store, contracts, week=WEEK, release=RELEASE, repository=REPO,
                          approved_digest=digest, execute=True, now=NOW, releases={RELEASE},
-                         bot_author=BOT, github=GitHub(github_url, TOKEN, timeout=10))
+                         bot_author=BOT, github=GitHub(github_url, TOKEN, timeout=10), repository_id=REPOSITORY_ID,
+                         actor_id=ACTOR_ID, reviewed_target=TARGET.approval_digest(digest))
         return result.outcome
 
 
@@ -314,7 +324,7 @@ class ConcurrentPublisherTests(PublisherCase):
             outcomes = [worker.result(timeout=20) for worker in workers]
         self.assertIn("published", outcomes)
         self.assertTrue(set(outcomes) <= {"published", "pending", "noop"})
-        self.assertEqual(self.fake.count("POST"), 1)
+        self.assertEqual(self.fake.count("Create"), 1)
         self.assertEqual((self.intent()["state"], self.intent()["issue_number"]), ("published", 1))
 
     def test_initial_and_parked_intents_allow_only_one_create(self):
@@ -352,7 +362,7 @@ class ConcurrentPublisherTests(PublisherCase):
                     outcomes = list(pool.map(lambda _: run(), range(2)))
                 self.assertIn("published", outcomes)
                 self.assertTrue(set(outcomes) <= {"published", "pending", "noop"})
-                self.assertEqual(self.fake.count("POST"), 1)
+                self.assertEqual(self.fake.count("Create"), 1)
                 self.assertEqual((self.intent()["state"], self.intent()["issue_number"]), ("published", 1))
 
     def test_inflight_success_cannot_overwrite_sticky_review(self):
@@ -374,7 +384,7 @@ class ConcurrentPublisherTests(PublisherCase):
                 reply.set()
             self.assertEqual(flight.result().outcome, "review_required")
         self.assertEqual(self.intent()["state"], "review_required")
-        self.assertEqual(self.fake.count("POST"), 1)
+        self.assertEqual(self.fake.count("Create"), 1)
 
     def test_late_positive_conflict_evidence_still_requires_review(self):
         for post_mode in ("ok", "wrong_body"):
@@ -403,7 +413,7 @@ class ConcurrentPublisherTests(PublisherCase):
                         reply.set()
                     self.assertEqual(flight.result().outcome, "review_required")
                 self.assertEqual(self.intent()["state"], "review_required")
-                self.assertEqual(self.fake.count("POST"), 1)
+                self.assertEqual(self.fake.count("Create"), 1)
 
     def test_revision_fences_claims_against_a_refusal_and_later_retry(self):
         self.fake.list_mode = "500"
@@ -429,7 +439,7 @@ class ConcurrentPublisherTests(PublisherCase):
         self.fake.list_mode = "ok"
         self.assertEqual(self.go().outcome, "unknown")
         self.assertEqual(self.intent()["create_attempts"], 1)
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
 
 
 class UnknownOutcomeTests(PublisherCase):
@@ -438,17 +448,17 @@ class UnknownOutcomeTests(PublisherCase):
         first = self.go()
         self.assertEqual((first.outcome, first.exit_code), ("unknown", 4), mode)
         self.assertEqual(self.intent()["state"], "unknown")
-        self.assertEqual(self.fake.count("POST"), 1)
+        self.assertEqual(self.fake.count("Create"), 1)
         self.fake.post_mode = "ok"
         second = self.go()
-        self.assertEqual(self.fake.count("POST"), 1, "must reconcile instead of creating again")
+        self.assertEqual(self.fake.count("Create"), 1, "must reconcile instead of creating again")
         if create_visible:
             self.assertEqual((second.outcome, second.issue_number), ("published", 1))
             self.assertEqual(self.intent()["state"], "published")
         else:
             self.assertEqual(second.outcome, "unknown")
             self.assertEqual(self.go().outcome, "unknown")
-            self.assertEqual(self.fake.count("POST"), 1)
+            self.assertEqual(self.fake.count("Create"), 1)
 
     def test_connection_dropped_after_server_created_issue(self):
         self.assert_unknown_then_reconciled("drop_after")
@@ -465,11 +475,11 @@ class UnknownOutcomeTests(PublisherCase):
 
     def test_crash_between_attempt_mark_and_result_is_treated_as_unknown(self):
         self.agg.create_publication(canonical_repository(REPO), self.key, self.digest, self.title, self.body,
-                                    BOT.lower(), NOW)
+                                    BOT.lower(), NOW, TARGET.approval_digest(self.digest))
         self.assertTrue(self.agg.update_publication(self.intent(), NOW, create_attempts=1))
         result = self.go()
         self.assertEqual(result.outcome, "unknown")
-        self.assertEqual(self.fake.count("POST"), 0)
+        self.assertEqual(self.fake.count("Create"), 0)
 
     def test_token_is_sent_only_as_bearer_and_never_printed(self):
         self.fake.post_mode = "drop_after"
@@ -486,7 +496,7 @@ class CliTests(PublisherCase):
         os.environ.update(env)
         out, err = io.StringIO(), io.StringIO()
         try:
-            with redirect_stdout(out), redirect_stderr(err):
+            with redirect_stdout(out), redirect_stderr(err), patch("openrc_telemetry.cli.time.time", return_value=NOW):
                 code = main(list(argv))
         finally:
             for key, value in saved.items():
@@ -507,7 +517,8 @@ class CliTests(PublisherCase):
 
     def test_default_dry_run_then_execute_posts_once(self):
         title, body, digest = self.past_digest()
-        base = ["publish", "--week", self.PAST_WEEK, "--release", RELEASE, "--repo", REPO]
+        base = ["publish", "--week", self.PAST_WEEK, "--release", RELEASE, "--repo", REPO,
+                "--repository-id", REPOSITORY_ID, "--actor-id", ACTOR_ID, "--reviewed-target", TARGET.approval_digest(digest)]
         code, output = self.run_cli(*base, "--approved-digest", digest)
         self.assertEqual((code, self.fake.requests), (0, []))
         self.assertIn("dry_run: dry-run: would post", output)
@@ -520,7 +531,7 @@ class CliTests(PublisherCase):
         self.assertNotIn(TOKEN, output)
         self.assertEqual(self.fake.issues[0]["title"], title)
         code, output = self.run_cli(*base, "--approved-digest", digest, "--execute")
-        self.assertEqual((code, self.fake.count("POST")), (0, 1))
+        self.assertEqual((code, self.fake.count("Create")), (0, 1))
         self.assertIn("noop", output)
 
     def test_execute_without_token_is_a_config_error(self):

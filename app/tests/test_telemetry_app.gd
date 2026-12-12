@@ -10,6 +10,15 @@ const Collector := preload("res://tests/fake_telemetry_collector.gd")
 const Store := preload("res://telemetry/telemetry_consent_store.gd")
 const Contract := preload("res://telemetry/telemetry_contract.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
+const GroundScene := preload("res://vehicles/ground/ground_scene.gd")
+const Registry := preload("res://input/controller_registry.gd")
+
+class GroundClock extends Node:
+	var paused := false
+	var sim: Node
+
+	func time_s() -> float:
+		return 0.0
 
 const PREFS := "user://test_telemetry_app_settings.cfg"
 const STATE := "user://test_telemetry_app_update.cfg"
@@ -133,11 +142,11 @@ func _settings_switch_and_language() -> void:
 		and app._telemetry_graphics_values.is_empty() and app._telemetry_graphics_revision == 0)
 	toggle.button_pressed = true
 	await ui.settle()
-	_check("switching on enables and saves", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "enabled")
+	_check("switching on enables and saves", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "ask")
 	_check("admission reads the effective preview before it is saved",
 		app._telemetry_context().graphics_profile == "custom" and app.display_preferences.config.msaa_3d == saved_msaa)
 	settings._revert()
-	_check("Settings reports it", status.text == "Telemetry is on. Batches sent this session: 0.", status.text)
+	_check("Settings reports it", status.text == "Telemetry is on for this launch. Batches sent this session: 0.", status.text)
 	app.open_telemetry_info("preview", toggle)
 	await ui.settle()
 	var info: Node = app.screens.get_screen("telemetry_info")
@@ -157,7 +166,7 @@ func _settings_switch_and_language() -> void:
 	app.set_language("es")
 	await ui.settle()
 	_check("Spanish has a reviewed notice: on again", app.telemetry.state == "on"
-		and status.text == "La telemetría está activada. Lotes enviados en esta sesión: 0.", status.text)
+		and status.text == "La telemetría está activada durante esta ejecución. Lotes enviados en esta sesión: 0.", status.text)
 	app.set_language("en")
 	toggle.button_pressed = false
 	await ui.settle()
@@ -179,7 +188,7 @@ func _enable_button_and_send() -> void:
 	screen.enable_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
-	_check("Enable grants and closes the notice", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "enabled"
+	_check("Enable grants and closes the notice", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "ask"
 		and app.screens.is_top("home"))
 	_check("Home states it", app.home.note_label.text == "Telemetry is on · Settings → Interface", app.home.note_label.text)
 	# Sealing and sending emit state_changed about once a minute; another Home notice must survive them.
@@ -314,7 +323,43 @@ func _enable_button_and_send() -> void:
 	_check("returning home summarizes the flight with the accepted classifier", returned.size() == 1
 		and returned[0].classification == "accepted_fixed_wing" and returned[0].vehicle_id == in_flight.vehicle
 		and returned[0].complete_observation == true, str(summaries))
+	_ground_input_context(app)
 	await ui.close_app(app)
+
+
+func _ground_input_context(app: Node) -> void:
+	var original: RefCounted = app.controllers.registry
+	app.controllers.registry = Registry.new()
+	app.controllers.registry.update_devices([{"id": 3, "name": "RC", "kind": "radio"}])
+	app.controllers.registry.select_device("flight", 3)
+	_check("the flight selection is a radio", app._telemetry_context().input_class == "rc")
+	var ground := GroundScene.new()
+	ground.session = GroundClock.new()
+	ground.add_child(ground.session)
+	ground.controller_registry = Registry.new()
+	ground.controller_registry.selection_changed.connect(ground._on_controller_selection_changed)
+	app.ground_vehicle = ground
+	_check("ground keyboard overrides the flight radio", app._telemetry_context().input_class == "keyboard")
+	ground.controller_registry.update_devices([{"id": 8, "name": "Xbox", "known": true, "kind": "gamepad"}])
+	ground.select_driving_device(8)
+	_check("the ground selection overrides the flight radio", app._telemetry_context().input_class == "gamepad")
+	app.telemetry._process(0.0)
+	ground.controller_registry.disconnect_device(8)
+	_check("losing a ground controller is unknown until selection", app._telemetry_context().input_class == "unknown")
+	ground.select_driving_device(-1)
+	_check("an explicit keyboard selection is observable again", app._telemetry_context().input_class == "keyboard")
+	app.ground_vehicle = null
+	app.telemetry._process(0.0)
+	app.telemetry._seal(int(app.telemetry.clock_usec.call()))
+	var input_classes := []
+	for item: Dictionary in app.telemetry.queue.items:
+		var batch: Dictionary = JSON.parse_string(item.body.get_string_from_utf8())
+		for event: Dictionary in batch.events:
+			if event.name == "activity_summary" and event.vehicle_id == ground.vehicle_id:
+				input_classes.append(batch.context.input_class)
+	_check("the sealed ground summary carries the slice-entry gamepad", input_classes == ["gamepad"], str(input_classes))
+	app.controllers.registry = original
+	ground.free()
 
 
 func _clean() -> void:

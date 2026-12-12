@@ -76,7 +76,7 @@ func _init(screen_mode := "consent", release: Dictionary = {}, preview := "") ->
 			# keeps room even at 200 % text in a 960×540 window.
 			shell.add_child(scroll)
 			body.add_child(_text("Help improve OpenRC Simulator", "TitleLabel"))
-			body.add_child(_text("Recommended: share technical telemetry.", ""))
+			body.add_child(_text("We recommend sharing technical telemetry for this launch.", ""))
 			for source: String in [SENT, NOT_SENT]:
 				body.add_child(_text(source, "SecondaryLabel"))
 			body.add_child(_text(WHERE, "SecondaryLabel", [_operator()]))

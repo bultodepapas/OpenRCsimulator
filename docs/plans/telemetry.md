@@ -4,7 +4,7 @@
 
 Scope: current implementation, evidence status and remaining **TELEM-00…26** work. Reviewed against integrated `main` at [259165077](https://github.com/bultodepapas/OpenRCsimulator/commit/259165077f0dce8a392601b1240e541b93119d9d). The [project roadmap](../../ROADMAP.md) owns cross-project priority. This guide owns telemetry dependencies and closure criteria.
 
-**Opt-in telemetry is implemented; stable-release qualification remains open.** The [November 21 audit](../research/telemetry/TELEM-AUDIT-2026-11-21/README.md) recorded v0.3.0 traffic and configuration in three v0.3.2 packages. Those receipts establish their dated deployment and package scope. They do not establish today's host, admission settings, alert delivery, readable-copy expiry or later package behavior.
+**Opt-in telemetry is implemented; stable-release qualification remains open.** The [December 12 production audit and phased repair plan](telemetry/field-audit-2026-12-12.md) measures intake across releases, identifies two v0.5.3 aircraft missing from the installed schema, and sets the order for repair and qualification. The [November 21 audit](../research/telemetry/TELEM-AUDIT-2026-11-21/README.md) retains the activation and v0.3.2 package evidence.
 
 ## Outcome
 
@@ -72,7 +72,7 @@ The [TELEM-02…11 receipts](../research/telemetry/TELEM-02/README.md) retain th
 
 The [November 19](../research/telemetry/TELEM-AUDIT-2026-11-19/README.md) and [November 21](../research/telemetry/TELEM-AUDIT-2026-11-21/README.md) audits own the historical host, endpoint, admission and package observations. Re-establish operational facts before a configured release:
 
-1. Record the exact tag and client/receiver schema compatibility. The export must pass the [release rules](../../app/telemetry/telemetry_release.gd). Run `python -m openrc_telemetry check-release <tag>` in the configured receiver environment; retain its result. An accepted series does not prove acceptance of a new major/minor series.
+1. Record the exact tag and client/receiver schema compatibility. The export must pass the [release rules](../../app/telemetry/telemetry_release.gd). Run `python -m openrc_telemetry check-release <tag>` in the configured receiver environment; retain its result. It tests one example. The [December field audit](telemetry/field-audit-2026-12-12.md#defects-that-change-the-priorities) found two stock IDs that failed on a tag that passed this check. Qualify the shipped tag’s stock IDs and applicable event types against the installed validator, recording the schema digest.
 2. Inspect each exported package for its build identity and packed `telemetry_release.json`. The export uses `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. Removing these affects later exports; already shipped binaries retain their endpoint.
 3. Attach the exact-package consent/network and matched overhead receipts from TELEM-12. Preserve ordinary-route off-state checks and isolate enabled/fault submissions from player figures.
 4. Inspect receiver `status`, admission/suspension, ingest counters, rollup coverage and source ages. `/healthz` is liveness only. The [health workflow](../../.github/workflows/telemetry-health.yml) exits successfully without a request when its endpoint variable is absent; a green run alone proves neither intake nor expiry nor delivered alerts.

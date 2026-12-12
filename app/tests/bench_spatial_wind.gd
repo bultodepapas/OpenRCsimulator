@@ -22,7 +22,11 @@ const AIRCRAFT_IDS := ["jensen-das-ugly-stik-60", "gp-extra-300s-60", "turbo-lum
 const SESSION_WEATHER_CASES := ["legacy-v4-steady", "spatial-v5-modes-8", "spatial-v5-modes-24", "spatial-v5-modes-64"]
 
 const EXTRA_AIRCRAFT_IDS := ["moonrunner-x99"]
-const ACTIVE_WEATHER_CASES := ["spatial-v5-gusts-24", "spatial-v5-thermals-24", "spatial-v5-gusts-thermals-24"]
+const ACTIVE_WEATHER_CASES := [
+	"spatial-v5-gusts-24", "spatial-v5-thermals-24", "spatial-v5-gusts-thermals-24",
+	"spatial-v5-gusts-8", "spatial-v5-thermals-8", "spatial-v5-gusts-thermals-8",
+	"spatial-v5-gusts-64", "spatial-v5-thermals-64", "spatial-v5-gusts-thermals-64",
+]
 
 
 ## Instrumented clone used only for an untimed workload replay after production batches.
@@ -352,13 +356,9 @@ func _session_weather_config(case_id: String) -> Dictionary:
 		raw.speed_mps = 3.0
 		raw.from_deg = 270.0
 	else:
-		var mode_count := 0
-		match case_id:
-			"spatial-v5-modes-8": mode_count = 8
-			"spatial-v5-modes-24": mode_count = 24
-			"spatial-v5-modes-64": mode_count = 64
-			"spatial-v5-gusts-24", "spatial-v5-thermals-24", "spatial-v5-gusts-thermals-24": mode_count = 24
-			_: return {"ok": false, "config": {}, "errors": PackedStringArray(["unknown session weather case"])}
+		if case_id not in SESSION_WEATHER_CASES and case_id not in ACTIVE_WEATHER_CASES:
+			return {"ok": false, "config": {}, "errors": PackedStringArray(["unknown session weather case"])}
+		var mode_count := int(case_id.rsplit("-", true, 1)[1])
 		raw = WindConfig.spatial_defaults()
 		raw.spatial_wind.identity.seed_u32 = 20261025
 		raw.spatial_wind.identity.world_epoch_id_u32 = 451

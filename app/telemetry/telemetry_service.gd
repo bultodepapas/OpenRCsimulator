@@ -31,6 +31,7 @@ const ACTIVITY_SLICE_US := 300000000
 var release: Dictionary = {"ok": false, "reason": "unset"}
 var interactive := false
 var consent_path := ConsentStore.DEFAULT_PATH
+var persist_choice: Callable = ConsentStore.save_choice
 var locale := "en"
 ## Returns the observation context each frame: {mode, activity (a simulated vehicle session), vehicle, custom,
 ## eligible, simulated_seconds, fixed_wing_accepted, window_size, vsync, max_fps, input_class,
@@ -82,6 +83,7 @@ var _last_crash_sequence := -1
 var _activity_from_start := false
 var _errors: Dictionary = {}
 var _error_origins: Dictionary = {}
+var _error_context: Dictionary = {}
 
 
 func _init() -> void:
@@ -100,11 +102,11 @@ func _ready() -> void:
 	refresh()
 
 
-## Re-reads the saved choice and decides the effective state; starts or stops collection accordingly.
+## A persisted positive choice can predate a failed revocation. Only Enable in this launch grants collection.
 func refresh() -> void:
 	var saved := ConsentStore.load_choice(consent_path) if Contract.is_true(release.get("ok")) and interactive else \
 		{"choice": "unset", "notice": ""}
-	choice = str(saved.choice)
+	choice = "unset" if saved.choice in ["enabled", "ask"] else str(saved.choice)
 	choice_notice = str(saved.notice)
 	_apply()
 
@@ -130,24 +132,20 @@ func enable() -> Error:
 	var decision := Policy.evaluate(_facts_with("enabled", str(release.notice)))
 	if decision.state != Policy.ON:
 		return ERR_UNAVAILABLE
-	save_error = ConsentStore.save_choice("enabled", str(release.notice), consent_path)
+	save_error = persist_choice.call("ask", str(release.notice), consent_path)
 	choice = "enabled"
 	choice_notice = str(release.notice)
 	_apply()
 	return save_error
 
 
-## Turning telemetry off (or "Continue without telemetry"). The gate closes before anything else; a failed save
-## keeps it closed for this session, and an earlier grant on disk is removed so the next launch asks again rather
-## than resuming. Settings reports the failure.
+## Close before persistence. A failed decline can leave the next launch asking, never collecting.
 func disable() -> Error:
 	choice = "disabled"
 	choice_notice = str(release.get("notice", ""))
 	_stop()
-	save_error = ConsentStore.save_choice("disabled", choice_notice, consent_path) \
+	save_error = persist_choice.call("disabled", choice_notice, consent_path) \
 		if Contract.is_true(release.get("ok")) and interactive else OK
-	if save_error != OK and ConsentStore.load_choice(consent_path).choice == "enabled":
-		DirAccess.remove_absolute(consent_path) # never leave a grant behind a failed decline
 	_apply()
 	return save_error
 
@@ -159,6 +157,10 @@ func note_error(category: String) -> void:
 	var now := int(clock_usec.call())
 	_rotate_if_due(now)
 	_expire_unsealed(now)
+	var context := _context(_read_context())
+	if not _errors.is_empty() and context != _error_context:
+		_seal(now)
+	_error_context = context
 	if not _errors.has(category):
 		_error_origins[category] = now
 	_errors[category] = mini(int(_errors.get(category, 0)) + 1, Contract.ERROR_MAX_COUNT)
@@ -301,6 +303,7 @@ func _discard_unsealed() -> void:
 	_activity_from_start = false
 	_errors.clear()
 	_error_origins.clear()
+	_error_context = {}
 
 
 func _expire_unsealed(now: int) -> void:
@@ -470,6 +473,7 @@ func _track_activity(ctx: Dictionary, mode: String, vehicle: String, now: int, a
 	var fixed_wing := Contract.is_true(ctx.get("fixed_wing_accepted")) and vehicle in Contract.FIXED_WING_VEHICLES
 	# Without a simulated clock the summary reports 0 simulated seconds and says the observation is incomplete.
 	_activity = {"key": key, "vehicle": vehicle, "active_us": 0, "id": activity_id, "origin": now,
+		"context": _context(ctx),
 		"sim_start": maxf(simulated, 0.0), "sim_last": maxf(simulated, 0.0),
 		"complete": _activity_from_start and simulated >= 0.0,
 		"classification": "accepted_fixed_wing" if fixed_wing else "unsupported",
@@ -491,7 +495,7 @@ func _end_activity(now: int, outcome: String, finished: bool) -> void:
 		"takeoffs": int(a.takeoffs) if fixed else null,
 		"landings": int(a.landings) if fixed else null,
 		"aircraft_crashes": int(a.aircraft_crashes) if fixed else null,
-		"physics_backend": str(a.get("physics_backend", "unknown"))}, now, {}, int(a.origin))
+		"physics_backend": str(a.get("physics_backend", "unknown"))}, now, a.context, int(a.origin))
 
 
 ## Number the event, keep batches context-stable and seal when full. `event` arrives without its seq.
@@ -523,7 +527,17 @@ func _append(event: Dictionary, now: int, observed_context: Dictionary = {}, ori
 func _seal(now: int) -> void:
 	_expire_unsealed(now)
 	_last_seal_usec = now
-	_flush_errors_into_pending()
+	if _pending_context == _error_context:
+		_flush_errors_into_pending()
+	_seal_pending(now)
+	if not _errors.is_empty():
+		_pending_context = _error_context
+		_pending_session = _session_id
+		_flush_errors_into_pending()
+		_seal_pending(now)
+
+
+func _seal_pending(now: int) -> void:
 	if _pending.is_empty():
 		return
 	var batch := _batch(_pending, _pending_context, _pending_session, Contract.random_id())
@@ -544,9 +558,6 @@ func _seal(now: int) -> void:
 func _flush_errors_into_pending() -> void:
 	if _errors.is_empty() or _pending.size() >= Contract.MAX_EVENTS:
 		return
-	if _pending.is_empty():
-		_pending_context = _context(_read_context())
-		_pending_session = _session_id
 	for category: String in Contract.ERROR_CATEGORIES:
 		if _errors.has(category) and _pending.size() < Contract.MAX_EVENTS:
 			_seq += 1
@@ -554,6 +565,8 @@ func _flush_errors_into_pending() -> void:
 			_pending_origins.append(int(_error_origins[category]))
 			_errors.erase(category)
 			_error_origins.erase(category)
+	if _errors.is_empty():
+		_error_context = {}
 
 
 func _batch(events: Array[Dictionary], context: Dictionary, session_id: String, batch_id: String) -> Dictionary:

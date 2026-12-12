@@ -206,7 +206,7 @@ inline bool weather_snapshot_spatial(WeatherSnapshotDecoder &dec, const godot::D
 		if (!thermal.is_empty() || !dec.packed(raw, "band", band, 6)) {
 			return dec.fail("spatial band requires a nonthermal six-value snapshot");
 		}
-		const double norm = std::sqrt((band[0] * band[0] + band[1] * band[1]).v);
+		const double norm = sqrt_(band[0] * band[0] + band[1] * band[1]).v;
 		if (!std::isfinite(norm) || std::abs(norm - 1.0) > 1.0e-12 ||
 				!weather_snapshot_in_range(band[2], -20000.0, 20000.0) ||
 				!weather_snapshot_in_range(band[3], 1.0, 200.0) ||

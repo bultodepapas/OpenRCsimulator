@@ -1,0 +1,81 @@
+"""Release admission fixtures selected from a separately supplied tagged client schema."""
+
+from hashlib import sha256
+import json
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+
+from .contract import ContractError, encode
+
+
+def _values(property_schema):
+    if "const" in property_schema:
+        return [property_schema["const"]]
+    return property_schema["enum"]
+
+
+def _events(branches, performance, version):
+    yield {"name": "session_started", "seq": 1}
+    for vehicle in branches["performance_window"]["properties"]["vehicle_id"]["enum"]:
+        yield {**performance, "vehicle_id": vehicle}
+    activity = branches["activity_summary"]
+    props = activity["properties"]
+    fixed = next(rule["else"]["properties"]["vehicle_id"]["enum"] for rule in activity["allOf"]
+                 if "vehicle_id" in rule.get("else", {}).get("properties", {}))
+    for vehicle in props["vehicle_id"]["enum"]:
+        event = {"name": "activity_summary", "seq": 1, "vehicle_id": vehicle, "active_seconds": 1,
+                 "simulated_seconds": 1, "outcome": "returned_home", "complete_observation": True,
+                 "classification": "unsupported", "takeoffs": None, "landings": None, "aircraft_crashes": None}
+        if version == 2:
+            event["physics_backend"] = "unknown"
+        yield event
+        if vehicle in fixed:
+            yield {**event, "classification": "accepted_fixed_wing", "takeoffs": 0, "landings": 0, "aircraft_crashes": 0}
+    for category in branches["error_count"]["properties"]["category"]["enum"]:
+        yield {"name": "error_count", "seq": 1, "category": category, "count": 1}
+
+
+def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
+    """Exercise the catalogue from the release input against the installed schema and semantic validator."""
+    try:
+        schema = json.loads(client_schema_bytes)
+        Draft202012Validator.check_schema(schema)
+        client = Draft202012Validator(schema)
+        props = schema["properties"]
+        branches = {e["properties"]["name"]["const"]: e for e in props["events"]["items"]["oneOf"]}
+        if set(branches) != {"performance_window", "activity_summary", "session_started", "error_count"}:
+            return False, "tagged event catalogue needs updated release fixtures"
+        base = {**example, "build": {**example["build"], "release_id": tag,
+                                     "engine_minor": props["build"]["properties"]["engine_minor"]["const"],
+                                     "channel": "preview" if "-" in tag else "stable"}}
+        performance = next(e for e in example["events"] if e["name"] == "performance_window")
+        checked = 0
+        for version in _values(props["schema_version"]):
+            if version not in (1, 2):
+                return False, "tagged schema version needs updated release fixtures"
+            found_notice = False
+            for notice in _values(props["notice_version"]):
+                envelope = {**base, "schema_version": version, "notice_version": notice}
+                started = {"name": "session_started", "seq": 1}
+                if not client.is_valid({**envelope, "events": [started]}):
+                    continue
+                found_notice = True
+                for event in _events(branches, performance, version):
+                    payload = {**envelope, "events": [event]}
+                    if not client.is_valid(payload):
+                        return False, f"tagged schema {version}: invalid {event['name']} release fixture"
+                    try:
+                        contracts.validate_ingest(encode(payload), allowed)
+                    except ContractError as error:
+                        return False, (f"receiver refused schema {version}/{notice} {event['name']} "
+                                       f"{event.get('vehicle_id', event.get('category', ''))}: {error}")
+                    checked += 1
+            if not found_notice:
+                return False, f"no supported tagged fixture for schema {version}"
+        if not checked:
+            return False, "empty tagged event catalogue"
+    except (KeyError, ValueError, TypeError, StopIteration, SchemaError, RuntimeError):
+        return False, "unrecognised tagged batch schema or fixture"
+    return True, (f"accepted {checked} catalogue fixtures; client_schema_sha256={sha256(client_schema_bytes).hexdigest()} "
+                  f"receiver_schema_sha256={contracts.batch_schema_sha256}")

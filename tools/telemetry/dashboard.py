@@ -84,10 +84,9 @@ e = html.escape
 
 
 def remote_command(ct, root, env_file, days, weeks, floor):
-    """Shell command run on the SSH host. Only OPENRC_TELEMETRY_* lines of the service environment are exported
-    to the snapshot process (tokens such as GITHUB_TOKEN stay out)."""
+    """Pass only read-side path, admission and status settings to the snapshot process."""
     inner = (f"cd {shlex.quote(root + '/services/telemetry')} && set -a && "
-             f". <(grep -E '^(export )?OPENRC_TELEMETRY_[A-Z0-9_]+=' {shlex.quote(env_file)}) && set +a && "
+             f". <(grep -E '^(export )?OPENRC_TELEMETRY_(DATA_DIR|RAW_DIR|AGGREGATES_DIR|RELEASES|SUSPEND_ALL|SUSPEND_RELEASES|TRUST_PROXY|MAX_RAW_BYTES)=' {shlex.quote(env_file)}) && set +a && "
              f"exec runuser -u telemetry -- {shlex.quote(root + '/venv/bin/python')} - "
              f"--days {int(days)} --weeks {int(weeks)} --floor {int(floor)}")
     return f"pct exec {int(ct)} -- bash -c {shlex.quote(inner)}" if ct else f"bash -c {shlex.quote(inner)}"
@@ -1045,9 +1044,10 @@ def path_label(path, repo):
 def latest_week_players(snapshot):
     """Lower bound on observed session-days in the newest disclosed release/week."""
     for report in snapshot.get("insights") or []:
-        rows = table_rows(report_tables(report).get("mix_os"))
-        if rows:
-            return report["week"], report["release_id"], max(row["sessions"] for row in rows)
+        tables = report_tables(report)
+        largest = max((row["sessions"] for table in tables.values() for row in table_rows(table)), default=0)
+        if largest:
+            return report["week"], report["release_id"], largest
     return None
 
 
@@ -1401,9 +1401,11 @@ def overview_section(snapshot, rows, alert_items):
     ga_period, ga_provisional = "", set()
     ga_current, ga_previous, zone = current, previous, "property timezone unavailable"
     if website:
-        today, zone_ok = ga4.property_today(website.get("time_zone"), now)
+        age = timestamp_age(website.get("collected_utc"), now)
+        website_now = now - age if age is not None else now
+        today, zone_ok = ga4.property_today(website.get("time_zone"), website_now)
         if website.get("zone_fallback"):
-            today, zone_ok = ga4.property_today(None, now)
+            today, zone_ok = ga4.property_today(None, website_now)
         zone = website.get("time_zone") if zone_ok else "UTC fallback"
         cutoff = website.get("comparison_through", (today - timedelta(days=1)).isoformat())
         ga_provisional = set(website.get("provisional_days", [])) | {today.isoformat()}
@@ -1780,9 +1782,11 @@ def players_section(snapshot, insight_html, rows):
                 f'Weekly categories require at least {snapshot["floor"]} session-days.</p></div>')
     observed_weeks = {report["week"] for report in snapshot["insights"]
                       if any(day["status"] == "ready" for day in report.get("days", ()))}
+    week_status = "closed" if players and any(
+        r.get("week_closed") for r in snapshot["insights"] if r["week"] == players[0]) else "provisional"
     tiles_html = stat_tiles([
         ("Observed session-days, newest disclosed week", f"≥{fmt_int(players[2])}" if players else "-",
-         f"{players[0]} · {players[1]}" if players else ""),
+         f"{players[0]} · {players[1]} · {week_status}" if players else ""),
         ("Weeks with data", fmt_int(len(observed_weeks)), "selected range"),
     ])
     return tiles_html + insight_html

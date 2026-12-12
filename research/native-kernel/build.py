@@ -651,14 +651,17 @@ def _weather_verification(key: str, data: dict, components: dict) -> None:
                  "missing weather presets")
         scenarios = WEATHER_PRESETS | {"direction-0.0", "direction-45.0", "direction-90.0", "direction-135.0",
                      "direction-180.0", "direction-270.0", "direction-360.0", "column-and-ou",
-                     "warm-uniform-atmosphere", "spatial-and-column"}
+                     "warm-uniform-atmosphere", "spatial-and-column", "custom-spatial-band"}
         _require(set(evidence["scenarios"]) == scenarios and len(evidence["scenarios"]) == len(scenarios),
                  "missing weather scenarios")
         refusals = evidence["refusals"]
         refusal_names = {"unknown_key", "wrong_array_type", "nonfinite_speed", "period_before_duration",
                          "wrong_boolean_type", "nonfinite_temperature", "nonpositive_temperature",
                          "wrong_temperature_type", "spatial_ou_conflict", "incomplete_mode", "nonfinite_mode",
-                         "invalid_gust_maximum", "invalid_ground_extension"}
+                         "invalid_gust_maximum", "invalid_ground_extension", "band_in_v1", "band_missing",
+                         "band_wrong_type", "band_wrong_length", "band_nonfinite", "band_nonunit",
+                         "band_origin_range", "band_width_range", "band_speed_range", "band_amplitude_range",
+                         "band_with_thermal", "band_uniform"}
         _require(set(refusals) == refusal_names and all(row.get("refused") is True and row.get("cleared") is True
                  and isinstance(row.get("error"), str) and row["error"] for row in refusals.values()),
                  "missing weather refusal or stale-state guards")
@@ -668,18 +671,27 @@ def _weather_verification(key: str, data: dict, components: dict) -> None:
                  "insufficient weather, OU or thermal samples")
         _counts(components, ("weather_wind",), row["point_queries"])
         _counts(components, ("weather_atmosphere", "weather_temperature"), row["air_queries"])
-        _require(components["weather_refusal"]["count"] >= 13 and components["weather_spatial_provider_guard"]["count"] >= 1,
+        _require(components["weather_refusal"]["count"] >= len(refusal_names) and components["weather_spatial_provider_guard"]["count"] >= 1,
                  "missing weather guard comparisons")
+        witnesses = evidence["band_witnesses"]
+        witness_names = {"before", "leading-edge", "rising", "center", "falling", "trailing-edge", "after",
+                         "wall-half", "ground", "epoch-offset", "oblique-center"}
+        _require(set(witnesses) == witness_names and all(value is True for value in witnesses.values()),
+                 "missing active, boundary or oblique band witnesses")
+        _require(components["weather_band_expected"]["count"] >= len(witness_names)
+                 and components["weather_band_native"]["count"] >= len(witness_names)
+                 and components["weather_band_provider_guard"]["count"] >= 1,
+                 "missing native band or provider guard comparisons")
         return
     evidence = data["weather_stage"]
-    names = WEATHER_PRESETS | {"custom-noncardinal", "custom-column-and-ou", "custom-spatial-column"}
+    names = WEATHER_PRESETS | {"custom-noncardinal", "custom-column-and-ou", "custom-spatial-column", "custom-spatial-band"}
     _require(evidence["include_spatial"] is True and evidence["skipped_spatial"] == []
              and set(evidence["scenarios"]) == names and len(evidence["scenarios"]) == len(names)
              and set(evidence["scenario_coverage"]) == names, "scoped or incomplete weather-stage scenarios")
     cases = evidence["scenario_coverage"]
     for name, row in cases.items():
         _require(_positive(row["states"], MIN_CASE_STATES) and _positive(row["finite_stages"]), "missing weather stage: " + name)
-        if name.startswith("spatial-") or name == "custom-spatial-column":
+        if name.startswith("spatial-") or name in {"custom-spatial-column", "custom-spatial-band"}:
             _require(_positive(row["finite_spatial_flows"]) and _positive(row["spatial_gradient_stages"]),
                      "missing nonuniform weather stage: " + name)
     total = sum(row["states"] for row in cases.values())
@@ -693,7 +705,12 @@ def _weather_verification(key: str, data: dict, components: dict) -> None:
     shaped = components["stage_bytes"]["count"]
     _require(shaped >= aggregate["finite_shaped"], "missing finite weather stage")
     _counts(components, ("stage_derivative", "stage_loads", "stage_rotor_momentum"), shaped)
-    names = {"active-gust", "spatial-active-gust", "spatial-active-thermal", "standard-column", "turbulent"} | {
+    witness = evidence["band_station_witness"]
+    _require(all(witness.get(key) is True for key in ("gradient", "changed_loads", "finite", "matched")),
+             "missing active band station and joint-stage witness")
+    _require(all(components[name]["count"] >= 1 for name in ("weather_band_station_datum", "weather_band_station_delta",
+             "weather_band_station_prop", "weather_band_joint_stage")), "missing band station comparisons")
+    names = {"active-gust", "spatial-active-gust", "spatial-active-thermal", "spatial-active-band", "standard-column", "turbulent"} | {
         name for name in WEATHER_PRESETS if name.startswith("spatial-")}
     tapes = evidence["trajectories"]
     _require(isinstance(tapes, dict) and set(tapes) == names, "missing weather trajectories")

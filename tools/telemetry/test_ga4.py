@@ -122,6 +122,18 @@ def model(**kwargs):
 
 
 class GA4Case(unittest.TestCase):
+    def test_invalid_report_dates_and_columns_cannot_create_zero_days(self):
+        fake = FakeGA()
+        def malformed(method, url, token=None, **kwargs):
+            reply = fake(method, url, token, **kwargs)
+            if url.endswith(":runReport") and (kwargs.get("body") or {}).get("dimensions") == [{"name": "date"}]:
+                reply["rows"][0]["dimensionValues"][0]["value"] = "20271999"
+            return reply
+        with self.assertRaisesRegex(ga4.GA4Error, "date"):
+            ga4.collect(PROPERTY, "test", days=7, now=NOW, http=malformed)
+        with self.assertRaisesRegex(ga4.GA4Error, "metric columns"):
+            ga4.parse_report({"rows": [{"metricValues": []}]}, [], ["sessions"])
+
     def test_fetch_enforces_a_global_collection_budget(self):
         http = mock.Mock()
         with mock.patch.object(ga4, "configured", return_value=True), mock.patch.object(

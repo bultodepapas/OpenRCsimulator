@@ -15,6 +15,30 @@ var checks := 0
 var backend := "gdscript_reference"
 
 
+# Freeze the 240 Hz pilot's commands before comparing contact times. At finer rates
+# the same command drives each subinterval, including its final approach and flare.
+class ContactTape extends "res://tests/crosswind_landing_card.gd":
+	var commands_240: Array[Dictionary] = []
+	var accepted_inputs: Array[PackedFloat64Array] = []
+	var replay_stride := 0
+	var same_inputs := true
+
+	func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
+		if replay_stride > 0:
+			return commands_240[floori(float(session.sim.tick) / replay_stride)]
+		var command := super.commands(session, pilot, clearance)
+		commands_240.append(command.duplicate())
+		return command
+
+	func accepted_tick(session: Node, pilot: RefCounted) -> void:
+		if replay_stride > 0:
+			var index := floori(float(session.sim.tick - 1) / replay_stride)
+			same_inputs = same_inputs and session.sim.inputs == accepted_inputs[index]
+		else:
+			accepted_inputs.append(session.sim.inputs.duplicate())
+		super.accepted_tick(session, pilot)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -62,7 +86,8 @@ func crossing(field: Dictionary, hz: int, amplitude: float) -> Dictionary:
 	var tape: PackedFloat64Array = sim.inputs.duplicate()
 	var initial: PackedFloat64Array = sim.state.duplicate()
 	var checkpoint := {}
-	var impulse := PackedFloat64Array([0.0, 0.0, 0.0])
+	var force_impulse := M.v3(0.0, 0.0, 0.0)
+	var moment_impulse := M.v3(0.0, 0.0, 0.0)
 	var peak_band := 0.0
 	var peak_yaw := 0.0
 	var stationary := Wind.preset("spatial-crosswind-v1")
@@ -71,6 +96,7 @@ func crossing(field: Dictionary, hz: int, amplitude: float) -> Dictionary:
 	for i in n:
 		if not valid:
 			break
+		var attitude: PackedFloat64Array = sim.state.slice(6, 10)
 		sim.step()
 		valid = sim.tick == i + 1 and sim.inputs == tape and sim.fault_reason.is_empty()
 		if not valid:
@@ -82,8 +108,11 @@ func crossing(field: Dictionary, hz: int, amplitude: float) -> Dictionary:
 			peak_band = absf(difference)
 			peak_s = t
 		peak_yaw = maxf(peak_yaw, absf(sim.state[12] - initial[12]))
-		for axis in 3:
-			impulse[axis] += sim.last_loads[3 + axis] * sim.dt()
+		# The logged body wrench is k1 at the start of the accepted interval.
+		# Rotate both integrands into fixed NED before accumulating rectangles.
+		var loads: PackedFloat64Array = sim.last_loads
+		force_impulse = M.add(force_impulse, M.scale(M.q_rotate(attitude, loads.slice(0, 3)), sim.dt()))
+		moment_impulse = M.add(moment_impulse, M.scale(M.q_rotate(attitude, loads.slice(3, 6)), sim.dt()))
 		if hz == 240 and amplitude != 0.0 and i + 1 == 96:
 			checkpoint = session.checkpoint()
 			check("checkpoint captured inside the gust", not checkpoint.is_empty())
@@ -100,14 +129,15 @@ func crossing(field: Dictionary, hz: int, amplitude: float) -> Dictionary:
 			sim.step()
 		check("same-law continuation reproduces all 13 state components", sim.tick == n
 			and sim.state.to_byte_array() == end.to_byte_array())
-	var report := {hz = hz, position = end.slice(0, 3), rates = end.slice(10, 13), impulse = impulse,
+	var report := {hz = hz, position = end.slice(0, 3), rates = end.slice(10, 13),
+		force_impulse_ned_ns = force_impulse, moment_impulse_ned_nms = moment_impulse,
 		peak_mps = peak_band, peak_s = peak_s, peak_yaw_radps = peak_yaw, inputs = tape, initial = initial}
 	session.free()
 	return report
 
 
 func compare_rates(rows: Array) -> void:
-	for key: String in ["position", "rates", "impulse"]:
+	for key: String in ["position", "rates", "force_impulse_ned_ns", "moment_impulse_ned_nms"]:
 		var coarse := M.norm(M.sub(rows[0][key], rows[1][key]))
 		var fine := M.norm(M.sub(rows[1][key], rows[2][key]))
 		print("band refinement ", key, " 240/480=", coarse, " 480/960=", fine)
@@ -117,6 +147,37 @@ func compare_rates(rows: Array) -> void:
 			and row.peak_yaw_radps > 0.03 and row.peak_s > 0.3 and row.peak_s < 0.5)
 		print("band crossing ", row.hz, " Hz  peak_wind_mps=", row.peak_mps,
 			" peak_time_s=", row.peak_s, " peak_body_yaw_rate_radps=", row.peak_yaw_radps)
+
+
+func refuse_mid_gust(field: Dictionary, authored: Dictionary) -> void:
+	var weather := authored.duplicate(true)
+	weather.spatial_wind.domain.time_horizon_s = 60.0
+	weather.spatial_wind.identity.epoch_offset_s = 59.999
+	# Center at the initial east coordinate, with the same propagation as the training exercise.
+	weather.spatial_wind.traveling_band.origin_normal_m = -144.0 - 59.999 - 100.0
+	var session := session_for(weather, field)
+	if session == null:
+		return
+	var err := Approach.configure(session, field, true)
+	if not check("refusal fixture starts in the band", err.is_empty()):
+		session.free()
+		return
+	session.reset()
+	var sim: Node = session.sim
+	var before: Dictionary = sim.checkpoint()
+	var emitted := [0]
+	sim.stepped.connect(func(_tick, _time, _state, _loads, _inputs, _aux): emitted[0] += 1)
+	var now: PackedFloat64Array = session.wind_at(0.0)
+	var midpoint: PackedFloat64Array = session.wind_at(0.5 * sim.dt())
+	var expected := -1.5 * log(6.0 / 0.03) / log(10.0 / 0.03) - 2.0
+	check("current sample has peak gust and next midpoint exceeds horizon", absf(now[0] - expected) < 1e-10 and is_nan(midpoint[0]))
+	sim.step()
+	var same := true
+	for key: String in ["state", "previous", "aux", "continuous", "modes", "inputs", "last_loads"]:
+		same = same and var_to_bytes(sim.get(key)) == var_to_bytes(before[key])
+	check("invalid stage rolls back without publication while band active", same and sim.tick == before.tick
+		and sim.paused and not sim.fault_reason.is_empty() and emitted[0] == 0)
+	session.free()
 
 
 func _run() -> void:
@@ -139,17 +200,40 @@ func _run() -> void:
 	Engine.physics_ticks_per_second = 240
 	var weather = JSON.parse_string(FileAccess.get_file_as_string(EXERCISE))
 	if check("authored practice available", weather is Dictionary):
-		var session := session_for(weather, field)
-		if session != null:
+		refuse_mid_gust(field, weather)
+		var recorded := ContactTape.new(true, recording)
+		var contact_times := []
+		var clock_rates := [240, 480, 960] if "--contact-refinement" in OS.get_cmdline_user_args() else [240]
+		for hz: int in clock_rates:
+			Engine.physics_ticks_per_second = hz
+			var session := session_for(weather, field)
+			if session == null:
+				break
 			root.add_child(session)
-			var card := Card.new(true, recording)
-			var run := Driver.fly(session, field, true, 0.0, 0.0, 0.0, 14.0, Approach.HEIGHT_M, card)
-			check("authored final completes through wheel contact on requested backend", run.get("completed", false)
-				and run.touchdown_time_s > 0.0 and session.stage_backend_identity().backend == backend)
-			print("band final backend=", session.stage_backend_identity().backend, " tick=", session.sim.tick,
+			var card := recorded if hz == 240 else ContactTape.new(true)
+			if hz > 240:
+				card.replay_stride = roundi(float(hz) / 240.0)
+				card.commands_240 = recorded.commands_240
+				card.accepted_inputs = recorded.accepted_inputs
+			var duration := 14.0 if hz == 240 else 10.0
+			var run := Driver.fly(session, field, true, 0.0, 0.0, 0.0, duration, Approach.HEIGHT_M, card)
+			var ok := check("authored final completes through wheel contact on requested backend", run.get("completed", false)
+				and run.get("touchdown_time_s", -1.0) > 0.0 and session.stage_backend_identity().backend == backend)
+			check("every accepted command matches the 240 Hz tape", card.same_inputs)
+			print("band final backend=", session.stage_backend_identity().backend, " hz=", hz, " tick=", session.sim.tick,
 				" first_contact_s=", run.get("touchdown_time_s"), " wheel_sink_mps=", run.get("max_contact_sink_mps"),
 				" edge_margin_m=", run.get("min_runway_margin_m"))
 			session.free()
+			if not ok:
+				break
+			contact_times.append(run.touchdown_time_s)
+		if contact_times.size() == 3:
+			# Gate the shift in physical distance (half a metre at entry speed), and require
+			# refinement to reduce the difference. Contact combines several discrete laws.
+			var coarse := absf(contact_times[1] - contact_times[0])
+			var fine := absf(contact_times[2] - contact_times[1])
+			check("first-contact shift decreases and stays within 0.5 m at entry speed",
+				fine <= coarse + 1.0 / 960.0 and absf(contact_times[2] - contact_times[0]) * Approach.SPEED_MPS < 0.5)
 	Engine.physics_ticks_per_second = old_hz
 	print("Traveling band flight: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)

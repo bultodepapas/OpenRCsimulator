@@ -40,10 +40,16 @@ def check_release(release_id):
 
 
 def week_closed(week, now):
-    """True once the final Sunday's rollup window has ended: no day of the week can change any more."""
+    """True once the final Sunday's rollup admission window has ended."""
     sunday = parse_week(week)[-1]
     start = datetime.combine(sunday, datetime.min.time(), tzinfo=timezone.utc)
     return datetime.fromtimestamp(now, tz=timezone.utc) >= start + timedelta(hours=PUBLISH_AFTER_H)
+
+
+def freeze_week(agg, week, now):
+    if not week_closed(week, now):
+        raise ContractError("week_not_closed")
+    agg.freeze_week([day.isoformat() for day in parse_week(week)])
 
 
 def validate_vehicle_rows(contracts, rows):
@@ -75,12 +81,21 @@ def collect(contracts, agg, week, release_id):
     """Structured weekly data. Daily GPU reports are validated against the canonical schema."""
     days = parse_week(week)
     check_release(release_id)
+    with agg.read_snapshot():
+        return _collect_days(contracts, agg, days, week, release_id)
+
+
+def _collect_days(contracts, agg, days, week, release_id):
     daily, gpu_pool, vehicle_pool = [], {}, {}
     for day in days:
-        entry = {"day": day.isoformat()}
+        entry = {"day": day.isoformat(), "ingress": agg.report_coverage(day.isoformat())}
+        if entry["ingress"] not in ("unknown", "partial", "verified"):
+            raise ContractError("invalid_coverage")
         for table in ("gpu", "vehicle"):
             found = agg.get_day(day.isoformat(), release_id, table)
             entry[table] = "missing" if found is None else found[0]
+            if found is not None and found[0] not in ("ready", "suppressed", "no_data"):
+                raise ContractError("invalid_coverage")
             if found is None or found[0] != "ready":
                 continue
             rows = found[1]
@@ -132,11 +147,13 @@ def render(data):
         "",
         "## Day coverage",
         "",
-        "| UTC day | GPU table | Vehicle table |",
-        "| --- | --- | --- |",
+        "Ingress coverage describes receiver-wide observation. It cannot establish complete delivery by any release.",
+        "",
+        "| UTC day | GPU table | Vehicle table | Ingress coverage |",
+        "| --- | --- | --- | --- |",
     ]
     for entry in data["days"]:
-        lines.append(f"| {entry['day']} | {entry['gpu']} | {entry['vehicle']} |")
+        lines.append(f"| {entry['day']} | {entry['gpu']} | {entry['vehicle']} | {entry['ingress']} |")
     lines.extend(["", "## GPU summary", ""])
     if data["gpu_rows"]:
         lines.extend(["| GPU family | Contributing session-day observations | Weighted FPS estimate "
@@ -158,7 +175,7 @@ def render(data):
                      "over 5 s are excluded, so these figures understate freezes.")
     else:
         lines.append("No GPU cells are published. This status is not a claim of zero players or zero FPS.")
-    lines.extend(["", "## Stock vehicle usage", ""])
+    lines.extend(["", "## Vehicle usage", ""])
     if data["vehicle_rows"]:
         lines.extend(["| Vehicle | Contributing session-day observations | Activity summaries | Active time (hours) |",
                       "| --- | ---: | ---: | ---: |"])
@@ -167,6 +184,7 @@ def render(data):
                          f"| {row['active_seconds'] / 3600:.2f} |")
         lines.append("")
         lines.append("Activity summaries are accepted activity closes or 5-minute slices, not successful flights or players.")
+        lines.append("Custom and unknown vehicles retain their coarse category.")
     else:
         lines.append("No vehicle cells are published. This status is not a claim of zero activity.")
     content = "\n".join(lines) + "\n"

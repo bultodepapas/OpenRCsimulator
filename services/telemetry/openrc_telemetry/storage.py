@@ -6,11 +6,13 @@ backed up. The aggregate file never contains a session_id or batch_id.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sqlite3
 import threading
+
+from .contract import ContractError
 
 RAW_TTL = 48 * 3600
 AGGREGATE_DAYS = 180
@@ -166,16 +168,18 @@ class RawStore(_Db):
         """
         try:
             with self.transaction() as conn:
+                stored = conn.execute("SELECT body_sha256 FROM batches WHERE batch_id=?", (batch_id,)).fetchone()
+                if stored is not None:
+                    return "duplicate" if stored[0] == digest else "conflict"
                 if self._size(conn) >= self.max_bytes:
+                    slots = ",".join("?" for _ in seqs)
+                    collision = conn.execute(f"SELECT 1 FROM events WHERE session_id=? AND seq IN ({slots}) LIMIT 1",
+                                             (session_id, *seqs)).fetchone()
+                    if collision:
+                        return "conflict"
                     raise StorageUnavailable("full")
-                cursor = conn.execute(
-                    "INSERT INTO batches(batch_id, body_sha256, session_id, receipt_unix, receipt_day, body) "
-                    "VALUES(?,?,?,?,?,?) ON CONFLICT(batch_id) DO NOTHING",
-                    (batch_id, digest, session_id, int(now), utc_day(now), body))
-                if cursor.rowcount == 0:
-                    stored = conn.execute("SELECT body_sha256 FROM batches WHERE batch_id=?",
-                                          (batch_id,)).fetchone()
-                    return "duplicate" if stored and stored[0] == digest else "conflict"
+                conn.execute("INSERT INTO batches(batch_id, body_sha256, session_id, receipt_unix, receipt_day, body) "
+                             "VALUES(?,?,?,?,?,?)", (batch_id, digest, session_id, int(now), utc_day(now), body))
                 try:
                     conn.executemany("INSERT INTO events(session_id, seq, batch_id) VALUES(?,?,?)",
                                      [(session_id, seq, batch_id) for seq in seqs])
@@ -225,6 +229,12 @@ class AggStore(_Db):
         computed_unix INTEGER NOT NULL, PRIMARY KEY(day, release_id, tbl)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS daily_rollup(
         day TEXT PRIMARY KEY NOT NULL, release_count INTEGER NOT NULL CHECK(release_count >= 0)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS report_freeze(
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), through_day TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS frozen_coverage(
+        day TEXT PRIMARY KEY NOT NULL, status TEXT NOT NULL) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS publication_targets(
+        repository_id TEXT PRIMARY KEY NOT NULL, repository TEXT NOT NULL UNIQUE) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS daily_gpu(
         day TEXT NOT NULL, release_id TEXT NOT NULL, gpu_family TEXT NOT NULL,
         session_observations INTEGER NOT NULL, interval_sum_us INTEGER NOT NULL,
@@ -241,11 +251,14 @@ class AggStore(_Db):
         body TEXT NOT NULL, bot_author TEXT NOT NULL, state TEXT NOT NULL,
         create_attempts INTEGER NOT NULL DEFAULT 0, issue_number INTEGER,
         created_unix INTEGER NOT NULL, updated_unix INTEGER NOT NULL,
-        revision INTEGER NOT NULL DEFAULT 0,
+        revision INTEGER NOT NULL DEFAULT 0, review_digest TEXT,
         PRIMARY KEY(repository, key)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS ingest_counts(
         day TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL,
         PRIMARY KEY(day, category)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS ingress_coverage(
+        day TEXT PRIMARY KEY NOT NULL, first_second REAL NOT NULL, last_second REAL NOT NULL,
+        interrupted INTEGER NOT NULL) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS daily_cells(
         day TEXT NOT NULL, release_id TEXT NOT NULL, tbl TEXT NOT NULL, dims TEXT NOT NULL,
         sessions INTEGER NOT NULL, metrics TEXT NOT NULL,
@@ -262,20 +275,45 @@ class AggStore(_Db):
         have = {row[1] for row in conn.execute("PRAGMA table_info(daily_gpu)")}
         if not set(self.TABLES["gpu"][1]) <= have:
             raise StorageUnavailable("aggregates_schema")  # an older layout: there is no migration
-        if not self.read_only and not self._has_publication_revision(conn):
-            # Serialize the column check and ALTER across independent store initializations.
+        required = {"revision": "INTEGER NOT NULL DEFAULT 0", "review_digest": "TEXT"}
+        if not self.read_only and required.keys() - self._publication_columns(conn):
             conn.execute("BEGIN IMMEDIATE")
             try:
-                if not self._has_publication_revision(conn):
-                    conn.execute("ALTER TABLE publications ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+                present = self._publication_columns(conn)
+                for name, definition in required.items():
+                    if name not in present:
+                        conn.execute(f"ALTER TABLE publications ADD COLUMN {name} {definition}")
                 conn.execute("COMMIT")
             except BaseException:
                 conn.execute("ROLLBACK")
                 raise
 
     @staticmethod
-    def _has_publication_revision(conn):
-        return any(row[1] == "revision" for row in conn.execute("PRAGMA table_info(publications)"))
+    def _publication_columns(conn):
+        return {row[1] for row in conn.execute("PRAGMA table_info(publications)")}
+
+    def freeze_week(self, days):
+        """Serialize finalization with committing reducers, including an empty or missing day."""
+        with self.transaction() as conn:
+            conn.execute("INSERT INTO report_freeze(singleton, through_day) VALUES(1,?) "
+                         "ON CONFLICT(singleton) DO UPDATE SET through_day=excluded.through_day "
+                         "WHERE through_day < excluded.through_day", (days[-1],))
+            for day in days:
+                conn.execute("INSERT INTO frozen_coverage(day, status) VALUES(?,?) ON CONFLICT DO NOTHING",
+                             (day, self.ingress_coverage(day)))
+
+    def report_coverage(self, day):
+        with self.connection() as conn:
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='frozen_coverage'").fetchone():
+                row = conn.execute("SELECT status FROM frozen_coverage WHERE day=?", (day,)).fetchone()
+                if row:
+                    return row[0]
+            return self.ingress_coverage(day)
+
+    @staticmethod
+    def _require_unfrozen(conn, day):
+        if conn.execute("SELECT 1 FROM report_freeze WHERE through_day >= ?", (day,)).fetchone():
+            raise ContractError("week_frozen")
 
     @classmethod
     def _flatten(cls, row):
@@ -297,6 +335,7 @@ class AggStore(_Db):
         """Idempotent replace keyed by (day, release_id, table)."""
         sql_table, _ = self.TABLES[table]
         with self.transaction() as conn:
+            self._require_unfrozen(conn, day)
             conn.execute(f"DELETE FROM {sql_table} WHERE day=? AND release_id=?", (day, release_id))
             self._insert_day(conn, day, release_id, table, status, rows, now)
             conn.execute("DELETE FROM daily_rollup WHERE day=?", (day,))
@@ -318,6 +357,7 @@ class AggStore(_Db):
     def put_rollup(self, day, releases, now):
         """Replace a closed day, including its completion marker, in one transaction."""
         with self.transaction() as conn:
+            self._require_unfrozen(conn, day)
             for table in ("daily_gpu", "daily_vehicle", "daily_cells", "daily_status", "daily_rollup"):
                 conn.execute(f"DELETE FROM {table} WHERE day=?", (day,))
             for release_id, (reports, cells) in releases.items():
@@ -352,18 +392,42 @@ class AggStore(_Db):
         cutoff = (today - timedelta(days=days)).isoformat()
         deleted = 0
         with self.transaction() as conn:
-            for table in ("daily_gpu", "daily_vehicle", "daily_status", "ingest_counts", "daily_cells", "daily_rollup"):
-                deleted += conn.execute(f"DELETE FROM {table} WHERE day < ?", (cutoff,)).rowcount
+            for table in ("daily_gpu", "daily_vehicle", "daily_status", "ingest_counts", "ingress_coverage", "daily_cells", "daily_rollup"):
+                deleted += conn.execute(f"DELETE FROM {table} WHERE day <= ?", (cutoff,)).rowcount
+            self._expire_publication_content(conn, cutoff)
         return {"deleted_aggregate_rows": deleted}
 
     # TELEM-20 ingest counters: ID-free (day, fixed category) totals ------------------------
 
-    def add_ingest_counts(self, items):
-        """items: [(day, category, count)]; added to existing totals in one transaction."""
+    def add_ingest_counts(self, items, *, coverage=(), uncertain_days=None):
+        """Commit terminal counters and the receiver intervals they accompany together."""
         with self.transaction() as conn:
             conn.executemany(
                 "INSERT INTO ingest_counts(day, category, count) VALUES(?,?,?) "
                 "ON CONFLICT(day, category) DO UPDATE SET count=count+excluded.count", items)
+            for day, first, last, interrupted, startup in coverage:
+                conn.execute(
+                    "INSERT INTO ingress_coverage(day, first_second, last_second, interrupted) VALUES(?,?,?,?) "
+                    "ON CONFLICT(day) DO UPDATE SET interrupted=interrupted OR excluded.interrupted "
+                    "OR last_second != excluded.first_second OR ?, first_second=min(first_second,excluded.first_second), "
+                    "last_second=max(last_second,excluded.last_second)", (day, first, last, interrupted, startup))
+            affected = {day for day, category, count in items if count and category in {
+                "rate_limited", "storage_unavailable", "internal_unavailable", "suspended_all",
+                "suspended_release", "rejected:unapproved_release", "rejected:schema"}}
+            conn.executemany("UPDATE ingress_coverage SET interrupted=1 WHERE day=?", [(day,) for day in affected])
+            if uncertain_days:
+                conn.execute("UPDATE ingress_coverage SET interrupted=1 WHERE day BETWEEN ? AND ?", uncertain_days)
+
+    def ingress_coverage(self, day):
+        """Closed-day receiver accounting. Legacy or entirely unobserved dates remain unknown."""
+        with self.connection() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ingress_coverage'").fetchone():
+                return "unknown"
+            row = conn.execute("SELECT first_second,last_second,interrupted FROM ingress_coverage WHERE day=?",
+                               (day,)).fetchone()
+            if row is None:
+                return "unknown"
+            return "verified" if row == (0, 86400, 0) else "partial"
 
     def ingest_counts(self, day):
         with self.connection() as conn:
@@ -376,6 +440,7 @@ class AggStore(_Db):
     def put_cells(self, day, release_id, rows, now):
         """Idempotent replace of one (day, release) set. rows: [(tbl, dims_json, sessions, metrics_json)]."""
         with self.transaction() as conn:
+            self._require_unfrozen(conn, day)
             conn.execute("DELETE FROM daily_cells WHERE day=? AND release_id=?", (day, release_id))
             self._insert_cells(conn, day, release_id, rows, now)
             conn.execute("DELETE FROM daily_rollup WHERE day=?", (day,))
@@ -410,18 +475,40 @@ class AggStore(_Db):
 
     def get_publication(self, repository, key):
         with self.connection() as conn:
-            revision = "revision" if not self.read_only or self._has_publication_revision(conn) else "0"
-            row = conn.execute(f"SELECT {', '.join(self._PUB_COLUMNS)}, {revision} FROM publications "
+            columns = self._publication_columns(conn)
+            revision = "revision" if "revision" in columns else "0"
+            review = "review_digest" if "review_digest" in columns else "NULL"
+            row = conn.execute(f"SELECT {', '.join(self._PUB_COLUMNS)}, {revision}, {review} FROM publications "
                                "WHERE repository=? AND key=?", (repository, key)).fetchone()
-        return dict(zip((*self._PUB_COLUMNS, "revision"), row)) if row else None
+        return dict(zip((*self._PUB_COLUMNS, "revision", "review_digest"), row)) if row else None
 
-    def create_publication(self, repository, key, digest, title, body, bot_author, now):
+    def bind_publication_target(self, repository_id, repository):
+        """Renames and slug reuse require migration of the original ledger before new creates."""
+        with self.transaction() as conn:
+            conn.execute("INSERT INTO publication_targets(repository_id,repository) VALUES(?,?) "
+                         "ON CONFLICT DO NOTHING", (repository_id, repository))
+            return conn.execute("SELECT 1 FROM publication_targets WHERE repository_id=? AND repository=?",
+                                (repository_id, repository)).fetchone() is not None
+
+    def create_publication(self, repository, key, digest, title, body, bot_author, now, review_digest=None,
+                           *, recovery=False):
         with self.transaction() as conn:
             conn.execute(
                 "INSERT INTO publications(repository, key, digest, title, body, bot_author, state, "
-                "create_attempts, created_unix, updated_unix) VALUES(?,?,?,?,?,?, 'creating', 0, ?, ?) "
+                "create_attempts, created_unix, updated_unix, review_digest) VALUES(?,?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(repository, key) DO NOTHING",
-                (repository, key, digest, title, body, bot_author, int(now), int(now)))
+                (repository, key, digest, title, body, bot_author, "unknown" if recovery else "creating",
+                 int(recovery), int(now), int(now), review_digest))
+
+    @staticmethod
+    def _expire_publication_content(conn, cutoff):
+        """Keep the minimal deduplication record, including all uncertain outcomes."""
+        year, week, _ = date.fromisoformat(cutoff).isocalendar()
+        conn.execute("DELETE FROM frozen_coverage WHERE day<=?", (cutoff,))
+        conn.execute("UPDATE publications SET title='', body='', revision=revision+1 "
+                     "WHERE (body!='' OR title!='') AND (date(created_unix, 'unixepoch') <= ? "
+                     "OR (key LIKE 'weekly-v2/%' AND substr(key,11,8) <= ?))",
+                     (cutoff, f"{year:04d}-W{week:02d}"))
 
     def update_publication(self, expected, now, **fields):
         """Compare and advance one ledger revision, including the durable pre-POST claim."""

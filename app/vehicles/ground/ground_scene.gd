@@ -678,6 +678,15 @@ func _begin_controller_loss(message_en: String, message_es: String) -> void:
 			dashboard.message(message_en, message_es)
 		_refresh_controller_ui()
 
+## Broad class of the device currently driving this vehicle. A lost device needs explicit reselection.
+func telemetry_input_class() -> String:
+	if controller_registry == null or _controller_requires_selection:
+		return "unknown"
+	if _registry_selected_device_id("flight") < 0:
+		return "keyboard"
+	return "gamepad" if _has_flight_gamepad() else "unknown"
+
+
 func _has_flight_gamepad() -> bool:
 	if controller_registry == null or _controller_requires_selection:
 		return false

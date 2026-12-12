@@ -1,0 +1,115 @@
+{
+  "training_stations": [
+    "ASW85",
+    "ASW50",
+    "ASW35",
+    "ASW20",
+    "ASW10",
+    "HT",
+    "ANE10",
+    "ANE20",
+    "ANE40"
+  ],
+  "holdout_stations": [
+    "AASW10",
+    "AASW20",
+    "AASW30",
+    "AASW40",
+    "AASW50",
+    "AASW60",
+    "AASW70",
+    "CP (FRG_t)",
+    "AANE10",
+    "AANE20",
+    "AANE30",
+    "AANE40",
+    "AANE60"
+  ],
+  "coefficients_intercept_elevation_grade": [
+    -0.5176480584545672,
+    1.053468644588629,
+    0.8834989280038704
+  ],
+  "training_surrogate": {
+    "rmse_fsr": 0.24704016845096746,
+    "mean_error_fsr": -3.392348130799089e-16,
+    "max_abs_error_fsr": 0.3568176380637803
+  },
+  "holdout_flat": {
+    "rmse_fsr": 0.3467568423150547,
+    "mean_error_fsr": -0.02661538461538462,
+    "max_abs_error_fsr": 0.68
+  },
+  "holdout_surrogate": {
+    "rmse_fsr": 0.20364760348576036,
+    "mean_error_fsr": -0.050231583522645555,
+    "max_abs_error_fsr": 0.42375728508050925
+  },
+  "holdout_points": [
+    {
+      "name": "AASW10",
+      "observed_fsr": 0.456,
+      "predicted_fsr": 0.5147257313485553
+    },
+    {
+      "name": "AASW20",
+      "observed_fsr": 0.184,
+      "predicted_fsr": 0.38404561949698796
+    },
+    {
+      "name": "AASW30",
+      "observed_fsr": -0.019,
+      "predicted_fsr": 0.17840324853149056
+    },
+    {
+      "name": "AASW40",
+      "observed_fsr": -0.218,
+      "predicted_fsr": -0.1118073274891585
+    },
+    {
+      "name": "AASW50",
+      "observed_fsr": -0.266,
+      "predicted_fsr": -0.3432395956405876
+    },
+    {
+      "name": "AASW60",
+      "observed_fsr": -0.14,
+      "predicted_fsr": -0.42791039707932116
+    },
+    {
+      "name": "AASW70",
+      "observed_fsr": -0.086,
+      "predicted_fsr": -0.43164201253591905
+    },
+    {
+      "name": "CP (FRG_t)",
+      "observed_fsr": 0.666,
+      "predicted_fsr": 0.4800172822626852
+    },
+    {
+      "name": "AANE10",
+      "observed_fsr": 0.68,
+      "predicted_fsr": 0.2562427149194908
+    },
+    {
+      "name": "AANE20",
+      "observed_fsr": -0.057,
+      "predicted_fsr": -0.02405170897045375
+    },
+    {
+      "name": "AANE30",
+      "observed_fsr": -0.191,
+      "predicted_fsr": -0.1828400219367167
+    },
+    {
+      "name": "AANE40",
+      "observed_fsr": -0.403,
+      "predicted_fsr": -0.27163184709284005
+    },
+    {
+      "name": "AANE60",
+      "observed_fsr": -0.26,
+      "predicted_fsr": -0.32732227160860494
+    }
+  ]
+}

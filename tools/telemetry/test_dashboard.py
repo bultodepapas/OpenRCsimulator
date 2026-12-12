@@ -175,6 +175,8 @@ class DashboardCase(unittest.TestCase):
                   "days": [{"day": "2027-01-17", "status": "ready"}], "week_closed": True, "tables": tables}
         data = {"insights": [report]}
         self.assertEqual(dashboard.latest_week_players(data), ("2027-W02", RELEASE, 25))
+        tables["mix_pacing"] = tables.pop("mix_os")
+        self.assertEqual(dashboard.latest_week_players(data), ("2027-W02", RELEASE, 25))
         old = dashboard.report_section(0, report, False, {}, set())
         self.assertNotIn("combined small cells", old)
         report["insights_version"] = 2
@@ -552,6 +554,9 @@ class DashboardCase(unittest.TestCase):
         self.assertIn("Website days follow America/Bogota, 2027-01-12 to 2027-01-18", overview)
         self.assertIn('<div class="tl">Website sessions</div><div class="tv">7</div>', overview)
         self.assertIn("7/7 days observed", overview)
+        data["generated_unix"] -= 5 * 86400
+        delayed = dashboard.overview_section(data, dashboard.ingest_rows(data), [])
+        self.assertIn("Website days follow America/Bogota, 2027-01-12 to 2027-01-18", delayed)
 
     def test_release_watch_refreshes_once_and_waits_for_complete_packages(self):
         data = snapshot.collect(self.config, NOW, days=7, weeks=1, floor=20)

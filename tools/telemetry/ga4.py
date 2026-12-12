@@ -247,14 +247,24 @@ def number(text):
     return int(value) if value.is_integer() else value
 
 
-def parse_report(reply, metrics):
-    rows = [{"dims": [d.get("value", "") for d in row.get("dimensionValues") or []],
-             "values": {m: number(v.get("value")) for m, v in zip(metrics, row.get("metricValues") or [])}}
-            for row in reply.get("rows") or []]
-    totals = None
-    for total in reply.get("totals") or []:
-        totals = {m: number(v.get("value")) for m, v in zip(metrics, total.get("metricValues") or [])}
-    return rows, totals
+def parse_report(reply, dimensions, metrics):
+    def metric_values(row):
+        values = row.get("metricValues", [])
+        if not isinstance(values, list) or len(values) != len(metrics) or not all(isinstance(v, dict) for v in values):
+            raise GA4Error("invalid metric columns in GA4 report")
+        return {name: number(v.get("value")) for name, v in zip(metrics, values)}
+
+    rows = []
+    for row in reply.get("rows", []):
+        dims = row.get("dimensionValues", [])
+        if not isinstance(dims, list) or len(dims) != len(dimensions) or not all(
+                isinstance(d, dict) and isinstance(d.get("value"), str) for d in dims):
+            raise GA4Error("invalid dimension columns in GA4 report")
+        rows.append({"dims": [d["value"] for d in dims], "values": metric_values(row)})
+    totals = reply.get("totals", [])
+    if not isinstance(totals, list) or len(totals) > 1:
+        raise GA4Error("invalid total rows in GA4 report")
+    return rows, metric_values(totals[0]) if totals else None
 
 
 def quality_flags(reply):
@@ -332,7 +342,13 @@ def collect(property_id, token, headers=None, days=30, now=None, http=http_json)
         flags = quality_flags(reply)
         if flags:
             report_quality[key] = list(dict.fromkeys(report_quality.get(key, []) + flags))
-        return parse_report(reply, metrics)
+        rows, totals = parse_report(reply, dimensions, metrics)
+        if dimensions == ["date"]:
+            valid_days = {day.replace("-", "") for day in axis}
+            reported = [r["dims"][0] for r in rows]
+            if len(set(reported)) != len(reported) or any(d not in valid_days for d in reported):
+                raise GA4Error("duplicate or out-of-window date in GA4 report")
+        return rows, totals
 
     def summary(key, metrics, **options):
         # A dimensionless report deduplicates users across the whole window. The

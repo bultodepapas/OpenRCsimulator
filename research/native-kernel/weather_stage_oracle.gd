@@ -7,6 +7,17 @@ extends "stage_oracle.gd"
 const WeatherConfig := preload("res://physics/wind_config.gd")
 const WeatherAdapter := preload("res://sim/native/weather_adapter.gd")
 const WindFlow := preload("res://physics/wind_aircraft_flow.gd")
+const WeatherField := preload("res://physics/wind_field.gd")
+const SimEnvironment := preload("res://sim/environment.gd")
+
+
+static func _band_weather() -> Dictionary:
+	var config: Dictionary = WeatherConfig.preset("spatial-realistic-v1")
+	config.spatial_wind.format = "openrc-spatial-wind v3"
+	config.spatial_wind.identity.epoch_offset_s = 3.0
+	config.spatial_wind.traveling_band = {law = "traveling-transverse-c2-v1", normal_ne = [0.0, 1.0],
+		origin_normal_m = -4.0, width_m = 8.0, speed_mps = 1.0, amplitude_mps = 2.0}
+	return config
 
 
 func _extra_option_names() -> PackedStringArray:
@@ -43,6 +54,7 @@ func _checks() -> void:
 		spatial_column.atmosphere_mode = "standard_column"
 		spatial_column.field_elevation_m = 100.0
 		scenarios.append({id = "custom-spatial-column", config = spatial_column})
+		scenarios.append({id = "custom-spatial-band", config = _band_weather()})
 	var count := maxi(1, int(ceil(float(_states) / float(scenarios.size()))))
 	for scenario: Dictionary in scenarios:
 		_check_weather_stage(scenario, count)
@@ -66,6 +78,10 @@ func _checks() -> void:
 		active_thermal.spatial_wind.thermal_field.cells[0].center_ne_m = [60.0, -40.0]
 		active_thermal.spatial_wind.thermal_field.cells[0].drift_ne_mps = [0.0, 0.0]
 		trajectories.append({id = "spatial-active-thermal", config = active_thermal})
+		# The trim starts at east -40 m. At epoch 3 s place its datum on the rising flank.
+		var band := _band_weather()
+		band.spatial_wind.traveling_band.origin_normal_m = -45.0
+		trajectories.append({id = "spatial-active-band", config = band})
 	for scenario: Dictionary in trajectories:
 		_check_weather_trajectory(scenario, ticks)
 
@@ -228,6 +244,8 @@ func _check_weather_stage(scenario: Dictionary, count: int) -> void:
 			_failures.append("weather-stage %s has no finite nonuniform spatial flow" % label)
 	_report.weather_stage.scenario_coverage[label] = {states = count, finite_stages = finite_stages,
 		finite_spatial_flows = finite_spatial_flows, spatial_gradient_stages = gradient_stages}
+	if label == "custom-spatial-band":
+		_check_band_station_witness(session, config, context.aux)
 	if spatial:
 		_check_spatial_domain_refusals(session, config, label, context.aux)
 	# True weather capability flags must never be silently cleared: a missing
@@ -254,6 +272,77 @@ static func _finite_stage(stage: Dictionary, derivative_size: int) -> bool:
 			if not is_finite(value):
 				return false
 	return true
+
+
+## Compare an aircraft's active band station flow and complete joint stage.
+## A paired baseline demonstrates that the band itself changed the gradient and
+## loads; the pre-existing vertical profile/turbulence cannot supply the proof.
+func _check_band_station_witness(session: Node, config: Dictionary, aux: PackedFloat64Array) -> void:
+	var baseline: Dictionary = session.weather_configuration().duplicate(true)
+	baseline.spatial_wind.format = "openrc-spatial-wind v1"
+	baseline.spatial_wind.erase("traveling_band")
+	var built: Dictionary = WeatherField.build(baseline)
+	if not built.ok:
+		_failures.append("band station baseline failed to build")
+		return
+	var base_environment := SimEnvironment.new()
+	base_environment.weather = built.field
+	var prop: Dictionary = session.aircraft.model.propulsion
+	var geometry := {}
+	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"]:
+		if prop.has(key): geometry[key] = prop[key]
+	var aero: Dictionary = _native.prepare_aero(session.aircraft.model)
+	var propulsion: Dictionary = _native.prepare_propeller(geometry)
+	var weather: Dictionary = _native.prepare_weather(config.weather)
+	if not aero.get("ok", false) or not propulsion.get("ok", false) or not weather.get("ok", false):
+		_failures.append("band station component preparation failed")
+		return
+	var body: PackedFloat64Array = session.sim.state.duplicate()
+	body[RB.POS] = 0.0
+	body[RB.POS + 1] = 1.0 # s = 0.25 at epoch 3; wings span the rising pulse.
+	body[RB.POS + 2] = -30.0
+	body[RB.ATT] = 1.0
+	for axis: int in range(1, 4): body[RB.ATT + axis] = 0.0
+	var density: float = session.air_density(body)
+	var reference: Dictionary = WindFlow.stage_air(body, session.aircraft.model, session.environment, 0.0,
+		density, Aero.SPATIAL_CONTINUATION_LAW)
+	var without_band: Dictionary = WindFlow.stage_air(body, session.aircraft.model, base_environment, 0.0,
+		density, Aero.SPATIAL_CONTINUATION_LAW)
+	var native: Dictionary = _native.spatial_flow_component(body, 0.0, density, aux, -1, session.sim.dt())
+	if not reference.get("ok", false) or not without_band.get("ok", false) or not native.get("ok", false):
+		_failures.append("band station flow witness could not sample")
+		return
+	var ref_delta: PackedFloat64Array = reference.air.aero_station_delta_body
+	var base_delta: PackedFloat64Array = without_band.air.aero_station_delta_body
+	var gradient := false
+	for index: int in ref_delta.size():
+		gradient = gradient or absf(ref_delta[index] - base_delta[index]) > 1.0e-8
+	var datum := _compare("weather_band_station_datum", reference.flow.reference_wind_ned,
+		native.reference_wind_ned, body)
+	var stations := _compare("weather_band_station_delta", ref_delta, native.station_delta_body, body)
+	var powered := _compare("weather_band_station_prop", reference.air.propulsion_air_body,
+		native.propulsion_air_body, body)
+	var stage_prepared: Dictionary = _native.prepare_stage(config)
+	session.sim.aux = aux.duplicate()
+	var context_ok: bool = _native.set_tick_context(aux, session.sim.inputs,
+		Adapter.deflection_array(session._deflections(aux)), session.sim.time())
+	var values: PackedFloat64Array = session.sim.continuous.duplicate()
+	var ref_stage: Dictionary = session._wheel_evaluate(body, values, 0.0)
+	var native_stage: Dictionary = _native.stage(body, values, 0.0)
+	var saved_weather: RefCounted = session.environment.weather
+	session.environment.weather = built.field
+	var base_stage: Dictionary = session._wheel_evaluate(body, values, 0.0)
+	session.environment.weather = saved_weather
+	var stage_finite: bool = _finite_stage(ref_stage, values.size()) and _finite_stage(native_stage, values.size()) \
+		and _finite_stage(base_stage, values.size())
+	var load_changed: bool = stage_finite and var_to_bytes(ref_stage.loads) != var_to_bytes(base_stage.loads)
+	var stage_equal := _compare("weather_band_joint_stage", var_to_bytes(ref_stage), var_to_bytes(native_stage), body)
+	var ok: bool = datum and stations and powered and stage_prepared.get("ok", false) and context_ok \
+		and gradient and stage_finite and load_changed and stage_equal
+	_report.weather_stage.band_station_witness = {gradient = gradient, changed_loads = load_changed,
+		finite = stage_finite, matched = ok}
+	if not ok:
+		_failures.append("band station or joint-stage witness failed")
 
 
 ## Prove that both the native point-flow component and the complete stage fail
@@ -370,6 +459,14 @@ func _check_weather_trajectory(scenario: Dictionary, ticks: int) -> void:
 	_native.set_tick_context(native.sim.aux, native.sim.inputs, Adapter.deflection_array(native._deflections(native.sim.aux)), native.sim.time())
 	_native.reset_stage_stats(false)
 	var previous: Dictionary = _native.stage_stats()
+	var no_band: RefCounted = null
+	var peak_band_mps := 0.0
+	if label == "spatial-active-band":
+		var control: Dictionary = scenario.config.duplicate(true)
+		control.spatial_wind.traveling_band.amplitude_mps = 0.0
+		var built := WeatherField.build(control)
+		if built.ok:
+			no_band = built.field
 	var complete := true
 	var ran := 0
 	var first_divergence := -1
@@ -396,13 +493,24 @@ func _check_weather_trajectory(scenario: Dictionary, ticks: int) -> void:
 			_failures.append("weather trajectory %s tick %d failed or lacked native coverage" % [label, index + 1])
 			complete = false
 			break
+		if no_band != null:
+			var pos: PackedFloat64Array = reference.sim.state.slice(0, 3)
+			var now: float = reference.sim.time()
+			var background: PackedFloat64Array = no_band.sample_world(pos, now)
+			var actual: PackedFloat64Array = reference.wind_at(now)
+			peak_band_mps = maxf(peak_band_mps, absf(actual[0] - background[0]))
 		previous = stats
 		ran += 1
 		equal = _compare("weather_trajectory_tick", _weather_tape(reference), _weather_tape(native), [label, index + 1])
 		if not equal and first_divergence < 0: first_divergence = index + 1
+	if label == "spatial-active-band" and not (peak_band_mps > 0.5 and peak_band_mps <= 2.0 + 1.0e-12):
+		_failures.append("paired trajectory missed the prescribed traveling gust")
+		complete = false
 	_report.weather_stage.trajectories[label] = {requested_ticks = ticks, ticks_run = ran, complete = complete and ran == ticks,
 		first_divergence = first_divergence, native_stage_calls = int(previous.get("stage_calls", 0)),
 		native_context_calls = int(previous.get("context_calls", 0))}
+	if label == "spatial-active-band":
+		_report.weather_stage.trajectories[label].peak_band_mps = peak_band_mps
 	if first_divergence >= 0:
 		_failures.append("weather trajectory %s diverged at tick %d" % [label, first_divergence])
 	reference.free()

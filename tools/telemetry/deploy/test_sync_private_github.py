@@ -86,16 +86,27 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(self.select("SELECT tag, published_utc, prerelease FROM releases"),
                          [("vNext", "2026-11-19T15:10:00Z", 1)])
 
-    def test_public_overlap_skips_community_and_preserves_other_private_updates(self):
+    def test_public_overlap_keeps_private_history_and_preserves_public_catalogue(self):
         overlap = "2026-11-21T22:22:01.000000Z"
         with closing(sqlite3.connect(self.path)) as db, db:
             public = {**COMMUNITY, "releases": [{"tag": "v1", "published": overlap, "prerelease": False}]}
             sync.history.save_community(db, public, overlap, overlap, public_only=True)
         self.assertEqual(sync.import_private(self.path, batch(traffic=DAILY, community=COMMUNITY), NOW),
-                         ["traffic"])
+                         ["traffic", "community"])
         self.assertEqual(self.select("SELECT tag FROM releases"), [("v1",)])
         self.assertEqual(self.select("SELECT kind FROM observations ORDER BY id"),
-                         [("public community",), ("traffic",)])
+                         [("public community",), ("traffic",), ("community",)])
+
+        self.assertEqual(self.select("SELECT count(*) FROM repo_counters"), [(1,)])
+        self.assertEqual(self.select("SELECT count(*) FROM popular_referrers"), [(1,)])
+
+    def test_lagged_upstream_window_keeps_original_dates(self):
+        today = NOW.date()
+        rows = [{"day": (today - sync.timedelta(days=offset)).isoformat(), "views": 1, "uniques": 1,
+                 "status": "observed_after_day"} for offset in range(3, 17)]
+        sync.validate_daily(rows, today)
+        with self.assertRaises(ValueError):
+            sync.validate_daily(rows[:1] + [{**rows[-1], "day": "2001-01-01"}], today)
 
     def test_out_of_order_success_preserves_newer_observation_and_attempt(self):
         newer = "2026-11-21T22:25:00.000000Z"

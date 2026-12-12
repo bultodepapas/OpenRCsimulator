@@ -7,6 +7,8 @@ duplicate stops with review_required. Only urllib is used for HTTP; the token is
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 import json
 import re
 import socket
@@ -16,6 +18,7 @@ from urllib.parse import urlparse
 
 from . import report as report_mod
 from .contract import ContractError
+from .storage import AGGREGATE_DAYS
 
 MAX_PAGES = 50
 PER_PAGE = 100
@@ -54,7 +57,7 @@ class GitHub:
         local = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
         if not (parsed.scheme == "https" or local) or not parsed.hostname:
             raise ContractError("github_api")
-        self.base = api_base.rstrip("/")
+        self.base = api_base.rstrip("/").removesuffix("/v3") if parsed.path.rstrip("/") == "/api/v3" else api_base.rstrip("/")
         self._token = token
         self.timeout = timeout
         self._opener = urllib.request.build_opener(_NoRedirect)
@@ -80,43 +83,100 @@ class GitHub:
             raise GitHubError("invalid_response")
         return status, raw
 
-    def list_issues(self, repository, max_pages=MAX_PAGES):
-        """(issues, complete). Incomplete on any error or when the page bound is reached."""
-        issues = []
-        for page in range(1, max_pages + 1):
+    def _graphql(self, query, variables):
+        # GitHub Enterprise Server exposes /api/v3 for REST and /api/graphql for GraphQL.
+        status, raw = self._request("POST", "/graphql", {"query": query, "variables": variables})
+        try:
+            reply = json.loads(raw)
+            if status == 200 and isinstance(reply, dict) and not reply.get("errors") and isinstance(reply.get("data"), dict):
+                return reply["data"]
+        except (ValueError, UnicodeError):
+            pass
+        raise GitHubError("invalid_response")
+
+    def verify_target(self, target, label):
+        """Return the label node ID only for the approved private repository and authenticated actor."""
+        query = """query Target($id: ID!, $label: String!) {
+          viewer { id login }
+          node(id: $id) { ... on Repository { id nameWithOwner visibility label(name: $label) { id } } }
+        }"""
+        data = self._graphql(query, {"id": target.repository_id, "label": label})
+        repo, viewer = data.get("node"), data.get("viewer")
+        if not isinstance(repo, dict) or not isinstance(viewer, dict):
+            raise GitHubError("invalid_response")
+        if (repo.get("id") != target.repository_id or repo.get("visibility") != "PRIVATE"
+                or str(repo.get("nameWithOwner")).lower() != target.repository
+                or viewer.get("id") != target.actor_id or str(viewer.get("login")).lower() != target.author):
+            raise ContractError("publication_target_changed")
+        label_node = repo.get("label")
+        if not isinstance(label_node, dict) or not isinstance(label_node.get("id"), str) or not label_node["id"]:
+            raise GitHubError("missing_label")
+        return label_node["id"]
+
+    def list_issues(self, repository_id, max_pages=MAX_PAGES):
+        """Discover ordinary issues on the immutable target, returning partial evidence on failure."""
+        query = """query Issues($id: ID!, $after: String, $limit: Int!) {
+          node(id: $id) { ... on Repository { visibility issues(first: $limit, after: $after) {
+            nodes { number title body user: author { login ... on Node { id } } }
+            pageInfo { endCursor hasNextPage }
+          } } }
+        }"""
+        issues, cursor = [], None
+        for _ in range(max_pages):
             try:
-                status, raw = self._request(
-                    "GET", f"/repos/{repository}/issues?state=all&per_page={PER_PAGE}&page={page}")
-                batch = json.loads(raw.decode("utf-8"))
-            except (GitHubError, ValueError, UnicodeError):
-                return issues, False
-            if status != 200 or not isinstance(batch, list):
-                return issues, False
-            issues.extend(batch)
-            if len(batch) < PER_PAGE:
-                return issues, True
+                data = self._graphql(query, {"id": repository_id, "after": cursor, "limit": PER_PAGE})
+                repo = data["node"]
+                if repo["visibility"] != "PRIVATE":
+                    return issues, False
+                page = repo["issues"]
+                rows, info = page["nodes"], page["pageInfo"]
+                if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                    return issues, False
+                issues.extend(rows)
+                if info["hasNextPage"] is False:
+                    return issues, True
+                nxt = info["endCursor"]
+                if info["hasNextPage"] is not True or not isinstance(nxt, str) or not nxt or nxt == cursor:
+                    return issues, False
+                cursor = nxt
+            except (GitHubError, KeyError, TypeError):
+                break
         return issues, False
 
-    def create_issue(self, repository, title, body, label):
-        """('created', issue) | ('rejected', None) definitive no-create | ('unknown', None)."""
-        payload = {"title": title, "body": body, "labels": [label]}
+    def create_issue(self, repository_id, title, body, label_id):
+        query = """mutation Create($input: CreateIssueInput!) {
+          createIssue(input: $input) { issue { number title body repository { id visibility }
+            user: author { login ... on Node { id } } } }
+        }"""
+        payload = {"title": title, "body": body, "repositoryId": repository_id, "labelIds": [label_id]}
         try:
-            status, raw = self._request("POST", f"/repos/{repository}/issues", payload)
+            data = self._graphql(query, {"input": payload})
+            issue = data["createIssue"]["issue"]
+            if issue["repository"] != {"id": repository_id, "visibility": "PRIVATE"}:
+                return "created", None  # preserve the attempt and require human review
+            return "created", issue
         except GitHubError as error:
             category = str(error)
             if category.startswith("status_"):
                 code = int(category[7:])
-                # 408 and 5xx may follow a processed write; other 4xx are definitive refusals.
                 if 400 <= code < 500 and code != 408:
                     return "rejected", None
-            return "unknown", None
-        try:
-            issue = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeError):
-            return "unknown", None
-        if status != 201 or not isinstance(issue, dict):
-            return "unknown", None
-        return "created", issue
+        except (KeyError, TypeError):
+            pass
+        return "unknown", None
+
+
+@dataclass(frozen=True)
+class Target:
+    repository: str
+    repository_id: str
+    author: str
+    actor_id: str
+
+    def approval_digest(self, content_digest):
+        binding = ["private-weekly-issue-v1", "PRIVATE", self.repository, self.repository_id,
+                   self.author, self.actor_id, content_digest]
+        return sha256(json.dumps(binding, separators=(",", ":")).encode()).hexdigest()
 
 
 @dataclass
@@ -131,7 +191,7 @@ class Result:
                 "config_error": 2, "review_required": 3, "unknown": 4, "pending": 4, "rejected": 5}[self.outcome]
 
 
-def _issue_view(issue, bot_author):
+def _issue_view(issue, target):
     """Normalized fields of a remote issue, or None for anything that is not an ordinary issue."""
     if not isinstance(issue, dict) or "pull_request" in issue:
         return None
@@ -141,17 +201,17 @@ def _issue_view(issue, bot_author):
         author = canonical_author(login)
     except ContractError:
         return None
-    if type(number) is not int or number <= 0 or author != bot_author:
+    if type(number) is not int or number <= 0 or author != target.author or user.get("id") != target.actor_id:
         return None
     return {"number": number, "title": issue.get("title"), "body": issue.get("body")}
 
 
-def _classify(issues, title, body, key, bot_author, known_number):
+def _classify(issues, title, body, key, target, known_number):
     """(exact_numbers, related_conflict) following publication.matches/related."""
     marker = f"<!-- openrc-telemetry:{key} -->"
     exact, related = set(), False
     for issue in issues:
-        view = _issue_view(issue, bot_author)
+        view = _issue_view(issue, target)
         if view is None:
             continue
         if view["title"] == title and _normalize(view["body"]) == _normalize(body):
@@ -175,55 +235,92 @@ def _concurrent_result(agg, repo, key, now, observed_number=None):
 
 
 def publish(agg, contracts, *, week, release, repository, approved_digest, execute, now,
-            releases, bot_author="", label="telemetry", github=None):
+            releases, bot_author="", label="telemetry", github=None, repository_id=None, actor_id=None,
+            reviewed_target=None, reconcile_only=False):
     """Recompute, verify the approved digest, record intent, reconcile, then create at most once."""
     repo = canonical_repository(repository)
-    report_mod.parse_week(week)
+    days = report_mod.parse_week(week)
     report_mod.check_release(release)
     if release not in releases:  # an empty allowlist publishes nothing (fail closed, like ingestion)
         raise ContractError("unapproved_release")
+    if not report_mod.week_closed(week, now):
+        return Result("not_closed", "Sunday's 47-hour rollup window is still open")
+    cutoff = datetime.fromtimestamp(now, tz=timezone.utc).date() - timedelta(days=AGGREGATE_DAYS)
+    if days[0] <= cutoff:
+        return Result("review_required", "weekly source retention has expired")
     title, body, digest = report_mod.material(contracts, agg, week, release)
     if digest != approved_digest:
-        return Result("digest_mismatch", "approved digest does not match the recomputed report; nothing written")
-    if not report_mod.week_closed(week, now):
-        return Result("not_closed", "week is not yet closed (final day close + 1 h); nothing written")
+        return Result("digest_mismatch", "approved digest differs from the report")
     key = report_mod.report_key(week, release)
+    target = None
+    if bot_author and repository_id and actor_id:
+        target = Target(repo, repository_id, canonical_author(bot_author), actor_id)
     if not execute:
         known = agg.get_publication(repo, key)
         state = known["state"] if known else "none"
+        approval = target.approval_digest(digest) if target else "requires both node IDs and bot author"
         return Result("dry_run", f"dry-run: would post to {repo} (intent state: {state}); title: {title!r}; "
-                                 f"body bytes: {len(body.encode('utf-8'))}; digest: {digest}")
-    if github is None or not bot_author:
-        return Result("config_error", "execute needs GITHUB_TOKEN and OPENRC_TELEMETRY_BOT_AUTHOR")
-    author = canonical_author(bot_author)
-
+                                 f"body bytes: {len(body.encode('utf-8'))}; digest: {digest}; target digest: {approval}")
+    if github is None or target is None:
+        return Result("config_error", "execute needs a token, bot author and independently pinned repo and actor IDs")
+    if target.approval_digest(digest) != reviewed_target:
+        return Result("digest_mismatch", "private destination and content require a matching reviewed target digest")
+    report_mod.freeze_week(agg, week, now)
+    # A reducer that already held SQLite's writer lock could commit between preview and freeze.
+    title, body, digest = report_mod.material(contracts, agg, week, release)
+    if digest != approved_digest:
+        return Result("digest_mismatch", "the final rollup changed the report; review the frozen week again")
     intent = agg.get_publication(repo, key)
     if intent is None:
-        # Durable intent BEFORE any remote interaction. Another process may insert first.
-        agg.create_publication(repo, key, digest, title, body, author, now)
+        agg.create_publication(repo, key, digest, title, body, target.author, now, reviewed_target,
+                               recovery=reconcile_only)
         intent = agg.get_publication(repo, key)
 
     if intent["state"] == "review_required":
         return Result("review_required", "earlier review_required is sticky; resolve manually")
-    if intent["digest"] != digest or intent["bot_author"] != author:
+    if intent["digest"] != digest or intent["review_digest"] != reviewed_target:
         agg.mark_publication_review(intent, now)
         return Result("review_required", "report digest or publisher changed since the recorded intent")
-    if intent["state"] == "published":
+    if intent["state"] == "published" and not reconcile_only:
         return Result("noop", "already published", intent["issue_number"])
+    try:
+        github.verify_target(target, label)
+    except ContractError:
+        agg.mark_publication_review(intent, now)
+        return Result("review_required", "the private repository or authenticated publisher changed")
+    except GitHubError:
+        return Result("pending", "could not verify the private destination and credential")
+    if not agg.bind_publication_target(target.repository_id, repo):
+        agg.mark_publication_review(intent, now)
+        return Result("review_required", "repository ID or name changed; reconcile the original ledger")
 
-    issues, complete = github.list_issues(repo)
-    exact, related = _classify(issues, title, body, key, author, intent["issue_number"])
+    if reconcile_only and not intent["create_attempts"] and intent["state"] != "published":
+        if not agg.update_publication(intent, now, state="unknown", create_attempts=1):
+            return _concurrent_result(agg, repo, key, now)
+        intent = agg.get_publication(repo, key)
+    issues, complete = github.list_issues(target.repository_id)
+    exact, related = _classify(issues, title, body, key, target, intent["issue_number"])
     if related or len(exact) > 1:
         agg.mark_publication_review(intent, now)
         return Result("review_required", "related or duplicate issue found; stopped for review")
     if not complete:
         return Result("pending", "issue discovery incomplete; rerun to reconcile (no create attempted)")
+    try:
+        label_id = github.verify_target(target, label)
+    except ContractError:
+        agg.mark_publication_review(intent, now)
+        return Result("review_required", "the private repository or authenticated publisher changed")
+    except GitHubError:
+        return Result("pending", "could not verify the private repository, label and authenticated publisher")
+    if reconcile_only and intent["state"] == "published" and exact != {intent["issue_number"]}:
+        agg.mark_publication_review(intent, now)
+        return Result("review_required", "restored publication differs from the complete issue inventory")
     if exact:
         number = exact.pop()
         if not agg.update_publication(intent, now, state="published", issue_number=number):
             return _concurrent_result(agg, repo, key, now, number)
         return Result("published", f"reconciled with existing issue #{number}", number)
-    if intent["create_attempts"] > 0:
+    if reconcile_only or intent["create_attempts"] > 0:
         return Result("unknown", "a previous create has an unknown outcome and no issue is visible yet; "
                                  "not creating again, rerun later to reconcile")
 
@@ -231,9 +328,9 @@ def publish(agg, contracts, *, week, release, repository, approved_digest, execu
     if not agg.update_publication(intent, now, state="creating", create_attempts=1):
         return _concurrent_result(agg, repo, key, now)
     claim = {**intent, "revision": intent["revision"] + 1, "state": "creating", "create_attempts": 1}
-    outcome, issue = github.create_issue(repo, title, body, label)
+    outcome, issue = github.create_issue(target.repository_id, title, body, label_id)
     if outcome == "created":
-        view = _issue_view(issue, author)
+        view = _issue_view(issue, target)
         if view is None or view["title"] != title or _normalize(view["body"]) != _normalize(body):
             agg.mark_publication_review(claim, now)
             return Result("review_required", "created issue does not match the frozen report")

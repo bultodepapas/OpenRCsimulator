@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 import os
 from pathlib import Path
 import re
@@ -15,12 +16,15 @@ def _int(env, name, default):
     if raw is None or raw == "":
         return default
     try:
-        return int(raw)
+        value = int(raw)
     except ValueError:
         raise SystemExit(f"{name} must be an integer") from None
+    if value < 1:
+        raise SystemExit(f"{name} must be positive")
+    return value
 
 
-def _float(env, name, default):
+def _float(env, name, default, minimum=0):
     raw = env.get(name)
     if raw is None or raw == "":
         return default
@@ -28,8 +32,8 @@ def _float(env, name, default):
         value = float(raw)
     except ValueError:
         raise SystemExit(f"{name} must be a number") from None
-    if not value >= 0:
-        raise SystemExit(f"{name} must be non-negative")
+    if not math.isfinite(value) or value < minimum:
+        raise SystemExit(f"{name} must be finite and at least {minimum}")
     return value
 
 
@@ -117,9 +121,9 @@ class Config:
             suspend_all=env.get("OPENRC_TELEMETRY_SUSPEND_ALL") == "1",
             purge_interval_s=interval,
             trust_proxy=env.get("OPENRC_TELEMETRY_TRUST_PROXY") == "1",
-            client_burst=_float(env, "OPENRC_TELEMETRY_CLIENT_BURST", defaults.client_burst),
+            client_burst=_float(env, "OPENRC_TELEMETRY_CLIENT_BURST", defaults.client_burst, 1),
             client_refill_per_s=_float(env, "OPENRC_TELEMETRY_CLIENT_REFILL_PER_S", defaults.client_refill_per_s),
-            global_burst=_float(env, "OPENRC_TELEMETRY_GLOBAL_BURST", defaults.global_burst),
+            global_burst=_float(env, "OPENRC_TELEMETRY_GLOBAL_BURST", defaults.global_burst, 1),
             global_refill_per_s=_float(env, "OPENRC_TELEMETRY_GLOBAL_REFILL_PER_S", defaults.global_refill_per_s),
             max_clients=_int(env, "OPENRC_TELEMETRY_MAX_CLIENTS", defaults.max_clients),
             max_raw_bytes=_int(env, "OPENRC_TELEMETRY_MAX_RAW_BYTES", defaults.max_raw_bytes),

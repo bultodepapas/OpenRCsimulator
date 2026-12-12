@@ -58,6 +58,8 @@ func _initialize() -> void:
 	_remove()
 	_unavailable()
 	_lifecycle()
+	_failed_revocation_restart()
+	_event_contexts()
 	_context_boundaries()
 	_activities()
 	_crash_revisions_across_slices()
@@ -91,6 +93,12 @@ func _service(release := {}) -> Node:
 	_ctx = {"mode": "home", "activity": false, "vehicle": "", "eligible": true, "window_size": Vector2i(1920, 1080), "vsync": 1,
 		"max_fps": 0, "graphics_profile": "unknown", "input_class": "keyboard"}
 	root.add_child(s)
+	return s
+
+
+func _enabled_service() -> Node:
+	var s := _service()
+	_check("explicit grant for this run", s.enable() == OK and s.state == "on")
 	return s
 
 
@@ -143,7 +151,7 @@ func _lifecycle() -> void:
 	_run(s, 70.0)
 	_check("nothing is queued or sent before Enable", s.queue.items.is_empty() and s._pending.is_empty()
 		and s.sender.sent.is_empty())
-	_check("Enable is saved", s.enable() == OK and Store.load_choice(PATH).choice == "enabled" and s.state == "on")
+	_check("Enable grants this launch and saves a prompt for next launch", s.enable() == OK and Store.load_choice(PATH).choice == "ask" and s.state == "on")
 	_check("admission starts a session", _events(s, "session_started").size() == 1)
 	_run(s, 41.0)
 	var windows := _events(s, "performance_window")
@@ -186,15 +194,63 @@ func _lifecycle() -> void:
 	s.queue_free()
 
 
-func _context_boundaries() -> void:
+func _failed_revocation_restart() -> void:
+	# Reproduce a previously enabled installation whose consent file can be read but no longer changed.
 	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
+	var s := _service()
+	var refused := func(_choice: String, _notice: String, _path: String) -> Error: return ERR_FILE_NO_PERMISSION
+	s.persist_choice = refused
+	_check("a legacy grant alone asks without starting telemetry", s.state == "ask" and s._session_id.is_empty())
+	_check("an explicit grant with unwritable storage applies in memory", s.enable() != OK and s.state == "on")
+	_run(s, 65)
+	_check("the active process had an in-flight request", s.sender.busy())
+	_check("failed revoke cancels the request before reporting the error", s.disable() != OK and s.state == "off"
+		and s.queue.items.is_empty() and not s.sender.busy() and Store.load_choice(PATH).choice == "enabled")
+	s.free()
+	var restarted := _service()
+	_run(restarted, 65)
+	_check("restart with the surviving historical grant sends nothing", restarted.state == "ask"
+		and restarted.sender.sent.is_empty() and restarted._pending.is_empty() and restarted._session_id.is_empty())
+	restarted.free()
+	_remove()
+
+
+func _event_contexts() -> void:
+	var s := _enabled_service()
+	_run(s, 0.1)
+	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "mt8-bisonte",
+		"simulated_seconds": 0.0, "input_class": "keyboard"}, true)
+	_run(s, 1)
+	s.note_error("asset_load_failed")
+	_ctx.input_class = "gamepad"
+	s.note_error("asset_load_failed")
+	s.note_error("asset_load_failed")
+	_run(s, 1)
+	_ctx.merge({"mode": "home", "activity": false, "input_class": "rc"}, true)
+	_run(s, 0.1)
+	s._seal(_now)
+	var errors := {}
+	var activity_inputs := []
+	for batch: Dictionary in _batches(s):
+		for event: Dictionary in batch.events:
+			if event.name == "error_count":
+				errors[batch.context.input_class] = int(event.count)
+			elif event.name == "activity_summary":
+				activity_inputs.append(batch.context.input_class)
+	_check("error counters keep the context of their occurrences", errors == {"keyboard": 1, "gamepad": 2}, str(errors))
+	_check("the outgoing activity keeps its slice-entry context on return to Home",
+		activity_inputs == ["keyboard"], str(activity_inputs))
+	s.free()
+
+
+func _context_boundaries() -> void:
 	for change: Dictionary in [
 		{"window_size": Vector2i(3840, 2160)}, {"window_size": Vector2i(1919, 1080)},
 		{"vsync": DisplayServer.VSYNC_DISABLED}, {"max_fps": 60},
 		{"input_class": "gamepad"}, {"graphics_revision": 1}, {"activity_revision": 1},
 		{"activity_id": 2},
 	]:
-		var s := _service()
+		var s := _enabled_service()
 		_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "activity_id": 1,
 			"simulated_seconds": 0.0, "max_fps": 50, "graphics_profile": "custom"}, true)
 		_run(s, 25.0)
@@ -222,8 +278,7 @@ func _context_boundaries() -> void:
 
 
 func _activities() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH) # a saved grant admits at start-up
-	var s := _service()
+	var s := _enabled_service()
 	_run(s, 1.0)
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "fixed_wing_accepted": true, "simulated_seconds": 0.0}, true)
 	_run(s, 5.0)
@@ -269,8 +324,7 @@ func _activities() -> void:
 
 
 func _crash_revisions_across_slices() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
-	var s := _service()
+	var s := _enabled_service()
 	_run(s, 1.0)
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "fixed_wing_accepted": true,
 		"simulated_seconds": 0.0}, true)
@@ -309,8 +363,7 @@ func _crash_revisions_across_slices() -> void:
 
 
 func _off_switch_and_suspension() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
-	var s := _service()
+	var s := _enabled_service()
 	_run(s, 65.0)
 	_check("a request is in flight", s.sender.sent.size() == 1 and s.sender.busy())
 	var generation: int = s.generation
@@ -327,24 +380,23 @@ func _off_switch_and_suspension() -> void:
 	_check("re-enabling starts a fresh session", session_after != "" and s.state == "on")
 	s.set_locale("de")
 	_check("an unreviewed language turns collection off without changing the saved choice", s.state == "off"
-		and s.reason == "locale" and s._session_id == "" and Store.load_choice(PATH).choice == "enabled")
+		and s.reason == "locale" and s._session_id == "" and Store.load_choice(PATH).choice == "ask")
 	s.set_locale("es")
 	_check("a reviewed language resumes with another fresh session", s.state == "on" and s._session_id != session_after)
 	_run(s, 65.0)
 	s.sender.answer(410)
 	_check("410 suspends this process but keeps the player's choice", s.state == "off" and s.reason == "suspended"
-		and s.queue.items.is_empty() and Store.load_choice(PATH).choice == "enabled")
+		and s.queue.items.is_empty() and Store.load_choice(PATH).choice == "ask")
 	_check("a suspended service cannot be re-enabled in-process", s.enable() == ERR_UNAVAILABLE and s.state == "off")
 	s.queue_free()
 
 
 func _rotation_and_partial_activity() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 	_ctx = {}
-	var s := _service()
-	# The saved grant admits at start-up, while a flight is already running: that activity is not complete.
+	var s := _enabled_service()
+	# The explicit grant begins this observation, while a flight is already running: that activity is not complete.
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "p51d-mustang-120", "fixed_wing_accepted": true, "simulated_seconds": 0.0}, true)
-	_check("a saved grant admits at start-up", s.state == "on")
+	_check("explicit enable admits this process", s.state == "on")
 	_run(s, 3.0)
 	_ctx.merge({"mode": "home", "activity": false, "vehicle": "", "fixed_wing_accepted": false}, true)
 	_ctx.erase("simulated_seconds")
@@ -371,10 +423,9 @@ func _rotation_and_partial_activity() -> void:
 
 
 func _epoch_entry_boundaries() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 	for entry: String in ["frame", "error", "flight_event"]:
 		_day = 20777
-		var s := _service()
+		var s := _enabled_service()
 		_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250",
 			"simulated_seconds": 0.0, "fixed_wing_accepted": true}, true)
 		_run(s, 15.0)
@@ -433,9 +484,8 @@ func _epoch_entry_boundaries() -> void:
 
 
 func _observation_retention() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 	_now = 0
-	var s := _service()
+	var s := _enabled_service()
 	_ctx.eligible = false
 	s._process(0.0) # Session start at monotonic time zero.
 	_now = 60_000_000
@@ -456,7 +506,7 @@ func _observation_retention() -> void:
 	s.queue_free()
 
 	_now = 0
-	s = _service()
+	s = _enabled_service()
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250",
 		"simulated_seconds": 0.0, "fixed_wing_accepted": true}, true)
 	_run(s, 0.1)
@@ -480,9 +530,8 @@ func _observation_retention() -> void:
 
 
 func _sealing_can_evict_the_active_batch() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 	_now = 0
-	var s := _service()
+	var s := _enabled_service()
 	_ctx.eligible = false
 	s._process(0.0)
 	s._seal(_now)
@@ -500,8 +549,7 @@ func _sealing_can_evict_the_active_batch() -> void:
 
 
 func _notification_can_disable_after_rotation() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
-	var s := _service()
+	var s := _enabled_service()
 	s.set_process(false)
 	var old: String = s._session_id
 	var observed := [false, false]
@@ -524,9 +572,8 @@ func _notification_can_disable_after_rotation() -> void:
 ## TELEM-19: a 12-minute flight that ends by quitting (no return to Home) still reports 10 minutes of usage in
 ## 5-minute slices; before, nothing was reported for flights shorter than the 30-minute slice.
 func _quit_in_flight_keeps_slices() -> void:
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 	_day = 20775
-	var s := _service()
+	var s := _enabled_service()
 	_run(s, 1.0)
 	_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "fixed_wing_accepted": true,
 		"simulated_seconds": 0.0}, true)

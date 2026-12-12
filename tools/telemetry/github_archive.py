@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from fnmatch import fnmatchcase
 import hashlib
 import json
+from itertools import groupby
 import os
 from pathlib import Path
 import re
@@ -176,18 +177,18 @@ def load_path(path, *, immutable=False):
             if row:
                 attempts[kind] = {"started": row[0], "finished": row[1], "success": bool(row[2])}
         attempt = attempts.get("release assets")
-        observations = connection.execute("SELECT id, started_utc, finished_utc FROM observations "
-                                          "WHERE kind = 'assets' ORDER BY started_utc, id").fetchall()
+        observations = connection.execute(
+            "SELECT o.id, o.finished_utc, a.asset_id, a.tag, a.name, a.count, a.finished_utc "
+            "FROM observations o LEFT JOIN asset_counts a ON a.observation_id = o.id "
+            "WHERE o.kind = 'assets' ORDER BY o.started_utc, o.id, a.asset_id")
         extras = _extras(connection, version)
         published = {release["tag"]: _parse(release["published"]) for release in extras["releases"]
                      if not release["prerelease"]}
         milestones = {}
         intervals, previous, assets = [], None, []
         platform_history = {}
-        for observation_id, started, finished in observations:
-            rows = connection.execute("SELECT asset_id, tag, name, count, finished_utc FROM asset_counts "
-                                      "WHERE observation_id = ?",
-                                      (observation_id,)).fetchall()
+        for (_, finished), entries in groupby(observations, key=lambda row: row[:2]):
+            rows = [row[2:] for row in entries if row[2] is not None]
             counts = {asset_id: count for asset_id, _, _, count, _ in rows}
             if previous is not None:
                 result = github_history.compare_assets(previous[1], counts)
@@ -213,7 +214,7 @@ def load_path(path, *, immutable=False):
         observations_utc = {kind: observations_utc.get(kind) for kind in ("assets", "traffic")}
     public_community = observations_utc.get("public community")
     private_community = observations_utc.get("community")
-    community = max(filter(None, (public_community, private_community)), default=None)
+    community = extras["counters"][-1]["observed"] if extras["counters"] else None
     source_utc = {"release assets": observations_utc.get("assets"), "traffic": observations_utc.get("traffic"),
                   "clones": observations_utc.get("clones"), "community": community, "referrals": private_community,
                   "star history": private_community}

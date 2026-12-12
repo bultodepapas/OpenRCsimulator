@@ -73,6 +73,7 @@ func _check_active_case(case_id: String) -> void:
 	if not result.ok:
 		return
 	var config: Dictionary = result.config
+	check(case_id + " installs the requested mode count", config.spatial_wind.turbulence.mode_count == int(case_id.rsplit("-", true, 1)[1]))
 	var identity_before := JSON.stringify(config, "", true, true)
 	var counted := CountingWindField.new()
 	check(case_id + " counting provider config", counted._apply_config(config))
