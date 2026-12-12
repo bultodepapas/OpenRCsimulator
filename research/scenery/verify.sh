@@ -11,8 +11,9 @@ native=(-DWITH_OPENRC -Iresearch/native-kernel/src)
 compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
-for id in balloon airliner passes night; do
+for id in rainbow balloon airliner passes night; do
     case "$id" in
+        rainbow) inputs=("$lab/rainbow/RainbowLab.cpp") ;;
         balloon) inputs=("${native[@]}" "$lab/balloon/BalloonLab.cpp") ;;
         airliner) inputs=("$lab/airliner/AirlinerLab.cpp") ;;
         passes) inputs=("$lab/PassLab.cpp") ;;
@@ -26,6 +27,16 @@ for id in balloon airliner passes night; do
     ASAN_OPTIONS=detect_leaks=0 "$out/$id-check" > "$out/$id-check.log"
     cmp "$out/$id.log" "$out/$id-check.log"
 done
+"$out/rainbow" --json > "$out/optics.json"
+python3 - "$lab/rainbow/Rainbow-Study.html" "$out/optics.json" <<'PYTABLE'
+import json, pathlib, sys
+html = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+expected = json.loads(pathlib.Path(sys.argv[2]).read_text())
+actual = json.loads(html.split('id="spectrum">', 1)[1].split("</script>", 1)[0])
+if len(actual) != 6144 or actual != expected:
+    raise SystemExit("Rainbow study data drifted from RainbowLab.cpp --json")
+print("Rainbow table matches all 2048 RGB samples")
+PYTABLE
 "$out/balloon" --csv > "$out/trace.csv"
 for mode in box sweep slow fine; do
     "$out/balloon" "--$mode" > "$out/$mode.csv"
