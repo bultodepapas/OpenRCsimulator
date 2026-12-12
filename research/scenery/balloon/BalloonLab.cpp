@@ -7,13 +7,13 @@
 // North, east and positive UP here. Convert vertical signs at a NED boundary.
 // Local air density and temperature are fixed per test. The envelope stays
 // inflated, the fuel mass is nominal and the relative drag axes are split.
-// No ground, obstacle, weather policy, camera or rendering in this fixture.
+// No actual ground, obstacle map, weather policy, game camera or rendering.
 // References for the physical relationships and visual response timing:
 // https://www.polyu.edu.hk/aae/AAEVirtualLab/modules/hot-air-balloon/
 // https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/Balloon_Flying_Handbook_FAA-H-8083-11B/bfh_chapter_7.pdf
 
-// Optional check against OpenRC 1c8f4650322a425502f5cfaa346ae6c164abab8f.
-// Native-only modes: --box (1 h trace), --sweep (600 sensitivity cases).
+// Optional check against OpenRC 24cc386e93aab479af224c764e1e31dc17936f93.
+// Native-only: --box (1 h), --sweep (20 Hz), --slow (5 s decisions), --fine (40 Hz).
 // Add -DWITH_OPENRC -I/path/to/OpenRCsimulator/research/native-kernel/src
 // and -ffp-contract=off to the build line above. Use a supported toolchain.
 #ifdef WITH_OPENRC
@@ -21,6 +21,8 @@
 #endif
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -403,7 +405,164 @@ void auditModel() {
     require(c.s.w==d.s.w,"world sign used instead of air-relative sign");
 }
 
+// Analytic routing fixture only. No atmosphere, mesh, camera shake or occlusion.
+// Two hours of the ideal steady pass at the host's accepted-tick cadence.
+void handoffClock() {
+    constexpr int hz=240, first=110720, span=32*hz, cycle=628*hz;
+    constexpr double drift=1.5/hz;
+    const double a=std::atan2(6.3,300.);
+    const double depth=520*std::cos(a)+103.3*std::sin(a);
+    const double tanX=(16./9.)*std::tan(25*3.141592653589793/180.);
+    const double hiddenAt=depth*tanX+diameter/2*std::hypot(1.,tanX)+14*std::abs(std::sin(a))*tanX;
+    int transfers=0, launch=first, retire=-1;
+    int origin=0;
+    for(int tick=0; tick<=7200*hz; ++tick) {
+        if(tick==retire) {
+            origin=retire-span;
+            retire=-1;
+        }
+        const double e=(origin==0 ? 245.0 : 495.0)-drift*(tick-origin);
+        if(tick==launch) {
+            require(retire==-1 && std::abs(e+447)<1e-8,"late or duplicate transfer");
+            ++transfers;
+            retire=tick+span;
+            launch+=cycle;
+        }
+        require(std::abs(e)<=495,"analytic center escaped");
+        if(retire>=0) {
+            const int age=tick-(retire-span);
+            const double incoming=495.-age*drift;
+            const double blend=smooth(double(age)/span);
+            require(age>=0 && age<span && blend>=0 && blend<=1,"coverage range");
+            require(-e>hiddenAt && incoming>hiddenAt,"transfer reached 16:9 frustum");
+            require(std::abs(incoming-e-942)<1e-8,"broken spacing");
+        }
+    }
+    const int late=((first+5*hz-1)/(5*hz))*(5*hz);
+    const int early=late-5*hz;
+    require(transfers==11 && late+span>first+span && 245.-early*drift < -hiddenAt,
+            "clock alias counterexample changed");
+    std::cout<<"PASS 2 h fixed track, transfers="<<transfers<<", first tick="<<first
+             <<", hull hidden threshold m="<<hiddenAt<<", 5 s polling overshoot m="
+             <<(late-first)*drift<<", earlier poll slack m="<<(early*drift-245.-hiddenAt)<<'\n';
+}
+
 #ifdef WITH_OPENRC
+// Offline weather challenge with the Gentle Practice constants in wind_config.gd.
+// Independent small PCG32 / Box-Muller replay using local libm, with the pinned
+// test_wind_turbulence.gd seed check. This random stream must never run in a
+// production observer. Consume the host's accepted window there instead.
+struct PracticeNoise {
+    std::uint64_t state=0;
+    explicit PracticeNoise(std::uint64_t seed) {
+        draw(); state+=seed; draw();
+    }
+    std::uint32_t draw() {
+        const auto prev=state;
+        state=prev*6364136223846793005ULL+2885390081777926815ULL;
+        const unsigned rot=unsigned(prev>>59);
+        const auto x=std::uint32_t((prev^(prev>>18))>>27);
+        return (x>>rot)|(x<<((32-rot)&31));
+    }
+    double unit() {
+        const auto a=draw()>>5;
+        const auto b=draw()>>6;
+        return (double(a)*67108864.+b+.5)/9007199254740992.;
+    }
+    std::array<double,2> pair() {
+        const double radius=std::sqrt(-2*std::log(unit()));
+        const double theta=6.2831853071795864769*unit();
+        return {radius*std::cos(theta),radius*std::sin(theta)};
+    }
+};
+bool practice(int hz, unsigned seed=20261011, bool adaptive=false, double reserve=0.) {
+    PracticeNoise check(12345);
+    const auto ans=check.pair();
+    require(std::abs(ans[0]-.28473044520054)<1e-12 &&
+            std::abs(2*ans[1]+3.01749330630478)<1e-12 &&
+            check.state==4665899913361710971ULL,"PCG reference");
+    const double alpha=std::exp(-.1/.5), beta=std::sqrt(1.-alpha*alpha);
+    require(std::abs(1.25*alpha+.8*beta*ans[0]-1.15420212374793)<1e-12 &&
+            std::abs(.5*alpha+1.2*beta*ans[1]+.63018092155486)<1e-12,"OU reference");
+    PracticeNoise rng(seed);
+    constexpr double dt=1./240;
+    const double decay=std::exp(-dt/3.), gain=std::sqrt(1-decay*decay);
+    const double sigma[]{.15,.15,.08};
+    const auto weather=nk::weather_uniform(1.5,90,.6,.15,4,14,3,true,false,0,1.225,1);
+    std::vector<nk::R> aux(11);
+    Model m(hz), next(hz);
+    const int duration=adaptive ? 16 : 24;
+    int start=-1, checked=0;
+    double slack=1e9;
+    m.s.n=520; m.s.e=245;
+    double t447=-1, t495=-1, lastInside=-1, firstHidden=-1;
+    const double a=std::atan2(6.3,300.), tanX=(16./9.)*std::tan(25*3.141592653589793/180.);
+    for(int tick=0;tick<=600*240;++tick) {
+        const auto xy=rng.pair(), z=rng.pair();
+        const double u[]{xy[0],xy[1],z[0]};
+        for(int j=0;j<3;++j) {
+            const double old=aux[7+j].v;
+            const double next=tick ? decay*old+sigma[j]*gain*u[j] : sigma[j]*u[j];
+            aux[4+j]=tick ? old : next;
+            aux[7+j]=next;
+        }
+        aux[10]=std::max(0,tick-1)*dt;
+        if(tick%(240/hz)) continue;
+        const double t=tick*dt;
+        nk::R p[]{m.s.n,m.s.e,-m.s.h};
+        const auto w=nk::weather_wind(weather,p,t,aux,4,dt);
+        if(!tick){m.s.vn=w[0].v; m.s.ve=w[1].v;}
+        const auto gap=[&](const State& s) {
+            const double z=s.n*std::cos(a)+(s.h-1.7)*std::sin(a);
+            return std::abs(s.e)-tanX*z-diameter/2*std::hypot(1.,tanX)
+                -14*std::abs(std::sin(a))*tanX;
+        };
+        if(t447<0 && m.s.e<=-447) t447=t;
+        const bool trigger=adaptive ? m.s.e<0 && gap(m.s)>=3 : m.s.e<=-447;
+        if(start<0 && trigger) {
+            start=tick;
+            next.s.n=520; next.s.e=495; next.s.vn=w[0].v; next.s.ve=w[1].v;
+        }
+        // Both slots observe the same uniform temporal weather. Keep the
+        // evaluation of future margin out of the trigger.
+        if(start>=0 && tick-start<=duration*240) {
+            slack=std::min({slack,gap(m.s),gap(next.s)});
+            ++checked;
+            next.command((tick-start)/(240/hz),105.);
+            next.advance({w[0].v,w[1].v,-w[2].v});
+        }
+        // A real vertex on the 24-segment Far shoulder at azimuth 45 degrees.
+        const double q=diameter/(2*std::sqrt(2.));
+        const double side=m.s.e+q+tanX*((m.s.n+q)*std::cos(a)
+                                +(m.s.h-1.7+8.8-8.75582)*std::sin(a));
+        if(side>=0) lastInside=t;
+        if(side<0 && firstHidden<0) firstHidden=t;
+        if(m.s.e<=-495){t495=t;break;}
+        m.command(tick/(240/hz),105.);
+        m.advance({w[0].v,w[1].v,-w[2].v});
+    }
+    require(t447>0 && t495>t447,"missing endpoints");
+    const bool fitted=start>=0 && checked==duration*hz+1 && slack>0 &&
+        t495-start*dt>duration+reserve;
+    if(seed!=20261011) return fitted;
+    require(t495-t447<32 && firstHidden>t495-32 &&
+            lastInside>=t495-32,"expected a short Gentle Practice handoff");
+    require(fitted,"two-slot candidate enters fixed frustum");
+    std::cout<<"PASS Gentle Practice stress "<<hz<<" Hz, last visible vertex s="<<lastInside
+             <<", first outside s="<<firstHidden<<", E -447/-495 s="<<t447<<"/"<<t495
+             <<", remaining s="<<t495-t447<<", 24 s min plane slack m="<<slack<<'\n';
+    return fitted;
+}
+void challengePractice(unsigned begin, bool adaptive, double reserve) {
+    int fit20=0, fit40=0, disagree=0;
+    for(unsigned seed=begin; seed<begin+64; ++seed) {
+        const bool a=practice(20,seed,adaptive,reserve), b=practice(40,seed,adaptive,reserve);
+        fit20+=a; fit40+=b; disagree+=a!=b;
+    }
+    std::cout<<"64 seeds starting "<<begin<<(adaptive ? ", adaptive 16 s" : ", fixed 24 s")<<", reserve s="<<reserve<<", 20 Hz="<<fit20
+             <<", 40 Hz="<<fit40<<", disagreements="<<disagree<<'\n';
+}
+
 // Synthetic sensitivity study. Same 1 h, start, layer and 20 Hz cadence as
 // box(). This low-level sampler fixture bypasses production admission.
 // A failing run continues after leaving the test rectangle so the first exit
@@ -411,10 +570,12 @@ void auditModel() {
 struct Outcome {
     int turns=0;
     double lowE=245, highE=245, north=520, highH=105, lowH=105, firstExit=-1;
+    // Upright cylinder only. Margins for obstacles, uncertainty and swing remain external.
+    double minGap=1e9, firstContact=-1;
     bool contained() const {return firstExit < 0;}
     bool qualifies() const {return contained() && turns >= 4;}
 };
-Outcome probe(double cross, double amplitude, Air a, int variant, double trigger){
+Outcome probe(double cross, double amplitude, Air a, int variant, double trigger, int hz, bool slow, int offsetTick=0){
     nk::SpatialWeather f;
     f.half_extent_north_m=f.half_extent_east_m=10000;
     f.max_height_agl_m=200; f.time_horizon_s=86400;
@@ -422,7 +583,7 @@ Outcome probe(double cross, double amplitude, Air a, int variant, double trigger
     f.ground_extension_m=.25;
     f.free_air_ned={cross,-1.5,0};
     f.layers={{140,26,0,amplitude}};
-    Model m(20,a);
+    Model m(hz,a);
     if(variant==2) m.sinkCd=.90; // descending slip probe only
     if(variant==3){m.loss=6862.;m.power=2673000.;}
     m.s.n=520; m.s.e=245; m.s.vn=cross; m.s.ve=-1.5;
@@ -430,8 +591,10 @@ Outcome probe(double cross, double amplitude, Air a, int variant, double trigger
     int direction=-1;
     Outcome result;
     for (int i=0; i<3600*m.hz; ++i) {
-        if (m.s.e < -trigger) desired=140;
-        if (m.s.e >  trigger) desired=105;
+        if (!slow || i % (5*m.hz) == offsetTick) {
+            if (m.s.e < -trigger) desired=140;
+            if (m.s.e >  trigger) desired=105;
+        }
         auto at=[&](double offset){
             nk::R p[]{m.s.n,m.s.e,-m.s.h-offset};
             auto q=nk::spatial_weather_sample(f,p,double(i)/m.hz);
@@ -456,6 +619,12 @@ Outcome probe(double cross, double amplitude, Air a, int variant, double trigger
         result.lowH=std::min(result.lowH,m.s.h);
         result.highH=std::max(result.highH,m.s.h);
         result.north=m.s.n;
+        // Inflated boundary is a collision at equality. The horizontal domain is
+        // convex, so a linear segment between two passing centers also passes.
+        const double gap=std::min({120.-std::abs(m.s.n-520)-diameter/2,
+                420.-std::abs(m.s.e)-diameter/2,m.s.h-70.-13.696,165.-m.s.h-7.645});
+        result.minGap=std::min(result.minGap,gap);
+        if (result.firstContact<0 && gap<=1e-7) result.firstContact=double(i+1)/m.hz;
         // Roundoff guard is far smaller than a tick of motion.
         if(result.firstExit<0 && (std::abs(m.s.n-520)>120+1e-7 ||
              std::abs(m.s.e)>420+1e-7 || m.s.h<70 || m.s.h>165))
@@ -465,26 +634,44 @@ Outcome probe(double cross, double amplitude, Air a, int variant, double trigger
     require(std::abs(result.north-(520+3600*cross))<1e-5,"cross-track consistency");
     return result;
 }
-void sweep(){
+void phaseStress(){
+    for (int v : {0,3}) {
+        int centers=0, hulls=0;
+        double lo=1e9,hi=-1e9;
+        for (int offset=0;offset<100;++offset) {
+            const auto r=probe(0.,v==0 ? 3. : 3.75,Air{},v,145.,20,true,offset);
+            centers+=r.contained();
+            hulls+=r.firstContact<0;
+            lo=std::min(lo,r.highE);
+            hi=std::max(hi,r.highE);
+        }
+        std::cout<<"5 s poll phase x100, variant="<<v<<", max east range="
+                 <<lo<<".."<<hi<<", centers="<<centers<<", hulls="<<hulls<<'\n';
+    }
+}
+
+void sweep(int hz, bool slow){
     std::cout << "variant,trigger_m,cross_mps,layer_delta_e_mps,rho,ambient_K,turns,west_min_m,"
-                 "east_max_m,north_end_m,height_min_m,height_max_m,first_exit_s,contained,qualified\n";
+                 "east_max_m,north_end_m,height_min_m,height_max_m,first_exit_s,contained,center_four_turns,min_gap_m,first_contact_s,cylinder_clear\n";
     const char* names[]{"base","three_heights","sink_drag","heat_fit"};
     for(int v=0;v<4;v++)
         for(double trigger:{145.,55.})
             for(Air a:{Air{},Air{.93,300.},Air{1.30,275.}})
                 for(double cross:{-.10,-.03,0.,.03,.10})
                     for(double amplitude:{1.5,1.8,2.25,3.,3.75}){
-                        auto r=probe(cross,amplitude,a,v,trigger);
+                        auto r=probe(cross,amplitude,a,v,trigger,hz,slow);
                         if(amplitude==1.5) require(!r.turns,"returned without an eastward wind");
                         if(std::abs(cross)>.09) require(!r.contained(),"unbounded lateral drift");
-                        if(!v && trigger==145 && a.rho==1.225 && cross==0 && amplitude==3)
+                        if(hz==20 && !slow && !v && trigger==145 && a.rho==1.225 && cross==0 && amplitude==3)
                             require(r.qualifies() && r.turns==6 && std::abs(r.lowE+374.31770)<.001,
                                     "first design case changed");
                         std::cout << names[v] << ',' << trigger << ',' << cross << ',' << amplitude
                                   << ',' << a.rho << ',' << a.kelvin << ',' << r.turns << ','
                                   << r.lowE << ',' << r.highE << ',' << r.north << ',' << r.lowH
                                   << ',' << r.highH << ',' << r.firstExit << ',' << r.contained()
-                                  << ',' << r.qualifies() << '\n';
+                                  << ',' << r.qualifies() << ','
+                                  << r.minGap << ',' << r.firstContact << ','
+                                  << (r.firstContact<0) << '\n';
                     }
 }
 
@@ -603,9 +790,10 @@ int main(int argc, char** argv) {
             return std::cout ? 0 : 1;
         }
 #ifdef WITH_OPENRC
-        if (argc == 2 && std::string_view(argv[1]) == "--sweep") {
+        const std::string_view mode=argc==2 ? argv[1] : "";
+        if (mode=="--sweep" || mode=="--slow" || mode=="--fine") {
             std::cout << std::fixed << std::setprecision(5);
-            lab::sweep();
+            lab::sweep(mode=="--fine" ? 40 : 20,mode=="--slow");
             return std::cout ? 0 : 1;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--box") {
@@ -614,7 +802,7 @@ int main(int argc, char** argv) {
             return std::cout ? 0 : 1;
         }
 #endif
-        lab::require(argc == 1, "usage: balloon-lab [--csv] (WITH_OPENRC also accepts --box or --sweep)");
+        lab::require(argc == 1, "usage: balloon-lab [--csv] (WITH_OPENRC also accepts --box, --sweep, --slow, --fine)");
         std::cout << std::fixed << std::setprecision(5);
         lab::hold({});
         lab::hold({0.93, 300.0});
@@ -627,8 +815,15 @@ int main(int argc, char** argv) {
         lab::geometry(48,8,7);
         lab::geometry(24,5,5);
         lab::passGeometry();
+        lab::handoffClock();
 #ifdef WITH_OPENRC
         lab::openrc();
+        lab::practice(20);
+        lab::practice(40);
+        lab::challengePractice(20261012,false,0.);
+        lab::challengePractice(20261076,false,5.);
+        lab::challengePractice(20261076,true,5.);
+        lab::phaseStress();
         lab::box(false);
 #endif
         return 0;

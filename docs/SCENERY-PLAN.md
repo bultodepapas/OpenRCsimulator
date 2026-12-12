@@ -37,4 +37,5 @@ The two pilots hold the owner's **draft** Radiolink T12D, with thumbs on the gim
 | SC-19b / AUD-17 | Recorded ambience is integrated with scenery anchors, local cue wind and rain/shore observations. The [field-audio task](plans/field-ambience.md) owns the exact runtime scope and open habitat, action-synchronization, package, cost and listening gates; implied activity does not animate scenery actors. |
 | SC-21 | Complete the [field people review](#field-people) before committing to body animation. Generalize the crash flag into a shared field event if a second consumer needs it. |
 | SC-22 | Five postcard compositions exist. Home presentation is UI-06 work. |
+| SC-BAL · Proposed | [Ambient balloon](plans/ambient-balloon.md) covers a wind-driven Club pass. Keep it opt-in pending the aircraft readability, route and device checks. |
 | SC-23 | Landscape owns any ground tint accompanying the implemented field palettes. |
