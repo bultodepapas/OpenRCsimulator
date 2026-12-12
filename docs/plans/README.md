@@ -6,6 +6,7 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
+| A change shared by vehicles or desktop targets | [Consolidated work order, completed ports and next steps](one-engine.md#consolidated-work-order) |
 | Propulsion and stored energy | [Glow engines](RC_NITRO_ENGINE_REALISM_PLAN.md) · [Jet turbines](turbine-realism.md) · [Battery behavior](battery-realism.md) · [Fuel mass and balance](fuel-mass-balance.md) |
 | Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
 | Wind and light-aircraft handling | [Airfield wind, gusts, thermals and crosswind landing experiments](rc-airfield-wind.md) |
@@ -49,7 +50,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [GOD TEST robustness and agent reporting](god-test-robustness.md) · [Stutter diagnostics](stutter-diagnostics.md) |
 | Multicore performance | [Worker scheduling, render overlap and simulation ownership](multicore-performance.md) |
 | Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
-| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) · [One vehicle runtime](one-engine.md) |
+| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) |
 | CI, packaging and updates | [Release and CI efficiency](release-ci-efficiency.md) · [Linux distribution](linux-support-distribution.md) · [GitHub update discovery and updater design](github-updates.md) |
 
 ## Shared tests and project services

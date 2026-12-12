@@ -8,7 +8,7 @@ The first delivery standardizes the existing fleet without changing its flight e
 
 ## Ownership and authoritative sources
 
-The [aircraft contract](../AIRCRAFT_CONTRACT.md) remains the current physical authority. This plan owns pending cross-system standardization, not the detailed implementation status of other tracks. [AS-00–05 evidence](../research/aircraft-standardization/README.md) remains a historical record.
+The [aircraft contract](../AIRCRAFT_CONTRACT.md) governs physical aircraft data. AS owns aircraft schemas, generated bindings and the distinct-model onboarding trial. ONE-2 and ONE-8 own how the running simulator resolves those bindings and supplies shared decisions to Home, Workshop and flight. Use the same installation and refusal fixtures where these steps meet. [Cross-family work order](one-engine.md#consolidated-work-order) · [AS-00–05 evidence](../research/aircraft-standardization/README.md)
 
 | Owner | Responsibility in this plan |
 | --- | --- |
