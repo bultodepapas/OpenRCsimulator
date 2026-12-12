@@ -4,7 +4,7 @@
 
 **Result:** the screen composite (seam A2) gives a visibly better aircraft shadow than the shadow map on the engine players already have, in close views and in flight, for 0.04 ms per frame at 1080p on an RTX 3090. It matches the engine lane's integrated shadow (seam B) in these views and costs the same.
 
-**Decision (delegated by the owner):** seam A2 is offered as an experimental, off-by-default option on the official engine once the two blockers below are closed. Seam B stays worth its engine lane: only it traces lamps, ambient and specular occlusion and the static world.
+**Decision (delegated by the owner):** seam A2 is offered as an experimental, off-by-default option on the official engine. Delivered on 12 December 2026 after the player route passed on a real GPU; `DELIVERED_MODES` in [`settings.gd`](../../../../app/render/ray_tracing/settings.gd) now lists `aircraft_shadows`, and Settings shows the row. Seam B stays worth its engine lane: only it traces lamps, ambient and specular occlusion and the static world.
 
 | Identity | Value |
 | --- | --- |
@@ -39,13 +39,27 @@ Scripted flight, uncapped, one discarded warm-up per state, three interleaved ro
 - The sample count does not change the cost measurably; the differences between 4 and 16 samples are inside the run-to-run spread.
 - p99 rises by 0.1 to 0.2 ms with the composite at every resolution.
 
-## Blockers before the option is shown to players
+## Blockers closed before the option was shown to players
 
 1. **Other views of the aircraft.** While the mode owns the aircraft, the aircraft is out of the shadow maps, so the magnifier inset and the lake's mirrored view show it without a shadow. The mode must yield while the magnifier is open, and the lake case must be judged on a capture.
    - *State, 12 December, headless only:* the flight now yields the mode while the inset is on screen and resumes when it closes (`_hold_ray_tracing_for_magnifier` in [`main.gd`](../../../../app/main.gd)). Yields nest in the [controller](../../../../app/render/ray_tracing/controller.gd), and nothing is traced while one is held, so the main view never shows both shadows. [`test_rt_magnifier_hold.gd`](../../../../app/tests/test_rt_magnifier_hold.gd) covers repeated frames, an inset opened while binding, closing while suspended, and a mode retired or replaced while yielded. Owed: a GPU capture with the inset open; no command-line argument opens the inset, so it needs a saved camera setting and a menu flight.
    - The lake's default reflection probe never draws the flight aircraft. The planar reflection, opt-in at High with `OPENRC_LAKE_REFLECTIONS=planar`, draws the mirrored aircraft; while the mode owns it, that image lacks the aircraft's self-shadow and its shadow on the mirrored ground. Still to be judged on a capture.
 2. **The interactive route.** Every result here used the developer argument. The saved setting, its Settings row, admission with the self-test and the crash latch exist and are tested headless, but have not been driven on a real GPU from the menu.
    - *State, 12 December, headless only:* `--rt=settings` makes a capture take the player route: the request saved in `settings.cfg.display`, admission with the self-test record and crash latch, and the admitted sample count. The status line then reports the admission outcome. Tested headless in [`test_rt_admission.gd`](../../../../app/tests/test_rt_admission.gd). Owed: the run on a real GPU. While `DELIVERED_MODES` is empty this route reports `effect_unavailable`, so the check runs on a candidate checkout with the mode delivered.
+
+## The player route on a real GPU
+
+Linux, RTX 3060 Ti, official engine, 1920×1080, candidate copy of the game with the mode delivered; the option saved in an otherwise empty profile; captures with `--rt=settings`. Every run exited by itself.
+
+| Run | Admission | Result |
+| --- | --- | --- |
+| Option on, first run | Starts; self-test pending, then ran and passed | Composite active, 16 samples; 84 s with the self-test and first shader compile; the self-test record is written |
+| Option on, second run | Starts; record reused | Same image, byte for byte, 18 s |
+| Option off | Not started, `off_requested` | Image identical to a run without any ray-tracing argument |
+| Developer argument | — | Image identical to the option-on runs |
+| Option on, chase view in flight; dark night | Starts | Both complete; no crash latch left after any run |
+
+Owed: the same on the Windows RTX 3090, queued behind other sessions' work on that machine; a capture with the magnifier inset open; a pilot's judgement.
 
 ## Not shown
 

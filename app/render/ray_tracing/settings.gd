@@ -11,9 +11,9 @@ const SAMPLES := {"low": 4, "medium": 8, "high": 16}
 const DEFAULTS := {"ray_tracing": "off", "ray_tracing_quality": "high"}
 const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY}
 ## Modes whose rendering effect exists in this build. A requested mode outside this list is kept as the request
-## but resolves ineffective with `effect_unavailable`. Seam A2 remains developer-only until the
-## VQ-RT-S3 image, cost and pilot checkpoint admits it for release.
-const DELIVERED_MODES: Array[String] = []
+## but resolves ineffective with `effect_unavailable`. VQ-RT-S3 (2026-12-12) admitted the aircraft's ray-traced
+## shadow as an experimental option, off by default: docs/research/ray-tracing/VQ-RT-S3/README.md.
+const DELIVERED_MODES: Array[String] = ["aircraft_shadows"]
 ## Reason codes produced by `resolve`, in evaluation order, then the capability reasons of
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
 const SETTINGS_REASONS: Array[String] = ["off_requested", "effect_unavailable", "renderer_unsupported",

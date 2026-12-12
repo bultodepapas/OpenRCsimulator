@@ -1,0 +1,132 @@
+{
+  "format": "openrc-adaptive-scene-light-primis v1",
+  "date_utc": "2026-12-12",
+  "source_commit": "2de1674ff560618f917f644851ec3b62c1a1e15b",
+  "track": "FW LB-02, LB-04, LB-09",
+  "host": "PRIMIS CT405, Debian 13 x86_64, Intel Core i5-9500T, UHD Graphics 630 (CFL GT2), Mesa 25.0.7",
+  "engine": {
+    "version": "Godot 4.8.beta2.official.cafc17a19",
+    "sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "checked_method": "Portable source snapshots from the indicated commit plus the installed Linux native package. The host agent retained a per-job import report, check log and teardown receipt. Rendered checks run on the real Intel iGPU in a 1920x1080 Weston virtual output. The 8/9 receiver fixture samples its own 256x128 viewport.",
+  "checked": [
+    {
+      "request_id": "aslb2-24322c8403-landing_approach_lighting-opengl3",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "b54b0b7270f8390ebc022e5aeebc328a00b5b4dece4774ea636dc494448e5e37",
+      "completion": "Landing approach pixels: 109 checks, 0 failed",
+      "station_rows": 35,
+      "cases": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 2,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "fitted",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        }
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-landscape_lighting-opengl3",
+      "script": "res://tests/test_landscape_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "bf5ea1178eabbb41b77bddc67fbd01377758bc3c776a610f677a3ee144fe6099",
+      "completion": "107 checks, 0 failed",
+      "receiver_measurements": [
+        "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+        "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-landscape_lighting-vulkan",
+      "script": "res://tests/test_landscape_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "5edf6df18275c187aaff766bf959f72e55128e2c018f201f324c6f062539db19",
+      "completion": "107 checks, 0 failed",
+      "receiver_measurements": [
+        "Runway threshold linear increments outward/inward (0.00946, 0.466547, 0.090363) (0.590666, 0.035041, 0.026721)",
+        "Runway threshold doubled-distance measured/predicted fraction 0.22911401640327 / 0.23113656843254"
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-lighting_scene_budget-headless",
+      "script": "res://tests/test_lighting_scene_budget.gd",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "49e82b3e9a0609d300dc6987b0c8594018c0f226a6c356af8d94efb082e91065",
+      "completion": "lighting scene budget checks=70 failures=0"
+    }
+  ],
+  "checked_scope": "The landing-approach fixture exercises the installed default allocation. Both threshold cards and the separate 8/9 receiver fixture explicitly switch Managed levels. The approach series samples 40, 20, 10, 5 and 2 m; compare landing-approach-2026-12-12.json for the prior Forward+ clipping result.",
+  "rendered_performance": {
+    "status": "awaiting guarded measurements"
+  }
+}

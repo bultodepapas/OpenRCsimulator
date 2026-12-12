@@ -173,7 +173,7 @@ func _wording_cases() -> void:
 func _hidden_cases() -> void:
 	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line;
 	# the cases below stand in for the list through the test seam either way.
-	_check("this build delivers exactly these modes", RayTracingSettings.DELIVERED_MODES == [])
+	_check("this build delivers exactly these modes", RayTracingSettings.DELIVERED_MODES == ["aircraft_shadows"])
 	RayTracingSettings.test_delivered_modes = []
 	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	selected.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}, true)

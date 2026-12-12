@@ -46,7 +46,7 @@ func _test_normalize() -> void:
 	for quality: String in Settings.QUALITY:
 		check(quality + " has a sample count", Settings.SAMPLES.has(quality))
 	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line.
-	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == [])
+	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == ["aircraft_shadows"])
 	# VQ-RT-F4: Settings offers the rows only while a mode is delivered; tests stand in for DELIVERED_MODES, so every
 	# other check holds whichever modes the build delivers.
 	check("no test stand-in by default", Settings.test_delivered_modes == null

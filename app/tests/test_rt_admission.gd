@@ -148,7 +148,7 @@ func _test_resolve() -> void:
 	check("Off resolves to off_requested alone", off.reasons == ["off_requested"] and off.effective.mode == "off"
 		and not Admission.may_start(off))
 	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line.
-	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == [])
+	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == ["aircraft_shadows"])
 	Settings.test_delivered_modes = []
 	var hidden := Admission.resolve(REQUEST, "fixed_wing", true)
 	check("an undelivered mode: effect_unavailable first and never started",

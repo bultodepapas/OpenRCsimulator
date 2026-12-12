@@ -1,0 +1,241 @@
+{
+  "format": "openrc-adaptive-scene-light-captures v1",
+  "date_utc": "2026-12-12",
+  "host": "Uranio, CT603, Linux x86_64, Ryzen 5 5500, NVIDIA GeForce RTX 3060 Ti 8 GiB, NVIDIA 620.70.10",
+  "display": {
+    "method": "Forward+",
+    "api": "Vulkan 1.4.357",
+    "surface": "Weston headless GL with Xwayland",
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "nominal_internal_px": [
+      1920,
+      1080
+    ],
+    "render_scale": 1,
+    "msaa_3d": "4x"
+  },
+  "engines_sha256": {
+    "raster": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "traced": "fdb9e9d5380fbade7f9caaa9755600f9b632231bc5e5a2981dfcaf9330a55f9c"
+  },
+  "engine_builds": {
+    "raster": "4.8.beta2.official.cafc17a19",
+    "traced": "4.8.beta.custom_build.cafc17a19, OpenRC RT lane through patch 0017"
+  },
+  "fixture": {
+    "aircraft": "jensen-das-ugly-stik-60",
+    "field": {
+      "id": "default",
+      "path": "res://data/fields/default.json",
+      "sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+    },
+    "capture_time_s": 8.5,
+    "tick": 2040,
+    "native_binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+    "raster_physics": "native",
+    "traced_physics": "gdscript_reference",
+    "traced_fallback_reason": "native stage requires the exact verified Godot executable; reinstall after verification"
+  },
+  "reproduce": {
+    "renderer": [
+      "--path",
+      "<private-checkout>/app",
+      "--display-driver",
+      "x11",
+      "--rendering-method",
+      "forward_plus",
+      "--rendering-driver",
+      "vulkan",
+      "--resolution",
+      "1920x1080",
+      "--audio-driver",
+      "Dummy"
+    ],
+    "user_args": [
+      "--capture",
+      "--out=<private-output>/view.png",
+      "--time_of_day=night_dark",
+      "--start=runway",
+      "--view=closeup",
+      "--t=8.5",
+      "--field-lighting=club",
+      "--field-activation=on",
+      "--campfire=on",
+      "--physics-backend=native",
+      "--managed-scene-lights",
+      "--scene-lights=<1|5>"
+    ],
+    "traced_only": {
+      "private_project_setting": "rendering/openrc/ray_tracing/scene_queries=true",
+      "additional_user_args": [
+        "--rt=aircraft_shadows",
+        "--rt_scene=engine",
+        "--rt_world=on"
+      ]
+    },
+    "checked_runner": "tools/godot/run_checked.py --timeout 300 --require-text \"(error 0)\" -- <engine> <renderer arguments> -- <user arguments>",
+    "comparison": "Compare native_lit to the field receipt world/spot and world/omni entries. Difference counts refer to RGB pixels with at least one channel unequal. Each set compares the full recorded physics_state array in every arm."
+  },
+  "interpretation": "Nighttime lamp tracing runs with the sun controller reporting SUSPENDED/native_shadows_inactive. Engine active, matched lights, samples and TLAS counts confirm the positional route. These fixed camera captures measure allocation and image differences. They do not establish steady-state performance, RTX image equivalence or pilot acceptance.",
+  "runs": [
+    {
+      "commit": "2de1674ff560618f917f644851ec3b62c1a1e15b",
+      "source_manifest_sha256": "dc7567b4da0f57457efa6308c89462ad9bd2be9ef6621bb89f22dc088196abba",
+      "source_files": 7493,
+      "gpu_peak_c": 41.06,
+      "cpu_peak_c": 55.125,
+      "physics_state_sha256_canonical_json": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "captured_field_selection": {
+        "1": {
+          "field_grants": [],
+          "field_denials": {
+            "flood/flood_east": "tier",
+            "flood/flood_inner_east": "tier",
+            "flood/flood_inner_west": "tier",
+            "flood/flood_west": "tier",
+            "flood/windsock_flood": "tier",
+            "pilot": "tier",
+            "prop:flagpole:00/flag": "tier",
+            "prop:pit-shelters:00/work/-7": "tier",
+            "prop:pit-shelters:00/work/7": "tier",
+            "prop:pit-shelters:01/work/-7": "tier",
+            "prop:pit-shelters:01/work/7": "tier",
+            "veranda/0": "tier",
+            "veranda/1": "tier"
+          },
+          "external_spot_omni": [
+            1,
+            0
+          ]
+        },
+        "5": {
+          "field_grants": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "field_denials": {},
+          "external_spot_omni": [
+            3,
+            1
+          ]
+        }
+      },
+      "arms": {
+        "raster1": {
+          "checked_id": "d1f995fd-ab1e-48f6-ad77-ec251cf3dab1",
+          "checked_log_sha256": "d6f00b6c4aea5c7dcb5137daaf08ade3dbde7eab7a18227baefda7e137540666",
+          "image_sha256": "757d1699281b92b12b6b3c43028b115e8338bd390106068953ae8cf9950e7ec2",
+          "effective_level": 1,
+          "native_lit": {
+            "omni": 0,
+            "spot": 1
+          },
+          "native_visible": {
+            "omni": 0,
+            "spot": 1
+          },
+          "visible_draw_calls": 499
+        },
+        "raster5": {
+          "checked_id": "c70df427-71d7-492a-a3d5-5f32bfb5eb72",
+          "checked_log_sha256": "60a212969ce5e180251de56ce7ef27d0e4ce84960ebe9aa4f278920ca143c25b",
+          "image_sha256": "9963a247136c0ef07e01f1a67410a9b73de3dfe7ee2dfe87a169783269c616b6",
+          "effective_level": 5,
+          "native_lit": {
+            "omni": 5,
+            "spot": 12
+          },
+          "native_visible": {
+            "omni": 5,
+            "spot": 12
+          },
+          "visible_draw_calls": 499
+        },
+        "rt5": {
+          "checked_id": "4ceae67a-0434-4864-a534-e53f1ea51244",
+          "checked_log_sha256": "77fb6fa79eae47b15255614aef5782b52dcf68f3357fa04ea8e5f5e18d62d9cb",
+          "image_sha256": "fceb9f0ca1d54487dccebac78e29035ec9576487bb83e44e0ada762953266edb",
+          "effective_level": 5,
+          "native_lit": {
+            "omni": 5,
+            "spot": 12
+          },
+          "native_visible": {
+            "omni": 5,
+            "spot": 12
+          },
+          "visible_draw_calls": 499,
+          "traced": {
+            "listed": 7,
+            "matched": 7,
+            "max_entries": 16,
+            "ambiguous": 0,
+            "samples_per_light": 4,
+            "active": true,
+            "tlas_instances": 526,
+            "blas_failed": 0,
+            "engine_error": "",
+            "fixtures": [
+              "airplane/NightKit/landing_light",
+              "airplane/NightKit/nav_right/nav_spill",
+              "airplane/NightKit/nav_left/nav_spill",
+              "FieldLights/flood_west",
+              "FieldLights/flood_east",
+              "FieldLights/flood_inner_west",
+              "FieldLights/flood_inner_east"
+            ]
+          }
+        },
+        "rt1": {
+          "checked_id": "a86450b3-daf0-483c-b97c-679ed8e20625",
+          "checked_log_sha256": "f720be92b84b5a896e8688b625f69e040fdabe946d60b4a794525ca622754115",
+          "image_sha256": "6f6445e7443ef0ea496eaceeafe51ab80a2f6e09bcfbd66ceef0604abf48768f",
+          "effective_level": 1,
+          "native_lit": {
+            "omni": 0,
+            "spot": 1
+          },
+          "native_visible": {
+            "omni": 0,
+            "spot": 1
+          },
+          "visible_draw_calls": 499,
+          "traced": {
+            "listed": 1,
+            "matched": 1,
+            "max_entries": 16,
+            "ambiguous": 0,
+            "samples_per_light": 4,
+            "active": true,
+            "tlas_instances": 824,
+            "blas_failed": 0,
+            "engine_error": "",
+            "fixtures": [
+              "airplane/NightKit/landing_light"
+            ]
+          }
+        }
+      },
+      "rgb_different_pixels": {
+        "raster1-raster5": 1804578,
+        "rt1-rt5": 1699508,
+        "raster5-rt5": 109524,
+        "raster1-rt1": 56
+      }
+    }
+  ]
+}
