@@ -1,6 +1,7 @@
 ## Render-only effects for the bundled MT8. Physics values are read-only inputs.
 extends Node3D
 
+const SceneLights := preload("res://render/lighting/scene_light_policy.gd")
 const CORNERS := ["FL", "FR", "RL", "RR"]
 const SMOKE_TEXTURE: Texture2D = preload("res://assets/crash/smoke.png")
 const GRIME_SHADER_PATH := "res://vehicles/ground/ground_grime_overlay.gdshader"
@@ -42,6 +43,7 @@ var _lamp_mount: Node3D
 var _amber_marker: StandardMaterial3D
 var _authored_lenses := {}
 var _mt8_applied := false
+var _scene_light_revision := -1
 var _last_heads := false
 var _brake_beams: Array[SpotLight3D] = []
 var _reverse_beams: Array[SpotLight3D] = []
@@ -630,8 +632,9 @@ func _update_lights(telemetry: Dictionary, controls: Dictionary, night_weight: f
 	var brake_value: Variant = controls.get("brake", 0.0)
 	var braking := _finite_number(brake_value) and float(brake_value) >= 0.08
 	var reversing: bool = controls.get("reverse", false) == true
-	if _mt8_applied and _last_heads == headlights_enabled and _brake_lights == braking and _reverse_lights == reversing:
+	if _mt8_applied and _scene_light_revision == SceneLights.revision and _last_heads == headlights_enabled and _brake_lights == braking and _reverse_lights == reversing:
 		return
+	_scene_light_revision = SceneLights.revision
 	_mt8_applied = true
 	_last_heads = headlights_enabled
 	_brake_lights = braking
@@ -651,13 +654,14 @@ func _update_lights(telemetry: Dictionary, controls: Dictionary, night_weight: f
 func _apply_tail_light_state() -> void:
 	for i in _tail_materials.size():
 		var brake_energy := 0.30 if _brake_lights else 0.035 if headlights_enabled else 0.0
+		if not SceneLights.admits_detail(2): brake_energy = 0.0
 		_brake_beams[i].light_energy = brake_energy
 		_brake_beams[i].visible = brake_energy > 0.0
 		_tail_materials[i].emission_energy_multiplier = 2.1 if _brake_lights else 0.24 if headlights_enabled else 0.0
 		_tail_materials[i].albedo_color = _tail_lens_colors[i] if _brake_lights else _tail_lens_colors[i] * 0.14
 	for i in _reverse_materials.size():
-		_reverse_beams[i].light_energy = 0.35 if _reverse_lights else 0.0
-		_reverse_beams[i].visible = _reverse_lights
+		_reverse_beams[i].light_energy = 0.35 if _reverse_lights and SceneLights.admits_detail(2) else 0.0
+		_reverse_beams[i].visible = _reverse_beams[i].light_energy > 0.0
 		_reverse_materials[i].emission_energy_multiplier = 1.25 if _reverse_lights else 0.0
 		_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if _reverse_lights else _reverse_lens_colors[i] * 0.10
 

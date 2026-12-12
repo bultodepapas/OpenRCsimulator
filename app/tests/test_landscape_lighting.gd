@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const AirfieldLighting := preload("res://render/landscape_upgrade/airfield_lighting.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -104,6 +105,19 @@ func _run() -> void:
 	helper.set_activation("off")
 	_check("club switch darkens lamps while preserving hardware", beacon.get_parent_node_3d().visible and not beacon.visible and
 		work.all(func(spot: SpotLight3D) -> bool: return not spot.visible))
+	# Changing only the budget must revoke native work even if exposure and pose are unchanged.
+	var prior_level := ScenePolicy.level
+	ScenePolicy.level = 1
+	ScenePolicy.revision += 1
+	helper.set_activation("on")
+	club.set_clock(2.1)
+	_check("Essential keeps shelter optics while revoking shelter native light",
+		work.all(func(spot: SpotLight3D) -> bool: return not spot.visible and not spot.shadow_enabled)
+		and (club._fixtures[0].material as StandardMaterial3D).emission_enabled)
+	ScenePolicy.level = prior_level
+	ScenePolicy.revision += 1
+	helper.apply_lighting({"sun_elevation_deg": -8.0})
+	_check("return to Legacy restores work spots", work.all(func(spot: SpotLight3D) -> bool: return spot.visible))
 	placed.free()
 	helper.set_activation("auto")
 	var original_spot_energies: Array[float] = []
@@ -344,9 +358,42 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 	var pool := helper.get_node("RunwayEdgeGroundSpill").multimesh.mesh.material as ShaderMaterial
 	_check("only the near marker replaces its painted turf pool",
 		near_edge.visible and near_edge.position.is_equal_approx(edge) and pool.get_shader_parameter("direct_index") == 0)
+	var previous_level := ScenePolicy.level
+	ScenePolicy.level = 1
+	ScenePolicy.revision += 1
+	helper.update_marker_target(edge)
+	_check("Essential restores edge paint at a stationary target", not near_edge.visible
+		and pool.get_shader_parameter("direct_index") == -1 and is_zero_approx(float(pool.get_shader_parameter("direct_mix"))))
+	_check("denied floods withdraw both exposure terms", is_zero_approx(helper.metered_light(edge, 0.5)))
+	ScenePolicy.level = 3
+	ScenePolicy.revision += 1
 	helper.update_marker_target(threshold)
+	var receipt: Dictionary = helper.get_meta("scene_light_budget")
+	_check("threshold grant is atomic", receipt.ok and receipt.grants.has("marker/threshold"))
 	var inward := helper.get_node("NearThresholdInside") as SpotLight3D
 	var outward := helper.get_node("NearThresholdOutside") as SpotLight3D
+	var isolated := SubViewport.new()
+	isolated.own_world_3d = true
+	root.add_child(isolated)
+	var occupied := Node3D.new()
+	isolated.add_child(occupied)
+	var cap := int(ScenePolicy.field_limits(Vector2i.ZERO).limits["world/spot"])
+	for i in cap:
+		var peer := SpotLight3D.new()
+		peer.light_energy = 0.0
+		occupied.add_child(peer, false, Node.INTERNAL_MODE_BACK)
+	helper.update_marker_target(threshold)
+	_check("internal spots in a separate World3D leave the threshold pair intact", inward.visible and outward.visible)
+	occupied.reparent(view, false)
+	helper.update_marker_target(threshold)
+	receipt = helper.get_meta("scene_light_budget")
+	_check("same-world internal spots charge capacity even at zero energy",
+		not inward.visible and not outward.visible and receipt.denied.get("marker/threshold") == "world/spot")
+	occupied.hide()
+	helper.update_marker_target(threshold)
+	_check("hiding the external mount frees both threshold spots", inward.visible and outward.visible)
+	occupied.free()
+	isolated.free()
 	_check("threshold emits red inward and green outward from the real stake",
 		not near_edge.visible and inward.visible and outward.visible and inward.position.is_equal_approx(threshold)
 		and (-inward.basis.z).dot(Vector3.RIGHT) > 0.99 and (-outward.basis.z).dot(Vector3.LEFT) > 0.99
@@ -354,6 +401,7 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		and pool.get_shader_parameter("direct_index") == -1)
 	helper.set_activation("off")
 	_check("field switch extinguishes both threshold faces immediately", not inward.visible and not outward.visible)
+	_check("field off releases every direct field grant", helper.get_meta("scene_light_budget").grants.is_empty())
 	if DisplayServer.get_name() != "headless":
 		var camera := Camera3D.new()
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -385,6 +433,19 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		_check("outward surface receives green while inward surface receives red",
 			green.y > 0.01 and green.y > 2.0 * maxf(green.x, green.z)
 			and red.x > 0.01 and red.x > 2.0 * maxf(red.y, red.z))
+		ScenePolicy.level = 1
+		ScenePolicy.revision += 1
+		paused = true
+		call_group("scene_light_consumers", "refresh_scene_lights")
+		_check("the paused settings preview withdraws both native threshold faces synchronously",
+			not inward.visible and not outward.visible)
+		paused = false
+		var denied := await _marker_samples(view, camera, cards)
+		_check("Essential withdraws both threshold receiver increments at the same pose",
+			(denied[0] - before[0]).length() < 0.005 and (denied[1] - before[1]).length() < 0.005)
+		ScenePolicy.level = 3
+		ScenePolicy.revision += 1
+		helper.update_marker_target(threshold)
 		var near_d := cards[1].position.distance_to(threshold)
 		for card in cards:
 			card.position = threshold + (card.position - threshold) * 2.0
@@ -399,6 +460,8 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		_check("threshold transport follows the windowed inverse-square prediction", absf(fraction / predicted - 1.0) < 0.1)
 	helper.update_marker_target(Vector3(40, 2, 90))
 	_check("departing aircraft releases both faces", not inward.visible and not outward.visible)
+	ScenePolicy.level = previous_level
+	ScenePolicy.revision += 1
 	view.remove_child(helper)
 	view.free()
 

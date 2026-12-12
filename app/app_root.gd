@@ -90,6 +90,7 @@ const ScenarioConfig = preload("res://scenarios/scenario_config.gd")
 const NaturalRandomScreen = preload("res://ui/natural_random_screen.gd")
 const HELICOPTER_MAIN_SCRIPT := "res://helicopter_main.gd"
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const AircraftLightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
@@ -362,6 +363,14 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Global graphics switches also apply to direct vehicle routes and never select a flight.
+	if user_args.has("--managed-scene-lights"):
+		SceneLightPolicy.apply({"scene_lights": "auto", "aircraft_lighting_quality_source": "inherited"})
+		var route_args := PackedStringArray()
+		for arg in user_args:
+			if arg != "--managed-scene-lights" and not arg.begins_with("--scene-lights="):
+				route_args.append(arg)
+		user_args = route_args
 	Reconstruction.apply(get_viewport(), Reconstruction.startup_config())
 	if OS.get_environment("OPENRC_METALFX_FRAME_GENERATION") == "1" and OS.get_environment("OPENRC_METALFX_DISPLAY_LINK") == "1":
 		load("res://render/frame_generation.gd").install(self)
@@ -2433,6 +2442,8 @@ func _refresh_basic_graphics_notice(config: Dictionary) -> void:
 func _apply_presentation(config: Dictionary) -> void:
 	_remember_telemetry_graphics(config)
 	_refresh_basic_graphics_notice(config)
+	var previous_scene_revision := SceneLightPolicy.revision
+	SceneLightPolicy.apply(config)
 	var previous_quality := AircraftLightingPolicy.quality
 	var previous_flashes := AircraftLightingPolicy.reduced_flashes
 	var parked_home := home_scene as HomeScene
@@ -2441,8 +2452,10 @@ func _apply_presentation(config: Dictionary) -> void:
 	FieldDetailPreferences.apply(get_tree(), config)
 	AircraftDetail.apply(get_tree(), config)
 	AircraftLightingPolicy.apply(config)
+	if previous_scene_revision != SceneLightPolicy.revision:
+		get_tree().call_group("scene_light_consumers", "refresh_scene_lights")
 	if is_instance_valid(parked_home) and parked_home.is_inside_tree() and (
-			previous_quality != AircraftLightingPolicy.quality or previous_flashes != AircraftLightingPolicy.reduced_flashes
+			previous_scene_revision != SceneLightPolicy.revision or previous_quality != AircraftLightingPolicy.quality or previous_flashes != AircraftLightingPolicy.reduced_flashes
 			or previous_shadows != ShadowSettings.native_enabled()):
 		parked_home.refresh_aircraft_lighting()
 	if is_instance_valid(menu_audio):

@@ -79,6 +79,16 @@ func _run() -> void:
 		and not settings._resolution_picker.disabled)
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
+	settings._scene_lights_picker.select(5)
+	settings._scene_lights_picker.item_selected.emit(5)
+	_check("Maximum previews without a display trial", settings._draft.scene_lights == "5"
+		and settings._trial_deadline_msec == 0 and DisplayPreferences.load_from(PREFS + ".display").scene_lights == "auto")
+	settings._revert()
+	_check("reverting a scene-light preview selects Automatic", settings._scene_lights_picker.selected == 0)
+	settings._scene_lights_picker.select(1)
+	settings._scene_lights_picker.item_selected.emit(1)
+	settings.keep_changes()
+	_check("Keep records Essential separately from Automatic", DisplayPreferences.load_from(PREFS + ".display").scene_lights == "1")
 	var reflex_status := NvidiaReflex.describe(str(settings._draft.nvidia_reflex))
 	_check("Reflex default remains selected even when unsupported",
 		settings._reflex_picker.get_item_metadata(settings._reflex_picker.selected) == "on")

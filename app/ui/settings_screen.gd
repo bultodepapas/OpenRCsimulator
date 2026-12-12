@@ -25,6 +25,7 @@ const LENS_ROWS := [
 	["LensGrime", "lens_grime", LensSettings.SWITCHES, "Lens grime and damage"],
 	["LensClearCentre", "lens_clear_centre", LensSettings.SWITCHES, "Keep the screen center clear"],
 ]
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
@@ -124,6 +125,7 @@ var _reconstruction_failure_key := ""
 var _fsr2_sharpness_slider: HSlider
 var _fsr2_sharpness_value: Label
 var _fsr2_sharpness_dragging := false
+var _scene_lights_picker: OptionButton
 var _scene_detail_picker: OptionButton
 var _aircraft_detail_picker: OptionButton
 var _flag_animation_picker: OptionButton
@@ -400,6 +402,8 @@ func _build() -> void:
 	_scene_detail_picker.item_selected.connect(_scene_detail_selected)
 	_add_row(graphics_page, "Scene detail", _scene_detail_picker)
 	_refresh_scene_detail_tooltip()
+	_scene_lights_picker = _camera_picker("SceneLights", "scene_lights", DisplayPreferences.SCENE_LIGHT_LEVELS)
+	_add_row(graphics_page, "Scene lights", _scene_lights_picker)
 	_aircraft_detail_picker = _camera_picker("AircraftDetail", "aircraft_detail", DisplayPreferences.AIRCRAFT_DETAILS)
 	_add_row(graphics_page, "Aircraft detail", _aircraft_detail_picker)
 	_set_localized_tooltip(_aircraft_detail_picker, "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail.")
@@ -495,14 +499,16 @@ func _build() -> void:
 	_graphics_info = _label("", "SecondaryLabel", true)
 	_lighting_quality_picker = OptionButton.new()
 	_lighting_quality_picker.name = "AircraftLightingQuality"
-	for level: String in ["low", "standard", "high"]:
+	for level: String in ["auto", "low", "standard", "high"]:
 		_lighting_quality_picker.add_item(_choice_caption("aircraft_lighting_quality", level))
 		_lighting_quality_picker.set_item_metadata(_lighting_quality_picker.item_count - 1, level)
 	_lighting_quality_picker.item_selected.connect(func(index: int) -> void:
-		_draft.aircraft_lighting_quality = str(_lighting_quality_picker.get_item_metadata(index))
+		var choice := str(_lighting_quality_picker.get_item_metadata(index))
+		_draft.aircraft_lighting_quality_source = "inherited" if choice == "auto" else "explicit"
+		_draft.aircraft_lighting_quality = DisplayPreferences.recommended_defaults().aircraft_lighting_quality if choice == "auto" else choice
 		_on_presentation_option_changed())
 	_add_row(lighting_page, "Aircraft lighting", _lighting_quality_picker)
-	_set_localized_tooltip(_lighting_quality_picker, "Low keeps aircraft LEDs and landing lights. Standard adds nearby spill and fewer show particles. High uses the full bounded show effects.")
+	_set_localized_tooltip(_lighting_quality_picker, "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights.")
 	_lighting_vfx_toggle = CheckButton.new()
 	_lighting_vfx_toggle.name = "AircraftLightingShowVfx"
 	_lighting_vfx_toggle.theme_type_variation = "SettingsToggle"
@@ -532,6 +538,7 @@ func _build() -> void:
 	# stays on the page because it matters as soon as an FSR mode is chosen.
 	graphics_page.move_child(_scene_detail_picker.get_parent(), 0)
 	graphics_page.move_child(_aircraft_detail_picker.get_parent(), 1)
+	graphics_page.move_child(_scene_lights_picker.get_parent(), 2)
 	var reflex_row := _reflex_picker.get_parent()
 	reflex_row.reparent(_shadow_group, false)
 	_shadow_group.move_child(reflex_row, 0)
@@ -609,8 +616,9 @@ func _build() -> void:
 	lighting_page.add_child(_label("These preferences apply to every aircraft and Workshop preview. Customize individual colors and sequences in Workshop.", "SecondaryLabel", true))
 	var lighting_defaults := _button("Restore lighting defaults", "QuietButton", "AircraftLightingDefaults")
 	lighting_defaults.pressed.connect(func() -> void:
-		for key: String in ["aircraft_lighting_quality", "aircraft_lighting_show_vfx", "aircraft_lighting_reduced_flashes"]:
-			_draft[key] = DisplayPreferences.DEFAULTS[key]
+		var defaults := DisplayPreferences.recommended_defaults()
+		for key: String in ["aircraft_lighting_quality", "aircraft_lighting_quality_source", "aircraft_lighting_show_vfx", "aircraft_lighting_reduced_flashes"]:
+			_draft[key] = defaults[key]
 		_sync_controls()
 		_on_presentation_option_changed())
 	lighting_page.add_child(lighting_defaults)
@@ -925,6 +933,13 @@ func _choice_caption(key: String, value: Variant) -> String:
 			metalfx_temporal_quality = tr("MetalFX Temporal · Quality")}.get(value, str(value))
 		"nvidia_reflex": return {off = tr("Off"), on = tr("On"), boost = tr("Boost"),
 			unconfirmed = tr("Unconfirmed")}.get(value, str(value))
+		"scene_lights":
+			if value == "auto":
+				var effective := SceneLightPolicy.effective_level("auto")
+				var caption := _choice_caption(key, str(effective)) if effective > 0 else tr("Current lighting")
+				return tr("Automatic (%s)") % caption
+			return {"1": tr("1 Essential"), "2": tr("2 Nearby"), "3": tr("3 Balanced"),
+				"4": tr("4 Decorative"), "5": tr("5 Maximum")}.get(value, str(value))
 		"scene_detail":
 			if value == SceneDetail.AUTO:
 				return tr("Automatic (%s)") % tr(str(SceneDetail.detected().level).capitalize())
@@ -951,7 +966,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"shadow_cloud": return {on = tr("On"), off = tr("Off")}.get(value, str(value))
 		"ray_tracing": return {off = tr("Off"), aircraft_shadows = tr("Aircraft shadows")}.get(value, str(value))
 		"ray_tracing_quality": return {low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
-		"aircraft_lighting_quality": return {low = tr("Low"), standard = tr("Standard"), high = tr("High")}.get(value, str(value))
+		"aircraft_lighting_quality": return {auto = tr("Automatic"), low = tr("Low"), standard = tr("Standard"), high = tr("High")}.get(value, str(value))
 		"lens_effects": return {off = tr("Off"), auto = tr("Automatic"), low = tr("Low"), medium = tr("Medium"),
 			high = tr("High"), ultra = tr("Ultra")}.get(value, str(value))
 		"impact_effects": return {off = tr("Off"), curtain = tr("Classic curtain"), splatter = tr("Lens splatter")}.get(value, str(value))
@@ -1308,7 +1323,15 @@ func _refresh_graphics_info() -> void:
 		_graphics_summary.tooltip_text = tooltip
 	if not details_visible:
 		return
-	var detail := summary
+	var selected_lights := str(_draft.scene_lights)
+	var effective_lights := SceneLightPolicy.effective_level(selected_lights)
+	var detail := summary + "\n" + tr("Scene lights: Requested %s → Active %s") % [
+		tr("Automatic") if selected_lights == "auto" else _choice_caption("scene_lights", selected_lights),
+		_choice_caption("scene_lights", str(effective_lights)) if effective_lights > 0 else tr("Current lighting")]
+	if effective_lights == 0:
+		detail += "\n" + tr("This session uses the original scene lighting.")
+	elif _draft.aircraft_lighting_quality_source != "inherited" and _draft.aircraft_lighting_quality == "low":
+		detail += "\n" + tr("Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill.")
 	if HighGraphics.requested() == "high" and not HighGraphics.active():
 		detail += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
 	var requested := str(_draft.get("reconstruction", "native"))
@@ -1586,6 +1609,7 @@ func _sync_controls() -> void:
 	_sync_reconstruction_controls()
 	_select_metadata(_reflex_picker, _draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	_sync_reflex_controls()
+	_select_metadata(_scene_lights_picker, _draft.scene_lights)
 	_select_metadata(_scene_detail_picker, _draft.scene_detail)
 	_select_metadata(_aircraft_detail_picker, _draft.get("aircraft_detail", DisplayPreferences.DEFAULTS.aircraft_detail))
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
@@ -1606,7 +1630,7 @@ func _sync_controls() -> void:
 	_select_metadata(_ray_tracing_picker, _draft.get("ray_tracing", DisplayPreferences.DEFAULTS.ray_tracing))
 	_select_metadata(_ray_tracing_quality_picker, _draft.get("ray_tracing_quality", DisplayPreferences.DEFAULTS.ray_tracing_quality))
 	_refresh_shadow_info()
-	_select_metadata(_lighting_quality_picker, _draft.get("aircraft_lighting_quality", "standard"))
+	_select_metadata(_lighting_quality_picker, "auto" if _draft.aircraft_lighting_quality_source == "inherited" else _draft.aircraft_lighting_quality)
 	_lighting_vfx_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_show_vfx", true)))
 	_lighting_flashes_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_reduced_flashes", false)))
 	_select_metadata(_camera_view_picker, _draft.get("camera_view", CameraSettings.DEFAULTS.camera_view))
@@ -1924,7 +1948,7 @@ func _refresh_translated_text() -> void:
 			_update_channel_picker.set_item_text(index, _update_channel_caption(str(_update_channel_picker.get_item_metadata(index))))
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
-	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
+	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],

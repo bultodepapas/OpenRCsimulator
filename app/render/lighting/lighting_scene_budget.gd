@@ -3,6 +3,8 @@ class_name LightingSceneBudget
 ## Deterministic scene-local limits for decorative aircraft lighting.
 ## This class owns requests and grants only; rig owners own their rendering resources.
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+
 const DEFAULT_QUALITY := "standard"
 const VALID_QUALITIES := ["low", "standard", "high"]
 const MAX_REGISTERED_OWNERS := 128
@@ -206,9 +208,9 @@ func _resolve_and_publish() -> void:
 func _resolve_once() -> void:
 	_prune_dead_owners()
 	var ranked := _ranked_entries()
-	var spill_left := _limit_for_quality()
+	var spill_left := _spill_limit()
 	var vfx_left := _limit_for_quality()
-	var strobe_free := _quality != "low"
+	var strobe_free := _strobe_allowed()
 	var targets: Dictionary = {}
 	for entry: Dictionary in ranked:
 		var spill := mini(int(entry.get("requested_spill", 0)), spill_left)
@@ -216,7 +218,7 @@ func _resolve_once() -> void:
 		spill_left -= spill
 		# Standard can add tape or a tail aperture to a fitted owner already granted both ordinary slots.
 		# The supplemental slot cannot be spent by an unrelated actor, or by two actors at once.
-		if _quality == "standard" and spill == 2 and int(entry.requested_spill) > spill:
+		if ScenePolicy.level == 0 and _quality == "standard" and spill == 2 and int(entry.requested_spill) > spill:
 			spill += 1
 		vfx_left -= vfx
 		var target := {"spill_lights": spill, "vfx_anchors": vfx}
@@ -240,6 +242,8 @@ func _resolve_once() -> void:
 			entry["grant"] = reduced
 			_owners[owner_id] = entry
 			_publish(entry, reduced)
+			# The callback can unregister and replace an owner under the same instance ID.
+			if _resolve_pending: return
 
 	for entry: Dictionary in ranked:
 		var owner_id := int(entry.get("owner_id", 0))
@@ -252,6 +256,7 @@ func _resolve_once() -> void:
 			entry["grant"] = target.duplicate(true)
 			_owners[owner_id] = entry
 			_publish(entry, target)
+			if _resolve_pending: return
 
 	_last_receipt = _make_receipt(ranked)
 
@@ -294,7 +299,7 @@ func _ranked_entries() -> Array[Dictionary]:
 
 func _make_receipt(ranked: Array) -> Dictionary:
 	var grants: Array[Dictionary] = []
-	var spill_limit := _limit_for_quality()
+	var spill_limit := _spill_limit()
 	for entry_value: Variant in ranked:
 		if not entry_value is Dictionary:
 			continue
@@ -316,10 +321,18 @@ func _make_receipt(ranked: Array) -> Dictionary:
 		"quality": _quality,
 		"spill_limit": spill_limit,
 		"vfx_anchor_limit": _limit_for_quality(),
-		"strobe_limit": 0 if _quality == "low" else 1,
+		"strobe_limit": int(_strobe_allowed()),
 		"registered_owners": _owners.size(),
 		"grants": grants,
 	}
+
+
+func _spill_limit() -> int:
+	return ScenePolicy.aircraft_spill_limit(_quality) if ScenePolicy.level > 0 else _limit_for_quality()
+
+
+func _strobe_allowed() -> bool:
+	return ScenePolicy.aircraft_strobe_allowed(_quality) if ScenePolicy.level > 0 else _quality != "low"
 
 
 func _limit_for_quality() -> int:

@@ -14144,3 +14144,36 @@ msgstr "全部灯光"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "安装可拆卸灯组后即可使用其 LED。"
+
+msgid "Scene lights"
+msgstr "场景灯光"
+
+msgid "Current lighting"
+msgstr "当前照明"
+
+msgid "1 Essential"
+msgstr "1 基本"
+
+msgid "2 Nearby"
+msgstr "2 近处"
+
+msgid "3 Balanced"
+msgstr "3 均衡"
+
+msgid "4 Decorative"
+msgstr "4 装饰"
+
+msgid "5 Maximum"
+msgstr "5 最高"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "自动模式下，飞机投射的光照受场景灯光设置控制。选择低档可仅保留 LED 和着陆灯。"
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "场景灯光：请求 %s → 生效 %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "此会话使用原始场景照明。"
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "飞机灯光已设为低。在照明页面选择自动，可允许飞机照亮周围环境。"

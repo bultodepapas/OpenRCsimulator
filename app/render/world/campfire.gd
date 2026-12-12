@@ -2,6 +2,7 @@
 ## flame option is off; only its atlas sprites, embers and bounded local light are toggled.
 extends Node3D
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const BASE_SCENE: PackedScene = preload("res://assets/landscape/night-lighting/campfire-pit.glb")
 const FLAME_ATLAS: Texture2D = preload("res://assets/landscape/night-lighting/flames-8x10.png")
 const FLAME_SHADER: Shader = preload("res://render/world/campfire_flame.gdshader")
@@ -64,6 +65,7 @@ var _presented_wind := Vector3.ZERO
 var _presented_exposure := 0.0
 var _presented_dusk := 0.0
 var _presented_gain := 0.0
+var _lighting_revision := -1
 
 
 ## Creates the persistent log base and effect nodes once. The effects remain deterministic because all animation
@@ -74,6 +76,10 @@ static func build() -> Node3D:
 	campfire.name = "Campfire"
 	campfire.call("_build_nodes")
 	return campfire
+
+
+func _enter_tree() -> void:
+	add_to_group("scene_light_consumers")
 
 
 func _build_nodes() -> void:
@@ -202,7 +208,7 @@ func update_visual(clock_s: float, wind: Vector3 = Vector3.ZERO) -> void:
 	var motion_changed := not _visual_cache_valid or _clock_s != _presented_clock or _wind != _presented_wind
 	var exposure_changed := not _visual_cache_valid or exposure != _presented_exposure
 	var light_changed := not _visual_cache_valid or _clock_s != _presented_clock or exposure_changed \
-		or dusk != _presented_dusk or _local_gain != _presented_gain
+		or dusk != _presented_dusk or _local_gain != _presented_gain or _lighting_revision != ScenePolicy.revision
 	if exposure_changed:
 		_update_exposure_materials()
 	if motion_changed:
@@ -292,10 +298,17 @@ func _update_embers() -> void:
 			multimesh.set_instance_color(index, Color.TRANSPARENT)
 
 
+func refresh_scene_lights() -> void:
+	if _enabled:
+		_update_light()
+
+
 func _update_light() -> void:
 	if _firelight == null:
 		return
-	if not _enabled:
+	_lighting_revision = ScenePolicy.revision
+	_firelight.visible = _enabled and (ScenePolicy.level == 0 or ScenePolicy.level >= 4)
+	if not _firelight.visible:
 		_firelight.light_energy = 0.0
 		return
 	var exposure := _current_exposure()

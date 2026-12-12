@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GroundSceneLights := preload("res://render/lighting/scene_light_policy.gd")
+
 const Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const Effects := preload("res://vehicles/ground/ground_effects.gd")
 const Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
@@ -162,6 +164,18 @@ func _run() -> void:
 	check(_role_energy(spots_a, "neon") <= 0.000001,
 		"neon switch clears its downward beam")
 
+	var saved_scene_level := GroundSceneLights.level
+	GroundSceneLights.level = 2
+	GroundSceneLights.revision += 1
+	nitro_lights_a.observe({"brake": 1.0}, 1.0, false, false, true)
+	check(_role_energy(spots_a, "neon") == 0.0 and _role_energy(spots_a, "stop") > 0.0
+		and _group_emission_level("neon", mesh_a, source_a) > 0.0, "Nearby keeps the brake spill and neon optics")
+	GroundSceneLights.level = 5
+	GroundSceneLights.revision += 1
+	nitro_lights_a.observe({"brake": 1.0}, 1.0, false, false, true)
+	check(_role_energy(spots_a, "neon") > 0.0, "Maximum admits the powered Nitro neon wash")
+	GroundSceneLights.level = saved_scene_level
+	GroundSceneLights.revision += 1
 	# Brake lamps are red stop output only. A raw Nitro reverse request must not
 	# activate a white reverse lamp or beam; UI reverse is mapped to braking above.
 	nitro_lights_a.observe({"brake": 0.0, "reverse": true}, 1.0, false, false, false)

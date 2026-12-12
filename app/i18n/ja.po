@@ -14195,3 +14195,36 @@ msgstr "全灯"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "着脱式キットを取り付けるとLEDを使用できます。"
+
+msgid "Scene lights"
+msgstr "シーンの照明"
+
+msgid "Current lighting"
+msgstr "現在の照明"
+
+msgid "1 Essential"
+msgstr "1 必須"
+
+msgid "2 Nearby"
+msgstr "2 近距離"
+
+msgid "3 Balanced"
+msgstr "3 バランス"
+
+msgid "4 Decorative"
+msgstr "4 装飾"
+
+msgid "5 Maximum"
+msgstr "5 最大"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "自動では、機体が周囲に照らす光をシーンの照明設定で調整します。低を選ぶと LED と着陸灯だけが残ります。"
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "シーンの照明：設定 %s → 適用 %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "このセッションでは従来のシーン照明を使用します。"
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "機体の照明は低に設定されています。照明ページで自動を選ぶと、機体が周囲を照らせるようになります。"

@@ -15116,3 +15116,36 @@ msgstr "Tous les feux"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "Installez le kit amovible pour utiliser ses LED."
+
+msgid "Scene lights"
+msgstr "Éclairage de la scène"
+
+msgid "Current lighting"
+msgstr "Éclairage actuel"
+
+msgid "1 Essential"
+msgstr "1 Essentiel"
+
+msgid "2 Nearby"
+msgstr "2 Proximité"
+
+msgid "3 Balanced"
+msgstr "3 Équilibré"
+
+msgid "4 Decorative"
+msgstr "4 Décoratif"
+
+msgid "5 Maximum"
+msgstr "5 Maximum"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "En mode automatique, l’éclairage de la scène régit la lumière projetée par l’avion. Choisissez Faible pour conserver uniquement les LED et les phares d’atterrissage."
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "Éclairage de la scène : demandé %s → actif %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "Cette session utilise l’éclairage de scène d’origine."
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "L’éclairage de l’avion est réglé sur Faible. Choisissez Automatique dans Éclairage pour permettre à l’avion d’éclairer son environnement."

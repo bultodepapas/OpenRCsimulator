@@ -53,7 +53,7 @@ func _run() -> void:
 	_check("legacy file preserves existing display and accessibility choices", migrated.window_mode == "borderless"
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
-		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
+		and migrated.scene_lights == "auto" and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
 	_check("legacy schema stays writable without a warning", migrated.writable and migrated.note.is_empty())
 	_check("legacy settings rewrite succeeds with additive defaults", DisplayPreferences.save_to(PREFS, migrated) == OK)
 	var rewritten := ConfigFile.new()
@@ -69,6 +69,11 @@ func _run() -> void:
 		and rewritten_load.window_resolution == "auto" and rewritten_load.max_fps == 0
 		and rewritten_load.vsync_mode == "enabled" and rewritten_load.msaa_3d == 2)
 
+	for level: String in DisplayPreferences.SCENE_LIGHT_LEVELS:
+		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.scene_lights = level
+		_check("scene lighting request %s persists" % level, DisplayPreferences.save_to(PREFS, candidate) == OK
+			and DisplayPreferences.load_from(PREFS).scene_lights == level)
 	for window_mode: String in DisplayPreferences.WINDOW_MODES:
 		var candidate: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 		candidate.window_mode = window_mode
@@ -404,7 +409,7 @@ func _independent_recovery() -> void:
 		["display", "ui_scale", 1.13], ["graphics", "max_fps", 75],
 		["graphics", "vsync_mode", "adaptive"], ["graphics", "msaa_3d", 4],
 		["graphics", "reconstruction", "unknown"], ["graphics", "fsr2_sharpness", 2.0],
-		["graphics", "scene_detail", "unknown"], ["graphics", "birds", "unknown"],
+		["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],
 	]

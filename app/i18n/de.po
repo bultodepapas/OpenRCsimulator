@@ -15089,3 +15089,36 @@ msgstr "Alle Lichter"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "Montiere den abnehmbaren Satz, um seine LEDs zu verwenden."
+
+msgid "Scene lights"
+msgstr "Szenenbeleuchtung"
+
+msgid "Current lighting"
+msgstr "Aktuelle Beleuchtung"
+
+msgid "1 Essential"
+msgstr "1 Wesentlich"
+
+msgid "2 Nearby"
+msgstr "2 Nahbereich"
+
+msgid "3 Balanced"
+msgstr "3 Ausgewogen"
+
+msgid "4 Decorative"
+msgstr "4 Dekorativ"
+
+msgid "5 Maximum"
+msgstr "5 Maximum"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "Bei Automatik regelt die Szenenbeleuchtung den Lichtschein des Flugzeugs. Mit Niedrig bleiben nur LEDs und Landescheinwerfer."
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "Szenenbeleuchtung: Gewünscht %s → Aktiv %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "Diese Sitzung verwendet die ursprüngliche Szenenbeleuchtung."
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "Die Flugzeugbeleuchtung ist auf Niedrig eingestellt. Wähle unter Beleuchtung die Automatik, damit das Flugzeug seine Umgebung beleuchten kann."

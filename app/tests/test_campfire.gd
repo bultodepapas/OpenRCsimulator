@@ -1,6 +1,7 @@
 ## FW-67: downloaded campfire base stays present while clock-driven effects toggle without growing the scene.
 extends SceneTree
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Campfire := preload("res://render/world/campfire.gd")
 
 
@@ -255,6 +256,17 @@ func _run() -> void:
 	fire.configure(true, environment, 1000.0)
 	fire.update_visual(12.375, Vector3(8.0, 0.0, -4.0))
 	_check("enabled shows fire and light", flames != null and flames.visible and light != null and light.visible and light.light_energy > 0.0)
+	var saved_level := ScenePolicy.level
+	ScenePolicy.level = 1
+	ScenePolicy.revision += 1
+	fire.refresh_scene_lights()
+	_check("Essential preserves enabled flame optics while retiring the native source", flames.visible and not light.visible and light.light_energy == 0.0)
+	ScenePolicy.level = 5
+	ScenePolicy.revision += 1
+	fire.refresh_scene_lights()
+	_check("Maximum immediately restores warm spill at the held clock", light.visible and light.light_energy > 0.0)
+	ScenePolicy.level = saved_level
+	ScenePolicy.revision += 1
 	_check("display contribution remains capped", light != null and light.light_energy * environment.tonemap_exposure <= 0.350001)
 	_check("light range stays bounded and shadowless", light != null and absf(light.omni_range - 4.2) < 0.001 and not light.shadow_enabled)
 	var first_sprite := flames.get_child(0) as Sprite3D if flames != null and flames.get_child_count() > 0 else null

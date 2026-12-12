@@ -382,7 +382,7 @@
         },
         {
           "path": "res://render/lighting/lighting_scene_budget.gd",
-          "sha256": "38171a3696344d886af189c40aef7bac04d608ddfb9b2d8db8006d77804016f7"
+          "sha256": "0d786168f7563b4658fbff334460d0dd236ec03cb1e552f00cf03f7cafc28a12"
         },
         {
           "path": "res://render/lighting/lighting_skins.gd",
@@ -390,7 +390,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "0ecebdfef2843b0836b4a776d668471cb18101f83bc0843d86024d4185e8e435"
+          "sha256": "ed26c434512dd2f0f5c04b564bd6bd6c3ff4b5431c05ae138e21dfe8b83db278"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -469,7 +469,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "79ed74c324650acc8de28ffbae8d752bdd161b41b1ad11cbfd1f90a336e22978"
+      "slots_sha256": "a3aa28c37097431c75d625748b45d15b5017c5beb34e9f3a2690881dfc355782"
     }
   ]
 }
