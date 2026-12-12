@@ -69,9 +69,11 @@ static func field_limits(occupied: Vector2i) -> Dictionary:
 	var caps: Array = TRIAL_CAPS.get(method, TRIAL_CAPS.gl_compatibility)
 	var cap := int(caps[clampi(level, 1, 5) - 1])
 	var paired := 0 if method == "forward_plus" else 8
-	if method == "gl_compatibility":
-		paired = mini(paired, int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)))
-		cap = mini(cap, int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)))
+	if method == "forward_plus":
+		cap = mini(cap, int(ProjectSettings.get_setting_with_override("rendering/limits/cluster_builder/max_clustered_elements")))
+	elif method == "gl_compatibility":
+		paired = mini(paired, int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object")))
+		cap = mini(cap, int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_renderable_lights")))
 	return {"limits": {"world/spot": cap, "world/omni": cap}, "paired": paired, "level": level,
 		"fixed": {"world/spot": occupied.x, "world/omni": occupied.y}}
 

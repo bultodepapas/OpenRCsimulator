@@ -56,6 +56,16 @@ func _initialize() -> void:
 	_test_peer_removal(true)
 	_test_direct_groups()
 	_test_managed_aircraft_limits()
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		var setting := "rendering/limits/cluster_builder/max_clustered_elements"
+		var previous: Variant = ProjectSettings.get_setting(setting)
+		var previous_level := ScenePolicy.level
+		ScenePolicy.level = 5
+		ProjectSettings.set_setting(setting, 32)
+		var limits: Dictionary = ScenePolicy.field_limits(Vector2i.ZERO).limits
+		_check("Maximum respects a smaller packaged cluster capacity", limits["world/spot"] == 32 and limits["world/omni"] == 32)
+		ProjectSettings.set_setting(setting, previous)
+		ScenePolicy.level = previous_level
 	print("lighting scene budget checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
