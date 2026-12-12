@@ -38,7 +38,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Proposed optional ray tracing](optional-ray-tracing.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
 | Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
-| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Ambient balloon](ambient-balloon.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
+| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Ambient balloon](ambient-balloon.md) · [Distant airliner](ambient-airliner.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
 | Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](smoke-system-overhaul.md) |
 | Sound | [Engine audio and mix qualification](audio-realism.md) · [Field ambience](field-ambience.md) |
 

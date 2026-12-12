@@ -84,7 +84,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [time-of-day](time-of-day/) | [TOD evidence](../docs/research/time-of-day-investigations/), [current guide](../docs/TIME-OF-DAY-PLAN.md) |
 | [wind](wind/) | [Wind evidence](../docs/WIND-ATMOSPHERE-REFERENCE.md#evidence-wind-implementation), [current guide](../docs/WIND-ATMOSPHERE-REFERENCE.md) |
 | [sun](sun/) | [SUN evidence](../docs/research/sun/), [remaining plan](../docs/plans/sun.md) |
-| [scenery](scenery/) · [Ambient balloon lab](scenery/balloon/BalloonLab.cpp) | [Route tests](../docs/research/scenery-investigations/SC-BAL-00/README.md) · [Scenery evidence](../docs/research/scenery-implementation/), [current guide](../docs/SCENERY-PLAN.md) |
+| [scenery](scenery/) · [Ambient balloon lab](scenery/balloon/BalloonLab.cpp) · [Airliner lab](scenery/airliner/AirlinerLab.cpp) | [Sky projection tests](../docs/research/scenery-investigations/SC-JET-00/README.md) · [Route tests](../docs/research/scenery-investigations/SC-BAL-00/README.md) · [Scenery evidence](../docs/research/scenery-implementation/), [current guide](../docs/SCENERY-PLAN.md) |
 | [visual-quality](visual-quality/) | [Visual evidence](../docs/research/visual-quality-implementation/), [current guide](../docs/VISUAL-QUALITY-PLAN.md) |
 | [reference-library](reference-library/) | [Literature manifests, CSV/BibTeX conversion and original-file verification](../docs/research/flight-dynamics/rc-validation-library-2026-10-18/README.md) |
 

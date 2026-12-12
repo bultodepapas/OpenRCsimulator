@@ -348,6 +348,8 @@ The [time-of-day guide](../TIME-OF-DAY-PLAN.md) owns selectable time, editing an
 
 ### Scenery and field life
 
+The [distant airliner study](scenery-investigations/SC-JET-00/README.md) tests far clipping, pass timing and contrail drift.
+
 The [ambient balloon study](scenery-investigations/SC-BAL-00/README.md) tests wind-driven routes and handoff timing.
 
 The [scenery guide](../SCENERY-PLAN.md) records current default-on behavior and open acceptance. Research starts with [prop sources](scenery-investigations/01-prop-asset-sources.md), [flora and ambience](scenery-investigations/02-flora-and-ambience.md), [field-layout references](scenery-investigations/03-rc-field-layout-references.md) and [Godot techniques](scenery-investigations/04-godot-techniques-and-prior-art.md); the proposed [birds plan](../plans/birds-sky-life.md) rests on the [birds web survey](scenery-investigations/06-birds-sky-life-survey.md) and the [SC-BIRD-00 resource audit](scenery-investigations/SC-BIRD-00/README.md) (models, silhouettes, sounds, tracks), and the [field people implementation and open gates](../SCENERY-PLAN.md#field-people) on the [field people survey](scenery-investigations/07-field-people-survey.md). Implementation evidence: [SC-01](scenery-implementation/SC-01/README.md), [SC-02a](scenery-implementation/SC-02a/README.md), [SC-03](scenery-implementation/SC-03/README.md), [SC-25](scenery-implementation/SC-25/README.md) and the bird slices [SC-BIRD-01…05](scenery-implementation/SC-BIRD-01-05/README.md) and [SC-BIRD-08](scenery-implementation/SC-BIRD-08/README.md).

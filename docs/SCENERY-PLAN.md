@@ -38,4 +38,5 @@ The two pilots hold the owner's **draft** Radiolink T12D, with thumbs on the gim
 | SC-21 | Complete the [field people review](#field-people) before committing to body animation. Generalize the crash flag into a shared field event if a second consumer needs it. |
 | SC-22 | Five postcard compositions exist. Home presentation is UI-06 work. |
 | SC-BAL · Proposed | [Ambient balloon](plans/ambient-balloon.md) covers a wind-driven Club pass. Keep it opt-in pending the aircraft readability, route and device checks. |
+| SC-JET · Proposed | [Distant airliner](plans/ambient-airliner.md) adds occasional high-altitude passes and intermittent condensation trails to the Club prototype plan. Gate on visibility, occlusion and cost. |
 | SC-23 | Landscape owns any ground tint accompanying the implemented field palettes. |

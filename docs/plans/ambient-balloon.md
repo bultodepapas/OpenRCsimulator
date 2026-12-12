@@ -1,7 +1,7 @@
 # A full-size ambient balloon for the Club field
 
 **SC-BAL · Revision 3 · Proposal for an opt-in C++ prototype**
-Owner [Scenery and field life](../SCENERY-PLAN.md) · [Track boundaries](../TRACKS.md) · [Priority and acceptance](../../ROADMAP.md) · [Independent review](../research/scenery-investigations/SC-BAL-00/REVIEW.md) · [Evidence and commands](../research/scenery-investigations/SC-BAL-00/README.md) · [Research sources](../research/scenery-investigations/SC-BAL-00/SOURCES.md)
+Owner [Scenery and field life](../SCENERY-PLAN.md) · [Track boundaries](../TRACKS.md) · [Priority and acceptance](../../ROADMAP.md) · [Independent review](../research/scenery-investigations/SC-BAL-00/REVIEW.md) · [Evidence and commands](../research/scenery-investigations/SC-BAL-00/README.md) · [Research sources](../research/scenery-investigations/SC-BAL-00/SOURCES.md) · [Distant airliner](ambient-airliner.md)
 
 **First build.** A single **Boyacá** balloon drifts past the hills above the default runway. Its lower panels briefly light up. The basket keeps sinking for a moment before the first climb. A closer pass reveals a stitched rim, the coils of the burner, two secured cylinder covers and an empty wicker interior. At the flight line the player can still see which wing of the RC plane is low.
 
