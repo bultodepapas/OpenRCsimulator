@@ -441,6 +441,13 @@ leaving Temporal; do not stack TAA/MSAA or apply FSR sharpening to MetalFX.
 
 ## 7. Frame Interpolation implementation details
 
+Use the [December frame-generation plan](apple-frame-generation.md) for the next
+DT-MAC-12a–c changes and the [source audit and portable tests](../research/desktop-delivery-investigations/metalfx-frame-generation-2026-12-12.md)
+for the current implementation. The engine trial captures HDR before tone mapping.
+Compare it with the reference ordering below. On Retina hardware apply the
+[current display priorities](../../AGENTS.md#display-resolution-priorities) ahead
+of the older 1080p-first sequence in section 9. Published fixture sizes stand.
+
 Begin with one main viewport and one generated image between two real images.
 Use Apple's [descriptor](https://developer.apple.com/documentation/metalfx/mtlfxframeinterpolatordescriptor)
 and [input contract](https://developer.apple.com/documentation/metalfx/mtlfxframeinterpolatorbase.md).

@@ -6,7 +6,7 @@ Start with one question. When an Ugly Stik crosses the edge of a Club shelter on
 
 Build a native C++ visibility pass in the pinned Godot Forward+ renderer on Metal. Start with one hard Sun ray and a separate diagnostic texture. Compare it to the existing raster path before changing a single flight pixel. A soft Sun, lamps, reflections and denoised lighting each earn their own acceptance. A good shadow can ship independently of MetalFX denoising.
 
-[Source audit, patch experiment and external research](../../research/ray-tracing/2026-12-12-apple-metal.md) · [Renderer design](renderer.md) · [Qualification and rollback](qualification.md) · [Parent RT contract](../optional-ray-tracing.md) · [Apple reconstruction](../apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite) · [Roadmap](../../../ROADMAP.md#graphics-landscape-and-readability)
+[Source audit, patch experiment and external research](../../research/ray-tracing/2026-12-12-apple-metal.md) · [Renderer design](renderer.md) · [Qualification and rollback](qualification.md) · [Parent RT contract](../optional-ray-tracing.md) · [Apple reconstruction](../apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite) · [Frame generation](../apple-frame-generation.md) · [Roadmap](../../../ROADMAP.md#graphics-landscape-and-readability)
 
 ## What changes for a pilot
 
