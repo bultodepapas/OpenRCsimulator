@@ -1,0 +1,682 @@
+{
+  "date": "2026-12-12",
+  "track": "FW-23 / FW-35",
+  "host": "PRIMIS",
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "base": "903ec88b3db0f0cfb04d56c56a9639b45170ea0e",
+  "inputs": {
+    "full": {
+      "tree": "69e08150b2aa96cfea3a46d135cb8c4677247fe4",
+      "archive_sha256": "7b112633136603a10dc142816d95baaf5bbefc16071ff3fd3047123a615fb661",
+      "changed_source_sha256": {
+        "app/render/world/world.gd": "6ed5132eff0c90482f2b52179be159d8dbd133064baa748edcd01ce0807cb0fb",
+        "app/tests/test_landing_approach_lighting.gd": "f5c0bbecf9a1df16d555ecd4b3ad661606ea5a29473f6309ffac5d5e99282eca",
+        "app/tests/test_world_field_lights.gd": "c93920732abff8a7cc65951dab0fd6addd134830d2010d4b2678c5fdfd8083af"
+      }
+    },
+    "final": {
+      "tree": "deb196cc830a68837ef637ebbf903f3d123d9f3a",
+      "archive_sha256": "2a6628c4b61f5442bc8e5998c6a58a53a9ed2e00be0d994c8a677b6c9442e721",
+      "changed_source_sha256": {
+        "app/render/world/world.gd": "6ed5132eff0c90482f2b52179be159d8dbd133064baa748edcd01ce0807cb0fb",
+        "app/tests/test_landing_approach_lighting.gd": "1ce1aec25a34a1450cac195b3b46008412ba5384379ffd882751af60bfa2b33c",
+        "app/tests/test_world_field_lights.gd": "c93920732abff8a7cc65951dab0fd6addd134830d2010d4b2678c5fdfd8083af"
+      }
+    },
+    "wedge": {
+      "tree": "e96c5ef78aa3d7b3d65bf669c7286c4d3aebee10",
+      "archive_sha256": "ad7595ee6ddcd3079e0f8f429ee9add14692924e68e8289aad47c60687115097",
+      "changed_source_sha256": {
+        "app/data/aircraft_customization.json": "fdce8e4e35e10e2e2f220fd5e09c9ea2ba947e4316567dbf603be512cb35bc29",
+        "app/data/aircraft_customization_overlays/moonrunner-x99.json": "308b3e20729d0b0b8709f7f1e77d8c918caadbf8d27b39ba57e289b08246b5fb",
+        "app/data/aircraft_customization_overlays/stik-electric-6s.json": "e4b9c0ea94ccf340fc55eea1a730a17ff99745e4058e5705b2bc895aeb037313",
+        "app/render/world/aircraft_lights.gd": "c36dfb0b38cb882e22b8a6d11523042fc9202477c403abf7238e5d0a1d675031",
+        "app/render/world/world.gd": "6ed5132eff0c90482f2b52179be159d8dbd133064baa748edcd01ce0807cb0fb",
+        "app/tests/test_landing_approach_lighting.gd": "1ce1aec25a34a1450cac195b3b46008412ba5384379ffd882751af60bfa2b33c",
+        "app/tests/test_lighting_fleet_attachment.gd": "826efeae12c7e62ae1782f88deb307206beddaab1351d8bd77993f920a0c14f2",
+        "app/tests/test_world_field_lights.gd": "c93920732abff8a7cc65951dab0fd6addd134830d2010d4b2678c5fdfd8083af"
+      }
+    }
+  },
+  "method": {
+    "viewport_px": [1920, 1080],
+    "speed_m_per_s": 12,
+    "path_slope_deg": 6,
+    "horizontal_stations_m": [40, 20, 10, 5, 2],
+    "receiver_render_m": [32, 0, -15],
+    "metric": "Mean 8-bit SDR red over the same 3 x 3 turf pixels in OFF, repeated OFF and ON at each station. A resolved station exceeds one display code and twice the repeated OFF noise. Zero reach denotes no resolved sampled station.",
+    "near_region": "All visible pixels of a 12 x 10 m patch at the 2 m station. Newly clipped means any channel reaching 255 from a lower OFF value.",
+    "scope": "Controlled 60 Hz presentation of a 240 Hz tick trajectory over the production club ground. The camera excludes aircraft meshes. Fixed SDR has a different sky model from the adaptive full-moon night. No pilot, full-flight, absolute photometric or performance qualification."
+  },
+  "checks": [
+    {
+      "phase": "field activation",
+      "input": "full",
+      "request_id": "fwapproach-7b11263313-world-field-lights-headless",
+      "script": "res://tests/test_world_field_lights.gd",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "completion": "93 checks, 0 failed",
+      "log_sha256": "8ed30ed9761afba7a703e89e602b0957c413386385264706cc4b1391b66c1dcb"
+    },
+    {
+      "phase": "before socket correction",
+      "input": "final",
+      "request_id": "fwapproach-2a6628c4b6-landing-approach-lighting-opengl3",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "TEST_FAILED",
+      "completion": "Landing approach pixels: 109 checks, 1 failed",
+      "log_sha256": "cd3795f893c6dfec9bdcbdb44095f36daab610c90e433d35e89d169a70097ace",
+      "adapter": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+      "runs": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 2,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 44,
+            "peak_red_gain": 23,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [37.2496, 37.2496, 37.2496, 37.2496, 37.2496],
+          "off_red_code": [17.0, 17.0, 17.0, 17.0, 17.0],
+          "on_red_code": [17.0, 17.0, 17.2222, 18.0, 23.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 14,
+            "peak_red_gain": 1,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [5.0, 5.0, 5.0, 5.0, 5.0],
+          "on_red_code": [5.0, 5.0, 5.0, 5.0, 5.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 234,
+            "peak_red_gain": 216,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [15596.1182, 10881.249, 7053.9854, 6156.8691, 5886.4917],
+          "off_red_code": [28.2222, 26.4444, 19.7778, 17.0, 16.5556],
+          "on_red_code": [33.5556, 42.4444, 56.1111, 104.6667, 179.8889],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 0,
+            "peak_red_gain": 0,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "on_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 254,
+            "peak_red_gain": 236,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [20.4444, 20.1111, 20.4444, 20.0, 20.1111],
+          "on_red_code": [39.8889, 78.0, 142.4444, 208.4444, 244.4444],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 254,
+            "peak_red_gain": 235,
+            "pixels": 6189
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [19.3333, 20.2222, 20.3333, 20.4444, 20.4444],
+          "on_red_code": [38.6667, 78.5556, 146.5556, 204.2222, 241.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -78.52933826019,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "fitted",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 40,
+            "peak_red_gain": 0,
+            "pixels": 6180
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [20.6667, 20.3333, 20.5556, 20.1111, 20.4444],
+          "on_red_code": [20.6667, 20.3333, 20.5556, 20.1111, 20.4444],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      ],
+      "failed_assertions": [
+        "FAIL night beam resolves on turf with the field off"
+      ]
+    },
+    {
+      "phase": "before socket correction",
+      "input": "final",
+      "request_id": "fwapproach-2a6628c4b6-landing-approach-lighting-vulkan",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "TEST_FAILED",
+      "completion": "Landing approach pixels: 109 checks, 3 failed",
+      "log_sha256": "9a0ca15c83b302e4c1c4cc536bfd522c7f064e5fed863d4d7bb431b4776bed67",
+      "adapter": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+      "runs": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 5,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 34,
+            "peak_red_gain": 19,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [37.2496, 37.2496, 37.2496, 37.2496, 37.2496],
+          "off_red_code": [12.0, 12.1111, 12.0, 12.0, 12.2222],
+          "on_red_code": [12.0, 12.2222, 12.1111, 13.2222, 17.7778],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 20,
+            "peak_red_gain": 1,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [13.7778, 13.7778, 13.6667, 13.8889, 13.6667],
+          "on_red_code": [13.7778, 13.7778, 13.6667, 13.8889, 13.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 228,
+            "peak_red_gain": 214,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [15596.1182, 10881.249, 7053.9854, 6156.8691, 5886.4917],
+          "off_red_code": [21.6667, 20.2222, 14.8889, 12.3333, 12.0],
+          "on_red_code": [26.1111, 33.3333, 45.1111, 88.0, 164.2222],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 0,
+            "peak_red_gain": 0,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "on_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 8,
+            "peak_code": 255,
+            "peak_red_gain": 239,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [29.0, 61.8889, 118.8889, 191.8889, 235.5556],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 9,
+            "peak_code": 255,
+            "peak_red_gain": 239,
+            "pixels": 6189
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [29.0, 62.5556, 124.0, 186.2222, 232.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -78.52933826019,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "fitted",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 23,
+            "peak_red_gain": 0,
+            "pixels": 6180
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      ],
+      "failed_assertions": [
+        "FAIL near-field runway area is measurable and free of new clipping",
+        "FAIL near-field runway area is measurable and free of new clipping",
+        "FAIL night beam resolves on turf with the field off"
+      ]
+    },
+    {
+      "phase": "corrected socket",
+      "input": "wedge",
+      "request_id": "fwapproach-ad7595ee6d-lighting-fleet-attachment-headless",
+      "script": "res://tests/test_lighting_fleet_attachment.gd",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "completion": "Fleet attachment: 10 families, 100 physical nodes, 71850 mesh vertices, 292 checks, 0 failed",
+      "log_sha256": "6c09dc7c7417174f2f58fece67f1132a77b4241c5eee1f4478b95a2d0efb956e"
+    },
+    {
+      "phase": "corrected socket",
+      "input": "wedge",
+      "request_id": "fwapproach-ad7595ee6d-lighting-physical-geometry-headless",
+      "script": "res://tests/test_lighting_physical_geometry.gd",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "completion": "Physical aircraft LEDs: 73 checks, 0 failed",
+      "log_sha256": "e383c9a78138175530d4193d43f123320c480192aa3971b94c3d56ef73a2e890"
+    },
+    {
+      "phase": "corrected socket",
+      "input": "wedge",
+      "request_id": "fwapproach-ad7595ee6d-landing-approach-lighting-opengl3",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "completion": "Landing approach pixels: 109 checks, 0 failed",
+      "log_sha256": "b54b0b7270f8390ebc022e5aeebc328a00b5b4dece4774ea636dc494448e5e37",
+      "adapter": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+      "runs": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 2,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 44,
+            "peak_red_gain": 23,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [37.2496, 37.2496, 37.2496, 37.2496, 37.2496],
+          "off_red_code": [17.0, 17.0, 17.0, 17.0, 17.0],
+          "on_red_code": [17.0, 17.0, 17.2222, 18.0, 23.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 14,
+            "peak_red_gain": 1,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [5.0, 5.0, 5.0, 5.0, 5.0],
+          "on_red_code": [5.0, 5.0, 5.0, 5.0, 5.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 234,
+            "peak_red_gain": 216,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [15596.1182, 10881.249, 7053.9854, 6156.8691, 5886.4917],
+          "off_red_code": [28.2222, 26.4444, 19.7778, 17.0, 16.5556],
+          "on_red_code": [33.5556, 42.4444, 56.1111, 104.6667, 179.8889],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 0,
+            "peak_red_gain": 0,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "on_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 254,
+            "peak_red_gain": 236,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [20.4444, 20.1111, 20.4444, 20.0, 20.1111],
+          "on_red_code": [39.8889, 78.0, 142.4444, 208.4444, 244.4444],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 254,
+            "peak_red_gain": 235,
+            "pixels": 6189
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [19.3333, 20.2222, 20.3333, 20.4444, 20.4444],
+          "on_red_code": [38.6667, 78.5556, 146.5556, 204.2222, 241.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "fitted",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 254,
+            "peak_red_gain": 235,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [20.6667, 20.4444, 20.6667, 20.2222, 20.4444],
+          "on_red_code": [39.6667, 78.0, 141.7778, 207.5556, 243.5556],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "phase": "corrected socket",
+      "input": "wedge",
+      "request_id": "fwapproach-ad7595ee6d-landing-approach-lighting-vulkan",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "TEST_FAILED",
+      "completion": "Landing approach pixels: 109 checks, 3 failed",
+      "log_sha256": "cb93f5450e138f93f0092ffcfdefc8c5181197ac1e7450927a39ad06d08149e7",
+      "adapter": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+      "runs": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 5,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 34,
+            "peak_red_gain": 19,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [37.2496, 37.2496, 37.2496, 37.2496, 37.2496],
+          "off_red_code": [12.0, 12.1111, 12.0, 12.0, 12.2222],
+          "on_red_code": [12.0, 12.2222, 12.1111, 13.2222, 17.7778],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 20,
+            "peak_red_gain": 1,
+            "pixels": 6178
+          },
+          "sky": "blue_hour",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [13.7778, 13.7778, 13.6667, 13.8889, 13.6667],
+          "on_red_code": [13.7778, 13.7778, 13.6667, 13.8889, 13.6667],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 228,
+            "peak_red_gain": 214,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [15596.1182, 10881.249, 7053.9854, 6156.8691, 5886.4917],
+          "off_red_code": [21.6667, 20.2222, 14.8889, 12.3333, 12.0],
+          "on_red_code": [26.1111, 33.3333, 45.1111, 88.0, 164.2222],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "fixed_sdr",
+          "field_activation": "auto",
+          "installation": "legacy",
+          "max_resolved_tested_m": 0,
+          "near_footprint": {
+            "newly_clipped": 0,
+            "peak_code": 0,
+            "peak_red_gain": 0,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [0.6, 0.6, 0.6, 0.6, 0.6],
+          "off_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "on_red_code": [0.0, 0.0, 0.0, 0.0, 0.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 8,
+            "peak_code": 255,
+            "peak_red_gain": 239,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [29.0, 61.8889, 118.8889, 191.8889, 235.5556],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "legacy",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 9,
+            "peak_code": 255,
+            "peak_red_gain": 239,
+            "pixels": 6189
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [29.0, 62.5556, 124.0, 186.2222, 232.0],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "beam_elevation_deg": -6.00000006390675,
+          "exposure_route": "adaptive",
+          "field_activation": "off",
+          "installation": "fitted",
+          "max_resolved_tested_m": 40,
+          "near_footprint": {
+            "newly_clipped": 5,
+            "peak_code": 255,
+            "peak_red_gain": 239,
+            "pixels": 6178
+          },
+          "sky": "night",
+          "exposure": [49131.0898, 49131.0898, 49131.0898, 49131.0898, 49131.0898],
+          "off_red_code": [16.0, 16.0, 16.0, 16.0, 16.0],
+          "on_red_code": [29.0, 61.6667, 118.0, 190.5556, 234.1111],
+          "noise_codes": [0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      ],
+      "failed_assertions": [
+        "FAIL near-field runway area is measurable and free of new clipping",
+        "FAIL near-field runway area is measurable and free of new clipping",
+        "FAIL near-field runway area is measurable and free of new clipping"
+      ]
+    }
+  ],
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "reproduce": "On a rendered satellite, run res://tests/test_landing_approach_lighting.gd with the pinned engine using vulkan and opengl3 in separate sessions. The test creates a 1920 x 1080 viewport on each driver. Run the field activation, fleet attachment and physical geometry scripts headless."
+}

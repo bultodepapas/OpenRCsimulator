@@ -344,6 +344,32 @@
         "selected_mesh_name": "3f84aea6648aa6cc5af5f07ee43c6056-no-bg-preview (carve.photos).003_Material_0",
         "url": "https://sketchfab.com/3d-models/a-forest-3-with-a-road-at-night-for-game-61f8c7817fe6457fb26e4814cfc48a3f"
       }
+    },
+    {
+      "id": "landscapelab_hedge_trees",
+      "author": "LandscapeLab contributors",
+      "title": "Club Field hedge trees",
+      "license": "CC BY-SA 4.0",
+      "url": "https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4",
+      "license_evidence": "assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt",
+      "license_sha256": "686ec9af44b290b4643e1803c76918365d4d1885997ce5d060ba95dac29c1904"
+    },
+    {
+      "id": "nettle_plant",
+      "title": "Poly Haven Nettle Plant",
+      "author": "Rico Cilliers and Rob Tuytel",
+      "url": "https://polyhaven.com/a/nettle_plant",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": "assets/landscape/vegetation/source/nettle_plant/LICENSE_NETTLE.txt",
+      "license_sha256": "cebd103c2680974ba59c0e603f3b00b92f43eb0a0d0f5d25d1440f9888a5dfed",
+      "conversion_proof": "assets/landscape/vegetation/derived/nettle_plant/conversion_manifest.json",
+      "conversion_proof_sha256": "6c9017c58da68f461b03d8bdfd442257ee5e32efb928839abb4f00da6c6b8c0d",
+      "source": {
+        "url": "https://polyhaven.com/a/nettle_plant",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
     }
   ],
   "import": {
@@ -353,14 +379,14 @@
     "shared_material_policy": "original Quaternius glTF materials and textures are preserved; the oak legacy M_Quercus material maps its packed atlas to Principled BSDF base color with roughness 1.0 and BLEND alpha, as recorded in the conversion proof; Godot 4.7.2 imports metallic_specular at its native 0.5 default; OBJ/MTL diffuse materials are preserved; shared source files are extracted once; maple uses the source bark/leaf PBR maps with masked double-sided foliage; its conversion manifest records channel mapping; LandscapeLab materials and embedded textures are preserved byte-for-byte, including their source MASK foliage conventions; understory textures preserve supplier maps; fern MASK 0.5 is retained and Flower Empodium BLEND is staged as MASK 0.5 with alpha packing recorded"
   },
   "counts": {
-    "trees": 13,
+    "trees": 15,
     "shrubs": 3,
-    "grass_and_herbs": 7,
+    "grass_and_herbs": 8,
     "flowers": 4,
     "crops": 2,
     "reeds": 1,
-    "total_assets": 30,
-    "source_triangles_one_of_each": 84260
+    "total_assets": 33,
+    "source_triangles_one_of_each": 91784
   },
   "files": [
     {
@@ -382,6 +408,12 @@
       "sha256": "397715d253b1dd51299bb6cc785e634e4a106b89e6541d6cefcf905ffa5ee4a7"
     },
     {
+      "path": "LICENSE_HEDGE_TREES.txt",
+      "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt",
+      "bytes": 578,
+      "sha256": "686ec9af44b290b4643e1803c76918365d4d1885997ce5d060ba95dac29c1904"
+    },
+    {
       "path": "LICENSE_LANDSCAPELAB.txt",
       "source_entry": "assets/landscape/vegetation/source/landscapelab_tree_2026/LICENSE_LANDSCAPELAB_LIBRARY.txt",
       "bytes": 1421,
@@ -392,6 +424,12 @@
       "source_entry": "assets/landscape/vegetation/source/lolipop_maple_2026/LICENSE_MAPLE.txt",
       "bytes": 727,
       "sha256": "56e3dda18eef50e5b1a4fd321fcb914d25c03bb0f5b3648590afe8bfe209f574"
+    },
+    {
+      "path": "LICENSE_NETTLE.txt",
+      "source_entry": "assets/landscape/vegetation/source/nettle_plant/LICENSE_NETTLE.txt",
+      "bytes": 385,
+      "sha256": "cebd103c2680974ba59c0e603f3b00b92f43eb0a0d0f5d25d1440f9888a5dfed"
     },
     {
       "path": "LICENSE_OAK.txt",
@@ -488,6 +526,18 @@
       "source_entry": "glTF/Clover_1.gltf",
       "bytes": 2074,
       "sha256": "05fe48cdf1f3db879371a6ba0d843fcd407667b7680def5716c9f286efe0306b"
+    },
+    {
+      "path": "models/club_hedge_trees/betula.glb",
+      "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/betula.glb",
+      "bytes": 8745196,
+      "sha256": "8ea1ed1ba78b4296611266669ee13c23217e16706cd92b55a769c11daa6c4400"
+    },
+    {
+      "path": "models/club_hedge_trees/fraxinus.glb",
+      "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/fraxinus.glb",
+      "bytes": 7382056,
+      "sha256": "8dd859d4f6d67231b6e5b54effb9f1322ffe7f3e3b992783e931121d66c9412e"
     },
     {
       "path": "models/CommonTree_1.bin",
@@ -794,6 +844,24 @@
       "source_entry": "assets/landscape/vegetation/derived/lolipop_maple_2026/textures/maple_leaves_normal.png",
       "bytes": 2586783,
       "sha256": "e5407c5bad3093a8a1564d0be24c6fa99af183a816a87b6b436f1f6b8a97a8d4"
+    },
+    {
+      "path": "models/nettle_plant/nettle.bin",
+      "source_entry": "assets/landscape/vegetation/derived/nettle_plant/nettle.bin",
+      "bytes": 280,
+      "sha256": "805db5695b4ab9eaf23963ea9e802622c3458856e212c3b88aeb0ad8567c7e09"
+    },
+    {
+      "path": "models/nettle_plant/nettle.gltf",
+      "source_entry": "assets/landscape/vegetation/derived/nettle_plant/nettle.gltf",
+      "bytes": 1865,
+      "sha256": "0c461715549ba9995225d8c69b30bb510547c1aefbd9d1d9e4cff2df324e6250"
+    },
+    {
+      "path": "models/nettle_plant/nettle.png",
+      "source_entry": "assets/landscape/vegetation/derived/nettle_plant/nettle.png",
+      "bytes": 23585,
+      "sha256": "734aec9b53d5e8a8d4387da73aa0f834d04afa188a3079c88ade8c7269781828"
     },
     {
       "path": "models/oak_tree/oak_lod0.bin",
@@ -3572,6 +3640,185 @@
         "assets/landscape/vegetation/derived/dasy_forest_2026/forest_leafy_shrub.bin",
         "assets/landscape/vegetation/derived/dasy_forest_2026/forest_leafy_shrub.gltf",
         "assets/landscape/vegetation/derived/dasy_forest_2026/textures/forest_leafy_shrub_basecolor.png"
+      ],
+      "lod": {
+        "source_supplied": false,
+        "godot_import_generate": true
+      }
+    },
+    {
+      "id": "landscapelab_fraxinus",
+      "source_id": "landscapelab_hedge_trees",
+      "source_name": "fraxinus",
+      "description": "Hedgerow fraxinus",
+      "role": "tree",
+      "scene": "res://assets/landscape/vegetation/models/club_hedge_trees/fraxinus.glb",
+      "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/fraxinus.glb",
+      "source_sha256": "8dd859d4f6d67231b6e5b54effb9f1322ffe7f3e3b992783e931121d66c9412e",
+      "source_bounds_m": {
+        "min": [
+          -23.743934631347656,
+          0,
+          -19.909753799438477
+        ],
+        "max": [
+          19.441221237182617,
+          59.027191162109375,
+          18.072219848632812
+        ],
+        "height": 59.027191162109375,
+        "size": [
+          43.18515586853027,
+          59.027191162109375,
+          37.98197364807129
+        ]
+      },
+      "grounded_bounds_m": {
+        "min": [
+          -23.743934631347656,
+          0,
+          -19.909753799438477
+        ],
+        "max": [
+          19.441221237182617,
+          59.027191162109375,
+          18.072219848632812
+        ],
+        "height": 59.027191162109375,
+        "size": [
+          43.18515586853027,
+          59.027191162109375,
+          37.98197364807129
+        ]
+      },
+      "source_triangles": 4504,
+      "source_materials": 2,
+      "source_surfaces": 2,
+      "dependencies": [],
+      "lod": {
+        "source_supplied": false,
+        "godot_import_generate": true
+      }
+    },
+    {
+      "id": "landscapelab_betula",
+      "source_id": "landscapelab_hedge_trees",
+      "source_name": "betula",
+      "description": "Hedgerow betula",
+      "role": "tree",
+      "scene": "res://assets/landscape/vegetation/models/club_hedge_trees/betula.glb",
+      "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/betula.glb",
+      "source_sha256": "8ea1ed1ba78b4296611266669ee13c23217e16706cd92b55a769c11daa6c4400",
+      "source_bounds_m": {
+        "min": [
+          -0.25619,
+          0.0,
+          -0.228202
+        ],
+        "max": [
+          0.226275,
+          1.021833,
+          0.250734
+        ],
+        "height": 1.021833,
+        "size": [
+          0.482465,
+          1.021833,
+          0.47893600000000003
+        ]
+      },
+      "grounded_bounds_m": {
+        "min": [
+          -0.25619,
+          0.0,
+          -0.228202
+        ],
+        "max": [
+          0.226275,
+          1.021833,
+          0.250734
+        ],
+        "height": 1.021833,
+        "size": [
+          0.482465,
+          1.021833,
+          0.47893600000000003
+        ]
+      },
+      "source_triangles": 3016,
+      "source_materials": 2,
+      "source_surfaces": 2,
+      "dependencies": [],
+      "lod": {
+        "source_supplied": false,
+        "godot_import_generate": true
+      }
+    },
+    {
+      "id": "polyhaven_nettle_cards",
+      "source_id": "nettle_plant",
+      "source_name": "nettle_plant_tall_a_LOD0",
+      "description": "Downloaded grass",
+      "role": "grass",
+      "scene": "res://assets/landscape/vegetation/models/nettle_plant/nettle.gltf",
+      "source_entry": "assets/landscape/vegetation/derived/nettle_plant/nettle.gltf",
+      "source_sha256": "0c461715549ba9995225d8c69b30bb510547c1aefbd9d1d9e4cff2df324e6250",
+      "source_dependency_sha256": {
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.bin": "805db5695b4ab9eaf23963ea9e802622c3458856e212c3b88aeb0ad8567c7e09",
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.gltf": "0c461715549ba9995225d8c69b30bb510547c1aefbd9d1d9e4cff2df324e6250",
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.png": "734aec9b53d5e8a8d4387da73aa0f834d04afa188a3079c88ade8c7269781828"
+      },
+      "source_format": "glTF 2.0",
+      "source_conversion_proof_sha256": "6c9017c58da68f461b03d8bdfd442257ee5e32efb928839abb4f00da6c6b8c0d",
+      "source_triangles": 4,
+      "source_surfaces": 1,
+      "source_materials": 1,
+      "source_bounds_m": {
+        "min": [
+          -0.51,
+          0.0,
+          -0.51
+        ],
+        "max": [
+          0.51,
+          1.02,
+          0.51
+        ],
+        "size": [
+          1.02,
+          1.02,
+          1.02
+        ],
+        "height": 1.02,
+        "ground_offset": -0.0
+      },
+      "grounded_bounds_m": {
+        "min": [
+          -0.51,
+          0.0,
+          -0.51
+        ],
+        "max": [
+          0.51,
+          1.02,
+          0.51
+        ],
+        "size": [
+          1.02,
+          1.02,
+          1.02
+        ]
+      },
+      "textures": [
+        {
+          "uri": "nettle.png",
+          "source_entry": "assets/landscape/vegetation/derived/nettle_plant/nettle.png"
+        }
+      ],
+      "dependencies": [
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.bin",
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.gltf",
+        "assets/landscape/vegetation/derived/nettle_plant/nettle.png"
       ],
       "lod": {
         "source_supplied": false,

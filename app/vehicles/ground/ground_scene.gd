@@ -15,8 +15,7 @@ const CameraRig = preload("res://vehicles/ground/ground_camera.gd")
 const CourseView = preload("res://vehicles/ground/course_view.gd")
 const TrackView = preload("res://vehicles/ground/airfield_track_view.gd")
 const RcGroundMaterial = preload("res://render/rc_ground_material.gd")
-const Course = preload("res://physics/ground_vehicle/course.gd")
-const AirfieldCourse = preload("res://physics/ground_vehicle/airfield_course.gd")
+const SimEnvironment = preload("res://sim/environment.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
 const GrassMask = preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
@@ -213,8 +212,12 @@ func prepare_activity() -> void:
 		return
 	_model = session.model_snapshot()
 	_course = session.course_snapshot()
-	_render_road = func(north: float, east: float) -> Dictionary:
-		return Course.sample(_course, north, east) if use_practice_fixture else AirfieldCourse.sample(_course, north, east)
+	# The camera, wheels and track mesh sample the surface. The session owns scenery collisions.
+	var surface_course := _course.duplicate()
+	surface_course.erase("scenery_walls")
+	surface_course.erase("scenery_bins")
+	# The Windows extension differs from the reference terrain at some coordinates.
+	_render_road = SimEnvironment.course_road(surface_course, OS.get_name() != "Windows")
 	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing resources"):
 		return
 	visual = _visual_adapter.build(vehicle_skin)

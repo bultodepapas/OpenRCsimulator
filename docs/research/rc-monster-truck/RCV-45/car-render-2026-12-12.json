@@ -1,0 +1,1712 @@
+{
+  "base_commit": "533ffdfb94230e99b243411f040ba599f62916b8",
+  "files": {
+    "app/vehicles/ground/ground_scene.gd": "97f36bf641a7233707f8c3136d589057e41a2cd2580a004a280a8bb8b722cb25",
+    "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+    "app/tests/test_rcv_nitro_visual.gd": "a2bea8f26257c4dbc8d1b8e342286e8616f1106dfcc08869b218d8719251d2cb",
+    "app/assets/vehicles/monster-car-2/visual_rig.bin": "4127dc26b64ed2b4ddacd230cc073ec7bab273bb7a624416587264592bfb573d",
+    "app/assets/vehicles/monster-car-2/visual_rig.json": "86e6b94d11fb75ffec128dc5fe9d73be7094ab76505b3ea227afd4c27fba0e57"
+  },
+  "mac": {
+    "rig_us_per_draw": [
+      [
+        1,
+        "baseline",
+        901.489
+      ],
+      [
+        1,
+        "candidate",
+        310.182
+      ],
+      [
+        2,
+        "baseline",
+        900.175
+      ],
+      [
+        2,
+        "candidate",
+        310.428
+      ],
+      [
+        3,
+        "baseline",
+        902.685
+      ],
+      [
+        3,
+        "candidate",
+        310.861
+      ]
+    ],
+    "track": [
+      {
+        "candidate": false,
+        "prepare_us": 3,
+        "build_us": 1668039,
+        "total_us": 1668042,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 127,
+        "build_us": 1004967,
+        "total_us": 1005094,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 142,
+        "build_us": 1008275,
+        "total_us": 1008417,
+        "vertices": 72721
+      },
+      {
+        "candidate": false,
+        "prepare_us": 20,
+        "build_us": 1659047,
+        "total_us": 1659067,
+        "vertices": 72721
+      },
+      {
+        "candidate": false,
+        "prepare_us": 6,
+        "build_us": 1656235,
+        "total_us": 1656241,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 132,
+        "build_us": 1015249,
+        "total_us": 1015381,
+        "vertices": 72721
+      }
+    ],
+    "road": {
+      "mt8-bisonte/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          21113,
+          20703,
+          20679
+        ],
+        "new": [
+          15317,
+          15305,
+          15335
+        ]
+      },
+      "mt8-bisonte/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          27575,
+          27667,
+          27567
+        ],
+        "new": [
+          16186,
+          16146,
+          16232
+        ]
+      },
+      "mt8-bisonte/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          25474,
+          25603,
+          25462
+        ],
+        "new": [
+          20101,
+          20031,
+          20074
+        ]
+      },
+      "monster-car-2/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          20796,
+          20879,
+          20846
+        ],
+        "new": [
+          15334,
+          15269,
+          15275
+        ]
+      },
+      "monster-car-2/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          27137,
+          27102,
+          27122
+        ],
+        "new": [
+          16145,
+          16133,
+          16107
+        ]
+      },
+      "monster-car-2/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          21474,
+          21472,
+          21371
+        ],
+        "new": [
+          16238,
+          16273,
+          16241
+        ]
+      }
+    },
+    "reference_road": {
+      "mt8-bisonte/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          20817,
+          20836,
+          20795
+        ],
+        "new": [
+          18658,
+          18696,
+          18670
+        ]
+      },
+      "mt8-bisonte/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          28188,
+          27810,
+          27848
+        ],
+        "new": [
+          24475,
+          24417,
+          24403
+        ]
+      },
+      "mt8-bisonte/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          47815,
+          47792,
+          47710
+        ],
+        "new": [
+          45523,
+          45564,
+          45494
+        ]
+      },
+      "monster-car-2/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          20713,
+          20759,
+          20782
+        ],
+        "new": [
+          18742,
+          18718,
+          18786
+        ]
+      },
+      "monster-car-2/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          27244,
+          27312,
+          27258
+        ],
+        "new": [
+          24424,
+          24459,
+          24487
+        ]
+      },
+      "monster-car-2/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          21450,
+          21456,
+          21590
+        ],
+        "new": [
+          19474,
+          19406,
+          19448
+        ]
+      }
+    },
+    "bind_us": [
+      [
+        "baseline",
+        103208
+      ],
+      [
+        "candidate",
+        102838
+      ],
+      [
+        "candidate",
+        102537
+      ],
+      [
+        "baseline",
+        100452
+      ],
+      [
+        "baseline",
+        100482
+      ],
+      [
+        "candidate",
+        102501
+      ],
+      [
+        "candidate",
+        102188
+      ],
+      [
+        "baseline",
+        100444
+      ],
+      [
+        "baseline",
+        100422
+      ],
+      [
+        "candidate",
+        102450
+      ]
+    ],
+    "home": [
+      {
+        "case": "home-1-monster-car-2-baseline",
+        "car": "monster-car-2",
+        "round": 1,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "start",
+        "frames": 355,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "672f94f554592418eee164c696be83b85ddea80ad23f9b34435158341c2e1194",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 40.132,
+          "low1_fps": 24.676,
+          "p50_ms": 24.662,
+          "p95_ms": 26.789,
+          "p99_ms": 28.632,
+          "max_ms": 49.57,
+          "over_50ms": 0,
+          "frame_count": 355
+        },
+        "first_second": {
+          "fps": 36.701,
+          "low1_fps": 20.173,
+          "p50_ms": 25.535,
+          "p95_ms": 42.578,
+          "p99_ms": 49.57,
+          "max_ms": 49.57,
+          "over_50ms": 0,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.56,
+          "low1_fps": 36.139,
+          "p50_ms": 24.543,
+          "p95_ms": 26.307,
+          "p99_ms": 27.218,
+          "max_ms": 28.007,
+          "over_50ms": 0,
+          "frame_count": 319
+        },
+        "sim_wall": 1.0032730005309103,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-1-monster-car-2-candidate",
+        "car": "monster-car-2",
+        "round": 1,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "start",
+        "frames": 355,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "c1774eef09a6df4191ab0448e247f35c849c0842d953ff224efcc1a6f75e81fe",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 40.079,
+          "low1_fps": 24.705,
+          "p50_ms": 24.736,
+          "p95_ms": 26.905,
+          "p99_ms": 28.36,
+          "max_ms": 50.067,
+          "over_50ms": 1,
+          "frame_count": 355
+        },
+        "first_second": {
+          "fps": 36.677,
+          "low1_fps": 19.973,
+          "p50_ms": 25.487,
+          "p95_ms": 42.679,
+          "p99_ms": 50.067,
+          "max_ms": 50.067,
+          "over_50ms": 1,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.503,
+          "low1_fps": 36.193,
+          "p50_ms": 24.615,
+          "p95_ms": 26.429,
+          "p99_ms": 27.262,
+          "max_ms": 28.08,
+          "over_50ms": 0,
+          "frame_count": 319
+        },
+        "sim_wall": 1.0029374334323935,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-1-mt8-bisonte-baseline",
+        "car": "mt8-bisonte",
+        "round": 1,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 390,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "b2c09a00709bad7d5c0f2a045254a8c73534eabc450742055aa55d48eaccd720",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.606,
+          "low1_fps": 30.783,
+          "p50_ms": 21.208,
+          "p95_ms": 23.25,
+          "p99_ms": 24.476,
+          "max_ms": 37.537,
+          "over_50ms": 0,
+          "frame_count": 390
+        },
+        "first_second": {
+          "fps": 44.776,
+          "low1_fps": 26.64,
+          "p50_ms": 21.05,
+          "p95_ms": 24.476,
+          "p99_ms": 37.537,
+          "max_ms": 37.537,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.849,
+          "low1_fps": 40.963,
+          "p50_ms": 21.219,
+          "p95_ms": 22.847,
+          "p99_ms": 23.942,
+          "max_ms": 25.227,
+          "over_50ms": 0,
+          "frame_count": 346
+        },
+        "sim_wall": 1.0019909019226105,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-1-mt8-bisonte-candidate",
+        "car": "mt8-bisonte",
+        "round": 1,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 386,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "68a1c61d42ca9f69c8f64370a492b820466b56115e6615ddf3301df72f9d34e3",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.139,
+          "low1_fps": 28.776,
+          "p50_ms": 21.296,
+          "p95_ms": 23.575,
+          "p99_ms": 24.745,
+          "max_ms": 41.519,
+          "over_50ms": 0,
+          "frame_count": 386
+        },
+        "first_second": {
+          "fps": 44.138,
+          "low1_fps": 24.085,
+          "p50_ms": 21.263,
+          "p95_ms": 24.725,
+          "p99_ms": 41.519,
+          "max_ms": 41.519,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.41,
+          "low1_fps": 40.244,
+          "p50_ms": 21.301,
+          "p95_ms": 23.415,
+          "p99_ms": 24.622,
+          "max_ms": 25.13,
+          "over_50ms": 0,
+          "frame_count": 342
+        },
+        "sim_wall": 1.0025678952192716,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-2-monster-car-2-baseline",
+        "car": "monster-car-2",
+        "round": 2,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "start",
+        "frames": 353,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "397864e9dba46ed5bc957073f016677c618f6ffe4407aa08e77ae54189ebcb34",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 39.898,
+          "low1_fps": 25.358,
+          "p50_ms": 24.87,
+          "p95_ms": 26.93,
+          "p99_ms": 28.458,
+          "max_ms": 46.721,
+          "over_50ms": 0,
+          "frame_count": 353
+        },
+        "first_second": {
+          "fps": 36.724,
+          "low1_fps": 21.404,
+          "p50_ms": 25.613,
+          "p95_ms": 42.255,
+          "p99_ms": 46.721,
+          "max_ms": 46.721,
+          "over_50ms": 0,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.294,
+          "low1_fps": 35.889,
+          "p50_ms": 24.784,
+          "p95_ms": 26.519,
+          "p99_ms": 27.513,
+          "max_ms": 28.16,
+          "over_50ms": 0,
+          "frame_count": 317
+        },
+        "sim_wall": 1.0027519148584652,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-2-monster-car-2-candidate",
+        "car": "monster-car-2",
+        "round": 2,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "start",
+        "frames": 354,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "e925c02e9235094b481680ac9035b6c65753dc31b74af777616f68ff6e7f90b6",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 40.011,
+          "low1_fps": 24.979,
+          "p50_ms": 24.834,
+          "p95_ms": 26.991,
+          "p99_ms": 28.168,
+          "max_ms": 47.922,
+          "over_50ms": 0,
+          "frame_count": 354
+        },
+        "first_second": {
+          "fps": 36.678,
+          "low1_fps": 20.867,
+          "p50_ms": 25.626,
+          "p95_ms": 42.958,
+          "p99_ms": 47.922,
+          "max_ms": 47.922,
+          "over_50ms": 0,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.426,
+          "low1_fps": 36.281,
+          "p50_ms": 24.647,
+          "p95_ms": 26.467,
+          "p99_ms": 27.212,
+          "max_ms": 27.863,
+          "over_50ms": 0,
+          "frame_count": 318
+        },
+        "sim_wall": 1.0028703114250395,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-2-mt8-bisonte-baseline",
+        "car": "mt8-bisonte",
+        "round": 2,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 388,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "843fca58929cff22dc0a5af93d205747e7eb81d688c00edfa5b80d1da1379998",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.415,
+          "low1_fps": 29.195,
+          "p50_ms": 21.279,
+          "p95_ms": 23.312,
+          "p99_ms": 24.691,
+          "max_ms": 40.03,
+          "over_50ms": 0,
+          "frame_count": 388
+        },
+        "first_second": {
+          "fps": 44.41,
+          "low1_fps": 24.981,
+          "p50_ms": 21.091,
+          "p95_ms": 24.691,
+          "p99_ms": 40.03,
+          "max_ms": 40.03,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.685,
+          "low1_fps": 40.869,
+          "p50_ms": 21.296,
+          "p95_ms": 22.919,
+          "p99_ms": 23.917,
+          "max_ms": 25.128,
+          "over_50ms": 0,
+          "frame_count": 344
+        },
+        "sim_wall": 1.0026849117256638,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-2-mt8-bisonte-candidate",
+        "car": "mt8-bisonte",
+        "round": 2,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 389,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "00cf56020249e6f4b30c94c3adcb2746f176404e819814df9823686a189de8ec",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.498,
+          "low1_fps": 28.878,
+          "p50_ms": 21.243,
+          "p95_ms": 23.362,
+          "p99_ms": 24.707,
+          "max_ms": 41.558,
+          "over_50ms": 0,
+          "frame_count": 389
+        },
+        "first_second": {
+          "fps": 44.398,
+          "low1_fps": 24.063,
+          "p50_ms": 21.085,
+          "p95_ms": 24.876,
+          "p99_ms": 41.558,
+          "max_ms": 41.558,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.78,
+          "low1_fps": 41.193,
+          "p50_ms": 21.257,
+          "p95_ms": 22.917,
+          "p99_ms": 24.024,
+          "max_ms": 24.586,
+          "over_50ms": 0,
+          "frame_count": 345
+        },
+        "sim_wall": 1.002579457250032,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-3-monster-car-2-baseline",
+        "car": "monster-car-2",
+        "round": 3,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "start",
+        "frames": 355,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "92bafeb4684b05a1a6702219db716cf2405778dd532566e79d7239f3f3358ec4",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 40.075,
+          "low1_fps": 22.68,
+          "p50_ms": 24.671,
+          "p95_ms": 27.003,
+          "p99_ms": 28.812,
+          "max_ms": 53.768,
+          "over_50ms": 1,
+          "frame_count": 355
+        },
+        "first_second": {
+          "fps": 36.311,
+          "low1_fps": 18.598,
+          "p50_ms": 25.474,
+          "p95_ms": 42.919,
+          "p99_ms": 53.768,
+          "max_ms": 53.768,
+          "over_50ms": 1,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.549,
+          "low1_fps": 36.369,
+          "p50_ms": 24.532,
+          "p95_ms": 26.488,
+          "p99_ms": 27.115,
+          "max_ms": 27.997,
+          "over_50ms": 0,
+          "frame_count": 319
+        },
+        "sim_wall": 1.0032631037802993,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-3-monster-car-2-candidate",
+        "car": "monster-car-2",
+        "round": 3,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "start",
+        "frames": 355,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 37,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 9.13144871826261,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 1.20014148044906,
+          "phase": "car_drive",
+          "phase_end_tick": 2123,
+          "phase_start_tick": 0,
+          "pilot_updates": 2124,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.287141855302236,
+          "tick": 2123
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "d4e92d55b0c9b3a8a41a555a540c3feaf8768188fe4f5dffd32164756eecf81c",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 40.119,
+          "low1_fps": 24.394,
+          "p50_ms": 24.698,
+          "p95_ms": 26.834,
+          "p99_ms": 28.247,
+          "max_ms": 51.117,
+          "over_50ms": 1,
+          "frame_count": 355
+        },
+        "first_second": {
+          "fps": 36.635,
+          "low1_fps": 19.563,
+          "p50_ms": 25.544,
+          "p95_ms": 43.402,
+          "p99_ms": 51.117,
+          "max_ms": 51.117,
+          "over_50ms": 1,
+          "frame_count": 36
+        },
+        "sustained": {
+          "fps": 40.554,
+          "low1_fps": 36.253,
+          "p50_ms": 24.586,
+          "p95_ms": 26.427,
+          "p99_ms": 27.356,
+          "max_ms": 27.687,
+          "over_50ms": 0,
+          "frame_count": 319
+        },
+        "sim_wall": 1.0031077585525876,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-3-mt8-bisonte-baseline",
+        "car": "mt8-bisonte",
+        "round": 3,
+        "version": "baseline",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 385,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "08175116e2f5cb153c116d3e130c8a3d7ae147026937c4326c2fc723bf0e0fbe",
+        "frames_sha256": "e48fef5911595ba62a08b2e3696c93abf3b5657a72330530574b12f6d3e92d9a",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.101,
+          "low1_fps": 28.822,
+          "p50_ms": 21.396,
+          "p95_ms": 23.681,
+          "p99_ms": 24.918,
+          "max_ms": 40.936,
+          "over_50ms": 0,
+          "frame_count": 385
+        },
+        "first_second": {
+          "fps": 44.235,
+          "low1_fps": 24.428,
+          "p50_ms": 21.187,
+          "p95_ms": 24.918,
+          "p99_ms": 40.936,
+          "max_ms": 40.936,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.354,
+          "low1_fps": 40.61,
+          "p50_ms": 21.414,
+          "p95_ms": 23.21,
+          "p99_ms": 23.967,
+          "max_ms": 25.293,
+          "over_50ms": 0,
+          "frame_count": 341
+        },
+        "sim_wall": 1.0027782975511954,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      },
+      {
+        "case": "home-3-mt8-bisonte-candidate",
+        "car": "mt8-bisonte",
+        "round": 3,
+        "version": "candidate",
+        "period": "day",
+        "spawn": "track_start",
+        "frames": 388,
+        "focused": true,
+        "motion": {
+          "brake_ticks": 73,
+          "done": true,
+          "experimental": true,
+          "failed": false,
+          "family": "car",
+          "forward_displacement_m": 18.9905350512827,
+          "min_agl_m": null,
+          "motion_ticks": 1920,
+          "peak_speed_mps": 3.2606266042318,
+          "phase": "car_drive",
+          "phase_end_tick": 2005,
+          "phase_start_tick": 0,
+          "pilot_updates": 2006,
+          "profile": "experimental-god-activity-v1",
+          "reason": "",
+          "required_motion_ticks": 1920,
+          "speed_mps": 0.299345485310636,
+          "tick": 2005
+        },
+        "input_sha256": "af3bc51b3117912dbf214fc0a10e88373c3d751fa205467d3db8d6709fa2cc85",
+        "frames_sha256": "e22f76a3f0ffbddf1c5ab5e5b3cd3faccc82b1ae4cfa29542b9960419d625392",
+        "native_binary": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "all": {
+          "fps": 46.422,
+          "low1_fps": 28.627,
+          "p50_ms": 21.263,
+          "p95_ms": 23.434,
+          "p99_ms": 24.809,
+          "max_ms": 42.034,
+          "over_50ms": 0,
+          "frame_count": 388
+        },
+        "first_second": {
+          "fps": 44.298,
+          "low1_fps": 23.79,
+          "p50_ms": 21.097,
+          "p95_ms": 24.809,
+          "p99_ms": 42.034,
+          "max_ms": 42.034,
+          "over_50ms": 0,
+          "frame_count": 44
+        },
+        "sustained": {
+          "fps": 46.709,
+          "low1_fps": 40.839,
+          "p50_ms": 21.272,
+          "p95_ms": 22.931,
+          "p99_ms": 23.891,
+          "max_ms": 25.132,
+          "over_50ms": 0,
+          "frame_count": 344
+        },
+        "sim_wall": 1.0025861009519728,
+        "viewport": {
+          "selected": "metalfx_spatial_quality",
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "nominal_3d_size": [
+            1920,
+            1200
+          ],
+          "execution_status": "unverified_trial",
+          "scale": 0.666666686534882
+        }
+      }
+    ],
+    "home_medians": {
+      "mt8-bisonte/baseline": {
+        "fps": 46.415,
+        "low1_fps": 29.195,
+        "p95_ms": 23.312,
+        "p99_ms": 24.691,
+        "over_50ms": 0,
+        "first_second_p95_ms": 24.691,
+        "sustained_p95_ms": 22.919,
+        "sim_wall_range": [
+          1.00199,
+          1.00278
+        ]
+      },
+      "mt8-bisonte/candidate": {
+        "fps": 46.422,
+        "low1_fps": 28.776,
+        "p95_ms": 23.434,
+        "p99_ms": 24.745,
+        "over_50ms": 0,
+        "first_second_p95_ms": 24.809,
+        "sustained_p95_ms": 22.931,
+        "sim_wall_range": [
+          1.00257,
+          1.00259
+        ]
+      },
+      "monster-car-2/baseline": {
+        "fps": 40.075,
+        "low1_fps": 24.676,
+        "p95_ms": 26.93,
+        "p99_ms": 28.632,
+        "over_50ms": 0,
+        "first_second_p95_ms": 42.578,
+        "sustained_p95_ms": 26.488,
+        "sim_wall_range": [
+          1.00275,
+          1.00327
+        ]
+      },
+      "monster-car-2/candidate": {
+        "fps": 40.079,
+        "low1_fps": 24.705,
+        "p95_ms": 26.905,
+        "p99_ms": 28.247,
+        "over_50ms": 1,
+        "first_second_p95_ms": 42.958,
+        "sustained_p95_ms": 26.429,
+        "sim_wall_range": [
+          1.00287,
+          1.00311
+        ]
+      }
+    }
+  },
+  "linux": {
+    "rig_us_per_draw": [
+      [
+        1,
+        "baseline",
+        1928.875
+      ],
+      [
+        1,
+        "candidate",
+        634.487
+      ],
+      [
+        2,
+        "baseline",
+        2155.635
+      ],
+      [
+        2,
+        "candidate",
+        831.058
+      ],
+      [
+        3,
+        "baseline",
+        2360.174
+      ],
+      [
+        3,
+        "candidate",
+        1105.876
+      ]
+    ],
+    "track": [
+      {
+        "candidate": false,
+        "prepare_us": 10,
+        "build_us": 4116695,
+        "total_us": 4116705,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 641,
+        "build_us": 2447696,
+        "total_us": 2448337,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 348,
+        "build_us": 2456119,
+        "total_us": 2456467,
+        "vertices": 72721
+      },
+      {
+        "candidate": false,
+        "prepare_us": 129,
+        "build_us": 4187203,
+        "total_us": 4187332,
+        "vertices": 72721
+      },
+      {
+        "candidate": false,
+        "prepare_us": 16,
+        "build_us": 4751064,
+        "total_us": 4751080,
+        "vertices": 72721
+      },
+      {
+        "candidate": true,
+        "prepare_us": 628,
+        "build_us": 2414737,
+        "total_us": 2415365,
+        "vertices": 72721
+      }
+    ],
+    "road": {
+      "mt8-bisonte/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          49091,
+          46986,
+          46542
+        ],
+        "new": [
+          36933,
+          37685,
+          36449
+        ]
+      },
+      "mt8-bisonte/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          58354,
+          61712,
+          61149
+        ],
+        "new": [
+          36517,
+          31916,
+          31863
+        ]
+      },
+      "mt8-bisonte/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          53570,
+          53404,
+          65595
+        ],
+        "new": [
+          47946,
+          43393,
+          46630
+        ]
+      },
+      "monster-car-2/start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          46373,
+          48625,
+          46770
+        ],
+        "new": [
+          34264,
+          38689,
+          34731
+        ]
+      },
+      "monster-car-2/track_start": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          63940,
+          79745,
+          67563
+        ],
+        "new": [
+          38941,
+          36571,
+          36245
+        ]
+      },
+      "monster-car-2/lake_shore": {
+        "queries": 420,
+        "repeats": 4,
+        "old": [
+          49279,
+          52286,
+          51359
+        ],
+        "new": [
+          37089,
+          38117,
+          36658
+        ]
+      }
+    },
+    "checks": {
+      "test_rcv_nitro_activity.gd": {
+        "ok": true,
+        "capture_id": "a2476d83-3d5f-427f-9b1f-1d740c56b9fe"
+      },
+      "test_rcv_activity.gd": {
+        "ok": true,
+        "capture_id": "a49afa06-149c-4adc-ae2e-0f868aa96b78"
+      },
+      "test_rcv_scenery_collision.gd": {
+        "ok": true,
+        "capture_id": "ca7692bb-0967-4279-9065-fff144dc354f"
+      },
+      "test_rcv_track_view.gd": {
+        "ok": true,
+        "capture_id": "f47c4068-b0ba-457a-9a03-dcec40e618ac"
+      },
+      "test_rcv_effects_activity.gd": {
+        "ok": true,
+        "capture_id": "38fe05fd-0313-4f97-9786-c850f535ee7f"
+      },
+      "test_rcv_nitro_visual.gd": {
+        "ok": true,
+        "capture_id": "a2f5ef35-2ddd-411c-b731-0af0d6b3561c"
+      },
+      "bench_render_road.gd": {
+        "ok": true,
+        "capture_id": "d22bb57a-5272-459f-b172-43f32f99f148"
+      },
+      "geometry_parity.gd": {
+        "ok": true,
+        "capture_id": "bdeef5a3-d652-4006-b3af-7af28d8ceb0c"
+      },
+      "bench_track.gd": {
+        "ok": true,
+        "capture_id": "cfd01360-fe81-4803-9b8e-39ca19f68933"
+      }
+    }
+  },
+  "windows": {
+    "format": "openrc-windows-car-render-comparison-v1",
+    "observed_utc": "2026-12-12T18:21:43.472562+00:00",
+    "platform": "Windows 11 Pro 10.0.26300 x86_64",
+    "processor": "AMD Ryzen 9 5900X",
+    "host": "DEVIL",
+    "mode": "checked headless CPU",
+    "source_base": "533ffdfb94230e99b243411f040ba599f62916b8",
+    "admission": {
+      "owner": "car-render-533f",
+      "reservation": {
+        "owner": "vq-rt-x1-rt-lane",
+        "since": 1797098444.675557
+      },
+      "external_simulators": true
+    },
+    "native": {
+      "abi_version": 1,
+      "architecture": "x86_64",
+      "backend": "native",
+      "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+      "binary_sha256": "f565f433ec369fe45b64d293b87e6482c4d29f884e11b9e41cd314586f3aac06",
+      "exception_flags": [
+        "/EHsc"
+      ],
+      "floating_point_flags": [
+        "/fp:strict"
+      ],
+      "platform": "windows",
+      "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+      "toolchain": {
+        "compiler_toolset": "14.51.36231",
+        "sdk_version": "10.0.26100.0",
+        "visual_studio_version": "18.9.12128.139"
+      },
+      "toolchain_sha256": "d62bc286c98e29467227213fae74e9634bdb258c02e6bbfcfdfcc05570ba6832"
+    },
+    "native_source_ci": {
+      "run": 49001619263,
+      "job": 150720999356,
+      "artifact": 16628806906,
+      "outcome": "failed native airfield geometry exact parity",
+      "checks": 15678,
+      "failures": 1530,
+      "native_parity_log_sha256": "6546cf505a7d4b1c18717aae87813d54bd7c57ca02f64739350ab9458bd5f4f6"
+    },
+    "jobs": {
+      "bench_grid": {
+        "job": "T-a8de68abfe16403daa434d8a74ee34c0",
+        "attempts": [],
+        "state": "FINISHED",
+        "reason": "CANCELED before dispatch",
+        "outcome": "CANCELED",
+        "mode": "performance",
+        "inputs": {
+          "app/vehicles/ground/ground_scene.gd": "88f37374b31dbec2d55fa5111a29b91c5f87a6bb012ca2df3e1c47bc2d266893",
+          "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+          "app/tests/bench_grid.gd": "69b884544e46ec56809be715305b89e61040380e1d063100e72e79355b62c80e",
+          "app/tests/baseline_model.gd": "494b91939abc6033f6c36bc013276365bed01ac2c0e38a4cb1d68fbfd465fd99"
+        }
+      },
+      "bench_render_road_win": {
+        "job": "T-cd61491e092b43aa8a3a326164271ba2",
+        "attempts": [],
+        "state": "FINISHED",
+        "reason": "CANCELED before dispatch",
+        "outcome": "CANCELED",
+        "mode": "performance",
+        "inputs": {
+          "app/vehicles/ground/ground_scene.gd": "97f36bf641a7233707f8c3136d589057e41a2cd2580a004a280a8bb8b722cb25",
+          "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+          "app/tests/bench_render_road_win.gd": "d6fc2ff12a65f60c688294cc203fac3aff2e9f1ab4c6a0c929da9217508574af",
+          "app/tests/baseline_model.gd": "494b91939abc6033f6c36bc013276365bed01ac2c0e38a4cb1d68fbfd465fd99"
+        }
+      },
+      "test_car_render_road_win": {
+        "job": "T-2e1786fd17844e0a872f73457c45e0eb",
+        "attempts": [
+          "A-7c8140e0cfac4d09b2d8e0d9da5b0b78"
+        ],
+        "state": "FINISHED",
+        "reason": "",
+        "outcome": "PASSED",
+        "mode": "functional",
+        "inputs": {
+          "app/vehicles/ground/ground_scene.gd": "97f36bf641a7233707f8c3136d589057e41a2cd2580a004a280a8bb8b722cb25",
+          "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+          "app/tests/test_car_render_road_win.gd": "e353adbf0155a0dac84508d0b05d805dd9cd4dc6444362bc27ec62e93e57b88c",
+          "app/tests/baseline_model.gd": "494b91939abc6033f6c36bc013276365bed01ac2c0e38a4cb1d68fbfd465fd99"
+        },
+        "checked": {
+          "command": [
+            "C:\\Development\\OpenRCsimulator\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+            "--path",
+            "D:\\OpenRC\\testqueue-bulk\\attempts\\A-7c8140e0cfac4d09b2d8e0d9da5b0b78\\source\\app",
+            "--audio-driver",
+            "Dummy",
+            "--headless",
+            "--script",
+            "res://tests/test_car_render_road_win.gd"
+          ],
+          "ok": true,
+          "counts": {
+            "error": 0,
+            "warning": 0
+          },
+          "elapsed_seconds": 21.421,
+          "required_text": [
+            "RENDER_ROAD_PARITY_OK"
+          ],
+          "log_sha256": "6b18c747be4add6b1577b640e7bbf4573d6f02d8bfba8db7c8da24db4bb25df8",
+          "reason": "passed"
+        },
+        "observations": [
+          "TRACK 72721 vertices, bytes equal=true",
+          "TRACK 72721 vertices, bytes equal=true",
+          "TRACK 72721 vertices, bytes equal=true",
+          "TRACK 72721 vertices, bytes equal=true",
+          "Backend mt8-bisonte { \"backend\": \"native\", \"backend_version\": \"openrc-ground-vehicle-native-evaluate-v3\", \"abi_version\": 1, \"solver_version\": \"openrc-ground-vehicle-dynamics-rk4-v6\", \"source_sha256\": \"0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf\", \"toolchain_sha256\": \"d62bc286c98e29467227213fae74e9634bdb258c02e6bbfcfdfcc05570ba6832\", \"binary_sha256\": \"f565f433ec369fe45b64d293b87e6482c4d29f884e11b9e41cd314586f3aac06\" }",
+          "ROAD_DIAGNOSTIC mt8-bisonte start native_full_byte_differences=52 max_height_m=0.0",
+          "ROAD_DIAGNOSTIC mt8-bisonte track_start native_full_byte_differences=25 max_height_m=0.0",
+          "ROAD_DIAGNOSTIC mt8-bisonte lake_shore native_full_byte_differences=51 max_height_m=0.0",
+          "Backend monster-car-2 { \"backend\": \"native\", \"backend_version\": \"openrc-ground-vehicle-native-evaluate-v3\", \"abi_version\": 1, \"solver_version\": \"openrc-ground-vehicle-dynamics-rk4-v6\", \"source_sha256\": \"0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf\", \"toolchain_sha256\": \"d62bc286c98e29467227213fae74e9634bdb258c02e6bbfcfdfcc05570ba6832\", \"binary_sha256\": \"f565f433ec369fe45b64d293b87e6482c4d29f884e11b9e41cd314586f3aac06\" }",
+          "ROAD_DIAGNOSTIC monster-car-2 start native_full_byte_differences=46 max_height_m=0.0",
+          "ROAD_DIAGNOSTIC monster-car-2 track_start native_full_byte_differences=22 max_height_m=0.0",
+          "ROAD_DIAGNOSTIC monster-car-2 lake_shore native_full_byte_differences=30 max_height_m=0.0",
+          "RENDER_ROAD_PARITY_OK"
+        ]
+      },
+      "test_rcv_nitro_activity": {
+        "job": "T-2825727bd5c444f3ad0de8c65877ac25",
+        "attempts": [
+          "A-252f6c72ac8245adab79d7cdb7e29aca"
+        ],
+        "state": "FINISHED",
+        "reason": "",
+        "outcome": "PASSED",
+        "mode": "functional",
+        "inputs": {
+          "app/vehicles/ground/ground_scene.gd": "88f37374b31dbec2d55fa5111a29b91c5f87a6bb012ca2df3e1c47bc2d266893",
+          "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+          "app/tests/test_rcv_nitro_activity.gd": "61587837d02314f5eaff21ccac159a48d7623b72df24cb0e1da8e726e59a997b",
+          "app/tests/baseline_model.gd": "494b91939abc6033f6c36bc013276365bed01ac2c0e38a4cb1d68fbfd465fd99"
+        },
+        "checked": {
+          "command": [
+            "C:\\Development\\OpenRCsimulator\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+            "--path",
+            "D:\\OpenRC\\testqueue-bulk\\attempts\\A-252f6c72ac8245adab79d7cdb7e29aca\\source\\app",
+            "--audio-driver",
+            "Dummy",
+            "--headless",
+            "--script",
+            "res://tests/test_rcv_nitro_activity.gd"
+          ],
+          "ok": true,
+          "counts": {
+            "error": 0,
+            "warning": 0
+          },
+          "elapsed_seconds": 27.235,
+          "required_text": [
+            "RCV nitro activity:"
+          ],
+          "log_sha256": "d6721d1fde12a2cc59c1e5ac3bb048a267ac6a8760acf229f54c08091ce9ed23",
+          "reason": "passed"
+        },
+        "observations": [
+          "RCV nitro activity: 99 checks, 0 failures"
+        ]
+      },
+      "test_rcv_render_audit": {
+        "job": "T-bff720e0260b4aa38e768b0902588bff",
+        "attempts": [
+          "A-0e1cb449e6304c34bebf98338cb40551"
+        ],
+        "state": "FINISHED",
+        "reason": "",
+        "outcome": "PASSED",
+        "mode": "functional",
+        "inputs": {
+          "app/vehicles/ground/ground_scene.gd": "88f37374b31dbec2d55fa5111a29b91c5f87a6bb012ca2df3e1c47bc2d266893",
+          "app/vehicles/ground/monster_car_2_model.gd": "8470b4a156cc4ea2871f99e4a9d08cd61351b5df416a72ab06fd7ed4e6e3d8b2",
+          "app/tests/test_rcv_render_audit.gd": "6fd2c86db5f8d2bed08778dcca5c3d978349c579995367228bcaee5fcfbd5cff",
+          "app/tests/baseline_model.gd": "494b91939abc6033f6c36bc013276365bed01ac2c0e38a4cb1d68fbfd465fd99"
+        },
+        "checked": {
+          "command": [
+            "C:\\Development\\OpenRCsimulator\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+            "--path",
+            "D:\\OpenRC\\testqueue-bulk\\attempts\\A-0e1cb449e6304c34bebf98338cb40551\\source\\app",
+            "--audio-driver",
+            "Dummy",
+            "--headless",
+            "--script",
+            "res://tests/test_rcv_render_audit.gd"
+          ],
+          "ok": true,
+          "counts": {
+            "error": 0,
+            "warning": 0
+          },
+          "elapsed_seconds": 0.797,
+          "required_text": [
+            "34 checks, 0 failures"
+          ],
+          "log_sha256": "cffdbcba3074dc9a52619d1360092d5ef6b4100467b1a1bd631c7f20d62cce03",
+          "reason": "passed"
+        },
+        "observations": [
+          "RCV render audit: 34 checks, 0 failures"
+        ]
+      }
+    }
+  }
+}

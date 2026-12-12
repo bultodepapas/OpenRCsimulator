@@ -18,6 +18,7 @@ const Population = preload("res://scenery/population.gd")
 const ImportedVegetation = preload("res://scenery/imported_vegetation.gd")
 const VegetationPlacement = preload("res://scenery/vegetation_placement.gd")
 const PitShelterVerge = preload("res://scenery/pit_shelter_verge.gd")
+const ClubHedge = preload("res://scenery/club_hedge.gd")
 const ImportedHedge = preload("res://scenery/imported_hedge.gd")
 const SupportSurfaces = preload("res://scenery/support_surfaces.gd")
 const Palette = preload("res://scenery/palette.gd")
@@ -585,9 +586,13 @@ static func _advance_group(context: _SceneryBuild) -> void:
 				kit.damage_ranges.back()["beam"] = piece
 			else: _finish_group(context)
 		"hedge":
-			var pts: Array[Vector2] = []
-			for point: Vector2 in group.points: pts.append(_xz(point))
-			var hedge := ImportedHedge.build(pts, group.height, group.width, group.seed, context.quality)
+			var hedge: Node3D
+			if group.get("planting", "") == "club_hedge":
+				hedge = ClubHedge.build(group.id, group.points, group.seed, context.quality)
+			else:
+				var pts: Array[Vector2] = []
+				for point: Vector2 in group.points: pts.append(_xz(point))
+				hedge = ImportedHedge.build(pts, group.height, group.width, group.seed, context.quality)
 			hedge.name = "ImportedHedge_" + str(group.id)
 			context.root.add_child(hedge)
 			_finish_group(context)
@@ -654,7 +659,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		stats["farm_tractor_triangles"] = Population.triangles(tractor.mesh)
 		stats["farm_tractor_surfaces"] = tractor.mesh.get_surface_count()
 	elif VegetationPlacement.handles(prefab):
-		var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id))
+		var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id), str(group.get("tree_variant", "")))
 		var plant_xf := ImportedVegetation.fit_to_height(plant.asset_id, plant.height, xf)
 		var tone := 0.90 + 0.10 * Palette.hash01(pl.seed, 834)
 		var tint := Color(tone, minf(1.0, tone + 0.035), tone, 1.0)
@@ -714,7 +719,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			shadow_xf.origin.y = SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
 		var shadow_size: Vector3 = spec.size
 		if VegetationPlacement.handles(prefab):
-			var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id))
+			var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id), str(group.get("tree_variant", "")))
 			shadow_size = Vector3(plant.width, plant.height, plant.depth)
 			if plant.asset_id == "maple_tree":
 				shadow_mode = "crown"

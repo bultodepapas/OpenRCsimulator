@@ -12,7 +12,8 @@
 ## were uploaded in bulk).
 ##
 ## Traced-only nodes and batches (static_casters.gd TRACED_ONLY) are marked with the shared ones: nothing of theirs is
-## owned. Marks follow mesh swaps: the engine drops a mark when an instance's base changes, so `refresh` (the
+## owned. A traced-only entry that is also `exclusive` (a people batch a projected cell cue may draw, VQ-RT-M1a) is
+## marked with the exclusive state instead, and still never owned. Marks follow mesh swaps: the engine drops a mark when an instance's base changes, so `refresh` (the
 ## controller's slow check) marks again every wanted node whose base changed or that re-entered the tree.
 extends RefCounted
 

@@ -10,6 +10,7 @@ const Palette := preload("res://scenery/palette.gd")
 const VegetationPlacement := preload("res://scenery/vegetation_placement.gd")
 const SupportSurfaces := preload("res://scenery/support_surfaces.gd")
 const FlightlineBarrier := preload("res://render/flightline_barrier.gd")
+const ClubHedgeProfile := preload("res://scenery/club_hedge_profile.gd")
 const FenceParts := preload("res://scenery/fence_parts.gd")
 const RcTrack := preload("res://physics/ground_vehicle/airfield_track.gd")
 
@@ -28,6 +29,8 @@ const SHADE_TREE_TRUNK_HEIGHT_VARIATION_FRACTION := 0.025
 # 0.1272657/1.0192933 = 0.124857, Quercus 2 22.9070053/71.8539352 = 0.318800.
 # Pine leaves start at 0.409726, above the generic trunk-top crown edge.
 const LANDSCAPELAB_CROWN_BOTTOM_FRACTIONS := {
+	"landscapelab_fraxinus": 0.245,
+	"landscapelab_betula": 0.311,
 	"landscapelab_quercus": 0.22,
 	"landscapelab_fagus": 0.12,
 	"landscapelab_quercus2": 0.31,
@@ -381,7 +384,7 @@ static func _add_scenery(proxies: Array[Dictionary], scenery: Dictionary,
 				_add_avanti_cradle(proxies, "%s:%02d" % [group_id, index], north, east, heading)
 			elif prefab == "shade_tree":
 				_add_imported_tree_proxies(proxies, "%s:%02d" % [group_id, index], prefab, north, east, heading,
-					int(placement.get("seed", 0)))
+					int(placement.get("seed", 0)), str(group.get("tree_variant", "")))
 			elif prefab == "sapling":
 				_add_imported_tree_proxies(proxies, "%s:%02d" % [group_id, index], prefab, north, east, heading,
 					int(placement.get("seed", 0)))
@@ -595,9 +598,9 @@ static func _add_field_detail_tree_proxies(proxies: Array[Dictionary], id: Strin
 
 
 static func _add_imported_tree_proxies(proxies: Array[Dictionary], id: String, prefab: String,
-		north: float, east: float, heading: float, seed: int) -> void:
+		north: float, east: float, heading: float, seed: int, tree_variant: String = "") -> void:
 	# Use the same canonical imported asset and uniform target height as the rendered plant.
-	var vegetation: Dictionary = VegetationPlacement.spec(prefab, seed)
+	var vegetation: Dictionary = VegetationPlacement.spec(prefab, seed, "", tree_variant)
 	if vegetation.is_empty():
 		return
 	var height := float(vegetation.height)
@@ -644,6 +647,16 @@ static func _add_line_obstacles(proxies: Array[Dictionary], group: Dictionary) -
 	var group_type := str(group.get("type", ""))
 	var height := float(group.get("height", 0.0))
 	if group_type == "hedge":
+		if group.get("planting", "") == "club_hedge":
+			var spans := ClubHedgeProfile.spans(group_id, points)
+			for index in spans.size():
+				var span: Dictionary = spans[index]
+				_add_line_box(proxies, "hedge:%s:span:%02d" % [group_id, index], "tree_foliage", "hedge",
+					"soft_foliage_impulse", span.start, span.end, span.width, span.height, -0.5 * float(span.height))
+				# A continuous hedge tapers at its two open ends. Interior divisions
+				# only change the dimensions of the fitted soft volume.
+				proxies.back()["hedge_open_ends"] = (1 if index == 0 else 0) | (2 if index + 1 == spans.size() else 0)
+			return
 		var width := float(group.get("width", 1.0))
 		for index: int in range(points.size() - 1):
 			_add_line_box(proxies, "hedge:%s:%02d" % [group_id, index], "tree_foliage", "hedge",

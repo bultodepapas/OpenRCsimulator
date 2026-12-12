@@ -61,6 +61,7 @@ const SURFACE_SEARCH_M := 0.12
 const LAMP_SEARCH_M := 0.18
 const SURFACE_QUERY_SCALE := 1000.0 # TriangleMesh tolerances are in input units; RC triangles need mm.
 ## Estimated on-axis output for the whole fixed-wing installation, on the field's daylight scale.
+const LANDING_PITCH_RAD := -6.0 * PI / 180.0
 const LANDING_PEAK_CD := 2000.0
 const LANDING_ENERGY := LANDING_PEAK_CD / 100000.0
 const LANDING_RANGE_M := 80.0
@@ -1292,7 +1293,7 @@ static func _landing_beam(label: String, aperture: Vector3) -> SpotLight3D:
 	var beam := SpotLight3D.new()
 	beam.name = label
 	beam.position = aperture
-	beam.rotation.x = deg_to_rad(-6.0)
+	beam.rotation.x = LANDING_PITCH_RAD
 	beam.light_color = _factory_color("landing")
 	beam.light_energy = LANDING_ENERGY
 	beam.spot_range = LANDING_RANGE_M
@@ -1311,7 +1312,7 @@ static func _share_landing_energy(group: Array) -> void:
 
 static func _factory_basis(id: String, anchor: Dictionary) -> Basis:
 	var axis := Vector3.UP
-	if id.begins_with("landing"): axis = Vector3.FORWARD.rotated(Vector3.RIGHT, deg_to_rad(-6.0))
+	if id.begins_with("landing"): axis = Vector3.FORWARD.rotated(Vector3.RIGHT, LANDING_PITCH_RAD)
 	elif id.ends_with("_left"): axis = Vector3.LEFT
 	elif id.ends_with("_right"): axis = Vector3.RIGHT
 	elif id == "nav_tail": axis = Vector3.BACK
@@ -1349,11 +1350,38 @@ static func _fit_removable_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary,
 		if factory.has(id): continue
 		var lamp := kit.get_node_or_null(NodePath(id.replace("landing", "landing_lamp"))) as MeshInstance3D
 		if lamp == null: continue
+		_aim_landing_socket(lamp)
 		var beam := kit.get_node(NodePath(id.replace("landing", "landing_light"))) as SpotLight3D
 		beam.position = lamp.position + lamp.basis.y * float(lamp.get_meta("lamp_aperture_offset_m"))
 		beam.basis = Basis(lamp.basis.x, lamp.basis.z, -lamp.basis.y)
 		beam.set_meta("lighting_surface_host", lamp.get_meta("lighting_surface_host"))
 		beam.set_meta("follow", lamp.get_meta("lighting_surface_host"))
+
+
+## Join the verified skin footprint to the tilted lens flange. Both end rings clear
+## the opposite plane, even on an underside mount. All dimensions are in socket metres.
+static func _aim_landing_socket(lamp: MeshInstance3D) -> void:
+	var seat := lamp.transform
+	var axis := (seat.basis.inverse() * Vector3.FORWARD.rotated(Vector3.RIGHT, LANDING_PITCH_RAD)).normalized()
+	if axis.is_equal_approx(Vector3.UP): return
+	var radius := float(lamp.get_meta("lamp_diameter_m")) * 0.54 / 0.84
+	var tilt := Basis(Quaternion(Vector3.UP, axis))
+	var rise := radius * (Vector3.UP.cross(axis).length() + 0.1)
+	var optic := Transform3D(tilt, (Vector3.UP + axis) * rise / (1.0 + axis.y))
+	var foot := optic.affine_inverse()
+	var housing := LedSurface.new()
+	housing.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in 10:
+		var angle := TAU * side / 10.0
+		var next := TAU * (side + 1) / 10.0
+		var a := Vector3(cos(angle), 0, sin(angle)) * radius
+		var b := Vector3(cos(next), 0, sin(next)) * radius
+		var outward := ((a + b) + foot.basis * (a + b)).normalized()
+		_hardware_quad(housing, foot * a, foot * b, b, a, outward, Color(0.12, 0.14, 0.15))
+	var mesh := lamp.mesh as ArrayMesh
+	housing.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, mesh.surface_get_material(1))
+	lamp.transform = seat * optic
 
 
 static func _resize_retrofit_bulb(lamp: MeshInstance3D, diameter: float) -> void:
@@ -1545,8 +1573,12 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 		var label := str(lamp.name)
 		var anchor_id := "landing_right" if label == "landing_lamp_right" else "landing" if label == "landing_lamp" else label
 		var authored := anchors.has(anchor_id)
-		var preferred := Vector3.FORWARD if label.begins_with("landing_") else Vector3.UP
-		if label.ends_with("left"): preferred = Vector3.LEFT
+		var preferred := Vector3.UP
+		var emission_axis := Vector3.ZERO
+		if label.begins_with("landing_"):
+			preferred = Vector3.FORWARD
+			if retrofit: emission_axis = Vector3.FORWARD.rotated(Vector3.RIGHT, LANDING_PITCH_RAD)
+		elif label.ends_with("left"): preferred = Vector3.LEFT
 		elif label.ends_with("right"): preferred = Vector3.RIGHT
 		elif label == "nav_tail": preferred = Vector3.BACK
 		elif label.ends_with("ventral"): preferred = Vector3.DOWN
@@ -1562,9 +1594,9 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 			for host: Dictionary in hosts:
 				if owner == host.node or (owner != null and owner.is_ancestor_of(host.node)):
 					candidates.append(host)
-		best = _find_bulb_seat(candidates, cached, lamp.position, preferred, false, model_basis)
+		best = _find_bulb_seat(candidates, cached, lamp.position, preferred, false, model_basis, emission_axis)
 		if best.is_empty() and not authored:
-			best = _find_bulb_seat(candidates, cached, lamp.position, preferred, true, model_basis)
+			best = _find_bulb_seat(candidates, cached, lamp.position, preferred, true, model_basis, emission_axis)
 		if retrofit:
 			var diameter := _fit_package(best)
 			if authored and (diameter == 0.0 or (model_basis * (best.position - lamp.position)).length() > 0.0005):
@@ -1581,9 +1613,9 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 					lamp.remove_meta("follow")
 					lamp.remove_meta("follow_offset")
 					lamp.position = fallback[anchor_id]
-					best = _find_bulb_seat(hosts, cached, lamp.position, preferred, false, model_basis)
+					best = _find_bulb_seat(hosts, cached, lamp.position, preferred, false, model_basis, emission_axis)
 					if best.is_empty():
-						best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true, model_basis)
+						best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true, model_basis, emission_axis)
 					diameter = _fit_package(best)
 			# A ray through the edge of a tapered wing can hit a valid face with
 			# insufficient room for the flange. Move at most 24 mm toward the
@@ -1596,7 +1628,7 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 						break
 				var inward: Vector3 = (near_hosts[0].box.get_center() - best.position).normalized()
 				for step: float in [0.006, 0.012, 0.024]:
-					var retry := _find_bulb_seat(near_hosts, cached, best.position + inward * step / maxf((model_basis * inward).length(), 0.000001), preferred, false, model_basis)
+					var retry := _find_bulb_seat(near_hosts, cached, best.position + inward * step / maxf((model_basis * inward).length(), 0.000001), preferred, false, model_basis, emission_axis)
 					if retry.is_empty() or (model_basis * (retry.position - lamp.position)).length() > LAMP_SEARCH_M:
 						continue
 					diameter = _fit_package(retry)
@@ -1631,10 +1663,11 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 ## Most bulbs seat with a few fixed BVH rays. A tapered tip can fall between
 ## all of them. Only on a miss, aim through a nearby real face on each candidate
 ## host. The BVH selects the first skin along the ray with the same range limit.
-static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: Vector3, preferred: Vector3, aim_at_skin: bool, model_basis := Basis.IDENTITY) -> Dictionary:
+static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: Vector3, preferred: Vector3, aim_at_skin: bool, model_basis := Basis.IDENTITY, emission_axis := Vector3.ZERO) -> Dictionary:
 	var best := {}
 	var best_score := INF
 	var inverse := model_basis.inverse()
+	var beam_axis := (model_basis * emission_axis).normalized()
 	# Axis extents of the world search sphere in the model frame.
 	var rows := inverse.transposed()
 	var search_extent := Vector3(rows.x.length(), rows.y.length(), rows.z.length()) * LAMP_SEARCH_M
@@ -1673,6 +1706,9 @@ static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: 
 			var position: Vector3 = host.transform * (Vector3(hit.position) / SURFACE_QUERY_SCALE)
 			var normal: Vector3 = (host.inverse.basis.transposed() * Vector3(hit.normal)).normalized()
 			if normal.dot(direction) < 0.0: normal = -normal
+			# The whole landing cone must clear the seat plane, including on scaled models.
+			if emission_axis != Vector3.ZERO and (inverse.transposed() * normal).normalized().dot(beam_axis) < sin(deg_to_rad(LANDING_ANGLE_DEG)):
+				continue
 			var distance := (model_basis * (position - seed)).length()
 			var score := distance + (1.0 - normal.dot(preferred)) * 0.001
 			if distance <= LAMP_SEARCH_M and score < best_score:

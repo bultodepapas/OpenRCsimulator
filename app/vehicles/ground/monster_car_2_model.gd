@@ -29,6 +29,7 @@ class TrackSampler extends RefCounted:
 	var offset := 0
 	var correction := Transform3D.IDENTITY
 	var values := PackedFloat32Array()
+	var pose := Transform3D.IDENTITY
 
 
 ## `skin` is a stock paint id from data/vehicle_paints.json ("" or unknown = the delivered livery).
@@ -120,13 +121,14 @@ static func build(skin := "") -> Dictionary:
 	var base_transforms := {}
 	for name: String in mesh_nodes:
 		base_transforms[name] = (mesh_nodes[name] as MeshInstance3D).transform
+	var samplers := {}
 	var draw_tracks: Array[Dictionary] = []
 	for name: String in track_nodes:
 		if name.begins_with("@wheel_"):
 			continue
 		draw_tracks.append({
 			"mesh": mesh_nodes[name] as MeshInstance3D,
-			"sampler": _compile_track(track_nodes[name]),
+			"sampler": _compile_track(track_nodes[name], rig_bytes, samplers),
 		})
 	var draw_wheel_groups: Array[Dictionary] = []
 	var wheel_groups: Dictionary = bindings.get("wheel_groups", {})
@@ -142,7 +144,7 @@ static func build(skin := "") -> Dictionary:
 				"base": base_transforms[name],
 			})
 		draw_wheel_groups.append({
-			"sampler": _compile_track(track_nodes[pivot_track]),
+			"sampler": _compile_track(track_nodes[pivot_track], rig_bytes, samplers),
 			"spin_sign": float(group.get("spin_sign", 1.0)),
 			"meshes": draw_meshes,
 		})
@@ -199,6 +201,7 @@ static func build(skin := "") -> Dictionary:
 		"_engine_pivot": engine_pivot,
 		"_engine_pivot_inverse": engine_pivot.affine_inverse(),
 		"_draw_tracks": draw_tracks,
+		"_draw_samplers": samplers.values(),
 		"_draw_wheel_groups": draw_wheel_groups,
 		"_draw_engine_nodes": draw_engine_nodes,
 		"_draw_inputs": {"h_FL": 0.0, "h_FR": 0.0, "h_RL": 0.0, "h_RR": 0.0, "steer": 0.0},
@@ -394,20 +397,19 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	visual.travel_outside_art = outside
 
 	var rig_bytes: PackedByteArray = visual.get("_rig_bytes", PackedByteArray())
-	for track_item: Dictionary in visual.get("_draw_tracks", []):
-		var mesh: MeshInstance3D = track_item.get("mesh") as MeshInstance3D
-		var transform_value: Variant = _sample_compiled_track(track_item.get("sampler") as TrackSampler, rig_bytes, inputs)
-		if not transform_value is Transform3D:
+	for sampler: TrackSampler in visual._draw_samplers:
+		if not _sample_compiled_track(sampler, rig_bytes, inputs):
 			return false
-		mesh.transform = transform_value
+	for track_item: Dictionary in visual._draw_tracks:
+		var mesh: MeshInstance3D = track_item.mesh
+		var sampler: TrackSampler = track_item.sampler
+		mesh.transform = sampler.pose
 
 	var draw_wheel_groups: Array = visual.get("_draw_wheel_groups", [])
 	for corner_index in CORNERS.size():
 		var group: Dictionary = draw_wheel_groups[corner_index]
-		var pivot_value: Variant = _sample_compiled_track(group.get("sampler") as TrackSampler, rig_bytes, inputs)
-		if not pivot_value is Transform3D:
-			return false
-		var pivot: Transform3D = pivot_value
+		var sampler: TrackSampler = group.sampler
+		var pivot := sampler.pose
 		var spin_sign := float(group.spin_sign)
 		var angle := spin_sign * state[STATE_WHEEL_ANGLE_START + corner_index]
 		var wheel_spin := pivot * Transform3D(Basis(Vector3.FORWARD, angle), Vector3.ZERO) * pivot.affine_inverse()
@@ -427,7 +429,7 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	var bell_phase := 0.0
 	for corner_index in 4: bell_phase += state[STATE_WHEEL_ANGLE_START + corner_index] * 0.25
 	bell_phase *= float(visual.get("gear_ratio", 0.0))
-	var bell_spin := engine_pivot * Transform3D(Basis(Vector3.FORWARD, fposmod(bell_phase, TAU)), Vector3.ZERO) * engine_pivot.affine_inverse()
+	var bell_spin := engine_pivot * Transform3D(Basis(Vector3.FORWARD, fposmod(bell_phase, TAU)), Vector3.ZERO) * engine_pivot_inverse
 	for engine_item: Dictionary in visual.get("_draw_engine_nodes", []):
 		var engine_mesh := engine_item.mesh as MeshInstance3D
 		var base: Transform3D = engine_mesh.transform if engine_item.animated else engine_item.base
@@ -435,10 +437,19 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	return true
 
 
-static func _compile_track(track: Dictionary) -> TrackSampler:
-	var sampler := TrackSampler.new()
+static func _compile_track(track: Dictionary, bytes: PackedByteArray, samplers: Dictionary) -> TrackSampler:
+	# Flattened meshes often follow exactly the same baked transform as their wheel or linkage.
+	# Compare complete sample bytes and sampling metadata once while binding the imported model.
+	var offset := int(track.offset)
+	var samples := bytes.slice(offset, offset + int(track.float_count) * 4)
 	var axes: Array = track.get("axes", [])
 	var ranges: Array = track.get("ranges", [])
+	var key := [var_to_bytes([axes, ranges, track.correction]), samples]
+	var existing: TrackSampler = samplers.get(key)
+	if existing != null:
+		return existing
+	var sampler := TrackSampler.new()
+	samplers[key] = sampler
 	sampler.axis_names.resize(axes.size())
 	sampler.low_values.resize(axes.size())
 	sampler.steps.resize(axes.size())
@@ -452,21 +463,21 @@ static func _compile_track(track: Dictionary) -> TrackSampler:
 		sampler.low_values[axis_index] = float(range_values[0])
 		sampler.steps[axis_index] = float(range_values[2])
 		sampler.counts[axis_index] = int(range_values[3])
-	sampler.offset = int(track.get("offset", 0))
+	sampler.offset = offset
 	sampler.correction = _transform_from_floats(track.get("correction", []))
 	sampler.values.resize(12)
 	return sampler
 
 
-static func _sample_compiled_track(sampler: TrackSampler, bytes: PackedByteArray, inputs: Dictionary) -> Variant:
+static func _sample_compiled_track(sampler: TrackSampler, bytes: PackedByteArray, inputs: Dictionary) -> bool:
 	if sampler == null or bytes.is_empty():
-		return null
+		return false
 	var axis_count := sampler.axis_names.size()
 	sampler.values.fill(0.0)
 	for axis_index in axis_count:
 		var count := sampler.counts[axis_index]
 		if count < 1:
-			return null
+			return false
 		if count == 1:
 			sampler.low_indices[axis_index] = 0
 			sampler.high_indices[axis_index] = 0
@@ -495,10 +506,11 @@ static func _sample_compiled_track(sampler: TrackSampler, bytes: PackedByteArray
 			continue
 		var sample_offset := sampler.offset + flat_index * 12 * 4
 		if sample_offset < 0 or sample_offset + 48 > bytes.size():
-			return null
+			return false
 		for component in 12:
 			sampler.values[component] += bytes.decode_float(sample_offset + component * 4) * weight
-	return sampler.correction * _transform_from_floats(sampler.values)
+	sampler.pose = sampler.correction * _transform_from_floats(sampler.values)
+	return true
 
 
 static func _inverse_steer_map(steer_map: Array, wheel_angle_rad: float) -> float:

@@ -1,0 +1,42 @@
+## Club Field's woody hedge envelope in world north/east metres.
+## Rendering and soft foliage contacts use the same divisions at every preset.
+extends RefCounted
+
+const Palette := preload("res://scenery/palette.gd")
+
+const MAX_HEIGHT_M := 2.3
+const MAX_WIDTH_M := 3.0
+const MAX_LENGTH_M := 600.0
+
+
+static func spans(group_id: String, points: Array) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var seed := 3959 if group_id == "hedge-north-w" else 4973
+	for leg in range(points.size() - 1):
+		var start: Vector2 = points[leg]
+		var finish: Vector2 = points[leg + 1]
+		var length := start.distance_to(finish)
+		if length < 0.01:
+			continue
+		var direction := (finish - start) / length
+		var count := maxi(1, roundi(length / 8.0))
+		for index in count:
+			var a := start.lerp(finish, float(index) / count)
+			var b := start.lerp(finish, float(index + 1) / count)
+			var east := (a.y + b.y) * 0.5
+			var variation := Palette.hash01(seed, result.size(), 71)
+			# Leave a low sweep in front of the lake and taper either end of the opening.
+			var west := 1.0 - smoothstep(-90.0, -45.0, east)
+			var east_return := smoothstep(200.0, 220.0, east) * (1.0 - smoothstep(240.0, 260.0, east))
+			var tall := west + east_return
+			var height := 1.30 + 0.40 * variation + 0.60 * tall
+			var width := 2.0 + 0.65 * tall + 0.35 * Palette.hash01(seed, result.size(), 83)
+			# Keep the full width of the angled end face outside the 14 m break.
+			var end_trim := absf(direction.x) * width * 0.5 / maxf(absf(direction.y), 0.001)
+			if group_id == "hedge-north-w" and leg == points.size() - 2 and index == count - 1:
+				b -= direction * minf(end_trim, length / count * 0.25)
+			elif group_id == "hedge-north-e" and leg == 0 and index == 0:
+				a += direction * minf(end_trim, length / count * 0.25)
+			result.append({start = a, end = b, height = height, width = width,
+				variant = mini(3, int(Palette.hash01(seed, result.size(), 17) * 4.0))})
+	return result

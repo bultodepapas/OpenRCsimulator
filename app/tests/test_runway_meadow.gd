@@ -43,6 +43,7 @@ func _initialize() -> void:
 	var colonies: Dictionary = {}
 	var clear := true
 	var sized := true
+	var verge_counts := Vector4i.ZERO # west grass, west total, east clover, east total
 	var close_grass := 0
 	var short_near_pilot := true
 	var accents_keep_height := true
@@ -51,6 +52,14 @@ func _initialize() -> void:
 		species[plant.asset_id] = int(species.get(plant.asset_id, 0)) + 1
 		colonies[plant.colony] = int(colonies.get(plant.colony, 0)) + 1
 		clear = clear and NearGrass.accepts(float(plant.north), float(plant.east), field)
+		var west_distance := ((Vector2(plant.north, plant.east) - Vector2(30.0, -33.0)) / Vector2(1.5, 4.5)).length()
+		var east_distance := ((Vector2(plant.north, plant.east) - Vector2(32.0, 35.0)) / Vector2(1.5, 4.5)).length()
+		if west_distance <= 1.0:
+			verge_counts.x += int(plant.asset_id == "grass_lolipop_small")
+			verge_counts.y += 1
+		if east_distance <= 1.0:
+			verge_counts.z += int(plant.asset_id == "clover_1")
+			verge_counts.w += 1
 		var height := float(plant.height_m)
 		sized = sized and height > 0.03 and height < 0.7 and is_finite(float(plant.ground_up_m))
 		var source_range: Vector2 = Meadow.HEIGHT_RANGES[plant.asset_id]
@@ -60,6 +69,9 @@ func _initialize() -> void:
 				short_near_pilot = short_near_pilot and height <= source_range.y * 0.45 + 0.000001
 		else:
 			accents_keep_height = accents_keep_height and height >= source_range.x and height <= source_range.y
+	_check("west verge favours fine grass and east verge favours clover",
+		verge_counts.x >= 4 and verge_counts.x * 2 >= verge_counts.y
+		and verge_counts.z >= 4 and verge_counts.z * 2 >= verge_counts.w, str(verge_counts))
 	_check("budget holds", triangles <= Meadow.MAX_SOURCE_TRIANGLES, str(triangles))
 	_check("runway, rotor pad and pilot station stay clear", clear)
 	_check("heights stay within the short-rough envelope", sized)

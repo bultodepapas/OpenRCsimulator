@@ -133,9 +133,9 @@ class BuildLibraryTests(unittest.TestCase):
             self.assertIn("maple_tree", candidate_ids)
             self.assertIn("maple_tree", installed_ids)
             self.assertTrue(set(library.LANDSCAPELAB_ASSETS).issubset(installed_ids))
-            self.assertEqual(catalog["counts"]["total_assets"], 30)
-            self.assertEqual(catalog["counts"]["trees"], 13)
-            self.assertEqual(len(catalog["sources"]), 10)
+            self.assertEqual(catalog["counts"]["total_assets"], 33)
+            self.assertEqual(catalog["counts"]["trees"], 15)
+            self.assertEqual(len(catalog["sources"]), 12)
 
             candidates = {
                 asset["id"]: asset
@@ -171,9 +171,9 @@ class BuildLibraryTests(unittest.TestCase):
         ):
             catalog, library_files = library.catalog_for(standard, crops, reeds, oak)
 
-        self.assertEqual(catalog["counts"]["total_assets"], 30)
-        self.assertEqual(catalog["counts"]["trees"], 13)
-        self.assertEqual(len(catalog["sources"]), 10)
+        self.assertEqual(catalog["counts"]["total_assets"], 33)
+        self.assertEqual(catalog["counts"]["trees"], 15)
+        self.assertEqual(len(catalog["sources"]), 12)
         self.assertEqual(
             library.sha256_file(library.LANDSCAPELAB_MANIFEST),
             library.LANDSCAPELAB_MANIFEST_SHA256,
@@ -299,9 +299,9 @@ class BuildLibraryTests(unittest.TestCase):
             catalog, library_files = library.catalog_for(standard, crops, reeds, oak)
 
         self.assertEqual(library.sha256_file(library.UNDERSTORY_MANIFEST), library.UNDERSTORY_MANIFEST_SHA256)
-        self.assertEqual(catalog["counts"]["total_assets"], 30)
-        self.assertEqual(catalog["counts"]["trees"], 13)
-        self.assertEqual(len(catalog["sources"]), 10)
+        self.assertEqual(catalog["counts"]["total_assets"], 33)
+        self.assertEqual(catalog["counts"]["trees"], 15)
+        self.assertEqual(len(catalog["sources"]), 12)
         manifest = json.loads(library.UNDERSTORY_MANIFEST.read_text(encoding="utf-8"))
         assets = {asset["id"]: asset for asset in catalog["assets"]}
         variants = {variant["id"]: variant for variant in manifest["variants"]}
@@ -490,9 +490,9 @@ class BuildLibraryTests(unittest.TestCase):
                 oak_archive,
             )
 
-        self.assertEqual(catalog["counts"]["total_assets"], 30)
-        self.assertEqual(catalog["counts"]["trees"], 13)
-        self.assertEqual(len(catalog["sources"]), 10)
+        self.assertEqual(catalog["counts"]["total_assets"], 33)
+        self.assertEqual(catalog["counts"]["trees"], 15)
+        self.assertEqual(len(catalog["sources"]), 12)
         oak = next(asset for asset in catalog["assets"] if asset["id"] == library.OAK_ASSET_ID)
         self.assertEqual(oak["source_id"], library.OAK_SOURCE_ID)
         self.assertEqual(oak["source_triangles"], 5_303)
@@ -797,8 +797,8 @@ class BuildLibraryTests(unittest.TestCase):
             )
             self.assertEqual(generated.returncode, 0, generated.stderr)
             catalog = json.loads((candidate_root / "catalog.json").read_text(encoding="utf-8"))
-            self.assertEqual(catalog["counts"]["total_assets"], 30)
-            self.assertEqual(catalog["counts"]["trees"], 13)
+            self.assertEqual(catalog["counts"]["total_assets"], 33)
+            self.assertEqual(catalog["counts"]["trees"], 15)
             first_snapshot = file_snapshot(candidate_root)
 
             checked = subprocess.run(

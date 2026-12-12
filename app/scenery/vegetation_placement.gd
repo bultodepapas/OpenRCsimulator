@@ -7,10 +7,19 @@ const CLUB_MAPLE_SEED := 793949324 # Existing shade-trees placement 6; keep the 
 const ORCHARD_BERRY_GROUP_ID := "countryside-orchard"
 const ORCHARD_BERRY_ASSET := "forest_leafy_shrub"
 
+const TREE_VARIANTS := {
+	"mature_ash": ["landscapelab_fraxinus", 15.0],
+	"young_birch": ["landscapelab_betula", 8.5],
+	"mature_birch": ["landscapelab_betula", 13.0],
+}
+
 static func handles(prefab: String) -> bool:
 	return prefab in ["shade_tree", "sapling", "bush", "flower_clump"]
 
-static func spec(prefab: String, seed: int, group_id: String = "") -> Dictionary:
+static func spec(prefab: String, seed: int, group_id: String = "", tree_variant: String = "") -> Dictionary:
+	if prefab == "shade_tree" and TREE_VARIANTS.has(tree_variant):
+		var tree: Array = TREE_VARIANTS[tree_variant]
+		return asset_spec(str(tree[0]), float(tree[1]))
 	var asset_id := Library.resolve_id(prefab, seed)
 	if prefab == "bush" and group_id == ORCHARD_BERRY_GROUP_ID:
 		# LU-28's compact berry rows reuse the downloaded forest shrub. Keeping the
@@ -44,7 +53,7 @@ static func asset_spec(asset_id: String, height: float) -> Dictionary:
 	# source bounds as rendering when centering the coarse collision envelope.
 	var crown_x := 0.0
 	var crown_z := 0.0
-	if asset_id == "maple_tree" or str(asset.get("source_id", "")) == "landscapelab_tree_2026":
+	if asset_id == "maple_tree" or str(asset.get("source_id", "")) in ["landscapelab_tree_2026", "landscapelab_hedge_trees"]:
 		crown_x = (float(bounds.min[0]) + float(bounds.max[0])) * 0.5 * scale
 		crown_z = (float(bounds.min[2]) + float(bounds.max[2])) * 0.5 * scale
 	return {asset_id = asset_id, height = height, scale = scale,

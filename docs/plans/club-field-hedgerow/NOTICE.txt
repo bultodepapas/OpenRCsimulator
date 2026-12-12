@@ -1,0 +1,26 @@
+Club Field living hedge — source intake
+
+LandscapeLab Assets, BOKU Institute of Landscape Architecture / contributors
+Source revision 5db3a1f78694fb6f31db06464281b5196780b2a4
+https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4
+Fraxinus.glb, Betula.obj and its six maps and two material descriptions, and
+the medium and group shrub meshes use the library's CC BY-SA 4.0 licence.
+https://creativecommons.org/licenses/by-sa/4.0/
+The two photographs ilex-twig-01.png and prunus-twig-01.png are credited
+to Thomas Schauppenlehner, CC BY 4.0 in the supplier's per-image list.
+https://creativecommons.org/licenses/by/4.0/
+The original README.md and Foliage/Textures/LICENSE.csv accompany the files.
+
+Hazel Shrub v1, tevy. LOD0, LOD1 and LOD2 GLB files. CC0 1.0.
+https://tevy.dev/models/hazel-shrub
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Nettle Plant, Poly Haven. Model by Rico Cilliers, photography by Rob Tuytel.
+1K glTF, model buffer, source maps and companion alpha map. CC0 1.0.
+https://polyhaven.com/a/nettle_plant
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The source files in this intake are unmodified. The collection groups files
+into supplier directories. The manifest records source URLs, sizes and SHA-256.
+Each source retains the licence given above.

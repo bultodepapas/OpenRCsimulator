@@ -18,7 +18,7 @@ from convert_forest_shrub import accessor_values  # noqa: E402
 from convert_landscapelab_trees import _identity_node  # noqa: E402
 
 OUTPUT = ROOT / "app/data/fpv_tree_profiles.json"
-SPECIES = {"maple_tree", "landscapelab_quercus", "landscapelab_quercus2", "landscapelab_fagus", "landscapelab_pine"}
+SPECIES = {"maple_tree", "landscapelab_quercus", "landscapelab_quercus2", "landscapelab_fagus", "landscapelab_pine", "landscapelab_fraxinus", "landscapelab_betula"}
 GRID = 24
 # Up to six bark tubes per tree, three large sections on each. Radius and all lengths use tree heights.
 MAX_LIMBS = 6
@@ -276,7 +276,8 @@ def main():
     profiles = {a["id"]: profile(a) for a in catalog["assets"] if a["id"] in SPECIES}
     assert profiles.keys() == SPECIES
     payload = {"generated_by": "tools/trees/fpv_profiles.py", "grid": GRID,
-               "notices": {"landscapelab_tree_2026": "CC BY-SA 4.0, res://assets/landscape/vegetation/LICENSE_LANDSCAPELAB.txt",
+               "notices": {"landscapelab_hedge_trees": "CC BY-SA 4.0, res://assets/landscape/vegetation/LICENSE_HEDGE_TREES.txt",
+                           "landscapelab_tree_2026": "CC BY-SA 4.0, res://assets/landscape/vegetation/LICENSE_LANDSCAPELAB.txt",
                            "lolipop_maple_2026": "CC BY 4.0, res://assets/landscape/vegetation/LICENSE_MAPLE.txt"},
                "profiles": profiles}
     encoded = (json.dumps(payload, indent=2) + "\n").encode()
