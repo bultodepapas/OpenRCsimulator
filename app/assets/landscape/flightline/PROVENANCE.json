@@ -138,8 +138,9 @@
     "grasses": "Grass pack (lowpoly, game-ready) by LOLIPOP, CC BY 4.0; existing converted meshes and textures with local placement and foliage shading.",
     "grass_source": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
     "grass_license": "https://creativecommons.org/licenses/by/4.0/",
+    "grass_notice": "../vegetation/LICENSE_GRASS.txt",
     "concrete_source": "../pilot-station/PROVENANCE.json",
-    "geometry": "Existing unmodified downloaded source meshes, with fitted placement and local foliage material only.",
+    "geometry": "Existing catalogued glTF meshes, fitted to each post and shaded locally.",
     "soil_source": "../../../../assets/landscape/rc-ground/manifest.json",
     "soil_texture": "../rc-ground/dirt-albedo.jpg",
     "soil_sha256": "126d3e4886cc94b494ba609ddc323a77ff0362a1b156c3750d5d2a0a0ead02b8"
