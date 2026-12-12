@@ -14,6 +14,7 @@ patch -s -o "$scratch/menu.gd" "$scratch/loading_probe.gd" < "$probes/menu.gd.pa
 for observer in pause_help warm held_aircraft; do
   patch -s -o "$scratch/$observer.gd" "$scratch/menu.gd" < "$probes/$observer.gd.patch"
 done
+patch -s -o "$scratch/return_memory.gd" "$scratch/warm.gd" < "$probes/return_memory.gd.patch"
 patch -s -o "$scratch/cap.gd" "$scratch/menu.gd" < "$probes/cap.gd.patch"
 patch -s -o "$scratch/policy.gd" "$scratch/menu.gd" < "$probes/policy.gd.patch"
 cp "$probes/key.py" "$scratch/"
@@ -38,6 +39,7 @@ Use a fresh absolute output filename in an existing directory. For the measured 
 | `menu.gd` | `loading probe: 1 Home/Fly cycles` | Alternate baseline and candidate across five pairs of fresh processes. Match Home, Pause and Help over Pause by name. Join process CPU and board power samples by each 30-second window's start and end wall time. |
 | `pause_help.gd` | `loading probe: 1 Home/Fly cycles` | Use the same journey and arguments. This observer omits the 30-second Home sample and saves the chronological frame intervals after each flight-menu window. Use identical arguments and private profiles in both arms. |
 | `warm.gd` | `loading probe: 6 Home/Fly cycles` | Set `--cycles=6`. The first journey primes the process. Each of the five scored journeys measures 5 seconds per view and runs four Pause → Help → Pause → Continue circuits. Compare ticks, first post-draw, pilot camera and the resource counts after returning Home. |
+| `return_memory.gd` | `loading probe: 13 Home/Fly cycles` | On Linux, set `--cycles=13` and run the candidate first. After priming, record 12 returns and a final eight-second Home dwell. Compare resident, proportional and private process memory from `/proc` alongside Godot object counts and video memory. |
 | `held_aircraft.gd` | `loading probe: 1 Home/Fly cycles` | Run on the candidate with the same journey arguments. Two inspection cameras draw the paused flight's Stik in its own world against a fixed background. Each view alternates the candidate and original setters, then captures the empty background to verify the model occupies the crop. The PNGs are written beside the report. |
 | `cap.gd` | `menu cap: 32 focus responses` | Use the journey arguments above. The diagnostic temporarily controls cadence and parks resolution adaptation. Each of four windows sends eight external Tab presses and checks the changed focus at post-draw. |
 | `policy.gd` | `production cap: 8 keyboard focus changes` | Use identical production files in both launches. Run with the variable unset and then with `OPENRC_MENU_IDLE_CAP=1`. Keep the real resolution controller active. Compare the cap, scale, readiness, external input timestamps, and first visible focus response. |
