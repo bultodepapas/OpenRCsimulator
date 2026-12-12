@@ -9,6 +9,14 @@ const ScreenTheme := preload("res://ui/ui_theme.gd")
 const Store := preload("res://workshop/store.gd")
 const PREFS := "user://test_ui_pause_settings.cfg"
 
+class TransformObserver extends Node3D:
+	var notifications := 0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED:
+			notifications += 1
+
+
 var _failures := 0
 var ui: RefCounted
 var app: Node
@@ -124,6 +132,25 @@ func _test_held_linkages(main: Node) -> void:
 	_check("restoring throttle restores the carburettor lever", is_equal_approx(throttle_angle, throttle_hinge.rotation.x))
 
 
+func _test_held_airframe(main: Node) -> void:
+	var observer := TransformObserver.new()
+	observer.set_notify_transform(true)
+	main._airplane.root.add_child(observer)
+	for frame in 2:
+		await process_frame
+	var initial := observer.notifications
+	for frame in 8:
+		await process_frame
+	_check("the stationary paused airframe leaves descendant transforms alone", observer.notifications == initial)
+	var original: Transform3D = main._airplane.root.transform
+	main._airplane.root.position += Vector3(0.25, 0.5, 0.75)
+	for frame in 2:
+		await process_frame
+	_check("Pause corrects a displaced airframe on the next presentation",
+		main._airplane.root.transform == original and observer.notifications > initial)
+	observer.free()
+
+
 func _run() -> void:
 	TranslationServer.set_locale("en")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
@@ -170,6 +197,7 @@ func _run() -> void:
 		and app.pause_menu.continue_button.alignment == HORIZONTAL_ALIGNMENT_CENTER)
 	_check("the session is held and paused", session.holds.has("menu") and session.sim.paused)
 	_test_held_linkages(main)
+	await _test_held_airframe(main)
 	var tick: int = session.sim.tick
 	var prop: float = main._prop_angle
 	await _wait(0.5)

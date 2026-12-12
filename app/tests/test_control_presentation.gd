@@ -5,10 +5,6 @@ const Commands = preload("res://input/commands.gd")
 const Main = preload("res://main.gd")
 
 class HeldFlight extends Node:
-	var holds := {"menu": true}
-	var sim := {"paused": true}
-	var crash := {}
-
 	func surface_angles_deg() -> Dictionary:
 		return {aileron_right = 5.0, aileron_left = -3.0, elevator = 7.5, rudder = -8.0}
 
@@ -94,8 +90,26 @@ func _run() -> void:
 			var command := {throttle = 0.37}
 			for frame in 12:
 				Adapter.apply_controls(reference, presenter._surface_rotations_for_render(command), command.throttle)
-				presenter._present_controls(command)
+				presenter._present_controls(command, true)
 			_check(id + " held controls match the live solution for every node and linkage", _same_visual(reference, candidate))
+			var pose := {basis = Basis.from_euler(Vector3(0.42, -0.58, 0.74)), pos = Vector3(-6.25, 1.5, 9.0)}
+			var same_placement := true
+			for factor: float in [0.1, 0.5, 0.75, 1.0, 5.0, 2.0]:
+				presenter.workshop_trial = {scale = factor}
+				for order_value in [EULER_ORDER_YXZ, EULER_ORDER_ZYX]:
+					reference.root.rotation_order = order_value
+					candidate.root.rotation_order = order_value
+					for frame in 3:
+						reference.root.transform = Main.Frames.root_transform(pose.basis, pose.pos, presenter._cg_model)
+						reference.root.scale = Vector3.ONE * factor
+						presenter._present_aircraft_root(pose, true)
+						same_placement = same_placement and reference.root.transform == candidate.root.transform
+			pose.pos += Vector3(0.25, -0.5, 1.5)
+			reference.root.transform = Main.Frames.root_transform(pose.basis, pose.pos, presenter._cg_model)
+			reference.root.scale = Vector3.ONE * 2.0
+			presenter._present_aircraft_root(pose, true)
+			_check(id + " held placement matches the live setters across pose, Euler order and Workshop scale",
+				same_placement and reference.root.transform == candidate.root.transform)
 		if id == Adapter.STIK_ID:
 			# Keep the standalone methods valid, including interleaving them after a batch.
 			Adapter.apply_surfaces(reference, Commands.hinge_rotations(Commands.neutral_commands()))
