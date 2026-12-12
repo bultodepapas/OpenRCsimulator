@@ -10,7 +10,8 @@ const base = 'https://github.com/bultodepapas/OpenRCsimulator/releases/download/
   tag + '/openrc-simulator-' + tag + '-windows-x86_64';
 
 function dispatch(suffix, urls, token = 'windows', shared = null) {
-  const search = '?download=' + token + '&release=' + tag + suffix;
+  const selector = token === null ? '?install=windows' : '?download=' + token;
+  const search = selector + '&release=' + tag + suffix;
   const buttons = [];
   const navigation = [];
   const timers = new Set();
@@ -45,7 +46,19 @@ function dispatch(suffix, urls, token = 'windows', shared = null) {
 
 const zip = base + '.zip';
 const setup = base + '-setup.exe';
-if (process.argv[3] === '--review') {
+if (process.argv[3] === '--handoff') {
+  const choices = [zip, setup];
+  for (const [suffix, urls, expected] of [
+    ['', choices, []],
+    ['', [zip], []],
+    ['&download=windows', choices, [zip]]
+  ]) {
+    const result = dispatch(suffix, urls, null);
+    assert.deepEqual(result, expected);
+    console.log('OBSERVED install=windows' + suffix, urls.length, 'links, automatic navigation',
+      result.length ? path.basename(result[0]) : 'none');
+  }
+} else if (process.argv[3] === '--review') {
   const choices = [zip, setup];
   assert.deepEqual(dispatch('&kind=setup&kind=portable', choices), [zip]);
   assert.deepEqual(dispatch('', choices, 'windows-setup'), []);

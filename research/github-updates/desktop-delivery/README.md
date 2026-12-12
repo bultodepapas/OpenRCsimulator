@@ -50,6 +50,34 @@ done
 
 Each run deliberately interrupts a child between two renames as a control. The child also stops at five boundaries for each of two alternative switches. The parent verifies a coherent target and selects the expected version twice. It simulates a trusted independent recovery process with a known transaction. Real power loss, storage write reordering, concurrent writers, native executable identity, actual Home, a real game profile and signed updates are outside scope.
 
+## Notice and handoff review
+
+[Second review and results](../../../docs/research/desktop-delivery-investigations/DT-UPD-01/notice-handoff.md) · [Proposed acceptance cases](../../../docs/plans/desktop-installation/notice-and-handoff.md#acceptance-cases)
+
+Run from a trusted Linux checkout with the [pinned Godot engine and imported project](../../../docs/tools/shared.md). Use a fresh data root for each checked run. The game suites and the new locked-preferences case use a loopback HTTP fixture. [The notice diagnostic](notice_baseline.gd) calls the checker directly with synthetic responses and intercepts browser requests. A successful diagnostic reproduces existing behavior, including known defects. [The pack probe](check_pck_tail.py) uses a synthetic embedded pack, with no signing tool.
+
+~~~sh
+set -eu
+lab=research/github-updates/desktop-delivery
+engine="$(app/get-godot.sh)"
+logs="$(mktemp -d)"
+echo "$logs"
+for script in res://tests/test_update_check.gd res://tests/test_ui_update_notice.gd "$PWD/$lab/notice_baseline.gd"
+do
+  XDG_DATA_HOME="$(mktemp -d "$logs/profile-XXXXXX")" python3 tools/godot/run_checked.py \
+    --out-dir "$logs" --timeout 215 -- "$engine" --headless --path app --audio-driver Dummy --script "$script"
+done
+python3 -B "$lab/check_pck_tail.py" .
+node "$lab/check_links.cjs" .
+node "$lab/check_links.cjs" . --handoff
+python3 -B -m unittest tools.release.test_manifest tools.release.test_publish \
+    tools.release.test_macos_reference_receipt tools.telemetry.test_release_gate
+node --test site/test_downloads.cjs
+python3 -B -m unittest discover -s research/github-updates -p 'test_*.py'
+~~~
+
+The archived [first review transcript](observations.txt) predates the additional route cases. The expanded dispatch diagnostic tests the current script against both old and proposed query strings. An old script should remain inert for an installer-only selector.
+
 ## Existing regression suites
 
 The recorded baseline uses six release modules, the website dispatcher and the [earlier offline comparison](../README.md#run-the-isolated-checks). Run on Linux with Git, zip, readelf and the Python dependency pinned in [requirements.txt](../requirements.txt). The release tests use temporary fixtures and a simulated publisher.

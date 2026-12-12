@@ -6,6 +6,8 @@
 
 The [independent review](adversarial-review.md) records the new failure cases and distinguishes offline evidence from open product work.
 
+The [notice and installer review](notice-handoff.md) adds actual checker regressions, website compatibility tests and constraints on package signing. Use the [joint sequence](../../../plans/desktop-installation/plan.md#delivery-sequence) for the order of the rollout.
+
 ## What was recovered
 
 The [branch register](../../../../BRANCH-REVIEW.md#L88) identifies the old [research/github-updates-20261117 tip](https://github.com/bultodepapas/OpenRCsimulator/commit/048e85ede5b660db3a3a905c90db082b9a418e0b). Its branch name was absent from the 77 heads listed before this work. Against [reviewed main e6e15d3](https://github.com/bultodepapas/OpenRCsimulator/tree/e6e15d3726db167c92e6148bd1af7262a11efedd), the [historical comparison](https://github.com/bultodepapas/OpenRCsimulator/compare/e6e15d3726db167c92e6148bd1af7262a11efedd...048e85ede5b660db3a3a905c90db082b9a418e0b) reports two commits ahead, 874 behind and 19 touched paths. Git divergence alone would overstate the missing work.
