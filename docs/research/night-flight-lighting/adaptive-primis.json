@@ -87,6 +87,84 @@
       ]
     },
     {
+      "request_id": "aslb2-24322c8403-landing_approach_lighting-vulkan",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "INFRA_FAILED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "f85515c7f46cd1314c1e5c67b142fbe7821d6855d5569615c562d45d309dfa35",
+      "completion": "Landing approach pixels: 109 checks, 3 failed",
+      "teardown_note": "All 35 rows and all 109 assertions finished. Godot then stalled on Wayland shutdown. The host runner timed out, confirmed cleanup and marked its GPU stage incomplete. The separate Godot profile log identifies the Intel UHD 630.",
+      "godot_profile_log_sha256": "3faa111faeacf594a21e9d94dbeccee050f9fc2a42e9811795ba815540f390e5",
+      "station_rows": 35,
+      "cases": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 5,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 8
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 9
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "fitted",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 5
+        }
+      ]
+    },
+    {
       "request_id": "aslb2-24322c8403-landscape_lighting-opengl3",
       "script": "res://tests/test_landscape_lighting.gd",
       "driver": "opengl3",
@@ -123,10 +201,71 @@
       "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
       "engine_log_sha256": "49e82b3e9a0609d300dc6987b0c8594018c0f226a6c356af8d94efb082e91065",
       "completion": "lighting scene budget checks=70 failures=0"
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-rcv38_lights-vulkan",
+      "script": "res://tests/test_rcv38_lights.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "7133c33375b65d64f301dd30357f648b838a76d44f39c1063930f7fcb6ffe757",
+      "completion": "RCV-38 lights: 111 checks, 0 failures"
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-rcv_ground_effects-vulkan",
+      "script": "res://tests/test_rcv_ground_effects.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "436919fbcd610129dfbb12fcd6828fd8275f12425b236027b25a87e6029c5862",
+      "completion": "RCV ground effects: 106 checks, 0 failures",
+      "receiver_measurements": [
+        "MT8 rear receiver linear RGB (gray, factory orange): [[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)], [(0.155926, 0.000304, 0.0), (0.502887, 0.000304, 0.0)], [(0.116971, 0.135633, 0.174647), (0.381326, 0.068478, 0.007499)], [(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]]"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-scene_light_receivers-opengl3",
+      "script": "res://tests/test_scene_light_receivers.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "c21fc20b15a8ba1ae4e5e7c7a73870deb9ab4389c8f5bc22104c8b033a9e15b2",
+      "completion": "Scene light receivers: failures=0",
+      "receiver_measurements": [
+        "Independent receiver red increment 0.59607845544815"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-scene_light_receivers-vulkan",
+      "script": "res://tests/test_scene_light_receivers.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "de04100e451743ef517542ab2f1aef959886cda6416d42645e51f07613c87c9e",
+      "completion": "Scene light receivers: failures=0",
+      "receiver_measurements": [
+        "Independent receiver red increment 0.6000000089407"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-world_field_lights-headless",
+      "script": "res://tests/test_world_field_lights.gd",
+      "driver": "headless",
+      "outcome": "INFRA_FAILED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "34dcd7d913bc9af69fbdb53c56f217524be741bea7d200e52bc676efa0614ee4",
+      "completion": ""
     }
   ],
   "checked_scope": "The landing-approach fixture exercises the installed default allocation. Both threshold cards and the separate 8/9 receiver fixture explicitly switch Managed levels. The approach series samples 40, 20, 10, 5 and 2 m; compare landing-approach-2026-12-12.json for the prior Forward+ clipping result.",
   "rendered_performance": {
-    "status": "awaiting guarded measurements"
+    "status": "awaiting guarded measurements",
+    "candidate": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "planned_pairs": "Two Legacy/Legacy control pairs bracketing six adjacent Legacy\u2013Auto\u2013Maximum triples in balanced forward/reverse order."
   }
 }

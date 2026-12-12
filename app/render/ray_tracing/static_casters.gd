@@ -122,6 +122,9 @@ const IMPOSTOR_SHADERS: Array[String] = ["res://render/treeline.gdshader",
 ## Vegetation bounds must lie wholly within this horizontal distance of the observer: the 3D front trees stand up to
 ## 600 m from the pilot (render/treeline.gd DETAIL_MAX_RADIUS_M) and their 256 m cell batches reach a little beyond.
 const VEGETATION_REACH_M := 700.0
+## The reach traced by default. Measured on the RTX 3060 Ti at 1080p (VQ-RT-M1 record): trees within 300 m add 0.1 ms to
+## a flight frame and the whole 700 m adds 0.5 ms (1.1 ms at p95), for shadows too far away to read.
+const VEGETATION_REACH_DEFAULT_M := 300.0
 ## Vegetation budget, nearest first: TLAS instances (items x traced surfaces) and instanced triangles (items x triangles
 ## per item, the traversal work); the engine's MultiMesh cap (MAX_MULTIMESH_INSTANCES) still bounds every batch. Club:
 ## see docs/plans/optional-ray-tracing.md §6.0 M1b.
@@ -133,6 +136,9 @@ const MAX_VEGETATION_NODES := 64
 ## VQ-RT-M1b switch, default on: trees and hedges may join the engine-owned scene (with `world_casters`). Off, the
 ## collection is exactly that of VQ-RT-M1a. Developer-only; set before the controller prepares the static world.
 static var vegetation_casters := true
+## Reach in use for tree batches, at most VEGETATION_REACH_M (hedge meshes keep the full reach); a developer argument
+## changes it for measurements. Set with the switch.
+static var vegetation_reach_limit_m := VEGETATION_REACH_DEFAULT_M
 ## Test override of coverage_supported(): null asks the running engine.
 static var coverage_api: Variant = null
 
@@ -1189,7 +1195,8 @@ static func prepare(collected: Dictionary, observer: Vector3 = Vector3.ZERO, rea
 		"observer": observer, "error": error}
 	if collected.has("multimesh"):
 		# VQ-RT-E4 stage 2: batches stay out of the chunks and spheres (the engine instances them and bounds each).
-		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m)
+		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m,
+			MAX_MULTIMESH_INSTANCES, vegetation_reach_limit_m)
 	return result
 
 
@@ -1260,7 +1267,8 @@ static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZER
 		"triangles": triangles, "spheres_shared": [] as Array[Vector4], "spheres_all": [] as Array[Vector4],
 		"observer": observer, "error": "", "engine_rules": true, "classes": counts}
 	if collected.has("multimesh"):
-		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m)
+		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m,
+			MAX_MULTIMESH_INSTANCES, vegetation_reach_limit_m)
 	return result
 
 

@@ -1,0 +1,993 @@
+{
+ "run": 8,
+ "date": "2026-12-12",
+ "host": "Windows RTX 3090, driver 621.40, 1920x1080 unless stated, 4x MSAA",
+ "official_engine": "Godot 4.8-beta2 cafc17a19",
+ "lane": "the same commit + patches 0001-0011, 0013-0017",
+ "app_commit": "c29e13c00 plus uncommitted ray-tracing work",
+ "steps": [
+  {
+   "name": "w_official_on_warm",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 20.5,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "composite",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "self_test_pending",
+     "reasons": [
+      "self_test_pending"
+     ],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "743d7a106d08f661df3f44adf973181827948f48752ad90e7d5f7ee6cb27f051"
+  },
+  {
+   "name": "w_official_off_warm",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 19.8,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "NOT_STARTED",
+    "reason": "off_requested",
+    "seam": "",
+    "samples": 0,
+    "admission": {
+     "may_start": false,
+     "reason": "off_requested",
+     "reasons": [
+      "off_requested"
+     ],
+     "requested": {
+      "ray_tracing": "off",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 0,
+     "self_test": {
+      "passed": false,
+      "ran": false
+     },
+     "tested_hardware": false
+    }
+   },
+   "png_sha256": "75536e102027d5a33e2becb839a23fdae7e1406f036782d7fee545fdd916ac2a"
+  },
+  {
+   "name": "s1_on_closeup",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 17.9,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "composite",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "",
+     "reasons": [],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "743d7a106d08f661df3f44adf973181827948f48752ad90e7d5f7ee6cb27f051"
+  },
+  {
+   "name": "s2_on_closeup_again",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 18,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "composite",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "",
+     "reasons": [],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "743d7a106d08f661df3f44adf973181827948f48752ad90e7d5f7ee6cb27f051"
+  },
+  {
+   "name": "s3_off_closeup",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 17.7,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "NOT_STARTED",
+    "reason": "off_requested",
+    "seam": "",
+    "samples": 0,
+    "admission": {
+     "may_start": false,
+     "reason": "off_requested",
+     "reasons": [
+      "off_requested"
+     ],
+     "requested": {
+      "ray_tracing": "off",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 0,
+     "self_test": {
+      "passed": false,
+      "ran": false
+     },
+     "tested_hardware": false
+    }
+   },
+   "png_sha256": "75536e102027d5a33e2becb839a23fdae7e1406f036782d7fee545fdd916ac2a"
+  },
+  {
+   "name": "s4_plain_closeup",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 17.7,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "png_sha256": "75536e102027d5a33e2becb839a23fdae7e1406f036782d7fee545fdd916ac2a"
+  },
+  {
+   "name": "s5_dev_closeup",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 18.1,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "composite",
+    "samples": 16,
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "743d7a106d08f661df3f44adf973181827948f48752ad90e7d5f7ee6cb27f051"
+  },
+  {
+   "name": "s6_on_chase",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 18.8,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "composite",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "",
+     "reasons": [],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "775e46279706751caf6a314a9d7464e064a743c040068b9108b0ae68fa955e7a"
+  },
+  {
+   "name": "s7_on_night",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 20.8,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "SUSPENDED",
+    "reason": "native_shadows_inactive",
+    "seam": "composite",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "",
+     "reasons": [],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 0,
+     "count": 0,
+     "dropped": 0,
+     "enabled": false,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 0,
+     "unclassified": 0,
+     "watching": false
+    },
+    "engine_status": {},
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "525f421dc0a0e3000cf0aa43486a34337f0c3448525cb5fc620446e7eac626fa"
+  },
+  {
+   "name": "s8_lane_on_closeup",
+   "status": "PASSED",
+   "lane_setting": true,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 20.7,
+   "contended": false,
+   "engine": "godot.windows.editor.x86_64.exe",
+   "error_lines": 0,
+   "ray_tracing": {
+    "state": "ACTIVE",
+    "reason": "",
+    "seam": "integrated",
+    "samples": 16,
+    "admission": {
+     "may_start": true,
+     "reason": "self_test_pending",
+     "reasons": [
+      "self_test_pending"
+     ],
+     "requested": {
+      "ray_tracing": "aircraft_shadows",
+      "ray_tracing_quality": "high"
+     },
+     "route": "settings",
+     "samples": 16,
+     "self_test": {
+      "bind_error": "",
+      "passed": true,
+      "ran": true
+     },
+     "tested_hardware": false
+    },
+    "lights": {
+     "candidates": 9,
+     "count": 0,
+     "dropped": 0,
+     "enabled": true,
+     "frames": 0,
+     "list": [],
+     "max": 8,
+     "roles": {
+      "field": {
+       "candidates": 9,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "landing": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "nav": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strip": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "strobe": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      },
+      "wash": {
+       "candidates": 0,
+       "chosen": 0,
+       "dropped": 0,
+       "lit": 0
+      }
+     },
+     "samples": 4,
+     "scans": 1,
+     "unclassified": 0,
+     "watching": true
+    },
+    "engine_status": {
+     "active": true,
+     "alpha_tested_traced_coverage": 0,
+     "alpha_tested_traced_solid": 0,
+     "ambient_range": 1.5,
+     "ambient_samples": 0,
+     "ambient_strength": 1.0,
+     "available": true,
+     "blas_bytes": 0,
+     "blas_bytes_estimated": true,
+     "blas_count": 0,
+     "blas_device_bytes": 0,
+     "blas_failed": 0,
+     "caster_bound": "(-18.01944, 0.211733, -60.06664, 1.289873)",
+     "caster_spheres": "[(-18.01944, 0.211733, -60.06664, 1.279873)]",
+     "coverage_instances": 0,
+     "coverage_rays": 3,
+     "coverage_rays_active": 0,
+     "coverage_tlas_instances": 0,
+     "debug_flags": 0,
+     "enabled": true,
+     "engine_error": "",
+     "engine_scene": false,
+     "engine_scene_available": true,
+     "engine_shadow_ownership": false,
+     "excluded_from_shadow_maps": 0,
+     "frame_index": 0,
+     "instances": 0,
+     "instances_partial": 0,
+     "last_blas_builds": 0,
+     "last_build_usec": 0,
+     "last_multimesh_rebuilds": 0,
+     "light_count": 0,
+     "light_samples": 0,
+     "multimesh_batches": 0,
+     "multimesh_items": 0,
+     "multimesh_items_dropped": 0,
+     "pending_builds": 0,
+     "samples": 16,
+     "skipped_alpha_tested": 0,
+     "skipped_hidden": 0,
+     "skipped_multimesh": 0,
+     "skipped_other": 0,
+     "skipped_skinned": 0,
+     "skipped_surfaces": 0,
+     "specular_hit_color": true,
+     "specular_max_roughness": 0.349999994039536,
+     "specular_range": 2.5,
+     "specular_samples": 0,
+     "specular_strength": 1.0,
+     "sphere_count": 1,
+     "sphere_reduction_reused": false,
+     "sun_direction": "(-0.5, 0.707107, 0.5)",
+     "tan_angular_radius": 0.00462515512481332,
+     "tlas_instances": 0,
+     "traced_instances": 0
+    },
+    "static": {
+     "requested": false
+    }
+   },
+   "png_sha256": "1d594cad4366569cbcad2ed3fc4de588caed27d0c7b7c26325ecc6c0627951a4"
+  },
+  {
+   "name": "c_warm_off",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 723.336394619699,
+   "p50_ms": 1.379,
+   "p95_ms": 1.524,
+   "p99_ms": 1.771,
+   "max_ms": 18.127,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_warm_on",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 35.1,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 700.391818127702,
+   "p50_ms": 1.416,
+   "p95_ms": 1.624,
+   "p99_ms": 1.958,
+   "max_ms": 17.761,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r1_off",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 718.218737536247,
+   "p50_ms": 1.388,
+   "p95_ms": 1.546,
+   "p99_ms": 1.759,
+   "max_ms": 17.913,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r1_on",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 34.9,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 687.346524440401,
+   "p50_ms": 1.445,
+   "p95_ms": 1.623,
+   "p99_ms": 1.906,
+   "max_ms": 18.822,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r2_off",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 35.3,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 711.034717506691,
+   "p50_ms": 1.399,
+   "p95_ms": 1.548,
+   "p99_ms": 1.776,
+   "max_ms": 16.735,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r2_on",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 699.731706185477,
+   "p50_ms": 1.419,
+   "p95_ms": 1.597,
+   "p99_ms": 1.954,
+   "max_ms": 18.158,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r3_off",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 35.3,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 699.788896682839,
+   "p50_ms": 1.413,
+   "p95_ms": 1.632,
+   "p99_ms": 1.767,
+   "max_ms": 17.933,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  },
+  {
+   "name": "c_r3_on",
+   "status": "PASSED",
+   "lane_setting": false,
+   "resolution": "1920x1080",
+   "fullscreen": false,
+   "exit_code": 0,
+   "seconds": 35.5,
+   "contended": false,
+   "engine": "Godot_v4.8-beta2_win64.exe",
+   "error_lines": 0,
+   "fps_mean": 669.12421053109,
+   "p50_ms": 1.478,
+   "p95_ms": 1.672,
+   "p99_ms": 1.877,
+   "max_ms": 18.36,
+   "window": "1920x1080",
+   "window_size_at_report": [
+    1920,
+    1080
+   ],
+   "camera_viewport": [
+    1920.0,
+    1080.0
+   ],
+   "scaling_3d_scale": 1.0
+  }
+ ]
+}

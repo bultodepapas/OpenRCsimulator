@@ -59,7 +59,21 @@ Linux, RTX 3060 Ti, official engine, 1920×1080, candidate copy of the game with
 | Developer argument | — | Image identical to the option-on runs |
 | Option on, chase view in flight; dark night | Starts | Both complete; no crash latch left after any run |
 
-Owed: the same on the Windows RTX 3090, queued behind other sessions' work on that machine; a capture with the magnifier inset open; a pilot's judgement.
+The same on Windows, RTX 3090, with the mode delivered in the game itself ([run 8](windows-rtx3090-results-run8.json), 18 steps, all passed, every process exited by itself):
+
+| Run | Admission | Result |
+| --- | --- | --- |
+| Option on, first run | Starts; self-test pending, then ran and passed | Composite active, 16 samples, 21 s |
+| Option on, twice more | Starts; record reused | Same image, byte for byte, 18 s |
+| Option off | Not started, `off_requested` | Image identical to a run without any ray-tracing argument |
+| Developer argument | — | Image identical to the option-on runs |
+| Option on, chase view in flight | Starts | Composite active |
+| Option on, dark night | Starts | Suspended, `native_shadows_inactive`: no sun shadow to trace, so nothing is traced |
+| Option on, lane engine | Starts; own self-test passed | Integrated seam active |
+
+Scripted flight with the saved option, three interleaved pairs after a warm-up: p50 1.400 ms off and 1.447 ms on (+0.05 ms); p95 1.575 and 1.631 ms (+0.06 ms).
+
+Owed: a capture with the magnifier inset open; a pilot's judgement.
 
 ## Not shown
 

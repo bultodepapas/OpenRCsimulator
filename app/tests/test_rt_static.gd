@@ -48,6 +48,7 @@ var failures := 0
 
 
 func _initialize() -> void:
+	StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_M # the rules at full reach; default reach below
 	call_deferred("_run")
 
 
@@ -1678,6 +1679,21 @@ func _test_club_census() -> void:
 				unsafe.is_empty(), str(unsafe))
 			_check_people_census(technique, field, plan)
 			_check_vegetation_census(technique, field, observer, plan)
+			# The default reach leaves the far front trees out and keeps the in-field trees and the hedge.
+			StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_DEFAULT_M
+			var near := StaticCasters.prepare(StaticCasters.collect(field, true, true), observer, StaticCasters.WORLD_REACH_M, true)
+			StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_M
+			var near_trees: Array = (near.multimesh.batches as Array).filter(func(entry: Dictionary) -> bool: return bool(entry.vegetation))
+			var near_hedges: Array = (near.nodes as Array).filter(func(entry: Dictionary) -> bool: return bool(entry.get("vegetation", false)))
+			var full_hedges: Array = (plan.nodes as Array).filter(func(entry: Dictionary) -> bool: return bool(entry.get("vegetation", false)))
+			print("  default reach %s: %d tree batches, %d items, %d TLAS instances, %d triangles; %d hedge meshes" % [technique,
+				near_trees.size(), int(near.multimesh.vegetation.items), int(near.multimesh.vegetation.instances),
+				int(near.multimesh.vegetation.triangles), near_hedges.size()])
+			check("census %s: at the default reach in-field trees stay and no front tree is traced" % technique,
+				not near_trees.is_empty() and near_trees.all(func(entry: Dictionary) -> bool:
+					return str(entry.path).begins_with("Scenery/ImportedVegetationBatches")), str(near_trees.size()))
+			check("census %s: the hedge keeps the full reach" % technique, near_hedges.size() == full_hedges.size()
+				and not near_hedges.is_empty(), "%d of %d" % [near_hedges.size(), full_hedges.size()])
 			StaticCasters.coverage_api = null
 			var script_plan := StaticCasters.prepare(StaticCasters.collect(field), observer)
 			var engine_classes := {}

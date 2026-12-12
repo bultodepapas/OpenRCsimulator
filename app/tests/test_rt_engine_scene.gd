@@ -206,6 +206,7 @@ var failures := 0
 
 
 func _initialize() -> void:
+	StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_M # fixtures stand beyond the default reach
 	_run.call_deferred()
 
 

@@ -3967,7 +3967,10 @@ func _start_ray_tracing() -> void:
 	_ray_tracing.specular_samples = clampi(int(args.get("rt_specular", 0)), 0, 4) # VQ-RT-R0, lane engine only
 	_ray_tracing.specular_hit_color = str(args.get("rt_specular_hit", "on")) != "off" # lane patch 0010 hit colour
 	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
-	RayTracingController.StaticCasters.vegetation_casters = str(args.get("rt_vegetation", "on")) != "off" # VQ-RT-M1b comparison runs
+	var vegetation_arg := str(args.get("rt_vegetation", "on")) # VQ-RT-M1b comparison runs: on, off or a reach in metres
+	RayTracingController.StaticCasters.vegetation_casters = vegetation_arg != "off"
+	RayTracingController.StaticCasters.vegetation_reach_limit_m = clampf(float(vegetation_arg), 50.0,
+			RayTracingController.StaticCasters.VEGETATION_REACH_M) if vegetation_arg.is_valid_float() else RayTracingController.StaticCasters.VEGETATION_REACH_DEFAULT_M
 	_ray_tracing.world_root = _field_node
 	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
