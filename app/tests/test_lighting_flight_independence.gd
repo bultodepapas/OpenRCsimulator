@@ -6,6 +6,7 @@ const FlightLogReader := preload("res://tools/flight_log_cli.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
 const Profile := preload("res://render/lighting/lighting_profile.gd")
 const LightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 
 const AIRCRAFT_PATH := "res://data/aircraft/jensen_ugly_stik_60.json"
@@ -29,6 +30,11 @@ func _run() -> void:
 		{"name": "classic", "preset": "classic_rc", "quality": "standard", "reduced_flashes": false, "show_vfx": true},
 		{"name": "festival", "preset": "festival", "quality": "high", "reduced_flashes": false, "show_vfx": true},
 	]
+	for level in range(1, 6):
+		var managed := variants[2].duplicate()
+		managed.name = "managed_%d" % level
+		managed.scene_level = level
+		variants.append(managed)
 	var reports: Array[Dictionary] = []
 	for variant: Dictionary in variants:
 		reports.append(await _run_variant(variant))
@@ -57,6 +63,8 @@ func _run() -> void:
 
 
 func _run_variant(spec: Dictionary) -> Dictionary:
+	ScenePolicy.level = int(spec.get("scene_level", 0))
+	ScenePolicy.revision += 1
 	var stage := Node3D.new()
 	stage.name = "LightingPhysicsBoundary_%s" % spec.name
 	root.add_child(stage)
