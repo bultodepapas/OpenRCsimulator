@@ -22,6 +22,7 @@ Register a new track's prefix and source scope here. Carry an existing ID throug
 | NITRO, NITRO-2T, NITRO-4T, FUEL | [Glow engines](GLOW-ENGINES.md) and [fuel inventory and mass balance](FUEL-SYSTEM.md), glow profiles, fuel readers and reducers | Keep two-stroke and four-stroke installation evidence separate. Coordinate AS, G2, AV, AE and accepted audio observations. |
 | D6-GP, F1/3/4/6-GP, UI-10/12/15-GP | [Controller support](plans/controller-support.md), input profiles, actions and diagnostics | UI owns menus. Flight sessions consume conditioned commands. |
 | D6-JETI, F1/4/6-JETI, UI-15-JETI · D6-ETX, UI-15-ETX, HUD-ETX, F1/F4-ETX | [JETI](plans/jeti-support.md) and [EdgeTX](plans/edgetx-airplane-controls.md) recognition, mapping and tests | D6 owns input conditioning. UI/HUD own setup and instrument views. |
+| D6-RADIO, HUD-RADIO, UI-15-RADIO, F4-RADIO | [Virtual transmitter firmware, menus and training](plans/radio-display-edgetx.md) | D6 owns the optional runtime and channel admission. HUD/UI own the display and menu focus. Desktop release owns package qualification. |
 | UI-15-UX, D6-UX, D6-TRIM, D6-SRV, D6-SAV | [Setup flow](plans/controls-setup-ux.md), trim practice, [servo dynamics](plans/servo-dynamics.md) and [Savox installations](plans/savox-servos.md) | Input owns detection/bindings. Physics owns actuator laws. AE owns editable installations. |
 
 ## Aircraft and other vehicles
