@@ -348,6 +348,8 @@ The [time-of-day guide](../TIME-OF-DAY-PLAN.md) owns selectable time, editing an
 
 ### Scenery and field life
 
+The [firefly study](scenery-investigations/SC-FIREFLY-00/README.md) links timed observations, field placement checks, the C++ pulse model and the interactive dusk preview.
+
 The [rainbow study](scenery-investigations/SC-RAINBOW-00/README.md) connects storm and sprinkler photographs to the C++ spectral bake, depth tests and four interactive views.
 
 The [night sky study](scenery-investigations/SC-SKY-NIGHT/README.md) links the field captures, 13 photographic references and the C++ exposure, projection and pulse checks.

@@ -14,7 +14,7 @@ From the repository root on Linux x86-64 with GCC 14.2, Python 3.9+ and Bash, ru
 bash research/scenery/verify.sh
 ```
 
-The [runner](../../../../research/scenery/verify.sh) builds five C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays, including the [rainbow table](../SC-RAINBOW-00/README.md). Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
+The [runner](../../../../research/scenery/verify.sh) builds six C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays, including the [firefly playback and field checks](../SC-FIREFLY-00/README.md) and the [rainbow table](../SC-RAINBOW-00/README.md). Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
 
 The [pass tests](../../../../research/scenery/PassLab.cpp) challenge stale publication stamps, hidden and held refreshes, batching, expiry, clock overflow and route continuity. These are contract examples. A local stamp test cannot prove a scene callback meets that contract. Exercise the actual bridge separately.
 

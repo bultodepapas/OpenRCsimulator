@@ -11,8 +11,9 @@ native=(-DWITH_OPENRC -Iresearch/native-kernel/src)
 compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
-for id in rainbow balloon airliner passes night; do
+for id in fireflies rainbow balloon airliner passes night; do
     case "$id" in
+        fireflies) inputs=("$lab/fireflies/FireflyLab.cpp") ;;
         rainbow) inputs=("$lab/rainbow/RainbowLab.cpp") ;;
         balloon) inputs=("${native[@]}" "$lab/balloon/BalloonLab.cpp") ;;
         airliner) inputs=("$lab/airliner/AirlinerLab.cpp") ;;
@@ -27,6 +28,8 @@ for id in rainbow balloon airliner passes night; do
     ASAN_OPTIONS=detect_leaks=0 "$out/$id-check" > "$out/$id-check.log"
     cmp "$out/$id.log" "$out/$id-check.log"
 done
+"$out/fireflies" --json > "$out/fireflies.json"
+python3 "$lab/fireflies/check.py" "$out/fireflies.json"
 "$out/rainbow" --json > "$out/optics.json"
 python3 - "$lab/rainbow/Rainbow-Study.html" "$out/optics.json" <<'PYTABLE'
 import json, pathlib, sys
