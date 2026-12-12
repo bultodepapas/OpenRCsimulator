@@ -42,7 +42,7 @@ inline double wider_echo(double r) {
          + u * u * ((1 + 2 * v) * b.y - v * width * b.slope);
 }
 
-// B = [a b; c d] in internal pixels. The shorter column overstates oblique coverage.
+// J = [a b; c d] is the center derivative in internal pixels per lip radius.
 inline double minor_radius(double a, double b, double c, double d) {
     const double major = (std::hypot(a + d, c - b) + std::hypot(a - d, c + b)) / 2;
     return major > 0 ? std::abs(a * d - b * c) / major : 0;
@@ -110,11 +110,16 @@ struct Surge {
     }
 };
 
-// E3. Components of world up in body right/down axes. Return -1 left, +1 right,
-// 0 unavailable. The cue still requires bank threshold, dwell and airborne status.
+// E3. World up in body right/down axes. An upright zero is a valid level frame.
+inline std::optional<double> bank_degrees(double right, double down) {
+    const double projection = std::hypot(right, down);
+    if (!(down < 0 && projection >= 0.20 && projection <= 1.000001)) return std::nullopt;
+    return std::atan2(-right, -down) * (180.0 / 3.141592653589793);
+}
+
+// Use this only to select a panel, never as the attitude validity flag.
 inline int high_wing(double right, double down) {
-    if (!(std::isfinite(right) && down < 0 && std::isfinite(down)) ||
-        std::hypot(right, down) < 0.20) return 0;
+    if (!bank_degrees(right, down)) return 0;
     return (right > 0) - (right < 0);
 }
 
@@ -189,6 +194,7 @@ class History {
     Tick last = -1;
 public:
     void reset() { data.fill(Sample{}); last = -1; }
+    Tick latest() const { return last; }
 
     bool write(Sample s) {
         if (s.tick <= last) return false;
@@ -237,6 +243,38 @@ public:
     }
 };
 
+// A discontinuity invalidates both the pose ring and any undelivered edges.
+// An older or duplicate stamp cannot alter either. Reset on a new epoch.
+class Replay {
+    History history;
+    Edges edges;
+public:
+    void reset() { history.reset(); edges = {}; }
+    std::optional<Pair> read(int lag) const { return history.read(lag); }
+
+    bool write(Sample s) {
+        const Tick previous = history.latest();
+        if (s.tick <= previous) return false;
+        if (previous >= 0 && s.tick - previous != 1) edges = {};
+        if (!history.write(s)) { edges = {}; return false; }
+        for (int lag : {240, 480}) {
+            const auto p = history.read(lag);
+            if (p && p->before.support != p->now.support &&
+                !edges.push({s.tick, lag, p->now.support})) {
+                reset();
+                history.write(s); // seed fresh continuity, keep the latest stamp
+                return false;
+            }
+        }
+        return true;
+    }
+
+    template<class Deliver>
+    void present(Tick t, double fraction, Deliver deliver) {
+        edges.present(t, fraction, deliver);
+    }
+};
+
 // E5. Feed an interval ending at t. The first eligible climb interval starts
 // at ignition + 1440. Landing or missing evidence cancels arming, preserving cooldown.
 struct Crest {
@@ -248,14 +286,16 @@ struct Crest {
     double base = 0;
     double previous_speed = 0;
 
+    // A paused policy change can suppress an event without advancing the clock.
+    void cancel() { active = false; streak = 0; armed = false; }
+
     bool step(Tick t, double height_before, double height, double speed_up, bool airborne) {
         if (t <= last || t < 1) return false;
         const bool gap = last >= 0 && t - last != 1;
         last = t;
         if (gap || !airborne || !std::isfinite(height_before) || !std::isfinite(height) ||
             !std::isfinite(speed_up)) {
-            active = false;
-            streak = 0; armed = false;
+            cancel();
             return false;
         }
         if (fired >= 0 && t - fired >= 144) active = false;

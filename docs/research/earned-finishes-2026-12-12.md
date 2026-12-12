@@ -294,3 +294,96 @@ The box reference checks seven analytic sections and 2,880 solve-and-evaluate ro
 **E5 timing.** Tests reject a 239-interval climb, exact 3 m/s, missing gain, a gap or invalid speed. They distinguish a canceled pulse from its cooldown and check 143/144 ticks of lifetime. The uniform slab gives the same linear color within 10⁻⁸ at 1, 2, 6, 8 and 32 steps. It does not test a heterogeneous density field or display exposure.
 
 **Fault checks.** On separate disposable copies, each mutation caused a nonzero exit. Reducing history to 481 failed the interpolation bracket. Cutting the queue to 24 failed capacity. Allowing the cooldown one tick early, gathering at 47 ticks, reversing the restoring sign or changing the second lens knot each failed its own check. These faults are absent from the committed source.
+
+## Second pass on all nine finishes
+
+**UI-FS-07 · 12 December 2026.** [Five selected effects](../plans/aircraft-effects.md) · [Four original finishes](../plans/earned-aircraft-finishes.md) · [Five further design trials](twenty-impossible-skins-2026-12-12.md#five-more-prototype-briefs) · [Research code](../../research/aircraft-effects/)
+
+Reproduce from the repository root. The Python tests use the same Midnight source and visual dependencies as above. For the shader test use Linux, Mesa with a surfaceless EGL display, `libEGL.so.1` and `libGLESv2.so.2`. Keep the stock paint reader and GLB available. The other six Python probes work independently of EGL. Compile the three standalone C++17 drivers outside the tree.
+
+```bash
+(
+    export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
+    set -eu
+    for probe in lens_probe bay_probe anchor_probe oblique_probe rail_probe concept_probe check_shaders; do
+      python3 -B "research/aircraft-effects/$probe.py"
+    done
+    d=$(mktemp -d)
+    trap 'rm -rf "$d"' EXIT
+    for name in check_effects check_chamber check_timeline; do
+      c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic "research/aircraft-effects/$name.cpp" -o "$d/$name"
+      "$d/$name"
+    done
+)
+```
+
+### What rendered
+
+[check_shaders.py](../../research/aircraft-effects/check_shaders.py) compiles [effect_math.glsl](../../research/aircraft-effects/effect_math.glsl) and [finish_math.glsl](../../research/aircraft-effects/finish_math.glsl) into fragment programs. Draw one full-screen triangle into each 256 × 1 RGBA8 buffer, disable dithering, then read it back. The CPU computes the reference independently of the shader. The run used llvmpipe, LLVM 19.1.7 and OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1. **22 strips, 5,632 diagnostic pixels.** Ordinary channels allow one code unit. Higher precision checks pack two bytes per value and test the decoded result. Compare before artistic lighting.
+
+| Work | Samples | Result on this runner |
+| --- | ---: | --- |
+| E1 | 8 strips | Two yaw signs, depth, four directions including both sides of the five knots, near and UV guards. Max packed position error 0.01683 px on a 1920 × 1080 reference. Max packed source depth error 0.03783 mm. Limits 0.5 px and 0.1 mm. |
+| E2 | 1 strip | Slanted and horizontal fills, parallel misses, camera inside a box and a finite end stop. Length and attenuation matched rounded reference bytes. |
+| E3 | 1 strip | A row interrupting halfway, one seated and a free peel. Rounded reference matched. |
+| E4 | 3 strips | Two depths, opposite slopes, relief on either side of the local plane, a vertical miss and rejected rays. Matched reference bytes. Actual flank frame construction remains an import test. |
+| E5 | 1 strip | Red and blue layers with changing optical depths plus eight uniform subdivisions over a backing. Rounded reference matched. |
+| F2 and F3 | 3 strips | Gold angular response matched rounded reference. The backing shift, relative spread and absolute prism angles were within one code unit. |
+| F4 and F5 | 4 strips | Synthetic traveling wave, 8 s and 16 s loops, full and half periods. Max normalized error on neighboring ticks was 0.00001171 and 0.00000872 respectively against a 0.00003 limit. |
+| F6 | 1 strip | Same signed-distance bank at opposite heat values. Coverage and masked radiance matched rounded reference. |
+
+These pixels isolate arithmetic. They contain no loaded aircraft, art textures, Godot materials, screen copy, depth reconstruction, actual app clock upload or post-processing. They establish neither photorealism nor frame cost. Port the narrowest tested function first and retain the same test inputs. Capture with the pinned engine on each supported path before deciding whether to ship. A software renderer cannot certify the RTX 3090, Apple Silicon or Intel integrated graphics.
+
+### Sun Eater at oblique angles
+
+The [oblique probe](../../research/aircraft-effects/oblique_probe.py) uses the original, untwisted analytic curve and 2,025 left and 2,437 right source vertices with absolute X at least 1.30 m. This is a geometric control. The shader strips above use the alternate Hermite curve. Neither result establishes visible coverage behind the propeller.
+
+| 1080p, vertical FOV 50° | Endpoint minor radius B | Center derivative J | Max affine error |
+| --- | ---: | ---: | ---: |
+| 4.8 m head-on | 32.328 px | 32.328 px | <0.000001 px |
+| 3.7 m, +40° | 32.893 px | 32.128 px | 96.709 px |
+| 3.7 m, −40° | 31.397 px | 32.128 px | 149.395 px |
+| 3 m, +40° | 40.795 px | 39.624 px | 142.940 px |
+
+The full plane lookup recovered the target positions within 10⁻⁸ px in double precision in all six views, including shifted and resized controls. At ±40° a fresh 32 px entry test using B gives different decisions. J gives the same decision. At 3 m the linear estimate reaches 587.453 px horizontally. Near tip samples start at 593.472 and extend to 658.789 px. The full +14.4 source reaches 972.769 px from center, outside the frame. Comparing depth at the destination would reject all 2,437 near-side vertices and accept a synthetic pole 50 mm in front of each of 2,025 far-side source points. Using the local angle for the horizon accumulates up to 7.612° error. The screen bearing follows one complete clockwise turn. These findings determine the [E1 port order](../plans/aircraft-effects.md#e13-bend-the-actual-field).
+
+### Reactor Green volume
+
+[check_chamber.cpp](../../research/aircraft-effects/check_chamber.cpp) clips and caps each fixture at ten fills including empty, full and near-empty. Ten prescribed and 256 seeded directions give **2,660 cuts per shape** plus three separate corner and edge controls. Check cap orientation, matching opposite edges, strictly increasing heights and volume. The rectangular reference uses BoxCut. The taper uses two-point Gaussian quadrature on cross-sections split at plane and edge crossings. The measured maximum absolute errors in fill fraction were 1.02318 × 10⁻¹² and 1.16945 × 10⁻¹² respectively.
+
+The 168 × 120 × 360 mm box holds 7.2576 L. Halving the aft width and height makes a synthetic 4.2336 L frustum. With wet side `z ≤ h`, the middle cut gives 37/56 of total volume and the 60% point is −21.7767 mm. Both fixtures reached six rim vertices and 16 closed triangles. This bounds these fixtures only. Test actual welded chambers and float render coordinates separately. The 40-step search and dynamic containers belong in the offline comparison.
+
+### Three flights across a pause
+
+[check_timeline.cpp](../../research/aircraft-effects/check_timeline.cpp) drives [the reference state](../../research/aircraft-effects/effect_reference.hpp) through a pause at accepted tick 245,760 with three seconds before and eight after. Display rates were 20, 30, 59, 60, 120 and 360 fps. Save and restore here mean copying state in memory.
+
+- The flock on both banks launched at −25 ticks, turned at +61, docked at +147 and rearmed at +267. Upright zero and invalid attitude remain distinct.
+- Three short contacts produced six edges in each inset. At tick zero **relative to the pause**, the first inset lifted off while the second landed. Repeating the held view consumed nothing twice. The test repeats with origin 2⁵³+1. A separate overflow invalidates delivery at tick 494. The first 240-tick pair returns at tick 735.
+- The storm ignited at −12 and +1,669. Cancellation on the held tick suppressed the first pulse immediately and preserved cooldown. A second cancellation before crossing suppressed the new crest.
+
+All three C++ drivers also passed the address and undefined behavior sanitizer configuration above with leak detection disabled. Persisted restore, production capture and motion quality still need the engine.
+
+### Diamond optics
+
+The CPU comparison uses [Peter’s diamond dispersion fit](https://refractiveindex.info/?shelf=main&book=C&page=Peter) at wavelengths 0.64, 0.55 and 0.46 μm. The shader stores corresponding indices 2.4114732, 2.4229513 and 2.4423915. These are three samples for a visual approximation.
+
+```text
+n² = 1 + 0.3306 λ²/(λ² − 0.1750²) + 4.3356 λ²/(λ² − 0.1060²)
+backing_offset = depth × sin(i) / sqrt(n² − sin²(i))
+minimum_deviation = 2 asin(n sin(A/2)) − A
+```
+
+At i = 60° and 8 mm depth, the red and blue offsets differ by **44.615 μm**. At 2.5 m and 1080p with 50° vertical FOV the simple transverse scale gives 0.02067 px before additional foreshortening. At a 20° prism apex the minimum-deviation difference is **0.6784°**. Those two values are CPU calculations. The angular result informs a three-direction highlight trial on a small bevel. It does not predict a fixed number of colored pixels. Inspect actual facet orientation, roughness, HDR response and source contrast in [F3](../plans/earned-aircraft-finishes.md#f3-diamond-and-the-transparency-decision).
+
+### Further concepts and failure tests
+
+[concept_probe.py](../../research/aircraft-effects/concept_probe.py) exercises a rotating aperture, world-space eye alignment, a note with separate entry and release bands, and interpolated slice rotations. All inputs are synthetic. [rail_probe.py](../../research/aircraft-effects/rail_probe.py) uses the actual neutral Midnight source. It separates five supporting primitives from 52 possible obstructions. Results below are in millimetres.
+
+| Side | Portal to portal | To tip apex | Last center absolute X | First 60 mm of arc advances X by | Chord across 60 mm at apex | Minimum sampled vertical gaps to paint and other parts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Left | 2,452.885 | 1,226.377 | 433.584 | 53.779 | 57.480 | 3.138 and 6.248 |
+| Right | 2,452.800 | 1,226.382 | 433.590 | 53.780 | 57.490 | 3.989 and 6.387 |
+
+The centerline and offsets ±15 mm are witnesses only. The comparison route 30 mm forward jumps 85.729 and 86.133 mm. The selected path interpolates only the two missing stations at each fold. The minimum vertical gaps do not establish swept clearance for the train.
+
+**Ten deliberate failures.** Disposable edits each failed a check. The six graphics faults were a changed lens slope, ignored card relief, double flow speed, unmasked heat, a missing prism apex subtraction and a repeated sample in place of the next tick. The four concept faults removed the eye socket, removed all slice delays, ignored invalid RPM during lock and shortened the train by one carriage interval. All edits were confined to temporary copies.
