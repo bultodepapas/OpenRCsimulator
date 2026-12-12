@@ -4,13 +4,8 @@
 ## functions over plain data, so the policy is testable without a GPU; render/ray_tracing/controller.gd reads the nodes.
 extends RefCounted
 
-## Entries the engine traces per frame when its status gives no `max_lights` (patch 0002 uses the first eight).
-## VQ-RT-N2b: patch 0016 reports `max_lights` (16); `select_ranked` takes the limit in use, and its reservations scale.
-const MAX_LIGHTS := 8
 ## Patch 0002 compares the squared distance to this inclusive constant in the positional shader.
 const MATCH_DISTANCE_SQUARED := 0.0004
-## Upper bound accepted from an engine status, against a corrupt value.
-const MAX_ENGINE_LIGHTS := 64
 ## Roles, in list order. LANDING: landing beams. NAV/STROBE: the steady and flashing aperture lights at the lenses.
 ## STRIP: LED tape spill. WASH: the aircraft's single lamp wash. FIELD: the field's lamps.
 enum Kind { LANDING, NAV, STROBE, STRIP, WASH, FIELD }
@@ -72,11 +67,7 @@ static func light_samples(sun_samples: int) -> int:
 	return 4 if sun_samples >= 16 else 2 if sun_samples >= 8 else 1
 
 
-## VQ-RT-N2 reserved minimums (FW-95 kept three for spill): lit strobes (1 of 8), the aircraft's steady coloured lights
-## (3 of 8) and the field's lamps (2 of 8), as shares of the limit (`reserved_*`); these constants are the 8-light case.
-const RESERVED_STROBE := MAX_LIGHTS >> 3
-const RESERVED_CARRIED := (MAX_LIGHTS * 3) >> 3
-const RESERVED_FIELD := MAX_LIGHTS >> 2
+const MANAGED_SPILL_RESERVATION := 3
 ## FW-95: a light outside the previous set must beat the weakest kept free-slot light by this fraction to replace it.
 const HYSTERESIS := 0.25
 ## FW-95: distances below this are clamped, so a lamp at the pilot's feet has a large but finite score.
@@ -85,12 +76,15 @@ const MIN_DISTANCE_M := 0.5
 const CONE_FLOOR := 0.1
 
 
-## VQ-RT-N2b: the list length the engine traces, from its status (`max_lights`, patch 0016); MAX_LIGHTS without it.
-static func engine_limit(status: Dictionary) -> int:
-	var value: Variant = status.get("max_lights")
-	if not (value is int or value is float) or not is_finite(float(value)) or int(value) < 1:
-		return MAX_LIGHTS
-	return mini(int(value), MAX_ENGINE_LIGHTS)
+## Positional compatibility ABI predating renderer capacity reporting.
+const LEGACY_POSITION_ABI_CAPACITY := 8
+
+
+static func engine_limit(status: Dictionary, by_source := false) -> int:
+	var value: Variant = status.get("max_light_sources" if by_source else "max_lights")
+	if value is int and value > 0:
+		return value
+	return 0 if by_source else LEGACY_POSITION_ABI_CAPACITY
 
 
 static func reserved_strobe(limit: int) -> int:
@@ -183,7 +177,7 @@ static func view_contribution(candidate: Dictionary, view: Dictionary) -> float:
 ## Chooses up to `limit` of `candidates` ({kind, position, stop, active, optional energy, color (linear), range,
 ## direction, cone_deg, id}); see `select_ranked`. Returns {kind, position, stop, distance, score, reserved, id} entries.
 static func select(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
-		limit: int = MAX_LIGHTS) -> Array[Dictionary]:
+		limit: int = -1) -> Array[Dictionary]:
 	var result := select_ranked(candidates, aircraft, reference, previous, limit)
 	var list: Array[Dictionary] = []
 	list.assign(result.list)
@@ -198,13 +192,16 @@ static func select(candidates: Array, aircraft: Vector3, reference: Variant = nu
 ## 1. every landing light; 2. up to `reserved_strobe` lit strobes, 3. up to `reserved_carried` steady aircraft lights
 ## (NAV/STRIP/WASH), each by rank and never into the `reserved_field` slots held back for field lamps; 4. those field
 ## lamps, the ones that light the aircraft or the observer's place first (`_reserve_field`); 5. the rest by rank over
-## every role, up to `limit` (1..MAX_ENGINE_LIGHTS) lights. A pulse therefore takes a
+## every role, up to the supplied engine capacity. A pulse therefore takes a
 ## free slot, not a steady light's reserved one; the free-slot lights it displaces keep their hysteresis (`ids`) so they
 ## return after the pulse. Returns {list, ids, dropped, reserved}; `ids` is the next call's `previous`. An absent id is
 ## the input index. Managed reserves landing lights and up to three aircraft spills, then ranks every remaining role.
 static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
-		limit: int = MAX_LIGHTS, managed := false, view: Dictionary = {}) -> Dictionary:
-	var most := clampi(limit, 1, MAX_ENGINE_LIGHTS)
+		limit: int = -1, managed := false, view: Dictionary = {}, all_active := false) -> Dictionary:
+	var most := candidates.size() if limit < 0 else limit
+	var previous_ids := {}
+	for id: Variant in previous:
+		previous_ids[id] = true
 	var observer: Vector3 = reference if reference is Vector3 and (reference as Vector3).is_finite() else aircraft
 	var seen := not view.is_empty()
 	var pool: Array[Dictionary] = []
@@ -217,14 +214,14 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			continue
 		var kind := int(candidate.get("kind", Kind.FIELD))
 		var distance := (position as Vector3).distance_to(aircraft)
-		if kind < Kind.LANDING or kind > Kind.FIELD or (kind == Kind.FIELD and distance > FIELD_RADIUS_M
+		if kind < Kind.LANDING or kind > Kind.FIELD or (not all_active and kind == Kind.FIELD and distance > FIELD_RADIUS_M
 				and (position as Vector3).distance_to(observer) > FIELD_RADIUS_M
 				and not (seen and (position as Vector3).distance_to(view.origin) <= VIEW_RADIUS_M)):
 			continue
 		var near := maxf(contribution(candidate, observer), contribution(candidate, aircraft))
 		var in_view := view_contribution(candidate, view) if seen and kind == Kind.FIELD else 0.0
 		var score := maxf(near, in_view)
-		if not (score > 0.0) or not is_finite(score):
+		if not is_finite(score) or (score <= 0.0 and not all_active):
 			dropped += 1
 			continue
 		var id: Variant = candidate.get("id", index)
@@ -232,9 +229,9 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			fields += 1
 		pool.append({"kind": kind, "position": position, "stop": float(candidate.get("stop", FIELD_STOP_M)),
 			"distance": distance, "score": score, "near_score": near, "view_score": in_view, "reserved": false, "id": id,
-			"order": index,
+			"order": index, "base_id": candidate.get("base_id", 0),
 			"fixture_id": candidate.get("fixture_id", id), "binding_revision": candidate.get("binding_revision", 0),
-			"rank": score * (1.0 + HYSTERESIS if previous.has(id) else 1.0)})
+			"rank": score * (1.0 + HYSTERESIS if previous_ids.has(id) else 1.0)})
 	var by_rank := func(a: Dictionary, b: Dictionary) -> bool:
 		if a.rank != b.rank:
 			return a.rank > b.rank
@@ -247,7 +244,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	var spill := func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH]
 	var strobes := 0
 	if managed:
-		rest = _reserve(rest, list, spill, mini(RESERVED_CARRIED, most - list.size()))
+		rest = _reserve(rest, list, spill, mini(MANAGED_SPILL_RESERVATION, most - list.size()))
 	else:
 		var field_floor := mini(mini(reserved_field(most), fields), most - list.size())
 		var before_strobes := list.size()
@@ -255,7 +252,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			mini(reserved_strobe(most), most - field_floor - list.size()))
 		strobes = list.size() - before_strobes
 		rest = _reserve(rest, list, spill, mini(reserved_carried(most), most - field_floor - list.size()))
-		rest = _reserve_field(rest, list, field_floor, previous)
+		rest = _reserve_field(rest, list, field_floor, previous_ids)
 	var reserved := list.size()
 	var ids: Array = []
 	var overflow := 0
@@ -265,7 +262,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			continue
 		dropped += 1
 		# The first `strobes` lights left out would have had the slots the lit strobes took.
-		if overflow < strobes and previous.has(entry.id):
+		if overflow < strobes and previous_ids.has(entry.id):
 			ids.append(entry.id)
 		overflow += 1
 	for entry in list:
@@ -276,7 +273,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 ## The field lamps' reserved slots: first the lamps that light the aircraft or the observer's place (`near_score`,
 ## the FW-95 score, with the same hysteresis and tie rules), then any field lamp by rank. A lamp listed only for the
 ## view therefore competes for the free slots and cannot take the aircraft's lamps out of the list.
-static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Array) -> Array[Dictionary]:
+static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Dictionary) -> Array[Dictionary]:
 	var near: Array[Dictionary] = []
 	for entry in pool:
 		if int(entry.kind) == Kind.FIELD and float(entry.near_score) > 0.0:

@@ -122,8 +122,8 @@ func _test_select() -> void:
 	for index in 12:
 		many.append(_candidate(Lights.Kind.FIELD, aircraft + Vector3(12 - index, 0, 0)))
 	many.append(_candidate(Lights.Kind.LANDING, aircraft + Vector3(0, -0.1, 0), 0.4))
-	var capped := Lights.select(many, aircraft)
-	check("at most eight lights", capped.size() == Lights.MAX_LIGHTS)
+	var capped := Lights.select(many, aircraft, null, [], 8)
+	check("selector honors the supplied test capacity", capped.size() == 8)
 	check("the cap keeps the aircraft's lamp and the nearest field lamps",
 		capped[0].kind == Lights.Kind.LANDING and is_equal_approx(capped[7].distance, 7.0))
 	var tie := Lights.select([_candidate(Lights.Kind.FIELD, aircraft + Vector3(2, 0, 0), 0.21),
@@ -469,6 +469,22 @@ func _test_managed_bindings() -> void:
 	controller.request_lamp_rescan()
 	check("opposed eligible lights at one origin both retain raster visibility", controller._select_lamps().is_empty()
 		and controller._lamps_ambiguous == 2 and spot.visible and adjacent.visible)
+	controller._native_light_sources = true
+	controller._max_lights = 1024
+	ScenePolicy.level = 5
+	var distant := _light(OmniLight3D.new(), Vector3(0, 1, 500))
+	world.add_child(distant)
+	var maximum := controller._select_lamps()
+	var arguments := controller._lamp_arguments(maximum, 2)
+	check("Maximum lists both coincident lamps and an untagged distant source by native RID",
+		controller._lamps_ambiguous == 0 and maximum.size() == 3 and controller._lamp_method() == &"openrc_rt_set_light_sources"
+		and arguments[0].size() == 3 and arguments[0].has(distant.get_base().get_id())
+		and arguments[1].size() == 3 and arguments[2] == 2)
+	distant.hide()
+	check("an unpowered source leaves the native selection immediately", controller._select_lamps().size() == 2)
+	distant.free()
+	ScenePolicy.level = 3
+	controller._native_light_sources = false
 	adjacent.free()
 	check("deleting an unselected neighbor drops its ambiguity immediately", controller._select_lamps().size() == 1)
 	controller._lights_live = true
@@ -688,7 +704,7 @@ func _test_sixteen_limit() -> void:
 	controller._sun = sun
 	controller.status = {"max_lights": 16}
 	controller._read_light_limit()
-	check("N2b: without the lamp API the limit stays 8 and no status is read", controller._max_lights == Lights.MAX_LIGHTS
+	check("N2b: without the lamp API there is no capacity or status read", controller._max_lights == 0
 		and controller.reads == 0)
 	controller._lamp_api = true
 	controller._read_light_limit()
@@ -706,7 +722,7 @@ func _test_sixteen_limit() -> void:
 	controller.status = {}
 	controller._read_light_limit()
 	picked = controller._select_lamps()
-	check("N2b: an engine without max_lights keeps 8", controller._max_lights == Lights.MAX_LIGHTS and picked.size() == 8)
+	check("N2b: an engine without max_lights keeps 8", controller._max_lights == Lights.LEGACY_POSITION_ABI_CAPACITY and picked.size() == 8)
 	controller._lamps = picked
 	described = controller._describe_lamps({})
 	check("N2b: without lights_matched nothing is counted", described.matched == 14 and described.unmatched_reads == 1

@@ -3,6 +3,8 @@ extends SceneTree
 
 const Lights := preload("res://render/ray_tracing/light_selection.gd")
 
+const TEST_CAPACITY := 8
+
 var checks := 0
 var failures := 0
 
@@ -46,10 +48,10 @@ func _scene() -> Array:
 func run() -> void:
 	var aircraft := Vector3(0, 2, -30)
 	var pilot := Vector3.ZERO
-	var result := Lights.select_ranked(_scene(), aircraft, pilot)
+	var result := Lights.select_ranked(_scene(), aircraft, pilot, [], TEST_CAPACITY)
 	var list: Array = result.list
 	var ids := _ids(list)
-	check("eight lights at most", list.size() <= Lights.MAX_LIGHTS and list.size() == 8)
+	check("selection honors the supplied test capacity", list.size() <= TEST_CAPACITY and list.size() == 8)
 	check("landing and wash are reserved first", ids[0] == "landing" and ids[1] == "wash" and list[0].reserved and list[1].reserved)
 	check("the pilot lamp is chosen", ids.has("pilot"))
 	check("two field lamps are reserved, the free slots are not", list[2].reserved and list[3].reserved
@@ -70,44 +72,44 @@ func run() -> void:
 	var twelve: Array = []
 	for index in 12:
 		twelve.append(_lamp("f%02d" % index, Lights.Kind.FIELD, Vector3(2 + index, 1, 0), 1.0, 50.0))
-	check("12 candidates give 8 lights", Lights.select(twelve, aircraft, pilot).size() == 8)
-	check("the nearest are kept", _ids(Lights.select(twelve, pilot, pilot)).slice(0, 3) == ["f00", "f01", "f02"])
+	check("12 candidates give 8 lights", Lights.select(twelve, aircraft, pilot, [], TEST_CAPACITY).size() == 8)
+	check("the nearest are kept", _ids(Lights.select(twelve, pilot, pilot, [], TEST_CAPACITY)).slice(0, 3) == ["f00", "f01", "f02"])
 
 	# Determinism and stable ties.
-	check("same input, same output", _ids(Lights.select(_scene(), aircraft, pilot)) == ids)
+	check("same input, same output", _ids(Lights.select(_scene(), aircraft, pilot, [], TEST_CAPACITY)) == ids)
 	var ties: Array = []
 	for index in 10:
 		ties.append(_lamp("t%d" % (9 - index), Lights.Kind.FIELD, Vector3(10, 1, 0), 1.0, 50.0))
-	var tied := _ids(Lights.select(ties, pilot, pilot))
+	var tied := _ids(Lights.select(ties, pilot, pilot, [], TEST_CAPACITY))
 	var shuffled := ties.duplicate()
 	shuffled.reverse()
-	check("ties break on id, whatever the input order", tied == _ids(Lights.select(shuffled, pilot, pilot)) and tied[0] == "t0")
+	check("ties break on id, whatever the input order", tied == _ids(Lights.select(shuffled, pilot, pilot, [], TEST_CAPACITY)) and tied[0] == "t0")
 
 	# Hysteresis.
 	var base: Array = []
 	for index in 8:
 		base.append(_lamp("k%d" % index, Lights.Kind.FIELD, Vector3(10 + index, 1, 0), 1.0, 80.0))
 	var challenger := _lamp("new", Lights.Kind.FIELD, Vector3(10, 1, 20), 1.0, 80.0)
-	var first := Lights.select_ranked(base, pilot, pilot)
+	var first := Lights.select_ranked(base, pilot, pilot, [], TEST_CAPACITY)
 	var weakest := Lights.contribution(base[7], pilot)
 	challenger.energy = 1.1 * weakest / Lights.contribution(_lamp("x", 2, challenger.position, 1.0, 80.0), pilot)
-	var held := Lights.select_ranked(base + [challenger], pilot, pilot, first.ids)
+	var held := Lights.select_ranked(base + [challenger], pilot, pilot, first.ids, TEST_CAPACITY)
 	check("a small advantage does not swap", not _ids(held.list).has("new") and _ids(held.list).has("k7"))
-	check("without history it would swap", _ids(Lights.select(base + [challenger], pilot, pilot)).has("new"))
+	check("without history it would swap", _ids(Lights.select(base + [challenger], pilot, pilot, [], TEST_CAPACITY)).has("new"))
 	challenger.energy *= 1.5 / 1.1 * 1.1
-	var swapped := Lights.select_ranked(base + [challenger], pilot, pilot, first.ids)
+	var swapped := Lights.select_ranked(base + [challenger], pilot, pilot, first.ids, TEST_CAPACITY)
 	check("a large advantage swaps", _ids(swapped.list).has("new") and not _ids(swapped.list).has("k7"))
 
 	# Reach and filters.
-	var far := Lights.select([_lamp("far", Lights.Kind.FIELD, Vector3(0, 0, 40), 1.0, 5.0), _lamp("ok", Lights.Kind.FIELD, Vector3(0, 0, 2), 1.0, 5.0)], pilot, pilot)
+	var far := Lights.select([_lamp("far", Lights.Kind.FIELD, Vector3(0, 0, 40), 1.0, 5.0), _lamp("ok", Lights.Kind.FIELD, Vector3(0, 0, 2), 1.0, 5.0)], pilot, pilot, [], TEST_CAPACITY)
 	check("lights out of reach are dropped", _ids(far) == ["ok"])
 	check("a field lamp is kept near the pilot though far from the aircraft",
-		_ids(Lights.select([_lamp("p", Lights.Kind.FIELD, Vector3(0, 0, 1), 1.0, 5.0)], Vector3(0, 0, -100), pilot)) == ["p"])
+		_ids(Lights.select([_lamp("p", Lights.Kind.FIELD, Vector3(0, 0, 1), 1.0, 5.0)], Vector3(0, 0, -100), pilot, [], TEST_CAPACITY)) == ["p"])
 
 	# Format, stops, samples unchanged.
 	var packed := Lights.pack(list)
 	check("packed format is position and stop", packed.size() == 8 and packed[0].is_equal_approx(Vector4(0, 2, -30, 0.2)))
-	check("constants and samples unchanged", Lights.MAX_LIGHTS == 8 and Lights.FIELD_STOP_M == 0.20 and Lights.FIELD_RADIUS_M == 60.0
+	check("constants and samples unchanged", Lights.FIELD_STOP_M == 0.20 and Lights.FIELD_RADIUS_M == 60.0
 		and Lights.light_samples(16) == 4 and Lights.light_samples(8) == 2 and Lights.light_samples(1) == 1)
 
 	_test_roles()
@@ -161,27 +163,27 @@ func _test_managed_reservations() -> void:
 func _test_roles() -> void:
 	var pilot := Vector3.ZERO
 	var aircraft := Vector3(0, 3, -12)
-	var full := Lights.select_ranked(_night_kit(aircraft) + _floods(12, pilot), aircraft, pilot)
+	var full := Lights.select_ranked(_night_kit(aircraft) + _floods(12, pilot), aircraft, pilot, [], TEST_CAPACITY)
 	var list: Array = full.list
 	check("N2: a field full of floods keeps the landing light and RESERVED_CARRIED coloured lights",
-		list.size() == Lights.MAX_LIGHTS and int(list[0].kind) == Lights.Kind.LANDING
-		and _count(list, Lights.Kind.NAV) + _count(list, Lights.Kind.STRIP) + _count(list, Lights.Kind.WASH) >= Lights.RESERVED_CARRIED)
+		list.size() == TEST_CAPACITY and int(list[0].kind) == Lights.Kind.LANDING
+		and _count(list, Lights.Kind.NAV) + _count(list, Lights.Kind.STRIP) + _count(list, Lights.Kind.WASH) >= Lights.reserved_carried(TEST_CAPACITY))
 	check("N2: the floods still get their reserved slots and win the free ones",
-		_count(list, Lights.Kind.FIELD) == Lights.MAX_LIGHTS - 1 - Lights.RESERVED_CARRIED)
+		_count(list, Lights.Kind.FIELD) == TEST_CAPACITY - 1 - Lights.reserved_carried(TEST_CAPACITY))
 	# Without floods the aircraft fills free slots; with many carried lights the field keeps RESERVED_FIELD.
 	var carried: Array = _night_kit(aircraft)
 	for index in 10:
 		carried.append(_lamp("strip%02d" % index, Lights.Kind.STRIP, aircraft + Vector3(0.1 * index, 0, 0.1), 5.0, 3.0))
-	var crowded := Lights.select_ranked(carried + _floods(3, pilot), aircraft, aircraft)
-	check("N2: many bright aircraft lights cannot starve the field", _count(crowded.list, Lights.Kind.FIELD) == Lights.RESERVED_FIELD)
-	var alone := Lights.select_ranked(_night_kit(aircraft) + [_lamp("wash", Lights.Kind.WASH, aircraft, 0.03, 3.0)], aircraft, pilot)
+	var crowded := Lights.select_ranked(carried + _floods(3, pilot), aircraft, aircraft, [], TEST_CAPACITY)
+	check("N2: many bright aircraft lights cannot starve the field", _count(crowded.list, Lights.Kind.FIELD) == Lights.reserved_field(TEST_CAPACITY))
+	var alone := Lights.select_ranked(_night_kit(aircraft) + [_lamp("wash", Lights.Kind.WASH, aircraft, 0.03, 3.0)], aircraft, pilot, [], TEST_CAPACITY)
 	check("N2: without competition every aircraft light is listed, landing first",
 		alone.list.size() == 5 and int(alone.list[0].kind) == Lights.Kind.LANDING and int(alone.dropped) == 0)
 	var dark := _night_kit(aircraft)
 	dark.append(_lamp("strobe", Lights.Kind.STROBE, aircraft + Vector3(-0.8, 0, 0.1), 0.0, 3.0, Vector3.LEFT, 75.0))
 	dark.append(_lamp("strobe_off", Lights.Kind.STROBE, aircraft + Vector3(0.8, 0, 0.1), 1.0, 3.0, Vector3.RIGHT, 75.0))
 	dark[dark.size() - 1].active = false
-	check("N2: a dark strobe costs no slot", _ids(Lights.select(dark, aircraft, pilot)) == _ids(Lights.select(_night_kit(aircraft), aircraft, pilot)))
+	check("N2: a dark strobe costs no slot", _ids(Lights.select(dark, aircraft, pilot, [], TEST_CAPACITY)) == _ids(Lights.select(_night_kit(aircraft), aircraft, pilot, [], TEST_CAPACITY)))
 	check("N2: role names", Lights.KIND_NAMES.size() == Lights.Kind.size() and Lights.KIND_NAMES[Lights.Kind.STROBE] == "strobe")
 	# Stops per role.
 	check("N2: aperture stop clears the lens (Stik nav bulb: 0.54 x 25 mm apex)",
@@ -199,51 +201,57 @@ func _test_strobe_pulse() -> void:
 	var pilot := Vector3.ZERO
 	var aircraft := Vector3(0, 3, -12)
 	var steady: Array = _night_kit(aircraft) + _floods(12, pilot)
-	var between := Lights.select_ranked(steady, aircraft, pilot)
+	var between := Lights.select_ranked(steady, aircraft, pilot, [], TEST_CAPACITY)
 	var strobe := _lamp("strobe", Lights.Kind.STROBE, aircraft + Vector3(-0.8, 0, 0.1), 0.08, 3.0, Vector3.LEFT, 75.0)
-	var pulse := Lights.select_ranked(steady + [strobe], aircraft, pilot, between.ids)
+	var pulse := Lights.select_ranked(steady + [strobe], aircraft, pilot, between.ids, TEST_CAPACITY)
 	var before := _ids(between.list)
 	var during := _ids(pulse.list)
 	var lost := before.filter(func(id: String) -> bool: return not during.has(id))
-	check("N2: the lit strobe is listed in its frame", during.has("strobe") and pulse.list.size() == Lights.MAX_LIGHTS)
+	check("N2: the lit strobe is listed in its frame", during.has("strobe") and pulse.list.size() == TEST_CAPACITY)
 	check("N2: the pulse displaces one free-slot light, never a reserved aircraft light", lost.size() == 1
 		and str(lost[0]).begins_with("flood") and during.has("nav_left") and during.has("nav_right") and during.has("landing"))
 	check("N2: the displaced light keeps its hysteresis through the pulse", pulse.ids.has(lost[0]))
-	var after := Lights.select_ranked(steady, aircraft, pilot, pulse.ids)
+	var after := Lights.select_ranked(steady, aircraft, pilot, pulse.ids, TEST_CAPACITY)
 	check("N2: after the pulse the same lights return", _ids(after.list) == before)
 	# A near-tie challenger cannot take the displaced light's slot when the pulse ends.
 	var challenger := _lamp("flood_tie", Lights.Kind.FIELD, Vector3(0, 10, 5), 1.0, 80.0, Vector3(0, -1, -0.3), 40.0)
 	var weakest := float(between.list[between.list.size() - 1].score)
 	challenger.energy = 1.1 * weakest / Lights.contribution(_lamp("x", Lights.Kind.FIELD, challenger.position, 1.0, 80.0,
 		challenger.direction, 40.0), pilot)
-	var held := Lights.select_ranked(steady + [challenger], aircraft, pilot, pulse.ids)
+	var held := Lights.select_ranked(steady + [challenger], aircraft, pilot, pulse.ids, TEST_CAPACITY)
 	check("N2: a near-tie light does not take the slot after the pulse", not _ids(held.list).has("flood_tie"))
 
 
 ## VQ-RT-N2: nothing in the policy is tied to eight lights.
 func _test_scaling() -> void:
-	check("N2: reservations are shares of MAX_LIGHTS", Lights.RESERVED_STROBE == int(Lights.MAX_LIGHTS / 8.0)
-		and Lights.RESERVED_CARRIED == int(Lights.MAX_LIGHTS * 3 / 8.0) and Lights.RESERVED_FIELD == int(Lights.MAX_LIGHTS / 4.0)
-		and Lights.RESERVED_STROBE + Lights.RESERVED_CARRIED + Lights.RESERVED_FIELD < Lights.MAX_LIGHTS)
+	check("N2: reservations are shares of MAX_LIGHTS", Lights.reserved_strobe(TEST_CAPACITY) == int(TEST_CAPACITY / 8.0)
+		and Lights.reserved_carried(TEST_CAPACITY) == int(TEST_CAPACITY * 3 / 8.0) and Lights.reserved_field(TEST_CAPACITY) == int(TEST_CAPACITY / 4.0)
+		and Lights.reserved_strobe(TEST_CAPACITY) + Lights.reserved_carried(TEST_CAPACITY) + Lights.reserved_field(TEST_CAPACITY) < TEST_CAPACITY)
 
 
 ## VQ-RT-N2b (patch 0016): the engine's status gives the limit; with 16 slots the reservations double, the policy holds.
 func _test_sixteen() -> void:
 	check("N2b: the limit comes from max_lights, 8 without it or for a bad value", Lights.engine_limit({"max_lights": 16}) == 16
 		and Lights.engine_limit({}) == 8 and Lights.engine_limit({"max_lights": 0}) == 8
-		and Lights.engine_limit({"max_lights": "16"}) == 8 and Lights.engine_limit({"max_lights": 1000}) == Lights.MAX_ENGINE_LIGHTS)
+		and Lights.engine_limit({"max_lights": "16"}) == 8 and Lights.engine_limit({"max_lights": 1000}) == 1000
+		and Lights.engine_limit({"max_light_sources": 4096, "max_lights": 16}, true) == 4096)
 	check("N2b: 16 slots reserve 2 strobes, 6 carried and 4 field lamps", Lights.reserved_strobe(16) == 2
-		and Lights.reserved_carried(16) == 6 and Lights.reserved_field(16) == 4 and Lights.reserved_strobe(8) == Lights.RESERVED_STROBE
-		and Lights.reserved_carried(8) == Lights.RESERVED_CARRIED and Lights.reserved_field(8) == Lights.RESERVED_FIELD)
+		and Lights.reserved_carried(16) == 6 and Lights.reserved_field(16) == 4 and Lights.reserved_strobe(8) == Lights.reserved_strobe(TEST_CAPACITY)
+		and Lights.reserved_carried(8) == Lights.reserved_carried(TEST_CAPACITY) and Lights.reserved_field(8) == Lights.reserved_field(TEST_CAPACITY))
 	var pilot := Vector3.ZERO
 	var aircraft := Vector3(0, 3, -12)
 	var twenty: Array = []
 	for index in 20:
 		twenty.append(_lamp("f%02d" % index, Lights.Kind.FIELD, Vector3(2 + index, 1, 0), 1.0, 50.0))
-	check("N2b: 20 candidates give 16 lights with 16 slots, 8 by default", Lights.select(twenty, pilot, pilot, [], 16).size() == 16
-		and Lights.select(twenty, pilot, pilot).size() == 8 and Lights.select_ranked(twenty, pilot, pilot, [], 16).dropped == 4)
+	check("N2b: 20 candidates give 16 lights with 16 slots, 8 for the smaller test envelope", Lights.select(twenty, pilot, pilot, [], 16).size() == 16
+		and Lights.select(twenty, pilot, pilot, [], TEST_CAPACITY).size() == 8 and Lights.select_ranked(twenty, pilot, pilot, [], 16).dropped == 4)
 	check("N2b: the 16 are the 8 plus the next 8 by rank", _ids(Lights.select(twenty, pilot, pilot, [], 16)).slice(0, 8)
-		== _ids(Lights.select(twenty, pilot, pilot)))
+		== _ids(Lights.select(twenty, pilot, pilot, [], TEST_CAPACITY)))
+	var many: Array = []
+	for i in 120:
+		many.append(_lamp(str(i), Lights.Kind.FIELD, Vector3(i + 500, 2, 0), 1.0, 5.0))
+	var maximum := Lights.select_ranked(many, aircraft, pilot, [], 1024, true, {}, true)
+	check("Maximum requests every active light across the field", maximum.list.size() == 120)
 	var carried: Array = _night_kit(aircraft)
 	for index in 10:
 		carried.append(_lamp("strip%02d" % index, Lights.Kind.STRIP, aircraft + Vector3(0.1 * index, 0, 0.1), 5.0, 3.0))
@@ -262,7 +270,7 @@ func _test_sixteen() -> void:
 	var pulse := Lights.select_ranked(_night_kit(aircraft) + _floods(12, pilot) + [strobes[0]], aircraft, pilot, [], 16)
 	check("N2b: with 16 slots a strobe pulse and every carried light fit beside 11 floods",
 		_ids(pulse.list).has("strobe0") and _count(pulse.list, Lights.Kind.FIELD) == 11 and pulse.list.size() == 16)
-	check("N2b: limits are clamped to 1..MAX_ENGINE_LIGHTS", Lights.select(twenty, pilot, pilot, [], 0).size() == 1
+	check("A zero capacity returns zero entries and a large budget fits every candidate", Lights.select(twenty, pilot, pilot, [], 0).is_empty()
 		and Lights.select(twenty, pilot, pilot, [], 100).size() == 20)
 
 
@@ -397,7 +405,7 @@ func _test_view() -> void:
 	var within := true
 	for limit: int in [1, 2, 7, 8, 9, 16, 17, 64, 1000]:
 		for volume: Dictionary in [{}, pavilion, runway]:
-			within = within and Lights.select_ranked(many, runway_aircraft, eye, [], limit, false, volume).list.size() <= clampi(limit, 1, Lights.MAX_ENGINE_LIGHTS)
+			within = within and Lights.select_ranked(many, runway_aircraft, eye, [], limit, false, volume).list.size() <= limit
 	check("N2 view: the list never exceeds the limit in use", within)
 	var managed := Lights.select_ranked(many, runway_aircraft, eye, [], 16, true, pavilion)
 	check("N2 view: the managed policy takes the view too and keeps its limit", managed.list.size() == 16

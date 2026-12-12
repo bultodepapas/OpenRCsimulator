@@ -37,7 +37,7 @@
 ## per-instance answers for the aircraft's largest casters, one query per frame with hysteresis; the projected cues
 ## of SHARED static sources follow the same rule, one query per frame.
 ##
-## VQ-RT-N2b (lane patch 0016): the lamp list is as long as the engine's status `max_lights` (8 without it), and while
+## VQ-RT-N2b: the package reports the light capacity for its supported interface, and while
 ## the engine scene traces specular rays with hit colours the aircraft's lit lamps and LED strips are emission-only
 ## casters that glow in the reflections (render/ray_tracing/emissive_casters.gd).
 extends Node
@@ -184,7 +184,9 @@ var _lamp_ids: Array = [] # FW-95: ids of the last selection, for the selection'
 var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for describe()
 ## VQ-RT-N2b: the list length the engine traces (status `max_lights`, read at configure), the engine's `lights_matched`
 ## at the last describe() and the describe() reads that found fewer matched than listed.
-var _max_lights := Lights.MAX_LIGHTS
+var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
+var _native_light_sources := false
+var _scanned_maximum := false
 var _lamps_matched := -1
 var _lamps_unmatched_reads := 0
 ## VQ-RT-N2b: the emissive lamps and strips; null without the engine's emission API or in script mode.
@@ -342,10 +344,10 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	return true
 
 
-## VQ-RT-N2b: the lamp list's length from the engine's status (`max_lights`, patch 0016; 8 without it), read once per
-## flight when the lamp API is known.
+## Read the actual package's light interface and capacity once on configure.
 func _read_light_limit() -> void:
-	_max_lights = Lights.engine_limit(_engine_status()) if _lamp_api else Lights.MAX_LIGHTS
+	_native_light_sources = _lamp_api and _engine_has(&"openrc_rt_set_light_sources")
+	_max_lights = Lights.engine_limit(_engine_status(), _native_light_sources) if _lamp_api else 0
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -694,8 +696,8 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 		return
 	if built:
 		_engine(&"openrc_rt_set_scene", [registry.tlas, frame.direction, frame.tan_radius, frame.samples, frame.spheres, 0])
-		if frame.has("lights"):
-			_engine(&"openrc_rt_set_lights", [frame.lights, frame.light_samples])
+		if frame.has("lamp_arguments"):
+			_engine(frame.lamp_method, frame.lamp_arguments)
 		if frame.has("ambient"):
 			_engine(&"openrc_rt_set_ambient", [frame.ambient, frame.ambient_range, 1.0])
 		if frame.has("specular"):
@@ -836,6 +838,7 @@ func _recheck_engine_scene() -> void:
 		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
 		if _ownership_health(status):
 			_engine_scene.refresh(_static_nodes, _static_batches)
+			_retake_shell_sample()
 		return
 	_check_batches(status)
 	var verdict: String = EngineScene.verdict(status)
@@ -893,8 +896,8 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 		frame.tan_radius = 0.0
 		frame.samples = 1
 	if not lamps.is_empty() or _lights_live:
-		frame.lights = Lights.pack(lamps)
-		frame.light_samples = Lights.light_samples(samples)
+		frame.lamp_method = _lamp_method()
+		frame.lamp_arguments = _lamp_arguments(lamps, Lights.light_samples(samples))
 		_lights_live = not lamps.is_empty()
 	if not lamps.is_empty():
 		_lamp_frames += 1
@@ -926,7 +929,7 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 		_engine(&"openrc_rt_set_scene", [RID(),
 			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, 0])
 	if not lamps.is_empty() or _lights_live:
-		_engine(&"openrc_rt_set_lights", [Lights.pack(lamps), Lights.light_samples(samples)])
+		_engine(_lamp_method(), _lamp_arguments(lamps, Lights.light_samples(samples)))
 		_lights_live = not lamps.is_empty()
 	if not lamps.is_empty():
 		_lamp_frames += 1
@@ -987,6 +990,21 @@ func _stop_tracing() -> void:
 		return
 	if _effect != null:
 		_effect.enabled = false
+
+
+func _lamp_method() -> StringName:
+	return &"openrc_rt_set_light_sources" if _native_light_sources else &"openrc_rt_set_lights"
+
+
+func _lamp_arguments(lamps: Array, rays: int) -> Array:
+	if not _native_light_sources:
+		return [Lights.pack(lamps), rays]
+	var ids := PackedInt64Array()
+	var stops := PackedFloat32Array()
+	for lamp: Dictionary in lamps:
+		ids.append(lamp.base_id)
+		stops.append(lamp.stop)
+	return [ids, stops, rays]
 
 
 func _lamps_supported() -> bool:
@@ -1068,12 +1086,13 @@ func _select_lamps() -> Array[Dictionary]:
 	var neighbor_positions := {}
 	if managed:
 		_prepare_neighbors()
+	if managed and not _native_light_sources:
 		var scenario := _model.get_world_3d()
 		for instance: int in _native_neighbors:
 			var neighbor := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
 			if is_instance_valid(neighbor) and neighbor.is_visible_in_tree() and neighbor.get_world_3d() == scenario:
 				neighbor_positions[instance] = _render_transform(neighbor).origin
-	elif _neighbors_initialized:
+	elif not managed and _neighbors_initialized:
 		if _lamp_watch != null and _lamp_watch.node_removed.is_connected(_on_neighbor_removed):
 			_lamp_watch.node_removed.disconnect(_on_neighbor_removed)
 		_neighbors_initialized = false
@@ -1082,7 +1101,8 @@ func _select_lamps() -> Array[Dictionary]:
 	_lamps_ambiguous = 0
 	_ambiguous_fixtures.clear()
 	_lamp_scan_in -= 1
-	if _lamp_scan_in <= 0:
+	if _lamp_scan_in <= 0 or _scanned_maximum != (SceneLightPolicy.level == 5):
+		_scanned_maximum = SceneLightPolicy.level == 5
 		_scan_lamps()
 	var candidates: Array = []
 	_lamp_role_lit.resize(Lights.Kind.size())
@@ -1100,7 +1120,7 @@ func _select_lamps() -> Array[Dictionary]:
 			var transform := _render_transform(light) if managed else light.global_transform
 			var position := transform.origin
 			_lamp_role_lit[int(entry.kind)] += 1
-			if managed and _ambiguous(position, light.get_instance_id(), neighbor_positions):
+			if managed and not _native_light_sources and _ambiguous(position, light.get_instance_id(), neighbor_positions):
 				_lamps_ambiguous += 1
 				_ambiguous_fixtures.append(str(light.get_meta("scene_light_fixture_id", entry.id)))
 				continue
@@ -1121,7 +1141,7 @@ func _select_lamps() -> Array[Dictionary]:
 					metres_per_unit = _metres_per_unit()
 				stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
 			candidates.append({"kind": entry.kind, "stop": stop, "position": position,
-				"active": true, "id": id, "fixture_id": fixture_id, "binding_revision": binding_revision,
+				"active": true, "id": id, "base_id": light.get_base().get_id(), "fixture_id": fixture_id, "binding_revision": binding_revision,
 				"energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
 				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
 				"direction": (-transform.basis.z).normalized() if spot != null else Vector3.ZERO,
@@ -1135,7 +1155,7 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_view_in <= 0:
 		_lamp_view_in = LAMP_VIEW_FRAMES
 		_lamp_view = _camera_view(managed)
-	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view)
+	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5)
 	_lamp_ids = result.ids
 	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
@@ -1229,7 +1249,7 @@ func _scan_lamps() -> void:
 			if known.has(instance):
 				continue
 			var source := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
-			if not is_instance_valid(source) or not source.has_meta("scene_light_fixture_id") or source.get_world_3d() != _model.get_world_3d():
+			if not is_instance_valid(source) or (not _scanned_maximum and not source.has_meta("scene_light_fixture_id")) or source.get_world_3d() != _model.get_world_3d():
 				continue
 			_lamp_role_candidates[Lights.Kind.FIELD] += 1
 			_lamp_candidates.append({"light": weakref(source), "id": str(source.get_path()), "kind": Lights.Kind.FIELD,
@@ -1300,7 +1320,7 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
-	return {"enabled": _lamps_supported(), "max": _max_lights, "count": _lamps.size(), "dropped": _lamps_dropped,
+	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources, "count": _lamps.size(), "dropped": _lamps_dropped,
 		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
@@ -1536,6 +1556,18 @@ func _restart_engine_scene(why: String) -> bool:
 
 
 ## Lane patch 0011: the aircraft casters asked about, the largest TRACED_SAMPLE by triangles.
+## VQ-RT-E4 (review of 12 December): a rebuilt flight shell has new silhouette instances. Probes that name freed
+## ones never confirm, which would leave the projected cue beside the traced shadow, so the sample is retaken when
+## the marked silhouette set changed.
+var _shell_sample_generation := 0
+
+
+func _retake_shell_sample() -> void:
+	if _engine_scene != null and int(_engine_scene.shell_generation) != _shell_sample_generation:
+		_shell_sample_generation = int(_engine_scene.shell_generation)
+		_take_aircraft_sample()
+
+
 func _take_aircraft_sample() -> void:
 	_aircraft_sample.clear()
 	_shell_sample.clear()
