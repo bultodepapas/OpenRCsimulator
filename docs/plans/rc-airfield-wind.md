@@ -8,6 +8,22 @@ This is a fixed-wing M5-W task specification based on production source at `a44e
 
 For implementation, start with the [landing cards](#landing-cards) and [delivery order](#delivery-order-and-stop-conditions). For model selection, see the [wind-field candidates](#which-wind-to-simulate), [load calculation](#from-an-eddy-to-a-wing-load) and [field measurements](#field-measurements-that-can-decide-between-models).
 
+## Fly the crosswind approach
+
+From the repository root on Linux, launch the stock Jensen Ugly Stik on final with a north wind. Use `west` to fly the reciprocal approach in the same weather. The simulator places the aircraft 94 m before the threshold, 6 m above the default field, at a trimmed 12 m/s airspeed. Its initial heading compensates for the local wind and trim sideslip. You fly the descent, flare, touchdown and rollout with your usual controls. Restart repeats the approach with the same selected weather. [Approach setup](../../app/scenarios/runway_approach.gd) · [Direct flight entry](../../app/main.gd)
+
+```sh
+"$(app/get-godot.sh)" --path app -- --approach=east --weather=spatial-crosswind-v1
+```
+
+For comparison, use `--weather=calm`. To fly through changing wind, select the existing `spatial-gusty-v1` preset. The wind triangle holds at the initial instant. Wind can change as the aircraft descends or as weather evolves. A start with excessive crosswind or no positive groundspeed along the final is refused. [Available spatial weather](../../app/physics/wind_spatial_presets.gd)
+
+### Repeat the instrumented cases
+
+The headless landing card flies both directions at 240 Hz. It holds the solved commands for the first 0.5 s and compares the air-relative response in calm and uniform wind. Four controlled finals exercise a 1.5 m/s uniform wind and the 5 m/s reference-height spatial preset. A separate fixed-command case holds idle throttle and neutral trimmed axes after the initial hold. The report includes the actual backend, wind, air and ground tracks, sideslip, commands, servo positions, per-wheel contacts and sampled rollout forces. An optional `--record=/absolute/path/to/a-new.orfl` records the complete eastbound controlled spatial case. [Landing card](../../app/tests/test_crosswind_landing.gd) · [Flight log and replay](../FLIGHT-LOGGING.md)
+
+The traveling gust bench moves a prescribed transverse band past a mast, a moving Stik and individual stations on its wing and tail. A separate frozen-tail test reverses the gust and checks that the resulting side force and yaw moment also reverse. The band is a manufactured test field. The thermal card uses the installed soaring preset and a matched background with its cell removed. It flies both with the propeller stopped, measuring air-relative sink, ground-relative sink and specific energy. [Band bench](../../app/tests/test_traveling_crosswind_band.gd) · [Thermal glide card](../../app/tests/test_thermal_glide_card.gd)
+
 ## What the airplane encounters today
 
 | Path | Implemented behavior | Consequence for this work |

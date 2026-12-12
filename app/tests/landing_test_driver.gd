@@ -116,6 +116,7 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 					event.tire = card.wheel_metrics(session, i)
 					if not touched:
 						card.result.touchdown = card.observe(session)
+						card.result.touchdown.endpoint_loads = card.endpoint_loads(session)
 				out.contacts.append(event)
 				out.max_contact_sink_mps = maxf(out.max_contact_sink_mps, sink)
 				if not touched:

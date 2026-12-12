@@ -495,5 +495,12 @@
       "log_sha256": "fe39c3159f6e42362853c12ae6efbefaa3c4bd6fd66c2853e0130a068702591f",
       "fixture_sha256": "f63f57d94066ff5cbeb303ea9422099c5ac987eaf5165275f078d6a17d803ac4"
     }
+  },
+  "external_candidate": {
+    "fixture": "513eb661a:research/performance/menu_resolution_probe.gd",
+    "fixture_sha256": "f23bb2485948b1c8a05f1e2762465bbaa6753c17b491dad1491b8cb45222d228",
+    "checked": true,
+    "log_sha256": "0e5d3774ac2bd6fe39e819541703c4e7400f935c00b5d8a9f4828fe51c07dcaf",
+    "completion": "Menu scale probe: cases=32 controls=4 ownership=6 deviations=0 fixture_errors=0 mode=--verify"
   }
 }

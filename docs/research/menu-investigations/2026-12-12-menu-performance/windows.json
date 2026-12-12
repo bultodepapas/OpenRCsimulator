@@ -126,5 +126,23 @@
         }
       }
     }
+  },
+  "home_scale": {
+    "engine": "4.8.beta2.official.cafc17a19",
+    "fixture": "res://tests/test_home_render_budget.gd",
+    "physical_input": false,
+    "scope": "Deterministic resolution-policy checks on a drawable Windows root, using the fixture's 120 Hz clock and mocked focus and foreground.",
+    "job": "T-6e0c8164f8f2427983367c44cb5a4a56",
+    "attempt": "A-e421c53ad13b4f37bb83177911b3935b",
+    "outcome": "PASSED",
+    "teardown": "CONFIRMED",
+    "script_sha256": "3830006285e77cd257e2aa833c791b5bb981e27f97761748bd6e9b7bd2ebdd4c",
+    "policy_sha256": "374fb763205a8d7b4d1b55bc296a589a0e1e90fe3a444f792c90652e044e6fd5",
+    "source_digest": "9c32fe136ec935a42e235ed1cfd25e6047b7449b6c0179a61d4b993eb4ad4b7a",
+    "engine_log_sha256": "132eefcd5a985b28927b1fc088d0b1003a3d76dcd00c3f72ba07eb86d176f3fb",
+    "marker": "Home render budget: 372/372 checks passed",
+    "engine_diagnostics": {
+      "WARNING: FSR2 3D scaling is only available when using the Forward+ renderer.": 1
+    }
   }
 }

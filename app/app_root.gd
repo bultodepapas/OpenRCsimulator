@@ -435,6 +435,13 @@ func _ready() -> void:
 		Conditions.session_preset = "" # no interactive sky choice may leak into a later technical route
 		MoonConfig.session_config = {} # nor a saved moon choice (FW-MOON-12)
 		var direct_aircraft := aircraft_argument(user_args)
+		# Rotorcraft bypass Main's fixed-wing start parser. A mixed airship request also reaches this route.
+		for option: String in user_args:
+			if option == "--approach" or option.begins_with("--approach="):
+				if Catalog.is_rotorcraft(direct_aircraft) or Array(user_args).any(func(arg: String) -> bool: return arg.begins_with("--airship=")):
+					printerr("--approach requires the default Stik")
+					get_tree().quit(ERR_INVALID_PARAMETER)
+					return
 		var checked_companions := CompanionConfig.from_args(user_args)
 		if not checked_companions.get("ok", false):
 			var companion_errors: PackedStringArray = checked_companions.get("errors", PackedStringArray())

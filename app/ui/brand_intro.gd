@@ -93,6 +93,10 @@ func _focus_initial() -> void:
 func _process(delta: float) -> void:
 	if playing:
 		elapsed += minf(delta, 0.1) # Preserve the reveal after a slow first shader frame.
+		if _flyby != null:
+			# The mixer keeps running through a slow draw. Catch up on the next visible frame.
+			var cue_time := _flyby.get_playback_position() if _flyby.playing else _flyby.stream.get_length()
+			elapsed = maxf(elapsed, cue_time)
 	_refresh()
 
 

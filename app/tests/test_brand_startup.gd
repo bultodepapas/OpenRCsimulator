@@ -547,6 +547,11 @@ func _sound_checks() -> void:
 	intro.play_flyby(0.0)
 	check("muting the entrance allocates no voice", intro._flyby == null)
 	intro.play_flyby(0.3)
+	intro.set_process(false)
+	intro._flyby.seek(1.4)
+	await create_timer(0.12).timeout
+	intro._process(0.016)
+	check("after missed draws the reveal catches up to the cue", intro.elapsed >= 1.39)
 	intro.seek(1.0)
 	intro.play_flyby(0.3)
 	check("seeking a review frame silences the cue", intro._flyby == null)

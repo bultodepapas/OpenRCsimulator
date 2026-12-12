@@ -83,6 +83,11 @@ func flight(field: Dictionary, condition: String, eastbound: bool, backend: Stri
 		check(label + " reaches first contact", not record.touchdown.is_empty())
 	if not record.touchdown.is_empty():
 		var touch: Dictionary = record.touchdown
+		for endpoint: Dictionary in [touch, record.hold_end]:
+			var parts: Dictionary = endpoint.endpoint_loads
+			for i in 6:
+				check(label + " endpoint body load %d closes" % i,
+					absf(parts.aero[i] + parts.propulsion[i] + parts.ground[i] - parts.total[i]) < 1e-9)
 		var touch_wind: float = -touch.wind_ned_mps[0]
 		check(label + " crosswind at touchdown", touch_wind > 0.0 and
 			(touch_wind < expected if spatial else absf(touch_wind - expected) < 1e-8))
