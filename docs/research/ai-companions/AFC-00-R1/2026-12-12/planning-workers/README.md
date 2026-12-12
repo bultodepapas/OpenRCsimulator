@@ -69,6 +69,19 @@ Across all five native-player pairs, the median paired change was −2.41% for f
 
 A negative value is a shorter two-worker frame interval relative to the serial control in that pair. Device utilization was observed only in pairs 3–5. The checked preset supplied Dummy audio and synthetic input throughout. This comparison covers the source installation and rendered frame delivery on the desktop. Radio latency and exported-package behavior require their own evidence.
 
+## Windows follow-up with other player vehicles
+
+One pair per airplane ran on the Windows RTX 3090 at 1920×1080, Vulkan Forward+, from commit `4fc49ee98`. Both runs used a native player and the same three reference Ugly Stik companions. The worker setting changes how those companions prepare commands. The jet flew serial first and the Corsair flew workers first. Each run requested 10 seconds of warm-up and 20 seconds of measurement.
+
+| Player | Comparable flight | Frame p50, serial → workers | Frame p95 | Frame p99 |
+| --- | --- | ---: | ---: | ---: |
+| Vantage Jet | 20 s per arm | 11.215 → 11.482 ms | 25.613 → 13.287 ms | 36.081 → 16.505 ms |
+| F4U-1D Corsair | 6 s before impact per arm | 12.260 → 11.928 ms | 26.682 → 27.251 ms | 31.676 → 36.577 ms |
+
+On the jet, p95 fell 48.12% and p99 fell 54.26%. Median frame time increased 2.38%. Fleet p95 also fell on ticks that reused earlier commands (3.342 to 2.629 ms), so the full change cannot be attributed to parallel command preparation from this pair. Both Corsair flights hit the same pylon at tick 3934. The full-flight checks rejected both captures. The table uses only frames with both tick endpoints between 2400 and 3840 inclusive, chosen before examining the serial frame times. Each segment advanced within 1% of real time. The jet is a candidate for replication if the phase is reopened. Serial remains the default.
+
+The ordinary X-Cell .60 helicopter and MT8 Bisonte truck activities each ran for six seconds on the same GPU. The helicopter advanced 1,429 ticks and rendered 179 frames. The truck advanced 430 ticks and rendered 36 frames. Neither activity instantiated a companion manager. [Run receipts](windows-other-vehicles.json) · [Per-frame durations and ticks, including the excluded Corsair aftermath](windows-other-vehicles-frames.csv.gz)
+
 ## Reproduce the rendered comparison
 
 Use the physical host's normal admission and the [checked render fixture](../../../../../../research/ai-companions/native_performance_probe.gd) beside the candidate script. Launch the same pinned engine, project, graphics settings, sound and backend policy in both arms. Pass new absolute paths for each run.
