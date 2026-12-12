@@ -40,7 +40,7 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-func _approach(field: Dictionary, preset: String, fixed_sdr: bool, activation: String, aircraft_id := Airplane.STIK_ID, installation := "legacy") -> void:
+func _build_approach(field: Dictionary, preset: String, fixed_sdr: bool, activation: String, aircraft_id: String, installation: String) -> Dictionary:
 	var view := SubViewport.new()
 	view.size = SIZE
 	view.own_world_3d = true
@@ -72,7 +72,7 @@ func _approach(field: Dictionary, preset: String, fixed_sdr: bool, activation: S
 	if model.is_empty():
 		_check(aircraft_id + " is admitted", false)
 		view.queue_free()
-		return
+		return {}
 	var aircraft: Node3D = model.root
 	holder.add_child(aircraft)
 	aircraft.rotation.y = PI / 2.0 # fly west, along the runway
@@ -82,29 +82,50 @@ func _approach(field: Dictionary, preset: String, fixed_sdr: bool, activation: S
 	if primary == null:
 		_check(aircraft_id + " has a mounted " + installation + " landing beam", false)
 		view.queue_free()
-		return
+		return {}
 	var beams: Array[SpotLight3D] = [primary]
 	if kit.has_node("landing_light_right"):
 		beams.append(kit.get_node("landing_light_right") as SpotLight3D)
 	_check("expected installed beam count", beams.size() == (2 if aircraft_id == Airplane.TIMBER_ID else 1))
+	var aperture_offset := Vector3.ZERO
+	for beam in beams: aperture_offset += beam.global_position - aircraft.global_position
+	aperture_offset /= beams.size()
+	return {view = view, camera = camera, aircraft = aircraft, environment = env, beams = beams,
+		aperture_offset = aperture_offset, snapshot = snapshot}
+
+
+func _present(run: Dictionary, tick: int) -> float:
+	var distance := 40.0 - SPEED * tick * DT
+	var aircraft: Node3D = run.aircraft
+	var camera: Camera3D = run.camera
+	aircraft.position = RECEIVER + Vector3(distance, distance * tan(deg_to_rad(6.0)), 0) - Vector3(run.aperture_offset)
+	camera.look_at(aircraft.position)
+	World.update(run.environment, tick * DT, Vector3.ZERO, aircraft.position, camera)
+	return distance
+
+
+func _approach(field: Dictionary, preset: String, fixed_sdr: bool, activation: String, aircraft_id := Airplane.STIK_ID, installation := "legacy") -> void:
+	var run := _build_approach(field, preset, fixed_sdr, activation, aircraft_id, installation)
+	if run.is_empty(): return
+	var view: SubViewport = run.view
+	var camera: Camera3D = run.camera
+	var aircraft: Node3D = run.aircraft
+	var env: Environment = run.environment
+	var beams: Array[SpotLight3D] = run.beams
+	var primary := beams[0]
+	var snapshot: Dictionary = run.snapshot
 	# Keep the actual installation and host transforms. Exclude the airframe and optics from the
 	# measurement camera so a lens, a halo or a wing crossing the runway cannot masquerade as spill.
 	for mesh: Node in aircraft.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).layers = 1 << 19
 	camera.set_cull_mask_value(20, false)
-	var aperture_offset := Vector3.ZERO
-	for beam in beams: aperture_offset += beam.global_position - aircraft.global_position
-	aperture_offset /= beams.size()
 	var footprint := {}
 	var rows := []
 	var start_exposure := 0.0
 	var max_resolved_range := 0
 	# 0.05 m per accepted tick. Step presentation at 60 Hz; sample the same five ticks in every run.
 	for tick in range(0, 761, 4):
-		var distance := 40.0 - SPEED * tick * DT
-		aircraft.position = RECEIVER + Vector3(distance, distance * tan(deg_to_rad(6.0)), 0) - aperture_offset
-		camera.look_at(aircraft.position)
-		World.update(env, tick * DT, Vector3.ZERO, aircraft.position, camera)
+		var distance := _present(run, tick)
 		if tick == 0: start_exposure = env.tonemap_exposure
 		if not roundi(distance) in STATIONS or absf(distance - roundi(distance)) > 0.00001: continue
 		var pixel := Vector2i(camera.unproject_position(RECEIVER))
@@ -157,7 +178,7 @@ func _runway(holder: Node3D, field: Dictionary, snapshot: Dictionary) -> void:
 	holder.add_child(context.result)
 
 
-func _frame(view: SubViewport) -> Image:
+func _frame(view: SubViewport, raw := false) -> Image:
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var img := view.get_texture().get_image()
@@ -166,7 +187,7 @@ func _frame(view: SubViewport) -> Image:
 	if img == null or img.get_size() != SIZE:
 		_check("complete GPU readback", false)
 		return null
-	if view.use_hdr_2d: return World.ViewportColor.display_image(img, true)
+	if view.use_hdr_2d and not raw: return World.ViewportColor.display_image(img, true)
 	return img
 
 
@@ -181,27 +202,34 @@ func _red_patch(image: Image, center: Vector2i) -> float:
 ## All visible pixels in a 12 x 10 m patch around the final approach footprint, including the
 ## ground directly below the light. Count a clipped channel only when the beam drove it to 255.
 func _near_footprint(camera: Camera3D, dark: Image, lit: Image) -> Dictionary:
+	var pixels := 0
+	var newly_clipped := 0
+	var peak := 0
+	var peak_gain := 0
+	for point: Vector2i in _near_pixels(camera):
+		var before := dark.get_pixelv(point)
+		var after := lit.get_pixelv(point)
+		pixels += 1
+		peak = maxi(peak, maxi(after.r8, maxi(after.g8, after.b8)))
+		peak_gain = maxi(peak_gain, after.r8 - before.r8)
+		if (after.r8 == 255 and before.r8 < 255) or (after.g8 == 255 and before.g8 < 255) or (after.b8 == 255 and before.b8 < 255):
+			newly_clipped += 1
+	return {"pixels": pixels, "newly_clipped": newly_clipped, "peak_code": peak, "peak_red_gain": peak_gain}
+
+
+func _near_pixels(camera: Camera3D) -> Array[Vector2i]:
 	var polygon := PackedVector2Array()
 	for offset: Vector2 in [Vector2(-8, -5), Vector2(4, -5), Vector2(4, 5), Vector2(-8, 5)]:
 		polygon.append(camera.unproject_position(RECEIVER + Vector3(offset.x, 0, offset.y)))
 	var bounds := Rect2(polygon[0], Vector2.ZERO)
 	for point in polygon: bounds = bounds.expand(point)
 	var rect := Rect2i(bounds.grow(1)).intersection(Rect2i(Vector2i.ZERO, SIZE))
-	var pixels := 0
-	var newly_clipped := 0
-	var peak := 0
-	var peak_gain := 0
+	var samples: Array[Vector2i] = []
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			if not Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), polygon): continue
-			var before := dark.get_pixel(x, y)
-			var after := lit.get_pixel(x, y)
-			pixels += 1
-			peak = maxi(peak, maxi(after.r8, maxi(after.g8, after.b8)))
-			peak_gain = maxi(peak_gain, after.r8 - before.r8)
-			if (after.r8 == 255 and before.r8 < 255) or (after.g8 == 255 and before.g8 < 255) or (after.b8 == 255 and before.b8 < 255):
-				newly_clipped += 1
-	return {"pixels": pixels, "newly_clipped": newly_clipped, "peak_code": peak, "peak_red_gain": peak_gain}
+			samples.append(Vector2i(x, y))
+	return samples
 
 
 func _check(label: String, ok: bool) -> void:
