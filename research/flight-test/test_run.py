@@ -106,9 +106,11 @@ class InputIdentityTests(unittest.TestCase):
 
 
 class BatchTests(unittest.TestCase):
-    def exercise(self, fault=None):
+    def exercise(self, fault=None, options=None, expected_size=2, catalog=False):
         # The last aircraft is a fresh child after the shared process, including on failure.
         aircraft = ["alpha", "bravo", "charlie"]
+        if catalog:
+            aircraft += ["delta", "echo", "foxtrot", "golf", "hotel", "india"]
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             output = root / "out"
@@ -118,13 +120,16 @@ class BatchTests(unittest.TestCase):
             summarize = mock.Mock()
 
             def engine(_binary, args, _timeout):
+                if args == ["--list"]:
+                    listing = "".join(f"FT-AIRCRAFT {a}\n" for a in aircraft)
+                    return subprocess.CompletedProcess([], 0, listing, "")
                 selection, dest = args[:2]
                 batch = selection.startswith("--batch=")
                 ids = selection.split("=", 1)[1].split(",")
                 receipts = []
                 for a in ids:
                     folder = Path(dest.removeprefix("--out=")) / a
-                    folder.mkdir(parents=True)
+                    folder.mkdir(parents=True, exist_ok=True)
                     digest = hashlib.sha256(paths[a].read_bytes()).hexdigest()
                     report = {"aircraft": a, "aircraft_input_sha256": digest, "results": {"probe": {"valid": True}}}
                     profile = folder / "profile.json"
@@ -142,11 +147,15 @@ class BatchTests(unittest.TestCase):
                     receipts.append(receipts[-1])
                 if batch and fault == "reordered":
                     receipts.reverse()
-                error = "SCRIPT ERROR: interrupted card\n" if batch and fault == "diagnostic" else ""
+                error = ""
+                if "alpha" in ids and (fault == "retry_fails" or (fault == "diagnostic" and batch)):
+                    error = "SCRIPT ERROR: interrupted card\n"
                 return subprocess.CompletedProcess([], 0, "\n".join(receipts) + "\n", error)
 
-            args = ["run.py", "--out", str(output), "--aircraft", ",".join(aircraft), "--batch-size", "2", "--jobs", "1"]
-            with mock.patch.object(sys, "argv", args), \
+            args = ["run.py", "--out", str(output), "--aircraft", "all" if catalog else ",".join(aircraft),
+                    "--jobs", "4" if catalog else "1"]
+            args += options if options is not None else ["--batch-size", "2"]
+            with mock.patch.object(sys, "argv", args), mock.patch.object(RUNNER, "APP", RUNNER.APP), \
                     mock.patch.object(RUNNER, "find_godot", return_value="test-engine"), \
                     mock.patch.object(RUNNER, "data_paths", return_value=paths), \
                     mock.patch.object(RUNNER, "godot", side_effect=engine), \
@@ -157,17 +166,30 @@ class BatchTests(unittest.TestCase):
                 RUNNER.main()
             record = json.loads((output / "run.json").read_text())
             self.assertEqual(list(record["aircraft"]), aircraft)
-            self.assertEqual([p["aircraft"] for p in record["processes"]], [aircraft[:2], aircraft[2:]])
+            self.assertEqual(record["batch_size"], expected_size)
+            groups = [aircraft[i:i + expected_size] for i in range(0, len(aircraft), expected_size)]
+            retried = catalog and fault in ("diagnostic", "retry_fails")
+            if retried:
+                groups += [["alpha"], ["bravo"]]
+            self.assertEqual([p["aircraft"] for p in record["processes"]], groups)
             self.assertEqual(result.exception.code, int(fault is not None))
             expected = ["charlie"]
-            if fault is None:
+            if fault == "retry_fails":
+                expected = aircraft[1:]
+            elif fault is None or retried:
                 expected = aircraft
             elif fault in ("identity", "truncated"):
-                expected = ["alpha", "charlie"]
+                expected = [a for a in aircraft if a != "bravo"]
             summarize.main_with.assert_called_once_with(output, expected)
             self.assertEqual([a for a in aircraft if (output / a / "profile.json").is_file()], expected)
             self.assertEqual(record["aircraft"]["charlie"]["exit"], 0)
-            if fault:
+            if retried:
+                self.assertGreater(record["processes"][0]["script_errors"], 0)
+                self.assertTrue((output / ".batch-alpha" / "alpha" / "profile.json").is_file())
+                if fault == "retry_fails":
+                    self.assertTrue((output / ".retry-alpha" / "alpha" / "profile.json").is_file())
+                    self.assertIn("Rejected artifacts", (output / "alpha/run.log").read_text())
+            elif fault:
                 rejected = "bravo" if "alpha" in expected else "alpha"
                 self.assertTrue((output / ".batch-alpha" / rejected / "profile.json").exists())
                 self.assertIn("Rejected artifacts", (output / rejected / "run.log").read_text())
@@ -178,6 +200,26 @@ class BatchTests(unittest.TestCase):
 
     def test_shared_process_and_singleton_merge_in_request_order(self):
         self.exercise()
+
+    def test_default_only_groups_the_qualified_short_card(self):
+        options = ["--only", "rudder_step"]
+        self.exercise(options=options, catalog=True)
+        self.exercise(options=options, expected_size=1)
+        for extra in (["--batch-size", "1"], ["--jobs", "2"], ["--timeout", "3600"], ["--diagnostics"], ["--full-traces"], ["--app", "."]):
+            with self.subTest(extra=extra):
+                self.exercise(options=options + extra, expected_size=1, catalog=True)
+        self.exercise(options=["--only", "rudder_step,vmax"], expected_size=1, catalog=True)
+        self.exercise(options=[], expected_size=1, catalog=True)
+
+    def test_automatic_batch_failure_recovers_individual_profiles_and_reports_failure(self):
+        for fault in ("diagnostic", "retry_fails"):
+            with self.subTest(fault=fault):
+                self.exercise(fault=fault, options=["--only", "rudder_step"], catalog=True)
+
+    def test_invalid_individual_profile_stays_rejected_in_auto_mode(self):
+        for fault in ("identity", "truncated"):
+            with self.subTest(fault=fault):
+                self.exercise(fault=fault, options=["--only", "rudder_step"], catalog=True)
 
     def test_invalid_receipts_and_partial_outputs(self):
         for fault in ("missing", "duplicate", "reordered", "timeout", "diagnostic", "identity", "truncated"):
