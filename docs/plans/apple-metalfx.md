@@ -514,6 +514,8 @@ requires measurement, not an assumption that more displayed frames improve contr
 
 ## 8. Denoised Upscaling and its RT prerequisite
 
+The [VQ-RT-X4 Metal plan](apple-metal-rt/README.md) covers the shared scene, device and flight visibility work. Its shadow test leaves the noisy radiance and guide requirements below open.
+
 This is the largest branch. Treat the ray-traced lighting producer as a separate
 GDU/VQ deliverable, rather than pretending raster color is a noisy RT signal.
 First run a licensed Apple RT sample, or a pinned reusable Godot RT implementation,

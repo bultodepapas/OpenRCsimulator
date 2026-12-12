@@ -36,7 +36,7 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Proposed optional ray tracing](optional-ray-tracing.md) |
+| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Optional ray tracing](optional-ray-tracing.md) · [Apple Metal implementation plan](apple-metal-rt/README.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
 | Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
 | Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Club Field hedge and verges](club-field-hedgerow/README.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Phoenix flying sites](phoenix-scenery-import.md) |

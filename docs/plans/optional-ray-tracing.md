@@ -395,7 +395,7 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 | VQ-RT-X1 | Windows build and package of the engine lane, with receipts, licences and a Standard launcher for recovery. Three days once E3 passes on Linux. Its relation to the NVIDIA package is an owner decision. |
 | VQ-RT-X2 | AMD and Intel rows as hardware becomes available. Until then they are admitted by self-test and labelled untested. |
 | VQ-RT-X3 | Combination with the NVIDIA lane: DLSS and DLAA with integrated shadows. Ray Reconstruction only with a radiance tier. |
-| VQ-RT-X4 | Apple Silicon stays with [DT-MAC-13d](apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite). Share the registry contract and the settings key. |
+| VQ-RT-X4 | Apple Silicon stays with [DT-MAC-13d](apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite). Share the registry contract and the settings key. [Apple Metal work order and acceptance](apple-metal-rt/README.md) |
 
 ### 6.6 Order
 
