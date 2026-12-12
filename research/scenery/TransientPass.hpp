@@ -117,9 +117,14 @@ inline Pose evaluate(const Path& r,double age,bool second=false) noexcept {
     const double offset=second ? std::min(.5,.20*r.times[2]) : 0.;
     return {p,.21*push,fade,.35+.55*push,.32*age+offset*(1.-sync)};
 }
-inline Pose evaluateDue(const Due& due,bool night,bool second=false) noexcept {
-    if(due.age>=18*hz) return {};
-    return evaluate(route(due.key,due.ordinal,night),double(due.age)/hz,second);
+// Select once from the sky at the deadline. Later sky edits change only shading.
+struct Passage { U origin; Path path; };
+inline Passage atDeadline(const Due& event,bool nightAtDeadline) noexcept {
+    return {event.at,route(event.key,event.ordinal,nightAtDeadline)};
+}
+inline Pose sampleAt(const Passage& pass,U tick,bool second=false) noexcept {
+    if(tick<pass.origin || tick-pass.origin>=18*hz) return {};
+    return evaluate(pass.path,double(tick-pass.origin)/hz,second);
 }
 // Radius and signed height in metres, shared by the view levels.
 // Revolve once at load time, collapse pole rings, reuse the seam.
@@ -128,6 +133,7 @@ constexpr std::array<Point,13> profile{{
     {0,-1.08},{1.65,-1.08},{2.2,-.76},{4.0,-.54},{5.52,-.29},{5.94,-.12},
     {6,0},{5.94,.16},{5.20,.38},{3.4,.70},{2.35,.85},{1.82,1.72},{0,2.03}
 }};
+// Continuous grating reference only. Sampling it at fixed window centres aliases.
 inline double sectorGain(double azimuthTurns,double phase,double minorPixels) noexcept {
     const double resolution=ramp((minorPixels*tau/32.-1.)/2.);
     const double wave=.5+.5*std::cos(tau*(16*azimuthTurns-phase));

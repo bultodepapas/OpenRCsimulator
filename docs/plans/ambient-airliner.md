@@ -1,18 +1,18 @@
 # A distant passenger jet over the Club field
 
-**SC-JET · Revision 2 · Proposed C++ scenery feature · Opt-in prototype**
+**SC-JET · Revision 3 · Proposed C++ scenery feature · Opt-in prototype**
 
-[Scenery](../SCENERY-PLAN.md) · [Companion balloon plan](ambient-balloon.md) · [Measurements, commands and sources](../research/scenery-investigations/SC-JET-00/README.md) · [Offline visual study](../../research/scenery/airliner/Airliner-Study.html)
+[Scenery](../SCENERY-PLAN.md) · [Companion balloon plan](ambient-balloon.md) · [Measurements, commands and sources](../research/scenery-investigations/SC-JET-00/README.md) · [Offline visual study](../../research/scenery/airliner/Airliner-Study.html) · [Night lighting](ambient-night-lighting.md#n3--a-cruise-pass-after-sunset)
 
 Imagine looking up after a low pass. A bright speck is moving above the hills. A thin white line begins a short distance behind it, breaks in a patch of dry air and resumes. The older line spreads and drifts while the jet continues straight. Through a narrow lens you can make out swept wings and a dark tail. On another flight you see only the aircraft.
 
-**Start with one daylight twinjet, one straight route at a time, and at most two draws in the main view.** Preserve real angular scale. The RC aircraft remains the visual priority. No labels, audio, flashing beacon, control target, collision, aerodynamic wake, scoring, traffic network or simulated passenger aircraft. Run independently of SC-BAL. Use the [shared host sequence](../SCENERY-PLAN.md#native-sky-passes) and [adversarial review](../research/scenery-investigations/SC-SKY-00/README.md). First draw the body in clear daylight. Add ice after the subpixel and terrain tests pass.
+**Start with one daylight twinjet, one straight route at a time, and at most two draws in the main view.** Preserve real angular scale. The RC aircraft remains the visual priority. Keep the first daylight slice unlit. Add lamps in 2c after coverage and occlusion pass. No labels, audio, control target, collision, aerodynamic wake, scoring, traffic network or simulated passenger aircraft. Run independently of SC-BAL. Use the [shared host sequence](../SCENERY-PLAN.md#native-sky-passes) and [adversarial review](../research/scenery-investigations/SC-SKY-00/README.md). First draw the body in clear daylight. Add ice after the subpixel and terrain tests pass.
 
 For a quick review download the HTML study and open it locally. Select **Distant**, **Broken trail** and **12 m/s south**. Scrub from 0 to +60 seconds, then switch directions. Compare **High** with **Fixed field**. The inspection lens can follow the jet or the ice emitted at +132 s. The game camera never follows it.
 
 ## 1. Lock the view before building the asset
 
-The [camera spec](../../app/spec.gd) and [pilot projection](../../app/render/pilot_camera.gd) set a 21 km far plane, 50° vertical field and a 6° auto-zoom floor. Use an original generic twinjet with a white body, darker undersides, swept wings and a colored fin. Reference dimensions are 37.57 × 34.1 m, true airspeed 231.5 m/s. For the Club study choose 10,668 m above local datum. Revisit the altitude for elevated fields before enabling them.
+The [camera spec](../../app/spec.gd) and [pilot projection](../../app/render/pilot_camera.gd) set a 21 km far plane, 50° vertical field and a 6° auto-zoom floor. The [pilot rig](../../app/render/camera/camera_rig.gd) also permits manual 1°–120° settings. Include both extremes in the [night sweep](../research/scenery-investigations/SC-SKY-NIGHT/README.md#reproduce-the-math). Use an original generic twinjet with a white body, darker undersides, swept wings and a colored fin. Reference dimensions are 37.57 × 34.1 m, true airspeed 231.5 m/s. For the Club study choose 10,668 m above local datum. Revisit the altitude for elevated fields before enabling them.
 
 | Eastbound in still air, eye 1.7 m, centered at closest approach | Elevation | Slant distance | Length × projected span at 50° | At 6° |
 | --- | ---: | ---: | ---: | ---: |
@@ -76,7 +76,7 @@ Point the nose along `air`. In steady wind the trail stays straight while each p
 
 1. For life `L` of 0, 12 or 90 s compute `lo=max(34.1/231.5,t−180)` and `hi=min(L,t+180)`. Skip if `lo >= hi`. At age `a` use emission time `s=t−a`. A broken pass has gap center `g` uniform in [−30,+30] s and wetness `smoothstep(6,10,abs(s-g))`. Skip if the entire surviving source interval `[t−hi,t−lo]` lies inside `[g−6,g+6]`. Other wet passes use 1. Body visibility never determines whether old ice survives.
 2. Multiply `B(s) * wetness * smoothstep(34.1/231.5,0.85,a) * (1-smoothstep(0.55*L,L,a))`. Evaluate in fragments. Even 48 equal segments over 90 s could miss the onset with vertex-only alpha. Old ice survives both a dry interval and aircraft exit.
-3. Start with width `7 + 0.58*a` metres. Reduce peak opacity by `sqrt(7/width)` before the single coverage integration. Use pale daylight, warm low sun and a gradual dusk fade. The 90 s ceiling limits visual clutter. Real trails can persist much longer.
+3. Start with width `7 + 0.58*a` metres. Reduce peak opacity by `sqrt(7/width)` before the single coverage integration. Let high ice retain the last warm sunlight as the field darkens. Use the parcel altitude and direction in N3d. Allow faint grey scatter under a bright Moon. Fade out under a dark sky without discarding the parcels. The 90 s ceiling limits visual clutter. Real trails can persist much longer.
 
 **Clouds.** Use an unshaded alpha-blended spatial material, one calibrated range extinction term and engine fog disabled on that material. Disable shadows and GI. Avoid an animated sky uniform and its radiance updates. [Stars](../../app/render/world/stars.gdshader) provide a masking precedent, though additive blending would wash out the fuselage.
 
@@ -95,7 +95,7 @@ Use the [balloon generation rules](ambient-balloon.md) for reset, scene replacem
 
 Advance an appearance revision when [World.update](../../app/render/world/world.gd) reports cloud motion and on every successful `_refresh_sky`, lighting commit, restore and Workshop return. The eager refresh can consume a change before the next frame. Force upload on attachment and re-entry. Keep the revision dirty while culled. Acknowledge only after applying the whole material state, independent of star availability. Avoid duplicating the cloud snapshot per frame. Submit the final view **after** camera pose and crash-focus adjustments. While idle, keep only an integer deadline check with explicit seek/reset invalidation.
 
-Reserve an audited scenery bit, remove the default instance bit and explicitly exclude it on every [planar reflection](../../app/render/lake/lake_planar_reflection.gd) mask refresh. Check the [probe](../../app/render/lake/lake_terrain.gd) and [aircraft magnifier](../../app/render/camera/magnifier.gd) remain isolated. Suppress in menus, non-Club fields, unverified cameras and baseline captures. No additional viewport or sky pass.
+Place `AmbientSky/SkyTraffic` outside the field subtree. Follow [N5](ambient-night-lighting.md#n5--prove-isolation-in-raster-and-ray-tracing) for the lake and both caster owners. Reserve an audited scenery bit, remove the default instance bit and explicitly exclude it on every [planar reflection](../../app/render/lake/lake_planar_reflection.gd) mask refresh. Check the [probe](../../app/render/lake/lake_terrain.gd) and [aircraft magnifier](../../app/render/camera/magnifier.gd) remain isolated. Suppress in menus, non-Club fields, unverified cameras and baseline captures. No additional viewport or sky pass.
 
 ## 5. Delivery and exit criteria
 
@@ -106,6 +106,7 @@ Reserve an audited scenery bit, remove the default instance bit and explicitly e
 | 1b · Trail | Exercise all profiles, both directions and ±50 m/s wind. Test a visible trail with the body offscreen, a crossing behind the camera, source gaps and end-on projection. Compare the clipped quad, 48 segments and dense reference under zoom. Require correct depth and no seam pinholes |
 | 2a · Atmosphere | Compare no-cloud, broken, opaque, high custom deck, sunset, cached versus analytic and paused edits. Require zero traffic contribution when T ≤ 0.025. Hold the camera still during the paused edit. Record temporal shimmer, ghosting and MSAA or reconstruction differences |
 | 2b · Session | Compare 30/60/144 Hz, pause, seek across 600 and 1,024 s, replay, restore, interrupted reset and field teardown. Match descriptors when context exists and suppress otherwise. Require unchanged physics, controls, logs and other scenery seeds with traffic toggled |
+| 2c · Night | Prove green and red reversal, aft white, double-pulse energy, reduced flashes, the 19 km star order and independent high ice lighting. Use one body draw and at most one ice draw. Verify at 1°, 6°, 50° and 120° before N5 |
 | 3 · Cost and release | Run off, jet only, jet with trail, balloon only and both together. Have pilots identify RC bank and heading against the brightest crossing. Reduce contrast or disable the feature if readability suffers |
 
 **Proposed incremental ceilings**, pending device evidence. Zero extra draws when idle or culled. One for the body and one for visible ice. Target ≤0.02 ms CPU and ≤0.05 ms GPU at p95 on active frames, ≤0.5 MiB resident incremental resources after warm-up and zero recurring heap allocations. Include binding copies, cloud shading and overdraw. Check counters and capture draws. Time below timer resolution stays unproven.

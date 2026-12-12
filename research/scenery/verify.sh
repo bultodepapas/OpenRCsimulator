@@ -11,11 +11,12 @@ native=(-DWITH_OPENRC -Iresearch/native-kernel/src)
 compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
-for id in balloon airliner passes; do
+for id in balloon airliner passes night; do
     case "$id" in
         balloon) inputs=("${native[@]}" "$lab/balloon/BalloonLab.cpp") ;;
         airliner) inputs=("$lab/airliner/AirlinerLab.cpp") ;;
         passes) inputs=("$lab/PassLab.cpp") ;;
+        night) inputs=("$lab/NightLab.cpp") ;;
     esac
     compile -O2 "${inputs[@]}" -o "$out/$id"
     "$out/$id" > "$out/$id.log"

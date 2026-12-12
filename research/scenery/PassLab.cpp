@@ -79,8 +79,9 @@ void timing() {
         check(propose(next,catchup,event)==Result::due && r.elapsed==old-1,"transaction");
         check(event.at==old && event.ordinal==i && event.age==catchup-1,"due identity");
         const auto p=route(key,i,true);
+        const auto pass=atDeadline(event,true);
         for(bool second:{false,true}) {
-            const Pose x=evaluateDue(event,true,second);
+            const Pose x=sampleAt(pass,next.elapsed,second);
             const Pose y=evaluate(p,double(catchup-1)/hz,second);
             check(x.pos.n==y.pos.n && x.pos.e==y.pos.e && x.pos.h==y.pos.h &&
                   x.coverage==y.coverage,"batch changed pose");
@@ -93,7 +94,7 @@ void timing() {
     Record delayed=initial(key);
     delayed.elapsed=delayed.deadline-1;
     check(sawPair && propose(delayed,lockout-1,event)==Result::due &&
-          evaluateDue(event,true).coverage==0,"expired batch");
+          sampleAt(atDeadline(event,true),delayed.elapsed).coverage==0,"expired batch");
     Record broken=r;
     broken.version=0;
     check(propose(broken,1,event)==Result::invalid && propose(r,lockout,event)==Result::invalid,"invalid clock");

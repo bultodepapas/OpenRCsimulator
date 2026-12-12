@@ -4,6 +4,8 @@
 
 A fresh-context Astra 6.3 reviewer challenged the [original candidate](https://github.com/bultodepapas/OpenRCsimulator/tree/7c3b871a6931bf37eafd4a147465b72aa81997a3). The lead checked the findings against [main e6e15d37](https://github.com/bultodepapas/OpenRCsimulator/tree/e6e15d3726db167c92e6148bd1af7262a11efedd) and ran new counterexamples. A second Astra 6.3 pass added independent coverage and straight-ribbon tests. The findings below concern design and arithmetic. No production feature was running.
 
+The [night follow-up](../SC-SKY-NIGHT/README.md) rechecks lighting, masks and the RT paths at a0a1570. Use the [current host sequence](../../../SCENERY-PLAN.md#native-sky-passes) for attachment and budgets.
+
 ## Run before implementation
 
 From the repository root on Linux x86-64 with GCC 14.2, Python 3.9+ and Bash, run
@@ -12,7 +14,7 @@ From the repository root on Linux x86-64 with GCC 14.2, Python 3.9+ and Bash, ru
 bash research/scenery/verify.sh
 ```
 
-The [runner](../../../../research/scenery/verify.sh) builds three C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays. Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
+The [runner](../../../../research/scenery/verify.sh) builds four C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays. Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
 
 The [pass tests](../../../../research/scenery/PassLab.cpp) challenge stale publication stamps, hidden and held refreshes, batching, expiry, clock overflow and route continuity. These are contract examples. A local stamp test cannot prove a scene callback meets that contract. Exercise the actual bridge separately.
 
