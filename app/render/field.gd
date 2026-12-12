@@ -66,6 +66,7 @@ class _BuildContext:
 	var field: Dictionary
 	var lighting: Dictionary
 	var extra_grass_exclusions: Array
+	var track_grass_exclusions: Array[Dictionary] = []
 	var result: Node3D
 	var phase: int = 0
 	var work_usec: int = 0
@@ -282,6 +283,9 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.phase = _BuildPhase.SCENERY_RESOLVE
 		_BuildPhase.SCENERY_RESOLVE:
 			context.scenery_options = Scenery.options()
+			context.track_grass_exclusions = RcTrackField.grass_exclusions(context.rc_track)
+			if str(context.field.get("id", "")) == "default":
+				context.field_light_exclusions = _default_field_light_exclusions()
 			var lake_resolution: Dictionary = LakeWorld.resolve(context.field, context.scenery_options)
 			if not lake_resolution.ok:
 				push_error("lake: " + "; ".join(lake_resolution.errors))
@@ -299,7 +303,8 @@ static func _advance_build(context: _BuildContext) -> void:
 			var started := Time.get_ticks_usec()
 			if not context.scenery_started:
 				context.scenery_started = true
-				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake)
+				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake,
+					context.extra_grass_exclusions + context.track_grass_exclusions + context.field_light_exclusions)
 				if context.scenery_build == null:
 					context.phase = _BuildPhase.LAKE_ATTACH
 					return
@@ -335,7 +340,7 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.set_meta("rc_track_identity", circuit.get_meta("rc_track_identity"))
 				if circuit.has_meta("lighting_material"):
 					context.materials.append(circuit.get_meta("lighting_material") as ShaderMaterial)
-				context.extra_grass_exclusions.append_array(RcTrackField.grass_exclusions(context.rc_track))
+				context.extra_grass_exclusions.append_array(context.track_grass_exclusions)
 			context.phase = _BuildPhase.CUE_SHADOWS
 		_BuildPhase.CUE_SHADOWS:
 			context.scenery_node = context.result.get_node_or_null("Scenery") as Node3D
@@ -354,8 +359,6 @@ static func _advance_build(context: _BuildContext) -> void:
 				if context.scenery_node != null else []
 			context.exclusions = context.exclusions.duplicate()
 			context.exclusions.append_array(context.extra_grass_exclusions)
-			if str(context.field.get("id", "")) == "default":
-				context.field_light_exclusions = _default_field_light_exclusions()
 			context.exclusions.append_array(context.field_light_exclusions)
 			context.phase = _BuildPhase.NEAR_GRASS
 		_BuildPhase.NEAR_GRASS:

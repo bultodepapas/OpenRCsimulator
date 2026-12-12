@@ -38,6 +38,7 @@ uniform float roof_clean_roughness : hint_range(0.0, 1.0) = 0.42;
 uniform float roof_clean_metallic : hint_range(0.0, 1.0) = 0.78;
 uniform vec4 roof_clean_sheet_tint : source_color = vec4(0.64, 0.66, 0.68, 1.0);
 uniform vec4 roof_top_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec3 roof_coating : source_color = vec3(0.48, 0.38, 0.30);
 
 // Wood050 is a 0.8 m square tile. Its grain runs along image U, which maps up
 // local Y on post sides; image V crosses the face. Top caps use local X/Z.
@@ -178,7 +179,8 @@ void fragment() {
 	if (roof_top_facing > 0.5) {
 		// Each of the 38 folded sheets takes its own lengthwise cut from the
 		// galvanized-steel photograph. The ribs stay aligned down the slope.
-		float panel = clamp(floor((local_m.x + 14.3) * (38.0 / 28.6)), 0.0, 37.0);
+		float course = (local_m.x + 14.3) * (38.0 / 28.6);
+		float panel = clamp(floor(course), 0.0, 37.0);
 		float cut = fract((panel + shelter_seed * 3.0) * 0.7548777);
 		vec2 uv = UV + vec2(shelter_seed, cut);
 		vec3 photo = textureGrad(roof_albedo, uv, uv_dx, uv_dy).rgb;
@@ -189,7 +191,24 @@ void fragment() {
 			+ 0.14 * runoff), 0.0, 1.0);
 		ALBEDO = mix(roof_clean_sheet_tint.rgb, photo, weather) * roof_top_tint.rgb;
 		ROUGHNESS = clamp(mix(roof_clean_roughness, arm.g, weather) + 0.07 * runoff - 0.055 * replaced, 0.0, 1.0);
+		// Water rides the low side of each standing seam. Mineral deposits dull
+		// older sheets and collect at their discharge edge above the gutter.
+		float valley = 1.0 - smoothstep(0.035, 0.13, fract(course));
+		float deposits = (0.30 * valley + 0.58 * runoff * runoff) * smoothstep(0.36, 0.64, arm.g)
+			* (1.0 - replaced) * smoothstep(-2.8, 2.2, local_m.z);
+		ALBEDO = mix(ALBEDO, vec3(dot(photo, vec3(0.2126, 0.7152, 0.0722))) *
+			vertex_color_to_linear(vec3(0.85, 0.815, 0.75)), deposits * 0.50);
+		ROUGHNESS = mix(ROUGHNESS, 0.87, deposits);
 		METALLIC = mix(roof_clean_metallic, arm.b, weather);
+		// A factory brown finish on the steel faces. Zinc shows at the raised
+		// folds and in weathered spots. Intact pigment has a dielectric response.
+		float fold = min(fract(course), 1.0 - fract(course));
+		float coating = (0.72 + 0.17 * cut) * mix(0.38, 1.0, smoothstep(0.014, 0.043, fold))
+			* (1.0 - 0.30 * deposits);
+		float zinc_tone = dot(photo, vec3(0.2126, 0.7152, 0.0722));
+		ALBEDO = mix(ALBEDO, roof_coating * (0.76 + 0.50 * zinc_tone + 0.10 * cut), coating);
+		METALLIC *= 1.0 - coating;
+		ROUGHNESS = mix(ROUGHNESS, 0.49 + 0.25 * arm.g, coating);
 		AO = mix(1.0, arm.r, weather);
 		NORMAL_MAP = textureGrad(roof_normal, uv, uv_dx, uv_dy).rgb;
 		NORMAL_MAP_DEPTH = roof_normal_strength;
@@ -224,9 +243,17 @@ void fragment() {
 			float layer_phase = local_m.y / 0.006;
 			float veneer = cos(layer_phase * 6.283185) * (1.0 - smoothstep(0.12, 0.50, fwidth(layer_phase)));
 			float edge = 1.0 - face_up;
-			ALBEDO = mix(photo * 1.28, vertex_color_to_linear(vec3(0.68, 0.52, 0.34)), 0.28 + 0.32 * edge);
+			vec3 worktop = photo * vertex_color_to_linear(vec3(0.79, 0.76, 0.73));
+			ALBEDO = mix(worktop, vertex_color_to_linear(vec3(0.55, 0.42, 0.31)), 0.22 + 0.38 * edge);
 			ALBEDO *= 1.0 + edge * veneer * 0.18;
 			ROUGHNESS = clamp(0.36 + rough * 0.45 + edge * 0.14, 0.0, 1.0);
+			// Faded oil rings on the two fuel benches, broken by the plywood grain.
+			float radius = length(local_m.xz - vec2(7.35, 1.28));
+			float rim = abs(radius - 0.066 - (rough - 0.5) * 0.008);
+			float stain = (1.0 - smoothstep(0.001, 0.006 + fwidth(radius), rim))
+				* smoothstep(0.28, 0.66, rough) * face_up * clamp(0.006 / max(fwidth(radius), 0.001), 0.0, 1.0);
+			ALBEDO *= 1.0 - 0.20 * stain;
+			ROUGHNESS -= 0.13 * stain;
 			NORMAL_MAP_DEPTH *= 0.45;
 		} else {
 			float exposure = clamp(wood_weathering_strength + 0.22 * timber_cut, 0.0, 1.0);
@@ -257,6 +284,13 @@ void fragment() {
 		ROUGHNESS = clamp(0.38 + grain * 0.76 - 0.13 * tread + 0.10 * dirt, 0.0, 1.0);
 		NORMAL_MAP = texture(slab_normal, UV).rgb;
 		NORMAL_MAP_DEPTH = slab_normal_strength * (1.0 - 0.42 * tread);
+		// The slab receives less sky light beneath the bench and at each foot.
+		float table_x = -11.6 + 4.6 * clamp(round((local_m.x + 11.6) / 4.6), 0.0, 5.0);
+		vec2 under_table = abs(local_m.xz - vec2(table_x, 1.4));
+		float bench_cover = 1.0 - smoothstep(0.0, 0.65, length(max(under_table - vec2(0.95, 0.20), vec2(0.0))));
+		float contact = 1.0 - smoothstep(0.025, 0.15, length(under_table - vec2(1.1, 0.32)));
+		AO = 1.0 - 0.25 * bench_cover - 0.30 * contact;
+		AO_LIGHT_AFFECT = 0.22;
 	} else if (fitting == 1.0) {
 		float patina = texture(zinc_roughness, UV).r;
 		float soil = (1.0 - smoothstep(0.12, 0.35, local_m.y)) * smoothstep(0.46, 0.73, patina);

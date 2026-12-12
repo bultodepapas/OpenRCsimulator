@@ -223,19 +223,19 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 			Vector3(outer_x, yb - 0.030, gutter_z + 0.065), Vector3(outer_x, yb - 0.030, gutter_z - 0.065))
 		var pipe_x := side * outlet_x
 		var pipe_z := depth * 0.5 + 0.04
-		_pit_pipe_segment(k, Vector3(pipe_x, yb - 0.105, gutter_z),
-			Vector3(pipe_x, yb - 0.24, pipe_z), 0.034, gutter_col)
-		_pit_pipe_segment(k, Vector3(pipe_x, yb - 0.24, pipe_z),
-			Vector3(pipe_x, 0.20, pipe_z), 0.034, gutter_col)
-		# The outlet discharges beyond the slab edge rather than onto the pit floor.
-		_pit_pipe_segment(k, Vector3(pipe_x, 0.20, pipe_z),
-			Vector3(pipe_x, 0.17, pipe_z + 0.40), 0.034, gutter_col)
+		_pit_downpipe(k, pipe_x, pipe_z, yb - 0.135, gutter_z)
 		for band_y: float in [0.85, 2.15]:
-			k.cylinder(0.043, 0.043, 0.025, 8,
-				Vector3(pipe_x, band_y - 0.0125, pipe_z), PIT_ZINC, false)
-			# The clamp's flat mounting ear reaches the timber behind the pipe.
-			_pit_sheet(k, Vector3(pipe_x - 0.013, band_y, pipe_z - 0.025), Vector3(pipe_x + 0.013, band_y, pipe_z - 0.025),
-				Vector3(pipe_x + 0.013, band_y, depth * 0.5 - 0.02), Vector3(pipe_x - 0.013, band_y, depth * 0.5 - 0.02))
+			# A pressed clip wraps three faces of the downpipe and screws into the post.
+			var clip_z := pipe_z + 0.035
+			var post_face := depth * 0.5 - 0.019
+			_pit_face_quad(k, pipe_x, band_y, clip_z, 0.074, 0.032, 1.0, PIT_ZINC)
+			for edge: float in [-1.0, 1.0]:
+				var edge_x := pipe_x + edge * 0.037
+				var a := Vector3(edge_x, band_y - edge * 0.016, clip_z)
+				var b := Vector3(edge_x, band_y + edge * 0.016, clip_z)
+				var reach := Vector3.FORWARD * (clip_z - post_face)
+				k.quad(b, a, a + reach, b + reach, PIT_ZINC)
+				_pit_face_quad(k, edge_x + edge * 0.012, band_y, post_face, 0.024, 0.032, 1.0, PIT_ZINC)
 	# Furniture under the roof: tables along the back, stands, boxes, chairs, coolers. Seeded variety.
 	for i in 6:
 		var tx := -length * 0.5 + 2.4 + i * 4.6
@@ -391,15 +391,32 @@ static func _pit_face_quad(k: MeshKit, x: float, y: float, z: float,
 			Vector3(right, top, z), Vector3(left, top, z), color)
 
 
-static func _pit_pipe_segment(k: MeshKit, a: Vector3, b: Vector3, radius: float, color: Color) -> void:
-	var delta := b - a
-	var axis := delta.normalized()
-	var side := axis.cross(Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT).normalized()
-	var forward := side.cross(axis)
-	var saved := k.xf
-	k.xf = saved * Transform3D(Basis(side, axis, forward), a)
-	k.cylinder(radius, radius, delta.length(), 8, Vector3.ZERO, color, false)
-	k.xf = saved
+## A square throat feeds one folded rectangular leader. Each elbow shares a miter ring
+## with the adjacent run. The shoe opens beyond the slab.
+static func _pit_downpipe(k: MeshKit, x: float, z: float, gutter_y: float, gutter_z: float) -> void:
+	var centres := PackedVector3Array([
+		Vector3(x, gutter_y, gutter_z), Vector3(x, gutter_y - 0.16, z),
+		Vector3(x, 0.20, z), Vector3(x, 0.17, z + 0.40)])
+	var previous := PackedVector3Array()
+	for i in centres.size():
+		var cross_z := Vector3.BACK * 0.045
+		var cross_x := Vector3.RIGHT * (0.045 if i == 0 else 0.034)
+		if i > 0:
+			var incoming := (centres[i] - centres[i - 1]).normalized().cross(Vector3.RIGHT)
+			var miter := incoming
+			if i < centres.size() - 1:
+				var outgoing := (centres[i + 1] - centres[i]).normalized().cross(Vector3.RIGHT)
+				miter = (incoming + outgoing).normalized()
+			cross_z = miter * (0.032 / miter.dot(incoming))
+		var ring := PackedVector3Array([centres[i] - cross_x - cross_z, centres[i] + cross_x - cross_z,
+			centres[i] + cross_x + cross_z, centres[i] - cross_x + cross_z])
+		if i > 0:
+			for face in 4:
+				var next := (face + 1) % 4
+				k.quad(previous[face], previous[next], ring[next], ring[face], PIT_ZINC)
+				if i == centres.size() - 1:
+					k.quad(ring[face], ring[next], previous[next], previous[face], _c("steel_dark"))
+		previous = ring
 
 
 static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:

@@ -190,7 +190,8 @@ static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary =
 
 
 ## Resolve the same switch, layout and validation as attach; a null job is a no-op.
-static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dictionary = {}) -> _SceneryBuild:
+static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dictionary = {},
+		grass_exclusions: Array = []) -> _SceneryBuild:
 	var opts := options()
 	if not opts.enabled or not layout_file_applies(field, opts):
 		return null
@@ -199,6 +200,7 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 		for e: String in loaded.errors:
 			push_error("scenery: " + e)
 		return null
+	opts["grass_exclusions"] = grass_exclusions
 	return begin_build(field, loaded.scenery, opts, lighting, lake)
 
 
@@ -810,7 +812,8 @@ static func _advance_fleet(context: _SceneryBuild) -> void:
 
 static func _build_vegetation(context: _SceneryBuild) -> void:
 	context.vegetation_triangles += PitShelterVerge.append(context.vegetation_batches,
-		context.pit_shelter_kits, context.field, context.scenery, context.lake, context.quality)
+		context.pit_shelter_kits, context.field, context.scenery, context.lake, context.quality,
+		context.opts.get("grass_exclusions", []))
 	var vegetation := ImportedVegetation.build(context.vegetation_batches, false, {
 		tree_wind = bool(context.opts.get("tree_wind", true)),
 		tree_cell_size_m = context.opts.get("tree_cell_size_m", 0),

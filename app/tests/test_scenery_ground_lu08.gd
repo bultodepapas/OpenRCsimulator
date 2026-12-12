@@ -90,6 +90,11 @@ func _test_shelter_verge() -> void:
 			rows[2 * side + int(local.z > 0.0)] += 1
 	_check("both edges of both slabs have clumps outside the concrete, including rotated placements",
 		outside and rows.min() > 0)
+	var clear_zone := {north_min = -60.0, north_max = 0.0, east_min = -60.0, east_max = 60.0,
+		points = PackedVector2Array([Vector2(-60,-60), Vector2(0,-60), Vector2(0,60), Vector2(-60,60)])}
+	var reserved := {}
+	_check("field-supplied footprints also exclude hand-placed verge grass",
+		Verge.append(reserved, shelters, field, {}, {}, "high", [clear_zone]) == 0 and reserved.is_empty())
 	field.surfaces.append({type = "paved", center_north = 0.0, center_east = 0.0,
 		width_north_south = 300.0, length_east_west = 300.0})
 	var paved := {}

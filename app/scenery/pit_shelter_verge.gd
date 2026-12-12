@@ -11,7 +11,7 @@ const TALL := "grass_lolipop_tall"
 
 
 static func append(batches: Dictionary, shelters: Dictionary, field: Dictionary, scenery: Dictionary,
-		lake: Dictionary, quality: String) -> int:
+		lake: Dictionary, quality: String, extra_exclusions: Array = []) -> int:
 	if quality == "low" or shelters.is_empty():
 		return 0
 	var footprints := ImportedGrass.exclusions_for(scenery, lake)
@@ -20,7 +20,11 @@ static func append(batches: Dictionary, shelters: Dictionary, field: Dictionary,
 		# Only this foundation's 40 cm mowing clearance is planted. Paths, neighbouring
 		# buildings, the water, and every managed field surface retain their clearance.
 		var others := footprints.filter(func(f: Dictionary) -> bool: return f.id != shelter.footprint_id)
-		triangles += _plant_edges(batches, shelter.xf, shelter.seed, quality, field, others)
+		others.append_array(extra_exclusions)
+		var xf: Transform3D = shelter.xf
+		# The 30 m grass search radius encloses this 28.6 m slab in any orientation.
+		var nearby := ImportedGrass._nearby_exclusions(-xf.origin.z, xf.origin.x, others)
+		triangles += _plant_edges(batches, xf, shelter.seed, quality, field, nearby)
 	return triangles
 
 
@@ -42,13 +46,18 @@ static func _plant_edges(batches: Dictionary, xf: Transform3D, seed: int, qualit
 				if quality == "balanced" and i % 2 != 0:
 					continue
 				var key := 16 * patch + i
-				var tall := Palette.hash01(seed, key, 12) > (0.76 if front else 0.47)
+				# Low shoots root right at the concrete. Their tips remain below the
+				# 100 mm top. The taller clumps stand clear of the exposed edge.
+				var at_curb := i < 3
+				var tall := not at_curb and Palette.hash01(seed, key, 12) > (0.76 if front else 0.47)
 				var asset := TALL if tall else SHORT
 				var size := Palette.hash01(seed, key, 13)
-				var h := lerpf(0.10, 0.19, size) if tall else lerpf(0.05, 0.115, size)
+				var h := lerpf(0.10, 0.19, size) if tall else lerpf(0.05, 0.09, size)
 				var dx := (Palette.hash01(seed, key, 14) * 2.0 - 1.0) * spread
 				# Both scanned clumps fit within a radius of 0.85 times their height.
 				var offset := h * 0.86 + 0.008 + 0.095 * Palette.hash01(seed, key, 15)
+				if at_curb:
+					offset = lerpf(0.016, 0.038, Palette.hash01(seed, key, 15))
 				var p := xf * Vector3(x + dx, 0.0, side * (float(slab.half_depth_m) + offset))
 				if not NearGrass.accepts(-p.z, p.x, field, exclusions):
 					continue

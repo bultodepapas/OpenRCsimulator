@@ -12,6 +12,7 @@ const ShaderClock = preload("res://render/shader_clock.gd")
 const Frames = preload("res://render/frames.gd")
 const Postcards = preload("res://scenery/postcards.gd")
 const Scenery = preload("res://scenery/scenery.gd")
+const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const DETAIL_VIEWS := {
 	"club_close": {eye = [-12.0, -5.0, -1.0], at = [-15.2, -4.7, -0.18], fov = 55.0},
@@ -43,6 +44,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	ShaderClock.register()
 	ShaderClock.update(float(_args.get("t", "1.5")))
+	if _args.has("shadow_technique"):
+		ShadowSettings.apply(_args)
 	var world := Node3D.new()
 	root.add_child(world)
 	var loaded: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
@@ -60,6 +63,8 @@ func _run() -> void:
 	cam.current = true
 	var scenery := field_node.get_node_or_null("Scenery")
 	var report := {scenery = Scenery.enabled(), field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
+		renderer = RenderingServer.get_current_rendering_method(), shadows = ShadowSettings.effective(),
+		viewport = [root.size.x, root.size.y],
 		stats = scenery.get_meta("stats") if scenery else {}, views = {}}
 	var wanted: Array = Postcards.names()
 	if _args.has("views"):
