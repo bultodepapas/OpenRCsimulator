@@ -615,5 +615,15 @@
         ]
       }
     ]
+  },
+  "packaged_forward_plus_limit": {
+    "source_commit": "6a3d5ded1",
+    "request_id": "aslb2-c84ab5e385-lighting_scene_budget-vulkan",
+    "driver": "Vulkan, Intel UHD 630",
+    "checks": 72,
+    "failures": 0,
+    "log_sha256": "f0ba18f73b338f1b0579eb3f061e1d3720ae6040e00f376f5e0f4d49a71b07fd",
+    "cleanup": "CONFIRMED",
+    "scope": "Policy-level check at Maximum with the clustered-element setting reduced to 32; capacity is bounded separately at 32 spots and 32 omnis. This fixture changes the policy input after engine startup."
   }
 }
