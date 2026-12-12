@@ -12,7 +12,7 @@ The two north runs share a continuous base of mixed hazel, holly and Prunus. Fou
 
 The comparison uses the same west and east cameras at 1920 × 1080 in Godot 4.8 beta 2, Compatibility, on Mesa llvmpipe. The scene builder counts 148,233 source triangles against the vegetation allowance of 150,000. The downloaded habitat plants use 89,715 of their 90,000 allowance. These counts describe submitted source geometry. The performance and pilot checks below remain open.
 
-Reproduce these views with the [production scenery capture](../../../app/scenery/capture_views.gd) at 1920 × 1080 using `--views=hedge_ash,hedge_gap,hedge_birches,runway_aerial,pilot_north` and `--scenery=on`. The two close interior cameras are `hedge_meadow` and `hedge_club_ferns`. The Ugly Stik completed a 240-tick native recording and exact replay in each of the original and planted worlds. The fixed-wing obstacle inventory grew from 6,139 to 6,214 proxies. The FPV check covers leaf density at the joins and at the open ends.
+Reproduce these views with the [production scenery capture](../../../app/scenery/capture_views.gd) at 1920 × 1080 using `--views=hedge_ash,hedge_gap,hedge_birches,runway_aerial,pilot_north` and `--scenery=on`. The two close interior cameras are `hedge_meadow` and `hedge_club_ferns`. The Ugly Stik completed a 240-tick native recording and exact replay in each of the original and planted worlds. The fixed-wing obstacle inventory grew from 6,139 to 6,214 proxies. The FPV check covers leaf density at the joins and at the open ends. A Linux resource-pack check loaded the plant models and atlases, read all three notices and verified the explicit tree variants in the packaged scene.
 
 ## Site and planting design
 

@@ -118,6 +118,16 @@ Flight cost at 3840×2160 full screen, same protocol, frame p50 over the setting
 - Day views of the reworked clubhouse and pit shelters trace without errors: 553 TLAS instances, 329 BLAS, 28 batch items, as before.
 - Carried lamps at night: a strobe flash changes only the bulbs and their halos, in both renderers. [Reading and picture](../../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18). The traced mode was suspended in those captures, because a dark night has no sun or moon shadow to own; it still traced seven lamps, and the landing beam shows the gear's traced shadow.
 
+## Fifth run: the lane without patch 0012 and with patch 0014
+
+Lane rebuilt without the retired patch 0012 and with [patch 0014](../../../../tools/graphics/raytracing/README.md#patches), the fix for the exit that never finishes; application with its own exit wait. 41 of 41 steps passed. [Results](windows-rtx3090-results-run5.json).
+
+- The upstream reproduction script exits 5 of 5 times on this build, on 24 threads.
+- Known-answer fixture 90 of 90; feature-off capture byte-identical to the official engine; all seven probes pass with the earlier readings.
+- Three night close-ups exit by themselves, two on the lane with everything traced (27 to 29 s) and one on the official engine (19 s).
+
+Flight cost at 1920×1080 on this final patch set, frame p50 over the setting-off run (1.358 ms): nothing traced +0.003, aircraft with the script-built scene +0.041, aircraft with the engine-built scene +0.077, with the static world and batches +0.143, with 4 ambient rays and 1 specular ray +0.177 ms.
+
 ## Not done
 
 - No validation layers on this machine.
