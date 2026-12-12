@@ -78,7 +78,7 @@ def update_inbox(path, incidents, now):
         events.append({"utc": stamp, "state": "open", "title": title, "detail": incidents[title]})
     for title in sorted(old["active"].keys() - incidents.keys()):
         events.append({"utc": stamp, "state": "resolved", "title": title})
-    result = json.dumps({"active": incidents, "events": events[-64:]}, indent=2) + "\n"
+    result = json.dumps({"checked_utc": stamp, "active": incidents, "events": events[-64:]}, indent=2) + "\n"
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as tmp:
         name = tmp.name
         try:

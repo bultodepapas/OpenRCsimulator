@@ -34,5 +34,10 @@ schema 2 with notice 2026-11-20: the disclosure names it in English and the eigh
 enabled grant from the 2026-11-18 notice is asked again (declined choices stay declined). The refusal text is never
 sent. The receiver accepts v1 under the old notice and v2 under the new one, never a mixed pair, and reports the
 field only as the operator `usage_backend` table. Deploy the receiver before tagging a release with the v2 client;
-`check-release` ingests the v2 example. [Data contract](../plans/telemetry/data-contract.md),
+`check-release --client-schema` exercises the tagged catalogue. [Data contract](../plans/telemetry/data-contract.md),
 [legacy modes audit](../research/legacy-modes-audit-2026-11-20/README.md).
+
+
+**TELEM-12/22, 2026-12-12.** The desktop client requires a fresh affirmative grant for each process. A saved refusal suppresses future prompts. On an unwritable profile, a failed revocation can leave a readable old grant. A restart cannot distinguish it from a current choice. Revisit persistent grants when a supported mechanism can prove revocation across restarts under this failure. [Consent behavior](../plans/telemetry/consent.md#settings--interface)
+
+**TELEM-23, 2026-12-12.** Freeze a closed week and its intake coverage before reviewing the exact publication digest. A private creation requires the reviewed repository node, visibility and actor identity. A lost response preserves the unresolved ledger entry for reconciliation. [Publication protocol](../plans/telemetry/publication-protocol.md)

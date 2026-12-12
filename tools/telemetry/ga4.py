@@ -233,6 +233,8 @@ def report_body(axis, dimensions, metrics, event=None, order=None, limit=None, t
 
 
 def number(text):
+    if isinstance(text, bool):
+        raise GA4Error("invalid numeric value in GA4 report")
     if isinstance(text, str):
         try:
             return int(text)

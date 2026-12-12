@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
-from openrc_telemetry.cli import _rollup, check_release_tag, purge_once
+from openrc_telemetry.cli import _rollup, check_release_tag, main, purge_once
 from openrc_telemetry.config import Config
 from openrc_telemetry.contract import ContractError
 from openrc_telemetry.counters import CounterCoverage, IngestCounters
@@ -94,6 +94,18 @@ class ReceiverRepairs(unittest.TestCase):
         with self.assertRaises(StorageUnavailable):
             raw.ingest("b", "f", "s", [2], b"new", 20)
         self.assertEqual((raw.count(), raw.newest_receipt()), (1, 10))
+
+    def test_independent_purge_during_suspension_keeps_the_rollup_window(self):
+        now = unix("2026-12-12T12:00:00Z")
+        config = Config(data_dir=self.root, suspend_all=True)
+        raw = RawStore(config.raw_path)
+        self.addCleanup(raw.close)
+        raw.ingest("old", "digest1", "s1", [1], b"old", now - 48 * 3600 + 300)
+        raw.ingest("eligible", "digest2", "s2", [1], b"eligible", now - 47 * 3600)
+        with patch("openrc_telemetry.cli.Config.from_env", return_value=config), patch("openrc_telemetry.cli.time.time", return_value=now):
+            self.assertEqual(main(["purge", "--scheduled"]), 0)
+        self.assertEqual(raw.count(), 1)
+        self.assertEqual(raw.oldest_receipt(), now - 47 * 3600)
 
     def test_aggregate_reader_prevents_reporting_purge_complete_until_its_old_view_closes(self):
         config = make_config(self.root)

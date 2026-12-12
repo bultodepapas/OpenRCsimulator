@@ -53,10 +53,10 @@ The default schema directory resolves `../../research/telemetry/contracts` relat
 | `OPENRC_TELEMETRY_SUSPEND_ALL` | unset | `1` answers every batch with `410` (operator off switch) |
 | `OPENRC_TELEMETRY_PURGE_INTERVAL_S` | `300` (30–1800) | `serve` schedules raw-row deletion this often. Its cutoff is 48 h minus the interval and 60 s, leaving the 47 h rollup window open |
 | `OPENRC_TELEMETRY_TRUST_PROXY` | `0` | `1`: use the right-most `X-Forwarded-For` entry. Set only when every request passes the trusted proxy, which must append the peer address |
-| `OPENRC_TELEMETRY_CLIENT_BURST` / `_CLIENT_REFILL_PER_S` | `20` / `0.1667` | Per-client bucket (about 10 requests/min sustained) |
-| `OPENRC_TELEMETRY_GLOBAL_BURST` / `_GLOBAL_REFILL_PER_S` | `200` / `50` | Global ingress cap |
+| `OPENRC_TELEMETRY_CLIENT_BURST` / `_CLIENT_REFILL_PER_S` | `20` / `0.1667` | Per-client bucket (about 10 requests/min sustained). Zero refill exhausts the bucket until its key rotates |
+| `OPENRC_TELEMETRY_GLOBAL_BURST` / `_GLOBAL_REFILL_PER_S` | `200` / `50` | Global ingress cap. With zero refill, an exhausted global bucket remains empty until restart |
 | `OPENRC_TELEMETRY_MAX_CLIENTS` | `100000` | Bound on tracked limiter keys; beyond it new clients get 429 |
-| `OPENRC_TELEMETRY_MAX_RAW_BYTES` | `2147483648` | At or above this many live SQLite page bytes, even an identical retry gets 503 before duplicate lookup. The pre-insert check excludes free pages and WAL bytes |
+| `OPENRC_TELEMETRY_MAX_RAW_BYTES` | `2147483648` | New writes receive 503 at this live-page limit. Identical retries retain their original expiry and acknowledgment. The quota excludes free pages and WAL bytes |
 | `OPENRC_TELEMETRY_REPORT_TOKEN` | unset | Enables `GET /v1/reports/weekly` (Bearer token); unset means 404 |
 | `OPENRC_TELEMETRY_GITHUB_API` | `https://api.github.com` | API base (https, or http on loopback for tests) |
 | `OPENRC_TELEMETRY_BOT_AUTHOR` | unset | Login that authors the issues (for example `my-app[bot]`); required for `publish --execute` |
@@ -116,7 +116,9 @@ Each private cell counts distinct temporary tokens. Within a release, it accepts
 | Command | Use |
 | --- | --- |
 | `python -m openrc_telemetry status` | JSON: allowed and suspended releases, proxy trust, raw batch count, oldest raw age, seconds since the last stored batch, today's and yesterday's counters, yesterday's rollup statuses. Exit 1 when a current logical raw row is at least 48 h old |
-| `python -m openrc_telemetry check-release vX.Y.Z` | Before tagging a release: exit 0 only if the tag matches the client pattern, is allowlisted, is not suspended and the canonical example carrying it passes full ingest validation; exit 2 with the reason otherwise |
+| `python -m openrc_telemetry check-release vX.Y.Z --client-schema <file-or-stdin-dash>` | Tests configured admission plus the tagged client catalogue against installed validation. `--admission-only` checks only the tag and one canonical example |
+
+Before switching a receiver release, run `research/telemetry/check_retained_catalogues.py emit` in a checkout with full tags. Supply its output to the candidate's `check --inventory -` in the service environment. Each retained tagged schema must pass. The public read-only `GET /v1/compatibility/{tag}` exposes the installed canonical schema digest and admission. The release job compares this digest with the new client's schema and inspects the packed build resources in every ZIP.
 
 Compare `rejected:unapproved_release` with the intended allowlist. `rate_limited` counts rate-limit responses. `forwarded_for_present` records only header presence. Verify the trusted proxy path and its handling of the final address before enabling `OPENRC_TELEMETRY_TRUST_PROXY`.
 
@@ -167,6 +169,6 @@ Back up only `telemetry-aggregates` (`sqlite3 aggregates.sqlite ".backup out.sql
 - The operator supplies the digest. The CLI does not authenticate that review or check repository visibility. Verify the actual audience before execution. Reconciliation ignores issues of the same title from other authors.
 - Among the shipped report formats, only the conservative `report` is eligible for a separately reviewed public release under the [disclosure protocol](../../docs/plans/telemetry/publication-protocol.md#identity-and-review-receipt).
 - The stock-vehicle table extends the reference GPU reducer. Include that additional dimension in the disclosure review. It is suppressed whenever any vehicle (including `custom`/`unknown`) has 1–19 session tokens, so at pilot volume it will usually be suppressed.
-- A conservative report can include `ready` data from a day with storage 503s or suspension. Its table status does not flag interrupted ingress. Check that day's `storage_unavailable` and `suspended_*` counters (`ingest_counts`) before approving a report.
+- A conservative report can include `ready` rows from a day with interrupted ingress. Review its separate daily ingress coverage and suspension/refusal counters before approval.
 - A rollup aborts the whole day if any stored body no longer validates (for example after a stricter schema); rerunning after a fix is idempotent.
 - Vehicle rows are re-validated at publication (floor, bounds, stock id) in addition to the rollup.

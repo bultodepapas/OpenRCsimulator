@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep telemetry expiry running while intake or the daily rollup is down
+[Timer]
+OnCalendar=*-*-* *:0/5:30 UTC
+AccuracySec=2s
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -48,13 +48,13 @@ The [decision record](../decisions/telemetry.md) retains the reasons for a small
 | TELEM-02/03 | Consent storage, route/release policy, generation fence, notice, Home state, Settings and preview exist. Notice text exists in nine UI languages; admission follows the reviewed-locale policy. | Exact-package rendered/input/accessibility checks and failed-save restart behavior. |
 | TELEM-04/05 | Read-only cadence observer, coarse context and accepted activity projection exist, including fixed-wing counts, reset and slices. | Matched hardware overhead and evaluator/input attribution across vehicle families. |
 | TELEM-06/07 | Memory queue, immutable retries, deadlines, one-request sender and byte-exact preview exist. | Direct-client TLS receipts on three OSes do not replace package qualification. Manual export/submission is TELEM-25. |
-| TELEM-08/09 | Strict receiver, transactional deduplication, abuse limits, separate SQLite stores and category-only logs exist. Busy purge checkpoints are logged and retried. | Current proxy/configuration checks and all-copy retention, including the idle-key and aggregate-cutoff gaps. |
-| TELEM-10/11 | Atomic daily rollup, conservative weekly report and durable-intent GitHub publisher exist. | Ingress coverage, real private publication/reconciliation and destination review. |
+| TELEM-08/09 | Strict receiver, transactional deduplication, abuse limits, separate SQLite stores and category-only logs exist. Busy purge checkpoints are logged and retried. | Elapsed retention, restoration and all-copy expiry after the idle-key and UTC cutoff repairs. |
+| TELEM-10/11 | Atomic daily rollup, conservative weekly report and durable-intent GitHub publisher exist. | Closed-week field coverage, real private publication/reconciliation and destination review. |
 | TELEM-12…15 | Qualification and follow-through remain open. v0.3.0 activation preceded the planned preview cohort. | Exact packages, volunteer week, release verdict and four useful private weeks. |
 | TELEM-16/17 | Private insights retain context and fold small cells. Schema 2 adds activity evaluator provenance. The overlap-floor repair is implemented as insights v2. | Renew artifacts and comparison evidence; backend usage is not a physics-cost benchmark. |
 | TELEM-18/19 | Pixel-area resolution bands and five-minute activity slices exist. | Coordinate-space qualification, coarse GPU classification and short-use/lost-tail bias. |
 | TELEM-20/21/22 | Series admission, suspension, `check-release` and ID-free outcome counters exist. Dated hosting/TLS/proxy receipts and [TELEM-22a activation/Windows package evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/a70d2a8f7c382451a47d6d327a2939a176954348) exist. | Renew the deployed baseline and each exact release receipt. |
-| TELEM-23/24 | Dashboard, archive and scheduled-build tooling exist, with [TELEM-24c unattended/private-access evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/85a2fa98dd2f3028d11de2d9cca0007f960a9b98). | Qualified private reporting, current source freshness, independent alerts and second-host restoration. |
+| TELEM-23/24 | Dashboard, archive and scheduled-build tooling exist, with [TELEM-24c unattended/private-access evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/85a2fa98dd2f3028d11de2d9cca0007f960a9b98). | Private field reporting, GA4 setup, ongoing schedule evidence and acknowledged operator delivery. |
 | TELEM-25/26 | Manual diagnostics and optional public reporting remain proposals. | Reviewed local export first; public disclosure only after the private observation gates. |
 
 ## Implementation (TELEM-02…11)
@@ -72,7 +72,7 @@ The [TELEM-02…11 receipts](../research/telemetry/TELEM-02/README.md) retain th
 
 The [November 19](../research/telemetry/TELEM-AUDIT-2026-11-19/README.md) and [November 21](../research/telemetry/TELEM-AUDIT-2026-11-21/README.md) audits own the historical host, endpoint, admission and package observations. Re-establish operational facts before a configured release:
 
-1. Record the exact tag and client/receiver schema compatibility. The export must pass the [release rules](../../app/telemetry/telemetry_release.gd). Run `python -m openrc_telemetry check-release <tag>` in the configured receiver environment; retain its result. It tests one example. The [December field audit](telemetry/field-audit-2026-12-12.md#defects-that-change-the-priorities) found two stock IDs that failed on a tag that passed this check. Qualify the shipped tag’s stock IDs and applicable event types against the installed validator, recording the schema digest.
+1. Record the exact tag and schema digest. Exercise the full tagged catalogue on the installed receiver with `check-release <tag> --client-schema <file>`. Before switching receiver versions, also check the retained-tag inventory. Configured release CI verifies the public compatibility response and inspects each exported package. [Receiver commands](../../services/telemetry/README.md)
 2. Inspect each exported package for its build identity and packed `telemetry_release.json`. The export uses `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. Removing these affects later exports; already shipped binaries retain their endpoint.
 3. Attach the exact-package consent/network and matched overhead receipts from TELEM-12. Preserve ordinary-route off-state checks and isolate enabled/fault submissions from player figures.
 4. Inspect receiver `status`, admission/suspension, ingest counters, rollup coverage and source ages. `/healthz` is liveness only. The [health workflow](../../.github/workflows/telemetry-health.yml) exits successfully without a request when its endpoint variable is absent; a green run alone proves neither intake nor expiry nor delivered alerts.
@@ -104,17 +104,17 @@ The [second-pass evidence map](../research/telemetry/TELEM-AUDIT-2026-11-22/seco
 | Finding | Current source and next action |
 | --- | --- |
 | [TA22-R2-F01](../../app/telemetry/telemetry_service.gd) | **Corrected:** the service's periodic seal considers pending events **or error counters** and tracks their observation age. Qualify ineligible/error-only runs in the exact package; preview still waits for sealing to show counters. |
-| [TA22-R2-F02](../../app/app_root.gd) | **Open:** AppRoot reads the flight controller selection for ground activity. Project the active family's registry and qualify distinct flight/ground selections (TELEM-17-R1/12-R1). |
-| [TA22-R2-F03](../../tools/telemetry/deploy/sync_private_github.py) | **Open:** private GitHub synchronization skips overlapping community data yet can return success. Define merge/failure semantics that preserve newer observations (TELEM-24-R1). |
-| [TA22-R2-F04](../../services/telemetry/openrc_telemetry/storage.py) | **Open:** raw-store capacity is checked before duplicate identity. A full store can return 503 for an already committed retry. Preserve atomic conflicts and original TTL when fixing the lookup order (TELEM-20-R1). |
-| [TA22-R2-F05](../../tools/telemetry/dashboard.py) | **Open:** a stale receiver timestamp can select the window used for independent GA4 data. Give each source its own freshness/window semantics (TELEM-24-R1). |
-| [TA22-R2-G01](../../services/telemetry/openrc_telemetry/config.py) | **Open:** configuration does not fully reject nonfinite rates, sub-token bursts or invalid capacities. Define valid zero-rate behavior and bound overrides before startup (TELEM-20-R1). Defaults are not evidence that every override is safe. |
-| [TA22-R2-G02](../../tools/telemetry/ga4.py) | **Open:** malformed GA4 dates/shapes can become apparent zero without a quality flag. Preserve unknown/invalid state (TELEM-24-R1). |
-| [TA22-R2-O01](../../services/telemetry/openrc_telemetry/rollup.py) | **Unqualified cost:** rollup materializes raw days and repeats event-digest work across reducers. Measure representative volume while preserving atomicity and disclosure (TELEM-10-R1). |
+| [TA22-R2-F02](../../app/app_root.gd) | AppRoot uses the active vehicle family’s controller. Linux tests cover separate devices and hot unplug. Qualify packaged device input on each target. |
+| [TA22-R2-F03](../../tools/telemetry/deploy/sync_private_github.py) | Private sync merges referrals and stars while preserving newer public observations. The active operator timer imports the available rolling window. |
+| [TA22-R2-F04](../../services/telemetry/openrc_telemetry/storage.py) | Identical retries retain the original expiry at capacity. A new batch still receives 503. |
+| [TA22-R2-F05](../../tools/telemetry/dashboard.py) | GA4 selects its dates using its own collection clock. |
+| [TA22-R2-G01](../../services/telemetry/openrc_telemetry/config.py) | Startup rejects nonfinite rates, sub-token bursts and nonpositive capacities. Zero refill retains its finite-burst behavior. |
+| [TA22-R2-G02](../../tools/telemetry/ga4.py) | GA4 rejects malformed report columns, duplicate dates and out-of-window rows. |
+| [TA22-R2-O01](../../services/telemetry/openrc_telemetry/rollup.py) | The reducer reuses accepted event identities. The representative memory and elapsed-time comparison is in the December receipt. |
 | [TA22-R2-O02](../../app/telemetry/telemetry_queue.gd) | **Partial:** queue expiry now has an oldest-observation early return; per-frame context/reflection/backend queries remain. Measure observer overhead before further optimization (TELEM-12-R2). |
-| [TA22-R2-O03](../../tools/telemetry/github_archive.py) | **Unqualified cost:** archive loading queries assets per observation and reconstructs historical intervals. Measure growth and backup/restore before changing retention (TELEM-24-R1). |
+| [TA22-R2-O03](../../tools/telemetry/github_archive.py) | Archive reads stream a single joined asset query. Verify long-term growth separately from the timed second-host restore. |
 
-These dispositions come from source inspection, not new runtime or production measurements. The [consent persistence exception](telemetry/consent.md#settings--interface) and [retention mismatches](telemetry/data-contract.md#retention-and-aggregation-lifetimes) also remain open.
+The [December field audit and deployment receipt](telemetry/field-audit-2026-12-12.md) records installed behavior, local verification and open qualification gates.
 
 <a id="phase-6--establish-operational-control-and-retention-evidence--p0"></a>
 

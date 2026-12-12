@@ -27,7 +27,9 @@ def _parser():
     serve = sub.add_parser("serve", help="run the ingress service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
-    sub.add_parser("purge", help="delete raw rows older than 48 h and aggregates older than 180 days")
+    purge = sub.add_parser("purge", help="delete raw rows older than 48 h and aggregates older than 180 days")
+    purge.add_argument("--scheduled", action="store_true",
+                       help="purge six minutes ahead of expiry for the independent five-minute timer")
     rollup = sub.add_parser("rollup", help="roll up one closed UTC day")
     rollup.add_argument("--day", required=True, help="YYYY-MM-DD, or 'yesterday'")
     rollup.add_argument("--if-missing", action="store_true", help="skip a committed day with complete table coverage")
@@ -188,8 +190,8 @@ def _check_release(config, args):
     return 0 if ok else 2
 
 
-def _purge(config):
-    result = purge_once(config, time.time())
+def _purge(config, scheduled=False):
+    result = purge_once(config, time.time(), margin_s=360 if scheduled else 0)
     print(json.dumps(result, sort_keys=True))
     if result["checkpoint_busy"]:
         print("warning: WAL checkpoint was blocked by a reader; rerun purge", file=sys.stderr)
@@ -292,7 +294,7 @@ def main(argv=None):
         if args.command == "serve":
             return _serve(config, args)
         if args.command == "purge":
-            return _purge(config)
+            return _purge(config, args.scheduled)
         if args.command == "rollup":
             return _rollup(config, args)
         if args.command == "report":

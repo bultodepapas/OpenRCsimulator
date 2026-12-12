@@ -56,7 +56,7 @@ INGEST_SERIES = [
 ]
 NOT_OUTCOMES = {"forwarded_for_present"}
 INGRESS_INTERRUPTION = {"rate_limited", "storage_unavailable", "suspended_all", "suspended_release",
-                        "rejected:unapproved_release"}
+                        "rejected:unapproved_release", "rejected:schema", "internal_unavailable"}
 FLIGHT_TABLES = [("flight_gpu", "GPU family"), ("flight_pacing", "Frame pacing limit"),
                  ("flight_resolution", "Resolution class"), ("flight_platform", "OS / graphics driver"),
                  ("flight_vehicle", "Vehicle")]
@@ -267,6 +267,12 @@ def receiver_alerts(snapshot, rows, day_state):
         out.append(("critical", "All releases suspended", "OPENRC_TELEMETRY_SUSPEND_ALL answers every batch with 410"))
     if not status["retention_ok"]:
         out.append(("critical", "Raw row past 48 h", f"oldest raw row {status['oldest_raw_age_h']} h: run purge"))
+    if both("rejected:schema"):
+        out.append(("warning", "Batch schema refusals", f"{both('rejected:schema')} schema refusals today/yesterday. "
+                    "Check compatibility with published client catalogues."))
+    if both("internal_unavailable"):
+        out.append(("critical", "Receiver request failures", f"{both('internal_unavailable')} internal failures "
+                    "today/yesterday. Inspect receiver service health."))
     if both("storage_unavailable"):
         out.append(("critical", "Storage unavailable", f"{both('storage_unavailable')} batches answered 503 "
                     "today/yesterday (disk full or database error)"))
@@ -1452,10 +1458,12 @@ def overview_section(snapshot, rows, alert_items):
             metrics.insert(index, week_metric(title, "website", "GA4", zone, ga_current, ga_previous, {}, None))
     accepted = {r["day"]: r["counts"]["accepted"] for r in rows
                 if r["counts"]["accepted"] or r.get("ingress_coverage") == "verified"}
+    uncertain = {r["day"] for r in rows if r.get("ingress_coverage") != "verified"
+                 or any(r["detail"].get(key) for key in INGRESS_INTERRUPTION)}
     players = latest_week_players(snapshot)
     metrics.append(week_metric("Telemetry batches", "receiver", "Receiver", "UTC", current, previous, accepted,
                                utc_stamp(now), f"≥{fmt_int(players[2])} session-days · {players[0]} · {players[1]}"
-                               if players else "Player rollup unavailable or below the disclosure floor"))
+                               if players else "Player rollup unavailable or below the disclosure floor", uncertain=uncertain))
 
     charts = []
     if model:

@@ -30,7 +30,7 @@ jobs:
   contracts:
     name: Offline telemetry contracts and receiver
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -38,6 +38,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # Same immutable pin as repository CI.
         with:
           persist-credentials: false
+          fetch-depth: 0
           sparse-checkout: |
             research/telemetry
             services/telemetry
@@ -57,6 +58,16 @@ jobs:
           "$RUNNER_TEMP/telemetry-venv/bin/python" research/telemetry/generate_contracts.py --check
           "$RUNNER_TEMP/telemetry-venv/bin/python" research/telemetry/generate_examples.py --check
           "$RUNNER_TEMP/telemetry-venv/bin/python" -m unittest discover -s research/telemetry -p 'test_*.py' -v
+      - name: Qualify retained tagged desktop clients against the candidate receiver
+        env:
+          PYTHONPATH: services/telemetry
+          OPENRC_TELEMETRY_RELEASES: 'v0.*,v4.*'
+        run: |
+          # Materialize only the historical schema blobs in this sparse checkout before the offline gate.
+          git tag --list 'v*' | while read -r tag; do
+            git ls-tree "$tag" -- research/telemetry/contracts/batch.schema.json
+          done | awk '{print $3}' | sort -u | git cat-file --batch > /dev/null
+          "$RUNNER_TEMP/receiver-venv/bin/python" research/telemetry/check_retained_catalogues.py check
       - name: Receiver tests (the Godot end-to-end test skips without OPENRC_GODOT)
         working-directory: services/telemetry
         run: |
@@ -66,12 +77,15 @@ jobs:
           "$RUNNER_TEMP/receiver-venv/bin/python" -m unittest -v \
             tools/telemetry/test_dashboard.py tools/telemetry/test_ga4.py tools/telemetry/test_release_metrics.py \
             tools/telemetry/deploy/host/test_openrc_stats_backup.py tools/telemetry/deploy/test_sync_private_github.py \
-            tools/analytics/test_github_history.py
+            tools/analytics/test_github_history.py tools/telemetry/test_release_gate.py \
+            tools/telemetry/test_ga4_setup.py tools/telemetry/test_cohort_readiness.py \
+            tools/telemetry/deploy/test_retention_drill.py
       - name: Build and smoke-test the receiver container
         run: |
           docker build -f services/telemetry/Dockerfile -t openrc-telemetry:ci .
           docker run -d --name telemetry -p 127.0.0.1:8787:8787 -e OPENRC_TELEMETRY_RELEASES=v0.2.7 openrc-telemetry:ci
-          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/healthz && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/v1/compatibility/v0.2.7 | python3 -c 'import json,sys; assert json.load(sys.stdin)["compatible"] is True'
           status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
             --data-binary @research/telemetry/examples/batch.json http://127.0.0.1:8787/v1/batches)
           echo "canonical example: HTTP $status"

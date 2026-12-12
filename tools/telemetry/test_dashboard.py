@@ -633,6 +633,37 @@ class DashboardCase(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "required source"):
             check_dashboard_health.check(report, now, 7200)
 
+    def test_positive_traffic_in_every_day_cannot_hide_incomplete_coverage(self):
+        data = snapshot.collect(self.config, NOW, days=15, weeks=1, floor=20)
+        for row in data["ingest"]:
+            row.update(counts={"accepted": 3}, ingress_coverage="verified")
+        for row_index, expected in ((2, "Observed"), (10, "Partial coverage")):
+            with self.subTest(day=row_index):
+                data["ingest"][row_index]["ingress_coverage"] = "partial"
+                with unittest.mock.patch.object(dashboard, "kpi_tiles", wraps=dashboard.kpi_tiles) as tiles:
+                    dashboard.overview_section(data, dashboard.ingest_rows(data), [])
+                metric = next(m for m in tiles.call_args.args[0] if m.title == "Telemetry batches")
+                self.assertEqual((metric.value, metric.condition, metric.previous), (21, expected, None))
+                data["ingest"][row_index]["ingress_coverage"] = "verified"
+
+    def test_receiver_inbox_records_one_alert_and_recovery_while_website_is_partial(self):
+        now = datetime.fromtimestamp(NOW, timezone.utc)
+        fixture = {"built_utc": dashboard.utc_stamp(NOW), "receiver_age_s": 300, "status": "degraded",
+                   "sources": {"website": {"status": "partial"}}, "receiver_issues": [], "receiver_alerts": []}
+        self.assertEqual(check_dashboard_health.receiver_incidents(fixture, now, 7200), {})
+        title = "Rollup overdue for 2027-01-18"
+        fixture["receiver_alerts"] = [{"title": title, "level": "warning", "detail": "retry within 6 h"}]
+        path = self.dir / "inbox.json"
+        record = check_dashboard_health.receiver_incidents(fixture, now, 7200)
+        check_dashboard_health.update_inbox(path, record, now)
+        check_dashboard_health.update_inbox(path, {title: "retry within 5 h"}, now)
+        check_dashboard_health.update_inbox(path, {}, now)
+        result = json.loads(path.read_text())
+        self.assertEqual([x["state"] for x in result["events"]], ["open", "resolved"])
+        self.assertIn("6 h", result["events"][0]["detail"])
+        self.assertEqual(datetime.fromisoformat(result["checked_utc"]), now)
+        self.assertTrue(check_dashboard_health.receiver_incidents(fixture, now + timedelta(hours=3), 7200))
+
     def test_freshness_uses_build_clock_after_receiver_capture(self):
         stamp = dashboard.utc_stamp(NOW + 15 * 60)
         data = {"generated_unix": NOW, "github": {"collected_utc": stamp}}
