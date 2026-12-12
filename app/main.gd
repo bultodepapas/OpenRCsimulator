@@ -37,6 +37,7 @@ const Commands := preload("res://input/commands.gd")
 const ControlSurfaces := preload("res://physics/control_surfaces.gd")
 const InputPanel := preload("res://render/panel.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
+const RunwayApproach := preload("res://scenarios/runway_approach.gd")
 const ServoIntervalFlight := preload("res://sim/servo_interval_flight.gd")
 const FailureConfig := preload("res://failures/config.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
@@ -299,6 +300,25 @@ func _weather_options(options: Dictionary) -> Dictionary:
 	return FlightSession.WeatherConfig.validate(raw)
 
 
+## Admission for the opt-in direct manual practice route; ordinary launches do not use it.
+func _approach_option_error(args: Dictionary) -> String:
+	if not args.has("approach"):
+		return ""
+	if typeof(args.approach) != TYPE_STRING or args.approach not in ["east", "west"]:
+		return "--approach must be east or west"
+	if interactive_start or _scripted or args.has("capture") or args.has("trace") or args.has("visual_pose"):
+		return "--approach requires a direct manual physics flight"
+	if start_choice != FlightSession.START_AIRBORNE or args.has("quick-flight") or args.has("alt") \
+			or args.has("trim-throttle") or args.has("trim_throttle") or not is_nan(trim_throttle):
+		return "--approach requires the ordinary airborne start without altitude or trim overrides"
+	if aircraft_id != Catalog.DEFAULT_ID or not workshop_trial.is_empty() or not donor_visual.is_empty() \
+			or args.has("electric-demo") or args.has("experimental-aircraft-data"):
+		return "--approach requires the default Stik"
+	if field_path != FieldLoader.DEFAULT_PATH or landscape_id != Landscapes.DEFAULT_ID:
+		return "--approach requires the default field and runway"
+	return ""
+
+
 func _render_wind(time_s: float) -> Vector3:
 	if _scripted or session == null:
 		return Vector3.ZERO
@@ -401,6 +421,9 @@ var overlay_settings: Variant = {}
 var camera_preferences: Dictionary = {}
 var startup_error: String = ""
 var _airplane: Dictionary
+var _held_linkage_pose: Array = []
+var _held_root_inputs: Array = []
+var _held_root_transform := Transform3D.IDENTITY
 var _camera: Camera3D
 ## CAM-02: views, zoom and camera input (render/camera/camera_rig.gd); built with the world.
 var _rig: CameraRig
@@ -971,6 +994,16 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	var approach_error: String = _approach_option_error(args)
+	if approach_error.is_empty() and args.has("approach") and trim_options.config.enabled:
+		approach_error = "--approach requires a normally trimmed airframe"
+	if not approach_error.is_empty():
+		startup_error = approach_error
+		printerr(startup_error)
+		set_process(false)
+		set_process_unhandled_input(false)
+		if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
+		return
 	var conditions: Dictionary = _weather_options(args)
 	if not conditions.ok:
 		startup_error = "; ".join(conditions.errors)
@@ -1209,6 +1242,17 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	if args.has("approach"):
+		var approach_failure: String = RunwayApproach.configure(session, field, args.approach == "east")
+		if not approach_failure.is_empty():
+			startup_error = "Approach start refused: " + approach_failure
+			printerr(startup_error)
+			session.free()
+			session = null
+			set_process(false)
+			set_process_unhandled_input(false)
+			if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
+			return
 	session.name = "FlightSession" # a stable path for tools and reports
 	add_child(session)
 	var fg_owner: Variant = get_viewport().get_meta(&"openrc_frame_generation_owner") if get_viewport().has_meta(&"openrc_frame_generation_owner") else null
@@ -3535,6 +3579,7 @@ func _cycle_shadow_mode() -> void:
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
 ## with --scripted and an explicit --autozoom), --frametimes=<file.json>, --shadow=sun|vertical|off, --engine_shadows,
 ## --aircraft=<catalog id> (default the Ugly Stik; a preview aircraft only with --scripted),
+## --approach=east|west (manual Stik approach at the default runway, 12 m/s and 6 m high),
 ## --quick-flight (runway default; every airplane trimmed for 50 % throttle like Home, D6e-R4),
 ## --start=runway|airborne|airborne_half_power|hand_launch (explicit launch override; without --quick-flight the reference trim;
 ## hand_launch only for airplanes without landing gear, X8-07),
@@ -3788,6 +3833,21 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 	return ControlSurfaces.hinge_rotations_from_surfaces(session.surface_angles_deg())
 
 
+## The Stik's rods and servo arms are solved in model space. A menu hold often presents the
+## same four hinge angles and throttle for thousands of frames. Camera and world updates continue.
+func _present_controls(c: Dictionary, held_stik: bool) -> void:
+	var rotations := _surface_rotations_for_render(c)
+	var throttle := float(c.get("throttle", 0.0))
+	if held_stik:
+		var pose := [_airplane.root.get_instance_id(), rotations, throttle]
+		if pose == _held_linkage_pose:
+			return
+		_held_linkage_pose = pose
+	elif not _held_linkage_pose.is_empty():
+		_held_linkage_pose.clear()
+	AirplaneBuilder.apply_controls(_airplane, rotations, throttle)
+
+
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms
 ## and gear retraction instead of keeping the bind-time pose.
 func _bind_aircraft_shadow() -> void:
@@ -3908,13 +3968,33 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 	return Atmosphere.sun_direction(_lighting) if snapshot_lighting else cue_direction
 
 
+## Setting transform and then scale makes Godot rebuild the basis using the node's Euler order.
+## Keep the actual resulting local transform so an external edit is corrected on the next frame.
+func _present_aircraft_root(pose: Dictionary, held_stik: bool) -> void:
+	var model: Node3D = _airplane.root
+	var target := Frames.root_transform(pose.basis, pose.pos, _cg_model)
+	var scale_factor := float(workshop_trial.get("scale", 1.0))
+	if held_stik:
+		var inputs := [model.get_instance_id(), target, scale_factor, model.rotation_order,
+			model.top_level, model.is_scale_disabled()]
+		if inputs == _held_root_inputs and model.transform == _held_root_transform:
+			return
+		_held_root_inputs = inputs
+	elif not _held_root_inputs.is_empty():
+		_held_root_inputs.clear()
+	model.transform = target
+	model.scale = Vector3.ONE * scale_factor
+	if held_stik:
+		_held_root_transform = model.transform
+
+
 func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_camera_cut := false) -> void:
 	_last_render_pose = pose
-	_airplane.root.transform = Frames.root_transform(pose.basis, pose.pos, _cg_model)
-	# root_transform replaces the basis each frame; restore the presentation-only uniform scale.
-	_airplane.root.scale = Vector3.ONE * float(workshop_trial.get("scale", 1.0))
+	var held_stik: bool = not _scripted and _airplane.has("controls") and session.holds.has("menu") \
+			and session.sim.paused and session.crash.is_empty()
+	_present_aircraft_root(pose, held_stik)
 	_airplane.propeller.rotation.z = prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
-	AirplaneBuilder.apply_controls(_airplane, _surface_rotations_for_render(c), float(c.get("throttle", 0.0)))
+	_present_controls(c, held_stik)
 	if session != null and session.flaps_available():
 		AirplaneBuilder.apply_flaps(_airplane, session.flap_angle_deg()) # flap_state()'s angle, without its advisory
 	if AirplaneBuilder.has_folds(_airplane):

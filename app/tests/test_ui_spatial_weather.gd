@@ -34,12 +34,13 @@ func _run() -> void:
 	await _check_v2_horizon_minimum()
 	await _check_stored_spatial_and_disable()
 	await _check_validation_cancel_and_locale()
-	await _check_persisted_patch_route()
+	await _check_persisted_patch_route(false)
+	await _check_persisted_patch_route(true)
 	print("Spatial weather UI: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
 
-func _check_persisted_patch_route() -> void:
+func _check_persisted_patch_route(with_band: bool) -> void:
 	TranslationServer.set_locale("en")
 	var path := "user://test_spatial_audit_preferences.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -47,6 +48,8 @@ func _check_persisted_patch_route() -> void:
 	fixture.check_updates = false
 	fixture.time_of_day = "day"
 	fixture.weather_config = WeatherConfig.preset("spatial-light-breeze-v1")
+	if with_band:
+		fixture.weather_config = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenarios/traveling_crosswind_final_v1.json"))
 	var source: Dictionary = fixture.weather_config.spatial_wind
 	source.profile.free_air_wind_ned_mps = [-4.0, 0.0, 0.0]
 	source.gusts.events = [{id = "persisted", start_s = 6.0, duration_s = 4.0, amplitude_ned_mps = [-0.123456, 0.0, 0.0]}]
@@ -75,6 +78,9 @@ func _check_persisted_patch_route() -> void:
 		and saved.profile.roughness_length_m == 0.02 and saved.gusts.events[0].duration_s == 5.0)
 	_check("persisted reload retains exact independent vectors", saved.profile.free_air_wind_ned_mps == source.profile.free_air_wind_ned_mps
 		and saved.gusts.events[0].amplitude_ned_mps == source.gusts.events[0].amplitude_ned_mps)
+	if with_band:
+		_check("editing represented settings preserves the authored traveling band", saved.format == SpatialConfig.FORMAT_V3
+			and saved.traveling_band == source.traveling_band)
 	var reference: Dictionary = SpatialField.build(source)
 	var candidate: Dictionary = SpatialField.build(saved)
 	var position := PackedFloat64Array([0.0, 0.0, -100.0])

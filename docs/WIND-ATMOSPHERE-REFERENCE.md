@@ -47,7 +47,7 @@ The ordinary flight tick is 240 Hz. RK stage queries use their own state and tim
 | v2 | Three-component temporal OU turbulence | Uniform in space, independently owned by a session. |
 | v3 | `reference` or `custom` uniform atmosphere | Custom inputs apply at field level for the whole flight. |
 | v4 | `standard_column` atmosphere | Dry reference column by geometric altitude, not a moist sounding. |
-| v5 | Nested `openrc-spatial-wind v1` or v2; v2 adds `openrc-thermal-field v1` | Legacy mean/gust/OU amplitudes must all be zero; physical atmosphere still chosen explicitly. |
+| v5 | Nested spatial v1 (background), v2 (background plus thermal agenda) or v3 (background plus one traveling transverse band) | Legacy mean, gust and OU amplitudes must be zero. The outer format owns atmosphere selection. |
 
 Legacy ranges: speed 0–15 m/s; FROM 0–360°; horizontal gust 0–8 m/s; upward gust −8…8 m/s; duration 0.5–20 s; period 0.5–120 s and at least duration; delay 0–3600 s. OU component RMS 0–3 m/s, tau 0.2–30 s, seed an exact uint32.
 
@@ -64,6 +64,7 @@ Defaults and all cross-checks are in `WindSpatialConfig.defaults/resolve`. The d
 | Profile | Reference speed 0–20 m/s (0), height 0.1–200 m (10), roughness 0.001–0.5 m (0.03), displacement 0–20 m (0); wall join 0.1–100 m (0.3), surface top 1–500 m (80), free-air join thickness 0.1–200 m (20); horizontal free-air components ±30 m/s. |
 | Layers | At most 16 ordered, nonoverlapping layers; half-thickness 0.1–100 m, horizontal components ±5 m/s; cannot touch reference-height support or start below wall join; `resolve/_validate_layers` owns count/component/height limits. |
 | Gusts | At most 32 ordered unique events; starts 0–86400 s, duration 0.1–120 s, horizontal components ±2.5 m/s, zero vertical component; at most four concurrent and sum of amplitude norms ≤8 m/s by validator interval convention. |
+| Traveling band (spatial v3) | Required `traveling_band` with law `traveling-transverse-c2-v1`, unit `normal_ne` (length tolerance 1e−12), `origin_normal_m` ±20,000 m, `width_m` 1–200 m, signed `speed_mps` ±15 m/s and `amplitude_mps` ±2.5 m/s. The v3 schema admits a single band and excludes the v2 thermal agenda. |
 | Spatial turbulence | Scalar nominal RMS 0–1 m/s (0), 8–64 modes (24), minimum wavelength 2–100 m (5), maximum wavelength 2–500 m (50), ordered min≤max; coherence parameter 0.1–600 s (4). |
 | Thermals | At most 16 cells/four overlaps; lifetime 120–720 s; radius 10–80 m; top 200–1200 m, further limited to spatial domain ≤1000 m when composed; signed peak −3…3 m/s, concurrent absolute peaks ≤6; N/E drift components ±20 m/s. Per axis, full support requires `max(abs(c0), abs(c0 + drift * duration)) + 5R <= half_extent`. |
 
@@ -102,6 +103,8 @@ Wlog = [-U(h)*cos(theta), -U(h)*sin(theta), 0]
 Below wall height `hw`, `_wall_join` uses cubic Hermite factors `h01=-2s³+3s²`, `h11=s³-s²`, `s=h/hw`, matching the log value and slope while giving zero value/slope at the ground. Above surface top, `_profile_wind` blends the continuing log profile to constant free-air wind using `S` over the configured join thickness. Each layer adds `deltaW*(1-S(abs(h-center)/half_thickness))` inside its support. All these components are horizontal and horizontally uniform; their divergence is zero despite vertical shear.
 
 `_gust_wind` sums each active event's horizontal amplitude times `B(s)=64*s³*(1-s)³`, `s=(epoch-start)/duration`, multiplied by `S(h/ground_transition_height)`. This gives zero pulse value and first/second temporal derivatives at event endpoints. The agenda is fixed, not generated during flight. Prepared packed events retain order. `_first_possible_gust` uses binary search with `epoch-start >= maximum_duration` to skip definitely expired events; worst-case remaining scan is still 32 entries. The endpoint admission mismatch is recorded under findings.
+
+For the v3 band, let `n = (nN,nE)` be its horizontal unit normal. Its leading edge has normal coordinate `origin_normal_m + speed_mps * epoch_time`. Divide the signed distance past that edge by the width to get `s`. Inside `0 < s < 1`, add the horizontal vector `(-nE,nN) * amplitude_mps * B(s) * S(h/ground_transition_height)` to the existing field. The increment is zero at both edges, outside the band and at the wall. Its horizontal divergence vanishes because its velocity is tangent to contours of constant phase. The same location and world epoch determine the gust for each mast, wing, tail and propeller query. The native adapter sends six detached coefficients in the v2 weather snapshot. Earlier nested spatial formats retain the v1 snapshot. [Reference sampler](../app/physics/wind_spatial_field.gd) · [C++ sampler](../research/native-kernel/src/nk_spatial_weather.hpp) · [Fly the exercise](plans/rc-airfield-wind.md#fly-the-crosswind-approach)
 
 ### Finite-mode spatial perturbations
 

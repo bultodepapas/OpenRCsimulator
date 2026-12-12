@@ -1,0 +1,24 @@
+[Unit]
+Description=Purge expired OpenRC telemetry independently of intake and rollup
+RequiresMountsFor=/var/lib/openrc-telemetry/raw
+ConditionPathIsMountPoint=/var/lib/openrc-telemetry/raw
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=telemetry
+Group=telemetry
+EnvironmentFile=/etc/openrc-telemetry/env
+WorkingDirectory=/opt/openrc-telemetry/current/services/telemetry
+ExecStart=/opt/openrc-telemetry/current/venv/bin/python -B -m openrc_telemetry purge --scheduled
+Restart=on-failure
+RestartSec=15s
+TimeoutStartSec=60
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/openrc-telemetry/raw /var/lib/openrc-telemetry/aggregates
+MemorySwapMax=0

@@ -4,7 +4,7 @@ Reduce CPU and GPU work while the player is reading a menu. Keep the selected ai
 
 UI owns menu visibility and focus. VQ-07h I2 owns Home resolution, UI-FS owns statistics, and UI-34c / DT-11a own the handoff to flight. Rendering and audio own viewport and listener lifetime. AppRoot checks the active screen, controller and outstanding holds before asking the session to resume.
 
-The first implementation covers resolution recovery, Workshop redraw, Hangar selection and statistics, covered Pause controls, and launch preparation. Settled Home also has an opt-in frame-limit experiment. The dated evidence gives the source, acceptance tests, per-host measurements and remaining qualification. [Implementation and results](../research/menu-investigations/2026-12-12-menu-performance/README.md)
+The implementation covers Home resolution recovery, Workshop redraw after Creator, Hangar selection and statistics, collapsed Settings details, covered Pause controls, and launch preparation. Settled Home has an opt-in 30 FPS experiment. The retained-image prototype failed the aircraft-switch test, and deferring Statistics history shifted the wait to first expansion. The dated record gives the measurements and remaining qualification. [Implementation and results](../research/menu-investigations/2026-12-12-menu-performance/README.md)
 
 ## What to take from the external branch
 
@@ -67,6 +67,8 @@ Begin with the pilot magnifier if the GPU trace shows repeated inset draws. Its 
 ### 2.3 · Update the paused world when it changes
 
 If the root flight view still dominates, trace `World.update`, pose/camera and lighting separately. Some already discard repeated inputs. For a costly producer, reuse its last output only after the camera and effects settle. At the same accepted tick, change Time & sky, open the live Flight overlays preview, and resize. Each must draw the changed result on its first visible frame. Keep intentional crash, camera and adaptation motion live. On Continue, discard any paused sample before the first active frame. [World update](../../app/render/world/world.gd) · [Paused flight presentation](../../app/main.gd)
+
+The Stik now reuses its unchanged linkage solution and aircraft placement during a menu hold. A servo, throttle, pose or scale change updates the affected geometry. On URANIO at 1920×1080 with native fixed-wing physics, five fresh-process pairs reduced median process CPU by 5.24% in Pause and 6.53% in Help over Pause. Changes in root GPU time were below 0.4%. Shorter warm visits saved less CPU. Track process memory on longer sessions because the candidate gained more resident memory across repeated returns. The Retina/Metal run and verification of GPU savings remain open. [Held-flight measurements and reproduction](../research/menu-investigations/2026-12-12-menu-performance/README.md#paused-stik-presentation-on-native-physics)
 
 ### 2.4 · Verify input and resume by vehicle
 

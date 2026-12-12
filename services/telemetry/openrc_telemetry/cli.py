@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
 import logging
@@ -12,13 +13,11 @@ import time
 
 from .config import Config, ReleasePatterns
 from .contract import ContractError, load_contracts
-from .counters import flush as flush_counters
 from .publisher import GitHub, publish
 from .report import check_release, material
 from .rollup import eligibility_window, run_rollup
 from .storage import RAW_TTL, AggStore, RawStore, StorageUnavailable, utc_day
 
-COUNTER_FLUSH_S = 60
 PURGE_RETRY_S = 15
 
 
@@ -28,21 +27,29 @@ def _parser():
     serve = sub.add_parser("serve", help="run the ingress service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
-    sub.add_parser("purge", help="delete raw rows older than 48 h and aggregates older than 180 days")
+    purge = sub.add_parser("purge", help="delete raw rows older than 48 h and aggregates older than 180 days")
+    purge.add_argument("--scheduled", action="store_true",
+                       help="purge six minutes ahead of expiry for the independent five-minute timer")
     rollup = sub.add_parser("rollup", help="roll up one closed UTC day")
     rollup.add_argument("--day", required=True, help="YYYY-MM-DD, or 'yesterday'")
+    rollup.add_argument("--if-missing", action="store_true", help="skip a committed day with complete table coverage")
     report = sub.add_parser("report", help="render the deterministic weekly report")
     report.add_argument("--week", required=True, help="YYYY-Www")
     report.add_argument("--release", required=True)
+    report.add_argument("--freeze", action="store_true", help="seal a closed ISO week before digest review")
     report.add_argument("--format", choices=("markdown", "json"), default="markdown")
     pub = sub.add_parser("publish", help="reconcile-then-create the weekly GitHub issue")
     pub.add_argument("--week", required=True)
     pub.add_argument("--release", required=True)
     pub.add_argument("--repo", required=True, help="owner/name")
     pub.add_argument("--approved-digest", required=True)
+    pub.add_argument("--repository-id", help="independently approved private repository node ID")
+    pub.add_argument("--actor-id", help="independently approved authenticated publisher node ID")
+    pub.add_argument("--reviewed-target", help="private target digest from the reviewed dry run")
     group = pub.add_mutually_exclusive_group()
     group.add_argument("--dry-run", action="store_true", help="default: print only")
     group.add_argument("--execute", action="store_true", help="perform the remote write")
+    group.add_argument("--reconcile-only", action="store_true", help="recover a ledger without creating any issue")
     insights = sub.add_parser("insights", help="weekly operator insights with per-cell suppression (TELEM-16/17)")
     insights.add_argument("--week", required=True, help="YYYY-Www")
     insights.add_argument("--release", required=True)
@@ -51,6 +58,9 @@ def _parser():
     sub.add_parser("status", help="operator status: releases, raw age, today's ingest counters, last rollup")
     check = sub.add_parser("check-release", help="exit 0 only if this receiver accepts batches from the tag")
     check.add_argument("tag")
+    source = check.add_mutually_exclusive_group(required=True)
+    source.add_argument("--client-schema", metavar="FILE", help="batch.schema.json from the release tag, or - for stdin")
+    source.add_argument("--admission-only", action="store_true", help="check only the tag and canonical example")
     return parser
 
 
@@ -62,7 +72,11 @@ def purge_margin_s(config):
 def purge_once(config, now, raw=None, agg=None, margin_s=0):
     raw = raw or RawStore(config.raw_path, config.max_raw_bytes)
     agg = agg or AggStore(config.aggregates_path)
-    return {**raw.purge(now, RAW_TTL - margin_s), **agg.purge(now)}
+    # Automatic cleanup runs ahead of the boundary so the oldest UTC date cannot age out between timers.
+    raw_result = raw.purge(now, RAW_TTL - margin_s)
+    agg_result = agg.purge(now + margin_s)
+    return {**raw_result, **agg_result, "raw_checkpoint_busy": raw_result["checkpoint_busy"],
+            "checkpoint_busy": raw_result["checkpoint_busy"] or agg_result["aggregate_checkpoint_busy"]}
 
 
 def _automatic_purge(config, raw, agg):
@@ -84,18 +98,6 @@ def _purge_loop(config, raw, agg, stop, delay):
         delay = config.purge_interval_s if complete else PURGE_RETRY_S
 
 
-def _flush_counters(app):
-    try:
-        flush_counters(app.state.counters, app.state.aggregates)
-    except StorageUnavailable:
-        logging.getLogger("openrc_telemetry").warning("counters category=storage_unavailable")
-
-
-def _counter_loop(app, stop):
-    while not stop.wait(COUNTER_FLUSH_S):
-        _flush_counters(app)
-
-
 def _serve(config, args):
     import threading
     import uvicorn
@@ -108,7 +110,6 @@ def _serve(config, args):
     delay = config.purge_interval_s if complete else PURGE_RETRY_S
     threading.Thread(target=_purge_loop, args=(config, app.state.raw, app.state.aggregates, stop, delay),
                      name="telemetry-purge", daemon=True).start()
-    threading.Thread(target=_counter_loop, args=(app, stop), name="telemetry-counters", daemon=True).start()
     try:
         # Access logs would record addresses and paths; proxy headers are handled by the app itself. Concurrency is
         # bounded so slow request bodies cannot hold unlimited sockets (the TLS proxy also bounds body read time).
@@ -116,7 +117,6 @@ def _serve(config, args):
                     server_header=False, proxy_headers=False, timeout_keep_alive=5, limit_concurrency=200)
     finally:
         stop.set()
-        _flush_counters(app)
     return 0
 
 
@@ -145,7 +145,7 @@ def _status(config):
     return 0 if result["retention_ok"] else 1
 
 
-def check_release_tag(config, tag, example=None):
+def check_release_tag(config, tag, example=None, *, client_schema_bytes=None):
     """(ok, message). The tag must match the client's release pattern, be allowlisted and not suspended, and the
     canonical example batch carrying it must pass this receiver's full ingest validation. The example sits beside
     the schema directory (research/telemetry/examples, or /app/examples in the container)."""
@@ -165,20 +165,33 @@ def check_release_tag(config, tag, example=None):
     payload["build"]["release_id"] = tag
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     try:
-        load_contracts(config.schema_dir).validate_ingest(body, allowed)
+        contracts = load_contracts(config.schema_dir)
+        contracts.validate_ingest(body, allowed)
     except ContractError as error:
         return False, f"example batch with this tag is refused: {error}"
+    if client_schema_bytes is not None:
+        from .preflight import check_catalogue
+        return check_catalogue(contracts, allowed, tag, payload, client_schema_bytes)
     return True, "accepted"
 
 
 def _check_release(config, args):
-    ok, message = check_release_tag(config, args.tag)
+    schema = None
+    if args.client_schema:
+        try:
+            schema = sys.stdin.buffer.read() if args.client_schema == "-" else Path(args.client_schema).read_bytes()
+        except OSError:
+            print("refused: unable to read tagged client schema", file=sys.stderr)
+            return 2
+    ok, message = check_release_tag(config, args.tag, client_schema_bytes=schema)
+    if ok and args.admission_only:
+        message += " (tag admission only; catalogue unverified)"
     print(f"{'ok' if ok else 'refused'}: {args.tag} {message}", file=sys.stdout if ok else sys.stderr)
     return 0 if ok else 2
 
 
-def _purge(config):
-    result = purge_once(config, time.time())
+def _purge(config, scheduled=False):
+    result = purge_once(config, time.time(), margin_s=360 if scheduled else 0)
     print(json.dumps(result, sort_keys=True))
     if result["checkpoint_busy"]:
         print("warning: WAL checkpoint was blocked by a reader; rerun purge", file=sys.stderr)
@@ -191,8 +204,23 @@ def _rollup(config, args):
     day = args.day
     if day == "yesterday":
         day = (datetime.fromtimestamp(now, tz=timezone.utc).date() - timedelta(days=1)).isoformat()
+    agg = AggStore(config.aggregates_path)
+    if args.if_missing:
+        start, end = eligibility_window(day)
+        with agg.read_snapshot():
+            expected = agg.rollup_commits().get(day)
+            tables = {}
+            for key in agg.day_statuses(day):
+                release, table = key.split("/", 1)
+                tables.setdefault(release, set()).add(table)
+            if len(tables) == expected and all(names == {"gpu", "vehicle", "cells"} for names in tables.values()):
+                return 0
+        if now < start.timestamp() or now >= end.timestamp():
+            state = "pending" if now < start.timestamp() else "missed"
+            print(f"{state}: {day} has no complete rollup; eligible {start.isoformat()} to {end.isoformat()}", file=sys.stderr)
+            return 2
     contracts = load_contracts(config.schema_dir)
-    raw, agg = RawStore(config.raw_path, config.max_raw_bytes), AggStore(config.aggregates_path)
+    raw = RawStore(config.raw_path, config.max_raw_bytes)
     try:
         results = run_rollup(contracts, raw, agg, day, now, config.releases)
     except ContractError as error:
@@ -214,6 +242,10 @@ def _rollup(config, args):
 def _report(config, args):
     contracts = load_contracts(config.schema_dir)
     agg = AggStore(config.aggregates_path)
+    if args.freeze:
+        from .report import freeze_week
+        check_release(args.release)
+        freeze_week(agg, args.week, time.time())
     title, body, digest = material(contracts, agg, args.week, args.release)
     if args.format == "json":
         print(json.dumps({"title": title, "body": body, "digest": digest}, ensure_ascii=False, indent=2))
@@ -227,7 +259,8 @@ def _report(config, args):
 def _insights(config, args):
     from .insights import material as insights_material
     agg = AggStore(config.aggregates_path)
-    title, body, digest, data = insights_material(agg, args.week, args.release, args.floor)
+    with closing(agg), agg.read_snapshot():
+        title, body, digest, data = insights_material(agg, args.week, args.release, args.floor)
     if args.format == "json":
         print(json.dumps({"title": title, "digest": digest, "body": body, "data": data}, ensure_ascii=False,
                          indent=2, sort_keys=True))
@@ -242,11 +275,13 @@ def _publish(config, args):
     contracts = load_contracts(config.schema_dir)
     agg = AggStore(config.aggregates_path)
     token = os.environ.get("GITHUB_TOKEN", "")
-    github = GitHub(config.github_api, token) if (args.execute and token) else None
+    execute = args.execute or args.reconcile_only
+    github = GitHub(config.github_api, token) if (execute and token) else None
     result = publish(agg, contracts, week=args.week, release=args.release, repository=args.repo,
-                     approved_digest=args.approved_digest, execute=args.execute, now=time.time(),
+                     approved_digest=args.approved_digest, execute=execute, now=time.time(),
                      releases=ReleasePatterns(config.releases), bot_author=config.bot_author, label=config.issue_label,
-                     github=github)
+                     github=github, repository_id=args.repository_id, actor_id=args.actor_id,
+                     reviewed_target=args.reviewed_target, reconcile_only=args.reconcile_only, api_base=config.github_api)
     print(f"{result.outcome}: {result.message}")
     return result.exit_code
 
@@ -259,7 +294,7 @@ def main(argv=None):
         if args.command == "serve":
             return _serve(config, args)
         if args.command == "purge":
-            return _purge(config)
+            return _purge(config, args.scheduled)
         if args.command == "rollup":
             return _rollup(config, args)
         if args.command == "report":
