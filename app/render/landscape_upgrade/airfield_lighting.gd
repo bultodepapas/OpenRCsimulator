@@ -288,7 +288,9 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		var marker_bounds := AABB()
 		if index >= 0:
 			var center := to_global(_marker_centres[index]) if is_inside_tree() else _marker_centres[index]
-			marker_bounds = AABB(center, Vector3.ZERO).grow(MARKER_RANGE_M + 0.001)
+			# Includes both rotated threshold AABBs before either native face exists.
+			var extent := MARKER_RANGE_M * sqrt(3.0) if marker == "marker/threshold" else MARKER_RANGE_M
+			marker_bounds = AABB(center, Vector3.ZERO).grow(extent + 0.001)
 		if marker == "marker/threshold":
 			groups.append({id = marker, bounds = marker_bounds, importance = 1, minimum = 2, reservation = 3, costs = {"world/spot": 2}})
 		elif marker == "marker/edge":

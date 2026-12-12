@@ -197,11 +197,10 @@ func poll_receiver_changes() -> void:
 
 
 static func light_bounds(light: Light3D) -> AABB:
-	# A sphere encloses any orientation of the forward cone, including a rotated mast.
-	var reach: float = (light as SpotLight3D).spot_range if light is SpotLight3D else (light as OmniLight3D).omni_range
+	# Pairing uses the transformed native AABB. A rotated wide cone can pair beyond
+	# the physical range along a world axis even though its irradiance there is zero.
 	var pose := light.global_transform if light.is_inside_tree() else light.transform
-	var size := pose.basis.get_scale().abs()
-	return AABB(pose.origin, Vector3.ZERO).grow(reach * maxf(1.0, size[size.max_axis_index()]) + 0.001)
+	return (pose * light.get_aabb()).grow(0.001)
 
 
 func active_views() -> Array[Camera3D]:

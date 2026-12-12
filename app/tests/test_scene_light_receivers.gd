@@ -89,6 +89,12 @@ func _run() -> void:
 	grazing.spot_range = 20
 	grazing.spot_angle = 35
 	_check(Occupancy.ground_patch(grazing, 0.0).size() >= 3, "grazing cone reaches the ground before its axis does")
+	grazing.rotation = Vector3(0, PI / 4, 0)
+	grazing.spot_range = 1
+	grazing.spot_angle = 83
+	var volume := Occupancy.light_bounds(grazing)
+	_check(volume.size.x > 1.8 and volume.position.x < -1.3,
+		"rotated wide spot preserves the renderer pairing box beyond its range")
 	grazing.free()
 	var low := _select(field, lights, 1)
 	_check(low.ok and low.used["world/spot"] == 2, "Essential admits the powered landing pair")
