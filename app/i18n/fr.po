@@ -14993,3 +14993,81 @@ msgstr "Choisissez le terrain du club ou le Paradis vert pour ce véhicule."
 
 msgid "Preparing Pontocho"
 msgstr "Préparation de Pontochō"
+
+msgid "Ray tracing (experimental)"
+msgstr "Ray tracing (expérimental)"
+
+msgid "Ray-tracing quality"
+msgstr "Qualité du ray tracing"
+
+msgid "Aircraft shadows"
+msgstr "Ombres de l’avion"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Expérimental. Calcule l’ombre solaire de l’avion par ray tracing sur les cartes graphiques compatibles. Les graphismes automatiques ne l’activent jamais. Les modifications s’appliquent au prochain vol."
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "Une qualité supérieure trace plus de rayons pour des bords d’ombre plus doux et utilise plus de temps GPU."
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "Cette carte graphique n’a pas été testée avec le ray tracing ; il risque de ne pas fonctionner."
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "Ray tracing : demandé %s → actif %s"
+
+msgid "Changes apply at the next flight."
+msgstr "Les modifications s’appliquent au prochain vol."
+
+msgid "Ray tracing is turned off."
+msgstr "Le ray tracing est désactivé."
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "Ce mode de ray tracing n’est pas encore disponible dans cette version du jeu."
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "Le ray tracing nécessite le moteur de rendu Forward+."
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "Le ray tracing n’est pas encore disponible pour cette activité."
+
+msgid "Ray tracing applies only to the main view."
+msgstr "Le ray tracing s’applique uniquement à la vue principale."
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "Le ray tracing nécessite que les ombres solaires natives soient actives."
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "Ce périphérique graphique n’a pas été vérifié pour le ray tracing."
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "La politique des périphériques de ray tracing est absente ou non valide."
+
+msgid "This graphics device does not support ray queries."
+msgstr "Ce périphérique graphique ne prend pas en charge les requêtes de rayons."
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "Ce périphérique graphique ne prend pas en charge le pipeline de ray tracing requis par cette version du jeu."
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "Le ray tracing n’est pas proposé sur les périphériques graphiques logiciels ou émulés."
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "Le ray tracing nécessite actuellement une carte graphique dédiée."
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "Le pilote graphique est trop ancien pour le ray tracing ; mettez-le à jour pour activer cette option."
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "La carte graphique n’a pas assez de mémoire vidéo pour le ray tracing."
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "Le ray tracing effectuera un court autotest avant d’être activé."
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "Le ray tracing a échoué à son autotest sur ce périphérique graphique."
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "Le ray tracing a été désactivé, car la dernière session qui l’utilisait ne s’est pas terminée correctement. Désactivez-le et conservez la modification pour réessayer."
+
+msgid "Ray tracing is unavailable."
+msgstr "Le ray tracing n’est pas disponible."

@@ -82,6 +82,23 @@ FW-32 light pools were not needed for the first slice. Additional village, traff
 
 FW-66–74 deliver the night-field runtime: one mast with four downloaded lamp heads, Club/Airfield/Off profiles, and an optional clock-driven campfire. The [FW-66 research](research/field-world/FW-66/README.md) retains source and selection evidence; [FW-67–74](research/field-world/FW-67-74/README.md) records implementation results and limits. FW-75 remains open; Gate FW-N remains open. Unrelated village and traffic lighting is parked.
 
+### Night light review (FW-91–96)
+
+Added 2026-12-11 at the owner's request, from the [night light audit](research/night-flight-lighting/night-light-audit-2026-12-11.md). It opens club lighting that was parked behind Gate FW-N. Each step is small, improves the normal renderer where it can, and ends with matched night captures. New lights stay inside the existing per-mesh light limits, are off in daylight and do no work while off.
+
+| ID | Renderer | Work | Proof |
+| --- | --- | --- | --- |
+| FW-91 | Both | Night review captures of the Club field on the official engine and on the ray-tracing lane: pavilion from the pilot station, pilot station with an aircraft at the pilot's feet, campfire from the side, runway with the floods. Before picture for the steps below. | Captures with identities; a defect list checked against the audit |
+| FW-92 | Normal first | Window spill: warm light on the porch floor and the ground below each lit pavilion window and sconce. Painted pools in one batch where no object needs lighting; the two veranda lights retuned, and created for every pavilion. | FW-91 pavilion view; light counts in the landscape-lighting test |
+| FW-93 | Normal first | The pilot-station lamp becomes a real small light, so the pilot, the table and an aircraft on the ground beside them are lit. | FW-91 pilot-station view; field-light contract test updated with the new count |
+| FW-94 | Normal first | Campfire: irregular flicker in energy, colour and a few centimetres of position, on the presentation clock; the light lifted above the logs. No new light. | Side view over several seconds; campfire test; pause holds it |
+| FW-95 | Ray-traced | The traced light list picks by contribution near the pilot: landing light, aircraft lamps, then the nearest of veranda, pilot-station lamp and fire, then floods. | Light-selection test; night capture with all sources on |
+| FW-96 | Ray-traced | Pavilion roof and posts, shelters and the hearth cast shadows from the floods, veranda lights and fire at night. Depends on the [static world casters](research/ray-tracing/VQ-RT-S5/README.md). | FW-91 views with the world traced and untraced |
+
+State on 2026-12-11: FW-93 and FW-94 are implemented with headless checks (`test_world_field_lights`, `test_field_light_contract`, `test_landscape_lighting`, `test_campfire`). A first [night capture](research/night-flight-lighting/night-light-audit-2026-12-11.md#first-captures-same-day) shows the pilot-station lamp lighting the station; the fire's flicker still needs a sequence. FW-91 has two views so far.
+
+Distant houses, the runway edge pools and the edge markers stay painted. Shadow maps for positional lights stay off in the normal renderer, as decided in FW-67.
+
 ### FW-75 acceptance
 
 - Owner flight/art review: fly both field-light styles and assess the optional fire separately for aircraft and runway readability. Engineering captures do not substitute for this review.

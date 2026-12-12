@@ -16,6 +16,9 @@ const SETTLE := 10
 var _out := ""
 var _aircraft := "jensen-das-ugly-stik-60"
 var _samples := 4
+## Distance the landing light's rays stop short of the lamp. It must reach from the lamp to the outside of the
+## airframe around it, or the airframe shadows its own beam.
+var _landing_skip := 0.45
 var _frame := 0
 var _step := 0
 var _wait := 0
@@ -39,6 +42,8 @@ func _initialize() -> void:
 				_out = _out.get_base_dir()
 		elif argument.begins_with("--aircraft="):
 			_aircraft = argument.trim_prefix("--aircraft=")
+		elif argument.begins_with("--landing_skip="):
+			_landing_skip = maxf(float(argument.trim_prefix("--landing_skip=")), 0.0)
 		elif argument.begins_with("--samples="):
 			_samples = clampi(int(argument.trim_prefix("--samples=")), 1, 8)
 
@@ -139,7 +144,7 @@ func _build_scene() -> void:
 		{"name": "beam-ahead", "eye": centre + forward * 2.0 + Vector3(-4.5, 2.4, 3.0), "target": centre + forward * 5.0 + Vector3(0, -0.9, 0)},
 		{"name": "top", "eye": centre + Vector3(0.01, 11.0, 0.0), "target": centre + forward * 2.0 + Vector3(0, -0.9, 0)},
 	]
-	_report["scene"] = {"aircraft": _aircraft, "samples": _samples}
+	_report["scene"] = {"aircraft": _aircraft, "samples": _samples, "landing_skip_m": _landing_skip}
 
 
 func _setup_gpu() -> void:
@@ -166,7 +171,7 @@ func _pre_draw() -> void:
 		var lamp := _lamp.global_position
 		var landing := _landing.global_position
 		lights.append(Vector4(lamp.x, lamp.y, lamp.z, 0.10))
-		lights.append(Vector4(landing.x, landing.y, landing.z, 0.12))
+		lights.append(Vector4(landing.x, landing.y, landing.z, _landing_skip))
 	RenderingServer.call(&"openrc_rt_set_lights", lights, _samples)
 
 

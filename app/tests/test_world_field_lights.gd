@@ -93,6 +93,11 @@ func _initialize() -> void:
 	var spots := lights.find_children("*", "SpotLight3D", true, false)
 	_check("four runway sectors and one windsock spot, no shadows", spots.size() == 5 and lights.get_meta("spots") == 5
 		and spots.all(func(s: SpotLight3D) -> bool: return not s.shadow_enabled))
+	var pilot_lamps := lights.find_children("*", "OmniLight3D", true, false)
+	_check("exactly one shadowless 4.5 m pilot-station Omni, dark until driven", pilot_lamps.size() == 1
+		and pilot_lamps[0].name == FieldLights.PILOT_LAMP_NODE and not pilot_lamps[0].shadow_enabled
+		and is_equal_approx(pilot_lamps[0].omni_range, 4.5) and pilot_lamps[0].light_energy == 0.0 and not pilot_lamps[0].visible
+		and pilot_lamps[0].get_parent() == lights)
 	_check("four independently named runway lamp quads", ["flood_west", "flood_inner_west", "flood_inner_east", "flood_east"].all(
 		func(id: String) -> bool: return lights.get_node_or_null(id + "_lamp") is MeshInstance3D))
 	_check("v2 uses one shared mast visual and a low windsock mount",

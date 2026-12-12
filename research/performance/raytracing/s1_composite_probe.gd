@@ -24,6 +24,11 @@ var _view := "ground"
 ## lighting traces the sun (seam B, needs rendering/openrc/ray_tracing/scene_queries=true at startup).
 var _seam := "composite"
 var _tracing := false
+## Metres the aircraft moves per frame in the motion check; zero skips it. The check draws the shadow map and the
+## ray-traced shadow together while the aircraft moves: a traced shadow one frame late would trail the other.
+var _motion := 0.0
+var _moving_frames := -1
+var _rest_x := 0.0
 var _frame := 0
 var _step := 0
 var _wait := 0
@@ -51,6 +56,8 @@ func _initialize() -> void:
 			_height = float(argument.trim_prefix("--height="))
 		elif argument.begins_with("--seam="):
 			_seam = argument.trim_prefix("--seam=")
+		elif argument.begins_with("--motion="):
+			_motion = maxf(float(argument.trim_prefix("--motion=")), 0.0)
 		elif argument.begins_with("--view="):
 			_view = argument.trim_prefix("--view=")
 		elif argument.begins_with("--msaa="):
@@ -72,6 +79,17 @@ func _process(_delta: float) -> bool:
 		return false
 	if _frame < 6 or not _gpu_ready:
 		return _frame > 600
+	if _moving_frames >= 0:
+		# The image read here is the frame drawn before this call, with the aircraft at its previous position.
+		_moving_frames += 1
+		if _moving_frames == 8:
+			_capture("both-moving")
+			_model.position.x = _rest_x
+			_compare_motion()
+			_compare()
+			return _finish()
+		_model.position.x += _motion
+		return false
 	if _wait > 0:
 		_wait -= 1
 		return false
@@ -90,6 +108,11 @@ func _process(_delta: float) -> bool:
 			_configure(true, true, false)
 		4:
 			_capture("both")
+			if _motion > 0.0:
+				_rest_x = _model.position.x
+				_model.position.x = _rest_x - 7.0 * _motion
+				_moving_frames = 0
+				return false
 			if _seam == "integrated":
 				_compare()
 				return _finish()
@@ -310,6 +333,36 @@ func _compare() -> void:
 	_report["comparison"] = {"shadow_pixels_both": both_native, "native_only": only_native, "traced_only": only_traced,
 		"iou": float(both_native) / float(maxi(union, 1)), "umbra_pixels": umbra,
 		"native_umbra_ratio": native_sum / float(maxi(umbra, 1)), "traced_umbra_ratio": traced_sum / float(maxi(umbra, 1))}
+
+
+## Horizontal extent of everything darker than the capture without an aircraft shadow.
+func _shadow_extent(image: Image) -> Dictionary:
+	var none: Image = _images["none"]
+	var low := image.get_width()
+	var high := -1
+	var count := 0
+	for y in range(0, image.get_height(), 2):
+		for x in image.get_width():
+			var lit := _luminance(none.get_pixel(x, y))
+			if lit > 0.02 and _luminance(image.get_pixel(x, y)) < lit * 0.92:
+				low = mini(low, x)
+				high = maxi(high, x)
+				count += 1
+	return {"left": low, "right": high, "width": maxi(high - low + 1, 0), "pixels": count * 2}
+
+
+## With both shadows drawn, a traced shadow that lags one frame makes the dark area wider by one frame of travel.
+func _compare_motion() -> void:
+	var still := _shadow_extent(_images["both"])
+	var moving := _shadow_extent(_images["both-moving"])
+	var metres_per_pixel := 0.0
+	if _camera != null:
+		var a := _camera.unproject_position(Vector3(_rest_x, 0.0, _model.position.z))
+		var b := _camera.unproject_position(Vector3(_rest_x + 1.0, 0.0, _model.position.z))
+		metres_per_pixel = 1.0 / maxf(a.distance_to(b), 1e-3)
+	_report["motion"] = {"metres_per_frame": _motion, "still": still, "moving": moving,
+		"extra_width_px": int(moving.width) - int(still.width),
+		"one_frame_of_travel_px": _motion / maxf(metres_per_pixel, 1e-6)}
 
 
 func _finish() -> bool:

@@ -18,6 +18,7 @@ const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const AircraftLightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const TimberVisualMotion := preload("res://aircraft/timber_visual_motion.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
@@ -487,6 +488,7 @@ var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
 var _night_kit: Node3D # FW-35c: lazy presentation kit; state belongs to this flight.
+var _stock_wash := LampWash.new() # FW-RGB-18C: the stock kit's one lamp-wash light (a rig's VFX owns its own).
 var _rgb_lighting: Node3D
 var _rgb_applied_rig_id := 0
 var _rgb_applied_mode := ""
@@ -2505,6 +2507,7 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
 		_aircraft_lights_hud_dirty = true
 	if is_instance_valid(_rgb_lighting):
+		_stock_wash.release()
 		_apply_rgb_lighting_mode(force_rgb)
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
@@ -2515,6 +2518,10 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 		World.AircraftLights.set_mode(_night_kit, _aircraft_lights.active_mode)
 	World.AircraftLights.set_emission_mode(World.AircraftLights.prepare_emission(_airplane.root),
 		_aircraft_lights.active_mode, _aircraft_lights.gain)
+	# FW-RGB-18C: once per frame on clock_s, the simulation time the bulbs' strobes read as sim_clock. A hidden kit
+	# (OFF, AUTO daylight, crash hand-over) or Low returns at once.
+	_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last,
+		_camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0)
 
 
 ## Explicit calls remain synchronous reconciliation points. The frame loop can
@@ -3502,7 +3509,8 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] (VQ-RT-S1 developer request for the ray-traced aircraft shadow),
+## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_world=on|off] (VQ-RT-S1 developer request for the ray-traced aircraft
+## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3785,7 +3793,9 @@ func _sky_ambient_linear() -> Vector3:
 ## changed during a flight applies at the next one. The developer argument `--rt=aircraft_shadows`
 ## [`--rt_samples=<1..32>`] overrides the saved request for captures and bypasses admission, the crash latch and the
 ## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
-## shadow maps.
+## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
+## `--rt_lights=off` keeps them untraced for comparison captures. VQ-RT-S5: `--rt_world=on` adds the field's static
+## opaque objects, collected once here at flight load; off by default until the tier is measured.
 func _start_ray_tracing() -> void:
 	var args: Dictionary = _user_args()
 	var developer := str(args.get("rt", "")) == "aircraft_shadows"
@@ -3805,6 +3815,10 @@ func _start_ray_tracing() -> void:
 	_ray_tracing.name = "RayTracingController"
 	add_child(_ray_tracing)
 	_ray_tracing.sky_ambient = _sky_ambient_linear
+	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
+	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
+	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
+	_ray_tracing.world_root = _field_node
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
 		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])

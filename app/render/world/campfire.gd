@@ -30,6 +30,16 @@ const EMBER_DISPLAY_CAP := 0.40
 const OMNI_BASE_ENERGY := 0.75
 const OMNI_DISPLAY_CAP := 0.35
 const OMNI_RANGE_M := 4.2
+## FW-94: the light sits at flame mid-height (flame sprites 0.58-0.62 m, logs top out near 0.34 m), so logs and stones are
+## lit from above. The 0.09 m lift over the old 0.53 m keeps the 4.2 m range sufficient.
+const OMNI_BASE_POSITION := Vector3(0.0, 0.62, 0.0)
+const OMNI_WOBBLE_M := 0.02 # per axis; at most 3.5 cm in total.
+const FLICKER_AMPLITUDE := 0.15 # relative energy swing; occasional dips add up to FLICKER_DIP_DEPTH below.
+const FLICKER_DIP_DEPTH := 0.2
+const FLICKER_MIN := 1.0 - FLICKER_AMPLITUDE - FLICKER_DIP_DEPTH
+const FLICKER_MAX := 1.0 + FLICKER_AMPLITUDE
+const OMNI_COLOR_DIM := Color("#ff8040") # dimmer flame, redder
+const OMNI_COLOR_BRIGHT := Color("#ffa166")
 const LIGHTS_ON_ELEVATION_DEG := 3.0
 const FULL_NIGHT_ELEVATION_DEG := -4.0
 
@@ -143,7 +153,7 @@ func _build_light() -> void:
 	_firelight.light_energy = 0.0
 	_firelight.omni_range = OMNI_RANGE_M
 	_firelight.shadow_enabled = false
-	_firelight.position = Vector3(0.0, 0.53, 0.0)
+	_firelight.position = OMNI_BASE_POSITION
 	add_child(_firelight)
 
 
@@ -290,9 +300,24 @@ func _update_light() -> void:
 		return
 	var exposure := _current_exposure()
 	var cap_energy := OMNI_DISPLAY_CAP / exposure
-	var flicker := 1.0 + 0.08 * sin(_clock_s * 3.4 + 0.2) + 0.045 * sin(_clock_s * 7.9 + 1.1)
+	var flicker := flicker_factor(_clock_s)
 	var light_energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy) * _dusk_factor() * flicker
 	_firelight.light_energy = minf(light_energy, cap_energy)
+	_firelight.light_color = OMNI_COLOR_DIM.lerp(OMNI_COLOR_BRIGHT, clampf((flicker - FLICKER_MIN) / (FLICKER_MAX - FLICKER_MIN), 0.0, 1.0))
+	_firelight.position = OMNI_BASE_POSITION + Vector3(
+		_flicker_noise(_clock_s, 11.0), 0.6 * _flicker_noise(_clock_s, 12.0), _flicker_noise(_clock_s, 13.0)) * OMNI_WOBBLE_M
+
+
+## Irregular but deterministic energy factor from the presentation clock alone: incommensurate sines plus rare deep dips.
+static func flicker_factor(clock_s: float) -> float:
+	var dip := maxf(_flicker_noise(clock_s, 7.0) - 0.3, 0.0) / 0.7
+	return 1.0 + FLICKER_AMPLITUDE * _flicker_noise(clock_s, 0.0) - FLICKER_DIP_DEPTH * dip * dip
+
+
+## Sum of three sines with unrelated frequencies and phases per channel `k`; result in [-1, 1].
+static func _flicker_noise(t: float, k: float) -> float:
+	return (sin(t * (2.17 + 0.311 * k) + 1.3 * k) + 0.7 * sin(t * (4.83 + 0.537 * k) + 2.1 * k)
+		+ 0.4 * sin(t * (9.41 + 0.773 * k) + 0.7 * k)) / 2.1
 
 
 func _current_exposure() -> float:

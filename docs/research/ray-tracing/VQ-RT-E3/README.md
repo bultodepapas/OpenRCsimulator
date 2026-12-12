@@ -61,6 +61,80 @@ Uncapped scripted flight over the Club field, 1920×1080, 4× MSAA, one 15-secon
 - **The startup setting alone costs about 0.25 ms per frame**, before anything is traced. The shader variants with ray-query code are slower for every fragment. This exceeds the plan's Off limit for a player who has enabled the startup setting and then turned the effect off. With the setting off the patched engine matches the official one.
 - The first launch with the setting on took 93 s instead of 15 s on this host, because every scene shader was compiled again.
 
+## Motion
+
+The probe draws the shadow map and the traced shadow together while the aircraft moves 0.5 m per frame, which is 41 pixels in that view. A traced shadow one frame late would widen the dark area by that much. The dark area has the same extent and pixel count as with the aircraft at rest, on both seams: integrated on the patched engine and composite on the official one. One speed, one direction, one view; no control run with a deliberately late snapshot.
+
+## After patch 0003
+
+[`0003-openrc-rt-lean-idle.patch`](../../../../tools/graphics/raytracing/patches/0003-openrc-rt-lean-idle.patch) adds a specialization constant that is true only while a scene with casters is set, so the driver removes the ray-query code from the pipelines used while nothing is traced. It also caps the ray-origin offset at 5 cm and runs the early-outs from the offset origin.
+
+Same flight, same host, patches 0001–0004, single 15-second runs:
+
+| State | Mean FPS | Frame p50 | Frame p95 |
+| --- | ---: | ---: | ---: |
+| Startup setting on, nothing traced, warm cache | 398 | 2.68 ms | 3.26 ms |
+| Startup setting on, aircraft shadow traced, warm cache | 381 | 2.81 ms | 3.34 ms |
+
+- In these single runs the idle cost looked gone: 2.68 ms, the same as the official engine. **The paired runs below do not confirm that.**
+- The runs right after the build were slower and uneven (279–355 FPS, with frames of 18–50 ms) while pipelines compiled in the background.
+- The ubershader fallback still carries the ray-query code, by design, so the shadow is never missing while a pipeline compiles.
+
+## Paired runs
+
+Same flight and host, patches 0001–0004, warm caches, interleaved 15-second runs. Frame p50 in milliseconds per round:
+
+| State | Round 1 | Round 2 | Round 3 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Official engine | 2.651 | 2.661 | 2.686 | 2.67 |
+| Patched engine, startup setting off | 2.640 | 2.670 | 2.686 | 2.67 |
+| Patched engine, startup setting on, nothing traced | 2.840 | 2.862 | 2.853 | 2.85 |
+| Aircraft shadow traced | 3.012 | 3.025 | 3.033 | 3.02 |
+| Aircraft shadow and 4 ambient rays | 3.046 | 3.049 | 3.067 | 3.05 |
+| Aircraft and static world traced | 3.171 | 3.207 | 3.211 | 3.20 |
+| Aircraft, static world and 4 ambient rays | 3.249 | 3.257 | 3.248 | 3.25 |
+
+The first three rows are one interleaved set; rows three to five are a second set, whose idle rounds read 2.832, 2.853 and 2.877; the last two rows are a third set, whose aircraft-only rounds read 3.019, 3.028 and 3.034.
+
+- With the setting off the patched engine costs nothing: it matches the official engine in every round.
+- **The startup setting alone still costs about 0.19 ms per frame with nothing traced.** Patch 0003 did not remove it; the earlier single runs were misleading. [Patch 0005](#patch-0005-the-idle-cost) found and removed the cause.
+- Tracing the aircraft's shadow adds 0.17 ms to that, four ambient rays 0.03 ms more, and the [static world](../VQ-RT-S5/README.md) 0.17 ms more.
+- Everything on costs 0.58 ms over the official engine in this flight, inside the 1.5 ms limit for tiers 1–2. The aircraft tier alone costs 0.35 ms against its 0.7 ms limit, of which more than half is the idle cost.
+- Frame time is the whole frame, CPU and GPU together, on a GPU shared with another service. Rounds differ by up to 0.04 ms.
+
+## Patch 0005: the idle cost
+
+A helper found the cause on 2026-12-11 with one build. The engine specializes SPIR-V on the CPU before it creates a pipeline, using the vendored `re-spirv`. That code did not know the ray-query instructions. With the startup setting on, every scene shader declares the TLAS, so `re-spirv` gave up on all of them and the driver received unspecialized code for every scene pipeline. The specialization bit of patch 0003 therefore never removed anything.
+
+- Evidence for the cause: an idle run logged 638 lines of `OpTypeAccelerationStructureKHR is not supported yet`; switching the specializer off with the setting off reproduces the same slowdown (2.85–2.88 ms against 2.67–2.69 ms); the GPU profile shows the depth pre-pass at 0.636 ms idle against 0.345 ms off before the patch, and 0.350 against 0.348 after.
+- [`0005-openrc-rt-idle-cost.patch`](../../../../tools/graphics/raytracing/patches/0005-openrc-rt-idle-cost.patch) adds the acceleration-structure and ray-query types and the ray-query instructions to `re-spirv`, with their operands, and marks the proceed instruction as having side effects. 65 lines in two files.
+
+Helper's interleaved runs after the patch, frame p50 in milliseconds:
+
+| Round | Setting off | Setting on, nothing traced |
+| --- | ---: | ---: |
+| 1 | 2.647 | 2.700 |
+| 2 | 2.679 | 2.692 |
+| 3 | 2.658 | 2.689 |
+
+- The idle cost falls from 0.16–0.19 ms to about 0.03 ms. A second set with the idle run first reads the same.
+
+The lead repeated it independently with the application code of that evening, three interleaved rounds:
+
+| State | Round 1 | Round 2 | Round 3 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Setting off | 2.686 | 2.688 | 2.691 | 2.69 |
+| Setting on, nothing traced | 2.684 | 2.692 | 2.696 | 2.69 |
+| Aircraft shadow traced | 2.834 | 2.855 | 2.850 | 2.85 |
+| Aircraft, static world and 4 ambient rays | 3.097 | 3.083 | 3.091 | 3.09 |
+
+- **The idle cost is gone**: 0.003 ms in this set.
+- The aircraft's shadow costs 0.16 ms and everything on 0.40 ms, down from 0.35 ms and 0.58 ms before the patch, because idle pipelines and traced pipelines are both specialized again.
+
+- With the aircraft shadow traced the helper read 2.83–2.85 ms, against 3.02 ms before; those runs were not interleaved with the earlier ones.
+- Checks on the patched build: the feature-off capture has the official engine's SHA-256 `7f0cec87…b8dc7154`; the known-answer fixture passes 90 of 90, now through the specializer; the sun probe returns the same numbers as before with no validation message.
+- Open: the 0.03 ms that remains; a first run with a cold pipeline cache hangs at exit until the runner's timeout, on the earlier build as well; the change could be offered to the `re-spirv` project.
+
 ## Compared with the composite
 
 - No light-balance estimate is needed: the renderer removes exactly the sun's share.
@@ -68,10 +142,26 @@ Uncapped scripted flight over the Club field, 1920×1080, 4× MSAA, one 15-secon
 - Transparent surfaces and shaders with their own `light()` function receive the term through the engine's light path. Not yet checked on the game's ground, grass and water shaders.
 - It needs the patched engine and a restart to enable, because the shader source changes.
 
+## Independent review
+
+A Good Enemy helper read both patches, the patched shader and the application code on 2026-12-11. It found nothing that changes behaviour with the startup setting off. Accepted findings:
+
+| Finding | Action |
+| --- | --- |
+| On the patched engine the controller counted calls, not evidence, before taking the aircraft out of the shadow maps. | Controller to require the engine's status and the casting sun's own direction first. |
+| The engine state is global and the sun is matched by direction, so two controllers, or a second world lit from the same direction, would interfere. | One controller at a time, enforced in the application. Identity per world is a later patch. |
+| A light with zero shadow opacity is treated as having no native shadow and gets the traced term at full strength. | The controller treats zero opacity as a sun that is not casting. |
+| The ray origin offset grows without limit with distance: 0.2 m at 100 m, enough to lift a receiver through a thin part. The early-out tested the unoffset position. | Offset capped and the early-out moved to the offset origin, in patch 0003 and in the composite. |
+| The 0.25 ms cost of the startup setting is most likely the ray-query code raising the lighting shader's register use for every fragment. | Patch 0003: a specialization constant so the driver removes the ray-query code from idle pipelines. The [paired runs](#paired-runs) still show 0.19 ms, so the hypothesis is not confirmed. |
+| Render-thread callbacks could run after the controller retired; a yield during binding was lost. | Guards and a hold flag in the controller. |
+| Rebuilding the TLAS in place every frame needed a synchronization-validation run. | Done the same day: both probes, with synchronization validation enabled and the aircraft moving, report nothing. |
+
+The project does not enable the engine's physics interpolation, so the transforms the registry reads are the ones drawn.
+
 ## Open
 
-- The 0.25 ms that the startup setting costs while nothing is traced, and the long first launch. Candidates: trace only in a separate pipeline variant, or reduce what the common path evaluates.
+- The 0.03 ms left of the idle cost after [patch 0005](#patch-0005-the-idle-cost), a hang at exit on a cold pipeline cache, and the long first launch.
 - Every scene-shader variant now compiles as GLSL 4.60 with ray-query support when the setting is on. Compile time, pipeline-cache size and the cost for fragments that never trace are not measured.
-- Frame cost in flight, motion, other aircraft, the magnifier and lake views.
+- Other aircraft, the magnifier and lake views, and motion in the game itself.
 - A TLAS left unbuilt after a BLAS rebuild cannot be detected by the renderer; the application must not hand over such a TLAS.
 - Export template, Windows build, native-kernel and replay checks for the lane.

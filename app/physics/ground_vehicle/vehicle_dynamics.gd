@@ -239,6 +239,34 @@ static func sample_lake_terrain(lake: Dictionary, north: float, east: float, bas
 	return result
 
 
+## Optional detached terrain/track context, prepared once for an immutable session road.
+## Old extensions and the reference override retain the independent script samplers.
+static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Object:
+	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return null
+	var native := _load_native_backend()
+	if native == null or not native.has_method("prepare_airfield_geometry"): return null
+	var prepared: Variant = native.call("prepare_airfield_geometry", surfaces, track)
+	if typeof(prepared) != TYPE_OBJECT or prepared == null or not prepared.has_method("sample"): return null
+	return prepared
+
+
+## Lake composition and road metadata stay with the caller. Never retain sampled values.
+static func sample_airfield_geometry(prepared: Object, north: float, east: float) -> Dictionary:
+	if prepared == null or _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return {}
+	var result: Variant = prepared.call("sample", north, east)
+	if typeof(result) != TYPE_DICTIONARY: return {}
+	var terrain: Variant = result.get("terrain")
+	var overlay: Variant = result.get("overlay")
+	if typeof(terrain) != TYPE_PACKED_FLOAT64_ARRAY or terrain.size() != 3 or not _finite_array(terrain) \
+			or typeof(overlay) != TYPE_DICTIONARY or typeof(overlay.get("feature_id")) != TYPE_STRING:
+		return {}
+	for key in ["height_m", "dn", "de", "coverage"]:
+		var value: Variant = overlay.get(key)
+		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(value)): return {}
+	if float(overlay.coverage) < 0.0 or float(overlay.coverage) > 1.0: return {}
+	return result
+
+
 
 static func _native_binary_candidate_paths() -> PackedStringArray:
 	var binary_name := ""

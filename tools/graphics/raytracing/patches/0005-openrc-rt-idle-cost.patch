@@ -1,0 +1,135 @@
+diff --git a/thirdparty/README.md b/thirdparty/README.md
+index 4af7f2b..b143ccb 100644
+--- a/thirdparty/README.md
++++ b/thirdparty/README.md
+@@ -988,6 +988,9 @@ Files extracted from upstream source:
+ - `re-spirv.h`
+ - `LICENSE`
+ 
++OpenRC lane: `re-spirv.cpp` also accepts the `SPV_KHR_ray_query` instructions, so scene shaders
++built with inline ray queries are still specialized and pruned (lane patch 0005).
++
+ 
+ ## rvo2
+ 
+diff --git a/thirdparty/re-spirv/re-spirv.cpp b/thirdparty/re-spirv/re-spirv.cpp
+index 1734593..d8ff125 100644
+--- a/thirdparty/re-spirv/re-spirv.cpp
++++ b/thirdparty/re-spirv/re-spirv.cpp
+@@ -252,6 +252,33 @@ namespace respv {
+         case SpvOpGroupNonUniformQuadBroadcast:
+         case SpvOpGroupNonUniformQuadSwap:
+         case SpvOpCopyLogical:
++        // OpenRC: ray queries (SPV_KHR_ray_query), so shaders that declare them are still specialized here.
++        case SpvOpTypeAccelerationStructureKHR:
++        case SpvOpTypeRayQueryKHR:
++        case SpvOpConvertUToAccelerationStructureKHR:
++        case SpvOpRayQueryInitializeKHR:
++        case SpvOpRayQueryTerminateKHR:
++        case SpvOpRayQueryGenerateIntersectionKHR:
++        case SpvOpRayQueryConfirmIntersectionKHR:
++        case SpvOpRayQueryProceedKHR:
++        case SpvOpRayQueryGetIntersectionTypeKHR:
++        case SpvOpRayQueryGetRayTMinKHR:
++        case SpvOpRayQueryGetRayFlagsKHR:
++        case SpvOpRayQueryGetIntersectionTKHR:
++        case SpvOpRayQueryGetIntersectionInstanceCustomIndexKHR:
++        case SpvOpRayQueryGetIntersectionInstanceIdKHR:
++        case SpvOpRayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetKHR:
++        case SpvOpRayQueryGetIntersectionGeometryIndexKHR:
++        case SpvOpRayQueryGetIntersectionPrimitiveIndexKHR:
++        case SpvOpRayQueryGetIntersectionBarycentricsKHR:
++        case SpvOpRayQueryGetIntersectionFrontFaceKHR:
++        case SpvOpRayQueryGetIntersectionCandidateAABBOpaqueKHR:
++        case SpvOpRayQueryGetIntersectionObjectRayDirectionKHR:
++        case SpvOpRayQueryGetIntersectionObjectRayOriginKHR:
++        case SpvOpRayQueryGetWorldRayDirectionKHR:
++        case SpvOpRayQueryGetWorldRayOriginKHR:
++        case SpvOpRayQueryGetIntersectionObjectToWorldKHR:
++        case SpvOpRayQueryGetIntersectionWorldToObjectKHR:
+             return true;
+         default:
+             return false;
+@@ -277,6 +304,8 @@ namespace respv {
+         case SpvOpReturnValue:
+         case SpvOpDecorate:
+         case SpvOpMemberDecorate:
++        case SpvOpRayQueryTerminateKHR:
++        case SpvOpRayQueryConfirmIntersectionKHR:
+             rOperandWordStart = 1;
+             rOperandWordCount = 1;
+             rOperandWordStride = 1;
+@@ -285,12 +314,21 @@ namespace respv {
+             return true;
+         case SpvOpStore:
+         case SpvOpMemoryBarrier:
++        case SpvOpRayQueryGenerateIntersectionKHR:
+             rOperandWordStart = 1;
+             rOperandWordCount = 2;
+             rOperandWordStride = 1;
+             rOperandWordSkip = UINT32_MAX;
+             rOperandWordSkipString = false;
+             return true;
++        case SpvOpRayQueryInitializeKHR:
++            // RayQuery, AccelerationStructure, RayFlags, CullMask, RayOrigin, RayTMin, RayDirection, RayTMax.
++            rOperandWordStart = 1;
++            rOperandWordCount = 8;
++            rOperandWordStride = 1;
++            rOperandWordSkip = UINT32_MAX;
++            rOperandWordSkipString = false;
++            return true;
+         case SpvOpControlBarrier:
+             rOperandWordStart = 1;
+             rOperandWordCount = 3;
+@@ -373,6 +411,13 @@ namespace respv {
+         case SpvOpFwidthCoarse:
+         case SpvOpGroupNonUniformElect:
+         case SpvOpCopyLogical:
++        case SpvOpConvertUToAccelerationStructureKHR:
++        case SpvOpRayQueryProceedKHR:
++        case SpvOpRayQueryGetRayTMinKHR:
++        case SpvOpRayQueryGetRayFlagsKHR:
++        case SpvOpRayQueryGetIntersectionCandidateAABBOpaqueKHR:
++        case SpvOpRayQueryGetWorldRayDirectionKHR:
++        case SpvOpRayQueryGetWorldRayOriginKHR:
+             rOperandWordStart = 3;
+             rOperandWordCount = 1;
+             rOperandWordStride = 1;
+@@ -449,6 +494,20 @@ namespace respv {
+         case SpvOpGroupNonUniformInverseBallot:
+         case SpvOpGroupNonUniformBallotFindLSB:
+         case SpvOpGroupNonUniformBallotFindMSB:
++        // RayQuery and Intersection (a constant: candidate or committed).
++        case SpvOpRayQueryGetIntersectionTypeKHR:
++        case SpvOpRayQueryGetIntersectionTKHR:
++        case SpvOpRayQueryGetIntersectionInstanceCustomIndexKHR:
++        case SpvOpRayQueryGetIntersectionInstanceIdKHR:
++        case SpvOpRayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetKHR:
++        case SpvOpRayQueryGetIntersectionGeometryIndexKHR:
++        case SpvOpRayQueryGetIntersectionPrimitiveIndexKHR:
++        case SpvOpRayQueryGetIntersectionBarycentricsKHR:
++        case SpvOpRayQueryGetIntersectionFrontFaceKHR:
++        case SpvOpRayQueryGetIntersectionObjectRayDirectionKHR:
++        case SpvOpRayQueryGetIntersectionObjectRayOriginKHR:
++        case SpvOpRayQueryGetIntersectionObjectToWorldKHR:
++        case SpvOpRayQueryGetIntersectionWorldToObjectKHR:
+             rOperandWordStart = 3;
+             rOperandWordCount = 2;
+             rOperandWordStride = 1;
+@@ -629,6 +688,8 @@ namespace respv {
+         case SpvOpTypeInt:
+         case SpvOpTypeFloat:
+         case SpvOpTypeSampler:
++        case SpvOpTypeAccelerationStructureKHR:
++        case SpvOpTypeRayQueryKHR:
+         case SpvOpLoopMerge:
+         case SpvOpSelectionMerge:
+         case SpvOpKill:
+@@ -710,6 +771,7 @@ namespace respv {
+         case SpvOpAtomicXor:
+         case SpvOpAtomicFlagTestAndSet:
+         case SpvOpAtomicFlagClear:
++        case SpvOpRayQueryProceedKHR:
+             return true;
+         default:
+             return false;

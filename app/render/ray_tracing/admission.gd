@@ -74,7 +74,8 @@ static func facts(activity: String, native_sun_shadow_effective: bool) -> Dictio
 static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool) -> Dictionary:
 	if RayTracingSettings.normalize(config).ray_tracing == "off":
 		return RayTracingSettings.resolve(config, {})
-	return RayTracingSettings.resolve(config, facts(activity, native_sun_shadow_effective))
+	return RayTracingSettings.resolve(config, facts(activity, native_sun_shadow_effective),
+		RayTracingSettings.delivered_modes())
 
 
 ## A flight may start the controller when the request is admitted, or when the only missing step is the runtime

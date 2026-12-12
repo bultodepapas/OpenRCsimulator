@@ -11,6 +11,10 @@ const OPAQUE_CUE_SHADERS := [
 	"res://render/pilot_station.gdshader", "res://render/flightline_barrier.gdshader",
 	"res://render/windsock_support.gdshader", "res://render/windsock_fabric.gdshader",
 ]
+## VQ-RT-S5: a ray-traced world owner (render/ray_tracing/controller.gd) joins this group. It hands its field casters
+## back before this policy snapshots or restores their cast settings and takes them again afterwards, so a saved prior
+## never records the temporary Off of a ray-traced caster.
+const RT_WORLD_OWNERS := &"ray_tracing_world_owners"
 
 var _manager: Node
 var _pilot: Dictionary = {}
@@ -54,6 +58,9 @@ func apply_shadow_policy(force: bool = false) -> void:
 	if not force and _revision == ShadowSettings.revision:
 		return
 	_revision = ShadowSettings.revision
+	# VQ-RT-S5: the hand-over spans the whole application, so the world owner takes its casters back only once the
+	# cues' new state below is in force (projected_cues_shown).
+	_notify_world_owners(&"yield_world_casters")
 	var effective := ShadowSettings.effective()
 	_set_native_casters(str(effective.technique) == "native" and bool(effective.native))
 	if not enabled:
@@ -70,6 +77,17 @@ func apply_shadow_policy(force: bool = false) -> void:
 		if is_instance_valid(_manager):
 			_manager.apply(_manager.snapshot)
 	_enabled = enabled
+	_notify_world_owners(&"resume_world_casters")
+
+
+## VQ-RT-S5: the field meshes and batches this policy casts natively under the Native technique (a copy).
+func native_casters() -> Array[GeometryInstance3D]:
+	return _native_casters.duplicate()
+
+
+## VQ-RT-S5: whether the projected field cues and contact decals are drawn under the state applied now.
+func projected_cues_shown() -> bool:
+	return _enabled
 
 
 ## Replace a retired manager only on a lighting commit; the normal revision poll is constant work.
@@ -77,6 +95,7 @@ func apply_lighting(lighting: Dictionary) -> void:
 	var field := get_parent() as Node3D
 	var current := field.get_node_or_null("ProjectedFieldShadows")
 	if current != _manager:
+		_notify_world_owners(&"yield_world_casters") # the old manager's hidden cues and saved casts go back first
 		_set_native_casters(false)
 		var was_suppressed := not _enabled
 		if was_suppressed:
@@ -87,6 +106,7 @@ func apply_lighting(lighting: Dictionary) -> void:
 			_hide_managed_fallbacks(field)
 		_revision = -1
 		apply_shadow_policy(true)
+		_notify_world_owners(&"resume_world_casters")
 	else:
 		apply_shadow_policy()
 	if not is_instance_valid(_manager):
@@ -371,6 +391,7 @@ func _add_caster(caster: GeometryInstance3D, population: bool) -> void:
 func _set_native_casters(active: bool) -> void:
 	if active == _native_active:
 		return
+	_notify_world_owners(&"yield_world_casters")
 	if active:
 		_native_prior.clear()
 		_diagnostics.enabled_from_off = 0
@@ -391,6 +412,13 @@ func _set_native_casters(active: bool) -> void:
 		_diagnostics.already_casting = 0
 	_native_active = active
 	_diagnostics.active = active
+	_notify_world_owners(&"resume_world_casters")
+
+
+static func _notify_world_owners(method: StringName) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group(RT_WORLD_OWNERS, method)
 
 
 func _disable_projectors() -> void:
