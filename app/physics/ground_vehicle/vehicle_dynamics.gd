@@ -57,8 +57,6 @@ const BACKEND_NATIVE_VERSION := "openrc-ground-vehicle-native-evaluate-v3"
 const NATIVE_DIRECTORY := "res://native/ground_vehicle"
 const MAC_NATIVE_DIRECTORY := NATIVE_DIRECTORY + "/macos"
 const MAC_NATIVE_LIBRARY := MAC_NATIVE_DIRECTORY + "/libopenrc_ground_vehicle.dylib"
-const MAC_PACKAGE_LIBRARY := "../Frameworks/libopenrc_ground_vehicle.dylib"
-const MAC_PACKAGE_DESCRIPTOR := "Resources/openrc_ground_vehicle_macos.gdextension"
 
 ## Content-keyed digest reuse: files are reopened and fully read on every lookup.
 ## Bound retained bytes to 2 * 256 KiB; larger artifacts use streaming SHA-256.
@@ -193,15 +191,12 @@ static func _load_native_backend() -> Object:
 	if _native_extension_checked:
 		return _native_backend_instance
 	_native_extension_checked = true
-	var platform := _native_platform_for(OS.get_name(), Engine.get_architecture_name(), OS.has_feature("editor"), OS.has_feature("template_release"))
+	var platform := _native_platform_for(OS.get_name(), Engine.get_architecture_name(), OS.has_feature("editor"))
 	if platform.is_empty():
 		return null
 	var directory := MAC_NATIVE_DIRECTORY if platform == "macos" else NATIVE_DIRECTORY
 	var extension_path := directory.path_join("openrc_ground_vehicle.gdextension")
 	var receipt_path := directory.path_join("build-receipt.json")
-	var mac_package := platform == "macos" and OS.has_feature("template_release")
-	if mac_package:
-		extension_path = OS.get_executable_path().get_base_dir().get_base_dir().path_join(MAC_PACKAGE_DESCRIPTOR)
 	if not FileAccess.file_exists(extension_path) or not FileAccess.file_exists(receipt_path):
 		return null
 	var receipt_file := FileAccess.open(receipt_path, FileAccess.READ)
@@ -209,26 +204,18 @@ static func _load_native_backend() -> Object:
 		return null
 	var receipt_value: Variant = JSON.parse_string(receipt_file.get_as_text())
 	receipt_file.close()
-	var receipt := _native_platform_receipt(receipt_value, platform, mac_package)
-	if receipt.is_empty() or not _native_binary_matches_receipt(_native_binary_candidate_paths(platform, mac_package), str(receipt.binary_sha256)):
+	var receipt := _native_platform_receipt(receipt_value, platform)
+	if receipt.is_empty() or not _native_binary_matches_receipt(_native_binary_candidate_paths(platform), str(receipt.binary_sha256)):
 		return null
 	if platform == "macos":
-		if mac_package:
-			# Package verification binds the signed executable, descriptor, PCK and dylib
-			# to the inventory pinned by the normal application startup scene.
-			var package_reader = load("res://app_state/native_package.gd")
-			var verified: Dictionary = package_reader.mac_reference_identity(OS.get_executable_path(),
-				Engine.get_architecture_name(), OS.get_cmdline_args())
-			if not package_reader.macos_process_reference_error(verified).is_empty():
-				return null
-		elif FileAccess.get_sha256(OS.get_executable_path()) != receipt.engine_sha256:
+		if FileAccess.get_sha256(OS.get_executable_path()) != receipt.engine_sha256:
 			return null
 		# The source install is ignored by the editor scanner. Bind the checked
 		# bytes to a fresh load rather than a previously registered class.
 		if GDExtensionManager.is_extension_loaded(extension_path) or ClassDB.class_exists("OpenRCGroundVehicleNative"):
 			return null
 		var descriptor := ConfigFile.new()
-		if descriptor.load(extension_path) != OK or not _mac_native_descriptor_matches(descriptor, mac_package):
+		if descriptor.load(extension_path) != OK or not _mac_native_descriptor_matches(descriptor):
 			return null
 	if not GDExtensionManager.is_extension_loaded(extension_path):
 		var load_status: int = GDExtensionManager.load_extension(extension_path)
@@ -288,31 +275,28 @@ static func sample_airfield_geometry(prepared: Object, north: float, east: float
 
 
 
-static func _native_platform_for(os_name: String, architecture: String, editor: bool, release_template := false) -> String:
+static func _native_platform_for(os_name: String, architecture: String, editor: bool) -> String:
 	match os_name:
 		"Windows": return "windows"
 		"Linux": return "linux"
-		"macOS": return "macos" if architecture == "arm64" and (editor or release_template) else ""
+		"macOS": return "macos" if architecture == "arm64" and editor else ""
 	return ""
 
 
-static func _mac_native_descriptor_matches(descriptor: ConfigFile, mac_package := false) -> bool:
+static func _mac_native_descriptor_matches(descriptor: ConfigFile) -> bool:
 	return descriptor.has_section("libraries") and not descriptor.has_section("dependencies") \
 		and descriptor.get_section_keys("libraries") == PackedStringArray(["macos.arm64"]) \
-		and descriptor.get_value("libraries", "macos.arm64") == (MAC_PACKAGE_LIBRARY if mac_package else MAC_NATIVE_LIBRARY) \
+		and descriptor.get_value("libraries", "macos.arm64") == MAC_NATIVE_LIBRARY \
 		and descriptor.get_value("configuration", "entry_symbol", "") == "openrc_ground_vehicle_library_init" \
 		and descriptor.get_value("configuration", "reloadable", false) == false
 
 
-static func _native_binary_candidate_paths(platform: String, mac_package := false) -> PackedStringArray:
+static func _native_binary_candidate_paths(platform: String) -> PackedStringArray:
 	var binary_name := ""
 	match platform:
 		"windows": binary_name = "openrc_ground_vehicle.dll"
 		"linux": binary_name = "libopenrc_ground_vehicle.so"
-		"macos":
-			if mac_package:
-				return PackedStringArray([OS.get_executable_path().get_base_dir().path_join(MAC_PACKAGE_LIBRARY).simplify_path()])
-			return PackedStringArray([MAC_NATIVE_LIBRARY])
+		"macos": return PackedStringArray([MAC_NATIVE_LIBRARY])
 		_: return PackedStringArray()
 	var paths := PackedStringArray([
 		"res://native/ground_vehicle/" + binary_name,
@@ -336,7 +320,7 @@ static func _native_binary_matches_receipt(paths: PackedStringArray, expected_sh
 	return false
 
 
-static func _native_platform_receipt(value: Variant, platform: String, mac_package := false) -> Dictionary:
+static func _native_platform_receipt(value: Variant, platform: String) -> Dictionary:
 	if typeof(value) != TYPE_DICTIONARY or value.get("format") != "openrc-ground-vehicle-native-receipt" \
 			or value.get("backend") != BACKEND_NATIVE or value.get("backend_version") != BACKEND_NATIVE_VERSION \
 			or int(value.get("abi_version", 0)) != BACKEND_ABI_VERSION \
@@ -351,8 +335,7 @@ static func _native_platform_receipt(value: Variant, platform: String, mac_packa
 			or int(record.get("abi_version", 0)) != BACKEND_ABI_VERSION \
 			or record.get("solver_version") != SOLVER_VERSION:
 		return {}
-	if platform == "macos" and (value.get("development_host_only") != (not mac_package) or platforms.size() != 1 \
-			or (mac_package and value.get("package_scope") != "macos-arm64-release") \
+	if platform == "macos" and (value.get("development_host_only") != true or platforms.size() != 1 \
 			or record.get("platform") != "macos" or record.get("architecture") != "arm64" \
 			or not _sha256_is_valid(record.get("engine_sha256"))):
 		return {}

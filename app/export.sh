@@ -181,17 +181,11 @@ python3 "$ROOT/research/native-kernel/package.py" prepare
 NK4_TOOL_ROOT="${OPENRC_NK4_TOOL_ROOT:-$ROOT/tmp/native-kernel-windows}"
 echo "== prepare verified NK-4 Windows export identity ($NK4_TOOL_ROOT)"
 python3 "$ROOT/research/native-kernel/package.py" prepare-windows --tool-root "$NK4_TOOL_ROOT"
-GROUND_MAC_ARTIFACTS="${OPENRC_GROUND_MACOS_ARTIFACTS:-$ROOT/.tools/native-ground-vehicle/macos-release}"
-GROUND_MAC_PACKAGER="$ROOT/research/rc-monster-truck/native/package_macos.py"
-GROUND_MAC_STAGING="$PACK_PROBE/.ground-macos"
-python3 "$GROUND_MAC_PACKAGER" prepare --artifacts "$GROUND_MAC_ARTIFACTS" \
-  --template "$TEMPLATE_DIR/macos.zip" --out "$GROUND_MAC_STAGING"
 for preset in Linux Windows macOS; do
   case "$preset" in
     Linux) out="$DIST/linux/openrc-simulator.x86_64" ;;
     Windows) out="$DIST/windows/OpenRC Simulator.exe" ;;
-    macOS) out="$DIST/macos/OpenRC Simulator.zip"
-           export OPENRC_GROUND_MACOS_EXPORT="$GROUND_MAC_STAGING" ;;
+    macOS) out="$DIST/macos/OpenRC Simulator.zip" ;;
   esac
   echo "== export $preset"
   run_checked "export-$preset" 600 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy \
@@ -205,10 +199,6 @@ for preset in Linux Windows macOS; do
     echo "== stage verified NK-4 sidecars for the exact exported Windows executable"
     python3 "$ROOT/research/native-kernel/package.py" finalize-windows --executable "$out" \
       --template "$TEMPLATE_DIR/windows_release_x86_64.exe" --tool-root "$NK4_TOOL_ROOT"
-  elif [[ "$preset" == macOS ]]; then
-    python3 "$GROUND_MAC_PACKAGER" verify --artifacts "$GROUND_MAC_ARTIFACTS" --zip "$out"
-    unset OPENRC_GROUND_MACOS_EXPORT
-    rm -rf -- "$GROUND_MAC_STAGING"
   fi
 done
 
