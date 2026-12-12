@@ -36,7 +36,7 @@ func _select(field: Field, lights: Array[SpotLight3D], level: int) -> Dictionary
 		groups.append(group)
 	var cap := 2 if level == 1 else 12
 	var envelope := {"limits": {"world/spot": cap, "world/omni": cap}, "paired": 8,
-		"fixed": {"world/spot": 0, "world/omni": 0}}
+		"fixed": {"world/spot": field._occupancy.counts.x, "world/omni": field._occupancy.counts.y}}
 	field._occupancy.charge_receivers(groups, envelope)
 	var receipt := Selector.select(groups, level, envelope.limits, envelope.fixed)
 	for i in lights.size():
@@ -113,6 +113,25 @@ func _run() -> void:
 	_check(overlap.ok and overlap.used["world/spot"] == 8 and not lights[8].visible
 		and str(overlap.denied.get("fixture/8", "")).begins_with("receiver/"),
 		"moving the accent onto the busy receiver denies only its spill")
+	lights[8].position.x = 2.0
+	var peer := SpotLight3D.new()
+	peer.spot_range = lights[8].spot_range
+	peer.transform = lights[8].transform
+	peer.light_energy = 0.0
+	view.add_child(peer)
+	var disjoint := _select(field, lights, 5)
+	_check(disjoint.ok and disjoint.used["world/spot"] == 10 and disjoint.grants.size() == 6,
+		"a zero-energy peer on the second mesh leaves eight slots on the first")
+	await process_frame
+	var before := field._occupancy.revision
+	peer.position.x = -2.0
+	field._occupancy.poll_receiver_changes()
+	_check(field._occupancy.revision > before, "moving a visible peer invalidates receiver accounting")
+	var busy := _select(field, lights, 5)
+	_check(busy.ok and busy.used["world/spot"] == 9 and busy.grants.has("fixture/8")
+		and busy.denied.size() == 1, "peer crossing costs only the overlapping card one spot")
+	peer.position.x = 2.0
+	_check(_select(field, lights, 5).used["world/spot"] == 10, "moving back releases the first card")
 	field._occupancy.detach()
 	field._occupancy = null
 	view.free()

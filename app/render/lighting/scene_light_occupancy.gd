@@ -10,6 +10,7 @@ const MAX_EXACT_RECEIVERS := 96
 var _receivers := {}
 var _shells := {}
 var _last_bounds := {}
+var _external_bounds := {}
 var _bounds_frame := -1
 var exact_pairing := false
 var _cameras := {}
@@ -47,6 +48,7 @@ func detach() -> void:
 	_receivers.clear()
 	_shells.clear()
 	_last_bounds.clear()
+	_external_bounds.clear()
 	_cameras.clear()
 	_patches.clear()
 	exact_pairing = false
@@ -131,10 +133,11 @@ func _refresh() -> void:
 		field.refresh_scene_lights()
 
 
-## A group's broad-phase box encloses all its members. External sources are charged
-## against every receiver until that source's owner supplies an influence bound.
+## Each native light costs one world slot. Charge its receiver slot only where
+## its pairing box can reach the mesh. Interpolated lights retain a shared charge.
 func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 	exact_pairing = false
+	_external_bounds.clear()
 	if envelope.paired <= 0 or envelope.limits["world/spot"] <= envelope.paired:
 		return
 	var demand := Vector2i(envelope.fixed["world/spot"], envelope.fixed["world/omni"])
@@ -163,8 +166,22 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 			_last_bounds[receiver.get_instance_id()] = box
 			labels.append(str(receiver.get_path()).sha256_text().left(16))
 	exact_pairing = not bounds.is_empty()
+	var occupied: Array[Vector2i] = []
 	if not exact_pairing:
 		bounds.append(AABB())
+		occupied.append(counts)
+	else:
+		occupied.resize(bounds.size())
+		occupied.fill(Vector2i.ZERO)
+		for id: int in _peers:
+			var entry: Dictionary = _peers[id]
+			if entry.charge == Vector2i.ZERO: continue
+			var light := (entry.light as WeakRef).get_ref() as Light3D
+			var box := _external_pairing_box(light)
+			_external_bounds[id] = box
+			for i in bounds.size():
+				if box == AABB() or bounds[i].intersects(box):
+					occupied[i] += Vector2i(entry.charge)
 	for group: Dictionary in groups:
 		var kind := "spot" if group.costs.has("world/spot") else "omni"
 		var world_scope := "world/" + kind
@@ -174,7 +191,7 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 			var scope := "receiver/%s/%s" % [labels[i], kind] if exact_pairing else "receiver/field/" + kind
 			group.costs[scope] = group.costs[world_scope]
 			envelope.limits[scope] = envelope.paired
-			envelope.fixed[scope] = envelope.fixed[world_scope]
+			envelope.fixed[scope] = occupied[i].x if kind == "spot" else occupied[i].y
 
 
 static func _receiver_bounds(receiver: GeometryInstance3D) -> AABB:
@@ -187,6 +204,12 @@ func poll_receiver_changes() -> void:
 	var frame := Engine.get_process_frames()
 	if not exact_pairing or _bounds_frame == frame: return
 	_bounds_frame = frame
+	for id: int in _external_bounds:
+		var entry: Dictionary = _peers.get(id, {})
+		var light := (entry.light as WeakRef).get_ref() as Light3D if not entry.is_empty() else null
+		if _external_pairing_box(light) != _external_bounds[id]:
+			_changed()
+			return
 	for id: int in _last_bounds:
 		var ref := _receivers.get(id) as WeakRef
 		var receiver := ref.get_ref() as MeshInstance3D if ref != null else null
@@ -194,6 +217,13 @@ func poll_receiver_changes() -> void:
 				or _receiver_bounds(receiver) != _last_bounds[id]:
 			_changed()
 			return
+
+
+static func _external_pairing_box(light: Light3D) -> AABB:
+	if not is_instance_valid(light) or light.is_physics_interpolated_and_enabled():
+		return AABB()
+	var box := light_bounds(light)
+	return box if box.is_finite() else AABB()
 
 
 static func light_bounds(light: Light3D) -> AABB:
