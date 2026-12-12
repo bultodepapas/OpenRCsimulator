@@ -862,11 +862,12 @@ func _run() -> void:
 			break
 		await process_frame
 	random_app.open_natural_random()
-	random_app.start_flight() # a competing launch must not bypass the route's drain barrier
+	random_app.home.fly_button.pressed.emit()
 	await _frames(6)
 	_check("Natural Random waits for preparation before synchronous briefing setup", random_worker_started
 		and random_app._home_preparation_route_pending and random_app.natural_random_screen == null
 		and not random_app._loading_active and random_app.flight_creations == 0)
+	random_app.scene_load_gate = null # the retry uses a new, unblocked job
 	random_gate.release.post()
 	for _index in 2400:
 		if not random_app._home_preparation_route_pending:
@@ -875,6 +876,13 @@ func _run() -> void:
 	_check("Natural Random opens after the scene drains without a competing Fly", random_app.screens.is_top("natural_random")
 		and random_app.natural_random_screen != null and random_app.flight_creations == 0
 		and random_app.home_flight_preparation.get("drained", false))
+	random_app.close_natural_random()
+	var can_retry := not random_app.home.fly_button.disabled
+	if can_retry:
+		random_app.home.fly_button.pressed.emit()
+	var retry_finished := await _wait_idle(random_app)
+	_check("Back restores a working Fly button and retry builds exactly one flight", can_retry and retry_finished
+		and random_app.flight_creations == 1 and random_app.last_flight_loading.get("status", "") == "ready")
 	await random_app.shutdown_home_flight_preparation()
 	random_app.queue_free()
 	await _frames()

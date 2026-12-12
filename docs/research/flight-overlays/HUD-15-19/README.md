@@ -1,0 +1,39 @@
+# HUD-15–19 · Selectable transmitter faceplates
+
+Recorded 2026-12-12 with Godot 4.8-beta2, official build `cafc17a19`. Six model-specific shells, stick caps and thumbnails share one renderer. The [faceplate plan](../../../plans/transmitter-faceplates.md) records the manufacturer sources, presentation rules and visual qualification targets.
+
+## Flight behavior
+
+| Boundary | Observation |
+| --- | --- |
+| Fixed-wing controls and state | The Stik Electric 6S flew a 240-tick deterministic four-channel tape in seven fresh sessions, once with O2 hidden and once per face. Each visible case loaded its actual shell, sampled sticks 60 times and refreshed numbers nine times across Controls, Flight and Power. All 1,440 per-tick comparisons matched byte for byte for commands and recorded state fields. The tape SHA-256 was `3b22b86bcf1b86880cc0081bb221168aeddf9d4339dd108eda9f1b4c7c1c264f`. The trajectory SHA-256 was `f4715a47378e3fb8bf4e0be58fbf11cc9af5c63aa5d40bfcd30b71e88a5ddd1e`. [Repeatable comparison](../../../../research/flight-overlays/check_faceplate_trajectory.gd) |
+| Controls, telemetry and loss | 48 checks cover the catalog, rapid selection, legitimate zero, unavailable AGL, shared pack voltage, finite fuel, reset, virtual flap detents and controller loss. A bound switch is unknown through pause and reconnect until fresh OFF. A direct flight can resume on keyboard. [Face tests](../../../../app/tests/test_transmitter_faces.gd) |
+| Picker and persistence | 21 checks exercise Home → flight → Pause with O2 hidden, pointer and simulated gamepad selection, keyboard focus, reduced-motion stepping, pending selection on tab change or Back, saved model/page and an unchanged held flight. The existing overlay manager suite passed 221 checks. [Picker test](../../../../app/tests/test_transmitter_picker.gd) · [Overlay tests](../../../../app/tests/test_overlay_manager.gd) |
+| Resource failure and teardown | Removing Pocket from a disposable imported project fell back to JETI on startup. Removing both produced working plain gimbals. Selecting a missing shell kept the accepted face. Corrupting a texture header produced the expected Godot asset errors and preserved the current selection. Freeing the manager during another cold request drained the engine token. |
+| Packaged assets | A clean empty project mounted the ordinary macOS reference data pack exported on Linux. The catalog resolved all 18 textures, including six 360-pixel-wide shells, six 24 × 24 caps and six 48 × 48 thumbnails. Their source PNGs total 968,998 bytes. The Linux release exporter rejected the installed simulator kernel receipt because its mirrored sources differ. This run qualifies packaged asset resolution only. |
+
+The Linux flight checks selected the GDScript reference backend because the installed native receipt differed at `app/sim/environment.gd`. The renderer uses native Godot canvas items, font rendering, transforms and resource loading. All presentation reads occur outside the 240 Hz simulation step.
+
+To repeat the trajectory comparison, run the command below from the repository root after importing the project. Use the configured host admission route where applicable. [Checked runner](../../../tools/shared.md#one-godot-script)
+
+```sh
+python3 tools/godot/run_checked.py --timeout 150 \
+  --require-text 'FACE_TICK_RESULT comparisons=1440 errors=0' -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/flight-overlays/check_faceplate_trajectory.gd"
+```
+
+## Apple M1 callback and selection measurements
+
+Two baseline and two candidate processes flew the same airborne Ugly Stik tape on a MacBook Air M1 with 8 GB RAM, macOS 27.2.1 (26B131). Godot requested native physics and selected the reference backend because the receipt qualifies a different OS build. All processes used a 2560 × 1600 headless UI layout and a 60 Hz process cadence. Each window contained 96 changed-stick frames. State hashes matched at ticks 503, 911 and 1,319 across all four runs. [Source identities, method and per-run measurements](m1-headless.json)
+
+| CPU callback, p95 across windows | Baseline JETI | Candidate JETI |
+| --- | ---: | ---: |
+| Stick update, visible | 10–14 µs | 18–42 µs |
+| Stick update, hidden | 5 µs | 2–3 µs |
+| Whole Pilot HUD, visible | 205–232 µs | 228–266 µs |
+| Whole Pilot HUD, hidden | 213–215 µs | 206–228 µs |
+
+Seven cold selections through the actual Pause picker took **16.46–20.60 ms** from the request to acceptance by the model and the preview. Only the selected full-size shell remained cached after each ordinary swap. A separate fixture deliberately retained the Pocket texture and measured **1.90 ms** for the resident selection. The timing ends before screen presentation.
+
+HUD-18 still requires presented-frame timing on target GPUs, native Retina output, input-to-photon measurement with a physical radio and pilot readability at the target sizes. Hardware-specific lamp identities need qualified bindings before they can represent live positions.

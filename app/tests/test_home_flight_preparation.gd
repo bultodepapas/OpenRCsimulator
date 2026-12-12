@@ -5,6 +5,12 @@ const Preparation := preload("res://ui/home_flight_preparation.gd")
 const Broker := preload("res://ui/home_preview_resources.gd")
 const SceneLoad := preload("res://ui/flight_scene_load.gd")
 
+class CountedPreparation extends "res://ui/home_flight_preparation.gd":
+	var reads := 0
+	func snapshot() -> Dictionary:
+		reads += 1
+		return super()
+
 class Gate extends RefCounted:
 	var entered := Semaphore.new()
 	var release := Semaphore.new()
@@ -97,6 +103,22 @@ func _wait_drained(prep: Node) -> void:
 		await process_frame
 
 func _run() -> void:
+	var app := preload("res://app_root.gd").new()
+	var counted := CountedPreparation.new()
+	app._home_flight_preparation = counted
+	app.home_flight_prefetch_mode = "scene"
+	for _frame in 600:
+		app._tick_home_flight_preparation()
+	_check("600 ordinary frames build zero diagnostic snapshots", counted.reads == 0)
+	var first: Dictionary = app.home_flight_preparation
+	first.trim_cache.clear()
+	counted.mark_home_drawn()
+	var second: Dictionary = app.home_flight_preparation
+	_check("explicit reads reflect current state and return detached cache statistics", counted.reads == 2
+		and not first.drawn and second.drawn and not second.trim_cache.is_empty())
+	counted.free()
+	app.free()
+
 	var f := _new_fixture()
 	var prep: Node = f.prep
 	var broker: Node = f.broker

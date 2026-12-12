@@ -14,15 +14,23 @@ var _failures := 0
 
 class HeldHomeApp extends "res://app_root.gd":
 	var hold_home_busy := false
+	var hold_activity_route := false
 	var waited_in_home_busy := false
 	var flight_creations := 0
 	var rebuild_queues := 0
 
 	func _home_scene_preparation_busy() -> bool:
+		if hold_activity_route:
+			return true
 		if hold_home_busy and _loading_active:
 			waited_in_home_busy = true
 			return true
 		return super()
+
+	func shutdown_home_flight_preparation() -> void:
+		while hold_activity_route:
+			await get_tree().process_frame
+		await super()
 
 	func _create_flight(aircraft_id: String = "") -> Node:
 		flight_creations += 1
@@ -122,6 +130,24 @@ func _run() -> void:
 		and app.flight_creations == 0, "queues=%d creations=%d" % [app.rebuild_queues, app.flight_creations])
 	_check("the restored rebuild is applied and the flag is cleared", not app._home_rebuild_queued
 		and not app._loading_restore_home_rebuild and app.screens.is_top("home"))
+
+	for vehicle: String in ["monster-car-2", "openrc-fpv5-x1"]:
+		_check("select activity before drain " + vehicle, app.set_vehicle(vehicle))
+		app.hold_activity_route = true
+		app.home.fly_button.pressed.emit()
+		var waiting_for_drain := app._home_preparation_route_pending
+		if vehicle == "monster-car-2":
+			var paint: String = app.VehicleRoster.skin_choices(vehicle)[1].id
+			app.set_livery(paint)
+			_check("paint change is visible during Drive handoff", app.home.livery_id == paint)
+		else:
+			_check("aircraft selection succeeds during FPV handoff", app.set_aircraft(HELICOPTER))
+		app.hold_activity_route = false
+		await _frames(3)
+		_check("changed selection cancels pending " + vehicle, waiting_for_drain and not app._home_preparation_route_pending
+			and app.ground_vehicle == null and app.home == original_home and app.screens.is_top("home"))
+		if app.ground_vehicle != null:
+			break
 
 	app.queue_free()
 	await _frames(4)

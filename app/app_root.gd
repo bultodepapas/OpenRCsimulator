@@ -189,7 +189,15 @@ var _home_preview_geometry: Node
 ## Modes remain available to the loading probe for matched comparisons.
 var home_flight_prefetch_mode := "off" if DisplayServer.get_name() == "headless" else "scene_trim"
 var home_flight_prefetch_delay_msec := 350
-var home_flight_preparation: Dictionary = {mode = "off", drained = true, scene_active = false, trim_active = false}
+## Detached diagnostics for the loading probe. Ordinary frames only advance the preparation owner.
+var home_flight_preparation: Dictionary:
+	get:
+		if not is_instance_valid(_home_flight_preparation):
+			return _last_home_preparation.duplicate(true)
+		var result: Dictionary = _home_flight_preparation.snapshot()
+		result.trim_cache = FlightSession.launch_trim_cache_stats()
+		return result
+var _last_home_preparation := {mode = "off", drained = true, scene_active = false, trim_active = false}
 var _home_flight_preparation: Node
 var _home_prefetch_suspended := false
 var _home_preparation_route_pending := false
@@ -607,6 +615,8 @@ func _tick_home_flight_preparation() -> void:
 		and not _home_preparation_quit_pending and has_home and home != null and screens.is_top("home") \
 		and is_instance_valid(home_scene) and home.activity_id.is_empty() \
 		and Catalog.can_fly(home.aircraft_id) and not Catalog.is_rotorcraft(home.aircraft_id)
+	if eligible and DisplayServer.get_name() != "headless":
+		eligible = get_window().mode != Window.MODE_MINIMIZED and bool(window_focus_probe.call())
 	if not is_instance_valid(_home_flight_preparation):
 		if not eligible:
 			return
@@ -615,6 +625,7 @@ func _tick_home_flight_preparation() -> void:
 		_home_flight_preparation.trim_prepare = Callable(FlightSession, "prepare_menu_trim")
 		_home_flight_preparation.trim_poll = Callable(FlightSession, "poll_menu_trim")
 		_home_flight_preparation.trim_abandon = Callable(FlightSession, "abandon_menu_trim")
+		_home_flight_preparation.tree_exiting.connect(_remember_home_preparation, CONNECT_ONE_SHOT)
 		get_tree().root.add_child(_home_flight_preparation)
 	if not enabled:
 		_home_flight_preparation.shutdown()
@@ -625,8 +636,10 @@ func _tick_home_flight_preparation() -> void:
 			_home_flight_preparation.observe_home(home)
 			_home_flight_preparation.tick(true, home_scene.preview_pending or home_scene.presentation_pending,
 				Catalog.data_for(home.aircraft_id, home.battery_mode) if not Catalog.is_rotorcraft(home.aircraft_id) else "", home.aircraft_id)
-	home_flight_preparation = _home_flight_preparation.snapshot()
-	home_flight_preparation.trim_cache = FlightSession.launch_trim_cache_stats()
+
+
+func _remember_home_preparation() -> void:
+	_last_home_preparation = home_flight_preparation
 
 
 func _on_home_launch_setup_changed() -> void:
@@ -643,18 +656,12 @@ func shutdown_home_flight_preparation() -> void:
 	_home_prefetch_suspended = true
 	var preparation: Node = _home_flight_preparation
 	if not is_instance_valid(preparation):
-		home_flight_preparation.drained = true
 		return
 	preparation.shutdown()
 	while is_instance_valid(preparation) and not preparation.is_drained():
-		home_flight_preparation = preparation.snapshot()
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-	if is_instance_valid(preparation):
-		home_flight_preparation = preparation.snapshot()
-	home_flight_preparation.trim_cache = FlightSession.launch_trim_cache_stats()
-	home_flight_preparation.drained = true
 
 
 ## Flight arguments select the technical route. The graphics experiment opens the normal menu.
@@ -927,7 +934,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.set_out_of_trim_config(preferences.get("out_of_trim_config", OutOfTrim.defaults()))
 	home.set_companion_config(preferences.get("companion_config", CompanionConfig.defaults()))
 	home.set_time_of_day(world_preset)
-	home.fly_requested.connect(start_flight)
+	home.fly_requested.connect(_start_home_flight)
 	home.imported_flight_requested.connect(_start_imported_flight)
 	home.launch_setup_changed.connect(_on_home_launch_setup_changed)
 	home.ground_vehicle_requested.connect(start_ground_vehicle)
@@ -977,17 +984,29 @@ func _activity_landscape_refused() -> bool:
 	return true
 
 
+## Home remains interactive while these two activity routes wait for earlier preparation.
+func _drain_activity_preparation() -> bool:
+	if not _home_scene_preparation_busy() and (not is_instance_valid(_home_flight_preparation) or _home_flight_preparation.is_drained()):
+		return true
+	var surface := home
+	var selection: String = surface.selected_id() if surface != null else ""
+	var paint: String = surface.livery_id if surface != null else ""
+	var field := landscape_id
+	_home_preparation_route_pending = true
+	await shutdown_home_flight_preparation()
+	_home_preparation_route_pending = false
+	_home_prefetch_suspended = false
+	return is_inside_tree() and screens.is_top("home") and is_instance_valid(surface) and home == surface \
+		and not _home_preparation_quit_pending and not _loading_active \
+		and surface.selected_id() == selection and surface.livery_id == paint and landscape_id == field
+
+
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
 func start_ground_vehicle(vehicle_id: String = "") -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
-	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
-		_home_preparation_route_pending = true
-		await shutdown_home_flight_preparation()
-		_home_preparation_route_pending = false
-		_home_prefetch_suspended = false
-		if not is_inside_tree() or not screens.is_top("home") or _home_preparation_quit_pending or _loading_active:
-			return
+	if not await _drain_activity_preparation():
+		return
 	if ground_vehicle != null or flight != null:
 		return
 	if vehicle_id.is_empty():
@@ -1187,13 +1206,8 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
-	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
-		_home_preparation_route_pending = true
-		await shutdown_home_flight_preparation()
-		_home_preparation_route_pending = false
-		_home_prefetch_suspended = false
-		if not is_inside_tree() or not screens.is_top("home") or _home_preparation_quit_pending or _loading_active:
-			return
+	if not await _drain_activity_preparation():
+		return
 	if ground_vehicle != null or flight != null:
 		return
 	if vehicle_id.is_empty():
@@ -1568,6 +1582,13 @@ func _night_options_from_preferences() -> Dictionary:
 
 func _start_imported_flight(revision: String) -> void:
 	start_flight({}, Landscapes.phoenix_id(revision))
+
+
+func _start_home_flight() -> void:
+	if _home_preparation_route_pending:
+		home.reject_start("")
+		return
+	start_flight()
 
 
 ## Interactive rendering gets explicit loading checkpoints; direct/headless entry retains same-frame construction.

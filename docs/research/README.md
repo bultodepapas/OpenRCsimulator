@@ -310,7 +310,7 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Flight overlays
 
-[HUD-01…10 evidence](flight-overlays/HUD-01-10/README.md) records the overlay tests, trace identity with overlays on and the per-frame cost. The [flight overlays plan](../plans/flight-overlays.md) owns open work.
+[HUD-01…10 evidence](flight-overlays/HUD-01-10/README.md) records the overlay tests, trace identity with overlays on and the per-frame cost. The [six-face transmitter checks](flight-overlays/HUD-15-19/README.md) cover picker behavior, flight invariance and headless M1 callback timings. The [flight overlays plan](../plans/flight-overlays.md) owns open work.
 
 ### Camera views
 
