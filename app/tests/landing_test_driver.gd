@@ -22,26 +22,42 @@ static func contact_state(s: PackedFloat64Array, r: PackedFloat64Array) -> Packe
 
 
 static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset: float = 0.0,
-		bank: float = 0.0, start_shift: float = 0.0, duration: float = DURATION, start_altitude: float = Pilot.START_ALTITUDE) -> Dictionary:
+		bank: float = 0.0, start_shift: float = 0.0, duration: float = DURATION,
+		start_altitude: float = Pilot.START_ALTITUDE, card: RefCounted = null) -> Dictionary:
 	var runway: Dictionary = {}
 	for surface: Dictionary in field.surfaces:
 		if surface.id == field.runway:
 			runway = surface
 	if runway.is_empty() or not session.set_field(field):
 		return {error = "runway/field unavailable"}
+	if card != null:
+		session.set_start_altitude(start_altitude)
 	var trimmed: Dictionary = session.trim_at(Pilot.APPROACH_SPEED)
 	if not trimmed.ok:
 		return {error = "approach trim failed"}
 	var direction: float = 1.0 if eastbound else -1.0
 	var half_length: float = runway.length_east_west / 2.0
 	var half_width: float = runway.width_north_south / 2.0
-	session.start.state = Trim.state_for(Pilot.APPROACH_SPEED, trimmed.alpha, 0.0, direction * PI / 2.0,
-		M.v3(runway.center_north + cross_offset, runway.center_east - direction * (half_length + Pilot.START_BEFORE_END - start_shift), -start_altitude), trimmed.beta)
-	var attitude: PackedFloat64Array = M.q_from_euler(direction * PI / 2.0, trimmed.alpha, bank)
-	for i: int in 4:
-		session.start.state[6 + i] = attitude[i]
+	var position := M.v3(runway.center_north + cross_offset,
+		runway.center_east - direction * (half_length + Pilot.START_BEFORE_END - start_shift), -start_altitude)
+	if card != null:
+		if bank != 0.0:
+			return {error = "crosswind card requires a wings-level start"}
+		var error: String = card.prepare(session, position, trimmed)
+		if not error.is_empty():
+			return {error = error}
+	else:
+		session.start.state = Trim.state_for(Pilot.APPROACH_SPEED, trimmed.alpha, 0.0, direction * PI / 2.0, position, trimmed.beta)
+		var attitude: PackedFloat64Array = M.q_from_euler(direction * PI / 2.0, trimmed.alpha, bank)
+		for i: int in 4:
+			session.start.state[6 + i] = attitude[i]
 	session.input_enabled = false
+	var generation: int = session.statistics_generation
 	session.reset()
+	if session.statistics_generation == generation:
+		return {error = "session reset refused: " + session.start_error}
+	if card != null:
+		card.start_recording(session)
 	var pilot: RefCounted = Pilot.new(runway.center_north, eastbound, trimmed.throttle, trimmed.pitch_command)
 	var gear: Dictionary = session.aircraft.model.landing_gear
 	var dt: float = session.sim.dt()
@@ -66,24 +82,39 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 		var clearance: float = -comp[0]
 		for c: float in comp:
 			clearance = minf(clearance, -c)
-		session.commands = pilot.commands(before, clearance)
+		session.commands = pilot.commands(before, clearance) if card == null else card.commands(session, pilot, clearance)
 		session.sim.inputs = session._inputs()
 		session.sim.step()
 		session._physics_process(dt)
+		if session.sim.tick != tick + 1:
+			out.error = "landing step did not advance"
+			break
 		var after: PackedFloat64Array = session.sim.state
+		var after_comp: PackedFloat64Array = session.gear_compressions(after) if card != null else PackedFloat64Array()
+		if card != null:
+			card.accepted_tick(session, pilot)
 		var all_down: bool = true
 		var any_down: bool = false
 		for i: int in gear.contacts.size():
 			var previous_point: PackedFloat64Array = contact_state(before, gear.contacts[i].position)
 			var point: PackedFloat64Array = contact_state(after, gear.contacts[i].position)
-			all_down = all_down and point[2] > 0.0
-			any_down = any_down or point[2] > 0.0
-			out.max_compression_m = maxf(out.max_compression_m, point[2])
-			if previous_point[2] <= 0.0 and point[2] > 0.0:
+			var depth: float = after_comp[i] if card != null else point[2]
+			var previous_depth: float = comp[i] if card != null else previous_point[2]
+			all_down = all_down and depth > 0.0
+			any_down = any_down or depth > 0.0
+			out.max_compression_m = maxf(out.max_compression_m, depth)
+			if previous_depth <= 0.0 and depth > 0.0:
 				# Maximum endpoint sink over the crossing tick (not an interior extremum bound).
 				var sink: float = maxf(previous_point[5], point[5])
-				out.contacts.append({wheel = i, time_s = session.sim.time(), east_m = point[1], north_m = point[0],
-					sink_mps = sink, sink_before_mps = previous_point[5], sink_after_mps = point[5]})
+				var event := {wheel = i, time_s = session.sim.time(), east_m = point[1], north_m = point[0],
+					sink_mps = sink, sink_before_mps = previous_point[5], sink_after_mps = point[5]}
+				if card != null:
+					event.wheel_name = gear.contacts[i].name
+					event.runway_lateral_mps = -direction * point[3]
+					event.tire = card.wheel_metrics(session, i)
+					if not touched:
+						card.result.touchdown = card.observe(session)
+				out.contacts.append(event)
 				out.max_contact_sink_mps = maxf(out.max_contact_sink_mps, sink)
 				if not touched:
 					out.touchdown_time_s = session.sim.time()

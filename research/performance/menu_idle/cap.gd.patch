@@ -102,7 +102,7 @@
 +			Engine.max_fps=trial_cap
 +			var record := output + ".key-%02d" % focus_results.size()
 +			var delay_ms := 230 + (event_idx * 29) % 101
-+			var pid := OS.create_process("/usr/bin/python3", ["/srv/openrc/openrc-menu-uranio-44PZ2XuZ/key.py", record, str(delay_ms)])
++			var pid := OS.create_process("/usr/bin/python3", [ProjectSettings.globalize_path(get_script().resource_path.get_base_dir().path_join("key.py")), record, str(delay_ms)])
 +			if pid < 0:
 +				_fail("Keyboard sender refused")
 +				return
