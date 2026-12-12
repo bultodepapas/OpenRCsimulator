@@ -172,7 +172,14 @@ var _initial_spawn_state := PackedByteArray()
 var _initial_spawn_damage := PackedByteArray()
 var _initial_spawn_events: Array = []
 
+var startup_checkpoint := Callable()
+
 func _ready() -> void:
+	if not startup_checkpoint.is_valid():
+		prepare_activity()
+
+
+func prepare_activity() -> void:
 	name = "GroundVehicleActivity"
 	_vehicle_entry = VehicleCatalog.entry(vehicle_id)
 	if _vehicle_entry.is_empty():
@@ -208,6 +215,8 @@ func _ready() -> void:
 	_course = session.course_snapshot()
 	_render_road = func(north: float, east: float) -> Dictionary:
 		return Course.sample(_course, north, east) if use_practice_fixture else AirfieldCourse.sample(_course, north, east)
+	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing resources"):
+		return
 	visual = _visual_adapter.build(vehicle_skin)
 	if not visual.ok:
 		startup_error = visual.error
@@ -250,7 +259,13 @@ func _ready() -> void:
 	add_child(_contact_debug)
 	if not use_practice_fixture and enable_course_visual:
 		Atmosphere.configure_appearance(sky_config)
-		_environment = World.build(self, field, _build_airfield, {}, _lighting, night_options).environment
+		if startup_checkpoint.is_valid():
+			var world := await World.build_staged(self, field, _build_airfield_staged, {}, _lighting, night_options, startup_checkpoint)
+			if world.get("cancelled", false):
+				return
+			_environment = world.environment
+		else:
+			_environment = World.build(self, field, _build_airfield, {}, _lighting, night_options).environment
 		if not startup_error.is_empty():
 			session.free()
 			session = null
@@ -423,6 +438,20 @@ func _refresh_controller_ui() -> void:
 	UiInput.set_gamepad(selected if _has_flight_gamepad() else -1)
 
 func _build_airfield() -> void:
+	_attach_airfield(_build_airfield_field(_airfield_exclusions()))
+
+
+func _build_airfield_staged() -> Dictionary:
+	var field_node := await FieldBuilder.build_staged(field, _lighting, _airfield_exclusions(), startup_checkpoint)
+	if field_node == null:
+		return {cancelled = true}
+	var build_ms := float(field_node.get_meta("field_build_ms", 0.0))
+	var attach_started := Time.get_ticks_usec()
+	_attach_airfield(field_node)
+	return {field_build_ms = build_ms + (Time.get_ticks_usec() - attach_started) / 1000.0}
+
+
+func _airfield_exclusions() -> Array:
 	var exclusions: Array = []
 	if _course.has("track"):
 		var track: Dictionary = _course.track
@@ -435,7 +464,10 @@ func _build_airfield() -> void:
 			Vector2(float(access.north_min_m) - float(track.shoulder_m), float(access.east_m) + half)])
 		exclusions.append(GrassMask._record("rc-access", "dirt_track", points))
 		camera_rig.track_center = Vector3(track.center_east_m, 0.0, -float(track.center_north_m))
-	var field_node := _build_airfield_field(exclusions)
+	return exclusions
+
+
+func _attach_airfield(field_node: Node3D) -> void:
 	var lake_error := str(field_node.get_meta("lake_error", ""))
 	if not lake_error.is_empty():
 		startup_error = "Lake configuration refused: " + lake_error

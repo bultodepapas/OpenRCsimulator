@@ -198,7 +198,14 @@ func _enter_tree() -> void:
 	Input.use_accumulated_input = false
 
 
+var startup_checkpoint := Callable()
+
 func _ready() -> void:
+	if not startup_checkpoint.is_valid():
+		prepare_activity()
+
+
+func prepare_activity() -> void:
 	name = "MultirotorActivity"
 	if not Catalog.contains(vehicle_id):
 		startup_error = "Unknown multirotor: " + vehicle_id
@@ -229,6 +236,8 @@ func _ready() -> void:
 		startup_error = "FPV quad could not be prepared: " + str(session.load_error)
 		_disable()
 		return
+	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing aircraft"):
+		return
 	visual = Visual.new()
 	if not visual.build(session.data, frame_model):
 		startup_error = str(visual.error) if not str(visual.error).is_empty() else "FPV quad visual could not be built"
@@ -245,7 +254,13 @@ func _ready() -> void:
 		_hover_speed = sqrt(float(session.data.mass_kg) * 9.80665 / (4.0 * float(session.data.rotor_law.thrust_coefficient_n_s2)))
 	if enable_world:
 		Atmosphere.configure_appearance(sky_config)
-		_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
+		if startup_checkpoint.is_valid():
+			var world := await World.build_staged(self, field, _build_field_staged, {}, _lighting, night_options, startup_checkpoint)
+			if world.get("cancelled", false):
+				return
+			_environment = world.environment
+		else:
+			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
 	view.hfov_deg = float(camera_data.hfov_deg)
@@ -379,6 +394,20 @@ func cycle_course() -> void:
 
 func _build_field() -> void:
 	var field_node: Node3D = FieldBuilder.build(field, _lighting, _pad_grass_exclusions(), _rc_track, true)
+	_attach_field(field_node)
+
+
+func _build_field_staged() -> Dictionary:
+	var field_node := await FieldBuilder.build_staged(field, _lighting, _pad_grass_exclusions(), startup_checkpoint, _rc_track, true, true)
+	if field_node == null:
+		return {cancelled = true}
+	var build_ms := float(field_node.get_meta("field_build_ms", 0.0))
+	var attach_started := Time.get_ticks_usec()
+	_attach_field(field_node)
+	return {field_build_ms = build_ms + (Time.get_ticks_usec() - attach_started) / 1000.0}
+
+
+func _attach_field(field_node: Node3D) -> void:
 	var lake_error := str(field_node.get_meta("lake_error", ""))
 	if not lake_error.is_empty():
 		push_warning("FPV quad field lake refused: " + lake_error)

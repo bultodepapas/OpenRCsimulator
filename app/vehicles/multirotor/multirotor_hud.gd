@@ -855,8 +855,14 @@ func show_menu(reason: String, can_resume: bool, rate_reset: bool = false, termi
 		box.move_child(restart_button, resume_button.get_index())
 	elif terminal == "" and resume_button.get_index() > restart_button.get_index():
 		box.move_child(resume_button, restart_button.get_index())
-	(resume_button if resumable and terminal == "" else restart_button).grab_focus.call_deferred()
+	_focus_menu_action.call_deferred(resume_button if resumable and terminal == "" else restart_button)
 	_refresh_visibility()
+
+
+func _focus_menu_action(button: Button) -> void:
+	if is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled \
+			and button.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		button.grab_focus()
 
 
 ## The open menu's reason text, without moving focus (an update while the pilot uses the menu).

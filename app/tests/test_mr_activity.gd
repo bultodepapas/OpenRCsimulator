@@ -144,7 +144,7 @@ func _garage(app: Node) -> void:
 	var requests := {car = 0, blimp = 0, quad = 0, flight = 0}
 	app.home.ground_vehicle_requested.disconnect(app.start_ground_vehicle)
 	app.home.airship_requested.disconnect(app.start_airship)
-	app.home.fly_requested.disconnect(app.start_flight)
+	app.home.fly_requested.disconnect(app._start_home_flight)
 	app.home.ground_vehicle_requested.connect(func() -> void: requests.car += 1)
 	app.home.airship_requested.connect(func() -> void: requests.blimp += 1)
 	app.home.multirotor_requested.connect(func() -> void: requests.quad += 1)
@@ -165,7 +165,7 @@ func _garage(app: Node) -> void:
 		and requests.quad == 0 and requests.flight == 0, str(requests))
 	app.home.ground_vehicle_requested.connect(app.start_ground_vehicle)
 	app.home.airship_requested.connect(app.start_airship)
-	app.home.fly_requested.connect(app.start_flight)
+	app.home.fly_requested.connect(app._start_home_flight)
 
 
 func _launch(app: Node) -> Node:
