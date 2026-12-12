@@ -1,0 +1,936 @@
+{
+  "format": "openrc-fleet-screen-summary v1",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "host": "Megatron Linux x86_64 VM; shared workload",
+  "processor": "Intel(R) Core(TM) i5-10500 CPU @ 3.10GHz",
+  "scene": {
+    "audio": true,
+    "birds": true,
+    "enabled": true,
+    "farm_tractor": true,
+    "file": "res://data/scenery/default.json",
+    "file_explicit": false,
+    "quality": "high",
+    "runway_meadow": true,
+    "theme": "",
+    "tree_cell_size_m": 0.0,
+    "tree_wind": true
+  },
+  "world_identity": "4d89d0915b81f715d7cf01d31a5195977d7774d1f2ca06442a50d84942ab9080",
+  "clock_hz": 240,
+  "warmup_ticks_per_case": 240,
+  "measured_ticks_per_case": 2400,
+  "seed": 20261020,
+  "baseline_sources": {
+    "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+    "app/ai/companions/config.gd": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4",
+    "app/ai/companions/manager.gd": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585",
+    "app/ai/companions/pilot.gd": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1",
+    "app/ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
+    "app/app_root.gd": "43909b9a6b1ea7c6be23477923dab5a06b5a2586d7361319284e4b01b791f6b2",
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+    "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98",
+    "app/data/ai/companions/fields/club-default.json": "bfd594576deef96ac46dd78b95bc6f3aca66148b56d4ae3e61a01aa329763611",
+    "app/data/aircraft/jensen_ugly_stik_60.json": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+    "app/data/fields/default.json": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d",
+    "app/data/fields/lake.json": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74",
+    "app/main.gd": "bf5db1cbb58818f3c2db6d937b325acc5267846e42e09fd0179d2d5cf10082e9",
+    "app/project.godot": "b0ce0b2b9512be9293d111aa4cc2a6f06f08615fd45dc94d1efa228509b21d42",
+    "app/scenery/collision_setup.gd": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045",
+    "app/scenery/collision_world.gd": "4e107c125ba4e21609e13a4a91a263a55572ae6ce31136011fe3da9a9cbd4567",
+    "app/sim/environment.gd": "9721e0b8cadf944f4587e32351eee8d202b29e65559044175f55d1bdd9f0b04b",
+    "app/sim/flight_session.gd": "937a177281587c56c17ba12cb3fbc506b823c3039b3aff4442a2543475558f8c",
+    "app/sim/simulation.gd": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727",
+    "scenery_layout": "1610bc4137e99f022d0e119d7162c998ef7993c2c648ae65a69ba2421d7848be"
+  },
+  "trial_source_changes": {
+    "app/ai/companions/agent.gd": "04fad519b59e4a408c521d21664b6ea6a864f1c88ff2311b96fb0c71d7499b5f",
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "4fb6b79133fc5f6f652184838b45e1c348bba29f116a24e1cbaa11eff45cbaae",
+    "app/data/ai/companions/behavior-manifest.json": "2dcf8f8be8672373001cfe544cf0672ea83ab7f6c7853b5fe7f9de6ccccff445"
+  },
+  "per_case_trace_fingerprints": [
+    {
+      "player": {
+        "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+        "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+      }
+    },
+    {
+      "companion-1": {
+        "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+        "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+      },
+      "player": {
+        "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+        "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+      }
+    },
+    {
+      "companion-1": {
+        "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+        "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+      },
+      "companion-2": {
+        "command_sha256": "688351cc3b251f4c0731ec94b7b99b8d1c827f681a506848d9d18e36418a5501",
+        "state_sha256": "79a5996d85fa8dfbc49b6a915fd6aa98b8359a542fadbe15a822f031090028d4"
+      },
+      "player": {
+        "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+        "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+      }
+    },
+    {
+      "companion-1": {
+        "command_sha256": "f8919d718e33dc38a361eca85d04236f87eb40e2e4d849cb2a9e99f20f69c436",
+        "state_sha256": "78917b6e664ecf58d868a580138b572114f789e52a6f8615aca2711950404f02"
+      },
+      "companion-2": {
+        "command_sha256": "5ae02ee5de3c13d7e71f6f82bea28bfd777ead2f373dde59ae8cd4fb78796415",
+        "state_sha256": "c51285fab7cfcf11111515f69949550088fa46073e50f5dad8e8580f3abcef4c"
+      },
+      "companion-3": {
+        "command_sha256": "a5fe2bbfb4eb1fee2d690a4a0aeba723128b965668fbc8b84a9fcef9031c3a26",
+        "state_sha256": "4bbc346d1105f0bbe3792831afc39ca6509bbb88c479fc36af506efd86ded35f"
+      },
+      "player": {
+        "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+        "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+      }
+    }
+  ],
+  "native_backend": {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "d2f5a8d03d7d612cfa3713900cd5c1b7eb158d637ad97c7fbb36faa1d2b1d693",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+  },
+  "runs": {
+    "fleet-native-1": {
+      "report_sha256": "b7494e5a6096d97e0ddd7fa72e4f5da44719dbf8ffdfec9e5eb3c15e72fe490f",
+      "log_sha256": "bc0a66ae5bacf709ff712b6a389b0020623167a808ee43f69a86e3f8744d2402",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "native",
+      "companion_backend": "gdscript_reference",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 283, 474, 843, 2274],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 283, 474, 843, 2274]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 2165, 4658, 6667, 11873],
+            "held": {
+              "advance": [1800, 1505, 3120, 5038, 10338],
+              "prepare": [1800, 26, 68, 111, 255],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 3, 19],
+              "fleet_callbacks": [1800, 1569, 3288, 5291, 10610],
+              "complete_callback": [1800, 2067, 4318, 6749, 11873]
+            },
+            "planning": {
+              "advance": [600, 1562, 3684, 4746, 8460],
+              "prepare": [600, 277, 536, 714, 1115],
+              "observation": [600, 59, 157, 256, 359],
+              "world_publication": [600, 1, 2, 3, 4],
+              "fleet_callbacks": [600, 1973, 4411, 5571, 9703],
+              "complete_callback": [600, 2495, 5400, 6610, 11058]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 4333, 9152, 12968, 22044],
+            "held": {
+              "advance": [1800, 3406, 7460, 10609, 16930],
+              "prepare": [1800, 49, 107, 171, 338],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 19],
+              "fleet_callbacks": [1800, 3517, 7706, 10834, 17910],
+              "complete_callback": [1800, 4117, 8769, 12348, 22044]
+            },
+            "planning": {
+              "advance": [600, 3567, 7694, 11482, 14301],
+              "prepare": [600, 658, 1364, 1846, 5682],
+              "observation": [600, 102, 291, 425, 574],
+              "world_publication": [600, 1, 2, 2, 9],
+              "fleet_callbacks": [600, 4483, 9364, 12981, 17681],
+              "complete_callback": [600, 5082, 10402, 13691, 18926]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 5146, 10350, 14072, 24809],
+            "held": {
+              "advance": [1800, 4082, 7886, 11347, 22003],
+              "prepare": [1800, 51, 106, 166, 286],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 50],
+              "fleet_callbacks": [1800, 4201, 8153, 11619, 22487],
+              "complete_callback": [1800, 4710, 8956, 12702, 24809]
+            },
+            "planning": {
+              "advance": [600, 4234, 8586, 12157, 15503],
+              "prepare": [600, 1071, 3337, 4458, 5405],
+              "observation": [600, 113, 249, 445, 767],
+              "world_publication": [600, 1, 1, 2, 3],
+              "fleet_callbacks": [600, 5574, 11388, 15056, 18697],
+              "complete_callback": [600, 6081, 12052, 16303, 20409]
+            }
+          }
+        }
+      ]
+    },
+    "fleet-native-2": {
+      "report_sha256": "94d523e9fd835c8c28be09e696933ef9939fb2b02dd6659c217e28bf7c1af4c6",
+      "log_sha256": "1b80501d9a301844a45d51f565670974b27bd1a121e5a3aedef77ddb4f099e70",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "native",
+      "companion_backend": "gdscript_reference",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 404, 1095, 1749, 2751],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 404, 1095, 1749, 2751]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1806, 3715, 5473, 9775],
+            "held": {
+              "advance": [1800, 1270, 2598, 3967, 7504],
+              "prepare": [1800, 23, 57, 94, 238],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 9],
+              "fleet_callbacks": [1800, 1321, 2727, 4149, 7674],
+              "complete_callback": [1800, 1696, 3541, 5235, 9323]
+            },
+            "planning": {
+              "advance": [600, 1307, 2618, 3825, 6439],
+              "prepare": [600, 245, 485, 711, 1440],
+              "observation": [600, 50, 123, 199, 436],
+              "world_publication": [600, 1, 1, 2, 4],
+              "fleet_callbacks": [600, 1635, 3175, 5079, 7501],
+              "complete_callback": [600, 2022, 4026, 6620, 9775]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 4341, 8690, 13443, 26170],
+            "held": {
+              "advance": [1800, 3455, 6940, 10029, 23743],
+              "prepare": [1800, 50, 102, 155, 757],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 15],
+              "fleet_callbacks": [1800, 3560, 7183, 10307, 23917],
+              "complete_callback": [1800, 4139, 8163, 12423, 26170]
+            },
+            "planning": {
+              "advance": [600, 3597, 7108, 10366, 12410],
+              "prepare": [600, 760, 1349, 1918, 5015],
+              "observation": [600, 104, 241, 463, 1708],
+              "world_publication": [600, 1, 2, 2, 10],
+              "fleet_callbacks": [600, 4576, 8858, 12624, 16128],
+              "complete_callback": [600, 5132, 9813, 13848, 17691]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 6402, 11659, 15163, 37337],
+            "held": {
+              "advance": [1800, 5353, 9011, 12385, 18192],
+              "prepare": [1800, 68, 119, 181, 763],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 2, 23],
+              "fleet_callbacks": [1800, 5490, 9221, 12610, 19957],
+              "complete_callback": [1800, 6089, 10384, 13575, 20966]
+            },
+            "planning": {
+              "advance": [600, 5537, 9581, 12516, 23284],
+              "prepare": [600, 1579, 4380, 5198, 25843],
+              "observation": [600, 140, 263, 523, 3157],
+              "world_publication": [600, 1, 1, 2, 24],
+              "fleet_callbacks": [600, 7440, 12717, 17468, 36549],
+              "complete_callback": [600, 8074, 13470, 19444, 37337]
+            }
+          }
+        }
+      ]
+    },
+    "fleet-reference": {
+      "report_sha256": "e56a732ab88b4ec155821cb3a31483ff39f7b2c87f15ae1089d66509e23539c9",
+      "log_sha256": "a47a88f719436d774ee550deb65a374a9d500c704646ef1a0a9c2e1e6774382b",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "gdscript_reference",
+      "companion_backend": "gdscript_reference",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 1482, 2707, 4151, 9988],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 1482, 2707, 4151, 9988]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 4130, 9763, 15638, 35188],
+            "held": {
+              "advance": [1800, 1953, 4798, 7800, 19604],
+              "prepare": [1800, 37, 89, 142, 423],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 22],
+              "fleet_callbacks": [1800, 2054, 5045, 8068, 19846],
+              "complete_callback": [1800, 4001, 9590, 14803, 25379]
+            },
+            "planning": {
+              "advance": [600, 2015, 4884, 8669, 16011],
+              "prepare": [600, 359, 675, 1182, 2164],
+              "observation": [600, 78, 221, 390, 1062],
+              "world_publication": [600, 1, 2, 3, 6],
+              "fleet_callbacks": [600, 2555, 5954, 9406, 17064],
+              "complete_callback": [600, 4602, 10529, 16616, 35188]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 5748, 40642, 78672, 143837],
+            "held": {
+              "advance": [1800, 3572, 26194, 47864, 87501],
+              "prepare": [1800, 58, 133, 758, 21327],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 55],
+              "fleet_callbacks": [1800, 3680, 26837, 48780, 87667],
+              "complete_callback": [1800, 5405, 40005, 73858, 143837]
+            },
+            "planning": {
+              "advance": [600, 3765, 23191, 57758, 81282],
+              "prepare": [600, 755, 5652, 13657, 22498],
+              "observation": [600, 120, 448, 3194, 8429],
+              "world_publication": [600, 1, 2, 3, 13],
+              "fleet_callbacks": [600, 4657, 29650, 64857, 96370],
+              "complete_callback": [600, 6366, 43869, 88637, 104008]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 6754, 27226, 45453, 78063],
+            "held": {
+              "advance": [1800, 4646, 19388, 34632, 64025],
+              "prepare": [1800, 62, 152, 263, 6329],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 304],
+              "fleet_callbacks": [1800, 4797, 19817, 35058, 65572],
+              "complete_callback": [1800, 6351, 25789, 44022, 78063]
+            },
+            "planning": {
+              "advance": [600, 4768, 17043, 27911, 47321],
+              "prepare": [600, 1097, 6243, 12773, 23969],
+              "observation": [600, 133, 437, 1275, 7502],
+              "world_publication": [600, 1, 2, 3, 9],
+              "fleet_callbacks": [600, 6200, 24662, 40160, 58024],
+              "complete_callback": [600, 7752, 30159, 47956, 67135]
+            }
+          }
+        }
+      ]
+    },
+    "serial-trial1": {
+      "report_sha256": "3888c78d9a8a712fead417e1d957e33d7b60868ff77abf239796bfb80d2087e2",
+      "log_sha256": "f12c038d03dd00a9e85a55000d0da365a3f73c85835c7065617fe0f06b8d02f5",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "native",
+      "companion_backend": "native",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 270, 475, 702, 2445],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 270, 475, 702, 2445]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 867, 2142, 3158, 6271],
+            "held": {
+              "advance": [1800, 360, 889, 1478, 2766],
+              "prepare": [1800, 22, 60, 100, 234],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 6],
+              "fleet_callbacks": [1800, 407, 1041, 1713, 2949],
+              "complete_callback": [1800, 764, 1927, 2829, 4878]
+            },
+            "planning": {
+              "advance": [600, 429, 989, 1644, 2632],
+              "prepare": [600, 264, 489, 727, 1377],
+              "observation": [600, 69, 151, 234, 383],
+              "world_publication": [600, 0, 1, 2, 22],
+              "fleet_callbacks": [600, 805, 1641, 2437, 4423],
+              "complete_callback": [600, 1174, 2484, 3767, 6271]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1182, 2797, 4227, 7482],
+            "held": {
+              "advance": [1800, 650, 1362, 2606, 3792],
+              "prepare": [1800, 32, 68, 109, 265],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 10],
+              "fleet_callbacks": [1800, 712, 1510, 2830, 4111],
+              "complete_callback": [1800, 1038, 2232, 3804, 6074]
+            },
+            "planning": {
+              "advance": [600, 753, 1589, 3124, 3987],
+              "prepare": [600, 543, 983, 1390, 1675],
+              "observation": [600, 88, 196, 295, 815],
+              "world_publication": [600, 0, 1, 2, 17],
+              "fleet_callbacks": [600, 1448, 2828, 4874, 5834],
+              "complete_callback": [600, 1803, 3467, 5719, 7482]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1720, 4796, 6763, 10404],
+            "held": {
+              "advance": [1800, 1028, 2346, 3623, 5926],
+              "prepare": [1800, 46, 101, 155, 335],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 5],
+              "fleet_callbacks": [1800, 1115, 2528, 3903, 6406],
+              "complete_callback": [1800, 1472, 3315, 5110, 7623]
+            },
+            "planning": {
+              "advance": [600, 1258, 2920, 4154, 6570],
+              "prepare": [600, 992, 2984, 3811, 5040],
+              "observation": [600, 119, 274, 402, 533],
+              "world_publication": [600, 1, 1, 2, 14],
+              "fleet_callbacks": [600, 2502, 5473, 7131, 8778],
+              "complete_callback": [600, 2922, 6058, 8175, 10404]
+            }
+          }
+        }
+      ]
+    },
+    "serial-control": {
+      "report_sha256": "cc69c064bc6a7297c51d04bc83a90594609b0af47a8371031788c4b810f021ba",
+      "log_sha256": "e5ce7c8d3320e7d10635f3d707bac330d091cfeebf80aba568842a128d9655d8",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "native",
+      "companion_backend": "gdscript_reference",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 273, 514, 951, 1947],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 273, 514, 951, 1947]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1690, 3636, 5655, 7708],
+            "held": {
+              "advance": [1800, 1154, 2495, 4132, 6024],
+              "prepare": [1800, 20, 54, 94, 166],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 17],
+              "fleet_callbacks": [1800, 1193, 2607, 4311, 6195],
+              "complete_callback": [1800, 1546, 3445, 5407, 7708]
+            },
+            "planning": {
+              "advance": [600, 1192, 2638, 4014, 5324],
+              "prepare": [600, 240, 457, 716, 1053],
+              "observation": [600, 46, 110, 186, 507],
+              "world_publication": [600, 1, 1, 3, 13],
+              "fleet_callbacks": [600, 1507, 3264, 5062, 6099],
+              "complete_callback": [600, 1872, 4055, 6238, 7133]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 3316, 6736, 9611, 17508],
+            "held": {
+              "advance": [1800, 2595, 5314, 7614, 15683],
+              "prepare": [1800, 37, 86, 136, 304],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 2, 3, 34],
+              "fleet_callbacks": [1800, 2678, 5500, 7957, 15993],
+              "complete_callback": [1800, 3129, 6390, 9516, 17508]
+            },
+            "planning": {
+              "advance": [600, 2728, 5269, 7113, 10487],
+              "prepare": [600, 560, 1062, 1359, 2279],
+              "observation": [600, 78, 198, 389, 678],
+              "world_publication": [600, 1, 2, 3, 5],
+              "fleet_callbacks": [600, 3428, 6694, 8707, 13515],
+              "complete_callback": [600, 3894, 7491, 9612, 15672]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 4556, 8013, 11515, 18049],
+            "held": {
+              "advance": [1800, 3533, 6350, 8922, 15990],
+              "prepare": [1800, 46, 87, 135, 462],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 10],
+              "fleet_callbacks": [1800, 3619, 6547, 9398, 16351],
+              "complete_callback": [1800, 4019, 7255, 10276, 18049]
+            },
+            "planning": {
+              "advance": [600, 3675, 6728, 8725, 12455],
+              "prepare": [600, 965, 2797, 4151, 5911],
+              "observation": [600, 97, 195, 375, 991],
+              "world_publication": [600, 1, 1, 2, 22],
+              "fleet_callbacks": [600, 4900, 8842, 11724, 14075],
+              "complete_callback": [600, 5344, 9610, 12418, 15204]
+            }
+          }
+        }
+      ]
+    },
+    "serial-trial2": {
+      "report_sha256": "4f634e1b73c06667443a9571603440ff70252b29d910a5c86450083667e8b6c7",
+      "log_sha256": "dfe63095c2acc7d5b6f4e136340b1f8bc921b3fd0328b6572a768643a93f6b78",
+      "probe_sha256": "9625e2f9f9f77c463db74c65df7866d98424df2c311f9d6122319fdb0ed52c7a",
+      "player_backend": "native",
+      "companion_backend": "native",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 323, 834, 1519, 2753],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 323, 834, 1519, 2753]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 735, 1500, 2302, 3747],
+            "held": {
+              "advance": [1800, 312, 571, 884, 1357],
+              "prepare": [1800, 19, 44, 74, 261],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 1, 17],
+              "fleet_callbacks": [1800, 349, 655, 1007, 1630],
+              "complete_callback": [1800, 657, 1222, 1991, 3389]
+            },
+            "planning": {
+              "advance": [600, 353, 767, 1164, 1498],
+              "prepare": [600, 234, 430, 578, 730],
+              "observation": [600, 57, 113, 202, 331],
+              "world_publication": [600, 0, 1, 1, 18],
+              "fleet_callbacks": [600, 680, 1356, 1798, 2466],
+              "complete_callback": [600, 1001, 1926, 2565, 3747]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 969, 1998, 3093, 7600],
+            "held": {
+              "advance": [1800, 583, 967, 1545, 2945],
+              "prepare": [1800, 28, 53, 83, 277],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 1, 8],
+              "fleet_callbacks": [1800, 631, 1056, 1708, 3182],
+              "complete_callback": [1800, 911, 1509, 2562, 4947]
+            },
+            "planning": {
+              "advance": [600, 634, 1100, 1902, 3409],
+              "prepare": [600, 494, 766, 1068, 1689],
+              "observation": [600, 72, 137, 239, 361],
+              "world_publication": [600, 0, 1, 1, 4],
+              "fleet_callbacks": [600, 1221, 1992, 3185, 5672],
+              "complete_callback": [600, 1510, 2417, 3968, 7600]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1660, 4234, 6164, 12953],
+            "held": {
+              "advance": [1800, 1027, 2101, 3223, 4928],
+              "prepare": [1800, 46, 94, 141, 219],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 20],
+              "fleet_callbacks": [1800, 1112, 2259, 3505, 5183],
+              "complete_callback": [1800, 1470, 2997, 4479, 6242]
+            },
+            "planning": {
+              "advance": [600, 1258, 2692, 3830, 5536],
+              "prepare": [600, 992, 2719, 3693, 5398],
+              "observation": [600, 116, 237, 425, 634],
+              "world_publication": [600, 1, 1, 2, 3],
+              "fleet_callbacks": [600, 2533, 5246, 6895, 11686],
+              "complete_callback": [600, 2913, 5848, 7573, 12953]
+            }
+          }
+        }
+      ]
+    },
+    "pooled-qualification": {
+      "report_sha256": "9cbcb4c35bc46280fe4c893944374d0f8cf055dc7f31f253c20d87ed69dd0e04",
+      "log_sha256": "93d7c241cbd7159316c0a68f8da3aaa8acd35d0091ac30876ee4cc3341658640",
+      "probe_sha256": "c579800a811bbf842a1dd3aca0083b637204c63beaa718d4b556524afdf1dbcc",
+      "player_backend": "native",
+      "companion_backend": "gdscript_reference",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 291, 569, 1019, 2504],
+            "fleet_callbacks": [2400, 0, 0, 0, 0],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 291, 569, 1019, 2504]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1751, 3265, 5133, 9198],
+            "fleet_callbacks": [2400, 1353, 2494, 4066, 8153],
+            "held": {
+              "advance": [1800, 1222, 2268, 3250, 6674],
+              "prepare": [1800, 21, 46, 83, 245],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 11],
+              "fleet_callbacks": [1800, 1269, 2361, 3375, 6879],
+              "complete_callback": [1800, 1679, 3145, 4585, 8455]
+            },
+            "planning": {
+              "advance": [600, 1263, 2398, 4886, 6991],
+              "prepare": [600, 236, 434, 614, 997],
+              "observation": [600, 46, 109, 196, 267],
+              "world_publication": [600, 0, 1, 2, 3],
+              "fleet_callbacks": [600, 1596, 2912, 5370, 8153],
+              "complete_callback": [600, 2012, 3608, 6018, 9198]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 3072, 5578, 7404, 13049],
+            "fleet_callbacks": [2400, 2708, 4831, 6453, 11074],
+            "held": {
+              "advance": [1800, 2362, 4411, 6157, 10438],
+              "prepare": [1800, 34, 69, 107, 201],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 28],
+              "fleet_callbacks": [1800, 2429, 4571, 6309, 10740],
+              "complete_callback": [1800, 2818, 5281, 7278, 12043]
+            },
+            "planning": {
+              "advance": [600, 2462, 4230, 5353, 8674],
+              "prepare": [600, 538, 896, 1184, 1662],
+              "observation": [600, 74, 154, 222, 581],
+              "world_publication": [600, 1, 1, 2, 14],
+              "fleet_callbacks": [600, 3137, 5241, 6732, 11074],
+              "complete_callback": [600, 3512, 5816, 7431, 13049]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 4525, 8099, 12249, 20595],
+            "fleet_callbacks": [2400, 4118, 7454, 11219, 18888],
+            "held": {
+              "advance": [1800, 3546, 6220, 9856, 18337],
+              "prepare": [1800, 45, 96, 152, 347],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 1, 1, 2, 17],
+              "fleet_callbacks": [1800, 3636, 6413, 10164, 18888],
+              "complete_callback": [1800, 4039, 7182, 11388, 20595]
+            },
+            "planning": {
+              "advance": [600, 3632, 6842, 9791, 12327],
+              "prepare": [600, 966, 2642, 3434, 4342],
+              "observation": [600, 100, 222, 454, 799],
+              "world_publication": [600, 1, 1, 2, 7],
+              "fleet_callbacks": [600, 5032, 8995, 11889, 14671],
+              "complete_callback": [600, 5480, 9757, 13475, 16209]
+            }
+          }
+        }
+      ]
+    },
+    "pooled-native-trial": {
+      "report_sha256": "2f0e9b08320c42b3eefdd941dee6132208a066296a537774d944f2e2e45578a6",
+      "log_sha256": "5b9c737723f2d89dce453d5fc53c02a53350f4dc99fb4a9db1ef87fe4dead899",
+      "probe_sha256": "c579800a811bbf842a1dd3aca0083b637204c63beaa718d4b556524afdf1dbcc",
+      "player_backend": "native",
+      "companion_backend": "native",
+      "all_measured_traces_match": true,
+      "cases": [
+        {
+          "active": 0,
+          "ticks_accepted": 2640,
+          "manager_accepted": 0,
+          "distributions": {
+            "complete_callback": [2400, 269, 495, 905, 2516],
+            "fleet_callbacks": [2400, 0, 0, 0, 0],
+            "off": {
+              "advance": [2400, 0, 0, 0, 0],
+              "prepare": [2400, 0, 0, 0, 0],
+              "observation": [2400, 0, 0, 0, 0],
+              "world_publication": [2400, 0, 0, 0, 0],
+              "fleet_callbacks": [2400, 0, 0, 0, 0],
+              "complete_callback": [2400, 269, 495, 905, 2516]
+            }
+          }
+        },
+        {
+          "active": 1,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 658, 1298, 2382, 7239],
+            "fleet_callbacks": [2400, 354, 839, 1464, 5248],
+            "held": {
+              "advance": [1800, 295, 510, 1116, 2131],
+              "prepare": [1800, 17, 37, 70, 165],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 17],
+              "fleet_callbacks": [1800, 328, 574, 1293, 2403],
+              "complete_callback": [1800, 611, 1079, 2000, 4229]
+            },
+            "planning": {
+              "advance": [600, 328, 614, 1407, 3596],
+              "prepare": [600, 211, 367, 551, 1157],
+              "observation": [600, 45, 99, 229, 474],
+              "world_publication": [600, 0, 1, 2, 8],
+              "fleet_callbacks": [600, 598, 1134, 2253, 5248],
+              "complete_callback": [600, 883, 1583, 3441, 7239]
+            }
+          }
+        },
+        {
+          "active": 2,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1247, 3014, 4661, 8530],
+            "fleet_callbacks": [2400, 852, 2283, 3756, 5760],
+            "held": {
+              "advance": [1800, 673, 1488, 2470, 5228],
+              "prepare": [1800, 33, 78, 127, 295],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 20],
+              "fleet_callbacks": [1800, 736, 1652, 2778, 5760],
+              "complete_callback": [1800, 1083, 2457, 3815, 8530]
+            },
+            "planning": {
+              "advance": [600, 799, 1885, 2518, 3358],
+              "prepare": [600, 578, 1053, 1430, 2211],
+              "observation": [600, 97, 205, 373, 871],
+              "world_publication": [600, 1, 2, 2, 4],
+              "fleet_callbacks": [600, 1530, 3141, 4472, 5493],
+              "complete_callback": [600, 1879, 4062, 5832, 7094]
+            }
+          }
+        },
+        {
+          "active": 3,
+          "ticks_accepted": 2640,
+          "manager_accepted": 2640,
+          "distributions": {
+            "complete_callback": [2400, 1558, 4158, 6059, 12459],
+            "fleet_callbacks": [2400, 1181, 3514, 5024, 10923],
+            "held": {
+              "advance": [1800, 986, 1839, 3174, 4671],
+              "prepare": [1800, 42, 84, 142, 324],
+              "observation": [1800, 0, 0, 0, 0],
+              "world_publication": [1800, 0, 1, 2, 27],
+              "fleet_callbacks": [1800, 1064, 1983, 3395, 5024],
+              "complete_callback": [1800, 1403, 2659, 4214, 6977]
+            },
+            "planning": {
+              "advance": [600, 1189, 2296, 4013, 5694],
+              "prepare": [600, 967, 2893, 4160, 6913],
+              "observation": [600, 113, 241, 353, 757],
+              "world_publication": [600, 1, 1, 2, 4],
+              "fleet_callbacks": [600, 2360, 4807, 8425, 10923],
+              "complete_callback": [600, 2727, 5413, 9025, 12459]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "distributions_key": [
+    "samples",
+    "p50_us",
+    "p95_us",
+    "p99_us",
+    "worst_us"
+  ],
+  "trial_checks": {
+    "record": {
+      "passed": true,
+      "log_sha256": "9cb8d1b27fda4400cf98909cf6212e5de0b0f5a75a6e49862dbc6318f6e49219",
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "lifecycle": {
+      "passed": true,
+      "log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f",
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "seeds_timing": {
+      "passed": true,
+      "log_sha256": "3ed850fafea83b609ad3fe209aa17d368ec2cb8f5411c6a5c73dadc8cee01cf5",
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    }
+  }
+}

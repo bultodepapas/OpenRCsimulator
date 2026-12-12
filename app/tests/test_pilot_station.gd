@@ -29,11 +29,31 @@ func _initialize() -> void:
 		_check_mesh(variant)
 	var built: Node3D = Field.build(loaded.field)
 	_check("field attaches station", built.get_node_or_null(str(cue.id) + "/Station") is MeshInstance3D)
+	var club := built.get_node_or_null("Scenery")
+	if club != null:
+		var scenery: Dictionary = club.get_meta("source_definition")
+		var stations: Array = scenery.pilot_stations
+		var prototype: Mesh = built.get_node(str(cue.id) + "/Station").mesh
+		_check("three companion stations", stations.size() == 3)
+		for bay: Dictionary in stations:
+			var node := built.get_node_or_null(NodePath(bay.id)) as Node3D
+			_check("companion shares the station mesh at the pilot placement", node != null
+				and node.position.is_equal_approx(Vector3(bay.east, 0, -bay.north)) and node.get_node("Station").mesh == prototype)
+			var casters := built.get_node_or_null("ProjectedFieldShadows")
+			if casters != null:
+				_check("companion station has its own correctly placed shadow",
+					casters.projectors.any(func(projector: Node) -> bool: return projector.source == node))
+			var clear_pad := true
+			for grass: Dictionary in built.get_node("NearGrass").get_meta("cpu_placements", []):
+				if absf(grass.north - bay.north) < bay.depth * 0.5 and absf(grass.east - bay.east) < bay.width * 0.5:
+					clear_pad = false
+			_check("scattered field grass clears the occupied slab", clear_pad)
+		_check("visual bays leave the source field's three validated cues intact", loaded.field.flight_cues.size() == 3)
 	built.free()
 	var legacy: Dictionary = loaded.field.duplicate(true)
 	legacy.erase("flight_cues")
 	built = Field.build(legacy)
-	_check("absent optional cues preserve field", built.get_node_or_null(str(cue.id)) == null)
+	_check("absent optional cues preserve field", built.get_node_or_null(str(cue.id)) == null and not built.has_node("CompanionStations"))
 	built.free()
 	_check("grass excludes platform and full clump margin", not Grass.accepts(cue.north, cue.east, loaded.field)
 		and not Grass.accepts(cue.north + cue.depth / 2 + Grass.CLEARANCE_M - 0.001, cue.east, loaded.field)

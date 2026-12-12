@@ -327,9 +327,13 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		painted.clearcoat_enabled = float(binding.clearcoat) > 0.0
 		painted.clearcoat = float(binding.clearcoat)
 		painted.clearcoat_roughness = float(binding.get("clearcoat_roughness", 0.05))
+	if binding.has("normal_texture") and (not detail or binding.normal_texture == null):
+		# Low and smooth replacement finishes must not inherit the source relief.
+		painted.normal_enabled = false
+		painted.normal_texture = null
 	if detail:
 		# Surface detail maps (weave, brushing, rubber grain) are skipped at Low scene detail.
-		if binding.has("normal_texture"):
+		if binding.get("normal_texture") != null:
 			var normal_texture := _texture(str(binding.normal_texture), textures)
 			if normal_texture != null:
 				painted.normal_enabled = true
@@ -340,11 +344,6 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 			if roughness_texture != null:
 				painted.roughness_texture = roughness_texture
 				painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
-	elif binding.has("normal_texture"):
-		# A replacement finish must not fall back to the source's normal map
-		# (for example, metal plates inheriting the Stik's sagging film at Low).
-		painted.normal_enabled = false
-		painted.normal_texture = null
 	if painted.albedo_texture != null or painted.normal_texture != null or painted.roughness_texture != null or painted.metallic_texture != null:
 		# Grazing views of fine weaves and lettering stay crisp instead of smearing or shimmering.
 		painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

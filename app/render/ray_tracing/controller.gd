@@ -284,6 +284,14 @@ static func status_confirms(status: Dictionary) -> bool:
 
 
 ## True while the ray-traced shadow is the aircraft's sun shadow. The projected Sun cue must not draw then.
+## Capture support: true while the engine-owned scene still has surfaces queued for its acceleration structures.
+## One status call; captures poll it once per frame until the scene is complete, flights never call it.
+func engine_builds_pending() -> bool:
+	if caster_scene != "engine" or not integrated or state == State.FAILED or state == State.RETIRED:
+		return false
+	return int(_engine_status().get("pending_builds", 0)) > 0
+
+
 func owns_aircraft() -> bool:
 	if _engine_ownership:
 		return state == State.ACTIVE and _aircraft_traced # the engine's per-instance answers (patch 0011)

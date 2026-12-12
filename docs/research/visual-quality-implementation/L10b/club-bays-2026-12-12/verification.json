@@ -1,0 +1,42 @@
+{
+  "field": "default",
+  "capture": {
+    "godot": "4.8.beta2.official.cafc17a19",
+    "renderer": "gl_compatibility",
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "pixels": [
+      1920,
+      1080
+    ],
+    "station_triangles": 7855,
+    "station_surfaces": 1,
+    "unchanged_forward_pilot_eye_png_sha256": "9d1b43c9473ad2ecd5349e17de1dd4ce85e2ded78c3fd5568864b84231796af1"
+  },
+  "checks": {
+    "geometry_grass_and_shadows": 50,
+    "gaze": "passed for slots 0, 1 and 2 in placement order",
+    "airspace": "50 passed with production Club collision inventory and one, two and three companions",
+    "profiles": "95 passed with qualified shell and solver sources",
+    "manager": "53 passed with qualified shell and solver sources"
+  },
+  "qualification_inputs": {
+    "shell_sources_commit": "bc9af8d18",
+    "solver_sources_commit": "de2bd5e9f9cb113b94fdfad4642c70812108cdf4",
+    "scope": "Isolated profile and manager checks use these accepted scripts with the candidate scenery. The live workspace had unrelated shell/solver source differences during capture."
+  },
+  "identities": {
+    "after": {
+      "bytes_sha256": "4c690c6134fdcc9dac1837d396fbb3cb4b5ff5323cb8a6ed0845bd627f107261",
+      "flight_log_header": "4d89d0915b81f715d7cf01d31a5195977d7774d1f2ca06442a50d84942ab9080",
+      "world": "4d89d0915b81f715d7cf01d31a5195977d7774d1f2ca06442a50d84942ab9080"
+    },
+    "before": {
+      "bytes_sha256": "add3fe8913da76e5e6cb333473be06eb6ba3b0a8446de613329c4eaa87f24516",
+      "flight_log_header": "4c71cacccb1dee714240e1fa492fc17e1735f2008d5a61567b8f240afcb3ae95",
+      "world": "4c71cacccb1dee714240e1fa492fc17e1735f2008d5a61567b8f240afcb3ae95"
+    }
+  },
+  "airspace_geometry_sha256": "4fde9fca4e35d5763b89637bf9237a8a9c3fe4f1e38e34115dbd010c5f78b469",
+  "protected_proxies": 72,
+  "proxy_count": 6139
+}

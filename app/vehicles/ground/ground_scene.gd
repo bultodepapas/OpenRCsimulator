@@ -788,7 +788,7 @@ func _process(delta: float) -> void:
 	if _nitro_exhaust != null:
 		_nitro_exhaust.observe(telemetry, session.paused, simulated_delta)
 	if _effects != null:
-		var night_weight := 1.0 - smoothstep(0.05, 0.75, float(_lighting.get("sun_energy", 1.0)))
+		var night_weight := 1.0 - smoothstep(-4.0, 3.0, World.aircraft_sun_elevation(_lighting))
 		_effects.update_render(simulated_delta, telemetry, _last_controls, _render_road, session.paused, night_weight)
 		if _wet_effects != null:
 			_wet_effects.audio_enabled = enable_audio

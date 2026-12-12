@@ -183,7 +183,7 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 		return
 	var payload := {creator_candidate = stl_payload.creator_candidate, creator_source = admitted.value,
 		creator_placement = Fixtures.AIRPLANE_PLACEMENT.duplicate(true), creator_name = "Bound parts",
-		creator_bindings = Fixtures.airplane_bindings(), creator_appearance = {"mode": "solid", "color": "#2a6fdb"},
+		creator_bindings = Fixtures.airplane_bindings(), creator_appearance = {"mode": "solid", "color": "#2a6fdb", "led_kit": "fitted_v1"},
 		start_choice = "airborne"}
 	var broken: Dictionary = payload.duplicate()
 	broken.creator_bindings = Fixtures.airplane_bindings()
@@ -197,6 +197,10 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 		return
 	var flight: Node = host.flight
 	var airplane: Dictionary = flight.get("_airplane")
+	var rig: Node = flight.get("_rgb_lighting")
+	check("bound: Creator starts the installed rig with its frozen mount layout", rig != null and is_instance_valid(rig.kit)
+		and rig.kit.get_meta("installation") == "fitted"
+		and CreatorTrial.VisualBuilder.kit_layout_sha256(rig.kit) == flight.workshop_trial.identity.led_layout_sha256)
 	check("bound: the articulated runtime visual flies", bool(airplane.get("articulated", false)) and bool(airplane.get("has_propeller", false))
 		and (airplane.get("hinges", {}) as Dictionary).size() == 5
 		and str(airplane.model_manifest.builder.adapter) == "creator_articulated")

@@ -1,4 +1,4 @@
-// SUN-02/03/04 (docs/plans/sun.md; was LU-04's bounded approximation). Ours, MIT. One full-screen pass over the frame,
+// SUN-02/03/04 (docs/plans/sun.md; was LU-04's bounded approximation). Ours, MIT. Screen-space optics,
 // no screen-colour copy. Numbers and sources: render/sun/sun_optics.gd, docs/research/sun/SUN-00/README.md.
 // Eye (pilot view): the eye's straylight. CIE 146:2002's disability-glare equation gives the veil θ from the sun per
 // unit illuminance at the eye; with r = veil / the luminance behind the target (sky plus aureole) its contrast falls to
@@ -34,9 +34,31 @@ uniform int optics = 0;                           // 0 eye, 1 lens
 uniform int pass_kind = 0;                        // 0 veil, 1 ghosts (lens), drawn on top
 uniform float lens_veil = 0.2;
 
+// The five ghost discs lie on one segment; sizes are fractions of viewport height.
+const float GHOST_FIRST = 0.45;
+const float GHOST_LAST = 2.1;
+const float GHOST_MAX_RADIUS = 0.06;
 varying flat vec3 sun_view;
 varying flat vec2 sun_uv;
 varying flat float sun_valid;
+
+// A direction within the eye's circular cutoff projects to an interval on each
+// view axis. Intersect those intervals with the viewport before rasterization.
+vec2 eye_axis_bounds(float component, float forward, float sin_cut, float scale, float offset) {
+	vec2 extent = vec2(0.0, 1.0);
+	float projected_length = length(vec2(component, forward));
+	if (projected_length > sin_cut + 1e-5 && abs(scale) > 1e-5) {
+		// atan(y, x) is undefined for x == 0 on some shader backends.
+		float center = forward == 0.0 ? sign(component) * (0.5 * PI) : atan(component, forward);
+		float spread = asin(sin_cut / projected_length);
+		vec2 limits = atan((vec2(-1.0, 1.0) + offset) / scale);
+		vec2 angles = clamp(center + vec2(-spread, spread),
+				min(limits.x, limits.y), max(limits.x, limits.y));
+		vec2 uv = 0.5 + 0.5 * (tan(angles) * scale - offset);
+		extent = vec2(min(uv.x, uv.y), max(uv.x, uv.y));
+	}
+	return extent;
+}
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -46,6 +68,26 @@ void vertex() {
 	bool perspective = abs(PROJECTION_MATRIX[3][3]) < 0.5;
 	sun_valid = perspective && sun_view.z < -1e-4 && clip.w > 1e-6 ? 1.0 : 0.0;
 	sun_uv = clip.xy / max(clip.w, 1e-6) * 0.5 + 0.5;
+	if (pass_kind == 1) {
+		vec2 axis = vec2(0.5) - sun_uv;
+		vec2 first = sun_uv + axis * GHOST_FIRST;
+		vec2 last = sun_uv + axis * GHOST_LAST;
+		vec2 radius = GHOST_MAX_RADIUS * vec2(abs(PROJECTION_MATRIX[0][0] / PROJECTION_MATRIX[1][1]), 1.0);
+		// Rasterize only the part of the transparent pass that can contain a ghost.
+		vec2 extent = radius + 2.0 / VIEWPORT_SIZE;
+		vec2 lo = clamp(min(first, last) - extent, vec2(0.0), vec2(1.0));
+		vec2 hi = clamp(max(first, last) + extent, vec2(0.0), vec2(1.0));
+		vec2 uv = mix(lo, hi, VERTEX.xy * 0.5 + 0.5);
+		POSITION.xy = uv * 2.0 - 1.0;
+	} else if (optics == 0 && perspective && veil_cut_deg > 0.0 && veil_cut_deg < 89.0) {
+		float sin_cut = sin(radians(veil_cut_deg));
+		vec2 x = eye_axis_bounds(sun_view.x, -sun_view.z, sin_cut, PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[2][0]);
+		vec2 y = eye_axis_bounds(sun_view.y, -sun_view.z, sin_cut, PROJECTION_MATRIX[1][1], PROJECTION_MATRIX[2][1]);
+		vec2 pad = 2.0 / VIEWPORT_SIZE;
+		vec2 lo = max(vec2(x.x, y.x) - pad, vec2(0.0));
+		vec2 hi = min(vec2(x.y, y.y) + pad, vec2(1.0));
+		POSITION.xy = mix(lo, hi, VERTEX.xy * 0.5 + 0.5) * 2.0 - 1.0;
+	}
 }
 
 float sky_at(vec2 uv, mat4 inverse_projection) {
@@ -130,6 +172,10 @@ float veil_alpha(vec3 ray, float scale) {
 		return 0.0;
 	}
 	float theta_deg = degrees(acos(clamp(dot(ray, sun_view), -1.0, 1.0)));
+	// Eye needles modulate the veil; beyond its cutoff both terms are zero.
+	if (optics == 0 && theta_deg >= veil_cut_deg) {
+		return 0.0;
+	}
 	float e = scale; // E/B times the disc's visible fraction, clouds and strength
 	float ratio = e * glare_excess(theta_deg) / (1.0 + background_scale * aureole_background(theta_deg));
 	// Around the source on the plane of the sky: the angle φ for the corona and the starburst.
@@ -164,8 +210,8 @@ void secondary_pass(vec3 ray, vec2 screen_uv, float scale, float aspect, out vec
 		return;
 	}
 	vec2 axis = vec2(0.5) - sun_uv;
-	float positions[5] = float[](0.45, 0.8, 1.15, 1.55, 2.1);
-	float sizes[5] = float[](0.012, 0.035, 0.02, 0.06, 0.03);
+	float positions[5] = float[](GHOST_FIRST, 0.8, 1.15, 1.55, GHOST_LAST);
+	float sizes[5] = float[](0.012, 0.035, 0.02, GHOST_MAX_RADIUS, 0.03);
 	vec3 tints[5] = vec3[](vec3(1.0, 0.75, 0.4), vec3(0.4, 1.0, 0.6), vec3(0.6, 0.6, 1.0), vec3(1.0, 0.6, 0.9), vec3(0.7, 0.9, 1.0));
 	float edge_fade = smoothstep(-0.1, 0.15, min(min(sun_uv.x, 1.0 - sun_uv.x), min(sun_uv.y, 1.0 - sun_uv.y)));
 	vec3 color = vec3(0.0);

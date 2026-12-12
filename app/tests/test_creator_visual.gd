@@ -579,6 +579,10 @@ func _flight_contract() -> void:
 # --- appearance -----------------------------------------------------------------------------------
 
 func _appearance() -> void:
+	for kit: String in ["none_v1", "fitted_v1"]:
+		var fitted := {"mode": "solid", "color": "#123456", "led_kit": kit}
+		check("removable kit survives paint normalization: " + kit, Builder.validate_appearance(fitted).value == fitted)
+	check("unknown fitter revision refused", not Builder.validate_appearance({"mode": "original", "led_kit": "fitted_v9"}).ok)
 	check("original accepted", Builder.validate_appearance({"mode": "original"}).ok
 		and Builder.validate_appearance({"mode": "original"}).value == {"mode": "original"})
 	check("omitted appearance means original", Builder.validate_appearance({}).value == {"mode": "original"})

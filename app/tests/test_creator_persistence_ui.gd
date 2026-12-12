@@ -339,9 +339,10 @@ func _author(wizard: Control) -> Dictionary:
 		var payload: Dictionary = payloads[0]
 		check("the payload carries the bound parts", _exact(payload.get("creator_bindings")) == _exact(Fixtures.airplane_bindings()),
 			_exact(payload.get("creator_bindings")))
-		check("the payload carries the paint", payload.get("creator_appearance") == {"mode": "solid", "color": "#1e4fa3"})
+		check("the payload carries paint and the selected kit", payload.get("creator_appearance") == {"mode": "solid", "color": "#1e4fa3", "led_kit": "fitted_v1"})
 		var frozen: Dictionary = CreatorTrial.freeze(payload)
-		check("the trial accepts the payload's parts and paint", frozen.get("ok", false), str(frozen.get("errors", [])))
+		check("the visible neutral mounts match the frozen import", frozen.get("ok", false) and
+			CreatorTrial.VisualBuilder.kit_layout_sha256(wizard._preview_value.led_kit) == frozen.identity.led_layout_sha256, str(frozen.get("errors", [])))
 	return {doc = doc}
 
 
@@ -452,19 +453,42 @@ func _paint(wizard: Control, doc: Authoring) -> void:
 	check("a swatch paints the whole model one colour", doc.appearance() == {"mode": "solid", "color": "#1e4fa3"}
 		and solid.button_pressed and not original.button_pressed and solid.text.contains("Selected"))
 	var mesh := _bound_node(wizard.preview(), "body")
-	var material := mesh.mesh.surface_get_material(0) as StandardMaterial3D if mesh != null else null
+	var material := mesh.get_active_material(0) as StandardMaterial3D if mesh != null else null
 	check("the preview shows the paint", material != null and material.resource_name == "creator_solid"
 		and material.albedo_color.is_equal_approx(Color.html("#1e4fa3")), str(material))
+	var host_id := mesh.get_instance_id() if mesh != null else 0
+	wizard._set_paint(Color.html("#bf996a"))
+	await _settle(2)
+	check("live colour edits keep the same fitted airframe", mesh != null and is_instance_valid(mesh) and
+		_bound_node(wizard.preview(), "body").get_instance_id() == host_id and
+		material.albedo_color.is_equal_approx(Color.html("#bf996a")))
+	wizard._set_paint(Color.html("#1e4fa3"))
+	await _settle(2)
 	original.pressed.emit()
 	await _settle(2)
 	mesh = _bound_node(wizard.preview(), "body")
-	material = mesh.mesh.surface_get_material(0) as StandardMaterial3D if mesh != null else null
+	material = mesh.get_active_material(0) as StandardMaterial3D if mesh != null else null
 	check("Original restores the model's own look", doc.appearance() == {"mode": "original"} and material != null
 		and material.resource_name != "creator_solid")
 	solid.pressed.emit()
 	await _settle(2)
 	check("Solid colour reuses the chosen colour", doc.appearance() == {"mode": "solid", "color": "#1e4fa3"},
 		str(doc.appearance()))
+	var selection := _find(wizard, "CreatorLedKit") as OptionButton
+	selection.select(2)
+	selection.item_selected.emit(2)
+	await _settle(2)
+	var kit: Node3D = wizard._preview_value.get("led_kit")
+	check("fitted Creator preview starts OFF", is_instance_valid(kit) and kit.get_meta("mode") == "off")
+	var power := _find(wizard, "CreatorLampPower") as OptionButton
+	power.select(1)
+	power.item_selected.emit(1)
+	await _settle(2)
+	check("preview NAV leaves the fitted build identity intact", is_instance_valid(kit) and kit.get_meta("mode") == "nav"
+		and doc.appearance().led_kit == "fitted_v1")
+	power.select(0)
+	power.item_selected.emit(0)
+	await _settle(2)
 
 
 ## Save draft, the platform shortcut, a stale save and two published versions. Returns what a reopen must match.
@@ -572,7 +596,7 @@ func _reopen(saved: Dictionary) -> Control:
 	await _await_worker(wizard)
 	var doc: Authoring = wizard.document()
 	check("the draft is opened", not library.visible and doc.source() != null and doc.draft_id == str(saved.draft_id))
-	check("the reopened draft has the same fingerprint", doc.fingerprint() == str(saved.fingerprint))
+	check("the reopened draft has the same fingerprint", doc.fingerprint() == str(saved.fingerprint) and doc.appearance().get("led_kit") == "fitted_v1")
 	var compiled: Dictionary = doc.compile()
 	check("the reopened draft compiles to the same bytes", compiled.ok and compiled.value.raw_sha256() == str(saved.raw_sha256))
 	check("the reopened draft is saved, linked and keeps its parts", not wizard.has_unsaved_changes()
@@ -600,7 +624,7 @@ func _recovery(wizard: Control) -> Control:
 	await _await_worker(next)
 	var recovered: Authoring = next.document()
 	check("the recovered draft is open and still unsaved", recovered.draft_id == draft_id
-		and recovered.appearance() == {"mode": "solid", "color": "#c62828"} and next.has_unsaved_changes())
+		and recovered.appearance() == {"mode": "solid", "color": "#c62828", "led_kit": "fitted_v1"} and next.has_unsaved_changes())
 	(_find(next, "SaveDraft") as Button).pressed.emit()
 	await _settle()
 	check("saving the recovered draft clears its backup", not next.has_unsaved_changes() and not _has_backup(draft_id)
@@ -634,7 +658,7 @@ func _open_aircraft(wizard: Control, saved: Dictionary) -> void:
 	await _await_worker(wizard)
 	var doc: Authoring = wizard.document()
 	check("the aircraft opens as a new draft of it", doc.aircraft_uuid() == str(saved.aircraft_uuid) and doc.published_revision == 2
-		and doc.draft_id != str(saved.draft_id) and doc.name == NAME and doc.appearance() == {"mode": "solid", "color": "#2e7d32"})
+		and doc.draft_id != str(saved.draft_id) and doc.name == NAME and doc.appearance() == {"mode": "solid", "color": "#2e7d32", "led_kit": "fitted_v1"})
 	wizard.go_to_step("review_test")
 	await _settle(2)
 	(_find(wizard, "SaveAircraft") as Button).pressed.emit()

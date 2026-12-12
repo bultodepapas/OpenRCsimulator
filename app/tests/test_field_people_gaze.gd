@@ -440,12 +440,19 @@ func _test_default_scenery() -> void:
 	var roles := {}
 	for i in model.person_count():
 		roles[model.person_role(i)] = int(roles.get(model.person_role(i), 0)) + 1
-	_check("default roles", roles == {pilot = 2, pits = 2, worker = 3, spectator = 6}, str(roles))
-	var slots := []
+	_check("default roles", roles == {pilot = 3, pits = 2, worker = 3, spectator = 5}, str(roles))
+	var bays: Array = scenery.pilot_stations
+	var slots: Array[int] = []
+	var people: Array = population.get_meta("people")
 	for i in model.person_count():
-		if model.companion_slot(i) >= 0:
-			slots.append(model.companion_slot(i))
-	_check("both flight-line pilots fly companion slots 0 and 1", slots == [0, 1], str(slots))
+		var slot: int = model.companion_slot(i)
+		if slot >= 0:
+			slots.append(slot)
+			var head: Vector3 = people[i].pivot
+			_check("pilot follows the aircraft assigned to their own bay",
+				slot < bays.size() and Vector2(head.x, head.z).distance_to(Vector2(bays[slot].east, -bays[slot].north)) < 0.35)
+	slots.sort()
+	_check("all companion slots have a pilot", slots == [0, 1, 2], str(slots))
 	model.reset(0.0, Vector3(0.0, 30.0, -80.0))
 	for i in 480:
 		var t := float(i + 1) / 240.0

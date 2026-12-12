@@ -37,6 +37,9 @@ func check(ok: bool, label: String) -> void:
 
 
 func _run() -> void:
+	if "--paint-receivers" in OS.get_cmdline_user_args():
+		await _paint_receivers()
+		return
 	var world := Node3D.new()
 	root.add_child(world)
 	var visual_a: Dictionary = Model.build()
@@ -123,15 +126,19 @@ func _run() -> void:
 			and not _shares_material(runtime_a, runtime_b),
 			role + " emissive materials are cloned and isolated per vehicle")
 
-	# Head and auxiliary output follow independent switches and fade to zero in daylight.
+	var artwork := (mesh_a.Carroceria_Casco as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+	check(artwork.emission_texture != null and (artwork.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY
+		or artwork.emission == Color.BLACK), "a black authored accent texel cannot emit light from ordinary paint")
+
+	# Switched fixtures retain electrical output as the world exposure changes.
 	nitro_lights_a.observe({}, 1.0, false, false, false)
 	var head_material_off := _group_emission_level("head", mesh_a, source_a)
 	nitro_lights_a.observe({}, 0.0, true, false, false)
 	var head_day := _role_energy(spots_a, "head")
-	check(head_day > 0.0 and head_day < 2.1, "headlights dim to their low daylight level")
+	check(head_day > 0.0, "switched headlights project in daylight")
 	nitro_lights_a.observe({}, 1.0, true, false, false)
 	var head_on := _role_energy(spots_a, "head")
-	check(head_on > head_day, "headlight toggle and night weight increase forward brightness")
+	check(is_equal_approx(head_on, head_day), "switched headlight output is independent of solar elevation")
 	check(_group_emission_level("head", mesh_a, source_a) > head_material_off,
 		"head lamp lens emission brightens when headlights switch on")
 	check(_group_emission_level("running", mesh_a, source_a) > 0.0,
@@ -518,3 +525,139 @@ func _new_test_activity(id: String) -> Variant:
 	return activity
 
 
+
+## Isolated scene using per-instance stock material bindings. Identical curved samples permit
+## comparison of the specular lobes without livery artwork or tire geometry moving the peak.
+func _paint_receivers() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Monster Car 2 paint receivers require a rendered viewport.")
+		quit(1)
+		return
+	root.size = Vector2i(1920, 1080)
+	var world := Node3D.new()
+	root.add_child(world)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color.BLACK
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_energy = 0.0
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.glow_enabled = false
+	environment.tonemap_exposure = 0.75
+	var lighting := WorldEnvironment.new()
+	lighting.environment = environment
+	world.add_child(lighting)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 0.8
+	camera.position = Vector3(0, 0, 2.0)
+	world.add_child(camera)
+	camera.current = true
+	var sample := MeshInstance3D.new()
+	world.add_child(sample)
+	var paint_patch := _paint_sample_mesh(Vector2(0.12, 0.11))
+	var accent_patch := _paint_sample_mesh(Vector2(0.92578125, 0.31640625))
+	for skin: String in ["", "azul_electrico", "naranja_lava"]:
+		var model := Model.build(skin)
+		if not model.ok:
+			check(false, "paint model failed to build: " + skin)
+			continue
+		var vehicle: Node3D = model.root
+		vehicle.position.x = 40.0
+		world.add_child(vehicle)
+		var lights := Lights.new()
+		if not lights.prepare(model):
+			check(false, "paint model failed lamp admission: " + skin)
+			vehicle.free()
+			continue
+		var paint: StandardMaterial3D = model._mesh_nodes.Carroceria_Casco.get_active_material(0)
+		var rubber: StandardMaterial3D = model.nodes.FL_WheelMesh.get_active_material(0)
+		check(paint.resource_name == "Pintura_Livery" and rubber.resource_name == "Caucho_Llanta", "factory-bound paint and tire")
+		sample.material_override = paint
+		var active_samples: Array[Color] = []
+		for patch: ArrayMesh in [paint_patch, accent_patch]:
+			sample.mesh = patch
+			for enabled: bool in [false, true]:
+				lights.observe({}, 1.0, false, false, enabled)
+				var image := await _receiver_frame()
+				active_samples.append(image.get_pixelv(image.get_size() / 2).srgb_to_linear())
+		check(active_samples[0].is_equal_approx(active_samples[1]) and active_samples[1].get_luminance() < 0.004,
+			skin + " ordinary pigment stays dark when only the accent is powered")
+		var accent := active_samples[3] - active_samples[2]
+		var hue := 1 if skin.is_empty() else 2 if skin == "azul_electrico" else 0
+		check(accent[hue] > 0.01 and accent[hue] > 1.5 * maxf(accent[(hue + 1) % 3], accent[(hue + 2) % 3]),
+			skin + " accent emits its livery color in the absence of direct light")
+		# Move one working low beam from the distant vehicle to illuminate the sample.
+		lights.observe({}, 1.0, true, false, false)
+		var beam := lights.headlights[0]
+		sample.mesh = paint_patch
+		var profiles: Array[Dictionary] = []
+		for material: StandardMaterial3D in [paint, rubber]:
+			sample.material_override = material
+			for x: float in [-0.70, 0.70]:
+				beam.look_at_from_position(Vector3(x, 0, 1.40), Vector3.ZERO)
+				profiles.append(_highlight_profile(await _receiver_frame()))
+		var paint_left := profiles[0]
+		var paint_right := profiles[1]
+		var rubber_left := profiles[2]
+		var rubber_right := profiles[3]
+		check(paint_left.peak_x < -20 and paint_right.peak_x > 20 and paint_left.peak > 0.01 and paint_right.peak < 0.99,
+			skin + " moving low beam shifts a resolved highlight across passive paint")
+		check(rubber_left.peak_x < 0 and rubber_right.peak_x > 0 and rubber_left.peak > 0.0005
+			and paint_left.width < rubber_left.width and paint_right.width < rubber_right.width,
+			skin + " rubber has a broader reflection than the lacquer under the same beam")
+		print("Monster Car 2 paint ", skin if not skin.is_empty() else "factory", " accent linear=", accent,
+			" paint L/R, tire L/R=", profiles)
+		vehicle.free()
+	world.free()
+	await process_frame
+	print("Monster Car 2 paint receiver pixels: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)
+
+
+func _paint_sample_mesh(uv_center: Vector2) -> ArrayMesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.28
+	sphere.height = 0.56
+	sphere.radial_segments = 128
+	sphere.rings = 64
+	var arrays := sphere.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	# A small region of continuous UVs retains texture filtering and the authored BRDF.
+	for i in uvs.size():
+		uvs[i] = uv_center + (uvs[i] - Vector2(0.5, 0.5)) * 0.0005
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _receiver_frame() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	check(image.get_size() == Vector2i(1920, 1080), "receiver readback is 1080p")
+	return image
+
+
+func _highlight_profile(image: Image) -> Dictionary:
+	var center := image.get_size() / 2
+	const RADIUS := 375  # 0.28 m sample radius at 1080 pixels / 0.8 m.
+	var values := PackedFloat32Array()
+	var peak := 0.0
+	var peak_x := 0
+	for x in range(-RADIUS, RADIUS + 1):
+		var luminance := 0.0
+		for dy in range(-2, 3):
+			luminance += image.get_pixel(center.x + x, center.y + dy).srgb_to_linear().get_luminance()
+		luminance /= 5.0
+		values.append(luminance)
+		if luminance > peak:
+			peak = luminance
+			peak_x = x
+	var width := 0
+	for value in values:
+		if value >= peak * 0.5: width += 1
+	return {"peak": peak, "peak_x": peak_x, "width": width}

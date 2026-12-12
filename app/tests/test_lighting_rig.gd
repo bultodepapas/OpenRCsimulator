@@ -243,10 +243,49 @@ func _run() -> void:
 	inherited.free()
 	rig.free()
 	disabled_rig.free()
+	_check_installation_changes(stage)
 	stage.free()
 
 	print("lighting rig: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _check_installation_changes(stage: Node3D) -> void:
+	var aircraft := _make_aircraft(stage, "InstallationAircraft")
+	aircraft.set_meta("light_anchors", {"nav_left": {"position": Vector3(-0.25, 0, 0), "normal": Vector3.LEFT},
+		"landing": {"position": Vector3(0, 0, -0.45)}})
+	var rig := Rig.new()
+	var profile := Profile.defaults()
+	profile.version = 2
+	profile["installation"] = "fitted"
+	var result := rig.configure(aircraft, profile)
+	if not result.ok: print(result.errors)
+	var kit := rig.get_kit()
+	_check("v2 inherited colors bind a concrete installation", result.ok and kit != null and rig.budget_info().active)
+	if kit != null:
+		rig.set_mode("off")
+		var passive := kit.get_node_or_null("PassiveHardware") as Node3D
+		var port := kit.get_node_or_null("nav_left") as MeshInstance3D
+		_check("power off retains fitted hardware with dark apertures", passive != null and passive.is_visible_in_tree() and port != null and not port.is_visible_in_tree())
+		result = rig.configure(aircraft, profile)
+		_check("reapplying fitted keeps the same installation and power state", result.ok and rig.get_kit() == kit and kit.get_meta("mode") == "off")
+	profile["installation"] = "none"
+	result = rig.configure(aircraft, profile)
+	kit = rig.get_kit()
+	_check("switching to none removes retrofit hardware and preserves authored port", result.ok and kit != null and not kit.has_node("PassiveHardware") and kit.has_node("nav_left") and not kit.has_node("strip_left"))
+	if kit != null:
+		rig.set_mode("nav")
+		rig.advance(0.5, {"distance_m": 1.0, "exposure": 1.0})
+		_check("none can still power a factory navigation light", kit.has_node("nav_left/nav_spill"))
+		rig.set_mode("all", 0.0)
+		rig.advance(0.5)
+		var beam := kit.get_node_or_null("landing_light") as SpotLight3D
+		_check("zero gain extinguishes the factory landing beam with inherited colors", beam != null and beam.light_energy == 0.0)
+	result = rig.configure(aircraft, Profile.defaults())
+	_check("restoring lazy v1 inheritance releases generated installation", result.ok and rig.get_kit() == null and not aircraft.has_node("NightKit"))
+	rig.dispose()
+	rig.free()
+	aircraft.free()
 
 
 func _make_aircraft(parent: Node3D, node_name: String) -> Node3D:

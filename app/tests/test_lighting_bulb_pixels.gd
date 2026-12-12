@@ -1,6 +1,7 @@
 extends SceneTree
 ## Native rendered pixels for stock and RGB physical bulbs. Headless skips pixels explicitly.
 
+const Airplane := preload("res://render/airplane.gd")
 const Lights := preload("res://render/world/aircraft_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const Clock := preload("res://render/shader_clock.gd")
@@ -14,6 +15,7 @@ const CLOCK_SECONDS := 8.25
 
 var _checks := 0
 var _failures := 0
+var _fitted_capture := false
 var _capture_requested := false
 var _capture_directory := ""
 var _viewport: SubViewport
@@ -26,7 +28,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for argument: String in OS.get_cmdline_user_args():
-		if argument.begins_with("--capture-physical-bulbs="):
+		if argument.begins_with("--capture-fitted-led="):
+			_fitted_capture = true
+			_capture_requested = true
+			_capture_directory = argument.trim_prefix("--capture-fitted-led=").strip_edges()
+		elif argument.begins_with("--capture-physical-bulbs="):
 			_capture_requested = true
 			_capture_directory = argument.trim_prefix("--capture-physical-bulbs=").strip_edges()
 	if DisplayServer.get_name() == "headless":
@@ -41,6 +47,13 @@ func _run() -> void:
 			quit(1)
 			return
 	_setup_viewport()
+	if _fitted_capture:
+		await _capture_installation()
+		_viewport.free()
+		await process_frame
+		print("Fitted aircraft LED pixels: %d checks, %d failed" % [_checks, _failures])
+		quit(1 if _failures else 0)
+		return
 	var bulbs := _make_bulbs()
 	var on := await _frame()
 	_check("native pixel image is 1920x1080", on != null and on.get_size() == SIZE)
@@ -92,6 +105,86 @@ func _run() -> void:
 	await process_frame
 	print("Physical bulb native pixels: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## Matched orthographic close-ups of an unmodified catalog wingtip. Aperture,
+## camera, illumination, clock and exposure remain fixed across all three states.
+func _capture_installation() -> void:
+	var aircraft := Airplane.build("jensen-das-ugly-stik-60")
+	var model := aircraft.get("root") as Node3D
+	_check("catalog aircraft builds for daytime fitting capture", model != null)
+	if model == null: return
+	_viewport.add_child(model)
+	var kit := Lights.attach(model, {}, "fitted")
+	var lamp := kit.get_node_or_null("nav_left") as MeshInstance3D
+	_check("port optic is a fitted removable package", lamp != null and lamp.has_meta("lamp_diameter_m"))
+	if lamp == null or not lamp.has_meta("lamp_diameter_m"): return
+	var host_path := str(lamp.get_meta("lighting_surface_host", NodePath()))
+	_check("catalog retrofit has a supporting skin mesh", not host_path.is_empty() and model.get_node_or_null(NodePath(host_path)) is MeshInstance3D)
+	var seat := lamp.global_position
+	var outward := lamp.global_basis.y.normalized()
+	var tangent := lamp.global_basis.z.normalized()
+	var center := seat + outward * 0.002
+	var diameter := float(lamp.get_meta("lamp_diameter_m"))
+	var environment := _viewport.find_world_3d().environment
+	environment.tonemap_exposure = 1.0
+	environment.ambient_light_energy = 0.32
+	environment.background_color = Color(0.18, 0.20, 0.23)
+	Exposure.set_value(1.0)
+	for node in _viewport.get_children():
+		if node is DirectionalLight3D:
+			node.light_energy = 0.85
+			node.look_at_from_position(center + outward * 0.7 + tangent * 0.45 + lamp.global_basis.x * 0.4,
+				center, lamp.global_basis.x)
+	_camera.size = 0.030
+	var captures := {}
+	for view: String in ["front", "side"]:
+		var angle := outward if view == "front" else (tangent + outward * 0.18).normalized()
+		var up := tangent if view == "front" else outward
+		_camera.look_at_from_position(center + angle * 0.13, center, up)
+		var frames: Array[Image] = []
+		for state: String in ["absent", "off", "on"]:
+			var mode := "none" if state == "absent" else "fitted"
+			kit = Lights.attach(model, {}, mode)
+			Lights.set_mode(kit, "nav" if state == "on" else "off")
+			var frame := await _frame()
+			_check("%s %s saves 1080p catalog wingtip" % [view, state], frame != null and frame.get_size() == SIZE
+				and frame.save_png(_capture_directory.path_join("%s-%s.png" % [view, state])) == OK)
+			frames.append(frame)
+		var patch := Vector2i(_camera.unproject_position(center))
+		if view == "front":
+			var background := environment.background_color.srgb_to_linear()
+			var backing := frames[0].get_pixelv(patch).srgb_to_linear()
+			_check("visible airframe backs the bare socket along its outward axis",
+				Vector3(backing.r - background.r, backing.g - background.g, backing.b - background.b).length() > 0.025)
+		var passive_difference := 0.0
+		var red_increment := 0.0
+		var samples := 0
+		for y in range(patch.y - 140, patch.y + 141, 3):
+			for x in range(patch.x - 140, patch.x + 141, 3):
+				var absent := frames[0].get_pixel(x, y).srgb_to_linear()
+				var passive := frames[1].get_pixel(x, y).srgb_to_linear()
+				var powered := frames[2].get_pixel(x, y).srgb_to_linear()
+				passive_difference += (absf(passive.r - absent.r) + absf(passive.g - absent.g)
+					+ absf(passive.b - absent.b)) / 3.0
+				red_increment += (powered.r - passive.r) - (powered.g - passive.g)
+				samples += 1
+		passive_difference /= samples
+		red_increment /= samples
+		_check("%s unpowered package contrasts with bare airframe" % view, passive_difference > 0.003, str(passive_difference))
+		_check("%s powered port lens adds a red signal" % view, red_increment > 0.007, str(red_increment))
+		captures[view] = {"off_minus_absent_mean_abs_linear_rgb": passive_difference,
+			"on_minus_off_mean_red_less_green": red_increment,
+			"camera_position_m": _array(_camera.global_position), "camera_up": _array(up)}
+	var file := FileAccess.open(_capture_directory.path_join("fitted-led.json"), FileAccess.WRITE)
+	_check("write measured daytime fitting capture metadata", file != null)
+	if file != null:
+		file.store_string(JSON.stringify({"aircraft": "jensen-das-ugly-stik-60", "zone": "nav_left",
+			"diameter_m": diameter, "host": host_path, "orthographic_height_m": _camera.size, "width_px": SIZE.x, "height_px": SIZE.y,
+			"exposure": 1.0, "clock_s": CLOCK_SECONDS, "seat_model_m": _array(seat), "captures": captures,
+			"method": RenderingServer.get_current_rendering_method(), "driver": RenderingServer.get_current_rendering_driver_name(),
+			"adapter": RenderingServer.get_video_adapter_name(), "engine": Engine.get_version_info()}, "  ", true, true) + "\n")
+		file.close()
 
 
 func _setup_viewport() -> void:

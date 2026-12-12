@@ -5,9 +5,9 @@ const Frames = preload("res://render/frames.gd")
 const Detail = preload("res://render/pilot_station_detail.gd")
 const Finish = preload("res://render/pilot_station.gdshader")
 const MAPS := {
-	"wood_color": preload("res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg"),
-	"wood_normal": preload("res://assets/landscape/pilot-station/Wood050_1K-JPG_NormalGL.jpg"),
-	"wood_roughness": preload("res://assets/landscape/pilot-station/Wood050_1K-JPG_Roughness.jpg"),
+	"wood_color": preload("res://assets/landscape/flightline/weathered_rails_color.jpg"),
+	"wood_normal": preload("res://assets/landscape/flightline/weathered_rails_normal_gl.jpg"),
+	"wood_roughness": preload("res://assets/landscape/flightline/weathered_rails_roughness.jpg"),
 	"concrete_color": preload("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Color.jpg"),
 	"concrete_normal": preload("res://assets/landscape/pilot-station/Concrete034_1K-JPG_NormalGL.jpg"),
 	"concrete_roughness": preload("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Roughness.jpg"),
@@ -22,6 +22,7 @@ static func build(cue: Dictionary) -> Node3D:
 	var kit := Detail.build(float(cue.width), float(cue.depth), float(cue.height))
 	var material := ShaderMaterial.new()
 	material.shader = Finish
+	material.set_shader_parameter("station_size_m", Vector3(cue.width, cue.height, cue.depth))
 	for channel: String in MAPS:
 		material.set_shader_parameter(channel, MAPS[channel])
 	var mesh := MeshInstance3D.new()

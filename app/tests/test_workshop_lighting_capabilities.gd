@@ -20,6 +20,9 @@ func _run() -> void:
 	var preview: Control = editor._preview
 	check("inherited lighting has no misleading custom availability count", preview.get_lighting_capability_report().state == "inherit"
 		and not panel._availability_button.visible)
+	panel.set_capability_report({"state": "inherit", "warnings": ["nav_left: unsupported mount"]})
+	check("inherited program exposes actual fitting diagnostics", panel._availability_button.visible
+		and panel._availability_details.text.contains("nav_left: unsupported mount"))
 	var presentation := Presentation.defaults(editor._presentation_bindings, 3)
 	presentation.lighting = Profile.preset("custom")
 	for zone: Dictionary in presentation.lighting.zones:

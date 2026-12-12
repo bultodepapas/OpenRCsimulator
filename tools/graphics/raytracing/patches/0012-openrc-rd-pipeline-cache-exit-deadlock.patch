@@ -1,0 +1,105 @@
+OpenRC engine lane, patch 0012: RenderingDevice pipeline-cache save can hang the engine at exit
+
+Independent of the ray-tracing patches: applies to the bare pin and after 0001-0011. Upstream-reportable (the body
+below is written as an issue).
+
+Engine: Godot 4.8-beta2 (cafc17a192acf67903910a68aeb3c076c0907a4b), Forward+ on Vulkan, Linux; the code is the same
+in RenderingDevice and WorkerThreadPool on master at that commit.
+
+Symptom: after a session that compiled many pipelines (here: night scenes with many light variants), the process
+never exits. Main thread and every worker sleep in futex waits at 0 % CPU; the output (a capture) was already written.
+
+Analysis (servers/rendering/rendering_device.cpp, core/object/worker_thread_pool.cpp at the pin):
+1. Every pipeline creation (rendering_device.cpp:5090, 5178, 5422) calls update_pipeline_cache(), which takes the
+   device's recursive mutex (_THREAD_SAFE_METHOD_, :8874) and, once the cache grew by
+   rendering/rendering_device/pipeline_cache/save_chunk_size_mb, posts _save_pipeline_cache as a WorkerThreadPool
+   task (:8913) while still holding that mutex.
+2. Main::cleanup() deletes the main loop and calls WorkerThreadPool::exit_languages_threads() (main/main.cpp:5315)
+   long before the RenderingDevice is finalized (finalize_display(), :5391). From then on the pool is at
+   RUNLEVEL_EXIT_LANGUAGES, and _post_tasks() (worker_thread_pool.cpp:240-242) makes every new post wait on
+   control_cond_var until WorkerThreadPool::finish(), which Main::cleanup() calls only after finalize_display().
+   A pipeline created after that point (for example while the rendering server flushes its last commands, or by a
+   pool task that was in a collaborative wait when the pool counted its threads idle) therefore blocks inside
+   add_native_task() forever, holding the device mutex; the next RenderingDevice call on the main thread blocks on
+   that mutex. Nobody runs: this is the observed hang.
+3. RenderingDevice::finalize() (:9207) calls update_pipeline_cache(true), which waits for a pending save with
+   wait_for_task_completion() (:8880) while holding the device mutex. The save task locks the same mutex first
+   (_save_pipeline_cache(), :8920) to serialize the cache. A caller that is not a pool thread waits on the task's
+   semaphore and never runs the task itself (worker_thread_pool.cpp:453-455), so if the save is queued or running on
+   a worker at that moment, the worker blocks on the mutex and the waiter on the task: a lock-order deadlock. A
+   recursive mutex does not help across threads. In the stock shutdown order the pool is drained by
+   exit_languages_threads() before finalize(), so this needs another shutdown order, but nothing guarantees it.
+
+Fix (RenderingDevice only, no change to settings or the cache file):
+- The closing update sets pipeline_cache_closing and takes the pending task id under the mutex, then waits for that
+  save WITHOUT holding the mutex, then re-locks and does the final synchronous save as before.
+- A non-closing update never starts a background save once closing is set, and none while there is no main loop
+  (before startup completes or after Main::cleanup() deleted it, which precedes exit_languages_threads()), so no task
+  is posted while the pool refuses posts. Pipelines created then are saved by the closing save.
+Why no save is lost or truncated: background saves and the closing save are serialized. A save started before
+closing is awaited to completion (its file write included) before the closing save serializes the cache under the
+mutex and rewrites the file; after closing is set no other save can start, so the closing save is the last and only
+writer, and it covers every pipeline created up to finalize(). During normal running (main loop present, not closing)
+behaviour is unchanged; before the main loop exists, background saves are deferred to the first update after it does.
+
+diff --git a/servers/rendering/rendering_device.cpp b/servers/rendering/rendering_device.cpp
+index afff76e..ebff337 100644
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -8871,18 +8871,35 @@ Vector<uint8_t> RenderingDevice::_load_pipeline_cache() {
+ void RenderingDevice::update_pipeline_cache(bool p_closing) {
+ 	ERR_FAIL_COND(!pipeline_cache_enabled);
+ 
++	if (p_closing) {
++		// A background save takes this device's lock to serialize the cache, so it must be awaited without holding the
++		// lock: waiting under it deadlocks once that save is running on a worker thread. From here on no background save
++		// starts, so the synchronous save below is the only writer left.
++		WorkerThreadPool::TaskID pending_save = WorkerThreadPool::INVALID_TASK_ID;
++		{
++			_THREAD_SAFE_METHOD_
++			pipeline_cache_closing = true;
++			pending_save = pipeline_cache_save_task;
++			pipeline_cache_save_task = WorkerThreadPool::INVALID_TASK_ID;
++		}
++		if (pending_save != WorkerThreadPool::INVALID_TASK_ID) {
++			WorkerThreadPool::get_singleton()->wait_for_task_completion(pending_save);
++		}
++	}
++
+ 	_THREAD_SAFE_METHOD_
+ 
+-	{
++	if (!p_closing) {
+ 		bool still_saving = pipeline_cache_save_task != WorkerThreadPool::INVALID_TASK_ID && !WorkerThreadPool::get_singleton()->is_task_completed(pipeline_cache_save_task);
+-		if (still_saving) {
+-			if (p_closing) {
+-				WorkerThreadPool::get_singleton()->wait_for_task_completion(pipeline_cache_save_task);
+-				pipeline_cache_save_task = WorkerThreadPool::INVALID_TASK_ID;
+-			} else {
+-				// We can't save until the currently running save is done. We'll retry next time; worst case, we'll save when exiting.
+-				return;
+-			}
++		if (still_saving || pipeline_cache_closing) {
++			// We can't save until the currently running save is done. We'll retry next time; worst case, we'll save when exiting.
++			return;
++		}
++		if (OS::get_singleton()->get_main_loop() == nullptr) {
++			// No background save before the main loop exists or after it was deleted at shutdown: once the main loop is
++			// gone, WorkerThreadPool::exit_languages_threads() makes any new task post wait until the pool finishes,
++			// which would block this thread (holding this lock) for good. The closing save writes what is left.
++			return;
+ 		}
+ 	}
+ 
+diff --git a/servers/rendering/rendering_device.h b/servers/rendering/rendering_device.h
+index f2b1085..16d5fff 100644
+--- a/servers/rendering/rendering_device.h
++++ b/servers/rendering/rendering_device.h
+@@ -1246,6 +1246,7 @@ private:
+ 	size_t pipeline_cache_size = 0;
+ 	String pipeline_cache_file_path;
+ 	WorkerThreadPool::TaskID pipeline_cache_save_task = WorkerThreadPool::INVALID_TASK_ID;
++	bool pipeline_cache_closing = false; // Set by the closing update; no background save starts after it.
+ 
+ 	Vector<uint8_t> _load_pipeline_cache();
+ 	static void _save_pipeline_cache(void *p_data);

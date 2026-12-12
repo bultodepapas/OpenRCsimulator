@@ -41,6 +41,23 @@ func _run() -> void:
 	check(not scene.enable_audio and not scene._wet_effects.audio_enabled
 		and not scene._wet_effects._audio_player.playing and scene._wet_effects._audio_player.stream == null,
 		"muting from the garage stops an active splash and disables new water sound")
+	# Home selects time in legacy mode through Conditions and World, with an empty activity snapshot.
+	var conditions := preload("res://render/world/conditions.gd").resolve(PackedStringArray(["--time_of_day=night"]))
+	var sky := preload("res://render/world/sky_state.gd").state(
+		preload("res://render/world/ephemeris.gd").sky(conditions.when))
+	var previous_sky := Activity.Atmosphere.state
+	Activity.Atmosphere.state = sky
+	scene._process(0.0)
+	check(scene._lighting.is_empty() and scene._effects._night_weight == 1.0,
+		"legacy Home night reaches vehicle lighting and effects")
+	scene._lighting = {"solar": {"elevation_deg": 55.0}}
+	scene._process(0.0)
+	check(scene._effects._night_weight == 0.0, "explicit noon wins over the Home night sky")
+	scene._lighting = {"solar": {"elevation_deg": -0.5}}
+	scene._process(0.0)
+	check(is_equal_approx(scene._effects._night_weight, 0.5), "twilight reaches the continuous night blend")
+	scene._lighting = {}
+	Activity.Atmosphere.state = previous_sky
 	var ready: bool = scene.session.reset("track_rollers") and reference.session.reset("track_rollers")
 	scene._after_reset()
 	reference._after_reset()

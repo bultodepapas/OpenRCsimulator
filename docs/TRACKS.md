@@ -27,12 +27,12 @@ Register a new track's prefix and source scope here. Carry an existing ID throug
 
 ## Aircraft and other vehicles
 
-Airframe owners maintain their source pipeline, geometry, declared bindings and aircraft-specific tests. The [aircraft contract](AIRCRAFT_CONTRACT.md) governs shared schemas, units and node names.
+Airframe owners maintain their source pipeline, geometry, declared bindings and aircraft-specific tests. AS coordinates model bindings in the shared [aircraft presentation adapter](../app/render/airplane.gd) with rendering and the affected model owners. The [aircraft contract](AIRCRAFT_CONTRACT.md) governs shared schemas, units and node names.
 
 | Step family | Airframe or vehicle and source scope | Shared interfaces |
 | --- | --- | --- |
 | AS | [Aircraft standardization](plans/aircraft-standardization.md), shared modules, binding generators and conformance fixtures | Extend shared capabilities with the consumer and the affected airframe owners. |
-| US, US-V | [Ugly Stik .60](UGLY-STIK-PLAN.md), `assets/aircraft/ugly-stik-60/`, `ugly_stik_*` model code and `app/render/airplane.gd` | D-series aero, NITRO and EL own their laws. |
+| US, US-V | [Ugly Stik .60](UGLY-STIK-PLAN.md), `assets/aircraft/ugly-stik-60/` and `ugly_stik_*` model code | Supplies the Stik bindings to the presentation adapter. D-series aero, NITRO and EL own their laws. |
 | EX | [Extra 300S .60](EXTRA-300-PLAN.md), `assets/aircraft/extra-300s-60/`, `extra_300s_*`, `research/extra-300/` | Propulsion, generated physics, catalog. |
 | AS-VF / Extra 300 EP | [Source and generators](../research/extra-300-electric/README.md), `assets/aircraft/extra-300-electric/`, `app/aircraft/extra_300_electric_*`, `research/extra-300-electric/` | Shared aircraft contract, electric propulsion, wheel profiles, catalog and Workshop. |
 | AS-VF / GTP | [Guaro3d Twin Porter integration](plans/guaro3d-twin-porter.md), `assets/aircraft/guaro3d-twin-porter/` | Experimental RC data, articulated model, equal-drive approximation, author credits and aircraft-specific verification; full repeated propulsors and physical validation remain separate. |

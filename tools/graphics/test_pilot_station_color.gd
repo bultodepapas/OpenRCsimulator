@@ -9,9 +9,11 @@ const CASES := [
 	{name="inox_tag", tag=Color(0.8,0.8,0.8), id=2},
 	{name="rubber_tag", tag=Color(0.01,0.01,0.01), id=3},
 	{name="frame_tag", tag=Color(0.08,0.16,0.20), id=4},
+	{name="sedge_tag", tag=Color(0.27,0.32,0.14,0.2), id=5},
 	{name="inox_palette", tag=Color(0.8,0.8,0.8), color=Color(0.55,0.60,0.62)},
 	{name="rubber_palette", tag=Color(0.01,0.01,0.01), color=Color(0.018,0.023,0.024)},
 	{name="frame_palette", tag=Color(0.08,0.16,0.20), color=Color(0.035,0.105,0.125)},
+	{name="sedge_palette", tag=Color(0.27,0.32,0.14,0.2), color=Color(0.27,0.32,0.14)},
 ]
 
 func _initialize() -> void:
@@ -39,9 +41,9 @@ func _run() -> void:
 	var full_shader := Shader.new()
 	full_shader.code = source.replace(mode, "render_mode unshaded, fog_disabled;")
 	var tag_shader := Shader.new()
-	tag_shader.code = full_shader.code.left(full_shader.code.find("void fragment() {")) + "void fragment() { ALBEDO = vec3(material_id / 4.0); }"
+	tag_shader.code = full_shader.code.left(full_shader.code.find("void fragment() {")) + "void fragment() { ALBEDO = vec3(material_id / 5.0); }"
 	var reference_shader := Shader.new()
-	reference_shader.code = "shader_type spatial; render_mode unshaded, fog_disabled; uniform float expected_id; void fragment() { ALBEDO = vec3(expected_id / 4.0); }"
+	reference_shader.code = "shader_type spatial; render_mode unshaded, fog_disabled; uniform float expected_id; void fragment() { ALBEDO = vec3(expected_id / 5.0); }"
 	var viewport := SubViewport.new()
 	viewport.size = SIZE
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -56,7 +58,7 @@ func _run() -> void:
 	world.add_child(environment)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 11.0
+	camera.size = CASES.size() * 1.1
 	camera.position = Vector3(0,0,10)
 	world.add_child(camera)
 	camera.look_at(Vector3.ZERO)
@@ -64,7 +66,7 @@ func _run() -> void:
 	var samples: Array[Dictionary] = []
 	for i in CASES.size():
 		var item: Dictionary = CASES[i]
-		var y := 4.4 - float(i) * 1.1
+		var y := (0.5 * (CASES.size() - 1) - float(i)) * 1.1
 		var material := ShaderMaterial.new()
 		material.shader = tag_shader if item.has("id") else full_shader
 		var actual := _panel(item.tag, material, Vector3(-1.0,y,0))
@@ -82,7 +84,7 @@ func _run() -> void:
 		world.add_child(expected)
 		var display_reference: Color = item.get("color", Color.WHITE)
 		if item.has("id"):
-			display_reference = Color(float(item.id)/4.0, float(item.id)/4.0, float(item.id)/4.0)
+			display_reference = Color(float(item.id)/5.0, float(item.id)/5.0, float(item.id)/5.0)
 			if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 				display_reference = display_reference.linear_to_srgb()
 		samples.append({name=item.name, actual=actual.position, expected=expected.position, display_reference=display_reference})

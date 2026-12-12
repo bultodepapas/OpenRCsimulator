@@ -130,6 +130,8 @@ func _add_test_flowers(copy: Dictionary, row: Array) -> Dictionary:
 
 
 func _mutations() -> void:
+	_refuse("pilot bay across the flightline barrier", func(c: Dictionary) -> void: _set_placement(c, "pilots", [4.4, 7.5, 0.0]), "clear footprint")
+	_refuse("pilot bay overlapping the player's pad", func(c: Dictionary) -> void: _set_placement(c, "pilots", [0.1, 0.8, 0.0]), "clear footprint")
 	_refuse("unknown format", func(c: Dictionary) -> void: c.format = "openrc-scenery v0", "format")
 	_refuse("another field's data", func(c: Dictionary) -> void: c.field = "elsewhere", "field")
 	_refuse("unknown theme", func(c: Dictionary) -> void: c.theme = "winter", "theme")
@@ -192,7 +194,9 @@ func _layout_current() -> void:
 		_check("tools/scenery/place.py present", false, tool)
 		return
 	var out: Array = []
-	var code := OS.execute("python3", [tool, "--check"], out, true)
+	# The checked runner knows its interpreter even on Windows workers without a python3 alias.
+	var python := OS.get_environment("OPENRC_CHECK_PYTHON")
+	var code := OS.execute("python3" if python.is_empty() else python, ["-X", "utf8", tool, "--check"], out, true)
 	_check("app/data/scenery/default.json matches tools/scenery/place.py", code == 0, str(out))
 
 

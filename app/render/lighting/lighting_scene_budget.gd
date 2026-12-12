@@ -7,6 +7,7 @@ const DEFAULT_QUALITY := "standard"
 const VALID_QUALITIES := ["low", "standard", "high"]
 const MAX_REGISTERED_OWNERS := 128
 const MAX_PER_OWNER_REQUEST := 2
+const MAX_FITTED_SPILL := 4 # two independent wingtip apertures and two strips
 const MAX_PRIORITY := 1000
 const MAX_DISTANCE_M := 1000000.0
 const MAX_REENTRANT_RESOLVES := 4
@@ -45,7 +46,7 @@ static func for_world(world: World3D):
 
 
 ## Register a weak owner identity and its StringName callback. Stable IDs must be unique per World3D.
-func register_owner(owner: Object, stable_id: String, publish_method: StringName = PUBLISH_METHOD) -> bool:
+func register_owner(owner: Object, stable_id: String, publish_method: StringName = PUBLISH_METHOD, fitted := false) -> bool:
 	if not _world_is_live() or owner == null or not is_instance_valid(owner):
 		return false
 	var normalized_id := stable_id.strip_edges()
@@ -58,7 +59,7 @@ func register_owner(owner: Object, stable_id: String, publish_method: StringName
 		var existing_owner: Variant = (existing.get("owner") as WeakRef).get_ref()
 		if existing_owner == owner:
 			if str(existing.get("stable_id", "")) != normalized_id \
-					or StringName(existing.get("publish_method", PUBLISH_METHOD)) != publish_method:
+					or StringName(existing.get("publish_method", PUBLISH_METHOD)) != publish_method or existing.fitted != fitted:
 				if pruned: _resolve_and_publish()
 				return false
 			if pruned:
@@ -77,10 +78,12 @@ func register_owner(owner: Object, stable_id: String, publish_method: StringName
 		"owner": weakref(owner),
 		"stable_id": normalized_id,
 		"publish_method": publish_method,
+		"fitted": fitted,
 		"priority": 0,
 		"distance_m": MAX_DISTANCE_M,
 		"requested_spill": 0,
 		"requested_vfx": 0,
+		"strobe": false,
 		"grant": _empty_grant(),
 	}
 	_resolve_and_publish()
@@ -102,10 +105,11 @@ func submit(owner: Object, request: Dictionary) -> Dictionary:
 		_owners.erase(owner_key)
 		_resolve_and_publish()
 		return _empty_grant()
-	var checked := _normalize_request(request)
+	var checked := _normalize_request(request, entry.fitted)
 	if not bool(checked.get("ok", false)):
 		entry["requested_spill"] = 0
 		entry["requested_vfx"] = 0
+		entry["strobe"] = false
 		_owners[owner_key] = entry
 		_resolve_and_publish()
 		return _empty_grant()
@@ -113,6 +117,7 @@ func submit(owner: Object, request: Dictionary) -> Dictionary:
 	entry["distance_m"] = checked.distance_m
 	entry["requested_spill"] = checked.spill_lights
 	entry["requested_vfx"] = checked.vfx_anchors
+	entry["strobe"] = request.get("strobe", false) == true
 	_owners[owner_key] = entry
 	_resolve_and_publish()
 	return grant_for(owner)
@@ -143,7 +148,7 @@ func unregister_owner(owner: Object) -> void:
 		return
 	var old_grant: Dictionary = entry.get("grant", _empty_grant())
 	_owners.erase(owner_key)
-	if int(old_grant.get("spill_lights", 0)) > 0 or int(old_grant.get("vfx_anchors", 0)) > 0:
+	if old_grant != _empty_grant():
 		_publish(entry, _empty_grant())
 	_resolve_and_publish()
 
@@ -203,13 +208,22 @@ func _resolve_once() -> void:
 	var ranked := _ranked_entries()
 	var spill_left := _limit_for_quality()
 	var vfx_left := _limit_for_quality()
+	var strobe_free := _quality != "low"
 	var targets: Dictionary = {}
 	for entry: Dictionary in ranked:
 		var spill := mini(int(entry.get("requested_spill", 0)), spill_left)
 		var vfx := mini(int(entry.get("requested_vfx", 0)), vfx_left)
 		spill_left -= spill
+		# Standard can add tape or a tail aperture to a fitted owner already granted both ordinary slots.
+		# The supplemental slot cannot be spent by an unrelated actor, or by two actors at once.
+		if _quality == "standard" and spill == 2 and int(entry.requested_spill) > spill:
+			spill += 1
 		vfx_left -= vfx
-		targets[int(entry.get("owner_id", 0))] = {"spill_lights": spill, "vfx_anchors": vfx}
+		var target := {"spill_lights": spill, "vfx_anchors": vfx}
+		if strobe_free and entry.strobe:
+			target["strobe"] = true
+			strobe_free = false
+		targets[int(entry.get("owner_id", 0))] = target
 
 	# Publish all decreases first. A category increase is deferred until every owner's
 	# old grant has been reduced, so sequential owner updates cannot exceed the scene cap.
@@ -221,6 +235,7 @@ func _resolve_once() -> void:
 			"spill_lights": mini(int(old_grant.get("spill_lights", 0)), int(target.get("spill_lights", 0))),
 			"vfx_anchors": mini(int(old_grant.get("vfx_anchors", 0)), int(target.get("vfx_anchors", 0))),
 		}
+		if old_grant.has("strobe") and target.has("strobe"): reduced["strobe"] = true
 		if reduced != old_grant:
 			entry["grant"] = reduced
 			_owners[owner_id] = entry
@@ -247,7 +262,7 @@ func _revoke_all() -> void:
 			continue
 		var entry: Dictionary = _owners[owner_id]
 		var old_grant: Dictionary = entry.get("grant", _empty_grant())
-		if int(old_grant.get("spill_lights", 0)) == 0 and int(old_grant.get("vfx_anchors", 0)) == 0:
+		if old_grant == _empty_grant():
 			continue
 		var empty := _empty_grant()
 		entry["grant"] = empty
@@ -279,11 +294,13 @@ func _ranked_entries() -> Array[Dictionary]:
 
 func _make_receipt(ranked: Array) -> Dictionary:
 	var grants: Array[Dictionary] = []
+	var spill_limit := _limit_for_quality()
 	for entry_value: Variant in ranked:
 		if not entry_value is Dictionary:
 			continue
 		var entry: Dictionary = entry_value
 		var grant: Dictionary = entry.get("grant", _empty_grant())
+		spill_limit = maxi(spill_limit, int(grant.get("spill_lights", 0)))
 		grants.append({
 			"stable_id": str(entry.get("stable_id", "")),
 			"priority": int(entry.get("priority", 0)),
@@ -292,12 +309,14 @@ func _make_receipt(ranked: Array) -> Dictionary:
 			"requested_vfx_anchors": int(entry.get("requested_vfx", 0)),
 			"spill_lights": int(grant.get("spill_lights", 0)),
 			"vfx_anchors": int(grant.get("vfx_anchors", 0)),
+			"strobe_lights": 1 if grant.has("strobe") else 0,
 		})
 	return {
 		"world_id": _world_id,
 		"quality": _quality,
-		"spill_limit": _limit_for_quality(),
+		"spill_limit": spill_limit,
 		"vfx_anchor_limit": _limit_for_quality(),
+		"strobe_limit": 0 if _quality == "low" else 1,
 		"registered_owners": _owners.size(),
 		"grants": grants,
 	}
@@ -311,7 +330,8 @@ func _limit_for_quality() -> int:
 	return 0
 
 
-func _normalize_request(raw: Dictionary) -> Dictionary:
+func _normalize_request(raw: Dictionary, fitted: bool) -> Dictionary:
+	if typeof(raw.get("strobe", false)) != TYPE_BOOL: return {"ok": false}
 	var priority_value: Variant = raw.get("priority", 0)
 	var distance_value: Variant = raw.get("distance_m", 0.0)
 	var spill_value: Variant = raw.get("spill_lights", 0)
@@ -330,7 +350,7 @@ func _normalize_request(raw: Dictionary) -> Dictionary:
 		"ok": true,
 		"priority": priority,
 		"distance_m": distance,
-		"spill_lights": mini(int(spill_value), MAX_PER_OWNER_REQUEST),
+		"spill_lights": mini(int(spill_value), MAX_FITTED_SPILL if fitted else MAX_PER_OWNER_REQUEST),
 		"vfx_anchors": mini(int(vfx_value), MAX_PER_OWNER_REQUEST),
 	}
 

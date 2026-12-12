@@ -1,5 +1,13 @@
 # L10c — flightline barrier and complete-field review
 
+## 2026-12-12 — L10c-R6 timber, fittings and post foundations
+
+From the pilot eye the four rails read as one brown stripe. Close views showed the same rectangular steel cheek at every joint and a post shoe meeting turf with little indication of how it was set. The revised rails use eight individual board faces from a photographed surface. Each board has its own cut, stain and degree of silvering. Exposed edges vary slightly in section. Formed steel cheeks taper around the bolts, and the two gate posts carry worn ochre paint. Short grass grows against the shoes, with fine taller blades away from the gate and small patches of aggregate where the surrounding turf has worn back. [Before and after, from the pilot eye down to the shoe](timber-2026-12-12/comparison.jpg) · [Wood and vegetation provenance](../../../../app/assets/landscape/flightline/PROVENANCE.json).
+
+Eight matched 1920 × 1080 Compatibility views on Linux llvmpipe gave the same draw count in every pair. The opaque barrier fell from 38,120 to 36,680 triangles. The 48 plant instances fell from 16,366 to 7,895 source triangles, and the soil and concrete use 420 triangles together. The 6 m gate and the four open rows retain the field's original collision dimensions and damage identifiers. These counts describe the captured field. Target-hardware frame times remain unmeasured. [Capture measurements and source hashes](timber-2026-12-12/capture.json).
+
+Five focused suites passed 569 checks covering the barrier, field data, contact shadows, damage and projected shadows. Compatibility and Forward+ each passed all 15 material-tag panels on Mesa software rendering. At 960 × 540, toggling the barrier preserved all 22,740 protected runway pixels in each pilot direction. The independent repeat matched, and the scenery-enabled run also passed. [Capture and ablation tools](../../../../tools/ground/README.md).
+
 ## 2026-11-09 — L10c-R5 varied fence growth and ground contact
 
 The vegetation audit's ground follow-up identified uneven fence growth and a

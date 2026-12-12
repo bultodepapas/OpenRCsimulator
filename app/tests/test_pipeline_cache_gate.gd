@@ -102,7 +102,8 @@ func _run() -> void:
 	session.paused = false
 	gate._process(0.0)
 	gate.free()
-	_check("leaving the tree restores the project value", _chunk() == original, _chunk())
+	# Exit: no background save may start once the autoload leaves (engine finalize would deadlock on it).
+	_check("leaving the tree (application exit) keeps background saves off", _chunk() == Gate.FLIGHT_CHUNK_MB, _chunk())
 	truck.free()
 	app.free()
 	ProjectSettings.set_setting(Gate.SETTING, original)

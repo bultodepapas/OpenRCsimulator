@@ -33,6 +33,8 @@ const R := preload("res://workshop/creator/result.gd")
 const Placement := preload("res://workshop/creator/placement.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
 const Parts := preload("res://workshop/creator/visual_parts.gd")
+const AircraftLights := preload("res://render/world/aircraft_lights.gd")
+const CreatorBytes := preload("res://workshop/creator/bytes.gd")
 const Paint := preload("res://workshop/creator/visual_paint.gd")
 const SurfaceContract := preload("res://physics/control_surfaces.gd")
 
@@ -133,6 +135,38 @@ static func build_preview(source: InspectedSource, placement: Dictionary = {}, b
 	return R.ok({root = root, model = model, propeller = propeller, placed = bool(resolved.ok), articulated = moving,
 		parts = rig.parts, propeller_part = rig.propeller_part, has_propeller = rig.propeller != null,
 		propeller_spin_sign = float(rig.spin_sign), hinges = rig.hinges}, bound.diagnostics)
+
+
+## Hash the accepted neutral-pose mounts, including omitted zones, host paths and the route of fitted tape.
+## Round to 10 micrometres to avoid treating sub-pixel matrix arithmetic as a new installation.
+static func kit_layout_sha256(kit: Node3D) -> String:
+	if kit == null:
+		return ""
+	var rows := {}
+	for lamp: Node3D in kit.get_children():
+		if not lamp is MeshInstance3D:
+			continue
+		var coordinates: Array = []
+		for point: Vector3 in [lamp.position, lamp.basis.x, lamp.basis.y, lamp.basis.z]:
+			coordinates.append([roundi(point.x * 100000), roundi(point.y * 100000), roundi(point.z * 100000)])
+		for point: Vector3 in lamp.get_meta("lighting_centerline", PackedVector3Array()):
+			coordinates.append([roundi(point.x * 100000), roundi(point.y * 100000), roundi(point.z * 100000)])
+		rows[str(lamp.name)] = [str(lamp.get_meta("lighting_surface_host", "")), str(lamp.get_meta("follow", "")),
+			roundi(float(lamp.get_meta("lamp_diameter_m", 0.0)) * 100000), coordinates]
+	var encoded := CreatorBytes.encode({"fitter": "fitted_v1", "mounts": rows})
+	return str(encoded.value.sha256) if encoded.ok else ""
+
+
+static func resolve_kit_sha256(source: InspectedSource, placement: Dictionary, bindings: Dictionary, appearance: Dictionary) -> String:
+	var built := build_preview(source, placement, bindings, appearance)
+	if not built.ok:
+		return ""
+	var model: Node3D = built.value.root
+	var signature := ""
+	if built.value.placed:
+		signature = kit_layout_sha256(AircraftLights.attach(model, {}, "fitted"))
+	model.free()
+	return signature
 
 
 ## Flight visual of a placed source, in the dictionary shape the bundled builders hand to Main

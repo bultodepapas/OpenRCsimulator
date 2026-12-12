@@ -128,7 +128,8 @@ func _test_paint_identity_guards(ids: PackedStringArray) -> void:
 			check(family + " accepts the restored kit identity", Skins.base_identity(family) == saved)
 	if ids.has(ElectricSkin.FAMILY):
 		var spec := Skins.kit(ElectricSkin.FAMILY)
-		check("electric paint binds its own verified model", not spec.is_empty() and ElectricSkin.identity(ElectricSkin.FAMILY) == spec.get("stock_sha256", ""))
+		check("electric paint binds its own verified model", not spec.is_empty() and ElectricSkin.identity(ElectricSkin.FAMILY) == Skins.ELECTRIC_STIK_CURRENT_PAINT_IDENTITY
+			and spec.get("stock_sha256", "") == Skins.ELECTRIC_STIK_TEMPLATE_IDENTITY)
 		check("electric paint rejects the Stik family", ElectricSkin.identity(ProceduralSkin.STIK).is_empty())
 		check("electric adapter rejects an unrelated family", not ElectricSkin.prepare(ProceduralSkin.STIK, null).ok)
 		if not spec.is_empty():

@@ -88,6 +88,11 @@ static func validate(raw: Variant, field: Dictionary) -> Dictionary:
 				errors.append(path + ".zone: expected one of %s" % [ZONES])
 				continue
 			var group := {id = id, type = gtype, zone = zone, seed = _seed(id)}
+			if gd.has("pilot_bays"):
+				if typeof(gd.pilot_bays) != TYPE_BOOL or gtype != "instances" or zone != "pilot_line":
+					errors.append(path + ".pilot_bays: expected a boolean on a pilot_line instances group")
+					continue
+				group.pilot_bays = gd.pilot_bays
 			match gtype:
 				"instances", "fleet":
 					_instances(errors, path, gd, group, geometry, profile, trees)
@@ -96,8 +101,60 @@ static func validate(raw: Variant, field: Dictionary) -> Dictionary:
 				"flowers":
 					_flowers(errors, path, gd, group, geometry)
 			groups.append(group)
-	var ok := errors.is_empty()
-	return {ok = ok, errors = errors, scenery = {theme = theme, profile = profile, groups = groups} if ok else {}}
+	if not errors.is_empty():
+		return {ok = false, errors = errors, scenery = {}}
+	var stations := _pilot_stations(field, groups, errors, float(geometry.runway_n0) - float(profile.runway_margin_m))
+	if not errors.is_empty():
+		return {ok = false, errors = errors, scenery = {}}
+	return {ok = true, errors = errors, scenery = {theme = theme, profile = profile, groups = groups, pilot_stations = stations}}
+
+
+## Assign slots before outfit batching can reorder the pilots. Each bay faces the runway like the player's.
+static func _pilot_stations(field: Dictionary, groups: Array, errors: PackedStringArray, front_limit: float) -> Array[Dictionary]:
+	var template := {}
+	for cue: Dictionary in field.get("flight_cues", []):
+		if cue.type == "pilot_station":
+			template = cue
+		elif cue.type == "flightline_barrier":
+			front_limit = minf(front_limit, float(cue.north) - 0.25)
+	var fitted: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for group: Dictionary in groups:
+		if group.type != "instances":
+			continue
+		for placement: Dictionary in group.placements:
+			if placement.prefab != "person_pilot" and not (group.zone == "pilot_line" and str(placement.prefab).begins_with("person_")):
+				continue
+			if group.get("pilot_bays", false):
+				fitted.append(placement)
+			else:
+				others.append(placement)
+	var stations: Array[Dictionary] = []
+	if fitted.size() > 3:
+		errors.append("pilot_bays: the club supports at most three companion stations")
+		return stations
+	for i in others.size():
+		others[i].companion_slot = fitted.size() + i
+	var occupied: Array[Rect2] = []
+	for i in fitted.size():
+		var placement := fitted[i]
+		placement.companion_slot = i
+		if template.is_empty():
+			continue
+		var size := Vector2(template.width, template.depth)
+		if occupied.is_empty():
+			occupied.append(Rect2(Vector2(template.east, template.north) - size * 0.5, size))
+		var pad := Rect2(Vector2(placement.east, placement.north) - size * 0.5, size)
+		if pad.end.y > front_limit or occupied.any(func(other: Rect2) -> bool: return pad.intersects(other, true)):
+			errors.append("pilot_bays: station %d needs a clear footprint behind the flight line" % (i + 1))
+			return stations
+		occupied.append(pad)
+		var bay := template.duplicate()
+		bay.id = "CompanionStations/Bay%d" % (i + 1)
+		bay.north = placement.north
+		bay.east = placement.east
+		stations.append(bay)
+	return stations
 
 
 ## A deterministic per-group seed from the id (FNV-1a, integers only).

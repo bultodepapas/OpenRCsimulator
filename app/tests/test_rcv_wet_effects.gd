@@ -68,6 +68,10 @@ func _run() -> void:
 		and wet_effects._mud_multimesh.instance_count == 32
 		and wet_effects._water_multimesh.visible_instance_count == 0,
 		"pool capacity is fixed and starts fully hidden")
+	for material: StandardMaterial3D in [wet_effects._water_droplets.material_override,
+			wet_effects._mud_droplets.material_override, wet_effects._ring_materials[0]]:
+		check(material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and not material.emission_enabled,
+			"spray, mud and wake materials require incident illumination")
 	var truck_right := (visual.root as Node3D).global_basis.x.normalized()
 	for drop_index in 8:
 		var water_side_strength := 0.055 + 0.04 * sin(float(drop_index) * 1.7)
@@ -276,8 +280,11 @@ func _run() -> void:
 	check(body.mesh == body_mesh and body.material_override == body_override,
 		"body source mesh and material override remain untouched")
 	for surface in body.mesh.get_surface_count():
-		check(body.get_active_material(surface) == source_materials[surface],
-			"body source surface materials remain untouched")
+		var original := source_materials[surface]
+		if original.resource_name in ["MT8_Light_White", "MT8_Light_Amber"]:
+			check(body.mesh.surface_get_material(surface) == original, "wet effects preserve source optical materials")
+		else:
+			check(body.get_active_material(surface) == original, "wet effects preserve the applied vehicle paint")
 	for i in 4:
 		check(wheels[i].mesh == wheel_meshes[i] and wheels[i].material_override == wheel_overrides[i],
 			"tire source mesh and material override remain untouched")

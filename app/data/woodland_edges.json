@@ -2282,7 +2282,7 @@
     "app/data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "app/data/fields/default.json": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
     "app/data/fields/lake.json": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74",
-    "app/data/scenery/default.json": "5825cafeddd095c2b6419468978c0cf409794df7cc25b889c4deef990c268bd8",
+    "app/data/scenery/default.json": "1610bc4137e99f022d0e119d7162c998ef7993c2c648ae65a69ba2421d7848be",
     "app/render/landscape_upgrade/scenery_grass_mask.gd": "c518383c7b496d719527cfec023a58a2b36be0236dc14b1f20d4beffa07d262e",
     "app/render/tree_wind.gdshaderinc": "cd5a5ddec7306b45144cbffa1e32db9bf0ef085063731d5fddca0e2783a5bb85",
     "app/render/treeline.gd": "5a85d02384d65e684101d8f17ab605450605db4b5f4b061a2d564e3bff785a27",

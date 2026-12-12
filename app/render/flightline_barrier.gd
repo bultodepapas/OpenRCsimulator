@@ -98,9 +98,10 @@ static func build(cue: Dictionary) -> Node3D:
 	var material := ShaderMaterial.new()
 	material.shader = Finish
 	material.set_shader_parameter("barrier_height_m", float(cue.height))
-	material.set_shader_parameter("wood_color", preload("res://assets/landscape/flightline/Wood060_2K-JPG_Color.jpg"))
-	material.set_shader_parameter("wood_normal", preload("res://assets/landscape/flightline/Wood060_2K-JPG_NormalGL.jpg"))
-	material.set_shader_parameter("wood_roughness", preload("res://assets/landscape/flightline/Wood060_2K-JPG_Roughness.jpg"))
+	material.set_shader_parameter("gate_post_x", (float(cue.gap_width) + POST_WIDTH_M) * 0.5)
+	material.set_shader_parameter("wood_color", preload("res://assets/landscape/flightline/weathered_rails_color.jpg"))
+	material.set_shader_parameter("wood_normal", preload("res://assets/landscape/flightline/weathered_rails_normal_gl.jpg"))
+	material.set_shader_parameter("wood_roughness", preload("res://assets/landscape/flightline/weathered_rails_roughness.jpg"))
 	material.set_shader_parameter("metal_color", preload("res://assets/landscape/flightline/Metal026_1K-JPG_Color.jpg"))
 	material.set_shader_parameter("metal_normal", preload("res://assets/landscape/flightline/Metal026_1K-JPG_NormalGL.jpg"))
 	material.set_shader_parameter("metal_roughness", preload("res://assets/landscape/flightline/Metal026_1K-JPG_Roughness.jpg"))

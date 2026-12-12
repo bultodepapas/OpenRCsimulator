@@ -14117,3 +14117,30 @@ msgstr "无法加载 %s 的遥控器面板。"
 
 msgid "Aircraft pack voltage"
 msgstr "飞行器电池组电压"
+
+msgid "Removable LED kit"
+msgstr "可拆卸 LED 灯组"
+
+msgid "Use previous build behavior"
+msgstr "沿用原有方案"
+
+msgid "Fit automatically"
+msgstr "自动安装"
+
+msgid "Light switch for this preview"
+msgstr "预览灯光开关"
+
+msgid "Auto lights"
+msgstr "自动灯光"
+
+msgid "Lights off"
+msgstr "关闭灯光"
+
+msgid "Navigation lights"
+msgstr "航行灯"
+
+msgid "All lights"
+msgstr "全部灯光"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "安装可拆卸灯组后即可使用其 LED。"

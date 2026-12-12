@@ -256,3 +256,7 @@ After that, the eight checked companion suites passed on the official Linux Godo
 [Optimization review](../../optimization-roi-review-2026-12-04.md) row 8 changed `app_root.gd`. A staged launch that is cancelled while waiting for Home scene preparation no longer builds a candidate flight. An early cancel also queues again the Home rebuild that the launch had set aside. Only the `app_root.gd` pin and the profile's manifest pin were renewed; the solver identity is unchanged.
 
 On the official Linux Godot headless build, the eight companion suites and seven loading and Home suites passed. The 28,800-tick Club production probe reproduced the qualified report byte for byte. The [receipt](2026-12-10-row8-behavior-renewal.json) records the pins and log hashes.
+
+### December 12 multicore baseline
+
+The nine source-qualified fixed-wing tapes reproduced the same 2,881 CSV rows apiece after the ground-vehicle solver source changed. All 16 behavior sources were checked against the candidate. Main and AppRoot required new pins. Eight companion suites passed, including Home launch, pause, roster removal and restart with the production solver check enabled. A direct westbound approach with the native player and three reference companions also advanced successfully. The 28,800-tick Club report matched the previous receipt byte for byte. [Behavior checks and limits](2026-12-12-multicore-behavior-renewal.json) · [Paired solver replays](../AFC-02/rebinds/2026-12-12-8157b7f1-to-030cca40.json)

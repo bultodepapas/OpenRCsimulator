@@ -190,10 +190,38 @@ func _initialize() -> void:
 		and float(visual.telemetry.b1) == 0.0
 		and float(visual.telemetry.collective) == 0.0)
 
+	_check_signal_rings()
 	visual.queue_free()
 	root.queue_free()
 	await process_frame
 	_finish()
+
+
+func _check_signal_rings() -> void:
+	var model: Dictionary = Model.build("prisma_ionico")
+	get_root().add_child(model.root)
+	for rotor_name in ["main_rotor_mount", "tail_rotor"]:
+		var blur := RotorBlur.attach(model[rotor_name], model.root, model.root) as RotorBlur
+		if blur == null:
+			_check("painted rotor attaches: " + rotor_name, false)
+			continue
+		blur.update(7500.0)
+		var disc := blur.get_node("analytic_rotor_disc") as MeshInstance3D
+		var green_core := false
+		var signal_tip := false
+		for i in disc.mesh.get_surface_count():
+			var surface := disc.mesh.surface_get_arrays(i)
+			var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+			var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+			for j in colors.size():
+				var radius := Vector2(points[j].x, points[j].y).length() / float(blur.measured.radius)
+				if radius > 0.45 and radius < 0.75:
+					green_core = green_core or colors[j].g > colors[j].r
+				if radius > 0.95:
+					signal_tip = signal_tip or colors[j].r > colors[j].g
+		_check("green glass and signal tip remain distinct at speed: " + rotor_name,
+			disc.visible and green_core and signal_tip)
+	model.root.free()
 
 
 func _check(label: String, ok: bool, detail := "") -> void:

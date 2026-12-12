@@ -271,12 +271,14 @@
    "placements": {
     "value": [
      [0.0, -13.0, 5],
-     [-0.5, 16.0, 350]
+     [-0.5, 16.0, 350],
+     [0.0, 7.5, 358]
     ],
     "unit": "m, m, deg",
     "kind": "estimated",
-    "source": "Other pilots on the flight line"
-   }
+    "source": "Other pilots on the flight line, in companion roster order"
+   },
+   "pilot_bays": true
   },
   {
    "id": "pits-people",
@@ -337,8 +339,7 @@
    "placements": {
     "value": [
      [-17.5, -2.5, 10],
-     [-17.75, 1.5, 350],
-     [-16.5, 4.25, 30]
+     [-17.75, 1.5, 350]
     ],
     "unit": "m, m, deg",
     "kind": "estimated",

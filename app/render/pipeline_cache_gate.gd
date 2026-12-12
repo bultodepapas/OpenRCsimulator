@@ -7,6 +7,7 @@ extends Node
 ## beyond any growth, and otherwise it keeps the project value: the deferred growth is written at the next pause,
 ## menu, loading screen or Home, or at exit. A crash in flight loses at most that flight's growth.
 
+const QuitTrace := preload("res://render/quit_trace.gd")
 const SETTING := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
 const FLIGHT_CHUNK_MB := 1.0e6
 
@@ -27,10 +28,21 @@ func _process(_delta: float) -> void:
 		ProjectSettings.set_setting(SETTING, FLIGHT_CHUNK_MB if defer else _idle_chunk_mb)
 
 
+## This autoload leaves the tree only at application exit, after the vehicle scene. From here on no background
+## save may start: the pinned engine (4.8-beta2, RenderingDevice::update_pipeline_cache(true) at finalize) holds the
+## device lock while it waits for a pending "PipelineCacheSave" task, and that task needs the same lock first, so a
+## save started by a pipeline compiled during teardown deadlocked the exit (night captures, cold caches). Saves
+## queued before this point are drained when the worker pool leaves the script languages, before the device
+## finalizes; the closing save then writes all remaining growth on the main thread.
 func _exit_tree() -> void:
-	if _deferring:
-		_deferring = false
-		ProjectSettings.set_setting(SETTING, _idle_chunk_mb)
+	QuitTrace.mark("PipelineCacheGate", "exit_tree: background pipeline-cache saves off until exit")
+	_deferring = true
+	ProjectSettings.set_setting(SETTING, FLIGHT_CHUNK_MB)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		QuitTrace.mark("PipelineCacheGate", "predelete: script teardown done; engine cleanup follows")
 
 
 ## Fixed-wing and helicopter sessions pause the kernel. The car, drone and airship

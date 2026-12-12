@@ -160,8 +160,14 @@
       "role": "script_dependency"
     },
     {
+      "path": "res://aircraft/ugly_stik_film_normals.res",
+      "sha256": "c793b3784e875fef2ad708234dd6e417d7d3f25a3f73389d266c7cc0aabbb7c6",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
       "path": "res://aircraft/ugly_stik_finish.gd",
-      "sha256": "eff5ebd9c255143fd10a7d263c00d9622ca3a1fbd6ef78766cabcf1eb9e84c40",
+      "sha256": "3d816c1efdd76815b764cd322cb443ec91fefe2f2cf4e15131784a39c2912f84",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },

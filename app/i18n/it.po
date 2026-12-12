@@ -14944,3 +14944,30 @@ msgstr "Impossibile caricare il pannello della %s."
 
 msgid "Aircraft pack voltage"
 msgstr "Tensione della batteria del velivolo"
+
+msgid "Removable LED kit"
+msgstr "Kit LED rimovibile"
+
+msgid "Use previous build behavior"
+msgstr "Mantieni il comportamento precedente"
+
+msgid "Fit automatically"
+msgstr "Installa automaticamente"
+
+msgid "Light switch for this preview"
+msgstr "Interruttore luci per questa anteprima"
+
+msgid "Auto lights"
+msgstr "Luci automatiche"
+
+msgid "Lights off"
+msgstr "Luci spente"
+
+msgid "Navigation lights"
+msgstr "Luci di navigazione"
+
+msgid "All lights"
+msgstr "Tutte le luci"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Installa il kit rimovibile per usare i suoi LED."

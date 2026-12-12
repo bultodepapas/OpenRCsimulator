@@ -15,6 +15,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_physical_geometry()
+	_test_removable_packages()
+	_test_scaled_packages()
 	_test_authored_mounts_and_rig()
 	_test_fitted_curved_wing()
 	_test_fitted_strip_stays_on_one_hinged_part()
@@ -25,6 +27,121 @@ func _run() -> void:
 	await process_frame
 	print("Physical aircraft LEDs: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## Measure the actual kit path and its rendered hardware, including a ridge narrow
+## enough to take the smaller package and a crack that the center/rim probes miss.
+func _test_removable_packages() -> void:
+	var plane := Node3D.new()
+	root.add_child(plane)
+	var wing := MeshInstance3D.new()
+	wing.mesh = BoxMesh.new()
+	(wing.mesh as BoxMesh).size = Vector3(0.9, 0.04, 0.18)
+	plane.add_child(wing)
+	var kit := Lights.attach(plane, {}, "fitted")
+	var lamp := kit.get_node_or_null("nav_left") as MeshInstance3D
+	var passive := kit.get_node_or_null("PassiveHardware/nav_left") as MeshInstance3D
+	_check("socketless wing receives one removable port LED", lamp != null and passive != null)
+	if lamp != null and passive != null:
+		_check("navigation cover is a measured five-millimeter part",
+			is_equal_approx(float(lamp.get_meta("lamp_diameter_m", 0.0)), 0.005)
+			and passive.mesh.get_surface_count() == 2
+			and is_equal_approx(_cover_width(passive), 0.005)
+			and (passive.mesh.surface_get_material(1) as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA)
+		Lights.set_mode(kit, "off")
+		var tape := kit.get_node_or_null("PassiveHardware/strip_left") as MeshInstance3D
+		_check("OFF retains passive hardware and hides powered optics", passive.is_visible_in_tree()
+			and tape != null and tape.is_visible_in_tree() and not lamp.is_visible_in_tree())
+		wing.rotation.z = 0.35
+		Lights.update_dynamic(kit, plane, 1.0)
+		_check("unpowered package follows the moving host and names its wreck part", passive.transform.is_equal_approx(lamp.transform)
+			and passive.get_meta("crash_follow", NodePath()) == plane.get_path_to(wing))
+		Lights.set_mode(kit, "all")
+		wing.hide()
+		Lights.update_dynamic(kit, plane, 1.0)
+		_check("hidden host gates the lamp and passive hardware", not lamp.visible and not passive.visible)
+		wing.show()
+		Lights.update_dynamic(kit, plane, 1.0)
+		_check("exposed host restores the lamp and passive hardware", lamp.visible and passive.visible)
+	var none := Lights.attach(plane, {}, "none")
+	_check("removing retrofit releases both optics and shells", none.get_child_count() == 0 and not is_instance_valid(kit))
+	_check("repeated removal and installation are idempotent", none == Lights.attach(plane, {}, "none")
+		and Lights.attach(plane, {}, "fitted") == Lights.attach(plane, {}, "fitted"))
+	Lights.attach(plane, {}, "none")
+	wing.rotation.z = 0.0
+	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
+		{"id": "nav_left", "node_path": ".", "position_m": [-0.46, 0.015, -0.11], "gear_gated": false}]})
+	var corrected := Lights.attach(plane, {}, "fitted")
+	var remounted := corrected.get_node("nav_left") as MeshInstance3D
+	_check("floating creator optic falls back to a proven socket on the actual wing",
+		remounted.get_meta("lighting_surface_host", NodePath()) == plane.get_path_to(wing)
+		and not remounted.position.is_equal_approx(Vector3(-0.46, 0.015, -0.11))
+		and corrected.get_meta("layout_warnings").has("nav_left creator point lacks socket contact; using automatic fitting"))
+	Lights.attach(plane, {}, "none")
+	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
+		{"id": "nav_left", "node_path": ".", "position_m": [-0.45, 0.01, -0.04], "gear_gated": false}]})
+	var honored := Lights.attach(plane, {}, "fitted")
+	_check("a creator seat with full contact keeps its declared position",
+		honored.get_node("nav_left").position.is_equal_approx(Vector3(-0.45, 0.01, -0.04))
+		and not honored.get_meta("layout_warnings").has("nav_left creator point lacks socket contact; using automatic fitting"))
+	(wing.mesh as BoxMesh).size = Vector3(0.0045, 0.004, 0.02)
+	var hit := {position = Vector3(0, 0.002, 0), normal = Vector3.UP, host = wing, host_inverse = Transform3D.IDENTITY}
+	_check("narrow seat admits the three millimeter package", is_equal_approx(Lights._fit_package(hit), 0.003))
+	var disconnected := SurfaceTool.new()
+	disconnected.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x_bounds: Vector2 in [Vector2(-0.02, 0.0006), Vector2(0.0008, 0.02)]:
+		for uv: Vector2 in [Vector2(0,-1),Vector2(0,1),Vector2(1,1),Vector2(0,-1),Vector2(1,1),Vector2(1,-1)]:
+			disconnected.add_vertex(Vector3(lerpf(x_bounds.x, x_bounds.y, uv.x), 0.002, uv.y * 0.02))
+	wing.mesh = disconnected.commit()
+	_check("a submillimeter break under the holder rejects the seat", Lights._fit_package(hit) == 0.0)
+	plane.set_meta("light_anchors", {
+		"nav_left": {"position": Vector3.LEFT * 0.002, "follow": plane.get_path_to(wing)},
+		"nav_tail": {"enabled": false},
+		"landing": {"position": Vector3.LEFT * 0.001, "follow": plane.get_path_to(wing)},
+		"landing_right": {"position": Vector3.RIGHT * 0.001, "follow": plane.get_path_to(wing)}
+	})
+	var stock := Lights.attach(plane, {}, "none")
+	var stock_nav := stock.get_node("nav_left") as MeshInstance3D
+	var beam_l := stock.get_node("landing_light") as SpotLight3D
+	var beam_r := stock.get_node("landing_light_right") as SpotLight3D
+	_check("removal retains only factory optics and one beam per declared landing aperture",
+		stock.get_child_count() == 5 and stock_nav.mesh is QuadMesh and stock_nav.basis.y.is_equal_approx(Vector3.LEFT)
+		and is_equal_approx(beam_l.light_energy + beam_r.light_energy, Lights.LANDING_ENERGY))
+	plane.free()
+
+
+func _cover_width(shell: MeshInstance3D) -> float:
+	var cover: PackedVector3Array = shell.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+	var bounds := AABB(cover[0], Vector3.ZERO)
+	for vertex in cover:
+		bounds = bounds.expand(vertex)
+	return bounds.size.x
+
+
+func _test_scaled_packages() -> void:
+	var model := Node3D.new()
+	root.add_child(model)
+	var wing := MeshInstance3D.new()
+	wing.mesh = BoxMesh.new()
+	(wing.mesh as BoxMesh).size = Vector3(1.2, 0.08, 0.15)
+	model.add_child(wing)
+	model.scale = Vector3(-1.5, 0.6, 0.85)
+	var kit := Lights.attach(model, {}, "fitted")
+	var passive := kit.get_node_or_null("PassiveHardware/nav_left") as MeshInstance3D
+	var world_width := 0.0
+	if passive != null:
+		var vertices: PackedVector3Array = passive.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		for a in vertices:
+			for b in vertices:
+				world_width = maxf(world_width, (passive.global_basis * (a - b)).slide(passive.global_basis.y.normalized()).length())
+	_check("a mirrored nonuniform model still carries a five millimeter cover in world space",
+		is_equal_approx(world_width, 0.005))
+	model.rotate_y(0.4)
+	_check("rotating an airframe reuses its fitted geometry", kit == Lights.attach(model, {}, "fitted"))
+	model.scale = Vector3.ONE * 0.008
+	kit = Lights.attach(model, {}, "fitted")
+	_check("an airframe scaled below the footprint cannot accept a full size LED", not kit.has_node("nav_left"))
+	model.free()
 
 
 func _test_physical_geometry() -> void:

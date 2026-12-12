@@ -12,9 +12,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := ""
+	var selected := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--views="):
+			selected = arg.trim_prefix("--views=").split(",", false)
 	if out.is_empty() or DirAccess.dir_exists_absolute(out):
 		push_error("--out must name a new directory")
 		quit(1)
@@ -27,7 +30,7 @@ func _run() -> void:
 	Clock.update(0.0)
 	RenderingServer.render_loop_enabled = false
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(1280, 720)
+	viewport.size = Vector2i(1920, 1080)
 	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
@@ -41,8 +44,19 @@ func _run() -> void:
 		push_error(str(layout.errors))
 		quit(1)
 		return
-	var shelter: Dictionary = layout.scenery.groups[0].placements[0]
-	var origin: Vector3 = Frames.ned_to_render([shelter.north, shelter.east, 0.0])
+	var placements: Array = []
+	for group: Dictionary in layout.scenery.groups:
+		if group.id == "pit-shelters":
+			placements = group.placements.duplicate()
+	if placements.size() != 2:
+		push_error("Expected two club pit shelter placements")
+		quit(1)
+		return
+	placements.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.east < b.east)
+	var west_shelter: Dictionary = placements[0]
+	var east_shelter: Dictionary = placements[1]
+	var origin := Frames.ned_to_render([west_shelter.north, west_shelter.east, 0.0])
+	var east_origin := Frames.ned_to_render([east_shelter.north, east_shelter.east, 0.0])
 	var world := Field.build(loaded.field)
 	viewport.add_child(world)
 	var environment := WorldEnvironment.new()
@@ -55,6 +69,14 @@ func _run() -> void:
 	camera.current = true
 	world.add_child(camera)
 	var views := [
+		["west_aisle", origin + Vector3(-12.1, 1.62, -1.65), origin + Vector3(0.9, 1.75, 0.35), 60.0],
+		["east_aisle", east_origin + Vector3(12.1, 1.62, -1.65), east_origin + Vector3(-0.9, 1.75, 0.35), 60.0],
+		["west_exterior", origin + Vector3(-19, 2.85, -9), origin + Vector3(-1.5, 1.5, 0), 54.0],
+		["east_exterior", east_origin + Vector3(19, 2.85, -9), east_origin + Vector3(1.5, 1.5, 0), 54.0],
+		["east_eave", east_origin + Vector3(3.0, 2.35, -4.2), east_origin + Vector3(3.5, 3.1, -2.4), 48.0],
+		["east_foot", east_origin + Vector3(3.05, 0.57, -3.65), east_origin + Vector3(3.5, 0.23, -2.4), 46.0],
+		["east_bench", east_origin + Vector3(-9.4, 1.46, 0.0), east_origin + Vector3(-11.2, 0.91, 1.45), 54.0],
+		["service_cradle", origin + Vector3(10.25, 1.31, -0.1), origin + Vector3(11.4, 1.18, 1.4), 45.0],
 		["front", origin + Vector3(1.8, 2.2, -9.0), origin + Vector3(0, 1.95, 0), 66.0],
 		["roof", origin + Vector3(2.0, 8.0, -4.5), origin + Vector3(0, 3.1, 0), 62.0],
 		["underside", origin + Vector3(1.0, 1.55, -1.7), origin + Vector3(0, 3.0, 0), 74.0],
@@ -67,10 +89,12 @@ func _run() -> void:
 	var records := []
 	var rid := viewport.get_viewport_rid()
 	for view in views:
+		if not selected.is_empty() and not selected.has(view[0]):
+			continue
 		camera.position = view[1]
 		camera.look_at(view[2])
 		camera.fov = view[3]
-		for frame in 12:
+		for frame in 4:
 			await process_frame
 			RenderingServer.force_draw(false)
 		var path := out.path_join(str(view[0]) + ".png")
@@ -82,6 +106,10 @@ func _run() -> void:
 			draws = RenderingServer.viewport_get_render_info(rid,
 				RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
 				RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)})
+	if not selected.is_empty() and selected.size() != records.size():
+		push_error("Unknown or repeated shelter view")
+		quit(1)
+		return
 	var report := {complete = true, adapter = RenderingServer.get_video_adapter_name(),
 		method = RenderingServer.get_current_rendering_method(), records = records,
 		scenery_stats = world.get_node("Scenery").get_meta("stats"),

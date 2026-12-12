@@ -14918,3 +14918,30 @@ msgstr "Не удалось загрузить панель передатчик
 
 msgid "Aircraft pack voltage"
 msgstr "Напряжение аккумулятора модели"
+
+msgid "Removable LED kit"
+msgstr "Съёмный комплект светодиодов"
+
+msgid "Use previous build behavior"
+msgstr "Сохранить прежнее поведение"
+
+msgid "Fit automatically"
+msgstr "Установить автоматически"
+
+msgid "Light switch for this preview"
+msgstr "Переключатель освещения для предпросмотра"
+
+msgid "Auto lights"
+msgstr "Автоматический свет"
+
+msgid "Lights off"
+msgstr "Свет выключен"
+
+msgid "Navigation lights"
+msgstr "Навигационные огни"
+
+msgid "All lights"
+msgstr "Все огни"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Установите съёмный комплект, чтобы использовать его светодиоды."
