@@ -1,0 +1,612 @@
+{
+  "control_commit": "f9cc513078506a4efdc840bb5a47f37607848b5d",
+  "hedge_commit": "533ffdfb94230e99b243411f040ba599f62916b8",
+  "changes": [
+    {
+      "path": ".gitattributes",
+      "before_git_blob": "71385570b04a1cd0d232ee7008303028f39f275b",
+      "after_git_blob": "0e07abf749936a49bee1eab438683bbee7cbf5f5"
+    },
+    {
+      "path": "app/assets/landscape/UPGRADE_CREDITS.md",
+      "before_git_blob": "494a0dd33bd1bdc4898e5d00f987c7026dda588e",
+      "after_git_blob": "274261e8f13d3a52daaea91dd8630c00ce9d731e"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/LICENSE_CLUB_HEDGE.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "59d43f25a1c5f068a7c82e698ffb9724b4f70e47"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/LICENSE_HEDGE_TREES.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "751e43cdbce08869a5fd2f615288c868c58df27f"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/LICENSE_NETTLE.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "8aebd4d3e8e21ff6b1415c5e6384c2d5a0ca3dea"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/catalog.json",
+      "before_git_blob": "0a82080f7011ff6122db988de83b7b193b8d7da2",
+      "after_git_blob": "76e84ed250bf4705659ccf0368939b81c001907f"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/hedge_clumps.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "2936208f462f65b3b0640c4494f4935ed97d4161"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/hedge_clumps.png.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "0744e9ac1c3f6485000813da9e9648cfde2d7aa5"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/holly.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "4eb3d71c718a276bd785c3e8a57ad0488d1551ef"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/holly.png.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "b27a60204cb88597e060873c9b926d23595c9f36"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/prunus.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "bd968d91a9c51ca54cd897bdb3c675a9fbeec7a2"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/prunus.png.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "1dbed66e21d8a8de982c3d7e00aafa410b5ce7f4"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/twig_cluster.obj",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "db6a4322539470618eca1b5aeda701013f3ed12d"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/club_hedge/twig_cluster.obj.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "64b78cbc37860ca22da5246fcf2c7a49cab90cf9"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/club_hedge_trees/betula.glb",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "5148424b2e137d721e5be1ca414b288daedcf9cd"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/club_hedge_trees/betula.glb.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ece86909314541edef4f8a9a5fed118642e7d90d"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/club_hedge_trees/fraxinus.glb",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "6741fe888ab9f6bd3463f1df8ebb23bd3e0e5e0c"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/club_hedge_trees/fraxinus.glb.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "225e2a5bba99e3e5b8c8ee01a6058c947e41dfe0"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/nettle_plant/nettle.bin",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ef923ae24e56abbc6528c539f7850f0e0446d284"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/nettle_plant/nettle.gltf",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ef488ff885943e4d95dd366c5e438fa3393fd6db"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/nettle_plant/nettle.gltf.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "98ffeb62f73c38fd4c33ccc8465f9e1f82d158df"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/nettle_plant/nettle.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "7c836f3f3a3d44a1dfdb304667515c4b7def377b"
+    },
+    {
+      "path": "app/assets/landscape/vegetation/models/nettle_plant/nettle.png.import",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "c72060e9482dd64f4a212e4a066709f51cc10eec"
+    },
+    {
+      "path": "app/data/fpv_tree_profiles.json",
+      "before_git_blob": "a0da4f58b94962a57d1e59142c36fcf9b71cbe15",
+      "after_git_blob": "fc815430c6e4373778acb2613d9fb850d26ff286"
+    },
+    {
+      "path": "app/data/scenery/countryside.json",
+      "before_git_blob": "b2e8d5a481710db11982953433f6204ce05e5fc9",
+      "after_git_blob": "fe475ffb2d22da8c9f3353774b04cef845bf9489"
+    },
+    {
+      "path": "app/data/scenery/default.json",
+      "before_git_blob": "be7273a7590a18c5eeeed42bd301c5421b984308",
+      "after_git_blob": "642998cda1d65cc66ad6cd9dd799aa4ba5c0cec2"
+    },
+    {
+      "path": "app/data/woodland_edges.json",
+      "before_git_blob": "248cf5c23f0da3ea91fe1299df924067c9b0f7e8",
+      "after_git_blob": "5ce4194234b34a152fa4ca3598094c41eeaf4f7d"
+    },
+    {
+      "path": "app/main.gd",
+      "before_git_blob": "8ccfa87c28d19ef3d888a30bf181905061d6a7dc",
+      "after_git_blob": "b807aaf77989ed13a37889240506ac5e49b55de6"
+    },
+    {
+      "path": "app/render/pipeline_cache_gate.gd",
+      "before_git_blob": "bf40052a34cedb221267d23e4bdd68f6f0be1006",
+      "after_git_blob": "3e9fd7a431554a0c248141e86ce2279a93d9fc3b"
+    },
+    {
+      "path": "app/scenery/botanical_habitats.gd",
+      "before_git_blob": "b76ed3b10518126e943048be7ba1c808220a243b",
+      "after_git_blob": "6faa4cf7425baf55fcc1fd025c6b8f55b1ac60c3"
+    },
+    {
+      "path": "app/scenery/capture_views.gd",
+      "before_git_blob": "dcc204ca182c3301b96148dd8d772077748d1058",
+      "after_git_blob": "6029fc0bb50f4078ca6b66b1b6b0db004094df41"
+    },
+    {
+      "path": "app/scenery/club_hedge.gd",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "5bd1daa82814afa3b4911a48f493aeaa3bab4739"
+    },
+    {
+      "path": "app/scenery/club_hedge.gd.uid",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "05cff6130e37a00e7bf06aa101db217801418e51"
+    },
+    {
+      "path": "app/scenery/club_hedge.gdshader",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "e658b6cec2dfbb4f1e2109fea2b317335cc37dcf"
+    },
+    {
+      "path": "app/scenery/club_hedge.gdshader.uid",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "dd25334589e380ac573f989aba136f6ab43fd2e4"
+    },
+    {
+      "path": "app/scenery/club_hedge_profile.gd",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "75fa0c3df5d0942f1cc94f0c3f605a61818ff796"
+    },
+    {
+      "path": "app/scenery/club_hedge_profile.gd.uid",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "c94437fb30c7686c3e41c5ce2990575715248381"
+    },
+    {
+      "path": "app/scenery/collision_world.gd",
+      "before_git_blob": "2a61f3bdedfafe67cd7f40033a95914765bbcf9c",
+      "after_git_blob": "9bd7fdd5bc095ff3c020a613fd78857deb770606"
+    },
+    {
+      "path": "app/scenery/fpv_forest.gd",
+      "before_git_blob": "dd036e070639663c5b0b9cffe9b5c22947160b07",
+      "after_git_blob": "e3f975a791d54edaf4b91766ffa84c9ac2d3b90c"
+    },
+    {
+      "path": "app/scenery/imported_vegetation.gd",
+      "before_git_blob": "8a73c0c12b4000666d2349ea0ac948d3a629fa86",
+      "after_git_blob": "8b7c75f16444b2ae8a63f02d8ff9e57c5237a6f9"
+    },
+    {
+      "path": "app/scenery/runway_meadow.gd",
+      "before_git_blob": "bd2f77d8e66c58e74683227622d28f114dabf0f9",
+      "after_git_blob": "34fac6baf032d1ce7fe8af38dd944881f749edd6"
+    },
+    {
+      "path": "app/scenery/scenery.gd",
+      "before_git_blob": "ea71390388e191676fb56c5e551ee7548b86e9c0",
+      "after_git_blob": "edb341682da48f7d9cefcbb47d27e6ab97485d07"
+    },
+    {
+      "path": "app/scenery/scenery_loader.gd",
+      "before_git_blob": "9e3b6348b62eb85cfe6a3977dcd0f4980e3f162e",
+      "after_git_blob": "05f5f1566c9a8a832be370b2306cecdcefb0f2ae"
+    },
+    {
+      "path": "app/scenery/vegetation_placement.gd",
+      "before_git_blob": "e4ca3e65d139482ea20891864872ac8d22e5fd69",
+      "after_git_blob": "343c5b1d3b92fd5dd1ca48f9c9cc632b6e524663"
+    },
+    {
+      "path": "app/tests/test_botanical_habitats.gd",
+      "before_git_blob": "e037af82c1e039cf0b4ffef6d4547d88ac6e592b",
+      "after_git_blob": "954f43354ad5df668b343b76fa25cef8ee9e844a"
+    },
+    {
+      "path": "app/tests/test_downloaded_habitats.gd",
+      "before_git_blob": "14b07719c44b2314af05a2a470461f1c5a3a93fe",
+      "after_git_blob": "f6ee9900839baa0ddaf028b630dbdcef1caba2ec"
+    },
+    {
+      "path": "app/tests/test_fpv_tree_profiles.gd",
+      "before_git_blob": "5607fdd241220bbd288b3d782f8106eb12dc755e",
+      "after_git_blob": "7372a05aacd1dc55d417398f22bd1b287b0dad39"
+    },
+    {
+      "path": "app/tests/test_imported_hedge.gd",
+      "before_git_blob": "9448b8957bcb3986817a7b406b8aca259d6eb994",
+      "after_git_blob": "23f3b90ab704cebcd74b17b41604576af1c3e6cc"
+    },
+    {
+      "path": "app/tests/test_imported_tree_rendering.gd",
+      "before_git_blob": "a15b113ad4d5f2110bf633c5bf206fba84f1ce3f",
+      "after_git_blob": "5af9d4f98f7c34b27339c2565c3553aa0af832c0"
+    },
+    {
+      "path": "app/tests/test_imported_vegetation.gd",
+      "before_git_blob": "44795eed2b587fde05d420c1677afbb51a57e886",
+      "after_git_blob": "f9e077b7e2adef19f56881c546705fc9d35f775a"
+    },
+    {
+      "path": "app/tests/test_landscape_collision_coverage.gd",
+      "before_git_blob": "3ff7301f501d5103a2a02cdc67f9ee1e1045efb7",
+      "after_git_blob": "83541f7776ca0710e731e40ad261d0ffc3494ed7"
+    },
+    {
+      "path": "app/tests/test_landscape_runtime.gd",
+      "before_git_blob": "42eed6d47791781fcb590699be4a56473a906d30",
+      "after_git_blob": "d1b486e16a437f83a4f539916c88aa4ce4a1a7a4"
+    },
+    {
+      "path": "app/tests/test_landscape_vegetation.gd",
+      "before_git_blob": "a4c235c522e9c3bf87a156ea48f1fb620691b259",
+      "after_git_blob": "742b743479e00fc98c4bc1e6b7a2c137fc79f5ef"
+    },
+    {
+      "path": "app/tests/test_quit_teardown.gd",
+      "before_git_blob": "14b215dbb2f14a4b280e7961fbef8b49ea6aacdb",
+      "after_git_blob": "00f7a29fe3b0e07887f31a7ab900f3a00541bc1b"
+    },
+    {
+      "path": "app/tests/test_runway_meadow.gd",
+      "before_git_blob": "6da39aabec5d13835d81488eec119d39498dd345",
+      "after_git_blob": "eadc9a7b96e18313f15c9a20200b5846012c1ed0"
+    },
+    {
+      "path": "app/tests/test_scenery_loader.gd",
+      "before_git_blob": "d0200849248f99b975f1885b3b5e2f3fc32c97b6",
+      "after_git_blob": "47ba925d7762994e2219b22e290de23e0de9ec41"
+    },
+    {
+      "path": "app/tests/test_vegetation_collision_proxies.gd",
+      "before_git_blob": "1ea461f31b763e2c574c21aabba6a396cd54de47",
+      "after_git_blob": "dfd5d23b60ddb7ed3ac92bfb31d4857bf86b2ce3"
+    },
+    {
+      "path": "app/vehicles/ground/ground_damage_view.gd",
+      "before_git_blob": "d934b259ef19524df2c5265e3995f09188246f3e",
+      "after_git_blob": "3ce61ae8d30c4e6a6d37ac5b2c27a788dc821f5f"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "751e43cdbce08869a5fd2f615288c868c58df27f"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/club_hedge_trees/betula.glb",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "5148424b2e137d721e5be1ca414b288daedcf9cd"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/club_hedge_trees/fraxinus.glb",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "6741fe888ab9f6bd3463f1df8ebb23bd3e0e5e0c"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/nettle_plant/conversion_manifest.json",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "1c449f90549c6a24fa12797ebb3ae9cc83d2c14c"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/nettle_plant/nettle.bin",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ef923ae24e56abbc6528c539f7850f0e0446d284"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/nettle_plant/nettle.gltf",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ef488ff885943e4d95dd366c5e438fa3393fd6db"
+    },
+    {
+      "path": "assets/landscape/vegetation/derived/nettle_plant/nettle.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "7c836f3f3a3d44a1dfdb304667515c4b7def377b"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/LICENSE_NETTLE.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "8aebd4d3e8e21ff6b1415c5e6384c2d5a0ca3dea"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/nettle_plant.bin",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "8dbbdb34b2195dd7b60c5e2c463c99f2b5eb0bed"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/nettle_plant_1k.gltf",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "f7efc07fb7fa297496e9fc10a6bb20222154e168"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/source.json",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "f8aab37b7f19ec711168dabfdef41b12eb5dd309"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/textures/nettle_plant_alpha_1k.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "56a8dcb75de470dbc7d18d8ecf9d27399bd2d503"
+    },
+    {
+      "path": "assets/landscape/vegetation/source/nettle_plant/textures/nettle_plant_diff_1k.jpg",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "61d2f7e384dd7984ce470697f359d459fbdcc5a4"
+    },
+    {
+      "path": "docs/LEARNINGS.md",
+      "before_git_blob": "3ed03b20b048079312f662889408301574893db5",
+      "after_git_blob": "ca4f6f52214fffb9ef8a58e0e8a71dc3ffa0aa4b"
+    },
+    {
+      "path": "docs/plans/README.md",
+      "before_git_blob": "799cd5dec68cc2dd0e65d3b07b9bfa87b86537e0",
+      "after_git_blob": "7f04ffb259526116b0648073e1f91be61bef3b6e"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/NOTICE.txt",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "31c99fa4d1af03d3dc78549c6e869a700fc7ff43"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/README.md",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "81ff93200a0c24495cd657f3c48340c476bd0c08"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/field-comparison.jpg",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "9ec2b8e0bf8a00d5cc7da6182f6f81d6bd966553"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/layout.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "dd1e29291a75f17960693fe85933015019d09249"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/references.jpg",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "7456a62c455625d05d7f1b892619bbc22d358477"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/section.png",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ab2b0aa6de7b3a08a08ac08acc647776bf3471e7"
+    },
+    {
+      "path": "docs/plans/club-field-hedgerow/sources.json",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "575f836f6fb6144bf1957e4234e6f207d0df7984"
+    },
+    {
+      "path": "docs/plans/night-flight-lighting.md",
+      "before_git_blob": "010c9ead067bd59985ff24e62c04e21f5b207a06",
+      "after_git_blob": "5492665158fc1f059e616329d3268cb65390e98b"
+    },
+    {
+      "path": "docs/plans/tree-forest-quality.md",
+      "before_git_blob": "39394ee973311d0292d6deb70cf03b1788893d07",
+      "after_git_blob": "0eee017e247d48476037c8e0cbb31ffd15a95551"
+    },
+    {
+      "path": "docs/research/night-flight-lighting/night-light-audit-2026-12-11.md",
+      "before_git_blob": "25e797f60f32000f34690dab8e88663d3300ecb0",
+      "after_git_blob": "f1ee981e6efa365a3a8e5713a7a2c119247bc41f"
+    },
+    {
+      "path": "docs/research/ray-tracing/2026-12-12-test-host-crashes.md",
+      "before_git_blob": "fc2534adfb7d168d0b16f3d215d75f6a5c16cf07",
+      "after_git_blob": "26fec692c7407e8d05d4ef47f029cbd0169fdd53"
+    },
+    {
+      "path": "docs/research/ray-tracing/VQ-RT-X1/README.md",
+      "before_git_blob": "3cbac915d5de2be7e54ed65229b56041c8ff0c1a",
+      "after_git_blob": "010259e5f956691a05d45703663a4ccadddb934b"
+    },
+    {
+      "path": "docs/research/ray-tracing/VQ-RT-X1/windows-rtx3090-night-flash.jpg",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "6e3cc0bfcf7585079e493a04975a91362e36993b"
+    },
+    {
+      "path": "docs/research/ray-tracing/VQ-RT-X1/windows-rtx3090-results-run4.json",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "4211bc1ad0c67f0bc7ad2e5a36de98912df8b52e"
+    },
+    {
+      "path": "docs/research/rc-monster-truck/RCV-effects/README.md",
+      "before_git_blob": "5829d3b7e87aea2a643a29c5781553f97a3bab53",
+      "after_git_blob": "74214739e1d19a9901d333d153269a475a0717c1"
+    },
+    {
+      "path": "docs/research/rc-monster-truck/RCV-effects/damage-view-2026-12-12.md",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "678ef9a1688729d480dfcfea16326425f7502d5b"
+    },
+    {
+      "path": "research/rc-monster-truck/damage/bench_damage_view.gd",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "3a9562b6389f3799c493c8af0d99c41918f54c1a"
+    },
+    {
+      "path": "tools/graphics/raytracing/README.md",
+      "before_git_blob": "87c0e63ef44bbbc4f6b68408172b9f2843dc4ed6",
+      "after_git_blob": "b9648a9d2ae3d02909a1a5273e54e90ff4b9b67d"
+    },
+    {
+      "path": "tools/graphics/raytracing/patches/0012-openrc-rd-pipeline-cache-exit-deadlock.patch",
+      "before_git_blob": "695afb04b80d5b4913d44ea3531e048c5a101cb1",
+      "after_git_blob": "0000000000000000000000000000000000000000"
+    },
+    {
+      "path": "tools/graphics/raytracing/patches/0014-openrc-worker-pool-exit-hang.patch",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "3bf8fd459608897c8ba26e774a265e5cab025909"
+    },
+    {
+      "path": "tools/landscape/vegetation/README.md",
+      "before_git_blob": "a9666cc98da70f2fd9d4ce918cf1f6793abaaaaa",
+      "after_git_blob": "3a1e3830caee07e6f93ed280d276ff484f068677"
+    },
+    {
+      "path": "tools/landscape/vegetation/bake_nettle.py",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "a035a89e62bacb8789989b5c9f7a0b2018f62606"
+    },
+    {
+      "path": "tools/landscape/vegetation/build_library.py",
+      "before_git_blob": "098d148196b9327676926f7b4f34233e11bbfaf2",
+      "after_git_blob": "e2c653b1853d2002d8d965fa33292e7b315b618c"
+    },
+    {
+      "path": "tools/landscape/vegetation/club_hedge/README.md",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "79415c7bccc263b004e7e967d3ddf20001136026"
+    },
+    {
+      "path": "tools/landscape/vegetation/club_hedge/bake.py",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "edb2190fd65b32bee3a74f8016ed76f7e9bc0b2b"
+    },
+    {
+      "path": "tools/landscape/vegetation/club_hedge/decode_hazel.mjs",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ef7f99225c23e16a19d40e343870408bb5fcdc8d"
+    },
+    {
+      "path": "tools/landscape/vegetation/club_hedge/pack.py",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "ce5c52f6805e96c554a7e7be92e91e6bffc36852"
+    },
+    {
+      "path": "tools/landscape/vegetation/hedge_trees.py",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "4257c5c0421caf659888638e887e7ae61929b61a"
+    },
+    {
+      "path": "tools/landscape/vegetation/simplify_hedge_bark.mjs",
+      "before_git_blob": "0000000000000000000000000000000000000000",
+      "after_git_blob": "6356348d5b6d601ca82ee659034892b7f7a57b2c"
+    },
+    {
+      "path": "tools/landscape/vegetation/test_build_library.py",
+      "before_git_blob": "29d188053427a6097eb14224c92b0a5dcf60f25f",
+      "after_git_blob": "53267333debee2ce826987cc14f961b6ad371448"
+    },
+    {
+      "path": "tools/scenery/place.py",
+      "before_git_blob": "d68d65be21cf1ed985722d04856abe6795dfdc8c",
+      "after_git_blob": "b25371d69faed3b16a674bcb1ec6bd15d0b266de"
+    },
+    {
+      "path": "tools/trees/fpv_profiles.py",
+      "before_git_blob": "6b03dfdc2b2ca7c0251a7ce9d78b054402f1a51e",
+      "after_git_blob": "454f8f97cd9645546e6383a4d7b2c6fd24d3c0fa"
+    },
+    {
+      "path": "tools/trees/test_place_woodland_edges.py",
+      "before_git_blob": "0da1b1933bcf1d080ca78bc02d476d753a9fe684",
+      "after_git_blob": "ad84a81db12dd368ccdaae3f7bba3cd77b7306d2"
+    }
+  ],
+  "tested_domain_commit": "fa0115b6f2022364ce985414342b2e8048cc7dec",
+  "world_measurements": [
+    {
+      "architecture": "arm64",
+      "fingerprint": "9079de80c5285a1d2ee880ad32a0cefb26f7927ab3395415dafbb08a3f4889fa",
+      "os": "macOS",
+      "platform_identity": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+      "proxies": 6214
+    },
+    {
+      "architecture": "x86_64",
+      "fingerprint": "9079de80c5285a1d2ee880ad32a0cefb26f7927ab3395415dafbb08a3f4889fa",
+      "os": "Linux",
+      "platform_identity": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+      "proxies": 6214
+    }
+  ],
+  "capture_script_sha256": "42d616816070dfabe5bdf7617ca5d4dcd96152f2a58214ca4780f4d3139d792a",
+  "comparator_sha256": "851d803609691d8b102fc06b8d0e52787dc17a58cdc5f7f9e5d64c262eb993f9",
+  "linux_editor_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "stock_scenery_environment": {
+    "captures": "default configuration",
+    "live_companions": "OPENRC_SCENERY=1, default Club assets"
+  },
+  "live_companions": {
+    "complete": true,
+    "count": 3,
+    "engine": "4.8-beta2 (official)",
+    "failure": "",
+    "format": "openrc-companions-production v1",
+    "min_clearance_m": 34.5677852280569,
+    "physics_hz": 240,
+    "requested_ticks": 28800,
+    "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+    "seed": 1,
+    "ticks": 28800,
+    "weather": "calm"
+  },
+  "checked_reports": {
+    "baseline": {
+      "checked_sha256": "ced8faaf07e07fa50c1a0721b990797f99128736a7f002214547863936e0f0c2",
+      "engine_log_sha256": "5f3b062e18a5e619712001d84f8dbfc8d19af446ae123d8584dd6cc5112c686f"
+    },
+    "candidate": {
+      "checked_sha256": "11241df0028744f2b09deea96de793c646754fc26f32036c77786814fa9a29e9",
+      "engine_log_sha256": "7f29b1eacaf58e05de5ae2a558031c7ceba1cac26737ef4bc08e6db81e55e2eb"
+    },
+    "comparison": {
+      "checked_sha256": "4d80162e44e7d570077ecf21dee2ef075b5d05686d483bb8fc41014472c07fae",
+      "engine_log_sha256": "772765aa193336173e354e70d93e9dd8fe7c3db4c009599b02d62c1339ca6be2"
+    },
+    "three_companions": {
+      "checked_sha256": "f17983469514c6c3bed03e81de7706ab572db1f00f1d2fc97e2c4ce48dad89df",
+      "engine_log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d"
+    },
+    "world": {
+      "checked_sha256": "25b775331ed7093935a4c21702e41e6aeb34fe367de98419d22e9d884cbfe036",
+      "engine_log_sha256": "3d1d53dbd1899c186f39b0908f58b290a8a2d5adccac9c9ebd10868e97b516eb"
+    },
+    "airspace": {
+      "checked_sha256": "916c34b9c5655702118ba2f95846693b0b199221d6df98fc5130a70dafee8e15",
+      "engine_log_sha256": "370509d6e1da4443f4b6153cc856b67e9ee7904372bcb0b1da19ff351e91e3e2"
+    },
+    "manager": {
+      "checked_sha256": "32198bef3c2b6413a07301d41ce0b4931c500ad5c413d4938b76542430033ee4",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "source_manifest": {
+      "checked_sha256": "ee479c674b22577f9f8dab64fd0bb96c269be78d318b5268c80650f92942bba5",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "profile": {
+      "checked_sha256": "502f7be7f04bdae99e6ed63b6d18de59646e20d3bacb8fb76bbfdfd197b3a037",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    }
+  }
+}
