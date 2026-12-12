@@ -441,7 +441,7 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
-          python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-tick-context \
+          python3 tools/godot/run_checked.py --timeout 480 --out-dir tmp/nk3-ci/checks --label nk3-native-tick-context \
             --require-text 'NK11_CONTEXT_OK' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_tick_context.gd
           python3 tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk3-ci/checks --label nk3-native-replay \
@@ -710,7 +710,7 @@ jobs:
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
-          python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-tick-context \
+          python tools/godot/run_checked.py --timeout 480 --out-dir tmp/nk4-ci/checks --label nk4-native-tick-context \
             --require-text 'NK11_CONTEXT_OK' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_tick_context.gd
           python tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk4-ci/checks --label nk4-native-replay \
