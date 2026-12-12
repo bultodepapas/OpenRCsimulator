@@ -26,7 +26,7 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Controller behavior and setup | [Shared input and device qualification](controller-support.md) · [Setup and calibration interface](controls-setup-ux.md) · [EdgeTX](edgetx-airplane-controls.md) · [JETI](jeti-support.md) |
+| Controller behavior and setup | [Shared input and device qualification](controller-support.md) · [Setup and calibration interface](controls-setup-ux.md) · [Physical EdgeTX controls](edgetx-airplane-controls.md) · [EdgeTX firmware menus and trainer](radio-display-edgetx.md) · [JETI](jeti-support.md) |
 | Practice and flight records | [Natural Random scenarios](natural-random-flight.md) · [Emergency practice](failure-mode.md) · [AI companions](ai-flight-companions.md) · [Flight statistics](flight-statistics.md) |
 | Views and instruments | [Camera views](camera-views.md) · [FPV mounts, gimbals and OSD](universal-fpv.md) · [Flight overlays](flight-overlays.md) · [Selectable transmitter faceplates](transmitter-faceplates.md) · [Rain, impact and grime on the lens](lens-screen-effects.md) |
 | Menus and transitions | [Menu redesign](menu-redesign.md) · [Menu and paused-flight performance](menu-performance.md) · [Home-to-flight loading and cancellation](home-to-flight-loading.md) · [Loading feedback and timing](loading-screen-responsiveness.md) |

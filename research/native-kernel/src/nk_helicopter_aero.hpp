@@ -43,7 +43,7 @@ inline HeliAirframeResult heli_airframe(const HeliAirframeModel &m, const std::a
 		const R ux = point_x - wake[0];
 		const R uy = point_y - wake[1];
 		const R uz = point_z - wake[2];
-		const R speed_squared = ux * ux + uy * uy + uz * uz;
+		const R speed_squared = squared_speed(ux, uy, uz);
 		if (!heli_inflow_finite({point_x, point_y, point_z, ux, uy, uz, speed_squared})) {
 			return {};
 		}
