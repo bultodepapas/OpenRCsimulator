@@ -1,0 +1,11 @@
+CONTROL two renames interrupted between moves | current missing, A and B intact
+PASS pointer prepared | current A, recovered twice to A
+PASS pointer before-switch | current A, recovered twice to A
+PASS pointer after-switch | current B, recovered twice to A
+PASS pointer before-ack | current B, recovered twice to A
+PASS pointer after-ack | current B, recovered twice to B
+PASS exchange prepared | current A, recovered twice to A
+PASS exchange before-switch | current A, recovered twice to A
+PASS exchange after-switch | current B, recovered twice to A
+PASS exchange before-ack | current B, recovered twice to A
+PASS exchange after-ack | current B, recovered twice to B

@@ -8,6 +8,8 @@ DT owns evidence that a player can obtain a specific package, launch it on a nam
 
 The engine and matching templates come from the [editor getter](../app/get-godot.sh) and [template getter](../app/get-templates.sh). Record the selected renderer, backend, display and package digest on every claimed target. A downloadable artifact, a hosted package smoke and owner acceptance on physical hardware are three different levels of proof. Public signing/notarization, installer lifecycle, sustained performance, controller coverage and the DT-13 decision remain open for the targets that claim them.
 
+Use the [installation and update plan](plans/desktop-installation/plan.md) for DT-09 and DT-UPD sequencing. The [installation study](research/desktop-delivery-investigations/DT-UPD-01/installation.md) and [recovery experiments](research/desktop-delivery-investigations/DT-UPD-01/updates.md) provide bounded evidence for those proposals. The current ZIPs remain the supported delivery route.
+
 ## Accepted step register
 
 | Steps | Work and acceptance |

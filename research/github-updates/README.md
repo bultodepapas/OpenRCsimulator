@@ -14,6 +14,10 @@ production wire format or qualify native trust persistence.
 [Architecture](../../docs/research/desktop-delivery-investigations/DT-UPD-00/design.md) ·
 [Evidence and acceptance](../../docs/research/desktop-delivery-investigations/DT-UPD-00/validation.md)
 
+## Related installation and recovery checks
+
+[Desktop delivery experiments](desktop-delivery/README.md) cover release metadata, package receipts, website dispatch, Linux shortcuts and interrupted version switches. They run separately from the 30 envelope checks below. The [joint plan](../../docs/plans/desktop-installation/plan.md) links both studies to DT-UPD-01 and the remaining native acceptance work.
+
 ## Purpose
 
 Make the most consequential metadata/download rules reviewable and exercise

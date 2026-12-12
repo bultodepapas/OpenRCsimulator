@@ -16,6 +16,14 @@
 
 The request is deliberately unthreaded, with bounded JSON and a processed-frame timeout, to preserve responsive startup and quit. Reassess transport separately before downloading large packages.
 
+## Installation handoff
+
+The [combined installation and update plan](desktop-installation/plan.md) defines the player choices, installation ownership and delivery order. The [December study](../research/desktop-delivery-investigations/DT-UPD-01/updates.md) reconciles the previous research branch, maps the quit path and compares recovery strategies. Its [Linux process interruption experiment](../research/desktop-delivery-investigations/DT-UPD-01/updates.md#linux-interruption-experiment) leaves native acceptance open.
+
+- Keep discovery hints separate from installation authority. The [source override](../../app/app_root.gd#L3673-L3683), API digest and browser URL must never direct a privileged or unattended write. Re-resolve an offer through the qualified trust client and require an explicit download choice.
+- Treat a portable copy as player-owned. Use assisted download until the player chooses a managed location with independent repair. Delegate external package formats to their own update manager.
+- For managed direct installs, share transfer, package verification and health rules. Require separate replacement and recovery proof per OS, filesystem, privilege level and layout. Keep the first update-capable release manually installable.
+
 ## Recommendation
 
 Keep complete ZIPs on GitHub Releases and authenticated descriptors/trust metadata on existing GitHub Pages. Prefer maintained **TUF**, conditional on native integration, durable trust-state and maintenance proof; the custom envelope remains a comparison. A bundled, short-lived helper applies updates after graceful game exit. DT-UPD-01 chooses its implementation.

@@ -1,0 +1,45 @@
+OpenRC Simulator | Offline checks | 2026-12-12
+Main e6e15d3726db167c92e6148bd1af7262a11efedd | Release v0.5.3
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+Python 3.12.16
+Python 3.13.5
+v24.24.0
+GIO 2.84.4
+
+PASS expected six release names and states
+PASS windows-x86_64-setup.exe refused (release asset count differs)
+PASS macos-universal.dmg refused (release asset count differs)
+PASS linux-x86_64.AppImage refused (release asset count differs)
+openrc-simulator-v0.5.3-linux-x86_64.zip  1,860,048,269 bytes  86.62%  274.12 MiB to GitHub boundary
+openrc-simulator-v0.5.3-macos-universal.zip  1,888,925,643 bytes  87.96%  246.58 MiB to GitHub boundary
+openrc-simulator-v0.5.3-windows-x86_64.zip  1,866,526,627 bytes  86.92%  267.94 MiB to GitHub boundary
+PASS original Windows fixture
+PASS changed EXE with original receipt refused (final Windows ZIP differs from the qualified native package receipt)
+PASS missing Windows DLL refused (final Windows ZIP omitted the executable or its native kernel)
+PASS Mac .app copied alone refused (missing or unsafe bundle receipt)
+PASS same Mac identity after copying bundle and sibling receipt
+PASS legacy 1 link(s), automatic navigation openrc-simulator-v0.5.3-windows-x86_64.zip
+PASS &kind=setup 2 link(s), automatic navigation openrc-simulator-v0.5.3-windows-x86_64.zip
+PASS &kind=setup 1 link(s), automatic navigation none
+PASS 'OpenRC – José' direct | validate, A/B/A, reject changed B, launch A, remove and preserve
+PASS 'Name "It"$' direct | validate, A/B/A, reject changed B, launch A, remove and preserve
+PASS '台灣飛行員' direct | validate, A/B/A, reject changed B, launch A, remove and preserve
+OBSERVED '100% complete' direct Exec passed validation, GIO returned NULL
+PASS '100% complete' env | validate, A/B/A, reject changed B, launch A, remove and preserve
+PASS 'Test%f' env | validate, A/B/A, reject changed B, launch A, remove and preserve
+
+Release regression tests
+----------------------------------------------------------------------
+Ran 99 tests in 9.404s
+
+OK
+
+Website download regression tests
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 218.38549

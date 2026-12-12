@@ -1,0 +1,42 @@
+{
+  "tag_name": "v0.5.3",
+  "published_at": "2026-12-11T23:43:47Z",
+  "assets": [
+    {
+      "name": "linux-abi.json",
+      "state": "uploaded",
+      "size": 4731,
+      "digest": "sha256:a4935aeecd05eb94b48b3c3ca974184f233c60d67e89c2b21c25f85f03e1c5af"
+    },
+    {
+      "name": "openrc-simulator-v0.5.3-linux-x86_64.zip",
+      "state": "uploaded",
+      "size": 1860048269,
+      "digest": "sha256:5bb723429b625a33744ab54d0f9569ffb49186d5336dd073b2eac427d5fe7134"
+    },
+    {
+      "name": "openrc-simulator-v0.5.3-macos-universal.zip",
+      "state": "uploaded",
+      "size": 1888925643,
+      "digest": "sha256:45bfeb8411e8884b87d8e8143c2e2c8e109bf34d2379d7f513377b688064d2ee"
+    },
+    {
+      "name": "openrc-simulator-v0.5.3-windows-x86_64.zip",
+      "state": "uploaded",
+      "size": 1866526627,
+      "digest": "sha256:7b65de4d1a59b054da5c7658355ec968af91809a44cea779feafe2300278de05"
+    },
+    {
+      "name": "release-manifest.json",
+      "state": "uploaded",
+      "size": 6038,
+      "digest": "sha256:726c3653fd777ffc1b867b8a0eef5bf6cbbd76c375d2ec008c407f9468372b8a"
+    },
+    {
+      "name": "SHA256SUMS",
+      "state": "uploaded",
+      "size": 495,
+      "digest": "sha256:f0f7f79dbd921cecfe06a5ac7e18cae4cac515ed25cad21c8f1c9e9dc030b4be"
+    }
+  ]
+}

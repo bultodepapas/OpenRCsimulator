@@ -41,7 +41,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Compare native and reference physics | [Backend policy](STACK.md#native-backend-policy) · [Native qualification work](plans/native-kernel-roadmap.md) |
 | Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
 | Run a shared-host test | [Test queue](../tools/testqueue/README.md) · [PRIMIS Linux GPU](tools/primis-testlab.md) · [Apple M1](tools/macos-m1.md) |
-| Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Linux packaging](plans/linux-support-distribution.md) |
+| Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Optional installation and updates](plans/desktop-installation/plan.md) · [Linux packaging](plans/linux-support-distribution.md) |
 | Change CI selection or release promotion | [Current CI contract and remaining efficiency work](plans/release-ci-efficiency.md) |
 | Change update notices or investigate automatic installation | [Current discovery, proposed updater and recovery gates](plans/github-updates.md) |
 
