@@ -17,7 +17,7 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Aircraft data and Workshop builds | [Aircraft standardization and bindings](aircraft-standardization.md) · [Workshop editing and trial flights](aircraft-editor.md) |
+| Aircraft data and Workshop builds | [Aircraft standardization and bindings](aircraft-standardization.md) · [Workshop editing and trial flights](aircraft-editor.md) · [Workshop improvements](workshop-experience.md) and [test cards](workshop-qualification.md) |
 | Guaro3d Twin Porter | [Experimental RC integration and credits](guaro3d-twin-porter.md) · [Flight-realism research and ranked GTP-08…14 plan](guaro3d-twin-porter-flight-realism.md) |
 | Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft and format-specific contracts](phoenix-aircraft-import.md) · [Quality across import formats](imported-aircraft-quality.md) |
 | Proposed Flight Simulator import | [Conversion architecture and work packages](flight-simulator-aircraft-import.md) · [Player wizard and editing](flight-simulator-import-wizard.md) · [Qualification milestones, budgets and contingencies](flight-simulator-import-milestones.md) |

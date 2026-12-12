@@ -144,6 +144,8 @@ unqualified for full hardware acceptance.
 
 ### Aircraft Workshop
 
+[AE-00-R2 · Workshop journeys](aircraft-editor/AE-00-R2/README.md) maps stock capabilities, recovery, paint, lighting and flight across the selectable fleet. It includes the diagnostic, checked suite ledger and links to the repair plan.
+
 [AE-23b virtual sizes](aircraft-editor/AE-23b/README.md), 2026-10-19, records 10–500% aircraft scaling, saved-build/bundle round trips, strict base/import validation, endpoint flight refinement and exact candidate replay. Native EN/ES captures, unchanged legacy identities, pre-existing golden mismatches and remaining physical/performance limits are retained. [AE-23a](aircraft-editor/AE-23a/README.md) preserves the earlier 35–225% slice.
 
 [AE-03a library save boundaries](aircraft-editor/AE-03a/README.md), 2026-10-19, records 35 injected/native Windows abrupt-writer cases and bounded cleanup of handled first-save failures. It verifies complete records, immutable retries, live-owned cleanup and explicit orphan-lock behavior; partial writes, orphan-stage maintenance and wider filesystem/platform qualification remain open.
