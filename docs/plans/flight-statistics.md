@@ -2,6 +2,8 @@
 
 The [player and storage guide](../FLIGHT-STATISTICS.md) describes current behavior. Menus/product shell owns UI-FS-00…08 with physics/session, contact, Workshop and HUD owners. Core recording, history, counter management and the optional HUD are implemented. Human comprehension, target-hardware cost, packaged upgrades and aircraft-specific landing validation remain open. Optional practice goals and saved-variant recording are separate work.
 
+The [statistics upgrade sequence](flight-statistics-upgrade.md) orders the proposed storage, classification, history and performance work before [aircraft rewards](aircraft-achievements.md). It tracks the [follow-up audit](../research/flight-statistics/2026-12-12-achievement-audit.md#follow-up-review) separately from verified behavior.
+
 The [dated evidence](../research/flight-statistics/UI-FS-08-R1/README.md) retains integration checks, measurements, design references and coverage limits. The following rules and acceptance cases define the task; storage designs and optional capabilities are identified separately from the implemented service.
 
 ## 2. Prioritized requirements

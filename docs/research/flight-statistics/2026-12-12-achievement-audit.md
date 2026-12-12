@@ -2,7 +2,7 @@
 
 **UI-FS-07 · Source audit · 12 December 2026**
 
-[Implementation plan](../../plans/aircraft-achievements.md) · [Current behavior](../../FLIGHT-STATISTICS.md) · [Metric contract](../../plans/flight-statistics.md#3-metric-dictionary) · [Audited revision d623cb04](https://github.com/bultodepapas/OpenRCsimulator/tree/d623cb04a0e0f580a1542076744a2a7e1f0c4bcf)
+[Statistics upgrade sequence](../../plans/flight-statistics-upgrade.md) · [Achievement plan](../../plans/aircraft-achievements.md) · [Current behavior](../../FLIGHT-STATISTICS.md) · [Metric contract](../../plans/flight-statistics.md#3-metric-dictionary) · [Audited revision d623cb04](https://github.com/bultodepapas/OpenRCsimulator/tree/d623cb04a0e0f580a1542076744a2a7e1f0c4bcf)
 
 **Yes, for the Corsair.** Its ledger already stores the evidence for all four finishes. Add one derived crash measure, an exact time comparison and a read model that exposes only saved progress. Address the session and admission defects before awards become visible. The blimp needs its own observer. Its flight recorder alone cannot establish equivalent statistics.
 
@@ -42,7 +42,7 @@ The current guide calls out the electric Stik. Extend that warning to the Twin P
 
 ## Repair order
 
-**S1–S4 block the first achievement release.** S5 blocks the affected installations. S6 is required for historical credit. S7 blocks streak rewards. S8 is an existing performance gate. Each change should reproduce the case on the pinned base, preserve that fixture, then run it against the fix.
+**S1–S4 and S9–S12 block the first achievement release.** S5 and S13 qualify specific measurements. S6 governs historical credit. S7 and S14 cover streaks and speed separately. S8 covers performance. S15 covers history and reset presentation. Follow the [dependency order](../../plans/flight-statistics-upgrade.md). Each change should reproduce the case on the pinned base, preserve that fixture, then run it against the fix.
 
 ### S1 · Keep automation out of the player profile
 
@@ -97,6 +97,51 @@ Backfill only reviewed historical rule versions that document the metric and fix
 - Benchmark 0, 1,000 and 10,000 flights with up to 100,000 detailed events across flights. Measure open, first card, first history page, warm aircraft switch, checkpoint, final save, reset and deletion separately. Report p50/p95/p99, worst main-thread stall, allocations and bytes written. Include 100 repeated transitions and an intentionally slow writer.
 - Keep the existing 100,000-record, 10,000-session and 64 MiB snapshot bounds. Test the first applicable limit and an oversized candidate without losing prior data. Start with one verified pass for all models. Do not call full `query` per card or expose the mutable ledger as trusted data. Keep any mutable projection out of [the shallow snapshot](../../../app/statistics/service.gd#L583-L592).
 - Measure worker queue delay separately from disk time. The roughly five simulated seconds between checkpoint requests do not guarantee a five-second loss bound. Preserve the single writer and forward-only deletion recovery when moving final saves off-thread. Stop at the old verified view on failure. Test Windows and Linux lock recovery and conservative macOS read-only behavior, including unsupported-schema protection.
+
+## Follow-up review
+
+S9–S15 were traced at [cf1e9bfb](https://github.com/bultodepapas/OpenRCsimulator/tree/cf1e9bfb4d9d6859efe80ff1daaccff2d8f4105c). The reviewed statistics implementation is unchanged on [main at 1a9c2ea3](https://github.com/bultodepapas/OpenRCsimulator/tree/1a9c2ea3ef9470c8c6e069a1cfc4713e1e917453). These are source findings and proposed regression cases. Runtime reproduction remains open.
+
+### S9 · Unsupported snapshots can reach the UI before fence selection
+
+**P0 · Source risk.** A valid outer frame with a [future codec or schema](../../../app/statistics/store.gd#L441-L462) can return a payload before the inner checksum and schema checks. [Slot enumeration](../../../app/statistics/store.gd#L400-L411) returns early. [Open](../../../app/statistics/store.gd#L74-L94) assigns this data before selecting verified deletion survivors. The [service](../../../app/statistics/service.gd#L63-L72) treats a nonempty payload as available. [Aircraft choices](../../../app/statistics/service.gd#L685-L697) can expose old identities. A future codec carrying a current-schema ledger can also reach queries. Read-only access alone does not protect deleted history.
+
+**Test.** With an active fence and prepared survivors, put pre-deletion rows in a future codec in slot A, then B. Repeat with a future schema, good and bad inner digests, a second reader and no fence. Require an opaque unsupported status, zero exposed rows or names and unchanged snapshot, survivor and fence bytes. Replace the raw-data expectation in [the current fixture](../../../app/tests/test_flight_statistics_store.gd#L190-L208) explicitly. Retain its overwrite protection. A supported container with an unknown row classification version remains an S6 coverage issue.
+
+### S10 · A background save can race the discard decision
+
+**P0 · Source risk.** [End processing](../../../app/statistics/service.gd#L507-L528) calls [ingest](../../../app/statistics/service.gd#L318-L332), which can schedule a checkpoint. Rollback restores the flight state but leaves the request pending. [Retry after five seconds](../../../app/statistics/service.gd#L625-L638) can allow [the service loop](../../../app/statistics/service.gd#L559-L574) to run while [the pilot decides](../../../app/app_root.gd#L4534-L4595). A simulation hold alone cannot serialize this decision.
+
+**Test.** Save one tick short of a reward, cross it, fail finalization before publication, restore writability and leave the dialog open for more than five seconds. Count writer starts. Require zero during the decision. Discard and reopen at the prior prefix. Repeat with Retry, Cancel, double confirmation and a stale completion from an older request.
+
+### S11 · Publication can succeed before an operation reports failure
+
+**P0 · Fault-injection case.** [After rename](../../../app/statistics/store.gd#L202-L209) the store updates its data before the `after_snapshot_publish` interruption can return failure. [Reset](../../../app/statistics/service.gd#L705-L719) retains the prior service epoch on failure. [The next commit](../../../app/statistics/store.gd#L161-L165) accepts equal sequence and [checks retained IDs](../../../app/statistics/store.gd#L774-L781). A stale candidate can undo a published reset. This hook models uncertainty. It does not establish how frequently real storage fails.
+
+**Test.** Interrupt a pilot reset after publish. Attempt a checkpoint with the prior epoch, then retry the same reset. Require reconciliation under lock before any successor, one epoch increment after reopen and no duplicate response. Repeat for aircraft reset, final save, recovery and each deletion receipt state. An acknowledged fence always wins.
+
+### S12 · Valid readback can belong to a different candidate
+
+**P0 · Hardening case.** [Normal readback](../../../app/statistics/store.gd#L183-L199) checks validity and generation. [Deletion](../../../app/statistics/store.gd#L263-L273) additionally checks survivor equality. At `after_snapshot_temp_write` substitute an independently valid frame with the same pilot, generation and record IDs but a different epoch. Let the hook continue. Require a canonical content match before removing the inactive slot. Preserve both prior slots and publish neither the intended nor the substituted projection on mismatch.
+
+### S13 · The first unsupported tick can span two sorties
+
+**P1 · Source risk.** [Takeoff](../../../app/statistics/detector.gd#L321-L343) resets its cursor on support. [Full stop](../../../app/statistics/detector.gd#L427-L448) can return to ground-ready without clearing it. If the very next endpoint is unsupported, the [next event](../../../app/statistics/detector.gd#L534-L542) can carry the prior loss-of-support tick. [Failure attribution](../../../app/statistics/service.gd#L273-L284) uses that boundary.
+
+**Test.** Follow the final stop endpoint with 240 clear samples. Repeat with one extra supported tick. Assert the true second start, pre-start and in-window failure ownership, backfilled time and unchanged generation-wide accident behavior. Reset only sortie-local state at closure.
+
+### S14 · Speed exclusion needs a two-sided test
+
+**P1 · Contract gap.** [M9](../../plans/flight-statistics.md#valid-speed-policy) excludes samples on both sides of an impulse. [Reference collection](../../../app/statistics/detector.gd#L645-L666) and [native collection](../../../research/native-kernel/src/nk_stats_speed.hpp#L61-L82) clear the previous window and can collect again immediately. [Delayed publication](../../../app/statistics/detector.gd#L754-L770) cannot remove an already included post-incident sample.
+
+**Test.** Use 240 launch ticks, an unsupported nonterminal incident at 241 and 120 stable valid samples. Track the membership of the first mature candidate for each speed. Vary samples at ±59, ±60 and ±61 ticks. Test another impulse inside the exclusion and restore midway. Freeze the endpoint convention before updating both implementations. No speed-based reward depends on this repair.
+
+### S15 · History detail and pilot breakdown need their own scope
+
+**P1 · Source and design gap.** [History](../../../app/ui/statistics_screen.gd#L711-L746) feeds individual records to [a formatter](../../../app/ui/statistics_screen.gd#L1029-L1035) expecting aggregate active and partial counts. Use the [row fields](../../../app/statistics/reducer.gd#L201-L214). Also, [selecting an aircraft](../../../app/statistics/reducer.gd#L53-L60) chooses its own epoch. Reusing that query to break down a pilot-wide counter would combine different windows.
+
+**Test.** Inspect active, recovered partial, interrupted and complete rows. Fly A, reset A, fly A and B, reset pilot, then fly both. Pilot breakdown rows must share the pilot cut. The standalone A view keeps its own cut. Compare additive metrics against the parent and compute rates, means, maxima and streaks using their own definitions.
+
 
 ## Time at the threshold
 
