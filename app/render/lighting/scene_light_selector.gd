@@ -9,7 +9,7 @@ const MAX_GROUP_SCOPES := 128
 const MAX_COUNT := 65535
 
 
-static func select(groups: Array, level: int, limits: Dictionary, fixed: Dictionary = {}) -> Dictionary:
+static func select(groups: Array, level: int, limits: Dictionary, fixed: Dictionary = {}, explain := false) -> Dictionary:
 	if level < 1 or level > 5 or groups.size() > MAX_GROUPS or limits.size() > MAX_SCOPES or fixed.size() > limits.size():
 		return _failure("invalid_envelope")
 	for scope: Variant in limits:
@@ -67,7 +67,19 @@ static func select(groups: Array, level: int, limits: Dictionary, fixed: Diction
 		for scope: String in costs:
 			used[scope] = int(used.get(scope, 0)) + int(costs[scope])
 		grants[group.id] = true
-	return {"ok": true, "reason": "", "grants": grants, "denied": denied, "used": used}
+	var result := {"ok": true, "reason": "", "grants": grants, "denied": denied, "used": used}
+	if explain:
+		var fixtures := {}
+		for group: Dictionary in groups:
+			fixtures[group.id] = {"minimum": group.minimum, "importance": group.importance,
+				"reservation": group.get("reservation", 0), "costs": group.costs.duplicate(),
+				"decision": denied.get(group.id, "granted")}
+		for i in ranked.size():
+			var group := ranked[i]
+			fixtures[group.id].merge({"rank": i + 1, "target": group.target,
+				"coverage_bucket_per_light": group.bucket, "incumbent": group.incumbent})
+		result["fixtures"] = fixtures
+	return result
 
 
 static func _higher_rank(a: Dictionary, b: Dictionary) -> bool:

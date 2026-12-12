@@ -104,6 +104,7 @@ var _last_view_check := -1
 var _view_signature := 0
 var _budget_revision := -1
 var _budget_initialized := false
+var _capture_budget_details := OS.get_cmdline_user_args().has("--capture")
 var _budget_marker := ""
 var _budget_damage := -1
 var _budget_powered := false
@@ -323,7 +324,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 				envelope.fixed[scope] = envelope.fixed[native_scope]
 				for group: Dictionary in groups:
 					if group.costs.has(native_scope): group.costs[scope] = group.costs[native_scope]
-		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed)
+		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed, _capture_budget_details)
 		manages_direct_lights = result.ok
 		result["field_route"] = "managed" if manages_direct_lights else "legacy"
 		result["limits"] = envelope.limits

@@ -318,6 +318,11 @@ func _test_direct_groups() -> void:
 	result = Selector.select(groups, 5, limits)
 	_check("full turf rejects the decorative light at its limiting scope",
 		result.grants.size() == 5 and result.denied == {"accent": "receiver/turf/spot"})
+	var explained := Selector.select(groups, 5, limits, {}, true)
+	_check("capture receipts explain the applied order and limiting resource", not result.has("fixtures")
+		and explained.grants == result.grants and explained.fixtures.landing.rank == 1
+		and explained.fixtures.accent.decision == "receiver/turf/spot"
+		and explained.fixtures.accent.costs["world/spot"] == 1)
 	groups.reverse()
 	_check("input order cannot change decisions", Selector.select(groups, 5, limits) == result)
 	limits["world/spot"] = 3
