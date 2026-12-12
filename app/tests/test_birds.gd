@@ -17,6 +17,7 @@ const ShaderClock = preload("res://render/shader_clock.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const Lighting = preload("res://render/time_of_day_lighting.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
+const SkyPresets = preload("res://environment/sky_appearance_config.gd")
 const DisplayPreferences = preload("res://app_state/display_preferences.gd")
 
 const BUDGET_PRIMITIVES := 1000 # tools/scenery/scene_budget.json scenery_Birds (every view class)
@@ -74,6 +75,8 @@ func _initialize() -> void:
 		_test_budget_snap()
 		_test_preference()
 		_test_scene()
+		_test_custom_flocks(loaded)
+		_test_sky_changes()
 	print("all %d bird checks passed" % _checks if _failures == 0 else "%d of %d bird checks failed" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 
@@ -96,6 +99,8 @@ func _test_mutations() -> void:
 	_rejects("a wrong format", func(d: Dictionary) -> void: d.format = "openrc-birds v0", "format")
 	_rejects("a span in feet", func(d: Dictionary) -> void: d.species.griffon_vulture.span.unit = "ft", "unit must be 'm'")
 	_rejects("a quantity without a source", func(d: Dictionary) -> void: d.species.red_kite.mass.source = " ", "source missing")
+	_rejects("a null source", func(d: Dictionary) -> void: d.species.red_kite.mass.source = null, "source missing")
+	_rejects("a null duration", func(d: Dictionary) -> void: d.species.barn_swallow.departure.duration.value = null, "value missing")
 	_rejects("an unknown evidence kind", func(d: Dictionary) -> void: d.species.red_kite.mass.kind = "guessed", "kind must be")
 	_rejects("an implausible span", func(d: Dictionary) -> void: d.species.barn_swallow.span.value = 9.0, "outside")
 	_rejects("a burst period that does not divide 1024 s", func(d: Dictionary) -> void:
@@ -136,6 +141,16 @@ func _test_mutations() -> void:
 
 
 func _test_tracks(loaded: Dictionary) -> void:
+	# A bank window can span several laps. A uniform turn must still give v²/r at every phase.
+	var lap := BirdTracks.compile([{radius = 0.1, turn = 360.0, duration = 0.25}], 1, 0.0, "first_arc_centre")
+	_check("a minimum-duration circular track compiles", lap.ok, str(lap.errors))
+	if lap.ok:
+		var packed := BirdTracks.pack([lap.track])
+		var expected := pow(TAU * 0.1 / 0.25, 2.0) / 0.1
+		for t: float in [0.0, 0.1, 0.24999]:
+			_check("bank stays constant through short laps at %s s" % t,
+				is_equal_approx(BirdTracks.lateral_acceleration(lap.track, t), expected)
+				and is_equal_approx(_shader_lateral(packed, 0, t), expected))
 	for f: Dictionary in loaded.flocks:
 		var lim: Dictionary = LIMITS.get(f.id, {})
 		_check("%s has measured limits in this test" % f.id, not lim.is_empty())
@@ -262,15 +277,17 @@ func _circles(track: Dictionary) -> Array:
 
 func _group(loaded: Dictionary, group: String) -> Dictionary:
 	var flocks: Array[Dictionary] = []
+	var departures := {}
 	var order: Array[String] = []
 	var tracks: Array = []
 	for f: Dictionary in loaded.flocks:
 		if f.group == group:
 			flocks.append(f)
+			departures[f.id] = Birds.departure_vector(loaded.species[f.species], f)
 			tracks.append_array(f.tracks)
 			if not order.has(f.species):
 				order.append(f.species)
-	return {flocks = flocks, order = order, tracks = tracks, layout = Birds.instances(flocks, order)}
+	return {departures = departures, order = order, tracks = tracks, layout = Birds.instances(flocks, order)}
 
 
 ## Every instance's world positions over a whole circuit, on its circuit and along its way out: heights inside the
@@ -283,7 +300,7 @@ func _test_placement(loaded: Dictionary) -> void:
 			var item: Dictionary = g.layout[index]
 			var track: Dictionary = g.tracks[item.track]
 			var lim: Dictionary = LIMITS[item.flock]
-			var away: Vector3 = Birds.departure_vector(loaded.species[g.order[item.species]], g.flocks)
+			var away: Vector3 = g.departures[item.flock]
 			var low := INF
 			var high := -INF
 			var in_box := false
@@ -365,7 +382,7 @@ func _test_planforms(loaded: Dictionary) -> void:
 			for i: int in b.vertices.size():
 				var j: int = indices[i]
 				shapes_ok = shapes_ok and Vector3(custom[j * 4], custom[j * 4 + 1], custom[j * 4 + 2]) == b.vertices[i] \
-					and custom[j * 4 + 3] == b.weights[i] and (arrays[Mesh.ARRAY_TEX_UV][j] as Vector2).y == builds[0].shades[i]
+					and custom[j * 4 + 3] == b.weights[i] and (arrays[Mesh.ARRAY_TEX_UV][j] as Vector2).y == b.shades[i]
 		var unique: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		_check("%s: indexed mesh, every corner keeps each species' shape, rig weights and shade (%d vertices for %d corners)" % [
 			group, unique, indices.size()], shapes_ok and unique < indices.size())
@@ -519,9 +536,10 @@ func _test_transitions() -> void:
 	_check("noon to evening in one step snaps (no transitions) within %d primitives (%d)" % [Birds.DRAWN_PRIMITIVE_LIMIT,
 		Birds.drawn_primitives(root_birds)], not Birds.pending(root_birds) \
 		and Birds.drawn_primitives(root_birds) <= Birds.DRAWN_PRIMITIVE_LIMIT)
-	# Flowing time: the runtime follows Atmosphere.state without a lighting commit.
+	# World commits {} when switching to a live sky. Subsequent sun changes need no commit.
 	var saved_state: Dictionary = Atmosphere.state
 	Atmosphere.state = {sun_elevation_deg = 4.0, sun_azimuth_deg = 265.0}
+	Birds.apply_lighting(root_birds, {})
 	root_birds.call("poll")
 	Atmosphere.state = {sun_elevation_deg = 40.0, sun_azimuth_deg = 200.0}
 	var followed: bool = root_birds.call("poll")
@@ -545,19 +563,81 @@ func _test_transitions() -> void:
 	ShaderClock.update(100.0)
 
 
+func _build_custom(raw: Dictionary, lighting: Dictionary) -> Node3D:
+	var path := "user://test_bird_custom.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_check("write custom bird data", false, str(FileAccess.get_open_error()))
+		return null
+	file.store_string(JSON.stringify(raw))
+	file.close()
+	var birds := Birds.build(lighting, "high", path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return birds
+
+
+func _test_custom_flocks(loaded: Dictionary) -> void:
+	var north: Dictionary = loaded.flocks[0].duplicate(true)
+	north.origin = [100.0, 0.0, 0.0]
+	var south := north.duplicate(true)
+	south.origin = [-100.0, 0.0, 0.0]
+	south.id = "other"
+	var node := Birds._group("soaring", [north, south], loaded.species)
+	var shifts: PackedVector4Array = (node.material_override as ShaderMaterial).get_shader_parameter("depart")
+	var opposite := true
+	for i: int in north.tracks.size():
+		opposite = opposite and shifts[i].z < 0.0 and shifts[i] == -shifts[i + north.tracks.size()]
+	_check("two flocks of one species depart away from their own origins", opposite)
+	node.free()
+
+	var raw := _raw()
+	raw.flocks[0].count = 24
+	var birds := _build_custom(raw, {sun_elevation_deg = 45.0, sun_azimuth_deg = 225.0})
+	_check("oversized custom flocks build", birds != null)
+	if birds == null:
+		return
+	var counts := Birds.drawn(birds)
+	var soaring := birds.get_node("Birds_soaring")
+	var original: PackedFloat32Array = soaring.get_meta("states")
+	var small := birds.get_node("Birds_small")
+	var original_small: PackedFloat32Array = small.get_meta("states")
+	_check("custom flocks share the budget across both groups", counts.Birds_soaring > 0 and counts.Birds_small > 0
+		and Birds.drawn_primitives(birds) <= BUDGET_PRIMITIVES and Birds.drawn_primitives(birds) > BUDGET_PRIMITIVES - 70)
+	BirdDirector.set_preference("few")
+	birds.call("poll")
+	_check("reducing custom density only starts departures", Birds.pending(birds) and Birds.drawn(birds) == counts)
+	ShaderClock.update(106.0)
+	BirdDirector.set_preference("normal")
+	birds.call("poll")
+	_check("a budgeted reversal can animate without a snap", Birds.pending(birds) and Birds.drawn(birds) == counts)
+	_check_visible_slots(birds, "custom reversal")
+	ShaderClock.update(112.0)
+	BirdDirector.set_preference("few")
+	birds.call("poll")
+	Birds.settle(birds, 0.0, true)
+	var subset := true
+	for group: MultiMeshInstance3D in birds.get_meta("bird_groups"):
+		var full := original if group == soaring else original_small
+		var few: PackedFloat32Array = group.get_meta("states")
+		for i: int in few.size():
+			subset = subset and (few[i] == Birds.HIDDEN or few[i] == full[i])
+	_check("Few retains a subset of the budgeted birds", subset and _drawn_total(birds) > 0)
+	BirdDirector.set_preference("normal")
+	Birds.apply_lighting(birds, _snapshot(0.0), false)
+	_check("the custom flocks are hidden at midnight", Birds.drawn_primitives(birds) == 0)
+	Birds.apply_lighting(birds, {sun_elevation_deg = 45.0, sun_azimuth_deg = 225.0})
+	_check("the same custom birds return within budget", counts == Birds.drawn(birds)
+		and original == soaring.get_meta("states") and original_small == small.get_meta("states") and not Birds.pending(birds))
+	_check_visible_slots(birds, "budgeted custom birds")
+	birds.free()
+	ShaderClock.update(100.0)
+
+
 func _test_shared_transition_start() -> void:
 	var raw := _raw()
 	raw.species.barn_swallow.departure.duration.value = 40.1
-	var path := "user://test_bird_arrivals.json"
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		_check("write the fractional arrival fixture", false, str(FileAccess.get_open_error()))
-		return
-	file.store_string(JSON.stringify(raw))
-	file.close()
 	BirdDirector.set_preference("off")
-	var birds := Birds.build(_snapshot(17.8), "high", path)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var birds := _build_custom(raw, _snapshot(17.8))
 	if birds == null:
 		_check("build the fractional arrival fixture", false)
 		BirdDirector.set_preference("normal")
@@ -679,6 +759,7 @@ func _test_dormant_lighting(noon: Dictionary) -> void:
 		and off_built.get_meta("preference_serial") == BirdDirector.preference_serial)
 	var saved_sky: Dictionary = Atmosphere.state
 	Atmosphere.state = noon.duplicate()
+	Birds.apply_lighting(off_built, {})
 	off_built.call("poll")
 	Atmosphere.state = {sun_elevation_deg = 4.0, sun_azimuth_deg = 265.0}
 	ShaderClock.update(603.0)
@@ -745,6 +826,63 @@ func _drawn_total(node: Node3D) -> int:
 	return total
 
 
+func _test_sky_changes() -> void:
+	var saved_state := Atmosphere.state
+	var saved_appearance := Atmosphere.appearance_config()
+	for preset: Dictionary in SkyPresets.presets():
+		var prepared := Atmosphere.prepare_appearance(SkyPresets.for_preset(preset.id))
+		Atmosphere.commit_appearance(prepared)
+		_check("birds and sky snapshot use the configured cover for " + str(preset.id),
+			BirdDirector.cloud_cover() == prepared.appearance.cloud_cover
+			and Atmosphere.cloud_state_snapshot().cloud_cover == prepared.appearance.cloud_cover)
+	var clear := SkyPresets.for_preset("clear")
+	var overcast := SkyPresets.for_preset("overcast")
+	Atmosphere.configure_appearance(clear)
+	Atmosphere.state = {sun_elevation_deg = 4.0, sun_azimuth_deg = 80.0}
+	var birds := Birds.build()
+	birds.call("poll")
+	Atmosphere.state.sun_azimuth_deg = 260.0
+	birds.call("poll")
+	_check("morning to evening at the same solar elevation", birds.get_meta("conditions").afternoon)
+	Atmosphere.state.sun_elevation_deg = 7.0
+	birds.call("poll")
+	Atmosphere.state = {}
+	var fixed := {sun_elevation_deg = 2.0, sun_azimuth_deg = 265.0}
+	Birds.apply_lighting(birds, fixed, false)
+	var legacy := Birds.build()
+	var daylight: float = legacy.get_meta("conditions").sun_deg
+	Atmosphere.state = {sun_elevation_deg = 45.0, sun_azimuth_deg = 80.0}
+	birds.call("poll")
+	Atmosphere.state.sun_elevation_deg = 46.0
+	birds.call("poll")
+	_check("a temporary world cannot replace fixed lighting", birds.get_meta("conditions").sun_deg == 2.0)
+	legacy.call("poll")
+	BirdDirector.set_preference("many")
+	legacy.call("poll")
+	_check("legacy daylight stays local across a temporary sky and preference edit", legacy.get_meta("conditions").sun_deg == daylight)
+	legacy.free()
+	Atmosphere.state = {}
+	BirdDirector.set_preference("few")
+	birds.call("poll")
+	_check("a preference change after flow respects a fixed-time edit", birds.get_meta("conditions").sun_deg == 2.0)
+	birds.free()
+	BirdDirector.set_preference("normal")
+
+	birds = Birds.build(fixed)
+	Atmosphere.configure_appearance(overcast)
+	birds.call("poll")
+	_check("weather changed between build and first frame", birds.get_meta("conditions").clouds == BirdDirector.cloud_cover())
+	Atmosphere.configure_appearance(clear)
+	Birds.apply_lighting(birds, fixed, false)
+	Atmosphere.configure_appearance(overcast)
+	for frame in Birds.BirdsRuntime.CLOUD_POLL_FRAMES:
+		birds.call("poll")
+	_check("weather reversed after a lighting commit between polls", birds.get_meta("conditions").clouds == BirdDirector.cloud_cover())
+	birds.free()
+	Atmosphere.state = saved_state
+	Atmosphere.configure_appearance(saved_appearance)
+
+
 func _test_scene() -> void:
 	var noon: Node3D = Birds.build({sun_elevation_deg = 45.0, sun_azimuth_deg = 180.0})
 	_check("builds the Birds node", noon != null and noon.name == Birds.NODE_NAME)
@@ -760,10 +898,11 @@ func _test_scene() -> void:
 		names.append(str(node.name))
 		primitives += mm.visible_instance_count * floori(mm.mesh.get_faces().size() / 3.0)
 		var tracks: Array = node.get_meta("tracks")
-		var species: Array = node.get_meta("species_data")
+		var departures: PackedVector4Array = (node.material_override as ShaderMaterial).get_shader_parameter("depart")
 		for item: Dictionary in node.get_meta("instances"):
 			var track: Dictionary = tracks[item.track]
-			var away: Vector3 = Birds.departure_vector(species[item.species], _flocks_of(node))
+			var shift := departures[item.track]
+			var away := Vector3(shift.x, shift.y, shift.z)
 			var t := 0.0
 			while t < float(track.period):
 				var p: Vector3 = _pos(track, t)
@@ -783,16 +922,6 @@ func _test_scene() -> void:
 	_check("invalid data builds nothing", Birds.build({}, "high", "res://data/scenery/birds/missing.json") == null)
 	noon.free()
 	again.free()
-
-
-func _flocks_of(node: MultiMeshInstance3D) -> Array[Dictionary]:
-	var loaded: Dictionary = BirdData.load_from()
-	var out: Array[Dictionary] = []
-	var group: String = str(node.name).trim_prefix("Birds_")
-	for f: Dictionary in loaded.flocks:
-		if f.group == group:
-			out.append(f)
-	return out
 
 
 ## The group's real shader tables (as birds.gd packs them: several flocks per group, offset first segments), checked
@@ -862,7 +991,7 @@ func _shader_lateral(packed: Dictionary, track: int, tt: float) -> float:
 	var h: float = BirdTracks.BANK_STEP_S
 	var w0: float = tt - h
 	var w1: float = tt + h
-	var offset: float = -period if w0 < 0.0 else 0.0
+	var offset: float = floorf(w0 / period) * period if w0 < 0.0 else 0.0
 	var index: int = _shader_segment(packed, info, w0 - offset)
 	var lateral := 0.0
 	for k: int in 8:

@@ -74,41 +74,79 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 		return
 	if animate and (previous.is_empty() or absf(float(c.sun_deg) - float(previous.sun_deg)) > SNAP_SUN_DEG):
 		animate = false
-	_apply(root, c, animate)
-	if animate and drawn_primitives(root) > DRAWN_PRIMITIVE_LIMIT:
-		# A snap sets every target directly, regardless of the animated state.
-		_apply(root, c, false)
+	if _try_apply(root, c, animate):
+		return
+	# Oversized packs can still animate when their budgeted targets fit alongside departures.
+	var fraction := _budget_fraction(root, c)
+	if animate and fraction < 1.0 and _try_apply(root, c, true, fraction):
+		return
+	_try_apply(root, c, false, fraction)
 
 
-static func _apply(root: Node, c: Dictionary, animate: bool) -> void:
-	var remaining := DRAWN_PRIMITIVE_LIMIT
+static func _shares(species: Array, c: Dictionary) -> Array[float]:
+	var shares: Array[float] = []
+	for s: Dictionary in species:
+		shares.append(BirdDirector.activity(s, c))
+	return shares
+
+
+## A bird enters when its hash falls below activity * density. Keep the lowest
+## thresholds across both groups, so reducing density can only remove birds.
+## This runs only after an over-budget update. Equal thresholds stay together.
+static func _budget_fraction(root: Node, c: Dictionary) -> float:
+	var costs: Array[Array] = []
 	for node: MultiMeshInstance3D in root.get_meta("bird_groups"):
 		var cost: int = node.get_meta("triangles")
+		var shares := _shares(node.get_meta("species_data"), c)
+		for item: Dictionary in node.get_meta("instances"):
+			var share := shares[item.species]
+			if float(item.hash) < share:
+				costs.append([float(item.hash) / share, cost])
+	costs.sort()
+	var remaining := DRAWN_PRIMITIVE_LIMIT
+	for entry: Array in costs:
+		remaining -= int(entry[1])
+		if remaining < 0:
+			return entry[0]
+	return 1.0
+
+
+## Stage changed states until we know the whole layer fits. A retry must start
+## from the original transitions, including departures that are reversing.
+static func _try_apply(root: BirdsRuntime, c: Dictionary, animate: bool, fraction: float = 1.0) -> bool:
+	var updates: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
+	var remaining := DRAWN_PRIMITIVE_LIMIT
+	for node: MultiMeshInstance3D in root.get_meta("bird_groups"):
 		var species: Array = node.get_meta("species_data")
-		var shares: Array[float] = []
-		for s: Dictionary in species:
-			shares.append(BirdDirector.activity(s, c))
+		var shares := _shares(species, c)
 		var layout: Array = node.get_meta("instances")
 		var states: PackedFloat32Array = node.get_meta("states")
 		var changed := false
 		for i: int in layout.size():
 			var item: Dictionary = layout[i]
-			# Oversized custom flocks keep a stable selection in group and layout order.
-			# Reserve the final birds first. Departures can still force a snap above.
-			var want: bool = remaining >= cost and float(item.hash) < shares[item.species]
-			if want:
-				remaining -= cost
+			var share := shares[item.species]
+			var want: bool = float(item.hash) < share
+			if fraction < 1.0 and want:
+				want = float(item.hash) / share < fraction
 			var state := STEADY if want else HIDDEN
 			if state == states[i]:
 				continue
 			if animate:
 				state = next_state(states[i], want, ShaderClock.last_clock, species[item.species].departure.duration)
 			if state != states[i]:
+				if not changed:
+					states = states.duplicate() # get_meta returns the published array by reference
+					changed = true
 				states[i] = state
-				changed = true
 		if changed:
-			node.set_meta("states", states)
-			write_buffer(node)
+			updates[node] = states
+		remaining -= (states.size() - states.count(HIDDEN)) * int(node.get_meta("triangles"))
+		if remaining < 0:
+			return false
+	for node: MultiMeshInstance3D in updates:
+		node.set_meta("states", updates[node])
+		_write_buffer(root, node)
+	return true
 
 
 ## Primitives the drawn birds cost (visible instances x the group's triangles).
@@ -164,10 +202,11 @@ static func departure_share(state: float, clock: float, duration: float) -> floa
 ## when a buffer changed. Called by birds_runtime.gd every frame while a transition is pending.
 static func settle(root: Node, clock: float, force: bool = false) -> bool:
 	var changed := false
-	for node: MultiMeshInstance3D in root.get_meta("bird_groups", []):
-		if not node.has_meta(&"transition_durations"):
+	var transitions := (root as BirdsRuntime).transitions
+	for node: MultiMeshInstance3D in root.get_meta("bird_groups"):
+		if not transitions.has(node):
 			continue
-		if not force and not _group_due(node.get_meta(&"transition_durations"), clock):
+		if not force and not _group_due(transitions[node], clock):
 			continue
 		var species: Array = node.get_meta("species_data")
 		var layout: Array = node.get_meta("instances")
@@ -179,7 +218,7 @@ static func settle(root: Node, clock: float, force: bool = false) -> bool:
 			if force or progress(s, clock, species[layout[i].species].departure.duration) >= 1.0:
 				states[i] = HIDDEN if s >= 0.0 else STEADY
 		node.set_meta("states", states)
-		write_buffer(node)
+		_write_buffer(root, node)
 		changed = true
 	return changed
 
@@ -193,14 +232,11 @@ static func _group_due(durations: Dictionary, clock: float) -> bool:
 
 
 static func pending(root: Node) -> bool:
-	for node: MultiMeshInstance3D in root.get_meta(&"bird_groups", []):
-		if node.has_meta(&"transition_durations"):
-			return true
-	return false
+	return root is BirdsRuntime and not (root as BirdsRuntime).transitions.is_empty()
 
 
 ## Birds that are out or on their way first, then visible_instance_count = their number: away birds cost nothing.
-static func write_buffer(node: MultiMeshInstance3D) -> void:
+static func _write_buffer(root: BirdsRuntime, node: MultiMeshInstance3D) -> void:
 	var mm: MultiMesh = node.multimesh
 	var layout: Array = node.get_meta("instances")
 	var species: Array = node.get_meta("species_data")
@@ -219,7 +255,10 @@ static func write_buffer(node: MultiMeshInstance3D) -> void:
 		mm.set_instance_custom_data(slot, Color(item.offset, item.track + SPECIES_STRIDE * item.species, state, item.hash))
 		slot += 1
 	mm.visible_instance_count = slot
-	node.set_meta(&"transition_durations", null if durations.is_empty() else durations)
+	if durations.is_empty():
+		root.transitions.erase(node)
+	else:
+		root.transitions[node] = durations
 
 
 ## Drawn birds per group (tests and budget checks).
