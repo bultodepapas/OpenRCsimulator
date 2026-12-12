@@ -32,7 +32,7 @@ static func resolve(request: String) -> int:
 static func effective_level(request: String) -> int:
 	var args := OS.get_cmdline_user_args()
 	if not args.has("--managed-scene-lights"):
-		return 0
+		return request.to_int() if request in ["1", "2", "3", "4", "5"] else 0
 	for arg in args:
 		if arg.begins_with("--scene-lights=") and arg.trim_prefix("--scene-lights=") in ["1", "2", "3", "4", "5"]:
 			return arg.trim_prefix("--scene-lights=").to_int()
