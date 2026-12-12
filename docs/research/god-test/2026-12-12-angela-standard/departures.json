@@ -1121,6 +1121,248 @@
     }
   },
   {
+    "aircraft": "sebart-avanti-s-a200-p100rx",
+    "time": "day",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 2239,
+        "first_tick": 149,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 11.2403391595848,
+        "max_airspeed_mps": 30.1238804134167,
+        "stable_climb_s": 1.0125
+      },
+      "final_wheel_departure": {
+        "agl_m": 0.253763049536561,
+        "airspeed": 22.7056698745735,
+        "e": -6.01001894200371,
+        "inside": true,
+        "last_supported": {
+          "e": -6.44866133669246,
+          "inside": true,
+          "n": 14.9435394453989,
+          "tick": 1649
+        },
+        "n": 14.9426765859463,
+        "pitch_deg": 6.25063430904904,
+        "tick": 1654
+      },
+      "finished": true,
+      "flap_detent_spec": {
+        "kind": "manual",
+        "source": "SebArt Avanti S Jet 2.2m manual (intro PDF), p.4: start flaps 20 degrees down",
+        "unit": "deg",
+        "value": 20.0
+      },
+      "flaps_before": {
+        "actual": 0.0,
+        "angle_deg": 0.0,
+        "available": true,
+        "limit_mps": 30.0,
+        "moving": false,
+        "overspeed": false,
+        "requested": 0.0,
+        "target_deg": 0.0
+      },
+      "flaps_end": {
+        "actual": 0.4,
+        "angle_deg": 20.0,
+        "available": true,
+        "limit_mps": 30.0,
+        "moving": false,
+        "overspeed": true,
+        "requested": 0.4,
+        "target_deg": 20.0
+      },
+      "flaps_start": {
+        "actual": 0.4,
+        "angle_deg": 20.0,
+        "available": true,
+        "limit_mps": 30.0,
+        "moving": false,
+        "overspeed": false,
+        "requested": 0.4,
+        "target_deg": 20.0
+      },
+      "gear_end": {
+        "available": true,
+        "brake": 0.0,
+        "extension": 1.0,
+        "inhibited": false,
+        "status": "down",
+        "target_down": true
+      },
+      "gear_start": {
+        "available": true,
+        "brake": 0.0,
+        "extension": 1.0,
+        "inhibited": false,
+        "status": "down",
+        "target_down": true
+      },
+      "gpu": "Apple M1 (Apple7)",
+      "jet_pilot": {
+        "feedback": "10 deg pitch target, rate damping and integrated pitch error",
+        "mass_kg": 11.438578,
+        "max_lift_coefficient": 0.85,
+        "rotation_mps": 17.5158107096618,
+        "speed_basis": "local airspeed, rotation begins at the estimated clean stall speed with START flaps deployed",
+        "stall_speed_mps": 17.5158107096618,
+        "wing_area_m2": 0.702275
+      },
+      "launch_agl": 0.217579509568396,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental tricycle jet departure: product 20-degree START flaps, stock gear down, normal keyboard throttle, heading and pitch rotation with accumulated elevator correction. Physical calibration pending.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 17.5158107096618,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "1.6 x the clean 1-g stall at the flight mass and CL_max (as for the other aircraft), rounded",
+          "unit": "m/s",
+          "value": 29.0
+        },
+        "path": "res://data/aircraft/sebart_avanti_s_a200.json",
+        "sha256": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+      },
+      "turbine_end": {
+        "axial_airspeed_m_s": 30.1228508535176,
+        "demand_rpm": 154000.0,
+        "engine_running": true,
+        "fuel_flow_kg_s": 0.00519999938833561,
+        "fuel_mass_policy": "finite_single_store",
+        "gross_thrust_n": 93.2002397378581,
+        "intake_air_velocity_body_m_s": [
+          30.1228508535176,
+          -0.0169271947991552,
+          -0.022937494917917
+        ],
+        "mass_flow_kg_s": 0.231043482474672,
+        "net_thrust_n": 86.2405513745962,
+        "ok": true,
+        "rpm": 153999.992275191,
+        "tick": 2239,
+        "time_s": 9.32916666666667
+      },
+      "turbine_start": {
+        "axial_airspeed_m_s": 1.63333318754308,
+        "demand_rpm": 44000.0,
+        "engine_running": true,
+        "fuel_flow_kg_s": 0.001067,
+        "fuel_mass_policy": "finite_single_store",
+        "gross_thrust_n": 1.84958127015154,
+        "intake_air_velocity_body_m_s": [
+          1.63333318754308,
+          -0.0567876110205328,
+          -0.0110261891522959
+        ],
+        "mass_flow_kg_s": 0.0657108764982324,
+        "net_thrust_n": 1.74225351478443,
+        "ok": true,
+        "rpm": 44000.0,
+        "tick": 4,
+        "time_s": 0.0166666666666667
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "jet_rotation.py": "4e3fe845fd330c56faebb67d13fd7a8e8202e6b5365f2834b5554efe0537692d",
+      "jet_observer.gd": "bccf56767d1862769d086826d71d0cb255c4e80f4042ae219f4cd157743eef2b",
+      "aircraft": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+    },
+    "attempt": "retry-avanti-start",
+    "sha256": {
+      "runway-frames.json": "2c054973aa7e04e63296c72f20bbe768bfa62b1a9de81876fe419f513a5727e6",
+      "runway-summary.json": "53cfb5d69f211b528971c89f43f7e615a44b936221826aa0c4a826d7606c3c38"
+    },
+    "frames": 393,
+    "fps_mean": 45.25,
+    "fps_1pct_low": 33.34,
+    "p99_ms": 24.934,
+    "max_ms": 35.324,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 27884892,
+      "delta_us": 35324,
+      "tick": 1701,
+      "north_m": 14.9334809988207,
+      "east_m": -1.78765037623703,
+      "down_m": -0.389800473853707,
+      "agl_m": 0.389686230833581,
+      "v_north": -0.0536911379606977,
+      "v_east": 21.98070885806,
+      "v_down": -1.27805767574127,
+      "airspeed": 23.5527854829075,
+      "roll_cmd": -0.00251062142668104,
+      "pitch_cmd": 0.406688937456367,
+      "yaw_cmd": -0.0231541418982661,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 806,
+      "focused": true,
+      "smoothed_tick_us": 1824.06192327332,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 119.0,
+      "surface_pipelines": 446.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 366.0,
+      "pitch_deg": 10.6753480221372,
+      "heading_deg": 90.3217794092243,
+      "bank_deg": 0.0491773185642329,
+      "accepted_pitch": 0.162589143751866,
+      "accepted_throttle": 1.0,
+      "active_step": "rotation",
+      "supported_wheels": 0,
+      "rotation_integral_rad_s": 0.119797086081153
+    }
+  },
+  {
     "aircraft": "gp-extra-300s-60",
     "time": "day",
     "complete": false,

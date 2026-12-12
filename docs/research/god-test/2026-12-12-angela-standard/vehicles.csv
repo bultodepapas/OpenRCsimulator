@@ -18,6 +18,7 @@ sebart-avanti-s-a200-p100rx,Avanti S,night,process_interval,3796,34.575,28.974,3
 turbo-lumber-evolution,Turbo Lumber,day,process_interval,2786,46.671,36.152,26.761,32.974,0
 turbo-lumber-evolution,Turbo Lumber,night,process_interval,2156,36.124,29.616,33.033,35.045,0
 moonrunner-x99,Moonrunner X99,day,process_interval,3248,49.92,37.076,25.561,39.552,0
+moonrunner-x99,Moonrunner X99,night,process_interval,2438,37.446,30.47,31.854,35.453,0
 openrc-fpv5-x1,FPV5,day,process_interval,1875,59.999,41.59,18.207,33.351,0
 openrc-fpv5-x1,FPV5,night,post_draw,1868,59.91,48.271,17.198,61.853,1
 xcell-60-research,X-Cell 60,day,process_interval,1772,40.0,29.641,31.536,44.403,0

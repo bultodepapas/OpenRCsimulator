@@ -6,7 +6,7 @@ Automatic chose Standard (Mobile/Metal), Medium scene detail, borderless mode, V
 
 ## Vehicle movement
 
-All 15 selectable vehicles completed a daytime workload and 14 completed a night workload. The original 29 God Test attempts retained 96,059 frame intervals, including loading and menus. The table uses movement phases only. Means and 1% lows pool the actual intervals within each run. Longer phases contribute more frames. Each cell is a single device observation. [Vehicle metrics, including p99 and counts over 50 ms](vehicles.csv) · [All phases, counters, backend and resource summaries](fleet.json.gz) · [Original per-frame intervals and phase indices](frames.csv.gz)
+All 15 selectable vehicles completed both a daytime and a nighttime workload. The original 29 God Test attempts retained 96,059 frame intervals, including loading and menus. The table uses movement phases only. Means and 1% lows pool the actual intervals within each run. Longer phases contribute more frames. Each cell is a single device observation. [Vehicle metrics, including p99 and counts over 50 ms](vehicles.csv) · [All phases, counters, backend and resource summaries](fleet.json.gz) · [Original per-frame intervals and phase indices](frames.csv.gz)
 
 | Vehicle | Day FPS / 1% low | Night FPS / 1% low | Longest movement interval, day / night (ms) |
 | --- | ---: | ---: | ---: |
@@ -19,7 +19,7 @@ All 15 selectable vehicles completed a daytime workload and 14 completed a night
 | F4U Corsair | 38.7 / 27.6 | 34.2 / 26.3 | 42.2 / 52.2 |
 | Avanti S | 38.1 / 28.0 | 34.6 / 29.0 | 37.8 / 41.0 |
 | Turbo Lumber | 46.7 / 36.2 | 36.1 / 29.6 | 33.0 / 35.0 |
-| Moonrunner X99 | 49.9 / 37.1 | — / — | 39.6 / — |
+| Moonrunner X99 | 49.9 / 37.1 | 37.4 / 30.5 | 39.6 / 35.5 |
 | FPV5 | 60.0 / 41.6 | 59.9 / 48.3 | 33.4 / 61.9 |
 | X-Cell 60 | 40.0 / 29.6 | 57.8 / 46.0 | 44.4 / 32.5 |
 | RC Blimp | 28.7 / 20.8 | 27.5 / 19.1 | 55.1 / 56.9 |
@@ -32,13 +32,13 @@ The two cars selected the native ground backend. The fixed-wing aircraft request
 
 On the Bisonte, the daytime 125.27 ms interval ended 0.127 s into the drive. Five driving intervals exceeded 50 ms by day and two by night. The Nitro recorded three such intervals in each drive. The Bisonte and Nitro drives each requested eight seconds of sampling. Their 1% tails therefore cover only a few frames. Loading, return to Home and startup have separate rows in the phase report.
 
-The original Moonrunner night circuit paused after loss of focus. Its retry reached flight loading with a locked desktop. Both attempts remain in the evidence. The night value is unavailable. [First retry diagnostics](focus-retry.json.gz)
+The original Moonrunner night circuit paused after loss of focus. A retry found the desktop locked. After unlock, the same manifest completed with zero engine errors and 3,464 verified frame intervals. Together with the original matrix this gives 99,523 retained intervals. [First retry diagnostics](focus-retry.json.gz) · [Recovered night circuit](focus-unlocked.json.gz) · [Recovered frame intervals](focus-unlocked-frames.csv.gz)
 
 ## Ground departures
 
 An independent keyboard pilot exercised the normal Home flight entry. The electric Stik, Corsair, Twin Porter, electric Extra and Turbo Lumber confirmed sustained climb from the runway. The GP Extra succeeded after an F7 engine start verified by combustion, RPM and fuel. Its original full-throttle run had remained stationary. A separate launcher attempt failed before delivering F7. The P-51 initially hit a paddock fence at 45.3 m/s. With its model-specific rotation procedure it unloaded the wheels inside the runway and climbed. The Moonrunner used its supported hand launch. [Departure verdicts, settings and raw-frame hashes](departures.json)
 
-The Avanti reached 38.85 m/s airspeed in the first runway trial, stayed at wheel height and hit a cow beyond the runway at 36.7 m/s ground speed. Its daytime and night airborne circuits both completed. The 20° START-flap retry requires an unlocked desktop.
+The Avanti reached 38.85 m/s airspeed in the first runway trial, stayed at wheel height and hit a cow beyond the runway at 36.7 m/s ground speed. Its daytime and night airborne circuits both completed. With 20° START flaps and the dedicated rotation pilot, the Avanti unloaded the wheels at 22.71 m/s airspeed inside the runway and climbed to 11.24 m above ground.
 
 ## Home, settings and paint
 
@@ -81,3 +81,5 @@ Each first crash draw took about 111 ms. Both draws coincided with increases of 
 4. The device archive is `~/OpenRC-m1-work/standard-20261212-2de1aefe/` on Ángela. It contains the frozen source, snapshot and import receipts, per-case reports, frame streams, trajectories, launch profiles, GPU/resource samples and engine logs. The per-case retention receipts and stream trailers carry byte counts and SHA-256 digests. To verify a copied matrix, run `python "$inputs/reduce_fleet.py" --source "$checkout" --matrix "$results/matrix" --out "$results/fleet.json"`.
 
 Each supplemental departure uses `runway/runway_baseline.py` with the measured snapshot, engine, aircraft ID and a fresh output directory. The GP Extra engine-start and P-51 rotation pilots are under `runway/retry` and `runway/rotation` in the input archive. The Avanti START-flap pilot is under `runway/jet`. All observers and pilots were installed only in private launch copies.
+
+The same compact baseline is retained in `baseline-report/` under the device archive. Its file checksums were verified on Ángela. [SHA-256 manifest](SHA256SUMS)
