@@ -1,0 +1,30 @@
+vehicle,display_name,time,frame_clock,frames,fps_mean,fps_1pct_low,p99_ms,max_ms,frames_over_50ms
+jensen-das-ugly-stik-60,Ugly Stik 60,day,process_interval,3534,34.301,26.993,35.237,55.61,2
+jensen-das-ugly-stik-60,Ugly Stik 60,night,process_interval,3791,36.76,30.263,31.811,46.751,0
+stik-electric-6s,Stik Electric 6S,day,process_interval,2444,47.35,35.934,26.511,32.363,0
+stik-electric-6s,Stik Electric 6S,night,process_interval,1880,36.419,29.797,32.95,34.704,0
+gp-extra-300s-60,GP Extra 300S,day,process_interval,3153,43.768,32.19,29.287,54.638,1
+gp-extra-300s-60,GP Extra 300S,night,process_interval,2526,35.056,28.852,34.007,36.119,0
+extra-300-electric,Extra 300 Electric,day,process_interval,2940,50.706,37.651,25.465,30.393,0
+extra-300-electric,Extra 300 Electric,night,process_interval,2185,37.705,30.23,31.93,39.981,0
+guaro3d-twin-porter,Twin Porter,day,process_interval,3197,46.114,35.76,26.871,32.156,0
+guaro3d-twin-porter,Twin Porter,night,process_interval,2512,36.239,29.301,32.889,46.304,0
+p51d-mustang-120,P-51D Mustang,day,process_interval,3781,39.632,28.635,33.659,42.911,0
+p51d-mustang-120,P-51D Mustang,night,process_interval,3250,34.065,28.465,34.287,43.794,0
+f4u-corsair-250,F4U Corsair,day,process_interval,3820,38.688,27.584,34.622,42.207,0
+f4u-corsair-250,F4U Corsair,night,process_interval,3372,34.152,26.346,34.394,52.218,2
+sebart-avanti-s-a200-p100rx,Avanti S,day,process_interval,4187,38.132,28.049,34.79,37.848,0
+sebart-avanti-s-a200-p100rx,Avanti S,night,process_interval,3796,34.575,28.974,33.602,40.954,0
+turbo-lumber-evolution,Turbo Lumber,day,process_interval,2786,46.671,36.152,26.761,32.974,0
+turbo-lumber-evolution,Turbo Lumber,night,process_interval,2156,36.124,29.616,33.033,35.045,0
+moonrunner-x99,Moonrunner X99,day,process_interval,3248,49.92,37.076,25.561,39.552,0
+openrc-fpv5-x1,FPV5,day,process_interval,1875,59.999,41.59,18.207,33.351,0
+openrc-fpv5-x1,FPV5,night,post_draw,1868,59.91,48.271,17.198,61.853,1
+xcell-60-research,X-Cell 60,day,process_interval,1772,40.0,29.641,31.536,44.403,0
+xcell-60-research,X-Cell 60,night,post_draw,2554,57.786,45.97,20.114,32.52,0
+rc-blimp-5m,RC Blimp,day,process_interval,243,28.664,20.779,39.971,55.126,1
+rc-blimp-5m,RC Blimp,night,process_interval,233,27.452,19.068,44.72,56.881,1
+mt8-bisonte,Bisonte MT8,day,process_interval,250,29.37,9.851,69.763,125.267,5
+mt8-bisonte,Bisonte MT8,night,process_interval,253,30.188,18.683,42.679,54.378,2
+monster-car-2,Nitro Monster,day,process_interval,221,24.795,14.748,59.036,70.86,3
+monster-car-2,Nitro Monster,night,process_interval,218,24.466,15.4,53.209,66.303,3

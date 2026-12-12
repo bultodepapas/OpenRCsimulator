@@ -1,0 +1,1455 @@
+[
+  {
+    "aircraft": "extra-300-electric",
+    "time": "night",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "extra-300-electric",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "aircraft or battery is outside the screened stock catalog",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 1729,
+        "first_tick": 12,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 9.55798887375293,
+        "max_airspeed_mps": 26.0093988583338,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.139338346596392,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "preset": "night",
+          "time_of_day": true,
+          "time_scale": 0.0,
+          "when": {
+            "day": 27,
+            "hour": 22.0,
+            "latitude_deg": 40.0,
+            "longitude_deg": -3.7,
+            "month": 9,
+            "utc_offset_h": 2.0,
+            "year": 2026
+          }
+        },
+        "illuminated": 0.982711498641028,
+        "moon_deg": 19.0663964971478,
+        "sun_deg": -22.7901858203879
+      },
+      "lighting": "night",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 11.2,
+      "source": {
+        "level_speed": {
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; initial trim speed, not tested flight data",
+          "unit": "m/s",
+          "value": 14.0
+        },
+        "path": "res://data/aircraft/extra_300_electric.json",
+        "sha256": "83ad2b5c3e68e7ab3a1c30b3489156b8b0b8d2bfb98ffd276682d2e6f7dc09f7"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "extra-300-electric",
+    "sha256": {
+      "runway-frames.json": "9cff5d3c7253d709ffce8f131b5f99f985ddc41b14e5065dcdc8cdf2c0031d4d",
+      "runway-summary.json": "03444274de70661d60a7e41414cbd8bfe8c1788baaae1e20201d4c041dae2be3"
+    },
+    "frames": 231,
+    "fps_mean": 28.04,
+    "fps_1pct_low": 14.57,
+    "p99_ms": 67.882,
+    "max_ms": 69.179,
+    "over50": 96,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 45292549,
+      "delta_us": 69179,
+      "tick": 852,
+      "north_m": 14.9956304382688,
+      "east_m": -45.8629527889591,
+      "down_m": -0.140110734165935,
+      "agl_m": 0.139342326007782,
+      "v_north": -0.02646909656257,
+      "v_east": 3.7144661272946,
+      "v_down": 0.0106884005274616,
+      "airspeed": 5.52981786141706,
+      "roll_cmd": -0.0182667153000428,
+      "pitch_cmd": 0.0,
+      "yaw_cmd": -0.0339539550921349,
+      "throttle_cmd": 0.741666666666667,
+      "crashed": false,
+      "draw_count": 1006,
+      "focused": true,
+      "smoothed_tick_us": 4507.31781827514,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 129.0,
+      "surface_pipelines": 456.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 209.0
+    }
+  },
+  {
+    "aircraft": "f4u-corsair-250",
+    "time": "night",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "f4u-corsair-250",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 4310,
+        "first_tick": 4,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 8.22369363627089,
+        "max_airspeed_mps": 49.7172422131858,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.408455536616475,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "preset": "night",
+          "time_of_day": true,
+          "time_scale": 0.0,
+          "when": {
+            "day": 27,
+            "hour": 22.0,
+            "latitude_deg": 40.0,
+            "longitude_deg": -3.7,
+            "month": 9,
+            "utc_offset_h": 2.0,
+            "year": 2026
+          }
+        },
+        "illuminated": 0.982711498641028,
+        "moon_deg": 19.0663964971478,
+        "sun_deg": -22.7901858203879
+      },
+      "lighting": "night",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 18.4,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "research/f4u-corsair/F4U-07/derive_physics.py: 1.6 x the 1-g stall at the flight mass and CL_max, rounded",
+          "unit": "m/s",
+          "value": 23.0
+        },
+        "path": "res://data/aircraft/f4u_corsair_250.json",
+        "sha256": "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "f4u-corsair-250",
+    "sha256": {
+      "runway-frames.json": "447f56eed6cfe9d8da33a9e396feb8837f8211c3b16d9d1cbc5d8e1582224867",
+      "runway-summary.json": "24e5159188065c853ac463c788c0b956fc0c8e7123040fa2c5b85d1e4b2c71f9"
+    },
+    "frames": 987,
+    "fps_mean": 55.08,
+    "fps_1pct_low": 45.17,
+    "p99_ms": 21.111,
+    "max_ms": 24.335,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 34371873,
+      "delta_us": 24335,
+      "tick": 1591,
+      "north_m": 17.1186783446992,
+      "east_m": -2.76003691006859,
+      "down_m": -0.455159998537756,
+      "agl_m": 0.454990740927111,
+      "v_north": -0.748874057522151,
+      "v_east": 23.2761413317894,
+      "v_down": -0.0128265414071483,
+      "airspeed": 25.0142829990057,
+      "roll_cmd": 0.000730889203391966,
+      "pitch_cmd": 0.127189192123389,
+      "yaw_cmd": -0.0514261094824279,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 1046,
+      "focused": true,
+      "smoothed_tick_us": 1938.20605707339,
+      "mesh_pipelines": 109.0,
+      "draw_pipelines": 143.0,
+      "surface_pipelines": 468.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 319.0
+    }
+  },
+  {
+    "aircraft": "gp-extra-300s-60",
+    "time": "day",
+    "complete": false,
+    "errors": [
+      "departure incomplete: no sustained climb after 40 simulated seconds"
+    ],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "gp-extra-300s-60",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 9606,
+        "first_tick": 4,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 0.205681840724593,
+        "max_airspeed_mps": 2.43210888169,
+        "stable_climb_s": 0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.205015860453091,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "no sustained climb after 40 simulated seconds",
+      "passed": false,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 17.6,
+      "source": {
+        "level_speed": {
+          "kind": "estimated",
+          "source": "estimated from the installed O.S. 61FX candidate trim envelope: 22 m/s is the lowest whole-m/s setting tested with a six-axis root and at least 1% throttle for full and 10% tank at reference and hot-high conditions; the original 17 m/s estimate stalls at the minimum throttle command at reference conditions",
+          "unit": "m/s",
+          "value": 22.0
+        },
+        "path": "res://data/aircraft/gp_extra_300s_60.json",
+        "sha256": "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "gp-extra-300s-60",
+    "sha256": {
+      "runway-frames.json": "4778fc89f3d81c4a2b512db7862deafd1557e5837086682b21ea0d8a5c1232d0",
+      "runway-summary.json": "ed2ea3b1d58c63a20df6851007fa42b3f5e796fead1c28faa5d16e7db63bb0ac"
+    },
+    "frames": 1798,
+    "fps_mean": 44.94,
+    "fps_1pct_low": 40.79,
+    "p99_ms": 23.881,
+    "max_ms": 27.742,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 21806439,
+      "delta_us": 27742,
+      "tick": 380,
+      "north_m": 15.0001840099344,
+      "east_m": -47.0001014271562,
+      "down_m": -0.204848051731293,
+      "agl_m": 0.205123124836586,
+      "v_north": 4.00362709769951e-05,
+      "v_east": -8.53254928699449e-05,
+      "v_down": 0.000344819370264563,
+      "airspeed": 1.80660040767354,
+      "roll_cmd": 0.0,
+      "pitch_cmd": 0.0,
+      "yaw_cmd": 0.0,
+      "throttle_cmd": 0.0,
+      "crashed": false,
+      "draw_count": 629,
+      "focused": true,
+      "smoothed_tick_us": 2356.04757780295,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 123.0,
+      "surface_pipelines": 454.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 271.0
+    }
+  },
+  {
+    "aircraft": "guaro3d-twin-porter",
+    "time": "night",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "guaro3d-twin-porter",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "aircraft or battery is outside the screened stock catalog",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 1854,
+        "first_tick": 4,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 10.9228876613187,
+        "max_airspeed_mps": 25.0913327757175,
+        "stable_climb_s": 1.00833333333333
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.182457042056126,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "preset": "night",
+          "time_of_day": true,
+          "time_scale": 0.0,
+          "when": {
+            "day": 27,
+            "hour": 22.0,
+            "latitude_deg": 40.0,
+            "longitude_deg": -3.7,
+            "month": 9,
+            "utc_offset_h": 2.0,
+            "year": 2026
+          }
+        },
+        "illuminated": 0.982711498641028,
+        "moon_deg": 19.0663964971478,
+        "sun_deg": -22.7901858203879
+      },
+      "lighting": "night",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 10.4,
+      "source": {
+        "level_speed": {
+          "kind": "estimated",
+          "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; reference trim below the selected half-power cruise; approximately 1.36 times the predicted stall speed",
+          "unit": "m/s",
+          "value": 13.0
+        },
+        "path": "res://data/aircraft/guaro3d_twin_porter.json",
+        "sha256": "6da16ad444bfa390b88967562ecd7cfa86bf83f76c49978fba7915eb382f7522"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "guaro3d-twin-porter",
+    "sha256": {
+      "runway-frames.json": "583e36dcb3b2a1a958131b9c474f5420b1718231b4b88ab73a1df7d156cb3ae9",
+      "runway-summary.json": "f04e3134890b3bdb92a62d8f35e1cb4a4a6cc59ef55514def4c185b050d6e7d9"
+    },
+    "frames": 234,
+    "fps_mean": 27.4,
+    "fps_1pct_low": 14.62,
+    "p99_ms": 65.45,
+    "max_ms": 69.432,
+    "over50": 108,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 27090143,
+      "delta_us": 69432,
+      "tick": 831,
+      "north_m": 14.9938516554596,
+      "east_m": -45.6957666150183,
+      "down_m": -0.182644484802596,
+      "agl_m": 0.182420006860264,
+      "v_north": -0.0384960516217152,
+      "v_east": 4.09452078933093,
+      "v_down": 0.00266389256240473,
+      "airspeed": 5.88018562793899,
+      "roll_cmd": 0.0244053511455214,
+      "pitch_cmd": 0.0,
+      "yaw_cmd": -0.0447413823692698,
+      "throttle_cmd": 0.716666666666667,
+      "crashed": false,
+      "draw_count": 632,
+      "focused": true,
+      "smoothed_tick_us": 4496.43979195241,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 130.0,
+      "surface_pipelines": 454.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 206.0
+    }
+  },
+  {
+    "aircraft": "moonrunner-x99",
+    "time": "day",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "moonrunner-x99",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 657,
+        "first_tick": 8,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 12.3255851051166,
+        "max_airspeed_mps": 21.7779404711339,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 1.9,
+      "launch_on_runway": true,
+      "launch_speed_mps": 6.5,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "hand_launch",
+        "field": "default",
+        "kind": "hand_launch_release"
+      },
+      "requested_ground_method": "hand_launch",
+      "rotation_mps": 10.213579723488,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "research/skywalker-x8/X8-06/derive_physics.py: 1.6 \u00d7 clean 1-g stall (8.0 m/s) at 3.13 kg, CL_max 1.05 (fleet practice, Turbo Lumber)",
+          "unit": "m/s",
+          "value": 12.76697465436
+        },
+        "path": "res://data/aircraft/moonrunner_x99.json",
+        "sha256": "051b63f37dcd57cd39a7bb3c37ec38ddbc6176eeba9126eec96a0dc21f30ba7c"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "moonrunner-x99",
+    "sha256": {
+      "runway-frames.json": "2548b8ab89caace530e252ed7f7a3dd335a20b5a13137fb91961c6016d8613ac",
+      "runway-summary.json": "3d06861f69779004ed248f789310b8342c7364726b074317768b5d652d9fb44b"
+    },
+    "frames": 158,
+    "fps_mean": 59.13,
+    "fps_1pct_low": 34.09,
+    "p99_ms": 22.472,
+    "max_ms": 29.334,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "hand_departure",
+      "end_us": 20569823,
+      "delta_us": 29334,
+      "tick": 14,
+      "north_m": 8.99995649102462,
+      "east_m": 0.395365898632892,
+      "down_m": -1.92339365215685,
+      "agl_m": 1.91957081003832,
+      "v_north": -0.00168077590577287,
+      "v_east": 7.0778804049077,
+      "v_down": -0.250658353958652,
+      "airspeed": 8.71554403736623,
+      "roll_cmd": 0.0,
+      "pitch_cmd": 0.0548538814055062,
+      "yaw_cmd": 0.0,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 485,
+      "focused": true,
+      "smoothed_tick_us": 934.393014327118,
+      "mesh_pipelines": 101.0,
+      "draw_pipelines": 111.0,
+      "surface_pipelines": 452.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 348.0
+    }
+  },
+  {
+    "aircraft": "p51d-mustang-120",
+    "time": "day",
+    "complete": false,
+    "errors": [
+      "departure incomplete: input error, focus loss, reversed ticks or crash"
+    ],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "p51d-mustang-120",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": true,
+        "end_tick": 3728,
+        "first_tick": 4,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 0.826149495693206,
+        "max_airspeed_mps": 46.892204788338,
+        "stable_climb_s": 0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.370724160016657,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "input error, focus loss, reversed ticks or crash",
+      "passed": false,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 20.0,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "research/p51/p51-05/derive_physics.py: 1.6 x the 1-g stall at the flight mass and CL_max, rounded",
+          "unit": "m/s",
+          "value": 25.0
+        },
+        "path": "res://data/aircraft/p51d_mustang_120.json",
+        "sha256": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "p51d-mustang-120",
+    "sha256": {
+      "runway-frames.json": "1c00cd321fa3472a12121a23a83a0861daad5cd1d8695461eed7a160882e5a3d",
+      "runway-summary.json": "8d7787568b29eed476be4a999cace3d9f86b1f3a39417d4d2d0264a45ba91906"
+    },
+    "frames": 693,
+    "fps_mean": 44.45,
+    "fps_1pct_low": 26.77,
+    "p99_ms": 24.791,
+    "max_ms": 80.252,
+    "over50": 1,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 36431568,
+      "delta_us": 80252,
+      "tick": 3733,
+      "north_m": 37.0516103996957,
+      "east_m": 329.121256714647,
+      "down_m": -0.826478541864872,
+      "agl_m": 0.826149495693206,
+      "v_north": 1.07032424568137,
+      "v_east": 45.298467739521,
+      "v_down": -0.638063345127379,
+      "airspeed": 46.892204788338,
+      "roll_cmd": 0.00121730469157373,
+      "pitch_cmd": 0.105457945820634,
+      "yaw_cmd": 0.0623693313970973,
+      "throttle_cmd": 1.0,
+      "crashed": true,
+      "draw_count": 1264,
+      "focused": true,
+      "smoothed_tick_us": 1906.67687971679,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 135.0,
+      "surface_pipelines": 454.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 405.0
+    }
+  },
+  {
+    "aircraft": "sebart-avanti-s-a200-p100rx",
+    "time": "day",
+    "complete": false,
+    "errors": [
+      "departure incomplete: input error, focus loss, reversed ticks or crash"
+    ],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": true,
+        "end_tick": 4726,
+        "first_tick": 8,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 0.219467115703479,
+        "max_airspeed_mps": 38.8536172096498,
+        "stable_climb_s": 0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.217579509568396,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "input error, focus loss, reversed ticks or crash",
+      "passed": false,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 23.2,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "1.6 x the clean 1-g stall at the flight mass and CL_max (as for the other aircraft), rounded",
+          "unit": "m/s",
+          "value": 29.0
+        },
+        "path": "res://data/aircraft/sebart_avanti_s_a200.json",
+        "sha256": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "sebart-avanti-s-a200-p100rx",
+    "sha256": {
+      "runway-frames.json": "83634cd38f5dd98693a647fda8080ddb9d9e462247ddc464916d9fe5efeaf5e5",
+      "runway-summary.json": "759fea6dfb5dc6af7f880fee9bf09e4f2390c29fa43c14cb1d628b8f72a27628"
+    },
+    "frames": 934,
+    "fps_mean": 47.5,
+    "fps_1pct_low": 37.58,
+    "p99_ms": 24.579,
+    "max_ms": 36.661,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 29006607,
+      "delta_us": 36661,
+      "tick": 2040,
+      "north_m": 14.9283314982505,
+      "east_m": -2.02739000014785,
+      "down_m": -0.215641132511796,
+      "agl_m": 0.215967904479503,
+      "v_north": 0.00391144138261268,
+      "v_east": 21.9224815071963,
+      "v_down": -0.00258870636188556,
+      "airspeed": 23.756378716468,
+      "roll_cmd": 0.000984048770431117,
+      "pitch_cmd": 0.124484572687957,
+      "yaw_cmd": 0.018587138151577,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 877,
+      "focused": true,
+      "smoothed_tick_us": 1379.42577016738,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 119.0,
+      "surface_pipelines": 446.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 366.0
+    }
+  },
+  {
+    "aircraft": "stik-electric-6s",
+    "time": "day",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "stik-electric-6s",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 1951,
+        "first_tick": 4,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 11.9128842716579,
+        "max_airspeed_mps": 30.8895430139798,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.240613092089646,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 12.0,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "AS-02 compatibility default: preserves the v1 loader's 15 m/s default for this existing Stik-derived configuration",
+          "unit": "m/s",
+          "value": 15.0
+        },
+        "path": "res://data/aircraft/stik_electric_6s.json",
+        "sha256": "830137e2daaf43295c404ad0af6676ac44a8fb0102c2d2b81c2c0b4a395337e6"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "stik-electric-6s",
+    "sha256": {
+      "runway-frames.json": "a3f4a51dc3e0c1cef819aadaaa9537400b0bb25d22d8aad066f6c4aeb3931e28",
+      "runway-summary.json": "f720ad376735027027610d2b9055f8abf9415ccd2ec2ec6b2343104dbdeae53c"
+    },
+    "frames": 365,
+    "fps_mean": 45.15,
+    "fps_1pct_low": 33.29,
+    "p99_ms": 24.462,
+    "max_ms": 35.904,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 27283667,
+      "delta_us": 35904,
+      "tick": 1511,
+      "north_m": 15.3225108688793,
+      "east_m": -2.1149397079153,
+      "down_m": -1.28855158370967,
+      "agl_m": 1.28760439145838,
+      "v_north": 0.426422258218938,
+      "v_east": 25.5675329521731,
+      "v_down": -3.01492481028048,
+      "airspeed": 27.4868525120988,
+      "roll_cmd": 0.0223572625338657,
+      "pitch_cmd": 0.0195749333152246,
+      "yaw_cmd": 0.0239172724888149,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 844,
+      "focused": true,
+      "smoothed_tick_us": 1109.21938922187,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 126.0,
+      "surface_pipelines": 450.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 367.0
+    }
+  },
+  {
+    "aircraft": "turbo-lumber-evolution",
+    "time": "night",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "turbo-lumber-evolution",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 1948,
+        "first_tick": 5,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 11.7467374305975,
+        "max_airspeed_mps": 24.5969752290329,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.220918522078827,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "preset": "night",
+          "time_of_day": true,
+          "time_scale": 0.0,
+          "when": {
+            "day": 27,
+            "hour": 22.0,
+            "latitude_deg": 40.0,
+            "longitude_deg": -3.7,
+            "month": 9,
+            "utc_offset_h": 2.0,
+            "year": 2026
+          }
+        },
+        "illuminated": 0.982711498641028,
+        "moon_deg": 19.0663964971478,
+        "sun_deg": -22.7901858203879
+      },
+      "lighting": "night",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 10.4785406452322,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: 1.6 times clean 1-g stall from manual mass, measured model area and estimated CL_max",
+          "unit": "m/s",
+          "value": 13.0981758065403
+        },
+        "path": "res://data/aircraft/turbo_lumber_evolution.json",
+        "sha256": "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "runway_baseline.py": "e44e40a12fea3ec1305b549547e771577825e8e2066d169e564a9fbf460463c1",
+      "runway_observer.gd": "26a3d7e22821ecacc1296c3ceb860c81f5a9d71c9c6bc7f1504063a5b92aaf1b"
+    },
+    "attempt": "turbo-lumber-evolution",
+    "sha256": {
+      "runway-frames.json": "20c2687d896cf03fa29a13ae947f83da328cd4058da78fda492a8fb65a4076d0",
+      "runway-summary.json": "2e9b18801ce5db634a84a2509f19fe435ce839f21563d3d259f7ba7a5eedebee"
+    },
+    "frames": 467,
+    "fps_mean": 57.93,
+    "fps_1pct_low": 45.96,
+    "p99_ms": 19.508,
+    "max_ms": 22.723,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 24499222,
+      "delta_us": 22723,
+      "tick": 302,
+      "north_m": 15.0003292725049,
+      "east_m": -47.0001281818674,
+      "down_m": -0.22091933307158,
+      "agl_m": 0.221195035098379,
+      "v_north": 0.00115922476848324,
+      "v_east": 0.000234448025933835,
+      "v_down": 0.000999760054957587,
+      "airspeed": 1.85167040717098,
+      "roll_cmd": 0.0,
+      "pitch_cmd": 0.0,
+      "yaw_cmd": 0.0,
+      "throttle_cmd": 0.0,
+      "crashed": false,
+      "draw_count": 611,
+      "focused": true,
+      "smoothed_tick_us": 1370.19061568551,
+      "mesh_pipelines": 103.0,
+      "draw_pipelines": 137.0,
+      "surface_pipelines": 466.0,
+      "canvas_pipelines": 17.0,
+      "specialization_pipelines": 216.0
+    }
+  },
+  {
+    "aircraft": "gp-extra-300s-60",
+    "time": "day",
+    "complete": false,
+    "errors": [
+      "main.<locals>.cmd() got multiple values for argument 'name'"
+    ],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": null,
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "gp_glow_retry.py": "e211d3da55f7e73e78f0c9a69a3abcfa941da9bc099e7bcaeba4c81f27d3f651",
+      "gp_glow_observer.gd": "c8d53e27c25e15624dfb8ccbe165b4b9fcf450f0b65e8b112e401c2d0daa0ae7"
+    },
+    "attempt": "retry-gp-f7",
+    "sha256": {
+      "runway-frames.json": "90a370ec92a051d22bea76cbfc0a373a6e26f636be41cd91a6b04ce0cdd733b4",
+      "runway-summary.json": "9ddc3dfadf1c26f2d6b70486e113aa2913848db91a02694437429046dc86a0f9"
+    }
+  },
+  {
+    "aircraft": "gp-extra-300s-60",
+    "time": "day",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "gp-extra-300s-60",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "engine_after_starter": {
+        "accepted_throttle": 0.0,
+        "commanded_throttle": 0.0,
+        "fuel_kg": 0.304194887629952,
+        "head_temp_k": 389.806805024327,
+        "rpm": 2262.70944625526,
+        "running": true,
+        "stop_reason": "",
+        "tick": 38,
+        "valid": true,
+        "wheel_brakes_available": false
+      },
+      "engine_before_starter": {
+        "accepted_throttle": 0.0,
+        "commanded_throttle": 0.0,
+        "fuel_kg": 0.3042066,
+        "head_temp_k": 389.979395474813,
+        "rpm": 0.0,
+        "running": false,
+        "stop_reason": "cut",
+        "tick": 4,
+        "valid": true,
+        "wheel_brakes_available": false
+      },
+      "engine_final": {
+        "accepted_throttle": 1.0,
+        "commanded_throttle": 1.0,
+        "fuel_kg": 0.300077921703983,
+        "head_temp_k": 397.757971468385,
+        "rpm": 12165.0483620486,
+        "running": true,
+        "stop_reason": "",
+        "tick": 2991,
+        "valid": true,
+        "wheel_brakes_available": false
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 2991,
+        "first_tick": 38,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 8.85458219049043,
+        "max_airspeed_mps": 32.498867903309,
+        "stable_climb_s": 1.0
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.205015860453091,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "confirmed_departure",
+      "passed": true,
+      "pilot": "Experimental virtual keyboard, 4-tick guidance updates; repository ground roll, wings level and heading hold; rotation speed is an estimate of 0.8 x the model's published start.level_speed.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 17.6,
+      "source": {
+        "level_speed": {
+          "kind": "estimated",
+          "source": "estimated from the installed O.S. 61FX candidate trim envelope: 22 m/s is the lowest whole-m/s setting tested with a six-axis root and at least 1% throttle for full and 10% tank at reference and hot-high conditions; the original 17 m/s estimate stalls at the minimum throttle command at reference conditions",
+          "unit": "m/s",
+          "value": 22.0
+        },
+        "path": "res://data/aircraft/gp_extra_300s_60.json",
+        "sha256": "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "gp_glow_retry.py": "c5de84778d7a2b5abbe5bbffdf5b23149def64c64ec055474a314f1b41bee266",
+      "gp_glow_observer.gd": "c8d53e27c25e15624dfb8ccbe165b4b9fcf450f0b65e8b112e401c2d0daa0ae7"
+    },
+    "attempt": "retry-gp-f7-key",
+    "sha256": {
+      "runway-frames.json": "2c99b80ba8dc33aeaa81ff085d600781f253e2386bbcb93bf527ee4f5e20a70a",
+      "runway-summary.json": "4b1ce46ef8b28521f6d9c7dacfa80bda9f052c1e5ec139e792e793dae9e8e993"
+    },
+    "frames": 549,
+    "fps_mean": 44.72,
+    "fps_1pct_low": 33.66,
+    "p99_ms": 24.958,
+    "max_ms": 37.822,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 28025106,
+      "delta_us": 37822,
+      "tick": 1851,
+      "north_m": 15.6250948478195,
+      "east_m": -2.06350942950017,
+      "down_m": -0.238057153432315,
+      "agl_m": 0.237648713435132,
+      "v_north": 0.257561361606779,
+      "v_east": 20.2470514542028,
+      "v_down": -0.0064978074061337,
+      "airspeed": 21.882009984137,
+      "roll_cmd": 0.00423022234602322,
+      "pitch_cmd": 0.0892217662753299,
+      "yaw_cmd": 0.0497053493954911,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 910,
+      "focused": true,
+      "smoothed_tick_us": 2335.02149060089,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 126.0,
+      "surface_pipelines": 454.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 367.0,
+      "accepted_throttle": 1.0,
+      "glow_rpm": 10473.962896809,
+      "glow_fuel_kg": 0.302393195220569,
+      "combustion_running": true
+    }
+  },
+  {
+    "aircraft": "p51d-mustang-120",
+    "time": "day",
+    "complete": true,
+    "errors": [],
+    "engine_diagnostics": null,
+    "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+    "results": {
+      "aircraft": "p51d-mustang-120",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "clock": "Godot post-draw wall intervals; physical presentation unobserved",
+      "driver": "metal",
+      "engine": {
+        "build": "official",
+        "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+        "hex": 264192,
+        "major": 4,
+        "minor": 8,
+        "patch": 0,
+        "status": "beta2",
+        "string": "4.8-beta2 (official)",
+        "timestamp": 0
+      },
+      "evidence": {
+        "crash": false,
+        "end_tick": 1729,
+        "first_tick": 3,
+        "focus": true,
+        "input_error": "",
+        "max_agl_m": 8.83345122757022,
+        "max_airspeed_mps": 34.5219720324473,
+        "stable_climb_s": 1.0
+      },
+      "final_wheel_departure": {
+        "agl_m": 0.430339095998365,
+        "airspeed": 23.907844668677,
+        "e": -9.14555922997009,
+        "inside": true,
+        "last_supported": {
+          "e": -9.68779615202128,
+          "inside": true,
+          "n": 17.7784394247464,
+          "tick": 996
+        },
+        "n": 17.8261682747752,
+        "pitch_deg": 4.46442813630108,
+        "tick": 1002
+      },
+      "finished": true,
+      "gpu": "Apple M1 (Apple7)",
+      "launch_agl": 0.370724160016657,
+      "launch_on_runway": true,
+      "launch_speed_mps": 0.0,
+      "light": {
+        "conditions": {
+          "time_of_day": false
+        },
+        "illuminated": null,
+        "moon_deg": null,
+        "sun_deg": null
+      },
+      "lighting": "day",
+      "outcome": "confirmed_departure",
+      "p51_envelope": {
+        "feedback": "8 deg pitch target, rate damping and integrated pitch error",
+        "mass_kg": 21.499999,
+        "max_lift_coefficient": 1.021297,
+        "rotation_mps": 19.5886843788795,
+        "speed_basis": "body velocity magnitude as in the stock aircraft bench",
+        "stall_speed_mps": 15.6709475031036,
+        "wing_area_m2": 1.372494
+      },
+      "passed": true,
+      "pilot": "Experimental P-51-only implementation of app/tests/p51_envelope_base.gd takeoff()/hold_pitch()/hold_heading()/wings_level(). The normal product keyboard and input conditioning remain active with 4-tick guidance; no state resets or trim/gear changes.",
+      "production_start": {
+        "choice": "runway",
+        "field": "default",
+        "kind": "runway_threshold"
+      },
+      "requested_ground_method": "runway",
+      "rotation_mps": 19.5886843788795,
+      "source": {
+        "level_speed": {
+          "kind": "derived",
+          "source": "research/p51/p51-05/derive_physics.py: 1.6 x the 1-g stall at the flight mass and CL_max, rounded",
+          "unit": "m/s",
+          "value": 25.0
+        },
+        "path": "res://data/aircraft/p51d_mustang_120.json",
+        "sha256": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
+      }
+    },
+    "instrumentation": {
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "p51_rotation.py": "509f457b9d7a7d7ce0cec0b903e7bdd256363f7d684f1df671d1ab345fee218c",
+      "p51_observer.gd": "92676dab7980da92112aef29883857a9408ce18750db4b32b9d9801e2b57b288",
+      "p51_envelope_base.gd": "a06e8a7e3e39ace6712cf4683b8b9ff3f58a54a92172f5bf246c38bc0d070125"
+    },
+    "attempt": "retry-p51-rotation",
+    "sha256": {
+      "runway-frames.json": "2b452168482c1ea37e52cfb6ae53b4ff4c393ecbb5011d75dd20b770214b1128",
+      "runway-summary.json": "ff201be207e3041cbf895a1a9367edaa17f49813303b6c7bdce8ee183fcebe65"
+    },
+    "frames": 315,
+    "fps_mean": 43.97,
+    "fps_1pct_low": 32.13,
+    "p99_ms": 27.716,
+    "max_ms": 37.428,
+    "over50": 0,
+    "over100": 0,
+    "slowest": {
+      "phase": "ground_roll",
+      "end_us": 25410111,
+      "delta_us": 37428,
+      "tick": 1072,
+      "north_m": 18.39478401701,
+      "east_m": -2.56784637522842,
+      "down_m": -0.480094092224713,
+      "agl_m": 0.479914144102643,
+      "v_north": 1.99173517456829,
+      "v_east": 23.3222800492466,
+      "v_down": -0.343197230680706,
+      "airspeed": 25.5458571425157,
+      "roll_cmd": 0.0331071364632557,
+      "pitch_cmd": 0.446005083195225,
+      "yaw_cmd": 0.213613639111577,
+      "throttle_cmd": 1.0,
+      "crashed": false,
+      "draw_count": 756,
+      "focused": true,
+      "smoothed_tick_us": 1914.8258513731,
+      "mesh_pipelines": 99.0,
+      "draw_pipelines": 125.0,
+      "surface_pipelines": 454.0,
+      "canvas_pipelines": 18.0,
+      "specialization_pipelines": 369.0,
+      "pitch_deg": 5.11103848409886,
+      "heading_deg": 85.7564889196968,
+      "bank_deg": -0.764172815718529,
+      "accepted_pitch": 0.385792752756378,
+      "accepted_throttle": 1.0,
+      "active_step": "rotation",
+      "supported_wheels": 0,
+      "rotation_integral_rad_s": 0.0554269291815117
+    }
+  }
+]

@@ -1,0 +1,851 @@
+{
+  "frame_clock": "post-draw intervals only, first interval after each boundary excluded",
+  "low_1pct": "1e6 / mean of slowest max(1, floor(0.01*n)) included intervals in microseconds",
+  "cases": [
+    {
+      "vehicle": "openrc-fpv5-x1",
+      "time": "night",
+      "passed": true,
+      "route": "production Home",
+      "backend": {
+        "backend": "gdscript_reference",
+        "source": "stock multirotor session"
+      },
+      "movement": {
+        "count": 1868,
+        "fps_mean": 59.90997788173649,
+        "fps_low_1pct": 48.271090443933126,
+        "p95_ms": 16.809,
+        "p99_ms": 17.198,
+        "max_ms": 61.853,
+        "over33_333ms": 1,
+        "over50ms": 1,
+        "over100ms": 0,
+        "worst_uptime_us": 17911631,
+        "worst_tick": 12,
+        "worst_engine_frame": 428
+      },
+      "world_sky": {
+        "moon_elevation_deg": 19.0663964971478,
+        "moon_illuminated": 0.982711498641028,
+        "sun_elevation_deg": -22.7901858203879
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 3,
+        "viewport_scale": 0.666666686534882,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          2880,
+          1800
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "ff5f1cfd26ba471a1f5362656828e9e27fd319b928b1a8e614e7ec793b281205",
+        "result.json": "aa9618758f36c4dfae57038aeb10629e2d0f09203f7dbdf4279e98b5df038e30",
+        "engine.log": "05f342db17e0e5e2a23c8208897cf03494615852e8b064a76383e15f9244b8f4",
+        "console.log": "05f342db17e0e5e2a23c8208897cf03494615852e8b064a76383e15f9244b8f4",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 371,
+          "fps_mean": 29.308830624267824,
+          "fps_low_1pct": 1.1067897121682675,
+          "p95_ms": 105.331,
+          "p99_ms": 327.16,
+          "max_ms": 1951.41,
+          "over33_333ms": 38,
+          "over50ms": 33,
+          "over100ms": 19,
+          "worst_uptime_us": 14976973,
+          "worst_tick": -1,
+          "worst_engine_frame": 371
+        },
+        "home_selection": {
+          "count": 1,
+          "fps_mean": 16.919901187777064,
+          "fps_low_1pct": 16.919901187777064,
+          "p95_ms": 59.102,
+          "p99_ms": 59.102,
+          "max_ms": 59.102,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 0,
+          "worst_uptime_us": 15264359,
+          "worst_tick": -1,
+          "worst_engine_frame": 373
+        },
+        "home_to_ready": {
+          "count": 52,
+          "fps_mean": 26.199852474676835,
+          "fps_low_1pct": 2.440846094890333,
+          "p95_ms": 184.076,
+          "p99_ms": 409.694,
+          "max_ms": 409.694,
+          "over33_333ms": 10,
+          "over50ms": 8,
+          "over100ms": 4,
+          "worst_uptime_us": 15772315,
+          "worst_tick": -1,
+          "worst_engine_frame": 376
+        },
+        "rotor_takeoff": {
+          "count": 428,
+          "fps_mean": 59.60049841613068,
+          "fps_low_1pct": 30.41871359260217,
+          "p95_ms": 16.816,
+          "p99_ms": 17.266,
+          "max_ms": 61.853,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 0,
+          "worst_uptime_us": 17911631,
+          "worst_tick": 12,
+          "worst_engine_frame": 428
+        },
+        "rotor_hover": {
+          "count": 1440,
+          "fps_mean": 60.00258261115989,
+          "fps_low_1pct": 58.030607000149224,
+          "p95_ms": 16.807,
+          "p99_ms": 17.187,
+          "max_ms": 17.35,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 29381444,
+          "worst_tick": 2772,
+          "worst_engine_frame": 1116
+        }
+      }
+    },
+    {
+      "vehicle": "xcell-60-research",
+      "time": "night",
+      "passed": true,
+      "route": "production Home",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native helicopter terrain does not support lakes; using gdscript_reference",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 2554,
+        "fps_mean": 57.78563457269718,
+        "fps_low_1pct": 45.96982540660311,
+        "p95_ms": 18.761,
+        "p99_ms": 20.114,
+        "max_ms": 32.52,
+        "over33_333ms": 0,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 22065085,
+        "worst_tick": 24,
+        "worst_engine_frame": 434
+      },
+      "world_sky": {
+        "moon_elevation_deg": 19.0663964971478,
+        "moon_illuminated": 0.982711498641028,
+        "sun_elevation_deg": -22.7901858203879
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 3,
+        "viewport_scale": 0.666666686534882,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          2880,
+          1800
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "f004748abba3b27c86d1af9fa08e780622112ddaa13a1a6d426ea92e034fabdc",
+        "result.json": "d21c9fec1b9ae2a910588ee5a346974cae6f47f6361a23cfe12cb4b17bb7a8ee",
+        "engine.log": "6a19277f808a898da8f997f68224f92574e35426bf3e01b61ae17442bf2e2c9d",
+        "console.log": "6a19277f808a898da8f997f68224f92574e35426bf3e01b61ae17442bf2e2c9d",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 374,
+          "fps_mean": 29.631005250075386,
+          "fps_low_1pct": 1.1223823238252586,
+          "p95_ms": 104.259,
+          "p99_ms": 328.355,
+          "max_ms": 1902.037,
+          "over33_333ms": 38,
+          "over50ms": 33,
+          "over100ms": 19,
+          "worst_uptime_us": 14724840,
+          "worst_tick": -1,
+          "worst_engine_frame": 374
+        },
+        "home_selection": {
+          "count": 1,
+          "fps_mean": 14.70285529449819,
+          "fps_low_1pct": 14.70285529449819,
+          "p95_ms": 68.014,
+          "p99_ms": 68.014,
+          "max_ms": 68.014,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 0,
+          "worst_uptime_us": 15204452,
+          "worst_tick": -1,
+          "worst_engine_frame": 376
+        },
+        "home_to_ready": {
+          "count": 53,
+          "fps_mean": 7.98174259211458,
+          "fps_low_1pct": 0.20144050102281413,
+          "p95_ms": 121.479,
+          "p99_ms": 4964.245,
+          "max_ms": 4964.245,
+          "over33_333ms": 10,
+          "over50ms": 6,
+          "over100ms": 4,
+          "worst_uptime_us": 21758166,
+          "worst_tick": -1,
+          "worst_engine_frame": 429
+        },
+        "rotor_takeoff": {
+          "count": 1114,
+          "fps_mean": 55.15092565679975,
+          "fps_low_1pct": 42.68065557486963,
+          "p95_ms": 19.616,
+          "p99_ms": 20.858,
+          "max_ms": 32.52,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 22065085,
+          "worst_tick": 24,
+          "worst_engine_frame": 434
+        },
+        "rotor_hover": {
+          "count": 1440,
+          "fps_mean": 60.003202670942564,
+          "fps_low_1pct": 57.82877725181128,
+          "p95_ms": 16.86,
+          "p99_ms": 17.021,
+          "max_ms": 17.647,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 42982527,
+          "worst_tick": 5048,
+          "worst_engine_frame": 1593
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-55ax-2t",
+      "time": "night",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 7671,
+        "fps_mean": 116.06783245615193,
+        "fps_low_1pct": 80.93725339430607,
+        "p95_ms": 9.503,
+        "p99_ms": 9.893,
+        "max_ms": 44.938,
+        "over33_333ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 18089831,
+        "worst_tick": 24,
+        "worst_engine_frame": 3
+      },
+      "world_sky": {
+        "moon_elevation_deg": 19.0663964971478,
+        "moon_illuminated": 0.982711498641028,
+        "sun_elevation_deg": -22.7901858203879
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "5c3c198c7ccc10546b556c4549c85a7c44e19fd62322e12a7bde34a7d064c265",
+        "result.json": "d9f2311006c84dd96f5daa0eecbbe8bd6989c2b6ac7b794e4d7a5a4d139ce7cd",
+        "engine.log": "1ab7cb550f86451563b05cb5d98401a83bf3ef3b937d0a62ab5f675f4f5da025",
+        "console.log": "1ab7cb550f86451563b05cb5d98401a83bf3ef3b937d0a62ab5f675f4f5da025",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.09587224907763706,
+          "fps_low_1pct": 0.09587224907763706,
+          "p95_ms": 10430.547,
+          "p99_ms": 10430.547,
+          "max_ms": 10430.547,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 17920975,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 1962,
+          "fps_mean": 113.33618580063957,
+          "fps_low_1pct": 54.98066995393199,
+          "p95_ms": 9.727,
+          "p99_ms": 10.709,
+          "max_ms": 44.938,
+          "over33_333ms": 2,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 18089831,
+          "worst_tick": 24,
+          "worst_engine_frame": 3
+        },
+        "right_circuit": {
+          "count": 5709,
+          "fps_mean": 117.03726828250669,
+          "fps_low_1pct": 97.13850416928685,
+          "p95_ms": 9.27,
+          "p99_ms": 9.72,
+          "max_ms": 13.758,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 46792450,
+          "worst_tick": 6922,
+          "worst_engine_frame": 3300
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-61fx-2t",
+      "time": "night",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 7819,
+        "fps_mean": 115.46272399144551,
+        "fps_low_1pct": 80.29358629244365,
+        "p95_ms": 9.592,
+        "p99_ms": 10.027,
+        "max_ms": 50.013,
+        "over33_333ms": 2,
+        "over50ms": 1,
+        "over100ms": 0,
+        "worst_uptime_us": 18165121,
+        "worst_tick": 24,
+        "worst_engine_frame": 3
+      },
+      "world_sky": {
+        "moon_elevation_deg": 19.0663964971478,
+        "moon_illuminated": 0.982711498641028,
+        "sun_elevation_deg": -22.7901858203879
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "a59c7b5885a52c3d41e503c5fcd4018d50c8fa0dcaea2cc7250316f9716c5e43",
+        "result.json": "4550dc85228fbc31a4493d8006a4a60eb4642022966b645fad51f104432adb30",
+        "engine.log": "2685dd4decfca9831a2eef9d08af7480db1e88e48eac50a1d0aa0726c15848d1",
+        "console.log": "2685dd4decfca9831a2eef9d08af7480db1e88e48eac50a1d0aa0726c15848d1",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.09474269919865677,
+          "fps_low_1pct": 0.09474269919865677,
+          "p95_ms": 10554.903,
+          "p99_ms": 10554.903,
+          "max_ms": 10554.903,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 17995971,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 1936,
+          "fps_mean": 112.55369628140842,
+          "fps_low_1pct": 56.12385056877092,
+          "p95_ms": 9.796,
+          "p99_ms": 11.088,
+          "max_ms": 50.013,
+          "over33_333ms": 2,
+          "over50ms": 1,
+          "over100ms": 0,
+          "worst_uptime_us": 18165121,
+          "worst_tick": 24,
+          "worst_engine_frame": 3
+        },
+        "right_circuit": {
+          "count": 5883,
+          "fps_mean": 116.45320475537642,
+          "fps_low_1pct": 94.57914725484025,
+          "p95_ms": 9.369,
+          "p99_ms": 9.793,
+          "max_ms": 13.92,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 63491655,
+          "worst_tick": 10944,
+          "worst_engine_frame": 5221
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-fs64v-4t",
+      "time": "night",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 6473,
+        "fps_mean": 115.50353671365475,
+        "fps_low_1pct": 77.54549133550299,
+        "p95_ms": 9.571,
+        "p99_ms": 10.04,
+        "max_ms": 47.377,
+        "over33_333ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 17795206,
+        "worst_tick": 24,
+        "worst_engine_frame": 3
+      },
+      "world_sky": {
+        "moon_elevation_deg": 19.0663964971478,
+        "moon_illuminated": 0.982711498641028,
+        "sun_elevation_deg": -22.7901858203879
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "5db8a0281f83766efea334d59af7d124c8e8603a897c232b51301f5e9d674ca3",
+        "result.json": "6c3ffea6259470fa810b479ba4eeb9e724d97936f9e783046aacd6f321882974",
+        "engine.log": "346a9cd0318c0b5d1ca89a53555f63793e12a8b8b2e54e48a6d26acb8c212844",
+        "console.log": "346a9cd0318c0b5d1ca89a53555f63793e12a8b8b2e54e48a6d26acb8c212844",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.09779752157608922,
+          "fps_low_1pct": 0.09779752157608922,
+          "p95_ms": 10225.208,
+          "p99_ms": 10225.208,
+          "max_ms": 10225.208,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 17644508,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 2011,
+          "fps_mean": 113.10500632791857,
+          "fps_low_1pct": 56.62963088806587,
+          "p95_ms": 9.766,
+          "p99_ms": 10.894,
+          "max_ms": 47.377,
+          "over33_333ms": 2,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 17795206,
+          "worst_tick": 24,
+          "worst_engine_frame": 3
+        },
+        "right_circuit": {
+          "count": 4462,
+          "fps_mean": 116.6181184725086,
+          "fps_low_1pct": 94.59944659323743,
+          "p95_ms": 9.32,
+          "p99_ms": 9.809,
+          "max_ms": 18.139,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 71667905,
+          "worst_tick": 12974,
+          "worst_engine_frame": 6227
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-55ax-2t",
+      "time": "day",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 7769,
+        "fps_mean": 117.56151422498861,
+        "fps_low_1pct": 82.65536256184393,
+        "p95_ms": 9.177,
+        "p99_ms": 9.938,
+        "max_ms": 37.564,
+        "over33_333ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 18232940,
+        "worst_tick": 252,
+        "worst_engine_frame": 107
+      },
+      "world_sky": {
+        "moon_elevation_deg": null,
+        "moon_illuminated": null,
+        "sun_elevation_deg": null
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "37d14842a6935f966922c366f16440f2d10f99847cf9931e1cdc23ea6161a6dd",
+        "result.json": "b2373c30e5fc9c88d1e678fcfb51949a916fd870a5ebd4ce51795f4e7ea97aa0",
+        "engine.log": "ef9c8ce4652cb98770d7ae996033a8130d2a77ebc4ebe8698e49817019d7d855",
+        "console.log": "ef9c8ce4652cb98770d7ae996033a8130d2a77ebc4ebe8698e49817019d7d855",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.10225742468152692,
+          "fps_low_1pct": 0.10225742468152692,
+          "p95_ms": 9779.241,
+          "p99_ms": 9779.241,
+          "max_ms": 9779.241,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 17145475,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 2009,
+          "fps_mean": 116.16522685004544,
+          "fps_low_1pct": 64.62703736735301,
+          "p95_ms": 9.249,
+          "p99_ms": 10.494,
+          "max_ms": 37.564,
+          "over33_333ms": 2,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 18232940,
+          "worst_tick": 252,
+          "worst_engine_frame": 107
+        },
+        "right_circuit": {
+          "count": 5760,
+          "fps_mean": 118.05644655834715,
+          "fps_low_1pct": 91.94823798139743,
+          "p95_ms": 9.123,
+          "p99_ms": 9.894,
+          "max_ms": 18.399,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 82845693,
+          "worst_tick": 15775,
+          "worst_engine_frame": 7714
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-61fx-2t",
+      "time": "day",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 7977,
+        "fps_mean": 117.51020837710934,
+        "fps_low_1pct": 79.54304033637644,
+        "p95_ms": 9.178,
+        "p99_ms": 10.027,
+        "max_ms": 44.521,
+        "over33_333ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 17965656,
+        "worst_tick": 24,
+        "worst_engine_frame": 3
+      },
+      "world_sky": {
+        "moon_elevation_deg": null,
+        "moon_illuminated": null,
+        "sun_elevation_deg": null
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "37dea95d298b7df8dbb89d5cf6f83a1aa22af7325eefccece43adf1da44828ff",
+        "result.json": "7cea058e7f2c707545830fbfd4206df8a8e48f1d0a688f7b4fb80d14ce284bf3",
+        "engine.log": "ddabcd76e00eb9674eb2bcf824850bc897e776d9ab8124b1accba2387c9034fa",
+        "console.log": "ddabcd76e00eb9674eb2bcf824850bc897e776d9ab8124b1accba2387c9034fa",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.10173972901826656,
+          "fps_low_1pct": 0.10173972901826656,
+          "p95_ms": 9829.002,
+          "p99_ms": 9829.002,
+          "max_ms": 9829.002,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 17791424,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 1994,
+          "fps_mean": 115.85217378825395,
+          "fps_low_1pct": 56.630035974975485,
+          "p95_ms": 9.271,
+          "p99_ms": 10.916,
+          "max_ms": 44.521,
+          "over33_333ms": 2,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 17965656,
+          "worst_tick": 24,
+          "worst_engine_frame": 3
+        },
+        "right_circuit": {
+          "count": 5983,
+          "fps_mean": 118.07338883749614,
+          "fps_low_1pct": 91.73983825800042,
+          "p95_ms": 9.136,
+          "p99_ms": 9.895,
+          "max_ms": 18.055,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 72263198,
+          "worst_tick": 13075,
+          "worst_engine_frame": 6382
+        }
+      }
+    },
+    {
+      "vehicle": "stik-glow-fs64v-4t",
+      "time": "day",
+      "passed": true,
+      "route": "retained technical CLI",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "movement": {
+        "count": 6573,
+        "fps_mean": 117.3728998634703,
+        "fps_low_1pct": 79.0313912686119,
+        "p95_ms": 9.18,
+        "p99_ms": 9.982,
+        "max_ms": 35.615,
+        "over33_333ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "worst_uptime_us": 16949306,
+        "worst_tick": 24,
+        "worst_engine_frame": 3
+      },
+      "world_sky": {
+        "moon_elevation_deg": null,
+        "moon_illuminated": null,
+        "sun_elevation_deg": null
+      },
+      "actual_display": {
+        "adapter": "Apple M1 (Apple7)",
+        "driver": "metal",
+        "max_fps": 0,
+        "method": "mobile",
+        "resolution_scope": "Viewport and window coordinates are not independent readings of the drawable.",
+        "scaling_mode": 0,
+        "viewport_scale": 1.0,
+        "vsync_code": 1,
+        "window_mode_code": 3,
+        "window_pixels": [
+          1280,
+          720
+        ]
+      },
+      "reason": "",
+      "files": {
+        "frames.csv": "294d714362b16717842d1131b9ff669db4407840289f449ab48b6941b31ad8f9",
+        "result.json": "25dde56ec404ca325179f04864dd703aa49089e76900fd48c559461fa7810171",
+        "engine.log": "2b4c829723ae778256111547b86cbad7aa47379dde4c64e33d3a358d7987912f",
+        "console.log": "2b4c829723ae778256111547b86cbad7aa47379dde4c64e33d3a358d7987912f",
+        "supplement.gd": "fcd214edbe2eebfbd51054c916c5550ca0edfb97ce6d627fb3ca4658fe18aa7b"
+      },
+      "phases": {
+        "startup": {
+          "count": 1,
+          "fps_mean": 0.10448584916798963,
+          "fps_low_1pct": 0.10448584916798963,
+          "p95_ms": 9570.674,
+          "p99_ms": 9570.674,
+          "max_ms": 9570.674,
+          "over33_333ms": 1,
+          "over50ms": 1,
+          "over100ms": 1,
+          "worst_uptime_us": 16820049,
+          "worst_tick": -1,
+          "worst_engine_frame": 1
+        },
+        "recover": {
+          "count": 2061,
+          "fps_mean": 116.0839591738179,
+          "fps_low_1pct": 59.99718013253377,
+          "p95_ms": 9.29,
+          "p99_ms": 10.691,
+          "max_ms": 35.615,
+          "over33_333ms": 2,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 16949306,
+          "worst_tick": 24,
+          "worst_engine_frame": 3
+        },
+        "right_circuit": {
+          "count": 4512,
+          "fps_mean": 117.9712367195096,
+          "fps_low_1pct": 93.03210227742586,
+          "p95_ms": 9.096,
+          "p99_ms": 9.824,
+          "max_ms": 16.574,
+          "over33_333ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "worst_uptime_us": 66770729,
+          "worst_tick": 12005,
+          "worst_engine_frame": 5849
+        }
+      }
+    }
+  ]
+}
