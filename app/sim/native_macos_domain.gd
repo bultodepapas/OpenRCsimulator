@@ -14,9 +14,9 @@ const NativeWeather := preload("res://sim/native/native_weather.gd")
 
 ## macOS ARM64 identity of the stock collision world; each platform computes a different value.
 ## Renewal: docs/plans/apple-silicon-performance.md (DT-MAC-04n-R1); tests/test_native_macos_domain_world.gd.
-const STOCK_WORLD := "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974"
+const STOCK_WORLD := "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715"
 const STOCK_LAKE := "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa"
-const STOCK_WORLD_PROXIES := 6139
+const STOCK_WORLD_PROXIES := 6214
 const MAX_CONTEXT_BYTES := 64 * 1024 * 1024
 const MAX_START_FIELDS := 64
 const MAX_START_BYTES := 8 * 1024

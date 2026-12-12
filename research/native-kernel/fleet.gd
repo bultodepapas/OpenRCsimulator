@@ -121,19 +121,19 @@ const RUNWAY_LIVE_CONFIG_V6 := {
 			"off": "c999b8a213e7187ebdc9566b9b233d494805a1f70424ae3c48a676ec826d9a12"}},
 }
 # Club pilot-bay placement changes the stock world and its checkpoint identity (live indices 7 and 2).
-# The eight reset proofs retain exact physical frames, outcomes and ownership. See NK-3/fleet-collision-world-2026-12-12.
-const RUNWAY_LIVE_CONFIG_V8 := {
+# The eight reset proofs retain exact physical frames, outcomes and ownership. See NK-3/fleet-collision-world-2026-12-12-hedge.
+const RUNWAY_LIVE_CONFIG_V9 := {
 	"p51d-mustang-120": {"ideal": {
-		"on": "cf7d68daa37bc6aa9b86c6d1a16f05146014d7405dec37ae38830b8c9e9c398f",
-		"off": "70c02da32b8879776ba228d2bde74f1c89a80bd342a30fcddc1b32e48e802187"}},
+		"on": "d9f51aea351f3808e2d48c347688268db292938ae71115763ef312e2a825f91a",
+		"off": "3f4ae13d4450549a2adcc1e42f00f00aa5f17e788fca3bce5cab8409165d0062"}},
 	"sebart-avanti-s-a200-p100rx": {"ideal": {
-		"on": "1804035543cd8dc315272134c5173c3fb1ca69dd2db5d19dbc16fe14452e3550",
-		"off": "dc31dbfd872bc532fec81cbba4669b6d6d30c5bb21cb92b3fbd5f4c4c7defd0a"}},
+		"on": "a5633c297f9ad6b6f833d92aec2c00f8fa5b143bba283b80d8c6c920eebfca3d",
+		"off": "d8809ee228bd714b9d57d99a754c5fae236b326eea8f726e502e95dd1c634039"}},
 	"turbo-lumber-evolution": {
-		"pack": {"on": "58db0f14de2c569ff3bd484f5b7181d56ff5674cc918b9bf3d9acc3dba90fdb6",
-			"off": "41c9285f5e72fed9fe4c0134252fe061b206a2c18e075433c218e7f028071ba0"},
-		"ideal": {"on": "564741ed784a92480477d5ce6c8f5a26d877833323c9336ed745e4cbdade3ec2",
-			"off": "9abd590916433d2fa1c25b23ce1b392678daba88174e993b88b6d31fb09cd14a"}},
+		"pack": {"on": "b54f487dbd6fb7f5fbc5bef42865a4de8536122dcb826c80f6c70bfd771b2042",
+			"off": "5820208cdcb402a1122fa7ddd19ba3ea5021a0f9197af460257ff45d9ae64b3e"},
+		"ideal": {"on": "161435a33668e91363897e9c37daec3834f04a13b0220e1c50e8e094b89e644b",
+			"off": "902846c9db999561805fa2f4c5903758b3aa799cf8fa6a1352e25c88414be461"}},
 }
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 const TRIM_START_BOUNDARIES := {
@@ -914,7 +914,7 @@ static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested:
 	var live_hex: Variant = proof.get("live_config_bytes_hex")
 	var expected_live: String = spec.live_config_sha256["on" if row.soft_hull else "off"]
 	if runway:
-		var aircraft_pins: Dictionary = RUNWAY_LIVE_CONFIG_V8.get(row.aircraft, {})
+		var aircraft_pins: Dictionary = RUNWAY_LIVE_CONFIG_V9.get(row.aircraft, {})
 		var battery_pins: Dictionary = aircraft_pins.get(row.battery, {})
 		expected_live = str(battery_pins.get("on" if row.soft_hull else "off", ""))
 	if typeof(live_hex) != TYPE_STRING or live_hex.is_empty() or live_hex.length() > 1048576 \

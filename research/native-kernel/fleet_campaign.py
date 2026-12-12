@@ -41,7 +41,7 @@ MAX_JOBS = 4
 KEY_FIELDS = ("aircraft", "vehicle", "battery", "case", "weather", "soft_hull")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 # The consumer independently pins the eight Club runway refusal observations.
-# The V8 geometry and checkpoint evidence is in NK-3/fleet-collision-world-2026-12-12.
+# The V9 geometry and checkpoint evidence is in NK-3/fleet-collision-world-2026-12-12-hedge.
 RUNWAY_START_REASON = "reset failed: runway start: idle support pose unresolved: bounded line search found no feasible descent step"
 # Historical Avanti v4 observation before AV-17-R4; not accepted for current data.
 AVANTI_RUNWAY_V4_HISTORICAL = {
@@ -57,8 +57,8 @@ RUNWAY_START_CASES = {
         "aircraft_sha256": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9",
         "frame_sha256": "0de0b838cd3db1f12fa815852333a9204b7f2d8a0bf77ab98c3acf457f652014",
         "outcome_sha256": "6daae9ec4959442f88cac3cb61b87cf9595c2d5ea699f41eecbade6e467f1d06",
-        "live_config_sha256": {True: "1804035543cd8dc315272134c5173c3fb1ca69dd2db5d19dbc16fe14452e3550",
-                               False: "dc31dbfd872bc532fec81cbba4669b6d6d30c5bb21cb92b3fbd5f4c4c7defd0a"},
+        "live_config_sha256": {True: "a5633c297f9ad6b6f833d92aec2c00f8fa5b143bba283b80d8c6c920eebfca3d",
+                               False: "d8809ee228bd714b9d57d99a754c5fae236b326eea8f726e502e95dd1c634039"},
         "config_sha256": {True: "538382d692b329fbf227c0f54fcbb239ff8667880dea650b2395add0a16cf2bc",
                           False: "847a2023caa0b2ba18bbb43178ca786643e25b094884d0df971fc6439300d565"}}}},
     "p51d-mustang-120": {
@@ -66,8 +66,8 @@ RUNWAY_START_CASES = {
         "aircraft_sha256": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
         "frame_sha256": "51cd43739d1a48e281f34c4d13caed9bd2f98a90129074db722b43bd037e94e7",
         "outcome_sha256": "81c03ca68d0e52dad256ff6106751c0c82edda7decc4047a74ba95c70ee59249",
-        "live_config_sha256": {True: "cf7d68daa37bc6aa9b86c6d1a16f05146014d7405dec37ae38830b8c9e9c398f",
-                               False: "70c02da32b8879776ba228d2bde74f1c89a80bd342a30fcddc1b32e48e802187"},
+        "live_config_sha256": {True: "d9f51aea351f3808e2d48c347688268db292938ae71115763ef312e2a825f91a",
+                               False: "3f4ae13d4450549a2adcc1e42f00f00aa5f17e788fca3bce5cab8409165d0062"},
         "config_sha256": {True: "ebca46e332e77ae231896e9e248845c0e885ddacc04e0f41e674bf6dc32a7695",
                           False: "a06be6a7cf1f178d6b2d2ae0b4cbe16994314c1a2c9d9b466283a78b1fbf54ef"}}}},
     "turbo-lumber-evolution": {"weather": "crosswind", "batteries": {
@@ -75,16 +75,16 @@ RUNWAY_START_CASES = {
                  "aircraft_sha256": "63c9fe2d2c89e88eb1d3248115716356a92994ae25e105db3709b364da0dcc53",
                  "frame_sha256": "027e61fc3c4084f20fa738c360d6f0df7e51c7bae8d7a946f982107dae5ae04c",
                  "outcome_sha256": "469d10021d52ed3a5e0b6cb57f3a22ec1a9e755dc53acd227cb4dbea0b5e92a9",
-                 "live_config_sha256": {True: "58db0f14de2c569ff3bd484f5b7181d56ff5674cc918b9bf3d9acc3dba90fdb6",
-                                        False: "41c9285f5e72fed9fe4c0134252fe061b206a2c18e075433c218e7f028071ba0"},
+                 "live_config_sha256": {True: "b54f487dbd6fb7f5fbc5bef42865a4de8536122dcb826c80f6c70bfd771b2042",
+                                        False: "5820208cdcb402a1122fa7ddd19ba3ea5021a0f9197af460257ff45d9ae64b3e"},
                  "config_sha256": {True: "8880fb3b68a8cf3b16db29341d7342775b1f084c118a958dee78f20a6151e1cf",
                                    False: "a09fd32a2840316885d8f7e88882f4d8e4eace8f0d02a992e01825af8e5affa9"}},
         "ideal": {"default_battery": False,
                   "aircraft_sha256": "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c",
                   "frame_sha256": "81e991aaadd6862d2fe7ef06ccfe0aa398d48d8c2eff444b4784aa5cd06120cb",
                   "outcome_sha256": "b936ff0ac0487770f2cd26f4bb6c89facf55008a23d272647ecb9dded68f789e",
-                  "live_config_sha256": {True: "564741ed784a92480477d5ce6c8f5a26d877833323c9336ed745e4cbdade3ec2",
-                                         False: "9abd590916433d2fa1c25b23ce1b392678daba88174e993b88b6d31fb09cd14a"},
+                  "live_config_sha256": {True: "161435a33668e91363897e9c37daec3834f04a13b0220e1c50e8e094b89e644b",
+                                         False: "902846c9db999561805fa2f4c5903758b3aa799cf8fa6a1352e25c88414be461"},
                   "config_sha256": {True: "6c91ea8e73d84b0a9a4386431dbd8b06f9bdf89fa15c016baf579f0e381b031d",
                                     False: "7504b456498aca6db0771141d1d8a2ec3cc145984c28ec9f723604d4fd1991e6"}}}},
 }
