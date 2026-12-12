@@ -1129,6 +1129,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     capture["engine_command_verified"] = False
     launch_began = time.monotonic()
     child_env = {"OPENRC_GODTEST_CONFIG": str(path / "manifest.resolved.json"), "OPENRC_SCENE_DETAIL": manifest["scene_detail"], "OPENRC_DEBUG_BRIDGE": None, "OPENRC_DIAGNOSTIC_CAPTURE_ID": path.name, "OPENRC_GODOT": str(engine_path)}
+    child_env["OPENRC_GODTEST_RENDER_THREAD_TRIAL"] = "1" if "render_thread" in manifest else None
     try:
         print("  launching application and waiting for debug bridge", flush=True)
         with environment(child_env):

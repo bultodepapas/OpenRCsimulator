@@ -60,9 +60,21 @@ Written and checked headless on 2026-12-12 (`test_rt_static` 184 checks, `test_r
 - With patch 0011 the controller no longer switches any shadow setting in engine mode. It marks casters, marks again a part whose mesh was replaced, and hides its projected cues from the engine's per-instance answer.
 - Expected on the GPU: about 108 caster bounds merged by the engine into 16, and a traced shadow on top of the painted contact patch under cars and parked aircraft, because those patches share one mesh with the people's.
 
+## Patches 0008 and 0011 on the GPU
+
+Built together with 0009 and 0010 on 2026-12-12; all compiled on the first attempt.
+
+| Check | Result |
+| --- | --- |
+| MultiMesh probe: 200 boxes in one batch, shadow casting off | 14 of 14 checks: 200 TLAS instances from one BLAS, traced shadow at 0.37 of the lit ground, the status follows a moved item and a changed visible count, no shadow once disabled |
+| Ownership probe: two boxes with their own shadow casting left on | 28 of 28 checks: exactly one shadow per box with the engine scene on; a box whose mesh is swapped keeps a shadow-map shadow; a box with a blend weight is not traced and keeps one; all return to shadow maps when the scene is disabled |
+| Engine-scene probe, specular probe, hit-colour probe | Pass |
+| Validation layers on all five probes | No message |
+| Known-answer fixture; feature-off game capture | 90 of 90; SHA-256 `7f0cec87…`, identical to the official engine |
+
 ## Open
 
-- Ownership: see the review above. Until patch 0011, engine mode is for captures, not for flying.
+- A flight in engine mode with ownership has not been captured or measured yet.
 - No cost or memory measurement. The usage flags on every mesh buffer with the setting on are unmeasured.
 - Surfaces that alpha-test are traced by the script registry when opaque enough, and skipped by the engine.
-- Stage 2, MultiMesh batches, is drafted as patch 0008 and not built. Stage 3, skinned meshes, is not started.
+- Stage 3, skinned meshes, is not started.

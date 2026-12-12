@@ -31,7 +31,8 @@ const POLE_RADIUS_M := 0.07
 const PILOT_LAMP_NODE := "PilotStationLamp"
 const PILOT_LAMP_ENERGY := 0.05 # base, before the exposure display cap; art-directed, not a lux claim.
 const PILOT_LAMP_RANGE_M := 4.5
-const PILOT_LAMP_COLOR := Color("#ffd9aa")
+const PILOT_LAMP_WHITE_MIX := 0.25 # the light takes the marker's own colour, desaturated toward white.
+const PILOT_LAMP_LIFT_M := 0.35 # above the stake's top so the light clears the slatted barrier; the sprite stays put.
 
 
 ## Validates a lights file: {ok, errors, lights}. `lights.fixtures` keep plain values (quantities unwrapped).
@@ -505,17 +506,19 @@ static func build(lights: Dictionary) -> Node3D:
 			node.extra_cull_margin = 16.0
 			root.add_child(node)
 			if str(fx.get("role", "")) == "pilot_station" and mm.instance_count > 0:
-				root.add_child(_pilot_station_omni(mm.get_instance_transform(0).origin))
+				var stake: Array = fx.points[0]
+				root.add_child(_pilot_station_omni(_render(float(stake[0]), float(stake[1]), float(fx.height) + PILOT_LAMP_LIFT_M),
+					_color(fx).lerp(Color.WHITE, PILOT_LAMP_WHITE_MIX)))
 	root.set_meta("spots", spots)
 	root.set_meta("installation_count", lights.get("installations", []).size())
 	return root
 
 
-static func _pilot_station_omni(position: Vector3) -> OmniLight3D:
+static func _pilot_station_omni(position: Vector3, color: Color) -> OmniLight3D:
 	var omni := OmniLight3D.new()
 	omni.name = PILOT_LAMP_NODE
 	omni.position = position
-	omni.light_color = PILOT_LAMP_COLOR
+	omni.light_color = color
 	omni.light_energy = 0.0
 	omni.omni_range = PILOT_LAMP_RANGE_M
 	omni.light_specular = 0.05

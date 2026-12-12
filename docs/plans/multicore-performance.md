@@ -27,6 +27,8 @@ Freeze commit, dirty-input identity, pinned Godot build, native binary and *obse
 
 Reuse frame phases, complete-session timing and GOD TEST before adding probes. Correlate frame ID, accepted tick and wall time with input sampling, simulation self time, synchronous observers, main/render CPU submission, GPU service when available, and waits between iterations.
 
+The Home/Fly probe now records the installed session backend per cycle. Enable `--trace-sound` and `--observe-collision-cache` for attribution, then repeat without them for timing. Two headless staged Home → Fly → Home cycles exercise the observations. Packaged first-draw and first-input timing still need a rendered run. [Probe procedure and field definitions](../../research/performance/README.md#homefly-loading-and-lake-geometry)
+
 For jobs record enqueue, actual start, completion, install, bytes and queue high-water mark. For audio record skips and queue depth. For loading record first visible feedback, first usable controls, first uncovered draw, first accepted input and return. Measure observer off/on. A slow frame followed by extra catch-up ticks makes the first slow frame the place to investigate. Bracket splits in `frame_phases.gd` are invalid in Separate mode. Use an OS trace with presentation timestamps there and label unavailable channels. [Frame brackets](../../app/render/frame_phases.gd) · [Session timing](../../research/performance/README.md) · [Stutter diagnostics](stutter-diagnostics.md)
 
 ### 0.3 Select one change
@@ -47,7 +49,7 @@ The current targets are usable Home within 5 s cold or 3 s warm and interactive 
 
 ### 1.2 Establish where each tree is before optimizing scenery
 
-`_tree_points` in `scenery_loader.gd` returns tree offsets, while `collision_world.gd` adds the pilot origin to form world positions. The branch fixture with pilot `(10, 0)` and local tree `(300, 400)` accepted an overlapping bale at `(310, 400)` and refused the clear location at `(300, 400)`. First make validation agree with the actual proxy for positive, negative and zero offsets on both axes. Preserve first-refusal order and zero-origin output.
+Implemented in `a0dce9bb7`. Scenery placements are world coordinates and field trees are pilot-relative. The validator now subtracts the pilot origin before computing clearance. The regression compares placements with the installed trunk at zero, positive, negative and far fractional offsets and checks one millimetre either side of the clearance boundary. The stock collision-world byte digest and first-refusal order are preserved. [Scenery regression](../../app/tests/test_scenery_loader.gd) · [Cache and world identity check](../../app/tests/test_collision_world_cache.gd)
 
 Then, only if collision setup dominates the package trace, compare the existing scan with a bounded spatial index on stock, shuffled, dense, sparse and small fields. Include build, lookup, memory and fallback.
 
@@ -68,6 +70,8 @@ The fixed-wing ORFL writer already spreads row encoding and hashing across the b
 ### 2.1 Requalify Safe vs Separate
 
 Start on the Windows CPU-limited flight identified in Phase 0. Use two otherwise identical builds/settings, the intended cap and an uncapped control, then GPU-limited Home. Inventory synchronous `RenderingServer` getters in calibration, diagnostics and the measurement tool. Prefer delayed, frame-tagged timing samples with bounded outstanding IDs if a remaining getter serializes the pipeline. Distinguish a missing or late sample from zero. Repeat with diagnostics off.
+
+GOD TEST now accepts explicit `--render-thread safe` and `--render-thread separate`. The calibration and frame-phase observer check the running rendering server from the main thread. Both experimental arms suppress synchronous viewport timing in the driver and bridge and omit first-flight automatic calibration. The report checks actual mode and zero viewport polls. A Linux software-rendered Home/Fly attempt before that suppression recorded 764 viewport CPU reads and 764 GPU reads from the driver plus 145 GPU reads from the bridge that Godot flagged for synchronization. That process exited before its final report. Use the controlled arms for the hardware comparison and measure ordinary first-flight calibration separately. [Comparison protocol](../../tools/godtest/PERFORMANCE_TOUR.md) · [Pinned engine implementation](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/rendering_server_default.h)
 
 Check input-to-present on the same physical radio and display alongside throughput. Keep separate results for recording, first-use shader compilation, restart, resizing, alt-tab, particles/impact, repeated Home and clean shutdown with pipeline-cache persistence. Retain the existing thread model whenever a target loses responsiveness or reproducibly fails teardown. [Calibration](../../app/render/auto_calibration.gd) · [Thread-model evidence](../research/visual-quality-implementation/VQ-07/ladder-analysis-2026-11-19/README.md) · [Physical latency procedure](../../research/radio-latency/README.md)
 

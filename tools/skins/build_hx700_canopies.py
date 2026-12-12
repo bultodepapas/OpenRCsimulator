@@ -23,7 +23,7 @@ def factory(s, h, z, normal):
     for x in (.16, .20, .24):
         slash = np.maximum(abs(s - x + h * .055) - .010, abs(h - .42) - .065)
         paint = mix(paint, hex_rgb("88d9e9"), edge(slash))
-    paint = mix(paint, hex_rgb("edf5ef"), lettering(s, h, z, normal, "HX-700", .33, .59, .12, .26))
+    paint = mix(paint, hex_rgb("edf5ef"), lettering(s, h, z, normal, "HX-700", .245, .447, .755, .865))
     return paint, "abc9d1"
 
 

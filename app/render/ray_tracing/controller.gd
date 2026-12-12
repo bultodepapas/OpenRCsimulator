@@ -918,7 +918,7 @@ func _scan_lamps() -> void:
 		for node: Node in lamp_owner.find_children("*", "Light3D", true, false):
 			if node is SpotLight3D or node is OmniLight3D:
 				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
-					"stop": Lights.FIELD_STOP_M})
+					"stop": Lights.field_stop(str(node.get_meta("role", "")))})
 
 
 func _describe_lamps() -> Dictionary:

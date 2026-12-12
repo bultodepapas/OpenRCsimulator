@@ -131,8 +131,13 @@ class RequestedRenderEvidenceTests(unittest.TestCase):
             execution["render_thread_requested"] = mode
             probe = {"separate_render_thread": separate, "render_thread_source": "rendering_server_main_thread"}
             runtime["identity"]["frame_phases"] = probe
+            runtime["identity"]["diagnostics"].update(render_timing_available=False, gpu_polls_including_warmup=0,
+                                                       render_timing_unavailable_reason="viewport timing disabled for render thread comparison")
             args = (requested, resolved, runtime, phases, raw, execution)
             self.assertEqual(validate_rendering(*args)["status"], "complete")
+            runtime["identity"]["diagnostics"]["gpu_polls_including_warmup"] = 1
+            self.assertEqual(validate_rendering(*args)["status"], "incomplete")
+            runtime["identity"]["diagnostics"]["gpu_polls_including_warmup"] = 0
             for invalid in (not separate, None, int(separate)):
                 probe["separate_render_thread"] = invalid
                 self.assertEqual(validate_rendering(*args)["status"], "incomplete")

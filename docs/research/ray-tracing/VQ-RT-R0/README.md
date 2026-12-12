@@ -46,9 +46,27 @@ Club field by day, stock Ugly Stik in the close-up view, engine-owned caster sce
 - With two rays the fin shows grain. There is no filter, so one ray is the usable setting for now.
 - The ground and the rest of the frame are unchanged.
 
+## Hit colour (patch 0010)
+
+Built on 2026-12-12 on top of patches 0001 to 0009. Each caster carries one colour, set by the application and stored in its TLAS instance index. A reflection ray that hits a caster returns that colour lit by the sky and a fixed share of the sun, with no shadow ray. Left: occlusion only. Middle: hit colour with casters left uncoloured. Right: a red and a white caster:
+
+![Occlusion only, grey hits and coloured hits on a glossy floor](hit-colour.jpg)
+
+| Region of the floor that mirrors the red box, linear RGB | Value |
+| --- | --- |
+| Term off | 0.141, 0.157, 0.206 |
+| Occlusion only | 0, 0, 0 |
+| Hit colour, caster uncoloured | 0.056, 0.062, 0.080 |
+| Hit colour, red caster | 0.097, 0.001, 0.001 |
+
+- The floor beside and between the boxes is unchanged in all four captures. No validation message.
+- The application sets the colours when it marks a caster: the Stik's 86 parts get the film's red or the wood's tan from four textures, averaged once, in 28 ms at load. Headless figure.
+- The earlier probe now reads 0.016 instead of 0 for the wing's reflection, because hits are grey unless a colour is set.
+- The hit has no shading of its own: a face in shadow reflects as bright as a lit one, and the underside of an object reflects with sky light only.
+
 ## Open
 
-- A hit colour is being drafted as a further patch. A mirror-like surface in the game (wet runway, lake) has not been tried.
+- A capture of the game with coloured hits. A mirror-like surface in the game (wet runway, lake) has not been tried.
 - Cost. Every glossy pixel near a caster traces.
-- A hit colour, then a decision on strength and roughness limit, then a setting.
+- A decision on strength and roughness limit, then a setting.
 - Acne at grazing angles on curved film is unexamined.

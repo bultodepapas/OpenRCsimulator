@@ -30,6 +30,7 @@ static var _settings: Dictionary = {}
 static var _generation := 0
 static var _registrations := 0
 static var _bake_serial := 0
+static var _next_metal_bake_frame := 0
 static var _capacity_waiting := false # a consumer was refused a slot; retried once one is free
 const PRUNE_EVERY := 64
 
@@ -454,6 +455,14 @@ static func _start_bake(tree: SceneTree, seed: int) -> void:
 	var token := _bake_serial
 	tile.token = token
 	_generation += 1
+	if RenderingServer.get_current_rendering_driver_name() == "metal":
+		# Each tile reads an HDR viewport back to the CPU. Spread simultaneous sky-layer
+		# requests over separate frames, including the wait before each readback.
+		while Engine.get_process_frames() < _next_metal_bake_frame:
+			await tree.process_frame
+			if not _bake_is_current(seed, token):
+				return
+		_next_metal_bake_frame = Engine.get_process_frames() + BAKE_FRAMES + 1
 	var viewport := _create(seed)
 	tile.viewport = viewport
 	# Material refreshes can run during setup; attach once the root is free.
@@ -568,7 +577,9 @@ static func _create(seed: int) -> SubViewport:
 	viewport.name = "CloudShadowMap%d" % seed
 	viewport.size = Vector2i(SIZE, SIZE)
 	viewport.disable_3d = true
-	viewport.transparent_bg = false
+	# Preserve the native RGBA readback on Metal. The final RGH conversion drops
+	# both unused channels in one pass, and the original shader writes opaque alpha.
+	viewport.transparent_bg = RenderingServer.get_current_rendering_driver_name() == "metal"
 	viewport.use_hdr_2d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var rect := ColorRect.new()

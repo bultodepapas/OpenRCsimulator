@@ -44,6 +44,15 @@ python3 tools/godtest/godtest.py performance-tour --repeats 3 \
   --out tmp/performance-tour/baseline-01
 ```
 
+For a render-thread comparison, run the same command with `--render-thread safe` and
+`--render-thread separate`. Both arms suppress the bridge's viewport timers, GOD TEST's
+viewport timing reads and first-flight graphics calibration. Wall intervals, draw
+progress, resource counters and external samplers still run. Check
+`runtime.json → identity.frame_phases.separate_render_thread` against the requested
+mode and check `identity.diagnostics.gpu_polls_including_warmup` is zero. The report
+requires both receipts. Frame-phase time splits are unavailable in Separate mode.
+Use a fixed scale for a submission-cost trial and keep monitoring identical across arms.
+
 `--graphics fixed` (the default) keeps the comparison workload: MSAA and other
 graphics options stay at the product defaults, and only scene detail, window and pacing come
 from the tour. `--graphics automatic` applies the complete first-run GPU recommendation,

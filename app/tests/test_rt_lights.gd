@@ -32,6 +32,7 @@ func run() -> void:
 	_test_yield_hold()
 	_test_engine_guard()
 	_test_scan()
+	_test_pilot_station_stop()
 	Controller._claim = null
 	print("RT lights: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
@@ -349,5 +350,33 @@ func _test_scan() -> void:
 	check("a freed lamp is skipped and triggers a rescan", picked.size() == 1 and controller._lamp_scan_in <= 0)
 	picked = controller._select_lamps()
 	check("the rescan drops the freed lamp", controller._lamp_candidates.size() == 5)
+	controller.free()
+	world.free()
+
+
+## FW-93: a field lamp carrying role "pilot_station" gets the bare-lamp stop; another field lamp keeps the field stop.
+func _test_pilot_station_stop() -> void:
+	var world := Node3D.new()
+	world.name = "World"
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var floods := Node3D.new()
+	floods.name = "FieldLights"
+	world.add_child(floods)
+	var pilot := _light(OmniLight3D.new(), Vector3(1, 1.15, 1))
+	pilot.set_meta("role", "pilot_station")
+	floods.add_child(pilot)
+	var flood := _light(SpotLight3D.new(), Vector3(2, 6, 2))
+	flood.set_meta("role", "runway_flood")
+	floods.add_child(flood)
+	var controller: Node = Controller.new()
+	controller._sun = sun
+	controller._scan_lamps()
+	var stops := {}
+	for candidate: Dictionary in controller._lamp_candidates:
+		stops[candidate.id] = candidate.stop
+	check("pilot-station lamp gets the 0.05 m stop, another field lamp keeps 0.20 m", Lights.BARE_LAMP_STOP_M == 0.05
+		and stops.get(str(pilot.get_path())) == Lights.BARE_LAMP_STOP_M and stops.get(str(flood.get_path())) == Lights.FIELD_STOP_M)
 	controller.free()
 	world.free()

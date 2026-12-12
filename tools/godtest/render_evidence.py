@@ -242,6 +242,11 @@ def validate_rendering(requested_manifest, resolved_manifest, runtime, phases, r
         if (not isinstance(probe, dict) or probe.get("render_thread_source") != "rendering_server_main_thread"
                 or probe.get("separate_render_thread") is not (mode == "separate")):
             issues.append("observed render thread differs from the requested workload or is missing")
+        timing = identity.get("diagnostics") if isinstance(identity, dict) else None
+        if (not isinstance(timing, dict) or timing.get("render_timing_available") is not False
+                or timing.get("render_timing_unavailable_reason") != "viewport timing disabled for render thread comparison"
+                or type(timing.get("gpu_polls_including_warmup")) is not int or timing["gpu_polls_including_warmup"] != 0):
+            issues.append("render thread comparison lacks the disabled viewport timing receipt")
     if requested:
         if not issues:
             result["status"] = "not_requested"

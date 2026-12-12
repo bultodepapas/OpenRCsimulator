@@ -97,9 +97,9 @@ Adapting those commands for ANGEL requires its SSH destination/key and account
 paths together. Compare a performance baseline and candidate
 on the same physical Mac, with no competing workload during measurement.
 
-For fallback, choose the other available Mac before dispatch. After a connection
-loss, reconnect and establish the original task's state and teardown before
-retrying elsewhere. Independent headless checks now have
+If Ángela is unavailable, keep the run assigned to her unless the owner requests Ángel.
+After a connection loss, reconnect and establish the original task's state and teardown
+before retrying. Independent headless checks now have
 [automatic pool placement](../../tools/testqueue/README.md#automatic-multi-host-checked-tests)
 with durable SSH execution and verified artifact collection. Automatic migration
 after an uncertain dispatch and graphical/composite presets remain under
