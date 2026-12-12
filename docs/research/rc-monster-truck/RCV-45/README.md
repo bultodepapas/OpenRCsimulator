@@ -93,3 +93,5 @@ The base campaign source was `adf2dbd7e`. Each Mac retains its source installati
 On Ángel's M1, the ad-hoc signed release executable and its bundled car library passed `codesign --verify --deep --strict`. The hardened executable then rejected the library during an actual car start because the signatures lacked a matching Team ID. Both cars completed 720 ticks through the GDScript reference. The standard export therefore keeps its reference evaluator. A native distribution needs a library and executable signed for the same team and a successful on-device session. The [source-editor results above](#apple-m1-source-installations-12-december-2026) apply only to that installation.
 
 The rejected ZIP had SHA-256 `0d7fdb8573748fd3b3ea66ad2a9da834fab2ebcb992a19be2ef0437591b3b9c7`. Its engine log and both state hashes are in `~/OpenRC-m1-work/mac-parity-1797076086647/package-check/native.log` on Ángel.
+
+The [car rendering follow-up](car-render-2026-12-12.md) measures reuse of the prepared surface by both cars and sharing identical animation tracks on the Nitro.

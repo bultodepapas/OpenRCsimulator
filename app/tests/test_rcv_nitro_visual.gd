@@ -9,6 +9,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if not _check_track_sharing():
+		_fail("Transform tracks must share both sample bytes and sampling metadata")
+		return
 	var visual: Dictionary = Adapter.build()
 	if not visual.get("ok", false):
 		_fail("Monster Car 2 visual build failed: " + str(visual.get("error", "unknown error")))
@@ -132,6 +135,29 @@ func _run() -> void:
 	visual.root.queue_free()
 	print("Monster Car 2 visual test passed: bindings, datum fit, four-wheel positive roll, independent wheel poses, suspension, symmetric steering limits, and flywheel phase")
 	quit(0)
+
+
+## Equal samples at different offsets can drive several meshes. A different grid, axis,
+## correction or value must still produce an independent pose.
+func _check_track_sharing() -> bool:
+	var matrix := [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+	var bytes := PackedFloat32Array(matrix + matrix + matrix).to_byte_array()
+	bytes.encode_float(2 * 48 + 36, 0.25)
+	var track := {"offset": 0, "float_count": 12, "correction": matrix,
+		"axes": ["steer"], "ranges": [[0.0, 0.0, 0.0, 1]]}
+	var pool := {}
+	var original := Adapter._compile_track(track, bytes, pool)
+	var duplicate := track.duplicate(true)
+	duplicate.offset = 48
+	if Adapter._compile_track(duplicate, bytes, pool) != original:
+		return false
+	for change in [{"offset": 96}, {"axes": ["h_FL"]}, {"ranges": [[1.0, 1.0, 0.0, 1]]},
+			{"correction": matrix.slice(0, 11) + [0.1]}]:
+		var changed := track.duplicate(true)
+		changed.merge(change, true)
+		if Adapter._compile_track(changed, bytes, pool) == original:
+			return false
+	return true
 
 
 func _fail(message: String) -> void:
