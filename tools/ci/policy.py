@@ -23,7 +23,7 @@ SAFE_DOCS = frozenset({"docs/README.md", "docs/TOOLS.md",
 PRODUCTION = ("app", "visuals", "native-linux", "native-windows", "native-kernel-linux", "native-kernel-windows",
               "native-kernel-macos", "native-rc-runtime")
 # NK-4 (owner decision 2026-11-18, native kernel always): the exported Windows executable is qualified on Windows.
-EXPORT_JOBS = ("export", "native-kernel-windows-package")
+EXPORT_JOBS = ("export", "native-kernel-windows-package", "native-ground-macos", "native-ground-macos-package")
 JOBS = (*PRODUCTION, "three", "site", *EXPORT_JOBS)
 
 

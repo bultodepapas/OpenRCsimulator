@@ -5,18 +5,28 @@
 ## projected cue's casters, render/projected_shadow.gd); static nodes come from the controller's static plan.
 ## Main thread only; every engine call goes through `engine` (the controller's `_engine`), so tests can replace it.
 ## Rendering only: nothing here writes to the simulation.
+##
+## Stage 2 (lane patch 0008): admitted MultiMesh batches of the static plan are marked the same way (their instance;
+## the engine adds one TLAS instance per item and surface), shared ones with the first traced frame and exclusive ones
+## with the exclusive state. Marking a batch makes the engine keep a CPU copy of its items (one GPU read-back if they
+## were uploaded in bulk).
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
 
-enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE }
-const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive"]
+enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE }
+const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive", "multimesh_shared",
+	"multimesh_exclusive"]
 const MARK := &"instance_set_openrc_rt_caster"
 const ENABLE := &"openrc_rt_set_engine_scene"
 ## The engine status keys describe() reports in engine mode.
 const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "engine_error", "instances",
 	"tlas_instances", "blas_count", "pending_builds", "blas_failed", "skipped_hidden", "skipped_multimesh",
-	"skipped_skinned", "skipped_other", "skipped_alpha_tested", "skipped_surfaces", "last_build_usec"]
+	"skipped_skinned", "skipped_other", "skipped_alpha_tested", "skipped_surfaces", "last_build_usec",
+	"multimesh_batches", "multimesh_items", "multimesh_items_dropped", "last_multimesh_rebuilds"]
+## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
+const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
+	"skipped_multimesh", "last_multimesh_rebuilds"]
 ## Verdict of `verdict` while BLAS builds are still queued (at most eight per frame): wait, it is progress.
 const PENDING := "pending"
 
@@ -28,7 +38,9 @@ var enabled := false
 var live := false
 var _world: World3D
 var _aircraft: Array[WeakRef] = []
-## instance id -> {node: WeakRef, mesh: RID (the base the mark covers), kind: Kind, exiting: Callable}
+## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
+var multimesh := false
+## instance id -> {node: WeakRef, mesh: RID (the base the mark covers: mesh or MultiMesh), kind: Kind, exiting: Callable}
 var _marks := {}
 var _exclusive_marked := false
 
@@ -100,9 +112,9 @@ func set_aircraft(model: Node3D) -> void:
 		_aircraft.append(weakref(node))
 
 
-## Applies the marks: the aircraft set and the static plan's shared nodes, then the exclusive ones per `exclusive`.
-## Repeated calls are no-ops until `unmark_all`.
-func mark_all(static_nodes: Array[Dictionary], exclusive: bool) -> void:
+## Applies the marks: the aircraft set and the static plan's shared nodes and `batches` (MultiMeshInstance3D entries of
+## the same shape), then the exclusive ones per `exclusive`. Repeated calls are no-ops until `unmark_all`.
+func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
 	if not enabled:
 		return
 	if not live:
@@ -116,22 +128,26 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool) -> void:
 			var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
 			if node != null and not bool(entry.exclusive):
 				_mark(node, Kind.STATIC_SHARED)
-	sync_exclusive(static_nodes, exclusive)
+		for entry: Dictionary in batches:
+			var batch := (entry.node as WeakRef).get_ref() as MultiMeshInstance3D
+			if batch != null and not bool(entry.exclusive):
+				_mark(batch, Kind.MULTIMESH_SHARED)
+	sync_exclusive(static_nodes, exclusive, batches)
 
 
-## Marks or unmarks the exclusive static nodes when `exclusive` changed; otherwise nothing.
-func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool) -> void:
+## Marks or unmarks the exclusive static nodes and batches when `exclusive` changed; otherwise nothing.
+func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
 	if not live or exclusive == _exclusive_marked:
 		return
 	_exclusive_marked = exclusive
-	for entry: Dictionary in static_nodes:
+	for entry: Dictionary in static_nodes + batches:
 		if not bool(entry.exclusive):
 			continue
-		var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
+		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 		if node == null:
 			continue
 		if exclusive:
-			_mark(node, Kind.STATIC_EXCLUSIVE)
+			_mark(node, Kind.MULTIMESH_EXCLUSIVE if node is MultiMeshInstance3D else Kind.STATIC_EXCLUSIVE)
 		else:
 			_unmark(node.get_instance_id())
 
@@ -150,13 +166,21 @@ func unmark_static() -> void:
 	_exclusive_marked = false
 
 
+## Stage 2: removes the MultiMesh marks only (the batches are handed back; the static meshes stay).
+func unmark_batches() -> void:
+	for id: int in _marks.keys():
+		if int(_marks[id].kind) in [Kind.MULTIMESH_SHARED, Kind.MULTIMESH_EXCLUSIVE]:
+			_unmark(id)
+
+
 ## Marked nodes per kind name.
 func counts() -> Dictionary:
 	var result := {}
-	for name: String in KIND_NAMES:
+	for name: String in KIND_NAMES.slice(0, Kind.MULTIMESH_SHARED if not multimesh else KIND_NAMES.size()):
 		result[name] = 0
 	for id: int in _marks:
-		result[KIND_NAMES[int(_marks[id].kind)]] += 1
+		var name := KIND_NAMES[int(_marks[id].kind)]
+		result[name] = int(result.get(name, 0)) + 1
 	return result
 
 
@@ -170,7 +194,17 @@ func deformed_names() -> Array[String]:
 	return names
 
 
-## The marked nodes (live ones only), for tests and diagnostics.
+## The marked MultiMesh batches (live ones only), for tests and diagnostics.
+func marked_batches() -> Array[MultiMeshInstance3D]:
+	var batches: Array[MultiMeshInstance3D] = []
+	for id: int in _marks:
+		var batch := (_marks[id].node as WeakRef).get_ref() as MultiMeshInstance3D
+		if batch != null:
+			batches.append(batch)
+	return batches
+
+
+## The marked mesh nodes (live ones only), for tests and diagnostics.
 func marked_nodes(kind: int = -1) -> Array[MeshInstance3D]:
 	var nodes: Array[MeshInstance3D] = []
 	for id: int in _marks:
@@ -189,18 +223,18 @@ func describe(status: Dictionary) -> Dictionary:
 		"verdict": verdict(status)}
 	if int(status.get("skipped_skinned", 0)) > 0 or int(status.get("skipped_multimesh", 0)) > 0:
 		# The engine reports counts only; the marked nodes it skips for their skeleton or blend shapes are named here.
-		# Marked nodes are never MultiMesh: a multimesh count comes from instances this controller did not mark.
+		# A multimesh count is a batch the engine refused (2D, indirect, no CPU copy) or one this controller did not mark.
 		result.skipped_marked_deformed = deformed_names()
 	return result
 
 
-## Marks `node` unless it is marked with its current mesh already. The engine drops a mark when the instance's base
-## changes, so a node whose mesh was replaced is marked again.
-func _mark(node: MeshInstance3D, kind: Kind) -> void:
-	if node.mesh == null:
+## Marks `node` (a MeshInstance3D or MultiMeshInstance3D) unless it is marked with its current base already. The engine
+## drops a mark when the instance's base changes, so a node whose mesh or MultiMesh was replaced is marked again.
+func _mark(node: GeometryInstance3D, kind: Kind) -> void:
+	var mesh := _base(node)
+	if not mesh.is_valid():
 		return
 	var id := node.get_instance_id()
-	var mesh := node.mesh.get_rid()
 	var known: Variant = _marks.get(id)
 	if known != null and (known as Dictionary).mesh == mesh:
 		known.kind = kind
@@ -212,13 +246,23 @@ func _mark(node: MeshInstance3D, kind: Kind) -> void:
 	_marks[id] = {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
 
 
+## The resource the instance draws (its base in the RenderingServer), or an invalid RID.
+static func _base(node: GeometryInstance3D) -> RID:
+	if node is MeshInstance3D:
+		return (node as MeshInstance3D).mesh.get_rid() if (node as MeshInstance3D).mesh != null else RID()
+	if node is MultiMeshInstance3D:
+		var batch := node as MultiMeshInstance3D
+		return batch.multimesh.get_rid() if batch.multimesh != null else RID()
+	return RID()
+
+
 ## A freed node's instance is gone with it; only a live one is unmarked in the engine.
 func _unmark(id: int) -> void:
 	var known: Variant = _marks.get(id)
 	if known == null:
 		return
 	_marks.erase(id)
-	var node := (known.node as WeakRef).get_ref() as MeshInstance3D
+	var node := (known.node as WeakRef).get_ref() as GeometryInstance3D
 	if node == null:
 		return
 	engine.call(MARK, [node.get_instance(), false])

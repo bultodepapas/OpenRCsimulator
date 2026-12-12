@@ -200,6 +200,14 @@ func _test_mac_native() -> void:
 	_check("an Air 13-inch backing store renders through MetalFX at 2/3",
 		GpuCapability.mac_render_pixels(Vector2i(2940, 1912)) == int(2940 * 2.0 / 3.0) * int(1912 * 2.0 / 3.0))
 	_check("a small panel renders natively", GpuCapability.mac_render_pixels(Vector2i(1440, 900)) == 1440 * 900)
+	_check("a 1440-row output retains at least 1000 input rows at 85 percent",
+		GpuCapability.mac_render_pixels(Vector2i(2560, 1440)) == 2176 * 1224)
+	var retina := {adapter = "Apple M1 (Apple7)", os = "macOS", arm64 = true, scale = 2.0,
+		screen = Vector2i(2560, 1600), metalfx_spatial_available = false}
+	var full_pixels := AutoGraphicsPolicy.decide(retina)
+	retina.metalfx_spatial_available = true
+	_check("M1 Retina forecasts use the available spatial scaler", full_pixels.scene_detail == "low"
+		and AutoGraphicsPolicy.decide(retina).scene_detail == "medium")
 	_check("a base M1 Air starts full screen at its native resolution",
 		AutoGraphicsPolicy.first_run("Apple M1 (Apple7)", "macOS", 2.0, 60.0) == {"window_mode": "borderless"})
 	_check("a base M5 on a 120 Hz ProMotion panel is capped at 60 fps",

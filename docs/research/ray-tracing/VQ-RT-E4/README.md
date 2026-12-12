@@ -35,9 +35,24 @@ Both casters have their own shadow casting off, so every shadow on the left come
 | Game, aircraft close-up, script registry against engine scene | 25 pixels differ out of 2 million; controller active in both; engine scene: 86 aircraft instances marked, 131 BLAS, none failed |
 | Game, flightline barrier with the static world | Same barrier shadow in both; 3 static objects marked; 130 BLAS |
 
+## Independent review
+
+A Good Enemy helper read patches 0005 to 0007 and the application's engine-scene code on 2026-12-12, without running anything. Its verdict: 0006 is acceptable for development use; the ownership model must change before the engine scene becomes the default caster path. Accepted findings:
+
+| Finding | Action |
+| --- | --- |
+| The application switches a caster's own shadow off after polling aggregate status once per second, while the engine decides per instance and per frame what it traces. An owned part whose mesh is replaced, as crash and broken-propeller code do, loses its mark in the engine and then has no shadow at all. | The decision moves into the engine: patch 0011, being drafted, excludes an instance from the sun's shadow maps only in frames where the engine actually traces it. The application then stops switching shadows in engine mode. |
+| The Stik's gear carries blend shapes driven by wheel load, so it alternates between traced and skipped. | Same patch: an instance that is not fully traced keeps its shadow-map shadow in that frame. |
+| A surface whose BLAS failed is dropped while its instance still joins the TLAS. | Same patch: all surfaces or none. |
+| The engine's scene state is global to the renderer. A SubViewport of another world rendered in the same frame would shade against the flight world's TLAS. | Same patch: the terms are active only while the engine scenario is rendered. |
+| Index values in mesh buffers are range-checked in debug builds only. A malformed imported mesh could feed an acceleration-structure build with out-of-range reads. | Same patch if the maximum index can be recorded when a surface is created; until then only stock and admitted aircraft are marked. |
+| With about 130 casters the 16 bounding spheres may merge into a few large ones, so most fragments near the field would trace. | Measure with the static world and MultiMesh batches before choosing defaults. |
+
+Not adopted: nothing was rejected. Not verified by the review: draw-list state during the TLAS build, the specializer's handling of ray-query instructions without a result, and behaviour in the editor.
+
 ## Open
 
-- The Stik's main gear and nose strut carry blend shapes driven by wheel load, so the engine skips them whenever a weight is not zero. In engine mode they keep their shadow-map shadow.
+- Ownership: see the review above. Until patch 0011, engine mode is for captures, not for flying.
 - No cost or memory measurement. The usage flags on every mesh buffer with the setting on are unmeasured.
 - Surfaces that alpha-test are traced by the script registry when opaque enough, and skipped by the engine.
 - Stage 2, MultiMesh batches, is drafted as patch 0008 and not built. Stage 3, skinned meshes, is not started.

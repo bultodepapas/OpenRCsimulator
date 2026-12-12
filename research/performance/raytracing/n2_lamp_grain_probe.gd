@@ -295,9 +295,9 @@ func _pre_draw() -> void:
 		RenderingServer.call_on_render_thread(_commit)
 		# No sun: a direction from below the ground matches no light.
 		RenderingServer.call(&"openrc_rt_set_scene", _registry.tlas, Vector3.DOWN, 0.0, 1,
-			PackedVector4Array(_registry.spheres()), _frame)
+			PackedVector4Array(_registry.spheres()), 0)
 	else:
-		RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.DOWN, 0.0, 1, PackedVector4Array(), _frame)
+		RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.DOWN, 0.0, 1, PackedVector4Array(), 0)
 	var lights := PackedVector4Array()
 	if _traced:
 		var lamp := _lamp.global_position

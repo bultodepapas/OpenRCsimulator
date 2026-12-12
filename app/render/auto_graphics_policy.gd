@@ -283,7 +283,8 @@ static func decide(inputs: Dictionary) -> Dictionary:
 		cpu_threads = int(inputs.get("cpu_threads", 0)), forward_plus = bool(inputs.get("forward_plus", true))}
 	var chosen_renderer := renderer(facts)
 	# Retina Macs judge Scene detail at the pixels rendered under Automatic MetalFX (AGENTS display exception).
-	var render_pixels := GpuCapability.mac_render_pixels(screen) \
+	var spatial_available := bool(inputs.get("metalfx_spatial_available", false))
+	var render_pixels := GpuCapability.mac_render_pixels(screen, -1.0 if spatial_available else 1.0) \
 		if GpuCapability.mac_native_target(os_name, scale) and arm64 else pixels
 	var scene := scene_detail(adapter, "", render_pixels, facts)
 	return {"renderer": str(chosen_renderer.profile), "scene_detail": str(scene.level),
@@ -292,5 +293,5 @@ static func decide(inputs: Dictionary) -> Dictionary:
 			forward_plus = facts.forward_plus, output_pixels = pixels, arm64 = arm64,
 			dynamic_resolution_supported = bool(inputs.get("dynamic_resolution_supported", false)),
 			compatibility_adaptation_supported = bool(inputs.get("compatibility_adaptation_supported", false)),
-			metalfx_spatial_available = bool(inputs.get("metalfx_spatial_available", false))}),
+			metalfx_spatial_available = spatial_available}),
 		"reasons": {"renderer": str(chosen_renderer.reason), "scene_detail": str(scene.get("detail", scene.reason))}}

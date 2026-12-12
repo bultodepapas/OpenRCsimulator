@@ -38,7 +38,8 @@ def receiver(tag, schema, endpoint):
     return result["schema_sha256"]
 
 
-def resources(stream, size):
+def packed_resource_bytes(stream, size, limits):
+    """Read selected files from an exported PCK with a per-file byte limit."""
     stream.seek(0)
     start = 0
     if stream.read(4) != b"GDPC":
@@ -62,15 +63,20 @@ def resources(stream, size):
             raise ValueError("invalid pack entry name")
         name = stream.read(length).rstrip(b"\0").removeprefix(b"res://")
         offset, length, _, flags = struct.unpack("<QQ16sI", stream.read(36))
-        if name in (b"build_info.json", b"telemetry_release.json"):
-            if name in found or flags or length > 4096 or start + base + offset + length > size:
+        if name in limits:
+            if name in found or flags or length > limits[name] or start + base + offset + length > size:
                 raise ValueError("invalid or duplicate packaged release resource")
             found[name] = start + base + offset, length
     output = {}
-    for name, (offset, length) in found.items():
+    for name, (offset, length) in sorted(found.items(), key=lambda item: item[1][0]):
         stream.seek(offset)
-        output[name] = json.loads(stream.read(length))
+        output[name] = stream.read(length)
     return output
+
+
+def resources(stream, size):
+    files = packed_resource_bytes(stream, size, {b"build_info.json": 4096, b"telemetry_release.json": 4096})
+    return {name: json.loads(contents) for name, contents in files.items()}
 
 
 def package(path, tag, commit, *, expected=None):

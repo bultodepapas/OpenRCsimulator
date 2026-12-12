@@ -334,9 +334,11 @@ func _initialize() -> void:
 
 
 func _test_mac_native_admission() -> void:
-	_check("Mac ground native selection requires an ARM64 editor",
+	_check("Mac ground native selects ARM64 editor and release",
 		Vehicle._native_platform_for("macOS", "arm64", true) == "macos"
 		and Vehicle._native_platform_for("macOS", "arm64", false).is_empty()
+		and Vehicle._native_platform_for("macOS", "arm64", false, true) == "macos"
+		and Vehicle._native_platform_for("macOS", "x86_64", false, true).is_empty()
 		and Vehicle._native_platform_for("macOS", "x86_64", true).is_empty())
 	var descriptor := ConfigFile.new()
 	descriptor.set_value("configuration", "entry_symbol", "openrc_ground_vehicle_library_init")
@@ -364,6 +366,11 @@ func _test_mac_native_admission() -> void:
 	row.engine_sha256 = "verified editor".sha256_text()
 	receipt.development_host_only = false
 	_check("Mac source receipt requires the development scope", Vehicle._native_platform_receipt(receipt, "macos").is_empty())
+	_check("Unscoped receipt cannot admit a Mac package", Vehicle._native_platform_receipt(receipt, "macos", true).is_empty())
+	receipt.package_scope = "macos-arm64-release"
+	_check("Release receipt admits its Mac package", Vehicle._native_platform_receipt(receipt, "macos", true) == row)
+	receipt.development_host_only = true
+	_check("Mac package rejects source install", Vehicle._native_platform_receipt(receipt, "macos", true).is_empty())
 
 
 func _test_backend_trajectory_equivalence(start: PackedFloat64Array, model: Dictionary, road: Callable) -> void:

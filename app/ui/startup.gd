@@ -75,6 +75,13 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args() == PackedStringArray(["--check-ground-package"]):
+		if OS.get_name() != "macOS" or not OS.has_feature("template_release") or DisplayServer.get_name() != "headless":
+			get_tree().quit(ERR_INVALID_PARAMETER)
+		else:
+			var probe = load("res://tools/ground_package_probe.gd")
+			get_tree().quit(0 if probe != null and probe.run() else FAILED)
+		return
 	# A requested benchmark must prove its private profile before anything can
 	# read preferences, show the intro or start the normal app handoff.
 	if not _start_godtest_observer():
