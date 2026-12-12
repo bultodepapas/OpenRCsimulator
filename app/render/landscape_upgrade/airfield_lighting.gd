@@ -227,6 +227,8 @@ func owns_direct_light(light: Light3D) -> bool:
 
 func _enter_tree() -> void:
 	add_to_group("scene_light_consumers")
+	if ScenePolicy.level > 0:
+		refresh_scene_lights.call_deferred()
 
 
 func refresh_scene_lights() -> void:
@@ -241,10 +243,11 @@ func _exit_tree() -> void:
 
 
 func _refresh_budget(index: int, powered: bool) -> bool:
-	if ScenePolicy.level > 0 and _occupancy == null and is_inside_tree():
+	var requested := ScenePolicy.level > 0
+	if requested and _occupancy == null and is_inside_tree():
 		_occupancy = Occupancy.new()
 		_occupancy.attach(self)
-	elif ScenePolicy.level == 0 and _occupancy != null:
+	elif not requested and _occupancy != null:
 		_occupancy.detach()
 		_occupancy = null
 	var view_changed := false
@@ -261,7 +264,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	var peers := _occupancy.revision if _occupancy != null else -1
 	var marker := _marker_id(index)
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
-	if not view_changed and _budget_revision == ScenePolicy.revision and (not manages_direct_lights or (
+	if not view_changed and _budget_revision == ScenePolicy.revision and (not requested or (
 			_peer_revision == peers and _budget_marker == marker and _budget_damage == damage
 			and _budget_powered == powered and _rank_cell == _target_cell)):
 		return false
@@ -272,9 +275,9 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	_budget_marker = marker
 	_budget_powered = powered
 	_rank_cell = _target_cell
-	manages_direct_lights = ScenePolicy.level > 0
 	var next_grants := {}
-	if manages_direct_lights:
+	manages_direct_lights = false
+	if requested and _occupancy != null:
 		var groups: Array = []
 		var point := (Vector3(_rank_cell) + Vector3.ONE * 0.5) * 4.0
 		var datum := 0.0
@@ -282,7 +285,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 			point = to_global(point)
 			datum = global_position.y
 		var views: Array[Camera3D] = []
-		if _occupancy != null and powered: views = _occupancy.active_views()
+		if powered: views = _occupancy.active_views()
 		for binding: Dictionary in _spot_bindings:
 			groups.append({id = binding.id, importance = 2, minimum = 2, light = binding.node, costs = {"world/spot": 1}})
 		var marker_bounds := AABB()
@@ -304,17 +307,11 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		for group: Dictionary in groups:
 			group.enabled = powered
 			group.incumbent = _grants.has(group.id)
-			if powered and _occupancy != null and group.has("light"):
+			if powered and group.has("light"):
 				_occupancy.rank_light(group, point, datum, views)
-		var envelope := ScenePolicy.field_limits(_occupancy.counts if _occupancy != null else Vector2i.ZERO)
+		var envelope := ScenePolicy.field_limits(_occupancy.counts)
 		if envelope.paired > 0:
-			if _occupancy != null:
-				_occupancy.charge_receivers(groups, envelope)
-			else:
-				# Detached previews have no receiver inventory yet.
-				for scope: String in envelope.limits:
-					envelope.limits[scope] = mini(envelope.limits[scope], envelope.paired)
-					envelope.fixed[scope] = mini(envelope.fixed[scope], envelope.limits[scope])
+			_occupancy.charge_receivers(groups, envelope)
 		# Each shared-world view is conservatively charged every admitted native source.
 		# A second view never allocates another world slot.
 		for camera in views:
@@ -327,13 +324,17 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 				for group: Dictionary in groups:
 					if group.costs.has(native_scope): group.costs[scope] = group.costs[native_scope]
 		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed)
+		manages_direct_lights = result.ok
+		result["field_route"] = "managed" if manages_direct_lights else "legacy"
 		result["limits"] = envelope.limits
-		result["external_spot_omni"] = _occupancy.counts if _occupancy != null else Vector2i.ZERO
-		if not result.ok:
-			result["used"] = envelope.fixed.duplicate()
-		if result.ok:
+		result["fixed"] = envelope.fixed
+		result["external_spot_omni"] = _occupancy.counts
+		if manages_direct_lights:
 			next_grants = result.grants
 		set_meta("scene_light_budget", result)
+	elif requested:
+		set_meta("scene_light_budget", {"ok": false, "field_route": "legacy", "reason": "awaiting_world",
+			"limits": {}, "fixed": {}, "grants": {}, "denied": {}, "used": {}})
 	elif has_meta("scene_light_budget"):
 		remove_meta("scene_light_budget")
 	if _budget_initialized and was_managed == manages_direct_lights and _grants == next_grants:
@@ -361,7 +362,9 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 			if fx.type == "flood" and _grants.has("flood/" + str(fx.id)):
 				active.append(fx)
 		_meter_lights = {"fixtures": active, "conversion": _meter_source.get("conversion", 1.0)}
-		_meter_ground = FieldLights.illuminance_point(_meter_lights, _meter_center)
+	else:
+		_meter_lights = _meter_source
+	_meter_ground = FieldLights.illuminance_point(_meter_lights, _meter_center)
 	return true
 
 
@@ -394,7 +397,7 @@ func _apply_marker(index: int, fade: float) -> void:
 	if _marker_edge != null:
 		_marker_edge.visible = edge and energy > 0.0
 		if edge:
-			if changed and manages_direct_lights:
+			if changed:
 				ScenePolicy.bind_fixture(_marker_edge, "marker/%d/edge" % index)
 			_marker_edge.position = _marker_centres[index]
 			_marker_edge.light_color = Color("#fff5e6") if _profile == "airfield" else Color("#f4eee2")
@@ -409,7 +412,7 @@ func _apply_marker(index: int, fade: float) -> void:
 		if threshold:
 			var outward := Vector3.RIGHT if _marker_centres[index].x >= 0.0 else Vector3.LEFT
 			for spot: SpotLight3D in [_marker_inward, _marker_outward]:
-				if changed and manages_direct_lights:
+				if changed:
 					ScenePolicy.bind_fixture(spot, "marker/%d/%s" % [index, spot.name])
 				spot.position = _marker_centres[index]
 				spot.basis = Basis.looking_at(outward if spot == _marker_outward else -outward)
@@ -558,7 +561,7 @@ func _update_from_environment() -> void:
 		direction_value = material.get_shader_parameter("sun_dir")
 	var sun_disc: Variant = null if direction_value is Vector3 else material.get_shader_parameter("sun_disc")
 	var exposure := _current_exposure()
-	var damage_changed := manages_direct_lights and is_instance_valid(_club_fixtures) and _budget_damage != _club_fixtures.damage_revision
+	var damage_changed := _occupancy != null and is_instance_valid(_club_fixtures) and _budget_damage != _club_fixtures.damage_revision
 	if not damage_changed and (_occupancy == null or not _occupancy.exact_pairing) and (_occupancy == null or _occupancy.revision == _peer_revision) and _budget_revision == ScenePolicy.revision and _poll_valid and material == _polled_material and direction_value == _polled_direction \
 			and sun_disc == _polled_disc and exposure == _polled_exposure:
 		return

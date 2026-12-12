@@ -1338,6 +1338,9 @@ func _refresh_graphics_info() -> void:
 			if not field is Node3D or field.get_world_3d() != view_world or not field.has_meta("scene_light_budget"):
 				continue
 			var receipt: Dictionary = field.get_meta("scene_light_budget")
+			if receipt.get("reason", "") == "fixed_overflow":
+				detail += "\n" + tr("Existing lights exceed the budget. The field uses its original lighting.")
+				break
 			var limits: Dictionary = receipt.get("limits", {})
 			var used: Dictionary = receipt.get("used", {})
 			if not limits.has("world/spot"): continue

@@ -14979,6 +14979,9 @@ msgstr "В этом сеансе используется исходное ос�
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "Для освещения самолёта выбрано низкое качество. Выберите автоматический режим на странице освещения, чтобы разрешить самолёту освещать окружение."
 
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "Количество существующих источников света превышает лимит. На аэродроме используется исходное освещение."
+
 msgid "Field budget · Spots %d/%d · Omnis %d/%d"
 msgstr "Бюджет аэродрома · Прожекторы %d/%d · Точечные источники %d/%d"
 

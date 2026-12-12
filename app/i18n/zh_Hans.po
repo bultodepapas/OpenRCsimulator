@@ -14178,6 +14178,9 @@ msgstr "此会话使用原始场景照明。"
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "飞机灯光已设为低。在照明页面选择自动，可允许飞机照亮周围环境。"
 
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "现有灯光数量超过上限。飞行场使用原有照明。"
+
 msgid "Field budget · Spots %d/%d · Omnis %d/%d"
 msgstr "场地光源预算 · 聚光灯 %d/%d · 点光源 %d/%d"
 

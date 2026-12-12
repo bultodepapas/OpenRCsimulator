@@ -15123,6 +15123,9 @@ msgstr "Diese Sitzung verwendet die ursprüngliche Szenenbeleuchtung."
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "Die Flugzeugbeleuchtung ist auf Niedrig eingestellt. Wähle unter Beleuchtung die Automatik, damit das Flugzeug seine Umgebung beleuchten kann."
 
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "Die vorhandenen Lichter überschreiten das Limit. Der Flugplatz verwendet seine ursprüngliche Beleuchtung."
+
 msgid "Field budget · Spots %d/%d · Omnis %d/%d"
 msgstr "Lichtbudget des Flugplatzes · Spots %d/%d · Punktlichter %d/%d"
 

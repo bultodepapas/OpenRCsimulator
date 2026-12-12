@@ -174,7 +174,7 @@ func charge_receivers(groups: Array, envelope: Dictionary) -> void:
 			var scope := "receiver/%s/%s" % [labels[i], kind] if exact_pairing else "receiver/field/" + kind
 			group.costs[scope] = group.costs[world_scope]
 			envelope.limits[scope] = envelope.paired
-			envelope.fixed[scope] = mini(envelope.fixed[world_scope], envelope.paired)
+			envelope.fixed[scope] = envelope.fixed[world_scope]
 
 
 static func _receiver_bounds(receiver: GeometryInstance3D) -> AABB:

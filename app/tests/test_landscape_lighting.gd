@@ -110,6 +110,11 @@ func _run() -> void:
 	ScenePolicy.level = 1
 	ScenePolicy.revision += 1
 	helper.set_activation("on")
+	_check("a detached field awaits its world with the installed lighting",
+		helper.get_meta("scene_light_budget").reason == "awaiting_world" and work[0].visible)
+	root.add_child(placed)
+	root.add_child(helper)
+	await process_frame
 	club.set_clock(2.1)
 	_check("Essential keeps shelter optics while revoking shelter native light",
 		work.all(func(spot: SpotLight3D) -> bool: return not spot.visible and not spot.shadow_enabled)
@@ -118,6 +123,7 @@ func _run() -> void:
 	ScenePolicy.revision += 1
 	helper.apply_lighting({"sun_elevation_deg": -8.0})
 	_check("return to Legacy restores work spots", work.all(func(spot: SpotLight3D) -> bool: return spot.visible))
+	root.remove_child(helper)
 	placed.free()
 	helper.set_activation("auto")
 	var original_spot_energies: Array[float] = []
@@ -377,7 +383,10 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 	root.add_child(isolated)
 	var occupied := Node3D.new()
 	isolated.add_child(occupied)
-	var cap := int(ScenePolicy.field_limits(Vector2i.ZERO).limits["world/spot"])
+	var envelope := ScenePolicy.field_limits(Vector2i.ZERO)
+	var cap := int(envelope.limits["world/spot"])
+	if envelope.paired > 0:
+		cap = mini(cap, envelope.paired)
 	for i in cap:
 		var peer := SpotLight3D.new()
 		peer.light_energy = 0.0
@@ -393,8 +402,39 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		and receipt.used.get("world/spot") == cap and blocking_scope.ends_with("/spot")
 		and receipt.limits.has(blocking_scope)
 		and int(receipt.used.get(blocking_scope, 0)) + 2 > int(receipt.limits.get(blocking_scope, 0)))
-	occupied.hide()
+	var extra := SpotLight3D.new()
+	extra.light_energy = 0.0
+	occupied.add_child(extra, false, Node.INTERNAL_MODE_BACK)
+	await process_frame
+	receipt = helper.get_meta("scene_light_budget")
+	var overfull := false
+	for scope: String in receipt.fixed:
+		if receipt.fixed[scope] > receipt.limits[scope]:
+			overfull = true
+	_check("fixed overflow keeps the trial request and restores the field's legacy threshold",
+		ScenePolicy.level == 3 and not helper.manages_direct_lights and not receipt.ok and overfull
+		and receipt.field_route == "legacy" and receipt.reason == "fixed_overflow"
+		and receipt.grants.is_empty() and receipt.used.is_empty() and inward.visible and outward.visible)
+	var legacy_meter := FieldLights.illuminance_point(helper._meter_source, edge) \
+		+ 0.5 * FieldLights.illuminance_point(helper._meter_source, helper._meter_center)
+	_check("fallback restores target and ground metering inputs", legacy_meter > 0.0
+		and is_equal_approx(helper.metered_light(edge, 0.5), legacy_meter))
+	var old_id: String = inward.get_meta("scene_light_fixture_id")
+	var old_revision: int = inward.get_meta("scene_light_binding_revision")
+	var far_threshold := threshold
+	far_threshold.x *= -1.0
+	helper.update_marker_target(far_threshold)
+	_check("moving a fallback threshold updates the actual traced fixture binding",
+		inward.get_meta("scene_light_fixture_id") != old_id and int(inward.get_meta("scene_light_binding_revision")) > old_revision)
 	helper.update_marker_target(threshold)
+	extra.hide()
+	await process_frame
+	receipt = helper.get_meta("scene_light_budget")
+	_check("return to exactly full capacity retries the field without a settings or pose change",
+		helper.manages_direct_lights and receipt.ok and receipt.field_route == "managed"
+		and not inward.visible and not outward.visible)
+	occupied.hide()
+	await process_frame
 	_check("hiding the external mount frees both threshold spots", inward.visible and outward.visible)
 	occupied.free()
 	isolated.free()
