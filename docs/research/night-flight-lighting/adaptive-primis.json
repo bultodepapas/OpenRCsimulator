@@ -499,5 +499,62 @@
         ]
       }
     }
+  },
+  "moving_external_receivers": {
+    "source_commit": "e18feb74ae6a12951cedce2a29372589c3201822",
+    "source_archive_sha256": "9f7479bfe30d823a660dacdbce0d0fb1c2974bb395f64594ef157607cd46815d",
+    "fixture": "The 256x128 paired-card fixture adds a visible zero-energy external spot and moves it onto the saturated card and back. It checks world occupancy, receiver grants and motion invalidation. The independent card readback measures the ninth authored spot. The landscape fixture exercises the installed field and threshold receivers under each renderer.",
+    "checked": [
+      {
+        "request_id": "aslb2-9f7479bfe3-landscape_lighting-opengl3",
+        "checked_capture_id": "ee2a8463-a6b4-44c2-acd5-f6c71a6cd215",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "343a2b1d3519b692b41987f87b6360050427996ccbd39b32847623323ffdb757",
+        "result": "112 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-landscape_lighting-vulkan",
+        "checked_capture_id": "36785c33-f36e-4c8b-8bed-10a5b74f356b",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "1669a41246eed14ee23e37dad0c98cd964fedd808d19862af220ab7c4e3123c7",
+        "result": "114 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.00946, 0.466547, 0.090363) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22911401640327 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-scene_light_receivers-opengl3",
+        "checked_capture_id": "98fa47a8-7b6b-4c57-a7db-a9243a5efdc6",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "c21fc20b15a8ba1ae4e5e7c7a73870deb9ab4389c8f5bc22104c8b033a9e15b2",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.59607845544815"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-scene_light_receivers-vulkan",
+        "checked_capture_id": "7e615a4f-dbb5-4788-9f61-ea71deafea1c",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "de04100e451743ef517542ab2f1aef959886cda6416d42645e51f07613c87c9e",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.6000000089407"
+        ]
+      }
+    ]
   }
 }
