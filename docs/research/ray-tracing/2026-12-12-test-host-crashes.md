@@ -34,7 +34,8 @@ Found the same day by reading the pinned engine source; not reproduced, because 
 - A background save starts whenever the cache has grown by a configured amount. The game's own gate, `app/render/pipeline_cache_gate.gd`, raised that amount only while the simulation ran, and put the small value back at exit. A capture pauses the simulation, and a night field compiles many light variants up to the moment it quits, so a save could start during teardown.
 - Fix in the game: the gate now keeps background saves off from exit onwards; one closing save is still written. Checks: `test_quit_teardown` 10, `test_pipeline_cache_gate` 15, `test_exit_transaction` 41.
 - A new developer argument `--quit_trace` prints a timestamped line for each owner's teardown, ending with the gate's; a hang after that line is inside engine cleanup.
-- Open: confirmation on a GPU with a night capture; an engine-side fix for the lane, drafted as [patch 0012](../../../tools/graphics/raytracing/README.md#patches) and not built; a quit from the menu can still race if a save starts just before the request.
+- Confirmed on the Windows RTX 3090 the same day: night captures with field lights and the fire exit by themselves, in 27.5 s on the official engine and 28.5 s on the lane with everything traced, and the trace reaches the gate's last line.
+- Open: an engine-side fix for the lane, drafted as [patch 0012](../../../tools/graphics/raytracing/README.md#patches) and not built; a quit from the menu can still race if a save starts just before the request.
 
 ## Consequences
 

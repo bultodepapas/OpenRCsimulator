@@ -1,0 +1,3135 @@
+{
+  "flight": {
+    "experimental-native-01": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:27:15.172660+00:00",
+      "samples": 2237,
+      "actual_warmup_s": 10.002545,
+      "actual_sample_s": 60.0228079999999,
+      "frame_ms": {
+        "p50": 26.72,
+        "p95": 29.893,
+        "p99": 31.324,
+        "max": 56.919
+      },
+      "mean_fps": 37.26916608100047,
+      "simulation_wall_ratio": 0.9999506045651769,
+      "one_second_observed_pace": {
+        "min": 0.9719073906828471,
+        "max": 1.0295008556657705
+      },
+      "late_60hz": 2236,
+      "longest_late_streak": 2022,
+      "render_progress": "observed",
+      "drawn": 2237,
+      "ticks_at_end": 16742,
+      "roster_end_ticks": [
+        16742,
+        16742,
+        16742
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "68166082bc2c0155fb9361f4aa7233ca5666570ae09f782f1b1dbd7806aa6572",
+        "resources.json": "1746158ce189cf54a0a44713de9cbc9024eb0f44a04a220c2abd75c0018e7ce4",
+        "frames.json": "5bf15df944b22fa15a154d76eb566236962501594b1c61718dc415c9f4e739a5",
+        "fixture.json": "2ad2c39c9bb7c4db98ec571c9d1a681dfb01c04b3940bfdd466491193c8dce02"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4238,
+      "sampled_flight_wall_s": 58.669,
+      "sampled_flight_cpu_s": 24.866,
+      "sampled_flight_rss_peak_mib": 947.0,
+      "whole_process_cpu_s": 45.704,
+      "sample_count_in_flight": 59
+    },
+    "experimental-native-02": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:29:12.122328+00:00",
+      "samples": 2238,
+      "actual_warmup_s": 10.012631,
+      "actual_sample_s": 60.0024439999999,
+      "frame_ms": {
+        "p50": 26.666,
+        "p95": 29.761,
+        "p99": 31.314,
+        "max": 32.913
+      },
+      "mean_fps": 37.29848070855253,
+      "simulation_wall_ratio": 1.0000273046704986,
+      "one_second_observed_pace": {
+        "min": 0.9956311210657699,
+        "max": 1.0043909030601095
+      },
+      "late_60hz": 2238,
+      "longest_late_streak": 2238,
+      "render_progress": "observed",
+      "drawn": 2238,
+      "ticks_at_end": 16744,
+      "roster_end_ticks": [
+        16744,
+        16744,
+        16744
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "94369ba1ecbc089fd7644c21e07738d859f2ef01aaf3aac6c08356ebef1caa67",
+        "resources.json": "b6b95f93222a26f6c12d96d02d26cebc9149ff4da8867a6f2f8bdc62eff57057",
+        "frames.json": "e11d2484181c22dc20eaac15b95af5c67951ed69bdefd6c5e6cadbd52842eb55",
+        "fixture.json": "da1acce4db915fb214d30b0c4e0c1077248f8f05d9e75c148f169868a1cb4467"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4211,
+      "sampled_flight_wall_s": 59.61,
+      "sampled_flight_cpu_s": 25.1,
+      "sampled_flight_rss_peak_mib": 1043.6,
+      "whole_process_cpu_s": 45.49,
+      "sample_count_in_flight": 60
+    },
+    "experimental-native-04": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:39:31.000968+00:00",
+      "samples": 2228,
+      "actual_warmup_s": 10.020564,
+      "actual_sample_s": 60.0282540000001,
+      "frame_ms": {
+        "p50": 26.863,
+        "p95": 29.961,
+        "p99": 31.171,
+        "max": 33.582
+      },
+      "mean_fps": 37.115855476989154,
+      "simulation_wall_ratio": 1.0000215600787428,
+      "one_second_observed_pace": {
+        "min": 0.9951632608330279,
+        "max": 1.0047659261501112
+      },
+      "late_60hz": 2228,
+      "longest_late_streak": 2228,
+      "render_progress": "observed",
+      "drawn": 2228,
+      "ticks_at_end": 16755,
+      "roster_end_ticks": [
+        16755,
+        16755,
+        16755
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "f544f6d8883eb85fb35830ac68213552d37388dbd408762759465a5fae9fdafd",
+        "resources.json": "252c2eb865045dc654ab03c14fe70f426bb66d840117a152582e7305006422fa",
+        "frames.json": "17c35d51b8d31117922c60dac4114edfe356d01aaa29c0fcdf3c6841f0e9311f",
+        "fixture.json": "e84cbc4384a0ac698429c17a35a66c311399caa5554bb86b8edf1d723a126a6a"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4352,
+      "sampled_flight_wall_s": 59.005,
+      "sampled_flight_cpu_s": 25.68,
+      "sampled_flight_rss_peak_mib": 701.1,
+      "whole_process_cpu_s": 46.192,
+      "sample_count_in_flight": 59
+    },
+    "experimental-native-05b": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:41:22.303551+00:00",
+      "samples": 2227,
+      "actual_warmup_s": 10.005554,
+      "actual_sample_s": 60.025433,
+      "frame_ms": {
+        "p50": 26.859,
+        "p95": 29.938,
+        "p99": 31.572,
+        "max": 33.934
+      },
+      "mean_fps": 37.10094019646639,
+      "simulation_wall_ratio": 0.99997763383359,
+      "one_second_observed_pace": {
+        "min": 0.9953177587343089,
+        "max": 1.0050152713296108
+      },
+      "late_60hz": 2227,
+      "longest_late_streak": 2227,
+      "render_progress": "observed",
+      "drawn": 2227,
+      "ticks_at_end": 16736,
+      "roster_end_ticks": [
+        16736,
+        16736,
+        16736
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "af65f8fdb9959fcdcdb1503286cb0786d1469b87c5a3533d0dc9ff52ad3dfd81",
+        "resources.json": "b4825c6a9eef270afdcc33d22983d5ca183f2bda7f9754ad06099e7e0056df60",
+        "frames.json": "2ac1323c431d619ad638ddd1b3617d0b0acaac96631eae7dcd6823929d9ca919",
+        "fixture.json": "d8c992326c0c6598b8f2f43e92786cce47d7a71f2b192773a9975973747972dd"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4352,
+      "sampled_flight_wall_s": 59.019,
+      "sampled_flight_cpu_s": 25.684,
+      "sampled_flight_rss_peak_mib": 1016.2,
+      "whole_process_cpu_s": 46.046,
+      "sample_count_in_flight": 59
+    },
+    "experimental-native-05c": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:43:14.009415+00:00",
+      "samples": 2241,
+      "actual_warmup_s": 10.003474,
+      "actual_sample_s": 60.011515,
+      "frame_ms": {
+        "p50": 26.653,
+        "p95": 29.76,
+        "p99": 31.317,
+        "max": 33.637
+      },
+      "mean_fps": 37.342833287911496,
+      "simulation_wall_ratio": 1.000040660123693,
+      "one_second_observed_pace": {
+        "min": 0.9952391755455328,
+        "max": 1.0043509302175333
+      },
+      "late_60hz": 2241,
+      "longest_late_streak": 2241,
+      "render_progress": "observed",
+      "drawn": 2241,
+      "ticks_at_end": 16742,
+      "roster_end_ticks": [
+        16742,
+        16742,
+        16742
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": "Dummy",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "2b20f0c4e1545979276aaa242d12d4642e475e73aa0d3f94bfcdcb9b35dc0e61",
+        "resources.json": "84c176ec5491054a6bd05b1d0f2f623456a1907466de227a28feea5f529e4e91",
+        "frames.json": "740fc7f324a57b73ac77d305a3e749601305ff038c913ee12f8c368a9e9da164",
+        "fixture.json": "18eb64348736b4165867c1bfa451e75c8b7b5ff6bfece5447ebc573951e40d94"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4346,
+      "sampled_flight_wall_s": 58.932,
+      "sampled_flight_cpu_s": 25.611,
+      "sampled_flight_rss_peak_mib": 963.4,
+      "whole_process_cpu_s": 46.063,
+      "sample_count_in_flight": 59
+    },
+    "experimental-native-06": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:47:32.899672+00:00",
+      "samples": 2235,
+      "actual_warmup_s": 10.012786,
+      "actual_sample_s": 60.0130610000001,
+      "frame_ms": {
+        "p50": 26.747,
+        "p95": 29.948,
+        "p99": 31.507,
+        "max": 43.36
+      },
+      "mean_fps": 37.24189306057887,
+      "simulation_wall_ratio": 0.99997162822736,
+      "one_second_observed_pace": {
+        "min": 0.9882638181243192,
+        "max": 1.0047453751942508
+      },
+      "late_60hz": 2235,
+      "longest_late_streak": 2235,
+      "render_progress": "observed",
+      "drawn": 2235,
+      "ticks_at_end": 16757,
+      "roster_end_ticks": [
+        16757,
+        16757,
+        16757
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": "Dummy",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "a988aa6e7bda90f8aa1268014df449e5e92e5679ecd30d1b5ee782c1a0bab7f8",
+        "resources.json": "27cfe7e67a7ee57e94892771313f4aca056b6382a814349fa3647b6a94e43e3f",
+        "frames.json": "75fc205eaae36c1401218dbc1672c16644bd6ecc7b6385cfc8aa4a9314ddd8a3",
+        "fixture.json": "0ea423dc8fa7368bfe03a8b41c608cbc134c9c5a49847880ae4942b7a4a50e21"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4352,
+      "sampled_flight_wall_s": 58.94,
+      "sampled_flight_cpu_s": 25.649,
+      "sampled_flight_rss_peak_mib": 909.1,
+      "whole_process_cpu_s": 46.062,
+      "sample_count_in_flight": 59
+    },
+    "experimental-ref-01": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:25:47.436486+00:00",
+      "samples": 2237,
+      "actual_warmup_s": 10.000031,
+      "actual_sample_s": 60.0137269999999,
+      "frame_ms": {
+        "p50": 26.398,
+        "p95": 30.566,
+        "p99": 33.065,
+        "max": 43.952
+      },
+      "mean_fps": 37.27480547908654,
+      "simulation_wall_ratio": 1.0000171872093355,
+      "one_second_observed_pace": {
+        "min": 0.9774697791300968,
+        "max": 1.020168359736438
+      },
+      "late_60hz": 2237,
+      "longest_late_streak": 2237,
+      "render_progress": "observed",
+      "drawn": 2237,
+      "ticks_at_end": 16722,
+      "roster_end_ticks": [
+        16722,
+        16722,
+        16722
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "5e5b02756335533e6c2233390bb24bc1f3fbab19e514b57cdd3ba231621ead20",
+        "resources.json": "f282b4c0594e079ec203fab9c161d86e556e8e69ea51d91ef6c7bb78f4dc825c",
+        "frames.json": "71440c29232bcb3c1ad1b6bc6055cebbf45c5992c1608e39b2cecfc9c4b252da",
+        "fixture.json": "f3642e65d77680ee26251f0e18cd419260f47abec3f92f3b8ee536fb52575c73"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7203,
+      "sampled_flight_wall_s": 58.647,
+      "sampled_flight_cpu_s": 42.245,
+      "sampled_flight_rss_peak_mib": 952.0,
+      "whole_process_cpu_s": 65.344,
+      "sample_count_in_flight": 59
+    },
+    "experimental-ref-02": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:30:39.795540+00:00",
+      "samples": 2244,
+      "actual_warmup_s": 10.007619,
+      "actual_sample_s": 60.0090179999999,
+      "frame_ms": {
+        "p50": 26.385,
+        "p95": 30.346,
+        "p99": 32.078,
+        "max": 35.821
+      },
+      "mean_fps": 37.39437962474246,
+      "simulation_wall_ratio": 0.9999693979912491,
+      "one_second_observed_pace": {
+        "min": 0.9931396346219016,
+        "max": 1.008531111592375
+      },
+      "late_60hz": 2244,
+      "longest_late_streak": 2244,
+      "render_progress": "observed",
+      "drawn": 2244,
+      "ticks_at_end": 16739,
+      "roster_end_ticks": [
+        16739,
+        16739,
+        16739
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "79bd98ca9c1930d97238188967c07fefe4b38a4afc7cb0cd41f50b01de7fabc1",
+        "resources.json": "0dce997129fb6014c006d5d1a8841a47e9e07d0f1647a9348673bb3fc7cbfac7",
+        "frames.json": "20828552cab82de8475507fb7e1706da15be37d8cca9ba50dbb41012914775d8",
+        "fixture.json": "3633bdd8778fd9ad991ffa499c6bddacbc4c6ad56e5932440f137da30a60c026"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7151,
+      "sampled_flight_wall_s": 59.548,
+      "sampled_flight_cpu_s": 42.581,
+      "sampled_flight_rss_peak_mib": 666.5,
+      "whole_process_cpu_s": 64.307,
+      "sample_count_in_flight": 60
+    },
+    "experimental-ref-03": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:32:05.644668+00:00",
+      "samples": 2228,
+      "actual_warmup_s": 10.020159,
+      "actual_sample_s": 60.016134,
+      "frame_ms": {
+        "p50": 26.469,
+        "p95": 30.512,
+        "p99": 32.689,
+        "max": 95.177
+      },
+      "mean_fps": 37.123350864285925,
+      "simulation_wall_ratio": 0.9991830341682371,
+      "one_second_observed_pace": {
+        "min": 0.9228814154550786,
+        "max": 1.0353422107121868
+      },
+      "late_60hz": 2228,
+      "longest_late_streak": 2228,
+      "render_progress": "observed",
+      "drawn": 2228,
+      "ticks_at_end": 16735,
+      "roster_end_ticks": [
+        16735,
+        16735,
+        16735
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "a91874844d96f03184cbb0443ceb0f65f46c26dbba5734ea4d0ebfb8fabd811b",
+        "resources.json": "0806b5c504c29a8ec106459f186422a12fc54dcd51daa35b045f7fbcf82e57c8",
+        "frames.json": "6e5ca7d30328f2b2953d2f5d05662a9c904baec060a389f8bfa52db65ac4ddf4",
+        "fixture.json": "dac7c3d986be037394c6e6aee06fcf994e8554dab729d976ef0aecdbab5ac77f"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7189,
+      "sampled_flight_wall_s": 59.787,
+      "sampled_flight_cpu_s": 42.982,
+      "sampled_flight_rss_peak_mib": 819.5,
+      "whole_process_cpu_s": 64.738,
+      "sample_count_in_flight": 60
+    },
+    "experimental-ref-04": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:38:04.403243+00:00",
+      "samples": 2240,
+      "actual_warmup_s": 10.015756,
+      "actual_sample_s": 60.0215169999999,
+      "frame_ms": {
+        "p50": 26.451,
+        "p95": 30.442,
+        "p99": 32.127,
+        "max": 34.685
+      },
+      "mean_fps": 37.31994977734408,
+      "simulation_wall_ratio": 0.9999928384428431,
+      "one_second_observed_pace": {
+        "min": 0.995057279115376,
+        "max": 1.0043188189012306
+      },
+      "late_60hz": 2240,
+      "longest_late_streak": 2240,
+      "render_progress": "observed",
+      "drawn": 2240,
+      "ticks_at_end": 16728,
+      "roster_end_ticks": [
+        16728,
+        16728,
+        16728
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "d89e684749c0cfcc6fff903ec1276439561072ee31de1273c1df7b72326efc15",
+        "resources.json": "d4f2c535c5d98de19f360ae4a2269329b27f6f7e6245075ff699de4e6fcf41b4",
+        "frames.json": "9e212293978dc65b19be31feb7d1e524041a7b4efdee6858c60b4a7d6fe24c7f",
+        "fixture.json": "832177829fe51491ba49129268f53a688e0089ecc8f2c4b3f1eb271e79445f6f"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7125,
+      "sampled_flight_wall_s": 58.873,
+      "sampled_flight_cpu_s": 41.945,
+      "sampled_flight_rss_peak_mib": 1193.9,
+      "whole_process_cpu_s": 64.3,
+      "sample_count_in_flight": 59
+    },
+    "experimental-ref-05b": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:44:41.449215+00:00",
+      "samples": 2241,
+      "actual_warmup_s": 10.008007,
+      "actual_sample_s": 60.0169320000001,
+      "frame_ms": {
+        "p50": 26.454,
+        "p95": 30.369,
+        "p99": 32.178,
+        "max": 34.866
+      },
+      "mean_fps": 37.33946280359677,
+      "simulation_wall_ratio": 0.9999785752610851,
+      "one_second_observed_pace": {
+        "min": 0.994782447601873,
+        "max": 1.004940384975504
+      },
+      "late_60hz": 2241,
+      "longest_late_streak": 2241,
+      "render_progress": "observed",
+      "drawn": 2241,
+      "ticks_at_end": 16746,
+      "roster_end_ticks": [
+        16746,
+        16746,
+        16746
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": "Dummy",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "150a9c1b1409bc9cbbf39c7a6a8d4748738b75aaaf0298a2069a9c133698e822",
+        "resources.json": "32379f3deba237c6e1c915c6c09494c405b65f5fb18c17898dbb5ad4ff779a5c",
+        "frames.json": "73251d83d47101857ed95c96f75896fdfc28690572d83ba8d6c61d0f7aec8b44",
+        "fixture.json": "be3a7048906807df1e221ba21b7a506a859780fbd423f7994b4b59f689684bee"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7187,
+      "sampled_flight_wall_s": 58.894,
+      "sampled_flight_cpu_s": 42.328,
+      "sampled_flight_rss_peak_mib": 913.2,
+      "whole_process_cpu_s": 64.238,
+      "sample_count_in_flight": 59
+    },
+    "experimental-ref-06": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:46:06.932773+00:00",
+      "samples": 2243,
+      "actual_warmup_s": 10.001208,
+      "actual_sample_s": 60.001024,
+      "frame_ms": {
+        "p50": 26.346,
+        "p95": 30.397,
+        "p99": 31.961,
+        "max": 34.577
+      },
+      "mean_fps": 37.38269533533294,
+      "simulation_wall_ratio": 0.999945663644555,
+      "one_second_observed_pace": {
+        "min": 0.9957088697246178,
+        "max": 1.0043436638652827
+      },
+      "late_60hz": 2243,
+      "longest_late_streak": 2243,
+      "render_progress": "observed",
+      "drawn": 2243,
+      "ticks_at_end": 16718,
+      "roster_end_ticks": [
+        16718,
+        16718,
+        16718
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "Dummy",
+      "audio_observed": "Dummy",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "6c12db429d4eee19e8d41d998aa74288584299c9860490c6d14074d032ec3a76",
+        "resources.json": "52e154ca6056665b376a6accab88792308821ce0fcfed6bc06c1ec866fe1a510",
+        "frames.json": "0ece6a9fd7901c599e3a516aea090d345c7f53d58d6ec103106bf4406b19a2bc",
+        "fixture.json": "ee3682f6f7d0712b250b50a5b5378b2fcb0680bc453abcd8b1361cd182f94f51"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.7155,
+      "sampled_flight_wall_s": 58.886,
+      "sampled_flight_cpu_s": 42.134,
+      "sampled_flight_rss_peak_mib": 943.9,
+      "whole_process_cpu_s": 64.528,
+      "sample_count_in_flight": 59
+    },
+    "mobile-native-audio": {
+      "settings_profile": "mobile_fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:58:46.924692+00:00",
+      "samples": 3600,
+      "actual_warmup_s": 10.002817,
+      "actual_sample_s": 60.0016710000001,
+      "frame_ms": {
+        "p50": 16.667,
+        "p95": 16.868,
+        "p99": 17.02,
+        "max": 19.72
+      },
+      "mean_fps": 59.99832904653595,
+      "simulation_wall_ratio": 0.9999012865775352,
+      "one_second_observed_pace": {
+        "min": 0.9954351592696256,
+        "max": 1.0012277349930734
+      },
+      "late_60hz": 1800,
+      "longest_late_streak": 8,
+      "render_progress": "observed",
+      "drawn": 3600,
+      "ticks_at_end": 16764,
+      "roster_end_ticks": [
+        16764,
+        16764,
+        16764
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "87f2883cefcd74271bb87cf8ba1a01595058fef582ac9961f3b9593c6d8dc28d",
+        "resources.json": "1a7e1283627c6c3f5da357a38e42de3934a556968165deb9beebcba76feca2dc",
+        "frames.json": "bd4839f369aabf770f9ada23429929d3e29833a7150ce70d97c31f2abd90a33d",
+        "fixture.json": "2d7011e398c1529a9412408fdf16abc27ee32fa93616ffbbca8c1eac4df7e698"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.5405,
+      "sampled_flight_wall_s": 58.707,
+      "sampled_flight_cpu_s": 31.731,
+      "sampled_flight_rss_peak_mib": 897.9,
+      "whole_process_cpu_s": 53.045,
+      "sample_count_in_flight": 59
+    },
+    "mobile-ref-audio": {
+      "settings_profile": "mobile_size_mismatch",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": false,
+      "assessment_reasons": [
+        "wrong output window size"
+      ],
+      "started_utc": "2026-12-12T14:57:20.418822+00:00",
+      "samples": 3596,
+      "actual_warmup_s": 10.00539,
+      "actual_sample_s": 60.0017680000001,
+      "frame_ms": {
+        "p50": 16.662,
+        "p95": 16.888,
+        "p99": 17.029,
+        "max": 82.94
+      },
+      "mean_fps": 59.931567349815325,
+      "simulation_wall_ratio": 0.9996921181667203,
+      "one_second_observed_pace": {
+        "min": 0.9349869151041723,
+        "max": 1.0493305271236952
+      },
+      "late_60hz": 1731,
+      "longest_late_streak": 6,
+      "render_progress": "observed",
+      "drawn": 3596,
+      "ticks_at_end": 16774,
+      "roster_end_ticks": [
+        16774,
+        16774,
+        16774
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "5e8aa135fc3ea75dd5fe102a0a3566b7c5653d4543a81d6fea02dd670e8dce0d",
+        "resources.json": "08d7cb9ba55f25689905083b5dd18141ae10a87f6fc2869d1a3fc2a645d890de",
+        "frames.json": "27b750d9dc4edc8ffda55b58c959e099ef5b2b39d9ac182b88ceeb7d6bc925c4",
+        "fixture.json": "d216ffe0543d6ba4a99e8e50bc9df1ed79fcedc686f87bc507a11c640e9019a4"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.8138,
+      "sampled_flight_wall_s": 58.721,
+      "sampled_flight_cpu_s": 47.788,
+      "sampled_flight_rss_peak_mib": 1225.3,
+      "whole_process_cpu_s": 72.723,
+      "sample_count_in_flight": 59
+    },
+    "mobile-ref-repeat-audio": {
+      "settings_profile": "mobile_fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T15:01:27.565924+00:00",
+      "samples": 3598,
+      "actual_warmup_s": 10.006311,
+      "actual_sample_s": 60.0018680000001,
+      "frame_ms": {
+        "p50": 16.667,
+        "p95": 16.816,
+        "p99": 16.945,
+        "max": 42.796
+      },
+      "mean_fps": 59.96479976256729,
+      "simulation_wall_ratio": 0.999970864977799,
+      "one_second_observed_pace": {
+        "min": 0.9906296342892578,
+        "max": 1.0093508914057578
+      },
+      "late_60hz": 1798,
+      "longest_late_streak": 6,
+      "render_progress": "observed",
+      "drawn": 3598,
+      "ticks_at_end": 16765,
+      "roster_end_ticks": [
+        16765,
+        16765,
+        16765
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "dcf17e313ab1da666405a6d83c3c8744cd3e8c12d77312acdbc40fe5f205efc0",
+        "resources.json": "fe11d8cf86f171f199ae79302149114feb0918e356da588e0c11efa56cfad0e7",
+        "frames.json": "1ed97d90a655ed4ffafab61471326b06381013e4e8dc45759777414c6ea8ac13",
+        "fixture.json": "f0c663ca728d3f942a1cd95af7f7eadb342588e276089cf7da8c18ba0d6f583b"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.8394,
+      "sampled_flight_wall_s": 58.743,
+      "sampled_flight_cpu_s": 49.311,
+      "sampled_flight_rss_peak_mib": 1081.6,
+      "whole_process_cpu_s": 73.106,
+      "sample_count_in_flight": 59
+    },
+    "panel-native-audio": {
+      "settings_profile": "panel_window",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:52:47.462320+00:00",
+      "samples": 2571,
+      "actual_warmup_s": 10.010314,
+      "actual_sample_s": 60.0028760000001,
+      "frame_ms": {
+        "p50": 23.129,
+        "p95": 26.958,
+        "p99": 29.168,
+        "max": 100.142
+      },
+      "mean_fps": 42.84794615511423,
+      "simulation_wall_ratio": 0.9996093368330191,
+      "one_second_observed_pace": {
+        "min": 0.9484767628141686,
+        "max": 1.0347228039940801
+      },
+      "late_60hz": 2563,
+      "longest_late_streak": 1170,
+      "render_progress": "observed",
+      "drawn": 2571,
+      "ticks_at_end": 16746,
+      "roster_end_ticks": [
+        16746,
+        16746,
+        16746
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-1": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        },
+        "companion-2": {
+          "identity": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          },
+          "reason": "",
+          "requested": "native"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "d5ef827f3a90b7f6a5cc544505f7bf1ac40d405ccafb793564db125d5a2da8a1",
+        "app/data/ai/companions/behavior-manifest.json": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "c8faf047499382601f09598bf2325b3b8e1233cdc4f65ca8ed7be96584dd2e26",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "2c023be87f7c9357d2b70e7f4e0050c4224fc1a6c258a983c35e1044841b8eee",
+        "resources.json": "6636787b18fb7af294ac9fe8812bee9e52f354f9595201ab17077ebcbe73bada",
+        "frames.json": "cd13916f4b9e82c7c162771328106a8b83ce89d95a5d26759d84340c4045b40c",
+        "fixture.json": "cf191f15c11b70978fce4a0982f17d288c0a64271a1bbc1ea353331d6d9d075b"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.4917,
+      "sampled_flight_wall_s": 58.646,
+      "sampled_flight_cpu_s": 28.836,
+      "sampled_flight_rss_peak_mib": 879.2,
+      "whole_process_cpu_s": 50.189,
+      "sample_count_in_flight": 59
+    },
+    "panel-ref-audio": {
+      "settings_profile": "panel_window",
+      "checked_pass": false,
+      "valid_flight_at_requested_output": false,
+      "assessment_reasons": [
+        "checked engine run failed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch",
+        "inactive or mismatched sample clock",
+        "companion stopped or lost clock synchronization",
+        "companion stopped or lost clock synchronization",
+        "companion stopped or lost clock synchronization"
+      ],
+      "started_utc": "2026-12-12T14:49:14.255313+00:00",
+      "samples": 2544,
+      "actual_warmup_s": 10.000352,
+      "actual_sample_s": 60.0210509999999,
+      "frame_ms": {
+        "p50": 23.581,
+        "p95": 23.902,
+        "p99": 24.16,
+        "max": 27.603
+      },
+      "mean_fps": 42.38512917742817,
+      "simulation_wall_ratio": 0.0,
+      "one_second_observed_pace": {
+        "min": 0.0,
+        "max": 0.0
+      },
+      "late_60hz": 2544,
+      "longest_late_streak": 2544,
+      "render_progress": "observed",
+      "drawn": 2544,
+      "ticks_at_end": 12,
+      "roster_end_ticks": [
+        12,
+        12,
+        12
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "367a587a868d30421ce3d212ec6ddee707a145f7b22f53f97f47155d869a0089",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "a3c4c633418dc20b1af83e3b0fb8deb8946e6dcc33789c48b70e5af50ea9bcfd",
+        "resources.json": "a4d55cf51d49eb1091294eb6295cf83a3d077d2cd7d457a8c36254346a221205",
+        "frames.json": "0f3c3307d7fe7eba8a049c95a111ff9d53770439428f42b540fedf718b159684",
+        "fixture.json": "125fe09906bfc56dbbe57a1ee35af10f011bd093aaf0850e14b3a130a2996bf5"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": null
+    },
+    "panel-ref-final-audio": {
+      "settings_profile": "panel_window",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:55:52.419389+00:00",
+      "samples": 2672,
+      "actual_warmup_s": 10.015422,
+      "actual_sample_s": 60.01082,
+      "frame_ms": {
+        "p50": 21.806,
+        "p95": 26.117,
+        "p99": 27.409,
+        "max": 77.671
+      },
+      "mean_fps": 44.525303936856716,
+      "simulation_wall_ratio": 0.9994153878428546,
+      "one_second_observed_pace": {
+        "min": 0.9438592517083851,
+        "max": 1.026992523494429
+      },
+      "late_60hz": 2650,
+      "longest_late_streak": 1847,
+      "render_progress": "observed",
+      "drawn": 2672,
+      "ticks_at_end": 16749,
+      "roster_end_ticks": [
+        16749,
+        16749,
+        16749
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "c8faf047499382601f09598bf2325b3b8e1233cdc4f65ca8ed7be96584dd2e26",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "8b850aa3f722bab996f2c8cc8998c1a8cca635042d6e23c967312a0f796eff9f",
+        "resources.json": "ce7e183efe5bd4df46fc5853cf59dff96cb5a0fbe953862df240530b3b1aed26",
+        "frames.json": "a73e1e32682bcb890ab691ac209e4d850daeea7c917f1825795e80ba6e390c1f",
+        "fixture.json": "907975d41fa9d72a2fe8bf947fe5d05fb68e5bd731e6861d066c439492bd91b6"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.8229,
+      "sampled_flight_wall_s": 58.733,
+      "sampled_flight_cpu_s": 48.332,
+      "sampled_flight_rss_peak_mib": 869.6,
+      "whole_process_cpu_s": 71.66,
+      "sample_count_in_flight": 59
+    },
+    "panel-ref-retry-audio": {
+      "settings_profile": "panel_window",
+      "checked_pass": false,
+      "valid_flight_at_requested_output": false,
+      "assessment_reasons": [
+        "checked engine run failed",
+        "render progress unconfirmed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch",
+        "inactive or mismatched sample clock",
+        "companion stopped or lost clock synchronization",
+        "companion stopped or lost clock synchronization",
+        "companion stopped or lost clock synchronization"
+      ],
+      "started_utc": "2026-12-12T14:51:19.212724+00:00",
+      "samples": 8404,
+      "actual_warmup_s": 10.001099,
+      "actual_sample_s": 60.0052129999999,
+      "frame_ms": {
+        "p50": 6.897,
+        "p95": 7.568,
+        "p99": 24.67,
+        "max": 158.233
+      },
+      "mean_fps": 140.0544982650093,
+      "simulation_wall_ratio": 0.0,
+      "one_second_observed_pace": {
+        "min": 0.0,
+        "max": 0.0
+      },
+      "late_60hz": 95,
+      "longest_late_streak": 78,
+      "render_progress": "window_not_drawable",
+      "drawn": 79,
+      "ticks_at_end": 41,
+      "roster_end_ticks": [
+        41,
+        41,
+        41
+      ],
+      "player_stage": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": "CoreAudio",
+      "separate_thread_observed": false,
+      "probe_sha256": "c8faf047499382601f09598bf2325b3b8e1233cdc4f65ca8ed7be96584dd2e26",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "d385f8b5fda960f713cb0eed1113e2c723dc48c75a916ad983968ae44c35037f",
+        "resources.json": "41b0d7ef2160c8116eb30ae5ae940c3f74523652d1f90112875fd58b0c922b26",
+        "frames.json": "2cbb672ac4a9d9f3421ce6fe7cec7afe909b1a7f2070a02553ff7a255324c838",
+        "fixture.json": "9301cad283045e8b89b1f165ae37def3c98a863b501ff17ca36c51951cb64f48"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": null
+    },
+    "stock-safe-audio": {
+      "settings_profile": "fullscreen",
+      "checked_pass": true,
+      "valid_flight_at_requested_output": true,
+      "assessment_reasons": [],
+      "started_utc": "2026-12-12T14:34:31.643676+00:00",
+      "samples": 2234,
+      "actual_warmup_s": 10.002119,
+      "actual_sample_s": 60.0276869999999,
+      "frame_ms": {
+        "p50": 26.32,
+        "p95": 30.917,
+        "p99": 33.307,
+        "max": 36.768
+      },
+      "mean_fps": 37.216159936330776,
+      "simulation_wall_ratio": 0.999969450933274,
+      "one_second_observed_pace": {
+        "min": 0.994405792205037,
+        "max": 1.0061551854008621
+      },
+      "late_60hz": 2234,
+      "longest_late_streak": 2234,
+      "render_progress": "observed",
+      "drawn": 2234,
+      "ticks_at_end": 16717,
+      "roster_end_ticks": [
+        16717,
+        16717,
+        16717
+      ],
+      "player_stage": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "Mac native stage requires an Apple Silicon app session or explicit research opt-in",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "safe",
+      "audio_requested": "CoreAudio",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 0,
+        "warning": 0
+      },
+      "hashes": {
+        "report.json": "dc381c81b799266d24e3dac00c3582c0978406cbdfe05c128c577a579c5c97cb",
+        "resources.json": "7041d4c09547a446a1cd7c4eaf3110fa4dd1e527811bea4360793d97a9165f1b",
+        "frames.json": "9b08f1d15826f43f859759451cb92b8ffa365947033dd7c665fd1038d3c05083",
+        "fixture.json": "d0202f20d1b25c2c29f009c01c9e917dd2d49d9f92190581e8a9a65435d7b63b"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.9147,
+      "sampled_flight_wall_s": 58.832,
+      "sampled_flight_cpu_s": 53.812,
+      "sampled_flight_rss_peak_mib": 963.2,
+      "whole_process_cpu_s": 76.734,
+      "sample_count_in_flight": 59
+    },
+    "stock-separate-audio": {
+      "settings_profile": "fullscreen",
+      "checked_pass": false,
+      "valid_flight_at_requested_output": false,
+      "assessment_reasons": [
+        "checked engine run failed"
+      ],
+      "started_utc": "2026-12-12T14:35:56.367034+00:00",
+      "samples": 2221,
+      "actual_warmup_s": 10.008029,
+      "actual_sample_s": 60.002218,
+      "frame_ms": {
+        "p50": 26.832,
+        "p95": 31.077,
+        "p99": 33.403,
+        "max": 40.134
+      },
+      "mean_fps": 37.01529833447157,
+      "simulation_wall_ratio": 0.9999553333832741,
+      "one_second_observed_pace": {
+        "min": 0.9895215393487738,
+        "max": 1.0115884267017063
+      },
+      "late_60hz": 2221,
+      "longest_late_streak": 2221,
+      "render_progress": "observed",
+      "drawn": 2221,
+      "ticks_at_end": 16739,
+      "roster_end_ticks": [
+        16739,
+        16739,
+        16739
+      ],
+      "player_stage": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "Mac native stage requires an Apple Silicon app session or explicit research opt-in",
+        "requested": "native"
+      },
+      "companion_stages": {
+        "companion-0": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-1": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        },
+        "companion-2": {
+          "identity": {
+            "backend": "gdscript_reference"
+          },
+          "reason": "",
+          "requested": "gdscript_reference"
+        }
+      },
+      "sources": {
+        "app/ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+        "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "5ca34acd513d2717c9807706796c6a156c1e68b3c3e223f1e030470f40216730",
+        "app/data/ai/companions/behavior-manifest.json": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+      },
+      "thread_requested": "separate",
+      "audio_requested": "CoreAudio",
+      "audio_observed": null,
+      "separate_thread_observed": null,
+      "probe_sha256": "e2b7e7f962f001fea86f0b500ad5748530c834171c5909ff3d1f50d991e42eff",
+      "check_errors": {
+        "error": 1,
+        "warning": 2
+      },
+      "hashes": {
+        "report.json": "1bf88756649de85345bc50d876f00815f99c6c3a0c250adecb9bac84577d0c99",
+        "resources.json": "629038921f1d4251d9934415ca908f05a0852d23ca47a4dc823de5e2cf3335d3",
+        "frames.json": "491c44818b4aaee95ab270084fe280f6e878564c9d9027b7870a77c3d30b0b11",
+        "fixture.json": "af9d53e56a5ec94d12ebaf1dfc3473fd307f772cc115d18d3e21f53550646084"
+      },
+      "sampled_flight_cpu_seconds_per_wall_second": 0.9227,
+      "sampled_flight_wall_s": 58.821,
+      "sampled_flight_cpu_s": 54.275,
+      "sampled_flight_rss_peak_mib": 300.9,
+      "whole_process_cpu_s": 78.198,
+      "sample_count_in_flight": 59
+    }
+  },
+  "physics": {
+    "physics-A": {
+      "raw_sha256": "a0623869d332111bdcdfc0f01821766aef4161fd84717c8f4eb445eec27d19db",
+      "probe_sha256": "8279a4a79c546a174c13dbf7b57c430026fa52814a174b0a96460e67927a07ba",
+      "warmup_ticks": 240,
+      "measured_ticks": 2400,
+      "cases": [
+        {
+          "count": 0,
+          "stage": "native",
+          "companion_stages": [],
+          "tick_hashes": {
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 0,
+            "mean_usec": 0.0,
+            "p50_usec": 0,
+            "p95_usec": 0,
+            "p99_usec": 0,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 1,
+          "stage": "native",
+          "companion_stages": [
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 820,
+            "mean_usec": 655.375,
+            "p50_usec": 622,
+            "p95_usec": 757,
+            "p99_usec": 764,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 2,
+          "stage": "native",
+          "companion_stages": [
+            "gdscript_reference",
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "5ae3c32306a0e86e6a22394c83baf100e6195c75a89b28f041c7f63185e9a074",
+              "state_sha256": "be8772c17165d9d397b9e47cd7cb7058ef32390d3e5455d932517b7f8daf4c6c"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 1787,
+            "mean_usec": 1316.06916666667,
+            "p50_usec": 1231,
+            "p95_usec": 1572,
+            "p99_usec": 1588,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 3,
+          "stage": "native",
+          "companion_stages": [
+            "gdscript_reference",
+            "gdscript_reference",
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "6b92cb74285d9f01f31e81ea941d6ece7add586e5e17ec385169dea0695a9d43",
+              "state_sha256": "16f41828146340ce848c5d634a59005024908d9527bb06bac0d00f122960836e"
+            },
+            "companion-3": {
+              "command_sha256": "5cf39b0a604c02662981990a47cfe595159d7a68da29fc590bb9d311eb4e6e0f",
+              "state_sha256": "cb107c9f15632a82442657ff37a025539bf580c48f1fd669a0c15f20ed462a32"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 3613,
+            "mean_usec": 2028.95708333333,
+            "p50_usec": 1845,
+            "p95_usec": 2469,
+            "p99_usec": 3592,
+            "samples": 2400
+          }
+        }
+      ]
+    },
+    "physics-B": {
+      "raw_sha256": "665ef4a826cd55e006943bd0186a80cf4c76d9474b0b502672da2701d687099d",
+      "probe_sha256": "8279a4a79c546a174c13dbf7b57c430026fa52814a174b0a96460e67927a07ba",
+      "warmup_ticks": 240,
+      "measured_ticks": 2400,
+      "cases": [
+        {
+          "count": 0,
+          "stage": "native",
+          "companion_stages": [],
+          "tick_hashes": {
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 0,
+            "mean_usec": 0.0,
+            "p50_usec": 0,
+            "p95_usec": 0,
+            "p99_usec": 0,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 1,
+          "stage": "native",
+          "companion_stages": [
+            "native"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 338,
+            "mean_usec": 203.972083333333,
+            "p50_usec": 172,
+            "p95_usec": 301,
+            "p99_usec": 305,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 2,
+          "stage": "native",
+          "companion_stages": [
+            "native",
+            "native"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "5ae3c32306a0e86e6a22394c83baf100e6195c75a89b28f041c7f63185e9a074",
+              "state_sha256": "be8772c17165d9d397b9e47cd7cb7058ef32390d3e5455d932517b7f8daf4c6c"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 760,
+            "mean_usec": 419.627083333333,
+            "p50_usec": 338,
+            "p95_usec": 668,
+            "p99_usec": 675,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 3,
+          "stage": "native",
+          "companion_stages": [
+            "native",
+            "native",
+            "native"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "6b92cb74285d9f01f31e81ea941d6ece7add586e5e17ec385169dea0695a9d43",
+              "state_sha256": "16f41828146340ce848c5d634a59005024908d9527bb06bac0d00f122960836e"
+            },
+            "companion-3": {
+              "command_sha256": "5cf39b0a604c02662981990a47cfe595159d7a68da29fc590bb9d311eb4e6e0f",
+              "state_sha256": "cb107c9f15632a82442657ff37a025539bf580c48f1fd669a0c15f20ed462a32"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 2394,
+            "mean_usec": 680.064166666667,
+            "p50_usec": 502,
+            "p95_usec": 1106,
+            "p99_usec": 2231,
+            "samples": 2400
+          }
+        }
+      ]
+    },
+    "physics-reference": {
+      "raw_sha256": "964c0e837bdf4f77ade010f1dc101ca0c4ecd006b0e014bcf50209a8d9aea6f0",
+      "probe_sha256": "8279a4a79c546a174c13dbf7b57c430026fa52814a174b0a96460e67927a07ba",
+      "warmup_ticks": 240,
+      "measured_ticks": 2400,
+      "cases": [
+        {
+          "count": 0,
+          "stage": "gdscript_reference",
+          "companion_stages": [],
+          "tick_hashes": {
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 0,
+            "mean_usec": 0.0,
+            "p50_usec": 0,
+            "p95_usec": 0,
+            "p99_usec": 0,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 1,
+          "stage": "gdscript_reference",
+          "companion_stages": [
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 881,
+            "mean_usec": 657.735833333333,
+            "p50_usec": 624,
+            "p95_usec": 759,
+            "p99_usec": 771,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 2,
+          "stage": "gdscript_reference",
+          "companion_stages": [
+            "gdscript_reference",
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "5ae3c32306a0e86e6a22394c83baf100e6195c75a89b28f041c7f63185e9a074",
+              "state_sha256": "be8772c17165d9d397b9e47cd7cb7058ef32390d3e5455d932517b7f8daf4c6c"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 1777,
+            "mean_usec": 1322.69375,
+            "p50_usec": 1240,
+            "p95_usec": 1575,
+            "p99_usec": 1588,
+            "samples": 2400
+          }
+        },
+        {
+          "count": 3,
+          "stage": "gdscript_reference",
+          "companion_stages": [
+            "gdscript_reference",
+            "gdscript_reference",
+            "gdscript_reference"
+          ],
+          "tick_hashes": {
+            "companion-1": {
+              "command_sha256": "23b4e078488030d6464a4bad2a834bed69924a87eaa83b129f033fc86b2f909d",
+              "state_sha256": "31e93e2f481601a57942060eb8e731cd775d809ecdabe7a1afe4b6f84d60b6f1"
+            },
+            "companion-2": {
+              "command_sha256": "6b92cb74285d9f01f31e81ea941d6ece7add586e5e17ec385169dea0695a9d43",
+              "state_sha256": "16f41828146340ce848c5d634a59005024908d9527bb06bac0d00f122960836e"
+            },
+            "companion-3": {
+              "command_sha256": "5cf39b0a604c02662981990a47cfe595159d7a68da29fc590bb9d311eb4e6e0f",
+              "state_sha256": "cb107c9f15632a82442657ff37a025539bf580c48f1fd669a0c15f20ed462a32"
+            },
+            "player": {
+              "command_sha256": "5f03b059f3f3446e73b2de9fb0e9e2ae72ec1734264da7226f8e893af3fb5296",
+              "state_sha256": "bd145d485caa11435a09a5c461f4fa0e3c5b2dfbfda786570f7c4f743c205299"
+            }
+          },
+          "callback_tails_usec": {
+            "max_usec": 3625,
+            "mean_usec": 2035.20625,
+            "p50_usec": 1853,
+            "p95_usec": 2469,
+            "p99_usec": 3595,
+            "samples": 2400
+          }
+        }
+      ]
+    }
+  },
+  "settings_profiles": {
+    "fullscreen": {
+      "os": "macOS",
+      "architecture": "arm64",
+      "godot": "4.8-beta2 (official)",
+      "display_server": "macOS",
+      "adapter": "Apple M1 (Apple7)",
+      "rendering_driver": "metal",
+      "backend": "forward_plus",
+      "api": "4.0",
+      "preset": "high-experimental",
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "vsync_mode": 0,
+      "max_fps": 0,
+      "screen_refresh_hz": 60.0,
+      "window_size_at_report": [
+        2880,
+        1800
+      ],
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            2880.0,
+            1800.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            2880,
+            1800
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": false
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 127,
+        "installed_scenery_quality": "high",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "high",
+        "runway_meadow": {
+          "plants": 4475,
+          "present": true,
+          "source_triangles": 153274
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      }
+    },
+    "mobile_fullscreen": {
+      "os": "macOS",
+      "architecture": "arm64",
+      "godot": "4.8-beta2 (official)",
+      "display_server": "macOS",
+      "adapter": "Apple M1 (Apple7)",
+      "rendering_driver": "metal",
+      "backend": "mobile",
+      "api": "4.0",
+      "preset": "current-default",
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "vsync_mode": 1,
+      "max_fps": 0,
+      "screen_refresh_hz": 60.0,
+      "window_size_at_report": [
+        2880,
+        1800
+      ],
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            2880.0,
+            1800.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            2880,
+            1800
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": true
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 0,
+        "installed_scenery_quality": "balanced",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "medium",
+        "runway_meadow": {
+          "plants": 2719,
+          "present": true,
+          "source_triangles": 95044
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      }
+    },
+    "mobile_size_mismatch": {
+      "os": "macOS",
+      "architecture": "arm64",
+      "godot": "4.8-beta2 (official)",
+      "display_server": "macOS",
+      "adapter": "Apple M1 (Apple7)",
+      "rendering_driver": "metal",
+      "backend": "mobile",
+      "api": "4.0",
+      "preset": "current-default",
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "vsync_mode": 1,
+      "max_fps": 0,
+      "screen_refresh_hz": 60.0,
+      "window_size_at_report": [
+        1280,
+        720
+      ],
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            1280.0,
+            720.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            1280,
+            720
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            1280,
+            720
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": true
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 0,
+        "installed_scenery_quality": "balanced",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "medium",
+        "runway_meadow": {
+          "plants": 2719,
+          "present": true,
+          "source_triangles": 95044
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      }
+    },
+    "panel_window": {
+      "os": "macOS",
+      "architecture": "arm64",
+      "godot": "4.8-beta2 (official)",
+      "display_server": "macOS",
+      "adapter": "Apple M1 (Apple7)",
+      "rendering_driver": "metal",
+      "backend": "forward_plus",
+      "api": "4.0",
+      "preset": "high-experimental",
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "vsync_mode": 0,
+      "max_fps": 0,
+      "screen_refresh_hz": 60.0,
+      "window_size_at_report": [
+        2560,
+        1600
+      ],
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            2560.0,
+            1600.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            2560,
+            1600
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            2560,
+            1600
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": false
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 127,
+        "installed_scenery_quality": "high",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "high",
+        "runway_meadow": {
+          "plants": 4475,
+          "present": true,
+          "source_triangles": 153274
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      }
+    }
+  },
+  "frame_csv_sha256": "383d051b0d775112047149c59749e1f7c10fe62806a75003f57cb48a0e3cba22",
+  "ordinary_solo_world_guard": {
+    "source": "81973d9ae",
+    "report_sha256": "cddf5bc7462370167fdadc09d1a88f32165c692cbbafbc845e25404b470887ac",
+    "log_sha256": "a2dc080640cd5895fe6d3557adeb820557db780598b1b8631d73498764ca2435",
+    "diagnostic": {
+      "architecture": "arm64",
+      "fingerprint": "9c3d0edec0697d22f59855c1881b5d4fc3e3150642daa99ad0080dbfa1c9f499",
+      "os": "macOS",
+      "platform_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+      "proxies": 6139
+    },
+    "failures": [
+      "FAIL portable geometry fingerprint matches the screened Mac domain",
+      "FAIL macOS ARM64 identity matches the screened domain"
+    ],
+    "checked_pass": false,
+    "total_checks": 10,
+    "hosted_m1_source": "2de1aefe5",
+    "hosted_job_id": 150664684086
+  },
+  "rejected_before_measurement": {
+    "experimental-native-05": {
+      "reason": "process_exit",
+      "log_sha256": "2bccdce294f3ca6fad9c82769096c0e9deb9b327a683598b6bad6d3739fbd3f4",
+      "focus_refusal": true
+    },
+    "experimental-ref-05": {
+      "reason": "process_exit",
+      "log_sha256": "2bccdce294f3ca6fad9c82769096c0e9deb9b327a683598b6bad6d3739fbd3f4",
+      "focus_refusal": true
+    }
+  },
+  "teardown_controls": {
+    "minimal-safe": {
+      "process_exit": 0,
+      "checked_pass": true,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "observed": [
+        "AFC_MINIMAL {\"adapter\":\"Apple M1 (Apple7)\",\"audio\":\"CoreAudio\",\"frames\":1,\"separate\":false}"
+      ],
+      "log_sha256": "08923a63763584c8f5182c72d5e71d34fb2b66e4981ed667409cbe77ec7692af"
+    },
+    "minimal-separate": {
+      "process_exit": 0,
+      "checked_pass": false,
+      "counts": {
+        "error": 1,
+        "warning": 2
+      },
+      "observed": [
+        "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.",
+        "AFC_MINIMAL {\"adapter\":\"Apple M1 (Apple7)\",\"audio\":\"CoreAudio\",\"frames\":3,\"separate\":true}",
+        "ERROR: This function (finalize) can only be called from the render thread. ",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+      ],
+      "log_sha256": "4950c422268bbf0e4e1da905a58c3ec3808a9bf1ed984a9b1fa95265f4f079ac"
+    }
+  },
+  "recording": {
+    "replay": {
+      "checked_pass": false,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "test_checks": 38,
+      "test_failures": 11,
+      "checked_log_sha256": "785583a76c55c861e8d704260a29b98cc2debd7b285e9c6cfe111d5e0c928b47",
+      "refused_player_checkpoint": true,
+      "replay_admission": []
+    },
+    "replay-normal": {
+      "checked_pass": true,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "test_checks": 46,
+      "test_failures": 0,
+      "checked_log_sha256": "da6a69573adb11cdf9402cd95f4b4e8bd2d62c248d1a795697a5148f8aab828b",
+      "refused_player_checkpoint": false,
+      "replay_admission": [
+        {
+          "automatic": false,
+          "error": "Selected stage backend does not match the recorded or requested identity.",
+          "file": "player.orfl",
+          "recorded": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          }
+        },
+        {
+          "automatic": false,
+          "error": "Automatic Mac replay requires a recorded stock start and 0.5 trim.",
+          "file": "companion-0.orfl",
+          "recorded": {
+            "abi_version": 2,
+            "backend": "native",
+            "backend_version": "openrc-native-kernel-stage-v2",
+            "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+            "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+            "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+          }
+        }
+      ]
+    }
+  },
+  "home": {
+    "adapter": "Apple M1 (Apple7)",
+    "actual_audio": "CoreAudio",
+    "actual_separate": false,
+    "applied_display_mode": 3,
+    "complete": true,
+    "renderer": "mobile",
+    "viewport_size": [
+      2880,
+      1800
+    ],
+    "vsync_mode": 1,
+    "prefetch_mode": "scene_trim",
+    "shutdown": {
+      "audio_released": true,
+      "elapsed_usec": 23672,
+      "preparation_drained": true,
+      "remaining_playbacks": 0,
+      "settings_removed": true,
+      "timeout_usec": 1000000,
+      "tracked_playbacks": 2
+    },
+    "backend_at_draw": {
+      "identity": {
+        "backend": "gdscript_reference"
+      },
+      "reason": "collision world differs from the screened stock context",
+      "requested": "native"
+    },
+    "ticks_at_draw": 11,
+    "home_to_ready_usec": 5887533,
+    "source_sha256": "35e14be4a3c9efea6876154333e01b801d16456d999fa6200301609ac68c9a3e",
+    "checked_sha256": "fe7030009691cdae9107da43ae0b641026b8e3b6d21a0933f9f00d12e33600f2"
+  },
+  "recorded_game": {
+    "complete": true,
+    "summary_sha256": "66222f04d60cf7d094384016f9ac02b5c526ceb6fab6713bb7a715add24c2ae8",
+    "fixture_sha256": "5fbc9b34f2840dc03109807a1d13f24be409514410799001bfecf452b1b66d51",
+    "streams": {
+      "player.orfl": "dd2d0c6443178ed1c56d25a19af87d1d90c3d6bd5d71378f7c1131a094a307ac",
+      "companion-0.orfl": "e4ba703e2a0a5a9a182c7c4e36173fd0190415cbb4647c9fc38b1b4dde316d24"
+    },
+    "playback": {
+      "play-companion-0-explicit": {
+        "complete": true,
+        "status": "ok",
+        "error": "",
+        "mode": "exact",
+        "rows": 662,
+        "first_tick": 0,
+        "final_tick": 661,
+        "solver_changed": false,
+        "baseline_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "current_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "source_sha256": "e4ba703e2a0a5a9a182c7c4e36173fd0190415cbb4647c9fc38b1b4dde316d24",
+        "report_sha256": "7fdcf6c2acbe062aa6fd59784cdd6970871b88cdc6c236f24ccdb6c7aebf379d"
+      },
+      "play-companion-0-ordinary": {
+        "complete": true,
+        "status": "error",
+        "error": "Automatic Mac replay requires a recorded stock start and 0.5 trim.",
+        "mode": null,
+        "rows": 662,
+        "first_tick": 0,
+        "final_tick": 661,
+        "solver_changed": true,
+        "baseline_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "current_stage_backend": {
+          "backend": "gdscript_reference"
+        },
+        "source_sha256": "e4ba703e2a0a5a9a182c7c4e36173fd0190415cbb4647c9fc38b1b4dde316d24",
+        "report_sha256": "3179a7581c280764891f0b733713054630f6359fa561e1790528fa467bb0ab40"
+      },
+      "play-player-explicit": {
+        "complete": true,
+        "status": "ok",
+        "error": "",
+        "mode": "exact",
+        "rows": 662,
+        "first_tick": 0,
+        "final_tick": 661,
+        "solver_changed": false,
+        "baseline_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "current_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "source_sha256": "dd2d0c6443178ed1c56d25a19af87d1d90c3d6bd5d71378f7c1131a094a307ac",
+        "report_sha256": "168f9bf651840cda14dbc335247e658b890ac64f81e384e12a5c7aa6aa30eb73"
+      },
+      "play-player-ordinary": {
+        "complete": true,
+        "status": "error",
+        "error": "Selected stage backend does not match the recorded or requested identity.",
+        "mode": null,
+        "rows": 662,
+        "first_tick": 0,
+        "final_tick": 661,
+        "solver_changed": true,
+        "baseline_stage_backend": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "29d37b6498df70c10f634330e41e6bd301bc813274d52c8d192719bcad75a5bc",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "current_stage_backend": {
+          "backend": "gdscript_reference"
+        },
+        "source_sha256": "dd2d0c6443178ed1c56d25a19af87d1d90c3d6bd5d71378f7c1131a094a307ac",
+        "report_sha256": "837ebeecd11f535ae19e46b2f59213a11fcab7ebba228e24931a1a86b4364226"
+      }
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "date": "2026-12-12",
+  "engine": "Godot v4.8.beta2.official.cafc17a19",
+  "field": "default",
+  "baseline_commit": "e74424b60a32b099d3359c6a5fc38e1f249a98e0",
+  "before_source_sha256": {
+    "app/scenery/prefabs.gd": "051c6ee404f572378d52e964d11ef6c16b67f075a96f7f81e17a89699efb977a",
+    "app/scenery/building_roofs.gd": "84c3919618d315cf89e9089124ed7be15bb0551ff529a26764950bed09198a20",
+    "app/scenery/scenery.gd": "42a3a71bcc80f33a7a15c5e2b89383de88255e59844d3361bbb60d527bfeab15",
+    "app/scenery/building_roofs.gdshader": "9416f75d9930e2ebf5e631ef8440b175d13258431e6c9e3ee52be0e370b1b588",
+    "app/render/landscape_upgrade/airfield_lighting.gd": "7c6397378edac820f985b87492ae26a1e4355aba859e13b7e52d5a8051d34a78",
+    "app/render/landscape_upgrade/window_glow.gdshader": "1c848057a461d187ffee17a0e20eb2479276f705da65bb1f83fa3f6da43ff557"
+  },
+  "after_source_sha256": {
+    "app/scenery/prefabs.gd": "f77ff3dbc1b6de7d1f3139cd7027c4256a8f8617b7a6195726c76cf12074b805",
+    "app/scenery/scenery.gd": "58c42b4a4b989ee54b3ceb292b55b48fd25ebff1298c003ee7f6c281c392763e",
+    "app/scenery/building_roofs.gd": "c8aa1a641864ad5c98a422d4a2bad06abb5117440c5f2285c9034a3628708412",
+    "app/scenery/capture_views.gd": "7180cca24a4a26e35829d216224b755f043783a4c44f2a3441673903716570e2",
+    "app/scenery/pavilion_finish.gd": "d0719bc17ecc1c06a73ca028661b05ccb711293ad283cb009f25d299406f2112",
+    "app/scenery/pavilion_ridge.gd": "4533a0ae2b079007456df7a4beb8f61cb3c7608232ff7e152e70b6479ad89d5e",
+    "app/scenery/pavilion_finish.gdshader": "893975620a8053e5db33b23eab8da4abca617cc3e2a8aee384a7da626607ada2",
+    "app/render/landscape_upgrade/airfield_lighting.gd": "bf61dd8801567c013b0701f535bcf5f9bfc3192ac59d783f5e84677a8a726ad7",
+    "app/render/landscape_upgrade/window_glow.gdshader": "69450ee9e437fc8db6559d301af456f6aad3eb7935f1c1374971a80c4042b759",
+    "app/assets/landscape/clubhouse/white_plaster_02_packed.png": "1de0f84077ea22b9253fb217ea3dc4580431ece63b2e3e4ca1779e60df5c6928",
+    "app/assets/landscape/clubhouse/white_plaster_02_packed.png.import": "af10e1c9f510e6241bd2e8fee98a92b7f5593882f96447d8a67619a9d702ae2b"
+  },
+  "geometry": {
+    "previous_structure_triangles": 3836,
+    "structural_cell_triangles": 3832,
+    "slate_cap_triangles": 184,
+    "folded_shadow_beds_in_cell": 20,
+    "detailed_finish_triangles": 26,
+    "detail_surfaces": 1,
+    "detail_tiers": [
+      "balanced",
+      "high"
+    ],
+    "opaque_window_and_lamp_triangles_before": 816,
+    "opaque_window_and_lamp_triangles_after": 840,
+    "transparent_window_lamp_batch_instances": 8,
+    "veranda_lights": 2
+  },
+  "poses": {
+    "clubhouse_front": {
+      "eye_ned_m": [
+        -6.8,
+        7.4,
+        -2.1
+      ],
+      "at_ned_m": [
+        -20.3,
+        0.0,
+        -1.9
+      ],
+      "fov_deg": 47.0
+    },
+    "clubhouse_porch": {
+      "eye_ned_m": [
+        -16.8,
+        -4.84,
+        -1.63
+      ],
+      "at_ned_m": [
+        -17.45,
+        0.85,
+        -1.99
+      ],
+      "fov_deg": 58.0
+    },
+    "clubhouse_ridge": {
+      "eye_ned_m": [
+        -24.7,
+        4.7,
+        -5.45
+      ],
+      "at_ned_m": [
+        -22.4,
+        1.4,
+        -4.36
+      ],
+      "fov_deg": 51.0
+    },
+    "clubhouse_entry": {
+      "eye_ned_m": [
+        -16.75,
+        -0.35,
+        -1.54
+      ],
+      "at_ned_m": [
+        -19.0,
+        0.02,
+        -1.3
+      ],
+      "fov_deg": 58.0
+    },
+    "clubhouse_roof": {
+      "eye_ned_m": [
+        -12.5,
+        9.7,
+        -8.6
+      ],
+      "at_ned_m": [
+        -21.2,
+        0.0,
+        -3.0
+      ],
+      "fov_deg": 47.0
+    },
+    "clubhouse_rear": {
+      "eye_ned_m": [
+        -31.8,
+        8.9,
+        -2.3
+      ],
+      "at_ned_m": [
+        -24.0,
+        0.1,
+        -1.9
+      ],
+      "fov_deg": 52.0
+    },
+    "clubhouse_window": {
+      "eye_ned_m": [
+        -21.1,
+        7.15,
+        -1.7
+      ],
+      "at_ned_m": [
+        -22.0,
+        4.5,
+        -1.5
+      ],
+      "fov_deg": 47.0
+    },
+    "clubhouse_lamp": {
+      "eye_ned_m": [
+        -17.1,
+        -3.75,
+        -1.77
+      ],
+      "at_ned_m": [
+        -18.9,
+        -3.95,
+        -1.86
+      ],
+      "fov_deg": 42.0
+    },
+    "clubhouse_eave": {
+      "eye_ned_m": [
+        -27.5,
+        5.65,
+        -1.83
+      ],
+      "at_ned_m": [
+        -25.2,
+        4.27,
+        -2.48
+      ],
+      "fov_deg": 53.0
+    }
+  },
+  "photos": {
+    "before-day": {
+      "started_utc": "2026-12-12T14:53:10.308910+00:00",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "day",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_eave": {
+          "png_sha256": "25630a25b8ca5d26396dce58823aaf979a180688a81058c762d19911960a0ca7",
+          "draw_calls": 229.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_front": {
+          "png_sha256": "2d6edf7a6d108818a71e47b3d6fd330aa26f07141277bcb7bb63e32dc384300f",
+          "draw_calls": 226.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_lamp": {
+          "png_sha256": "883c4631d2ab0fe9e47070246e293dc9de1e51800f4d3a1699938373c005e4f6",
+          "draw_calls": 117.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_rear": {
+          "png_sha256": "61add48b27b17cbfc2442e1cf2b75e4bbb7d5478010beb4aaf31618bd43799c8",
+          "draw_calls": 317.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_roof": {
+          "png_sha256": "4b7076ccbdad430360942cdf9a56e695677ab14301e2a63efbbe501773966363",
+          "draw_calls": 298.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_window": {
+          "png_sha256": "1bb6135aab7117d41a1dcb13db59a06e489bfba4cec05cbadc1d724a02ba9028",
+          "draw_calls": 291.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    },
+    "audit-entry-day": {
+      "started_utc": "2026-12-12T14:55:11.124826+00:00",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "day",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_entry": {
+          "png_sha256": "688f959a00e32112ed505652950401a932bdfbeadb771b219c454de22c65346e",
+          "draw_calls": 139.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    },
+    "before-blue_hour": {
+      "started_utc": "2026-12-12T14:55:02.019308+00:00",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "blue_hour",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_front": {
+          "png_sha256": "f9b96951d302e427282af83b6da40e01b56cd49cd7b275ddc7de4fcbdca8d9b3",
+          "draw_calls": 192.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_lamp": {
+          "png_sha256": "7695385203cd84e0e0f4f9e7d533ed213dc331a5a8748c51470127eeba17394c",
+          "draw_calls": 100.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_window": {
+          "png_sha256": "99ba58262736a78faada3e418580309b19670754d9b0b169a024625bf4eccd5d",
+          "draw_calls": 267.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    },
+    "completed-day": {
+      "started_utc": "2026-12-12T15:07:09.311744+00:00",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "day",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_eave": {
+          "png_sha256": "4f51e52b7e94d74c08d1b4307d14ae6a39b52dc026b5123f987970b52a5ac5db",
+          "draw_calls": 230.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_entry": {
+          "png_sha256": "7f8dd470a789b6c23308bde7d16e616bc6be85dace373fd39bc116ba9ebb776f",
+          "draw_calls": 140.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_front": {
+          "png_sha256": "83eacbedb57a481b10c57cce0eb022727ab439f5dabeb993201ff4c1aa52466f",
+          "draw_calls": 227.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_lamp": {
+          "png_sha256": "158c775d32db10058d6bc819220a9fdb7a8bf112e374b4efffc21b69a526e5f0",
+          "draw_calls": 118.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_porch": {
+          "png_sha256": "306452f72062171982d0123beb328bd947a39ab402d224dc1f56208c9a39161f",
+          "draw_calls": 306.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_rear": {
+          "png_sha256": "0de06de00a73652284e6f3271e6ccc43ff1458df33e808776bbd2ba98814e150",
+          "draw_calls": 318.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_ridge": {
+          "png_sha256": "7668a7399d2780a87268db508990065cc2e1cdd1e02af18093f7688838be1cac",
+          "draw_calls": 318.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_roof": {
+          "png_sha256": "f709728285d71bb759772b9f77381a8de3354b72d7259205e63ad95f4c27b5c2",
+          "draw_calls": 299.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_window": {
+          "png_sha256": "326b3a117c9038eb6afddc16f1253d18e5b485dae98b8b30ba1c67a1d5fdd9bb",
+          "draw_calls": 292.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    },
+    "completed-blue_hour": {
+      "started_utc": "2026-12-12T15:09:52.200199+00:00",
+      "renderer": "gl_compatibility",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "blue_hour",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_front": {
+          "png_sha256": "8b4346f15db270fcd976dc9bf2715b1258eb2d6087dccc22e7576ebd97c8ca8f",
+          "draw_calls": 193.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_lamp": {
+          "png_sha256": "8c84a336447d7309181db5d192078ef5028940422c0121813c8eac6d83970567",
+          "draw_calls": 101.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_window": {
+          "png_sha256": "330f39396fea416bd78225e60f7bb29f72da352e5049e95922cff8fd0067da3e",
+          "draw_calls": 268.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    },
+    "solo-vk-day": {
+      "started_utc": "2026-12-12T15:10:35.607211+00:00",
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "day",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_front": {
+          "png_sha256": "f7394983ca0e17f52239b4947605158a6e23e99e51836596073f7fc9bc6bbedc",
+          "draw_calls": 227.0,
+          "shadow_draw_calls": 45
+        },
+        "clubhouse_roof": {
+          "png_sha256": "e19ad6e573ea2e52c849f83f2082e8aa1905fd62a111087b0f00ec63e92ac092",
+          "draw_calls": 301.0,
+          "shadow_draw_calls": 45
+        }
+      }
+    },
+    "solo-vk-blue_hour": {
+      "started_utc": "2026-12-12T15:11:50.419612+00:00",
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "time_of_day": "blue_hour",
+      "shadow_technique": "native",
+      "views": {
+        "clubhouse_front": {
+          "png_sha256": "cecee487a34e0827424106bc654ca04c2e05075f1eb62f9a17e0db716873cfdf",
+          "draw_calls": 193.0,
+          "shadow_draw_calls": 0
+        },
+        "clubhouse_lamp": {
+          "png_sha256": "e26b5954e72f01be94ae8b073ccece6d764f116f1a46c2d7eb6983f1294ee8aa",
+          "draw_calls": 102.0,
+          "shadow_draw_calls": 0
+        }
+      }
+    }
+  },
+  "checks": {
+    "landscape_architecture": "all architecture checks passed",
+    "landscape_lighting": "93 checks, 0 failed",
+    "scenery_destruction": "scenery destruction: 78 checks, 0 failures",
+    "landscape_collision_coverage": "landscape collision coverage: 75 checks, 0 failures",
+    "field_staged_build": "43 field staged build checks, 0 failed",
+    "scenery_build": "all scenery build checks passed"
+  }
+}

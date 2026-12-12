@@ -146,6 +146,7 @@ Added 2026-12-11 at the owner's request, from the [night light audit](../researc
 
 - At a flash the fuselage, the gear and the ground below the aircraft light up; between flashes the navigation lamps leave a faint glow. Before, the lamps lit nothing.
 - To tune in 18E: a bright highlight on the fuselage top beside the light, and a lit disc at the propeller in the flash frame.
+- On 2026-12-12 a dark-night close-up on the Windows RTX 3090, taken at a flash, shows no wash in either renderer ([capture](../research/ray-tracing/VQ-RT-X1/windows-rtx3090-night.jpg)). The lighting sources were being changed by another session at the time; the cause is not known.
 - Not yet captured: Nav mode, a rig with tape, a low pass, the High level, the ray-traced mode. 18A has two views so far; 18B is not started. AI companions carry no night kit, so they get no wash.
 
 - Nothing changes in daylight, on Low, or in the Off and Nav equipment rules beyond what a step states. Saved builds keep their meaning.

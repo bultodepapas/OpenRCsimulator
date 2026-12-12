@@ -60,9 +60,9 @@ const MAX_SURFACE_STATIONS := 192
 const SURFACE_SEARCH_M := 0.12
 const LAMP_SEARCH_M := 0.18
 const SURFACE_QUERY_SCALE := 1000.0 # TriangleMesh tolerances are in input units; RC triangles need mm.
-## Landing light: SpotLight3D energy ≈ irradiance × d² in scene units. ~2,000 cd (a bright LED landing light,
-## estimate) gives ~5 lux at 20 m, i.e. 5·10⁻⁵ of a ~10⁵ lux sun.
-const LANDING_ENERGY := 0.02
+## Estimated on-axis output for the whole fixed-wing installation, on the field's daylight scale.
+const LANDING_PEAK_CD := 2000.0
+const LANDING_ENERGY := LANDING_PEAK_CD / 100000.0
 const LANDING_RANGE_M := 80.0
 const LANDING_ANGLE_DEG := 16.0
 const AUTHORED_ANCHORS := ["nav_left", "nav_right", "nav_tail", "strobe_left", "strobe_right", "strobe_dorsal", "strobe_ventral", "landing", "landing_right"]
@@ -1223,33 +1223,15 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation 
 	var belly: PackedVector3Array = layout.belly
 	var belly_strip := _fitted_or_authored_strip(root, "strip_belly", belly, Vector3.DOWN, authored.strips, layout.get("belly_normals", PackedVector3Array()))
 	if belly_strip != null: kit.add_child(belly_strip)
-	var landing := SpotLight3D.new()
-	landing.name = "landing_light"
-	# In the left wing's leading edge, below the skin: the beam clears the propeller disc it used to light up.
-	if anchors.has("landing"):
-		landing.position = anchors.landing.position
-	else:
-		landing.position = layout.landing
-	var lamp_ahead := Vector3.ZERO if anchors.has("landing") else Vector3(0, 0, -0.012) # an anchor is the lens face itself
-	kit.add_child(_anchored(bulb("landing_lamp", Color("#fff4e0"), landing.position + lamp_ahead, NAV_SIZE_M), anchors, "landing"))
-	_anchored(landing, anchors, "landing")
-	landing.rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0) # aimed a little down from the nose (−z)
-	landing.light_energy = LANDING_ENERGY
-	landing.spot_range = LANDING_RANGE_M
-	landing.spot_angle = LANDING_ANGLE_DEG
-	landing.light_color = Color("#fff4e0")
-	landing.shadow_enabled = false
-	kit.add_child(landing)
+	# An authored anchor is the lens face. The legacy bounds fallback is inside the leading edge.
+	var landing := _landing_beam("landing_light", _anchor_position(anchors, "landing", layout.landing))
+	var lamp_ahead := Vector3.ZERO if anchors.has("landing") else Vector3(0, 0, -0.012)
+	kit.add_child(_anchored(bulb("landing_lamp", landing.light_color, landing.position + lamp_ahead, NAV_SIZE_M), anchors, "landing"))
+	kit.add_child(_anchored(landing, anchors, "landing"))
 	if anchors.has("landing_right"):
-		var companion := landing.duplicate() as SpotLight3D
-		companion.name = "landing_light_right"
-		companion.position = _anchor_position(anchors, "landing_right", landing.position)
-		_anchored(companion, anchors, "landing_right")
-		# A paired installation shares the original beam's total energy.
-		landing.light_energy *= 0.5
-		companion.light_energy = landing.light_energy
-		kit.add_child(companion)
-		kit.add_child(_anchored(bulb("landing_lamp_right", Color("#fff4e0"), companion.position, NAV_SIZE_M), anchors, "landing_right"))
+		var companion := _landing_beam("landing_light_right", _anchor_position(anchors, "landing_right", landing.position))
+		kit.add_child(_anchored(companion, anchors, "landing_right"))
+		kit.add_child(_anchored(bulb("landing_lamp_right", companion.light_color, companion.position, NAV_SIZE_M), anchors, "landing_right"))
 	if installation == "fitted":
 		_fit_removable_bulbs(root, kit, anchors, model_basis)
 	else:
@@ -1267,6 +1249,7 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation 
 			continue
 		var group := "navigation" if label.begins_with("nav_") else "strobe" if label.begins_with("strobe_") else "landing" if label.begins_with("landing_") else "orientation"
 		bindings[group].append(child)
+	_share_landing_energy(bindings.landing)
 	if installation == "fitted":
 		_split_passive_hardware(kit, bindings, root.get_meta("light_groups", GROUPS))
 	bind_groups(kit, bindings, root.get_meta("light_groups", GROUPS))
@@ -1293,25 +1276,37 @@ static func _attach_factory_lights(root: Node3D, kit: Node3D) -> Node3D:
 		kit.add_child(_anchored(lamp, anchors, id))
 		groups[group].append(lamp)
 		if is_landing:
-			var beam := SpotLight3D.new()
-			beam.name = id.replace("landing", "landing_light")
-			beam.position = anchor.position
-			beam.rotation.x = deg_to_rad(-6.0)
-			beam.light_color = color
-			beam.light_energy = LANDING_ENERGY
-			beam.spot_angle = LANDING_ANGLE_DEG
-			beam.spot_range = LANDING_RANGE_M
+			var beam := _landing_beam(id.replace("landing", "landing_light"), anchor.position)
 			kit.add_child(_anchored(beam, anchors, id))
 			groups[group].append(beam)
-	if groups.landing.size() == 4:
-		for item: Node3D in groups.landing:
-			if item is SpotLight3D: item.light_energy *= 0.5
+	_share_landing_energy(groups.landing)
 	if kit.get_child_count() > 0:
 		_mark_hosts(root, kit)
 	root.add_child(kit)
 	bind_groups(kit, groups, root.get_meta("light_groups", GROUPS))
 	set_mode(kit, "all")
 	return kit
+
+
+static func _landing_beam(label: String, aperture: Vector3) -> SpotLight3D:
+	var beam := SpotLight3D.new()
+	beam.name = label
+	beam.position = aperture
+	beam.rotation.x = deg_to_rad(-6.0)
+	beam.light_color = _factory_color("landing")
+	beam.light_energy = LANDING_ENERGY
+	beam.spot_range = LANDING_RANGE_M
+	beam.spot_angle = LANDING_ANGLE_DEG
+	beam.spot_attenuation = 2.0
+	beam.spot_angle_attenuation = 1.0
+	return beam
+
+
+## Split the rated output once, after unsupported seats and disabled anchors have been excluded.
+static func _share_landing_energy(group: Array) -> void:
+	var beams := group.filter(func(node: Node3D) -> bool: return node is SpotLight3D)
+	for beam: SpotLight3D in beams:
+		beam.light_energy = LANDING_ENERGY / beams.size()
 
 
 static func _factory_basis(id: String, anchor: Dictionary) -> Basis:

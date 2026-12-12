@@ -67,6 +67,15 @@
       "completion": "Creator flow: 0 failures"
     },
     {
+      "script": "res://tests/test_lighting_fleet_attachment.gd",
+      "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "5fd693c6b754603af76cae8b17f439062c22ec282f935097c5b4a39a7fe80c74",
+      "completion": "Fleet attachment: 10 families, 100 physical nodes, 71850 mesh vertices, 282 checks, 0 failed"
+    },
+    {
       "script": "res://tests/test_rcv_ground_effects.gd",
       "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
       "driver": "opengl3",

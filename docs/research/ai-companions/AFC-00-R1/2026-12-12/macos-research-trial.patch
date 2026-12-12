@@ -1,0 +1,23 @@
+diff --git a/app/ai/companions/agent.gd b/app/ai/companions/agent.gd
+index 566bbd9a3cde7ecd24030efa9e8cf85336e2df23..7d18c104e38e162bc2bdaa3a306b374456bcc17d 100644
+--- a/app/ai/companions/agent.gd
++++ b/app/ai/companions/agent.gd
+@@ -41,0 +42,4 @@ func configure(player: Node, field: Dictionary, slot: int, count: int, seed_valu
++	if player.experimental_native_macos and player.stage_backend_identity().backend == "native":
++		session.experimental_native_macos = true
++		if not session.setup_stage_backend("native"):
++			return _refuse("Experimental companion backend unavailable.")
+diff --git a/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json b/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
+index 40d7634f4bc8762f5199b8619508903ecbbfcbbf..97a8a90f6d6b7a954034ad283cdc05440ba5a5e5 100644
+--- a/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
++++ b/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
+@@ -68 +68 @@
+-    "sha256": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
++    "sha256": "d151c1c6beac18f7319c7364b05d5028e26d0101ff5876e436c8b0cf210b745a"
+diff --git a/app/data/ai/companions/behavior-manifest.json b/app/data/ai/companions/behavior-manifest.json
+index 719d02b59fdcbd646131b77dc53ec4ef85f11cb6..3c8e0315d07fc9308839d2f3e9feb164ef4f10e7 100644
+--- a/app/data/ai/companions/behavior-manifest.json
++++ b/app/data/ai/companions/behavior-manifest.json
+@@ -5 +5 @@
+-    "res://ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
++    "res://ai/companions/agent.gd": "bfdb685809f7f13df95d2096031140ae44036c3edf05ea6b2d112ae3d9f11fc7",

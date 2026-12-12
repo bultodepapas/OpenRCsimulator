@@ -30,6 +30,7 @@ Declare the collection cadence and sample cap before a run. Compare the early an
 
 | Dated evidence | Result and limit |
 | --- | --- |
+| [December 12 Ángela standard graphics baseline](../research/god-test/2026-12-12-angela-standard/README.md) | Production Automatic on the built-in M1 display. Includes Home, paint changes and ground takeoff through water impact by day and full moon. |
 | [December 12 M1 raster coverage and pipeline counters](../research/god-test/2026-12-12-angela-metal-raster.md) | Reduced transparent coverage in the pilot and lens optics. Includes paired moving tests and pipeline counts before water impact. |
 | [December 12 M1 maneuvers and camera optics](../research/god-test/2026-12-12-angela-maneuvers.md) | Phase-level draw intervals for runway, lake crossing, water impact, drone and Bisonte, with isolated Metal optics comparisons. |
 | [December 12 cloud-layer changes on Ángela](../research/god-test/2026-12-12-angela-metal-weather.md) | Native M1 measurements of frame intervals and time until cloud layers are ready during an in-flight weather edit. |

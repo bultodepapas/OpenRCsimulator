@@ -76,9 +76,12 @@ func _run() -> void:
 		["east_eave", east_origin + Vector3(3.0, 2.35, -4.2), east_origin + Vector3(3.5, 3.1, -2.4), 48.0],
 		["east_foot", east_origin + Vector3(3.05, 0.57, -3.65), east_origin + Vector3(3.5, 0.23, -2.4), 46.0],
 		["east_bench", east_origin + Vector3(-9.4, 1.46, 0.0), east_origin + Vector3(-11.2, 0.91, 1.45), 54.0],
+		["west_chair", origin + Vector3(-9.02, 1.13, -1.40), origin + Vector3(-10.0, 0.56, 0.36), 45.0],
+		["east_chair", east_origin + Vector3(2.05, 1.12, 0.85), east_origin + Vector3(1.02, 0.55, -0.27), 48.0],
 		["service_cradle", origin + Vector3(10.25, 1.31, -0.1), origin + Vector3(11.4, 1.18, 1.4), 45.0],
 		["front", origin + Vector3(1.8, 2.2, -9.0), origin + Vector3(0, 1.95, 0), 66.0],
 		["roof", origin + Vector3(2.0, 8.0, -4.5), origin + Vector3(0, 3.1, 0), 62.0],
+		["east_roof", east_origin + Vector3(-2.0, 8.0, -4.5), east_origin + Vector3(0, 3.1, 0), 62.0],
 		["underside", origin + Vector3(1.0, 1.55, -1.7), origin + Vector3(0, 3.0, 0), 74.0],
 		["eave_detail", origin + Vector3(-3.0, 2.35, -4.2), origin + Vector3(-3.5, 3.1, -2.4), 48.0],
 		["post_foot", origin + Vector3(-3.05, 0.57, -3.65), origin + Vector3(-3.5, 0.23, -2.4), 46.0],
@@ -101,7 +104,8 @@ func _run() -> void:
 		if viewport.get_texture().get_image().save_png(path) != OK:
 			quit(1)
 			return
-		records.append({view = view[0], sha256 = FileAccess.get_sha256(path),
+		var target: Vector3 = view[2]
+		records.append({view = view[0], sha256 = FileAccess.get_sha256(path), at = [target.x, target.y, target.z],
 			eye = [camera.position.x, camera.position.y, camera.position.z], fov = camera.fov,
 			draws = RenderingServer.viewport_get_render_info(rid,
 				RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
@@ -110,7 +114,21 @@ func _run() -> void:
 		push_error("Unknown or repeated shelter view")
 		quit(1)
 		return
-	var report := {complete = true, adapter = RenderingServer.get_video_adapter_name(),
+	var shelters := []
+	for child in world.get_node("Scenery").get_children():
+		if child is MeshInstance3D and str(child.name).begins_with("PitShelter_"):
+			var mesh: Mesh = child.mesh
+			var material := mesh.surface_get_material(0) as ShaderMaterial
+			var frame: Vector4 = material.get_shader_parameter("shelter_frame")
+			shelters.append({id = str(child.name), world_xz = [frame.x, frame.y],
+				surfaces = mesh.get_surface_count(), triangles = mesh.surface_get_array_len(0) / 3,
+				timber = material.get_shader_parameter("wood_albedo").resource_path})
+	if shelters.size() != 2:
+		push_error("The field capture requires both rendered pit shelters")
+		quit(1)
+		return
+	var report := {complete = true, adapter = RenderingServer.get_video_adapter_name(), shelters = shelters,
+		viewport = [viewport.size.x, viewport.size.y],
 		method = RenderingServer.get_current_rendering_method(), records = records,
 		scenery_stats = world.get_node("Scenery").get_meta("stats"),
 		builder_sha256 = FileAccess.get_sha256("res://scenery/prefabs.gd")}
