@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const AirfieldLighting := preload("res://render/landscape_upgrade/airfield_lighting.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -119,6 +120,22 @@ func _run() -> void:
 	_check("Essential keeps shelter optics while revoking shelter native light",
 		work.all(func(spot: SpotLight3D) -> bool: return not spot.visible and not spot.shadow_enabled)
 		and (club._fixtures[0].material as StandardMaterial3D).emission_enabled)
+	if club._supports_shadows:
+		var saved_shadows: Dictionary = ShadowSettings.describe().requested
+		ShadowSettings.apply({"shadow_quality": "high", "shadow_technique": "native"})
+		var external := Node3D.new()
+		root.add_child(external)
+		for i in int(ScenePolicy.field_limits(Vector2i.ZERO).limits["world/spot"]) + 1:
+			external.add_child(SpotLight3D.new())
+		await process_frame
+		_check("overflow restores the native shelter shadows on a powered field",
+			not helper.manages_direct_lights and work.all(func(spot: SpotLight3D) -> bool: return spot.visible and spot.shadow_enabled))
+		external.hide()
+		await process_frame
+		_check("Essential revokes the restored shelter shadows when capacity returns",
+			helper.manages_direct_lights and work.all(func(spot: SpotLight3D) -> bool: return not spot.visible and not spot.shadow_enabled))
+		external.free()
+		ShadowSettings.apply(saved_shadows)
 	ScenePolicy.level = prior_level
 	ScenePolicy.revision += 1
 	helper.apply_lighting({"sun_elevation_deg": -8.0})

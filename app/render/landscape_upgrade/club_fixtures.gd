@@ -253,7 +253,7 @@ func _refresh_shadows(force := false) -> void:
 		var state := ShadowSettings.effective()
 		_quality_allows_shadows = state.native and (state.quality in ["high", "ultra"] or (state.quality == "current" and state.high_profile))
 		_shadow_revision = ShadowSettings.revision
-	var active := _quality_allows_shadows and _base_energy > 0.0 and ScenePolicy.admits_detail(5)
+	var active := _quality_allows_shadows and _base_energy > 0.0 and (not _managed or ScenePolicy.admits_detail(5))
 	if active == _shadow_active and not force: return
 	_shadow_active = active
 	if active and not _candidates_ready:
