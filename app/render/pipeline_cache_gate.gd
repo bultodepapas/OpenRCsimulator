@@ -10,6 +10,8 @@ extends Node
 const QuitTrace := preload("res://render/quit_trace.gd")
 const SETTING := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
 const FLIGHT_CHUNK_MB := 1.0e6
+## Longest wait at exit for queued background work (pipeline compilations take a few hundred ms each).
+const EXIT_DRAIN_LIMIT_MS := 15000
 
 var _idle_chunk_mb := 3.0
 var _deferring := false
@@ -28,16 +30,38 @@ func _process(_delta: float) -> void:
 		ProjectSettings.set_setting(SETTING, FLIGHT_CHUNK_MB if defer else _idle_chunk_mb)
 
 
-## This autoload leaves the tree only at application exit, after the vehicle scene. From here on no background
-## save may start: the pinned engine (4.8-beta2, RenderingDevice::update_pipeline_cache(true) at finalize) holds the
-## device lock while it waits for a pending "PipelineCacheSave" task, and that task needs the same lock first, so a
-## save started by a pipeline compiled during teardown deadlocked the exit (night captures, cold caches). Saves
-## queued before this point are drained when the worker pool leaves the script languages, before the device
-## finalizes; the closing save then writes all remaining growth on the main thread.
+## This autoload leaves the tree only at application exit, after the vehicle scene. Godot 4.6 to 4.8 never finishes
+## quitting when more low-priority WorkerThreadPool tasks are queued at that moment than the pool runs at once
+## (godotengine/godot#126038: the idle workers are not woken again once the queue empties, so
+## WorkerThreadPool::exit_languages_threads() waits forever). A night scene's background pipeline compilations were
+## enough on a six-thread machine. So the queue is emptied here, and from here on no background cache save, which is
+## one more such task, may start; the engine's closing save writes the remaining growth on the main thread.
 func _exit_tree() -> void:
 	QuitTrace.mark("PipelineCacheGate", "exit_tree: background pipeline-cache saves off until exit")
 	_deferring = true
 	ProjectSettings.set_setting(SETTING, FLIGHT_CHUNK_MB)
+	var waited_ms := drain_background_tasks(EXIT_DRAIN_LIMIT_MS)
+	QuitTrace.mark("PipelineCacheGate", "exit_tree: background tasks %s" % ("drained in %d ms" % waited_ms if waited_ms >= 0 else "still queued at the limit"))
+
+
+## Waits until every low-priority task queued so far has started: the pool starts them in order, so a marker task
+## queued last has finished only when the queue before it is empty. Returns the milliseconds waited, or -1 when
+## `limit_ms` passed first (the caller goes on; nothing is cancelled). The wait keeps serving rendering-server
+## calls, so a queued task that asks the server for a value from its worker thread cannot stall it.
+static func drain_background_tasks(limit_ms: int) -> int:
+	var started := Time.get_ticks_msec()
+	var marker := WorkerThreadPool.add_task(_exit_marker, false, "ExitDrain")
+	while not WorkerThreadPool.is_task_completed(marker):
+		if Time.get_ticks_msec() - started >= limit_ms:
+			return -1
+		RenderingServer.force_sync()
+		OS.delay_msec(2)
+	WorkerThreadPool.wait_for_task_completion(marker)
+	return Time.get_ticks_msec() - started
+
+
+static func _exit_marker() -> void:
+	pass
 
 
 func _notification(what: int) -> void:

@@ -24,6 +24,8 @@ static func project(world: Dictionary) -> Dictionary:
 			continue
 		if not proxy.has("fpv_tree"):
 			foliage.append(proxy.duplicate(true))
+			if proxy.has("hedge_open_ends"):
+				hash.update(var_to_bytes([proxy.id, "hedge_open_ends", proxy.hedge_open_ends]))
 			continue
 		if profiles.is_empty():
 			var content := FileAccess.get_file_as_string(PROFILE_PATH).replace("\r\n", "\n")
@@ -121,12 +123,23 @@ static func density_at(proxy: Dictionary, north: float, east: float, down: float
 	var x: float = (-dn * proxy.sin_heading + de * proxy.cos_heading) / proxy.half_x
 	var z: float = (-dn * proxy.cos_heading - de * proxy.sin_heading) / proxy.half_z
 	var y: float = up / proxy.half_down
-	if absf(x) >= 1.0 or absf(y) >= 1.0 or absf(z) >= 1.0:
+	if absf(x) >= 1.0 or absf(y) >= 1.0:
+		return 0.0
+	if str(proxy.get("part", "")) == "hedge":
+		# Local +z points back towards the start of the north/east line.
+		var distance_to_end: float = proxy.half_z * (1.0 - absf(z))
+		var end_bit := 1 if z >= 0.0 else 2
+		var taper := (int(proxy.get("hedge_open_ends", 3)) & end_bit) != 0
+		# Shared span lengths originate in render-space vectors. Accommodate
+		# sub-micrometre endpoint rounding when two interior faces meet.
+		if distance_to_end < -0.000001:
+			return 0.0
+		var cap := clampf(distance_to_end / proxy.half_x, 0.0, 1.0) if taper else 1.0
+		return maxf(0.0, 1.0 - x*x - y*y) * cap
+	if absf(z) >= 1.0:
 		return 0.0
 	if not proxy.has("grid_bytes"):
-		# A hedge runs along its long axis. A bush or an unprofiled crown tapers in all directions.
-		if str(proxy.get("part", "")) == "hedge":
-			return maxf(0.0, 1.0 - x*x - y*y) * minf(1.0, (1.0-absf(z)) * proxy.half_z / proxy.half_x)
+		# A bush or an unprofiled crown tapers in all directions.
 		return maxf(0.0, 1.0 - x*x - y*y - z*z)
 	var gx := (x + 1.0) * (0.5 * GRID) - 0.5
 	var gy := (y + 1.0) * (0.5 * GRID) - 0.5

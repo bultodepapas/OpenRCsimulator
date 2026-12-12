@@ -4117,6 +4117,9 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 			if not _ray_tracing.engine_builds_pending():
 				break
 			await RenderingServer.frame_post_draw
+		if _trace_carried_lights(): # ownership arrived after the light update above: hand the carried lamps over
+			World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, false)
+			_update_aircraft_lights(clock_s)
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
 		print("ray_tracing ", JSON.stringify(_ray_tracing.describe()))
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)

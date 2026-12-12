@@ -1,0 +1,22 @@
+Club Field hedge foliage
+
+The hedge_clumps.png composite is released under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+BOKU LandscapeLab contributors provided the medium and group shrub meshes,
+CC BY-SA 4.0. The runtime twig_cluster.obj is the unmodified medium.obj.
+Thomas Schauppenlehner provided the ilex-twig-01 and prunus-twig-01
+photographs, CC BY 4.0. holly.png and prunus.png resize those photographs.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage
+
+tevy provided Hazel Shrub v1, CC0 1.0.
+https://tevy.dev/models/hazel-shrub
+https://creativecommons.org/publicdomain/zero/1.0/
+
+OpenRC decoded the supplied hazel LOD1 mesh and textures, applied the
+two photographs to the supplied LandscapeLab meshes and baked four
+arrangements into albedo/alpha views from the front, rear and overhead.
+
+The hedge-foot tufts in the composite use LOLIPOP's grass pack under CC BY
+4.0. See the bundled LICENSE_GRASS.txt for original source and attribution.

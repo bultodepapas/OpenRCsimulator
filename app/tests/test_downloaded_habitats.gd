@@ -28,6 +28,7 @@ const ALLOWED_ASSETS := {
 	"grass_lolipop_small": true,
 	"grass_lolipop_tall": true,
 	"forest_leafy_shrub": true,
+	"polyhaven_nettle_cards": true,
 }
 const FLOWER_ASSETS := ["clover_1", "polyhaven_flower_empodium_a", "flower_4_group"]
 const GRASS_ASSETS := ["grass_common_short", "grass_common_tall", "grass_wispy_tall", "polyhaven_fern_02_a"]
@@ -85,6 +86,7 @@ func _test_layout(field: Dictionary, scenery: Dictionary, lake: Dictionary, plan
 	var crop_count := 0
 	var farm_accent_count := 0
 	var accent_triangles := 0
+	var nettle_triangles := 0
 	var corn_count := 0
 	var wheat_count := 0
 	var reed_count := 0
@@ -107,7 +109,12 @@ func _test_layout(field: Dictionary, scenery: Dictionary, lake: Dictionary, plan
 		assets_seen[asset_id] = true
 		zone_counts[zone] = int(zone_counts.get(zone, 0)) + 1
 		triangle_total += source_triangles
-		if int(plant.seed) >= Habitats.DOWNLOADED_GRASS_SEED_START:
+		if zone == "hedge_foot":
+			nettle_triangles += source_triangles
+			_check("hedge foot uses low nettle cards behind the wire", asset_id == Habitats.NETTLE_ID
+				and plant.height_m >= 0.3 and plant.height_m <= 0.6 and plant.north > 239.5
+				and (plant.east < 58.0 or plant.east > 72.0))
+		elif int(plant.seed) >= Habitats.DOWNLOADED_GRASS_SEED_START:
 			accent_triangles += source_triangles
 			if zone == "farm": farm_accent_count += 1
 		_check("placement uses a catalogued download", ALLOWED_ASSETS.has(asset_id) and source_triangles > 0)
@@ -189,9 +196,9 @@ func _test_layout(field: Dictionary, scenery: Dictionary, lake: Dictionary, plan
 	_check("imported plants stay below the 90k provisional triangle budget", triangle_total <= 90000,
 		"%d triangles" % triangle_total)
 	_check("original habitat recipe retains 87,669 triangles",
-		triangle_total - accent_triangles == 87669, "%d original triangles" % (triangle_total - accent_triangles))
+		triangle_total - accent_triangles - nettle_triangles == 87669, "%d original triangles" % (triangle_total - accent_triangles - nettle_triangles))
 	_check("downloaded grass and shrub accents add exactly 1,986 triangles",
-		accent_triangles == 1986 and triangle_total == 89655, "%d accent triangles; %d total" % [accent_triangles, triangle_total])
+		accent_triangles == 1986 and nettle_triangles == 60 and triangle_total == 89715, "%d accent triangles; %d total" % [accent_triangles, triangle_total])
 	_check("zone metadata can distinguish club, edge, meadow, farm and shore", ["club", "edge", "meadow", "farm", "shore"].all(func(zone: String) -> bool: return zone_counts.has(zone)))
 	_check("recipe has all expected zones", zone_counts.get("club", 0) > 0 and zone_counts.get("edge", 0) > 0 \
 		and zone_counts.get("meadow", 0) > 0 and zone_counts.get("farm", 0) > 0 and zone_counts.get("shore", 0) > 0)

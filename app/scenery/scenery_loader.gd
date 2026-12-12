@@ -5,6 +5,8 @@
 ## `collides` must be false: visual nodes stay passive; collision_world builds simulator contacts.
 extends RefCounted
 
+const ClubHedgeProfile := preload("res://scenery/club_hedge_profile.gd")
+const VegetationPlacement := preload("res://scenery/vegetation_placement.gd")
 const Prefabs = preload("res://scenery/prefabs.gd")
 const Models = preload("res://scenery/models.gd")
 const ParkedAircraft = preload("res://scenery/parked_aircraft.gd")
@@ -382,6 +384,11 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		if not Prefabs.CATALOG.has(c) and not Models.CATALOG.has(c):
 			errors.append("%s: unknown prefab '%s'" % [path, c])
 			return
+	if gd.has("tree_variant"):
+		if choices != ["shade_tree"] or not VegetationPlacement.TREE_VARIANTS.has(gd.tree_variant):
+			errors.append(path + ".tree_variant: expected a supported shade_tree variant")
+			return
+		group.tree_variant = gd.tree_variant
 	group.prefab = choices[0]
 	group.choices = choices
 	var rows := _points(errors, path + ".placements", gd.get("placements"), 3, "m, m, deg")
@@ -390,6 +397,12 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		var chosen: String = choices[i % choices.size()] if choices.size() == 1 else choices[int(_seed("%s/%d" % [group.id, i]) % choices.size())]
 		var height := _prefab_height(chosen)
 		var radius := _prefab_radius(chosen)
+		if group.has("tree_variant"):
+			var plant := VegetationPlacement.spec(chosen, 0, "", group.tree_variant)
+			height = plant.height
+			var margin := float(plant.wind_margin)
+			radius = Vector2(absf(plant.crown_offset_x) + 0.5 * float(plant.width) + margin,
+				absf(plant.crown_offset_z) + 0.5 * float(plant.depth) + margin).length()
 		var err := _check_point(r[0], r[1], height, radius, group.zone, geo, profile)
 		# Field trees are pilot-relative. Scenery placements use world north/east.
 		if err.is_empty() and _tree_clash(r[0] - geo.pilot_north, r[1] - geo.pilot_east,
@@ -413,6 +426,10 @@ static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group
 	var width := 0.0
 	match group.type:
 		"hedge":
+			if gd.has("planting"):
+				if typeof(gd.planting) != TYPE_STRING or gd.planting != "club_hedge":
+					errors.append(path + ".planting: unknown hedge profile")
+				group.planting = gd.planting
 			height = _quantity(errors, path + ".height", gd.get("height"), "m")
 			width = _quantity(errors, path + ".width", gd.get("width"), "m")
 		"fence":
@@ -439,6 +456,12 @@ static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group
 			errors.append("%s point (%.1f, %.1f): %s" % [path, r[0], r[1], err])
 			return
 		pts.append(Vector2(r[0], r[1]))
+	if group.get("planting", "") == "club_hedge":
+		var length := 0.0
+		for index in range(1, pts.size()):
+			length += (pts[index] as Vector2).distance_to(pts[index - 1])
+		if length > ClubHedgeProfile.MAX_LENGTH_M or height < ClubHedgeProfile.MAX_HEIGHT_M or width < ClubHedgeProfile.MAX_WIDTH_M:
+			errors.append(path + ": club hedge exceeds its supported length or declared envelope")
 	group.points = pts
 
 

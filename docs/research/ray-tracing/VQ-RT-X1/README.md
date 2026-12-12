@@ -79,7 +79,7 @@ Lane rebuilt with patches 0001 to 0013 in 3 minutes, no new warning; 39 of 39 st
 
 - The shader of patch 0013 compiled on its first run. The known-answer fixture passes 90 of 90 and the feature-off capture is again byte-identical to the official engine.
 - The bounds probe gives identical images with the bound tests on and off, so the new enclosing bound and the merged spheres hide nothing. The engine-scene, MultiMesh, ownership, hit-colour, lamp-grain and sun probes pass with the same readings as before.
-- A night close-up with everything traced exits by itself in 30 seconds on this build, which carries the engine-side fix of patch 0012.
+- A night close-up with everything traced exits by itself in 30 seconds on this build. That does not show patch 0012 worked: the same capture exits without it on this machine, and the patch was later [retired](../2026-12-12-test-host-crashes.md#the-shutdown-deadlock).
 - In the game with the static world the engine now publishes 12 spheres instead of 16 and reuses the reduction while nothing moves. The enclosing bound has a radius of 83 m there, the whole field, so it only helps when the aircraft is alone in the scene.
 
 Flight cost at 1920×1080, same protocol, frame p50 over the setting-off run of the same session:
@@ -97,9 +97,29 @@ Flight cost at 1920×1080, same protocol, frame p50 over the setting-off run of 
 - The engine-built scene still costs about twice the script-built one for the aircraft alone. What remains is on the trace side: 131 TLAS instances, one per mesh surface, where the script registry had 7 merged parts.
 - The gain at 4K, where the bound tests weigh more, has not been measured with this build.
 
+## Fourth run: 4K cost with patch 0013, carried lamps, current scenery
+
+Same build, patches 0001 to 0013, with the application at commit `953a55cce`; 38 of 38 steps passed. [Results](windows-rtx3090-results-run4.json).
+
+Flight cost at 3840×2160 full screen, same protocol, frame p50 over the setting-off run of the same session:
+
+| State | Patches 0001–0011 | Patches 0001–0013 |
+| --- | ---: | ---: |
+| Startup setting off, absolute | 3.272 | 3.176 |
+| Setting on, nothing traced | +0.013 | +0.040 |
+| Aircraft shadow, script-built scene | +0.152 | +0.186 |
+| Aircraft shadow, engine-built scene | +0.361 | +0.268 |
+| Engine scene with the static world and batches | +0.660 | +0.470 |
+| The same with 4 ambient rays and 1 specular ray | +0.744 | +0.491 |
+
+- With patch 0013 everything traced costs 0.49 ms at 4K instead of 0.74 ms, a third less. The engine-built scene now costs 1.4 times the script-built one for the aircraft alone, down from 2.4 times, so merging surfaces into fewer TLAS instances is no longer urgent.
+- The two sessions used different application commits and their baselines differ by 0.1 ms; the script-built rows, which patch 0013 does not touch, moved by 0.03 ms.
+- The feature-off capture is byte-identical to the official engine on the newer application.
+- Day views of the reworked clubhouse and pit shelters trace without errors: 553 TLAS instances, 329 BLAS, 28 batch items, as before.
+- Carried lamps at night: a strobe flash changes only the bulbs and their halos, in both renderers. [Reading and picture](../../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18). The traced mode was suspended in those captures, because a dark night has no sun or moon shadow to own; it still traced seven lamps, and the landing beam shows the gear's traced shadow.
+
 ## Not done
 
-- Patches 0012 and 0013 have not been built on Linux.
 - No validation layers on this machine.
 - No export template, no package, no DLSS combination, no native-kernel or replay check on the lane build.
 - `build_lane.ps1` assumes MSVC and an `F:` drive and does not work on this machine as written; the MinGW route is recorded in the build file above.

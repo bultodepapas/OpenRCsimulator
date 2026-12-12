@@ -15,6 +15,11 @@ const Scenery = preload("res://scenery/scenery.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const DETAIL_VIEWS := {
+	"hedge_ash": {eye = [227.0, -98.0, -2.0], at = [246.0, -78.0, -4.5], fov = 58.0},
+	"hedge_gap": {eye = [211.0, 64.0, -3.0], at = [242.0, 65.0, -1.0], fov = 52.0},
+	"hedge_birches": {eye = [219.0, 200.0, -3.0], at = [248.0, 230.0, -4.5], fov = 55.0},
+	"hedge_meadow": {eye = [27.0, 29.0, -0.8], at = [32.0, 35.0, -0.10], fov = 52.0},
+	"hedge_club_ferns": {eye = [-56.0, -26.0, -1.3], at = [-52.0, -23.0, -0.2], fov = 54.0},
 	"clubhouse_front": {eye = [-6.8, 7.4, -2.1], at = [-20.3, 0.0, -1.9], fov = 47.0},
 	"clubhouse_porch": {eye = [-16.8, -4.84, -1.63], at = [-17.45, 0.85, -1.99], fov = 58.0},
 	"clubhouse_ridge": {eye = [-24.7, 4.7, -5.45], at = [-22.4, 1.4, -4.36], fov = 51.0},

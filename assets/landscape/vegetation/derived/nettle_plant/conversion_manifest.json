@@ -1,0 +1,64 @@
+{
+  "source": {
+    "url": "https://polyhaven.com/a/nettle_plant",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "inputs": [
+    {
+      "path": "LICENSE_NETTLE.txt",
+      "bytes": 385,
+      "sha256": "cebd103c2680974ba59c0e603f3b00b92f43eb0a0d0f5d25d1440f9888a5dfed"
+    },
+    {
+      "path": "nettle_plant.bin",
+      "bytes": 956560,
+      "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
+    },
+    {
+      "path": "nettle_plant_1k.gltf",
+      "bytes": 10450,
+      "sha256": "45baafa16feb0017e6a46712e2aa7afe7841fd00905075ead8316a5fc8314b0e"
+    },
+    {
+      "path": "source.json",
+      "bytes": 1141,
+      "sha256": "d4cb75a1399c80a64b1ef3da54eb02b6f1529909becae130df8d3796ce046851"
+    },
+    {
+      "path": "textures/nettle_plant_alpha_1k.png",
+      "bytes": 189288,
+      "sha256": "61d98e886a20e401f7eb6e2d64e8513b2409e54feb41e83ecbf3b10aaa035810"
+    },
+    {
+      "path": "textures/nettle_plant_diff_1k.jpg",
+      "bytes": 388629,
+      "sha256": "7172a9971818a18a7cb7ebaa144d9d2313b83d2a6180c9582000f7260542ea7b"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "nettle.bin",
+      "bytes": 280,
+      "sha256": "805db5695b4ab9eaf23963ea9e802622c3458856e212c3b88aeb0ad8567c7e09"
+    },
+    {
+      "path": "nettle.gltf",
+      "bytes": 1865,
+      "sha256": "0c461715549ba9995225d8c69b30bb510547c1aefbd9d1d9e4cff2df324e6250"
+    },
+    {
+      "path": "nettle.png",
+      "bytes": 23585,
+      "sha256": "734aec9b53d5e8a8d4387da73aa0f834d04afa188a3079c88ade8c7269781828"
+    }
+  ],
+  "variants": [
+    {
+      "id": "polyhaven_nettle_cards",
+      "source_name": "nettle_plant_tall_a_LOD0",
+      "gltf": "nettle.gltf",
+      "triangles": 4
+    }
+  ]
+}

@@ -12,7 +12,6 @@ var _body: MeshInstance3D
 var _front_bumper: Node3D
 var _rear_bumper: Node3D
 var _source_mesh: ArrayMesh
-var _working_mesh: ArrayMesh
 var _base_arrays: Array = []
 var _surface_primitives: Array[int] = []
 var _surface_formats: Array[int] = []
@@ -24,6 +23,7 @@ var _front_bumper_base := Transform3D.IDENTITY
 var _rear_bumper_base := Transform3D.IDENTITY
 var _last_signature := ""
 var _damage_basis := Basis.IDENTITY
+var _inverse_damage_basis := Basis.IDENTITY
 var _front_offset_basis := Basis.IDENTITY
 var _rear_offset_basis := Basis.IDENTITY
 
@@ -44,6 +44,7 @@ func prepare(visual: Dictionary) -> bool:
 		return false
 	var source: ArrayMesh = source_value
 	_damage_basis = visual.get("damage_basis", Basis.IDENTITY)
+	_inverse_damage_basis = _damage_basis.inverse()
 	if visual.has("damage_basis"):
 		var vehicle_root: Node3D = visual.root
 		_front_offset_basis = front_value.get_parent().global_basis.inverse() * vehicle_root.global_basis
@@ -72,7 +73,7 @@ func prepare(visual: Dictionary) -> bool:
 				has_vertex = true
 			else:
 				bounds = bounds.expand(vertex)
-		arrays_by_surface.append(arrays.duplicate(true))
+		arrays_by_surface.append(arrays)
 		primitives.append(source.surface_get_primitive_type(surface))
 		# Array formats are inferred from the copied arrays. Only the optional
 		# dynamic-update flag is needed for the private runtime copy.
@@ -83,15 +84,10 @@ func prepare(visual: Dictionary) -> bool:
 		deformable.append(_material_can_dent(material, names[surface]))
 	if not has_vertex or bounds.size.x <= 0.0 or bounds.size.y <= 0.0 or bounds.size.z <= 0.0:
 		return false
-	var working := _make_mesh(source, arrays_by_surface, primitives, formats, names, materials,
-		deformable, PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]))
-	if working == null:
-		return false
 	_body = body_value
 	_front_bumper = front_value
 	_rear_bumper = rear_value
 	_source_mesh = source
-	_working_mesh = working
 	_base_arrays = arrays_by_surface
 	_surface_primitives = primitives
 	_surface_formats = formats
@@ -125,8 +121,7 @@ func update(damage: Dictionary) -> bool:
 	)
 	if deformed == null:
 		return false
-	_working_mesh = deformed
-	_body.mesh = _working_mesh
+	_body.mesh = deformed
 	var front_damage := float(damage.get("body_front_damage", 0.0))
 	var rear_damage := float(damage.get("body_rear_damage", 0.0))
 	_front_bumper.transform = _bumper_transform(
@@ -142,7 +137,6 @@ func update(damage: Dictionary) -> bool:
 func reset() -> void:
 	if not _prepared:
 		return
-	_working_mesh = _source_mesh
 	_body.mesh = _source_mesh
 	_front_bumper.transform = _front_bumper_base
 	_rear_bumper.transform = _rear_bumper_base
@@ -170,7 +164,7 @@ func _make_mesh(
 	if source.custom_aabb.size.length_squared() > 0.0:
 		result.custom_aabb = source.custom_aabb.grow(MAX_DENT_M)
 	for surface in base_arrays.size():
-		var arrays: Array = base_arrays[surface].duplicate(true)
+		var arrays: Array = base_arrays[surface].duplicate()
 		if deformable[surface]:
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
 			for vertex_index in vertices.size():
@@ -195,26 +189,31 @@ func _dent_vertex(vertex: Vector3, damage: PackedFloat64Array) -> Vector3:
 	var span := _body_bounds.size
 	var x_mid := 0.5 * (min_corner.x + max_corner.x)
 	var z_mid := 0.5 * (min_corner.z + max_corner.z)
-	var front_weight := _falloff(vertex.z - min_corner.z, span.z * 0.36) \
-		* _falloff(absf(vertex.x - x_mid), span.x * 0.52)
-	var rear_weight := _falloff(max_corner.z - vertex.z, span.z * 0.36) \
-		* _falloff(absf(vertex.x - x_mid), span.x * 0.52)
-	var left_weight := _falloff(vertex.x - min_corner.x, span.x * 0.24) \
-		* _falloff(absf(vertex.z - z_mid), span.z * 0.72)
-	var right_weight := _falloff(max_corner.x - vertex.x, span.x * 0.24) \
-		* _falloff(absf(vertex.z - z_mid), span.z * 0.72)
-	var bottom_weight := _falloff(vertex.y - min_corner.y, span.y * 0.32)
 	var depth := MAX_DENT_M
 	var offset := Vector3.ZERO
-	offset += Vector3(0.0, -depth * 0.25, depth) * float(damage[0]) * front_weight
-	offset += Vector3(0.0, -depth * 0.25, -depth) * float(damage[1]) * rear_weight
-	offset += Vector3(depth, -depth * 0.18, 0.0) * float(damage[2]) * left_weight
-	offset += Vector3(-depth, -depth * 0.18, 0.0) * float(damage[3]) * right_weight
-	offset += Vector3(0.0, depth, 0.0) * float(damage[4]) * bottom_weight
+	if damage[0] > 0.0:
+		var front_weight := _falloff(vertex.z - min_corner.z, span.z * 0.36) \
+			* _falloff(absf(vertex.x - x_mid), span.x * 0.52)
+		offset += Vector3(0.0, -depth * 0.25, depth) * float(damage[0]) * front_weight
+	if damage[1] > 0.0:
+		var rear_weight := _falloff(max_corner.z - vertex.z, span.z * 0.36) \
+			* _falloff(absf(vertex.x - x_mid), span.x * 0.52)
+		offset += Vector3(0.0, -depth * 0.25, -depth) * float(damage[1]) * rear_weight
+	if damage[2] > 0.0:
+		var left_weight := _falloff(vertex.x - min_corner.x, span.x * 0.24) \
+			* _falloff(absf(vertex.z - z_mid), span.z * 0.72)
+		offset += Vector3(depth, -depth * 0.18, 0.0) * float(damage[2]) * left_weight
+	if damage[3] > 0.0:
+		var right_weight := _falloff(max_corner.x - vertex.x, span.x * 0.24) \
+			* _falloff(absf(vertex.z - z_mid), span.z * 0.72)
+		offset += Vector3(-depth, -depth * 0.18, 0.0) * float(damage[3]) * right_weight
+	if damage[4] > 0.0:
+		var bottom_weight := _falloff(vertex.y - min_corner.y, span.y * 0.32)
+		offset += Vector3(0.0, depth, 0.0) * float(damage[4]) * bottom_weight
 	var magnitude := offset.length()
 	if magnitude > depth:
 		offset *= depth / magnitude
-	return _damage_basis.inverse() * (vertex + offset)
+	return _inverse_damage_basis * (vertex + offset)
 
 
 func _recalculate_normals(vertices: PackedVector3Array, indices: PackedInt32Array) -> PackedVector3Array:

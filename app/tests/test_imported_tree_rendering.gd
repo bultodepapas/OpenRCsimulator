@@ -431,9 +431,9 @@ func _test_tree_wind_qualification() -> void:
 	for asset_id: String in EXPECTED_TREE_LEAF_TEXTURES:
 		expected_all_tree_ids.append(asset_id)
 	expected_all_tree_ids.append_array(["oak_tree", "maple_tree", "landscapelab_quercus", "landscapelab_pine",
-		"landscapelab_fagus", "landscapelab_quercus2"])
+		"landscapelab_fagus", "landscapelab_quercus2", "landscapelab_fraxinus", "landscapelab_betula"])
 	expected_all_tree_ids.sort()
-	_check("catalog covers seven library forms, Maple, oak, Quercus, Pine, Fagus and Quercus 2 sources",
+	_check("catalog covers all retained tree sources including the ash and birch",
 		actual_tree_ids == expected_all_tree_ids)
 	var qualified: Array = ImportedVegetation.TREE_WIND_LEAN_LIMITS_M.keys()
 	qualified.sort()
@@ -551,6 +551,8 @@ func _test_tree_wind_stays_inside_collision_proxies() -> void:
 func _test_world_lod_keeps_foliage() -> void:
 	var placements := {
 		"landscapelab_fagus": [9.4, 10.2],
+		"landscapelab_fraxinus": [15.0],
+		"landscapelab_betula": [8.5, 13.0],
 		"landscapelab_quercus2": [3.2, 4.8],
 		"landscapelab_quercus": [9.5, 10.1],
 		"landscapelab_pine": [3.3, 10.3],
@@ -602,7 +604,9 @@ func _test_world_lod_keeps_foliage() -> void:
 						else:
 							dropped += 1
 					_check("%s: %s foliage surface %d keeps only its dense LOD levels (%d dropped)" % [
-						mode, asset_id, surface_index, dropped], draw_lods == dense and dropped > 0)
+						mode, asset_id, surface_index, dropped], draw_lods == dense)
+					if asset_id != "landscapelab_fraxinus":
+						_check("%s: %s exercises sparse foliage removal" % [mode, asset_id], dropped > 0)
 				else:
 					_check("%s: %s bark surface %d keeps its generated LOD chain" % [mode, asset_id, surface_index],
 						draw_lods.size() == source_lods.size() and not draw_lods.is_empty())

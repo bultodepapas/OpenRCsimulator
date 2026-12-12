@@ -1,0 +1,187 @@
+{
+  "source_root": "references/scenery/club-field-hedgerow",
+  "upstream_files": [
+    {
+      "path": "landscapelab/Natural/Plants/Foliage/Meshes/Shrub/group.obj",
+      "bytes": 27545,
+      "sha256": "f7839251875b5aa0b6b2c3238ce04e5a81200260c2a81777546fec90b24c5ff6",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage/Meshes/Shrub/group.obj"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Foliage/Meshes/Shrub/medium.obj",
+      "bytes": 18133,
+      "sha256": "32a9222000eb0e2754981bc77c99fb810d40a8f3cf264ae25ac2abc15706c352",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage/Meshes/Shrub/medium.obj"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Foliage/Textures/LICENSE.csv",
+      "bytes": 37341,
+      "sha256": "acbb4135c34c48292ba85412df6edca330a2b26d38161a29c0370ec383116724",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage/Textures/LICENSE.csv"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Foliage/Textures/ilex-twig-01.png",
+      "bytes": 7976878,
+      "sha256": "3c28045aaaa50c9e536dfe774b73d5ea893a973b84ee28a4e50842d2a75f89ef",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage/Textures/ilex-twig-01.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Foliage/Textures/prunus-twig-01.png",
+      "bytes": 4477744,
+      "sha256": "f6e1663def7d4606bc6748caabb8913b165e42c26904e9839bfb0cd647e9ec5c",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage/Textures/prunus-twig-01.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula.obj",
+      "bytes": 649555,
+      "sha256": "4d485e85d3d09b969a741ad2ba228146c90e167348c094ef724b858687f9e5c7",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula.obj"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_branches_albedo.png",
+      "bytes": 1076643,
+      "sha256": "46e89cff53042c386053b37b07001bdb4140479356d8b402e2c5aaa0a538a2c4",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_branches_albedo.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_branches_normal.png",
+      "bytes": 1223101,
+      "sha256": "b46f1a0937c7bce9e9630a3480f0f4e4e9e92097779d8873e64eb5f0a9c1fe45",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_branches_normal.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_branches_raotrans.png",
+      "bytes": 663836,
+      "sha256": "4079d267956839b55a5bbf0666962b64e5b46fdf19e2a78747dbbacdc40ea405",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_branches_raotrans.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_trunk_albedo.png",
+      "bytes": 1568512,
+      "sha256": "f3e681199254cc50f67f1ab73cb5b221fdd158e847af063faa8a6977b1223fec",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_trunk_albedo.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_trunk_normal.png",
+      "bytes": 2452989,
+      "sha256": "1d02a3066a3cb3c9cb7dec4dd907a5cc71d7e1fbe7331156055c2376e35e6b13",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_trunk_normal.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/Betula_trunk_raotrans.png",
+      "bytes": 1552283,
+      "sha256": "58597f6d1ea0d327d2373cd2e4c41b234fc18d6be534db0c5afef2b4ff6b6ae0",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/Betula_trunk_raotrans.png"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/betula_branches.tres",
+      "bytes": 2028,
+      "sha256": "a91a06126af1ed0a5159f5d18deecc282b2efeab856592839a8c763b227c1352",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/betula_branches.tres"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Betula/betula_trunk.tres",
+      "bytes": 1766,
+      "sha256": "66ab6e00498914015367102d23d49a29d18f49ad99ff6ccdc60222dd6ffdbd37",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Betula/betula_trunk.tres"
+    },
+    {
+      "path": "landscapelab/Natural/Plants/Trees/Fraxinus/Fraxinus.glb",
+      "bytes": 7377388,
+      "sha256": "df349d92cdd22cde8740560b7ad8b46b8eba0fee924f0b930d4163e5770303fa",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees/Fraxinus/Fraxinus.glb"
+    },
+    {
+      "path": "landscapelab/README.md",
+      "bytes": 1718,
+      "sha256": "87680a80f2fe326c387b1ed79c9a1a043fe0b0ce7e72d7f9ba2efe46c462e276",
+      "url": "https://raw.githubusercontent.com/boku-ilen/landscapelab-assets/5db3a1f78694fb6f31db06464281b5196780b2a4/README.md"
+    },
+    {
+      "path": "licenses/CC-BY-4.0.txt",
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+      "url": "https://creativecommons.org/licenses/by/4.0/legalcode.txt"
+    },
+    {
+      "path": "licenses/CC-BY-SA-4.0.txt",
+      "bytes": 20138,
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt"
+    },
+    {
+      "path": "licenses/CC0-1.0.txt",
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
+    },
+    {
+      "path": "polyhaven/nettle_plant/nettle_plant.bin",
+      "bytes": 956560,
+      "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin"
+    },
+    {
+      "path": "polyhaven/nettle_plant/nettle_plant_1k.gltf",
+      "bytes": 10450,
+      "sha256": "45baafa16feb0017e6a46712e2aa7afe7841fd00905075ead8316a5fc8314b0e",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/nettle_plant/nettle_plant_1k.gltf"
+    },
+    {
+      "path": "polyhaven/nettle_plant/textures/nettle_plant_alpha_1k.png",
+      "bytes": 189288,
+      "sha256": "61d98e886a20e401f7eb6e2d64e8513b2409e54feb41e83ecbf3b10aaa035810",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/nettle_plant/nettle_plant_alpha_1k.png"
+    },
+    {
+      "path": "polyhaven/nettle_plant/textures/nettle_plant_arm_1k.jpg",
+      "bytes": 467172,
+      "sha256": "8fb33e5e939b4e089f08c867bf449d9e27aa32af94990c3cad1a89dcabd44f14",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_arm_1k.jpg"
+    },
+    {
+      "path": "polyhaven/nettle_plant/textures/nettle_plant_diff_1k.jpg",
+      "bytes": 388629,
+      "sha256": "7172a9971818a18a7cb7ebaa144d9d2313b83d2a6180c9582000f7260542ea7b",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_diff_1k.jpg"
+    },
+    {
+      "path": "polyhaven/nettle_plant/textures/nettle_plant_nor_gl_1k.jpg",
+      "bytes": 654754,
+      "sha256": "ab5d0cdc9a487a8874b6e9a11bf67ef90319f02bbd74579576198aca90b0fa85",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_nor_gl_1k.jpg"
+    },
+    {
+      "path": "tevy/hazel-shrub/lod0.glb",
+      "bytes": 842352,
+      "sha256": "25408075168c11a8642abf2e90327f916af7075a4f57b33b18223f40c7bb79b6",
+      "url": "https://tevy.dev/models/hazel-shrub/v1/lod0.glb"
+    },
+    {
+      "path": "tevy/hazel-shrub/lod1.glb",
+      "bytes": 253452,
+      "sha256": "f99a1c396f82d554b88dc51cc05856f3abeb27c0f07664e4e0f31896bb225c91",
+      "url": "https://tevy.dev/models/hazel-shrub/v1/lod1.glb"
+    },
+    {
+      "path": "tevy/hazel-shrub/lod2.glb",
+      "bytes": 97288,
+      "sha256": "64cae6a617c34e83efcd3db9d03976ca334c6327da91b7eb9817248747d2d789",
+      "url": "https://tevy.dev/models/hazel-shrub/v1/lod2.glb"
+    }
+  ],
+  "page_snapshots": [
+    {
+      "path": "polyhaven/nettle_plant/source.json",
+      "bytes": 1141,
+      "sha256": "d4cb75a1399c80a64b1ef3da54eb02b6f1529909becae130df8d3796ce046851",
+      "url": "https://api.polyhaven.com/info/nettle_plant"
+    },
+    {
+      "path": "tevy/hazel-shrub/source.html",
+      "bytes": 14151,
+      "sha256": "654b4bbecd74632e6d1f553a19997cef55aa4339d91305bb2ce5df726298ce11",
+      "url": "https://tevy.dev/models/hazel-shrub"
+    }
+  ]
+}
