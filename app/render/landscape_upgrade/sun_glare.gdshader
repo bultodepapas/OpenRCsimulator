@@ -34,6 +34,11 @@ uniform int optics = 0;                           // 0 eye, 1 lens
 uniform int pass_kind = 0;                        // 0 veil, 1 ghosts (lens), drawn on top
 uniform float lens_veil = 0.2;
 
+// The five ghost discs lie on one segment; sizes are fractions of viewport height.
+const float GHOST_FIRST = 0.45;
+const float GHOST_LAST = 2.1;
+const float GHOST_MAX_RADIUS = 0.06;
+varying flat vec4 ghost_bounds;
 varying flat vec3 sun_view;
 varying flat vec2 sun_uv;
 varying flat float sun_valid;
@@ -46,6 +51,13 @@ void vertex() {
 	bool perspective = abs(PROJECTION_MATRIX[3][3]) < 0.5;
 	sun_valid = perspective && sun_view.z < -1e-4 && clip.w > 1e-6 ? 1.0 : 0.0;
 	sun_uv = clip.xy / max(clip.w, 1e-6) * 0.5 + 0.5;
+	if (pass_kind == 1) {
+		vec2 axis = vec2(0.5) - sun_uv;
+		vec2 first = sun_uv + axis * GHOST_FIRST;
+		vec2 last = sun_uv + axis * GHOST_LAST;
+		vec2 radius = GHOST_MAX_RADIUS * vec2(abs(PROJECTION_MATRIX[0][0] / PROJECTION_MATRIX[1][1]), 1.0);
+		ghost_bounds = vec4(min(first, last) - radius, max(first, last) + radius);
+	}
 }
 
 float sky_at(vec2 uv, mat4 inverse_projection) {
@@ -130,6 +142,10 @@ float veil_alpha(vec3 ray, float scale) {
 		return 0.0;
 	}
 	float theta_deg = degrees(acos(clamp(dot(ray, sun_view), -1.0, 1.0)));
+	// Eye needles modulate the veil; beyond its cutoff both terms are zero.
+	if (optics == 0 && theta_deg >= veil_cut_deg) {
+		return 0.0;
+	}
 	float e = scale; // E/B times the disc's visible fraction, clouds and strength
 	float ratio = e * glare_excess(theta_deg) / (1.0 + background_scale * aureole_background(theta_deg));
 	// Around the source on the plane of the sky: the angle φ for the corona and the starburst.
@@ -164,8 +180,8 @@ void secondary_pass(vec3 ray, vec2 screen_uv, float scale, float aspect, out vec
 		return;
 	}
 	vec2 axis = vec2(0.5) - sun_uv;
-	float positions[5] = float[](0.45, 0.8, 1.15, 1.55, 2.1);
-	float sizes[5] = float[](0.012, 0.035, 0.02, 0.06, 0.03);
+	float positions[5] = float[](GHOST_FIRST, 0.8, 1.15, 1.55, GHOST_LAST);
+	float sizes[5] = float[](0.012, 0.035, 0.02, GHOST_MAX_RADIUS, 0.03);
 	vec3 tints[5] = vec3[](vec3(1.0, 0.75, 0.4), vec3(0.4, 1.0, 0.6), vec3(0.6, 0.6, 1.0), vec3(1.0, 0.6, 0.9), vec3(0.7, 0.9, 1.0));
 	float edge_fade = smoothstep(-0.1, 0.15, min(min(sun_uv.x, 1.0 - sun_uv.x), min(sun_uv.y, 1.0 - sun_uv.y)));
 	vec3 color = vec3(0.0);
@@ -182,23 +198,28 @@ void secondary_pass(vec3 ray, vec2 screen_uv, float scale, float aspect, out vec
 }
 
 void fragment() {
-	vec3 ray = view_ray(SCREEN_UV, INV_PROJECTION_MATRIX);
-	float scale = source_scale;
-	if (scale > 0.0) {
-		scale *= disc_visibility(PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-	}
-	vec3 albedo = source_lin;
-	float alpha;
-	if (pass_kind == 0) {
-		alpha = veil_alpha(ray, scale);
-		// The source's own disc outshines its straylight: no veil where the sky shows the disc (FW-MOON-08: the moon's
-		// veil colour is a fraction of its disc). A model in front of the disc is not sky and keeps its veil.
-		if (dot(ray, sun_view) > cos(source_radius) && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
-			alpha = 0.0;
-		}
+	if (pass_kind == 1 && (any(lessThan(SCREEN_UV, ghost_bounds.xy)) || any(greaterThan(SCREEN_UV, ghost_bounds.zw)))) {
+		ALBEDO = vec3(0.0);
+		ALPHA = 0.0;
 	} else {
-		secondary_pass(ray, SCREEN_UV, scale, abs(PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]), albedo, alpha);
+		vec3 ray = view_ray(SCREEN_UV, INV_PROJECTION_MATRIX);
+		float scale = source_scale;
+		if (scale > 0.0) {
+			scale *= disc_visibility(PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		}
+		vec3 albedo = source_lin;
+		float alpha;
+		if (pass_kind == 0) {
+			alpha = veil_alpha(ray, scale);
+			// The source's own disc outshines its straylight: no veil where the sky shows the disc (FW-MOON-08: the moon's
+			// veil colour is a fraction of its disc). A model in front of the disc is not sky and keeps its veil.
+			if (dot(ray, sun_view) > cos(source_radius) && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
+				alpha = 0.0;
+			}
+		} else {
+			secondary_pass(ray, SCREEN_UV, scale, abs(PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]), albedo, alpha);
+		}
+		ALBEDO = encode_for_engine(albedo); // the engine linearises ALBEDO (Compatibility): the moon's dim veil needs it
+		ALPHA = clamp(alpha, 0.0, 1.0);
 	}
-	ALBEDO = encode_for_engine(albedo); // the engine linearises ALBEDO (Compatibility): the moon's dim veil needs it
-	ALPHA = clamp(alpha, 0.0, 1.0);
 }

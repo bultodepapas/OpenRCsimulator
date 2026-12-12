@@ -637,7 +637,10 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 	if tractor == null and not use_population and not VegetationPlacement.handles(prefab):
 		if prefab == "pit_shelter":
 			kit = MeshKit.new()
-			pit_shelter_kits[damage_id] = kit
+			# MeshKit bakes placement into the vertices. Keep the original horizontal
+			# frame so stains, roof panels and grain follow this building's axes.
+			pit_shelter_kits[damage_id] = {kit = kit,
+				frame = Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z)}
 		else:
 			kit = _kit(cells, _cell(pl.north, pl.east))
 	var damage_first := kit.verts.size() if kit != null else 0
@@ -887,10 +890,13 @@ static func _advance_shelter(context: _SceneryBuild) -> void:
 		return
 	var shelter_id: String = context.shelter_ids[context.shelter_index]
 	context.shelter_index += 1
-	var kit: MeshKit = context.pit_shelter_kits[shelter_id]
+	var shelter: Dictionary = context.pit_shelter_kits[shelter_id]
+	var kit: MeshKit = shelter.kit
+	var material := context.shelter_material.duplicate(false) as ShaderMaterial
+	material.set_shader_parameter("shelter_frame", shelter.frame)
 	var node := MeshInstance3D.new()
 	node.name = "PitShelter_" + shelter_id.replace(":", "_")
-	node.mesh = kit.to_mesh(context.shelter_material)
+	node.mesh = kit.to_mesh(material)
 	DamageBatches.capture(node, kit.damage_ranges)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	context.root.add_child(node)

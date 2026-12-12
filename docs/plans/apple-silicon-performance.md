@@ -30,6 +30,7 @@ Declare the collection cadence and sample cap before a run. Compare the early an
 
 | Dated evidence | Result and limit |
 | --- | --- |
+| [December 12 M1 maneuvers and camera optics](../research/god-test/2026-12-12-angela-maneuvers.md) | Phase-level draw intervals for runway, lake crossing, water impact, drone and Bisonte, with isolated Metal optics comparisons. |
 | [December 12 cloud-layer changes on Ángela](../research/god-test/2026-12-12-angela-metal-weather.md) | Native M1 measurements of frame intervals and time until cloud layers are ready during an in-flight weather edit. |
 | [December 12 vehicle loading and motion on Ángel](../research/god-test/2026-12-12-m1-vehicle-loading.md) | Five Metal cases at 2880×1800. Staged scenery reduced the longest loading frame for the helicopter, drone and Bisonte. Motion 1% lows fell for the helicopter and Ugly Stik. |
 | [Instrumented M1 Metal soak](../research/desktop-delivery-investigations/DT-MAC-02/README.md#repeated-30-minute-metal-comparison) | Three 30-minute pairs at the frozen November 3 circuit measured 17.6–23.2% higher sustained process-loop FPS for the combined seven-file shader/lighting change, with 73 matching physics/input windows. Absolute 60 Hz pacing still missed. |

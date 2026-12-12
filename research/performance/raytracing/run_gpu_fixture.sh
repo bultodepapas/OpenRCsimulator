@@ -6,6 +6,7 @@
 #   run_gpu_fixture.sh <godot> <project-dir> <script | -> <new-out-dir> [extra engine arguments...]
 #   A script of `-` runs the project's main scene with RT_USER_ARGS as its only arguments.
 #
+# A run that outlives RT_TIMEOUT_S is left running and reported (exit 6); RT_ON_TIMEOUT=kill restores the old ending.
 # Environment: RT_TEMP_LIMIT_C (80), RT_START_TEMP_C (75), RT_MIN_FREE_VRAM_MIB (1024),
 # RT_MIN_AVAILABLE_KIB (8388608), RT_TIMEOUT_S (120), RT_RESOLUTION (640x360), RT_USER_ARGS (extra fixture
 # arguments after `--`, space separated).
@@ -41,7 +42,7 @@ refuse() { echo "ADMISSION REFUSED: $1" | tee "$OUT/refused.txt" >&2; exit 3; }
 
 # Admission: one engine run at a time on the shared GPU.
 # Match the process name, not command lines: this script's own arguments name the engine binary.
-if pgrep 'Godot_v' >/dev/null 2>&1; then
+if pgrep 'Godot_v' >/dev/null 2>&1 || pgrep 'godot\.linuxbsd' >/dev/null 2>&1; then
   refuse "another engine process is running"
 fi
 TEMP0=$(gpu temperature.gpu)
@@ -101,9 +102,17 @@ while kill -0 "$ENGINE_PID" 2>/dev/null; do
     break
   fi
   if [ $(( $(date +%s) - START )) -ge "$TIMEOUT_S" ]; then
-    STOP_REASON=timeout
-    kill "$ENGINE_PID" 2>/dev/null || true
-    break
+    if [ "${RT_ON_TIMEOUT:-leave}" = kill ]; then
+      STOP_REASON=timeout
+      kill "$ENGINE_PID" 2>/dev/null || true
+      break
+    fi
+    # Default: never end a hung engine on a shared host. Leave it and its display running, name it, and stop.
+    echo "{\"step\": \"VQ-RT-F1 guarded fixture run\", \"stop_reason\": \"timeout_left_running\", \"engine_pid\": $ENGINE_PID, \"display_pid\": $WESTON_PID, \"duration_s\": $(( $(date +%s) - START ))}" > "$OUT/receipt.json"
+    echo "TIMEOUT: engine $ENGINE_PID is still running after ${TIMEOUT_S} s and was left alone (display $WESTON_PID). Inspect it before anything else is launched." >&2
+    ENGINE_PID=
+    trap - EXIT
+    exit 6
   fi
   sleep 1
 done

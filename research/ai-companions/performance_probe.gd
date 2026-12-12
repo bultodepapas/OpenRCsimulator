@@ -8,6 +8,7 @@ const Manager := preload("res://ai/companions/manager.gd")
 const Config := preload("res://ai/companions/config.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 
@@ -80,6 +81,8 @@ func _run() -> void:
 		quit(2)
 		return
 
+	var source_before := _source_hashes()
+	var scenery_options := Scenery.options()
 	var field_result: Dictionary = FieldLoader.load_from()
 	var collision: Dictionary = CollisionSetup.build(field_result.field) if field_result.ok else {}
 	var lake: Dictionary = LakeLoader.load_from(LakeLoader.DEFAULT_PATH)
@@ -94,6 +97,9 @@ func _run() -> void:
 		var row: Dictionary = _run_case(count_value, field_result.field, collision.world, lake.lake)
 		rows.append(row)
 		complete = complete and bool(row.get("complete", false))
+	var source_after := _source_hashes()
+	var sources_match := source_after == source_before
+	complete = complete and sources_match
 	var report := {
 		format = "openrc-companions-performance v2",
 		complete = complete,
@@ -105,7 +111,11 @@ func _run() -> void:
 		warmup_ticks = WARMUP_TICKS,
 		measured_ticks = MEASURED_TICKS,
 		cases = rows,
-		source_sha256 = _source_hashes(),
+		source_sha256 = source_before,
+		source_sha256_after = source_after,
+		sources_match = sources_match,
+		scenery_options = scenery_options,
+		collision_world_identity = collision.world.identity,
 		scope = "Headless player with Club collision and lake context. An enabled fleet uses production manager and agent callbacks. Tick phases follow observed planning batches. World publication is part of fleet callback time. Per-actor hashes cover every measured accepted tick.",
 		note = "Local shared-host software timing, not target-hardware qualification, rendered-frame pacing, 60 fps evidence, or physical validation. Timed agent proxies and callback wrappers add small measurement overhead; production method bodies and call ordering are unchanged."
 	}
@@ -430,6 +440,10 @@ func _source_hashes() -> Dictionary:
 		"app/ai/companions/profile_loader.gd": "res://ai/companions/profile_loader.gd",
 		"app/scenery/collision_setup.gd": "res://scenery/collision_setup.gd",
 		"app/scenery/collision_world.gd": "res://scenery/collision_world.gd",
+		"scenery_layout": Scenery.options().file,
+		"app/main.gd": "res://main.gd",
+		"app/app_root.gd": "res://app_root.gd",
+		"app/data/ai/companions/behavior-manifest.json": "res://data/ai/companions/behavior-manifest.json",
 		"app/sim/environment.gd": "res://sim/environment.gd",
 		"app/data/aircraft/jensen_ugly_stik_60.json": "res://data/aircraft/jensen_ugly_stik_60.json",
 		"app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "res://data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",

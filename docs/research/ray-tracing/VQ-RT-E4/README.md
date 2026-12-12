@@ -72,9 +72,23 @@ Built together with 0009 and 0010 on 2026-12-12; all compiled on the first attem
 | Validation layers on all five probes | No message |
 | Known-answer fixture; feature-off game capture | 90 of 90; SHA-256 `7f0cec87…`, identical to the official engine |
 
+## In the game with patches 0001 to 0011
+
+Club field by day, `--rt=aircraft_shadows --rt_scene=engine --rt_world=on`, looking from the pilot toward the car park. Left the lane with nothing traced, right the engine scene:
+
+![The car park without tracing and with the engine-owned scene](in-game-car-park.jpg)
+
+![The pits and parked aircraft without tracing and with the engine-owned scene](in-game-parked-aircraft.jpg)
+
+- The parked cars and the table under the shelter cast traced shadows. They had none before: they are built without shadow casting.
+- The controller reports 86 aircraft parts, 3 shared and 8 traced-only static objects and 14 traced-only batches marked; the engine reports 550 TLAS instances from 329 BLAS, 14 batches with 28 items, none dropped, none failed, and 108 instances traced in full and taken out of the sun's shadow maps by the engine. 111 casters carry a colour, 3 fall back to grey.
+- Each capture exited by itself in 17 to 54 seconds once the shader caches were warm.
+- The flight cost of this configuration has not been measured: the [test host went down](../2026-12-12-test-host-crashes.md) before that batch.
+
 ## Open
 
-- A flight in engine mode with ownership has not been captured or measured yet.
+- Flight cost in engine mode with ownership, the static world and the batches.
+- The painted contact patches under cars and parked aircraft now sit under a traced shadow.
 - No cost or memory measurement. The usage flags on every mesh buffer with the setting on are unmeasured.
 - Surfaces that alpha-test are traced by the script registry when opaque enough, and skipped by the engine.
 - Stage 3, skinned meshes, is not started.
