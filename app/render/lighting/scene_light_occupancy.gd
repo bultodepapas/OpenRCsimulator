@@ -4,6 +4,13 @@ extends RefCounted
 
 var _field: WeakRef
 var _tree: SceneTree
+# Large scenes use one conservative overlap group. Small sets can price every receiver.
+const MAX_EXACT_RECEIVERS := 96
+var _receivers := {}
+var _coarse := false
+var exact_pairing := false
+var _cameras := {}
+var _patches := {}
 var _peers := {}
 var counts := Vector2i.ZERO
 var revision := 0
@@ -34,12 +41,29 @@ func detach() -> void:
 		if is_instance_valid(light):
 			light.visibility_changed.disconnect(entry.callback)
 	_peers.clear()
+	_receivers.clear()
+	_cameras.clear()
+	_patches.clear()
+	exact_pairing = false
 	_tree = null
 	_field = null
 	counts = Vector2i.ZERO
 
 
 func _added(node: Node) -> void:
+	if node is Camera3D:
+		_cameras[node.get_instance_id()] = weakref(node)
+		return
+	if node is GeometryInstance3D:
+		if _coarse: return
+		var field := _field.get_ref() as Node3D
+		if node.get_world_3d() == field.get_world_3d():
+			_receivers[node.get_instance_id()] = weakref(node)
+			if _receivers.size() > MAX_EXACT_RECEIVERS:
+				_coarse = true
+				_receivers.clear()
+			_changed()
+		return
 	if not (node is OmniLight3D or node is SpotLight3D):
 		return
 	var light := node as Light3D
@@ -69,6 +93,10 @@ func _visibility_changed(id: int) -> void:
 
 func _removed(node: Node) -> void:
 	var id := node.get_instance_id()
+	if _cameras.erase(id): return
+	if _receivers.erase(id):
+		if _receivers.size() <= MAX_EXACT_RECEIVERS: _changed()
+		return
 	if not _peers.has(id):
 		return
 	var entry: Dictionary = _peers[id]
@@ -91,3 +119,139 @@ func _refresh() -> void:
 	var field := _field.get_ref() as Node3D if _field != null else null
 	if is_instance_valid(field) and field.is_inside_tree() and field._occupancy == self:
 		field.refresh_scene_lights()
+
+
+## A group's broad-phase box encloses all its members. External sources are charged
+## against every receiver until that source's owner supplies an influence bound.
+func charge_receivers(groups: Array, envelope: Dictionary) -> void:
+	exact_pairing = false
+	if envelope.paired <= 0 or envelope.limits["world/spot"] <= envelope.paired:
+		return
+	var bounds: Array[AABB] = []
+	if not _coarse:
+		for ref: WeakRef in _receivers.values():
+			var receiver := ref.get_ref() as GeometryInstance3D
+			if not is_instance_valid(receiver):
+				continue
+			# Skins, procedural particles and shader displacement need owner bounds.
+			if not (receiver is MeshInstance3D and receiver.skin == null and receiver.mesh != null) or receiver.is_physics_interpolated_and_enabled():
+				bounds.clear()
+				break
+			var local_box := receiver.custom_aabb
+			if not local_box.has_volume(): local_box = receiver.get_aabb()
+			var box := receiver.global_transform * local_box.grow(receiver.extra_cull_margin + 0.001)
+			if not box.is_finite():
+				bounds.clear()
+				break
+			bounds.append(box)
+	exact_pairing = not bounds.is_empty()
+	if not exact_pairing:
+		bounds.append(AABB())
+	for group: Dictionary in groups:
+		var kind := "spot" if group.costs.has("world/spot") else "omni"
+		var world_scope := "world/" + kind
+		for i in bounds.size():
+			if exact_pairing and group.has("bounds") and not bounds[i].intersects(group.bounds):
+				continue
+			var scope := "receiver/%d/%s" % [i, kind] if exact_pairing else "receiver/field/" + kind
+			group.costs[scope] = group.costs[world_scope]
+			envelope.limits[scope] = envelope.paired
+			envelope.fixed[scope] = mini(envelope.fixed[world_scope], envelope.paired)
+
+
+static func light_bounds(light: Light3D) -> AABB:
+	# A sphere encloses any orientation of the forward cone, including a rotated mast.
+	var reach: float = (light as SpotLight3D).spot_range if light is SpotLight3D else (light as OmniLight3D).omni_range
+	var pose := light.global_transform if light.is_inside_tree() else light.transform
+	var size := pose.basis.get_scale().abs()
+	return AABB(pose.origin, Vector3.ZERO).grow(reach * maxf(1.0, size[size.max_axis_index()]) + 0.001)
+
+
+func active_views() -> Array[Camera3D]:
+	var result: Array[Camera3D] = []
+	var field: Node3D = _field.get_ref()
+	for ref: WeakRef in _cameras.values():
+		var camera := ref.get_ref() as Camera3D
+		if not is_instance_valid(camera) or not camera.current or camera.get_world_3d() != field.get_world_3d():
+			continue
+		var viewport := camera.get_viewport()
+		if viewport is SubViewport and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+			continue
+		result.append(camera)
+	return result
+
+
+## The flood's cone intersects the runway datum in a convex patch. Sample its range-limited
+## outline once for static fixtures; the lamp itself may lie entirely outside the viewport.
+static func ground_patch(spot: SpotLight3D, height: float) -> PackedVector3Array:
+	var pose := spot.global_transform if spot.is_inside_tree() else spot.transform
+	var axis := -pose.basis.z.normalized()
+	var patch := PackedVector3Array()
+	if axis.y >= -0.0001: return patch
+	var distance := (height - pose.origin.y) / axis.y
+	if distance < 0.0 or distance >= spot.spot_range: return patch
+	var center := pose.origin + axis * distance
+	var cosine := cos(deg_to_rad(spot.spot_angle))
+	for i in 12:
+		var angle := TAU * i / 12.0
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var lo := 0.0
+		var hi := spot.spot_range * 2.0
+		for step in 7:
+			var mid := (lo + hi) * 0.5
+			var offset := center + direction * mid - pose.origin
+			var length := offset.length()
+			if length <= spot.spot_range and axis.dot(offset) >= cosine * length:
+				lo = mid
+			else:
+				hi = mid
+		patch.append(center + direction * lo)
+	return patch
+
+
+func rank_light(group: Dictionary, target: Vector3, datum: float, views: Array[Camera3D]) -> void:
+	var light: Light3D = group.light
+	var pose := light.global_transform if light.is_inside_tree() else light.transform
+	var offset := target - pose.origin
+	var spot := light as SpotLight3D
+	var reach: float = spot.spot_range if spot != null else (light as OmniLight3D).omni_range
+	var cone := spot.spot_angle if spot != null else 180.0
+	group.target = offset.length_squared() <= reach * reach and (spot == null or \
+		-pose.basis.z.normalized().dot(offset.normalized()) >= cos(deg_to_rad(cone)))
+	group.bounds = light_bounds(light)
+	if views.is_empty(): return
+	var cached: Dictionary = _patches.get(group.id, {})
+	if cached.is_empty() or cached.pose != pose or cached.range != reach or cached.angle != cone or cached.datum != datum:
+		var patch := PackedVector3Array()
+		if spot != null:
+			patch = ground_patch(spot, datum)
+		else:
+			var h := pose.origin.y - datum
+			if absf(h) < reach:
+				var radius := sqrt(reach * reach - h * h)
+				for i in 12:
+					var a := TAU * i / 12.0
+					patch.append(Vector3(pose.origin.x + cos(a) * radius, datum, pose.origin.z + sin(a) * radius))
+		cached = {"pose": pose, "range": reach, "angle": cone, "datum": datum, "patch": patch}
+		_patches[group.id] = cached
+	group.coverage = coverage(cached.patch, views)
+
+
+static func coverage(patch: PackedVector3Array, views: Array[Camera3D]) -> float:
+	var best := 0.0
+	for camera in views:
+		var clipped := patch
+		for plane in camera.get_frustum():
+			if clipped.size() < 3: break
+			clipped = Geometry3D.clip_polygon(clipped, plane)
+		if clipped.size() < 3: continue
+		var area := 0.0
+		var previous := camera.unproject_position(clipped[-1])
+		for point in clipped:
+			var pixel := camera.unproject_position(point)
+			area += previous.cross(pixel)
+			previous = pixel
+		var viewport_area := camera.get_viewport().get_visible_rect().get_area()
+		if viewport_area > 0.0:
+			best = maxf(best, minf(1.0, absf(area) * 0.5 / viewport_area))
+	return best

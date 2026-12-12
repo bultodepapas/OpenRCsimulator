@@ -135,10 +135,10 @@ func _mesh(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: Color) -
 func append_budget_groups(groups: Array) -> void:
 	for fixture: Dictionary in _fixtures:
 		if fixture.light.get_parent().visible:
-			groups.append({id = fixture.id, importance = 3, minimum = 3, costs = {"world/spot": 1}})
+			groups.append({id = fixture.id, light = fixture.light, importance = 3, minimum = 3, costs = {"world/spot": 1}})
 	for fixture: Dictionary in _beacons:
 		if fixture.light.get_parent().visible:
-			groups.append({id = fixture.id, importance = 2, minimum = 2, costs = {"world/omni": 1}})
+			groups.append({id = fixture.id, light = fixture.light, importance = 2, minimum = 2, costs = {"world/omni": 1}})
 
 
 func set_direct_grants(managed: bool, grants: Dictionary) -> void:
@@ -253,7 +253,7 @@ func _refresh_shadows(force := false) -> void:
 		var state := ShadowSettings.effective()
 		_quality_allows_shadows = state.native and (state.quality in ["high", "ultra"] or (state.quality == "current" and state.high_profile))
 		_shadow_revision = ShadowSettings.revision
-	var active := _quality_allows_shadows and _base_energy > 0.0
+	var active := _quality_allows_shadows and _base_energy > 0.0 and ScenePolicy.admits_detail(5)
 	if active == _shadow_active and not force: return
 	_shadow_active = active
 	if active and not _candidates_ready:

@@ -14228,3 +14228,9 @@ msgstr "このセッションでは従来のシーン照明を使用します。
 
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "機体の照明は低に設定されています。照明ページで自動を選ぶと、機体が周囲を照らせるようになります。"
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "飛行場のライト枠 · スポット %d/%d · 全方向 %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "照らされる面のライト数が上限に達しました。"

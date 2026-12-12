@@ -100,6 +100,9 @@ var _marker_outward: SpotLight3D
 var _selected_marker := -1
 var _occupancy: Occupancy
 var _peer_revision := -1
+var _pair_frame := -1
+var _last_view_check := -1
+var _view_signature := 0
 var _budget_revision := -1
 var _budget_initialized := false
 var _budget_marker := ""
@@ -245,16 +248,28 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	elif ScenePolicy.level == 0 and _occupancy != null:
 		_occupancy.detach()
 		_occupancy = null
+	var view_changed := false
+	var frame := Engine.get_process_frames()
+	if _occupancy != null and powered and ScenePolicy.level >= 2 and (_last_view_check < 0 or frame - _last_view_check >= 12):
+		_last_view_check = frame
+		var facts := []
+		for camera in _occupancy.active_views():
+			facts.append([camera.get_instance_id(), camera.get_camera_transform(), camera.get_camera_projection(), camera.get_viewport().get_visible_rect()])
+		var signature := hash(facts)
+		view_changed = signature != _view_signature
+		_view_signature = signature
 	var peers := _occupancy.revision if _occupancy != null else -1
 	var marker := _marker_id(index)
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
-	if _budget_revision == ScenePolicy.revision and (not manages_direct_lights or (
+	var pair_frame := Engine.get_process_frames() if _occupancy != null and _occupancy.exact_pairing else -1
+	if not view_changed and _pair_frame == pair_frame and _budget_revision == ScenePolicy.revision and (not manages_direct_lights or (
 			_peer_revision == peers and _budget_marker == marker and _budget_damage == damage
 			and _budget_powered == powered and _rank_cell == _target_cell)):
 		return false
 	var was_managed := manages_direct_lights
 	_budget_revision = ScenePolicy.revision
 	_budget_damage = damage
+	_pair_frame = pair_frame
 	_peer_revision = peers
 	_budget_marker = marker
 	_budget_powered = powered
@@ -264,29 +279,44 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	if manages_direct_lights:
 		var groups: Array = []
 		var point := (Vector3(_rank_cell) + Vector3.ONE * 0.5) * 4.0
+		var datum := 0.0
+		if is_inside_tree():
+			point = to_global(point)
+			datum = global_position.y
+		var views: Array[Camera3D] = []
+		if _occupancy != null and powered: views = _occupancy.active_views()
 		for binding: Dictionary in _spot_bindings:
-			var spot: SpotLight3D = binding.node
-			var offset := point - spot.position
-			var d := offset.length()
-			var in_range := d < spot.spot_range and -spot.basis.z.dot(offset.normalized()) >= cos(deg_to_rad(spot.spot_angle))
-			groups.append({id = binding.id, importance = 2, minimum = 2, target = in_range,
-				coverage = clampf(1.0 - d / spot.spot_range, 0.0, 1.0), incumbent = _grants.has(binding.id),
-				costs = {"world/spot": 1}})
+			groups.append({id = binding.id, importance = 2, minimum = 2, light = binding.node, costs = {"world/spot": 1}})
+		var marker_bounds := AABB()
+		if index >= 0:
+			var center := to_global(_marker_centres[index]) if is_inside_tree() else _marker_centres[index]
+			marker_bounds = AABB(center, Vector3.ZERO).grow(MARKER_RANGE_M + 0.001)
 		if marker == "marker/threshold":
-			groups.append({id = marker, importance = 1, minimum = 2, reservation = 3, costs = {"world/spot": 2}})
+			groups.append({id = marker, bounds = marker_bounds, importance = 1, minimum = 2, reservation = 3, costs = {"world/spot": 2}})
 		elif marker == "marker/edge":
-			groups.append({id = marker, importance = 2, minimum = 2, target = true, costs = {"world/omni": 1}})
+			groups.append({id = marker, bounds = marker_bounds, importance = 2, minimum = 2, target = true, costs = {"world/omni": 1}})
 		if is_instance_valid(_pilot_lamp):
-			groups.append({id = "pilot", importance = 2, minimum = 2, costs = {"world/omni": 1}})
+			groups.append({id = "pilot", light = _pilot_lamp, importance = 2, minimum = 2, costs = {"world/omni": 1}})
 		for i in _omnis.size():
-			groups.append({id = "veranda/%d" % i, importance = 3, minimum = 3, costs = {"world/omni": 1}})
+			groups.append({id = "veranda/%d" % i, light = _omnis[i], importance = 3, minimum = 3, costs = {"world/omni": 1}})
 		if is_instance_valid(_club_fixtures):
 			_club_fixtures.append_budget_groups(groups)
-		if not powered:
-			for group: Dictionary in groups:
-				group.enabled = false
+		for group: Dictionary in groups:
+			group.enabled = powered
+			group.incumbent = _grants.has(group.id)
+			if powered and _occupancy != null and group.has("light"):
+				_occupancy.rank_light(group, point, datum, views)
 		var envelope := ScenePolicy.field_limits(_occupancy.counts if _occupancy != null else Vector2i.ZERO)
+		if envelope.paired > 0:
+			if _occupancy != null:
+				_occupancy.charge_receivers(groups, envelope)
+			else:
+				# Detached previews have no receiver inventory yet.
+				for scope: String in envelope.limits:
+					envelope.limits[scope] = mini(envelope.limits[scope], envelope.paired)
+					envelope.fixed[scope] = mini(envelope.fixed[scope], envelope.limits[scope])
 		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed)
+		result["limits"] = envelope.limits
 		result["external_spot_omni"] = _occupancy.counts if _occupancy != null else Vector2i.ZERO
 		if result.ok:
 			next_grants = result.grants
@@ -516,7 +546,7 @@ func _update_from_environment() -> void:
 	var sun_disc: Variant = null if direction_value is Vector3 else material.get_shader_parameter("sun_disc")
 	var exposure := _current_exposure()
 	var damage_changed := manages_direct_lights and is_instance_valid(_club_fixtures) and _budget_damage != _club_fixtures.damage_revision
-	if not damage_changed and (_occupancy == null or _occupancy.revision == _peer_revision) and _budget_revision == ScenePolicy.revision and _poll_valid and material == _polled_material and direction_value == _polled_direction \
+	if not damage_changed and (_occupancy == null or not _occupancy.exact_pairing) and (_occupancy == null or _occupancy.revision == _peer_revision) and _budget_revision == ScenePolicy.revision and _poll_valid and material == _polled_material and direction_value == _polled_direction \
 			and sun_disc == _polled_disc and exposure == _polled_exposure:
 		return
 	if direction_value is Vector3:

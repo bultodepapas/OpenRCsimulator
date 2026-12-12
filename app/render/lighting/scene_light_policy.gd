@@ -68,14 +68,13 @@ static func field_limits(occupied: Vector2i) -> Dictionary:
 	var method := RenderingServer.get_current_rendering_method()
 	var caps: Array = TRIAL_CAPS.get(method, TRIAL_CAPS.gl_compatibility)
 	var cap := int(caps[clampi(level, 1, 5) - 1])
-	if method != "forward_plus":
-		cap = mini(8, cap)
+	var paired := 0 if method == "forward_plus" else 8
 	if method == "gl_compatibility":
-		cap = mini(cap, int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)))
+		paired = mini(paired, int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object", 8)))
 		cap = mini(cap, int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights", 32)))
-	return {"limits": {"world/spot": cap, "world/omni": cap},
-		"fixed": {"world/spot": mini(cap, occupied.x),
-			"world/omni": mini(cap, occupied.y)}}
+	return {"limits": {"world/spot": cap, "world/omni": cap}, "paired": paired,
+		"fixed": {"world/spot": mini(cap, occupied.x), "world/omni": mini(cap, occupied.y)}}
+
 
 
 ## Field owners reuse native nodes as the nearest stake changes. RT hysteresis must follow

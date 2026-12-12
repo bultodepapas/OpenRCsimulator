@@ -15016,3 +15016,9 @@ msgstr "Esta sessão usa a iluminação original da cena."
 
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "A iluminação da aeronave está em Baixa. Escolha Automático em Iluminação para que a aeronave possa iluminar o ambiente."
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "Orçamento do campo · Holofotes %d/%d · Luzes pontuais %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "Uma superfície iluminada atingiu o limite de luzes."

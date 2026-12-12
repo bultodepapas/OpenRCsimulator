@@ -14978,3 +14978,9 @@ msgstr "В этом сеансе используется исходное ос�
 
 msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
 msgstr "Для освещения самолёта выбрано низкое качество. Выберите автоматический режим на странице освещения, чтобы разрешить самолёту освещать окружение."
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "Бюджет аэродрома · Прожекторы %d/%d · Точечные источники %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "Достигнут предел числа источников света для одной поверхности."

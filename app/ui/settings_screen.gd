@@ -1332,6 +1332,20 @@ func _refresh_graphics_info() -> void:
 		detail += "\n" + tr("This session uses the original scene lighting.")
 	elif _draft.aircraft_lighting_quality_source != "inherited" and _draft.aircraft_lighting_quality == "low":
 		detail += "\n" + tr("Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill.")
+	if effective_lights > 0:
+		var view_world := get_viewport().find_world_3d()
+		for field in get_tree().get_nodes_in_group("scene_light_consumers"):
+			if not field is Node3D or field.get_world_3d() != view_world or not field.has_meta("scene_light_budget"):
+				continue
+			var receipt: Dictionary = field.get_meta("scene_light_budget")
+			var limits: Dictionary = receipt.get("limits", {})
+			var used: Dictionary = receipt.get("used", {})
+			if not limits.has("world/spot"): continue
+			detail += "\n" + tr("Field budget · Spots %d/%d · Omnis %d/%d") % [
+				used.get("world/spot", 0), limits["world/spot"], used.get("world/omni", 0), limits["world/omni"]]
+			if (receipt.denied as Dictionary).values().any(func(reason: Variant) -> bool: return str(reason).begins_with("receiver/")):
+				detail += "\n" + tr("A receiving surface has reached its light limit.")
+			break
 	if HighGraphics.requested() == "high" and not HighGraphics.active():
 		detail += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
 	var requested := str(_draft.get("reconstruction", "native"))
