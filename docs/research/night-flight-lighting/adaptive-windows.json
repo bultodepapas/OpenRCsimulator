@@ -496,5 +496,99 @@
     "path": "D:\\OpenRC\\evidence\\adaptive-scene-lighting-20261212\\captured-frames.zip",
     "bytes": 16785060,
     "sha256": "f3c347c241c27c318fa90e151ff2e39aacb22e1e652d6c7efcea6b49d11fe480"
+  },
+  "compatibility_field_and_receiver_checks": {
+    "source": {
+      "commit": "c29e13c00a979071eed48a3fc9f94ef01dfcf1b0",
+      "source_digest": "df96b98f7c61a28f87cc5687a53a1f130e6a8bac5b3cdfb79841044b683b92c0",
+      "manifest_digest": "364a4fc708e16db8a4d19ee4611bc7ae9a51484e9165f384f41d21b8da2cfd6f"
+    },
+    "admission": "DEVIL Windows single-host authority, checked rendered jobs; isolated 1920x1080 engine windows.",
+    "cases": {
+      "field": {
+        "job": "T-48925490a3084c91b235d515c79ef0a9",
+        "attempt": "A-ba224f98422d4dc1afb2ad4543c16209",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "checks": {
+          "reason": "passed",
+          "complete": true,
+          "elapsed_s": 3.532,
+          "counts": {
+            "error": 0,
+            "warning": 0
+          },
+          "missing_required_text": [],
+          "log_sha256": "1e872d0d532f98ecb93618e965af601d7797c3f9f3972e064531e6e632e85fd4",
+          "markers": [
+            "OpenGL API 3.3.0 NVIDIA 621.40 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090",
+            "Runway threshold linear increments outward/inward (0.009265, 0.468463, 0.090116) (0.591393, 0.0349, 0.026481)",
+            "Runway threshold doubled-distance measured/predicted fraction 0.22778727190412 / 0.23113656843254",
+            "112 checks, 0 failed"
+          ]
+        },
+        "imports": {
+          "reason": "passed",
+          "complete": true,
+          "elapsed_s": 217.141,
+          "counts": {
+            "error": 0,
+            "warning": 8
+          },
+          "missing_required_text": [],
+          "log_sha256": "878e6f76061969e7a3ce0a55c65f28deca984e84c44aa936de8377c84fcd7abb",
+          "markers": []
+        }
+      },
+      "pressure": {
+        "job": "T-1e8e911db37540f38871732b24c49ae1",
+        "attempt": "A-825f0d3f006844b58e1218a654d94cb5",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "checks": {
+          "reason": "passed",
+          "complete": true,
+          "elapsed_s": 1.282,
+          "counts": {
+            "error": 0,
+            "warning": 0
+          },
+          "missing_required_text": [],
+          "log_sha256": "ca0b1489370452c2098035320afd2482d2119b9c13be4b924e8dafd7760a1904",
+          "markers": [
+            "OpenGL API 3.3.0 NVIDIA 621.40 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090",
+            "Independent receiver red increment 0.59607845544815",
+            "Scene light receivers: failures=0"
+          ]
+        },
+        "imports": {
+          "reason": "passed",
+          "complete": true,
+          "elapsed_s": 208.688,
+          "counts": {
+            "error": 0,
+            "warning": 8
+          },
+          "missing_required_text": [],
+          "log_sha256": "abd8e06c56fb3dfa33491353b98cb511081a4d518027f63f2b5bd0ef992ecca3",
+          "markers": []
+        }
+      }
+    },
+    "archive": {
+      "path": "D:\\OpenRC\\evidence\\adaptive-scene-lighting-20261212\\c29-checks.zip",
+      "bytes": 46951,
+      "sha256": "8a6133f1784e4c41b64026c01e4f1f9018d2356a984a3547092d322c7da88b04"
+    },
+    "scratch_cleanup": {
+      "task_copy_removed": true,
+      "evidence_retained": [
+        "captured-frames.zip",
+        "c29-checks.zip",
+        "c29-summary.json"
+      ],
+      "observed_free_bytes_before": 72672530432,
+      "observed_free_bytes_after": 85377466368
+    }
   }
 }
