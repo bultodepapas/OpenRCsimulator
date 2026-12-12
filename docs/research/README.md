@@ -352,6 +352,8 @@ The [scenery guide](../SCENERY-PLAN.md) records current default-on behavior and 
 
 ### Field world (time of day and night)
 
+[Wingtip sparks · FW-RGB-19A](night-flight-lighting/wingtip-sparks/README.md) connects photo references, game code, pinned renderer behavior and the C++ motion probe.
+
 The [field-world guide](../FIELD-WORLD-PLAN.md) owns composition and night acceptance. Key evidence: [FW-02 parity](field-world/FW-02/README.md), [FW-20 ephemeris](field-world/FW-20/README.md), [FW-23 night rendering](field-world/FW-23/README.md), [FW-24 stars](field-world/FW-24/README.md), [FW-35 aircraft/field lights](field-world/FW-35/README.md), and the [world tools](../../tools/world/README.md).
 
 [FW-MOON-00 moon audit and sources](field-world/FW-MOON-00/README.md), 2026-10-19, audits the current moon, measures the ephemeris against the NASA SVS 2026 hourly table, surveys where the pilot can see the moon, and registers texture, photometry, earthshine, orientation, extinction, halo, night-vision and eclipse sources ([manifest](field-world/FW-MOON-00/sources.json); local copies in the ignored `references/moon/`). The [moon plan](../plans/moon.md) owns the proposed FW-MOON-01…14.

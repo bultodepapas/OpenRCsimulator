@@ -2,6 +2,8 @@
 
 The fixed-wing Workshop and flight routes implement programmable aircraft lighting. The remaining FW-RGB work is to qualify current fleet art, moving-flight readability, scene cost, renderer lifecycle and the deliverable package. **FW-N stays open until pilots can read the aircraft throughout a dusk/night flight.** Field World owns the track. Aircraft authors own mounts and materials, Workshop owns saved appearance, and graphics/performance owners qualify each target configuration. [Current lighting guide](../AIRCRAFT-LIGHTING.md) · [Ownership](../TRACKS.md) · [Roadmap](../../ROADMAP.md) · [Field-world acceptance](../FIELD-WORLD-PLAN.md#acceptance-and-research)
 
+[FW-RGB-19 · Wingtip spark upgrade](wingtip-sparks.md) proposes distinct sprays and bursts, a fitted Workshop preview, and separate tests for light on the aircraft and reflections on water.
+
 ## What is already in the app
 
 | Steps | Implemented boundary |
