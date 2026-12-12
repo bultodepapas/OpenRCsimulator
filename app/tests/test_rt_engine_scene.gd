@@ -4,7 +4,8 @@ extends SceneTree
 ## the marked instances, so `_pre_draw` runs the real state machine. Covers the fallback to the script registry, the
 ## marked set (stock Stik and a hand-built static field with shared and exclusive nodes), enable/disable ordering,
 ## confirmation from the engine status, the owned-state recheck, unmarking on yield, retire, static drop and freed
-## nodes, the absence of any script-registry object and describe().
+## nodes, the absence of any script-registry object and describe(). Flight shell: the silhouette instances are marked by
+## RID beside the separate meshes, only with engine shadow ownership, and the cue follows the form drawn now.
 
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
@@ -18,6 +19,7 @@ const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
 const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
 const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
 const KitLights := preload("res://render/world/aircraft_lights.gd")
+const Shell := preload("res://render/aircraft_flight_shell.gd")
 
 const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -234,6 +236,10 @@ func _run() -> void:
 	await _test_colors_absent()
 	await _test_emissive_casters()
 	await _test_emissive_absent()
+	await _test_flight_shell()
+	await _test_flight_shell_without_ownership()
+	_test_shell_accessor()
+	await _test_extra_shell()
 	Controller._claim = null
 	ShadowSettings.apply({})
 	print("RT engine scene: %d passed, %d failed" % [checks - failures, failures])
@@ -1567,3 +1573,270 @@ func _test_emissive_absent() -> void:
 		and controller.describe().emission == {"api": false} and not controller.marks.is_empty())
 	controller.retire()
 	_teardown(harness, [model])
+
+
+## A stand-in for a flight shell that offers the accessor (EngineScene.SHELL_ACCESSOR).
+class FakeShell extends Node:
+	var active := true
+	var records: Array = []
+
+	func casting_batches() -> Array:
+		return records
+
+
+func _array_mesh(source: PrimitiveMesh, material: Material) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source.get_mesh_arrays())
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+## An aircraft the flight shell can batch: four body meshes under the root and three under a hinge (two carriers, two
+## silhouettes), and a propeller-like primitive mesh the shell leaves separate. The propeller has the most triangles.
+func _shell_aircraft() -> Dictionary:
+	var aircraft := Node3D.new()
+	aircraft.name = "airplane"
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.8, 0.1, 0.1)
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.1, 0.2, 0.8)
+	var ball := SphereMesh.new()
+	ball.radial_segments = 16
+	ball.rings = 8
+	var bodies: Array = []
+	for index in 4:
+		var part := MeshInstance3D.new()
+		part.name = "body_%d" % index
+		part.mesh = _array_mesh(ball, paint)
+		part.position = Vector3(index * 0.4, 0, 0)
+		aircraft.add_child(part)
+		bodies.append(part)
+	var hinge := Node3D.new()
+	hinge.name = "aileron_hinge"
+	hinge.position = Vector3(0, 0, 1.0)
+	aircraft.add_child(hinge)
+	var surfaces: Array = []
+	for index in 3:
+		var part := MeshInstance3D.new()
+		part.name = "aileron_%d" % index
+		part.mesh = _array_mesh(BoxMesh.new(), trim)
+		part.position = Vector3(index * 0.3, 0, 0)
+		hinge.add_child(part)
+		surfaces.append(part)
+	var spinner := MeshInstance3D.new()
+	spinner.name = "spinner"
+	var big := SphereMesh.new()
+	big.radial_segments = 48
+	big.rings = 24
+	big.material = StandardMaterial3D.new()
+	spinner.mesh = big
+	spinner.position = Vector3(-0.6, 0, 0)
+	aircraft.add_child(spinner)
+	return {"aircraft": aircraft, "bodies": bodies, "surfaces": surfaces, "hinge": hinge, "spinner": spinner}
+
+
+## The shell of `_shell_aircraft`, built and held in the separate form.
+func _bind_shell(built: Dictionary) -> Node:
+	var aircraft: Node3D = built.aircraft
+	var moving: Array[Node3D] = [built.hinge]
+	Shell.bind(aircraft, moving)
+	check("shell: the fixture's shell builds", Shell.prepare(aircraft))
+	var shell := Shell.of(aircraft)
+	shell.forced = "separate"
+	return shell
+
+
+func _is_traced_arguments(controller: FakeEngineController, from: int) -> Array:
+	var asked: Array = []
+	for call: Array in controller.calls.slice(from):
+		if call[0] == EngineScene.IS_TRACED:
+			asked.append(call[1][0])
+	return asked
+
+
+## Flight shell with engine ownership (patches 0006, 0010, 0011): both forms are marked, the visible batches never;
+## the cue follows the form drawn now; a retired shell's silhouettes are forgotten without an engine call.
+func _test_flight_shell() -> void:
+	var built := _shell_aircraft()
+	var aircraft: Node3D = built.aircraft
+	root.add_child(aircraft)
+	var shell := _bind_shell(built)
+	await process_frame
+	var batches := EngineScene.shell_batches(aircraft)
+	var member_counts: Array = batches.map(func(batch: Dictionary) -> int: return (batch.members as Array).size())
+	member_counts.sort()
+	check("shell: one silhouette per carrier, with the meshes it stands for", batches.size() == 2
+		and member_counts == [3, 4], str(member_counts))
+	var silhouettes: Array = batches.map(func(batch: Dictionary) -> RID: return batch.instance)
+	var visible_batches: Array = []
+	for batch: Dictionary in shell.get("_batches"):
+		if int(batch.kind) != Shell.KIND_SHADOW:
+			visible_batches.append(batch.instance)
+	var nodes := EngineScene.aircraft_casters(aircraft)
+	check("shell: the separate meshes stay casters (8 of them)", nodes.size() == 8, str(nodes.size()))
+	var collected: AABB = Projected.collect(aircraft).bounds
+	var boxed := EngineScene.caster_bounds(aircraft, nodes)
+	check("shell: the bounds from mesh boxes enclose the collected shape", boxed.grow(1e-4).encloses(collected)
+		and boxed.size.length() < collected.size.length() * 1.5, "%s vs %s" % [boxed, collected])
+
+	var controller := FakeColorController.new()
+	var harness := _harness(aircraft, null, controller)
+	var scene: RefCounted = harness.scene
+	_frames(controller, 1)
+	check("shell: with engine ownership the silhouettes are casters", scene.shell_casters
+		and controller._shell_sample.size() == 2 and scene.shell_covers(built.bodies[0]) and not scene.shell_covers(built.spinner))
+	var sample: Array = controller._aircraft_sample.map(func(reference: WeakRef) -> String: return reference.get_ref().name)
+	check("shell: the mesh sample holds the uncovered spinner and covered bodies", sample.size() == 3 and sample[0] == "spinner"
+		and str(sample[1]).begins_with("body_"), str(sample))
+	_frames(controller, 3)
+	var expected: Array = _rids(nodes) + silhouettes
+	expected.sort()
+	check("shell: separate meshes and silhouettes are marked", controller.state == Controller.State.ACTIVE
+		and _marked(controller) == expected, "%d marked" % controller.marks.size())
+	check("shell: the visible batches are never marked", visible_batches.size() >= 2
+		and visible_batches.all(func(instance: RID) -> bool: return not controller.marks.has(instance)))
+	var counted: Dictionary = scene.counts()
+	check("shell: counts() lists the silhouettes", int(counted.aircraft) == 8 and int(counted.get("aircraft_shell", 0)) == 2,
+		str(counted))
+	check("shell: each silhouette gets the colour of the largest mesh it stands for",
+		silhouettes.all(func(instance: RID) -> bool: return controller.colors.has(instance))
+		and controller.unmarked_colors == 0, str(controller.colors.size()))
+	# The separate form is drawn: the mesh probes answer.
+	for node: MeshInstance3D in nodes:
+		controller.traced[node.get_instance()] = true
+	var from := controller.calls.size()
+	_frames(controller, Controller.TRACED_CONFIRM + 1)
+	check("shell: while the separate meshes draw, their answers hide the cue", controller.owns_aircraft()
+		and _is_traced_arguments(controller, from).all(func(instance: RID) -> bool: return not silhouettes.has(instance)))
+	# The shell draws: covered meshes are hidden in the server and cannot answer; the silhouettes do.
+	shell.forced = "exact"
+	await process_frame
+	check("shell: the fixture's shell draws now", shell.active and scene.shell_active())
+	from = controller.calls.size()
+	_frames(controller, 5)
+	var asked := _is_traced_arguments(controller, from)
+	var covered: Array = _rids(built.bodies + built.surfaces)
+	check("shell: an untraced silhouette shows the cue", not controller.owns_aircraft())
+	check("shell: only the form drawn now is asked about, one query per frame", asked.size() == 5
+		and asked.all(func(instance: RID) -> bool: return not covered.has(instance))
+		and asked.any(func(instance: RID) -> bool: return silhouettes.has(instance)), str(asked.size()))
+	for instance: RID in silhouettes:
+		controller.traced[instance] = true
+	_frames(controller, Controller.TRACED_CONFIRM + 2)
+	check("shell: traced silhouettes hide the cue again", controller.owns_aircraft())
+	var described: Dictionary = controller.describe()
+	check("shell: describe() reports the shell", described.engine_scene.get("shell", {}).get("active", false) == true
+		and int(described.engine_scene.shell.silhouettes) == 2 and int(described.engine_scene.shell.covered_meshes) == 7
+		and int(described.engine_ownership.shell_sample) == 2, str(described.engine_scene.get("shell", {})))
+	# Yield and resume take both forms.
+	controller.yield_ownership()
+	check("shell: yield releases the silhouette marks too", controller.marks.is_empty() and not controller.owns_aircraft())
+	controller.resume()
+	_frames(controller, 3)
+	check("shell: resumed with both forms marked", _marked(controller) == expected, "%d marked" % controller.marks.size())
+	# The shell retires in flight (a repainted or hidden part): its instances are freed with their marks.
+	from = controller.calls.size()
+	Shell.release(aircraft, true)
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	var touched := false
+	for call: Array in controller.calls.slice(from):
+		touched = touched or (call[1].size() > 0 and call[1][0] is RID and silhouettes.has(call[1][0]))
+	check("shell: a retired shell's silhouettes are forgotten without any engine call", not touched
+		and int(scene.counts().get("aircraft_shell", 0)) == 0 and not scene.shell_active(), str(scene.counts()))
+	_frames(controller, Controller.TRACED_CONFIRM + 3)
+	check("shell: the separate meshes answer again after the shell retired", controller.owns_aircraft())
+	controller.retire()
+	check("shell: retire removes every mesh mark", _rids(nodes).all(func(instance: RID) -> bool:
+		return not controller.marks.has(instance)))
+	_teardown(harness, [aircraft])
+	# Retire with a live shell unmarks its silhouettes in the engine.
+	built = _shell_aircraft()
+	aircraft = built.aircraft
+	root.add_child(aircraft)
+	_bind_shell(built)
+	await process_frame
+	controller = FakeColorController.new()
+	harness = _harness(aircraft, null, controller)
+	_frames(controller, 4)
+	check("shell: a second flight marks its own silhouettes", int((harness.scene as RefCounted).counts().get("aircraft_shell", 0)) == 2)
+	controller.retire()
+	check("shell: retire with a live shell removes every mark", controller.marks.is_empty(), str(controller.marks.size()))
+	_teardown(harness, [aircraft])
+
+
+## Without engine shadow ownership (patches 0006 to 0010 only) nothing can take a silhouette out of the shadow maps:
+## none is marked or asked about. (configure() refuses such an aircraft with `flight_shell`; it needs a device.)
+func _test_flight_shell_without_ownership() -> void:
+	var built := _shell_aircraft()
+	var aircraft: Node3D = built.aircraft
+	root.add_child(aircraft)
+	_bind_shell(built)
+	await process_frame
+	var controller := FakeMultiMeshController.new()
+	var harness := _harness(aircraft, null, controller)
+	var scene: RefCounted = harness.scene
+	_frames(controller, 4)
+	var silhouettes: Array = EngineScene.shell_batches(aircraft).map(func(batch: Dictionary) -> RID: return batch.instance)
+	check("no ownership: the silhouettes are not casters", not scene.shell_casters and controller._shell_sample.is_empty()
+		and silhouettes.size() == 2 and silhouettes.all(func(instance: RID) -> bool: return not controller.marks.has(instance))
+		and not scene.counts().has("aircraft_shell") and not scene.describe(controller.engine_status).has("shell"))
+	controller.retire()
+	_teardown(harness, [aircraft])
+
+
+## The shell's accessor is used when it exists; records without a valid instance or mesh are dropped.
+func _test_shell_accessor() -> void:
+	var aircraft := Node3D.new()
+	var shell := FakeShell.new()
+	shell.name = Shell.NODE_NAME
+	aircraft.add_child(shell)
+	var instance := RenderingServer.instance_create()
+	var mesh := _array_mesh(BoxMesh.new(), StandardMaterial3D.new())
+	shell.records = [{"instance": instance, "mesh": mesh, "carrier": aircraft, "members": []},
+		{"instance": RID(), "mesh": mesh}, {"instance": instance}, "not a record"]
+	var batches := EngineScene.shell_batches(aircraft)
+	check("accessor: the shell's own records are used, invalid ones dropped", batches.size() == 1
+		and batches[0].instance == instance)
+	var bare := Node3D.new()
+	check("accessor: no aircraft or no shell, no silhouettes", EngineScene.shell_batches(null).is_empty()
+		and EngineScene.shell_batches(bare).is_empty())
+	bare.free()
+	RenderingServer.free_rid(instance)
+	aircraft.free()
+
+
+## The real shell (Extra 300 electric): its silhouettes are found and stand for most of the casting meshes.
+func _test_extra_shell() -> void:
+	var airplane: Dictionary = AirplaneBuilder.build("extra-300-electric")
+	var model := airplane.get("root") as Node3D
+	check("Extra: the electric Extra 300 builds", model != null)
+	if model == null:
+		return
+	root.add_child(model)
+	Projected.tag_articulation(airplane)
+	AirplaneBuilder.prepare_flight_view(airplane)
+	await process_frame
+	var shell := Shell.of(model)
+	check("Extra: the flight shell is built", shell != null and int(shell.stats.get("shell_meshes", 0)) > 0)
+	if shell == null:
+		model.free()
+		return
+	var batches := EngineScene.shell_batches(model)
+	var silhouette_triangles := 0
+	var covered := {}
+	for batch: Dictionary in batches:
+		silhouette_triangles += EngineScene._surface_triangles(batch.mesh, 0)
+		for member: MeshInstance3D in batch.members:
+			covered[member] = true
+	var casters := EngineScene.aircraft_casters(model)
+	var covered_casters := casters.filter(func(node: MeshInstance3D) -> bool: return covered.has(node)).size()
+	check("Extra: one silhouette per carrier, with the shell's shadow triangles", batches.size() >= 2
+		and silhouette_triangles == int(shell.stats.shadow_triangles), "%d silhouettes, %d triangles" % [batches.size(), silhouette_triangles])
+	check("Extra: the silhouettes stand for most casting meshes", covered_casters * 2 > casters.size()
+		and covered_casters < casters.size(), "%d of %d" % [covered_casters, casters.size()])
+	var bounds := EngineScene.caster_bounds(model, casters)
+	check("Extra: the bounds from mesh boxes are finite and aircraft sized", bounds.size.is_finite()
+		and bounds.size.length() > 0.5 and bounds.size.length() < 20.0, str(bounds))
+	model.free()
+

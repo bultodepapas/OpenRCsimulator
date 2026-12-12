@@ -79,7 +79,8 @@ const DEFAULTS := {
 	"shadow_distance": ShadowSettings.DEFAULTS.shadow_distance,
 	"shadow_softness": ShadowSettings.DEFAULTS.shadow_softness,
 	"shadow_cloud": ShadowSettings.DEFAULTS.shadow_cloud,
-	# VQ-RT-F4: experimental ray tracing ([graphics] in display.cfg); never chosen by Automatic graphics.
+	# VQ-RT-F4: experimental ray tracing ([graphics] in display.cfg); never chosen by Automatic graphics. These are
+	# the official engine's values; `defaults()` gives the running engine's (the ray-tracing lane starts on "full").
 	"ray_tracing": RayTracingSettings.DEFAULTS.ray_tracing,
 	"ray_tracing_quality": RayTracingSettings.DEFAULTS.ray_tracing_quality,
 	"ui_scale": 1.0,
@@ -241,10 +242,18 @@ static func _matching_gpu_defaults(candidate: Dictionary, previous: Variant) -> 
 	return owned
 
 
+## DEFAULTS for the running engine: the ray-tracing keys follow RayTracingSettings.default_request(), which is
+## "full" on the ray-tracing engine lane and DEFAULTS' "off" on the official engine.
+static func defaults() -> Dictionary:
+	var result := DEFAULTS.duplicate(true)
+	result.merge(RayTracingSettings.default_request(), true)
+	return result
+
+
 ## Return validated values plus file status. Invalid files are preserved as `.bad` for inspection.
 static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}) -> Dictionary:
 	owned_gpu_defaults.clear()
-	var result := DEFAULTS.duplicate(true)
+	var result := defaults()
 	result.writable = true
 	result.note = ""
 	if not FileAccess.file_exists(file_path):
@@ -260,7 +269,7 @@ static var first_run_applies := false
 
 
 static func recommended_defaults() -> Dictionary:
-	return _with_first_run_defaults(DEFAULTS.duplicate(true))
+	return _with_first_run_defaults(defaults())
 
 
 ## The graphics choices Settings → "Restore graphics defaults" resets. TELEM-04 telemetry reports whether they all
@@ -271,7 +280,7 @@ static func graphics_default_keys() -> Array[String]:
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
-	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to Off
+	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to defaults()
 	keys.append_array(["lens_effects", "lens_rain", "lens_grime", "impact_effects", "aircraft_lighting_show_vfx"])
 	return keys
 
@@ -345,7 +354,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.writable = false
 		result.note = "display settings use a newer version and will not be overwritten"
 
-	var raw := DEFAULTS.duplicate(true)
+	var raw := defaults()
 	raw.window_mode = cfg.get_value("display", "window_mode", DEFAULTS.window_mode)
 	raw.window_resolution = cfg.get_value("display", "window_resolution", DEFAULTS.window_resolution)
 	raw.ui_scale = cfg.get_value("display", "ui_scale", DEFAULTS.ui_scale)
@@ -368,8 +377,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
 	raw.rc_track = cfg.get_value("graphics", "rc_track", DEFAULTS.rc_track)
-	raw.ray_tracing = cfg.get_value("graphics", "ray_tracing", DEFAULTS.ray_tracing)
-	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", DEFAULTS.ray_tracing_quality)
+	raw.ray_tracing = cfg.get_value("graphics", "ray_tracing", raw.ray_tracing) # a missing key keeps defaults()
+	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", raw.ray_tracing_quality)
 	raw.opaque_panels = cfg.get_value("accessibility", "opaque_panels", DEFAULTS.opaque_panels)
 	raw.reduced_motion = cfg.get_value("accessibility", "reduced_motion", DEFAULTS.reduced_motion)
 	raw.menu_volume = cfg.get_value("audio", "menu_volume", DEFAULTS.menu_volume)
@@ -409,7 +418,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		var single := DEFAULTS.duplicate(true)
 		single[key] = raw[key]
 		if not validate(single).ok:
-			raw[key] = DEFAULTS[key]
+			raw[key] = defaults()[key] if RayTracingSettings.DEFAULTS.has(key) else DEFAULTS[key]
 			recovered_base = true
 	if recovered_base:
 		result.note = _append_note(result.note, "invalid display values were replaced with defaults")
@@ -552,8 +561,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var rc_track: Variant = raw.get("rc_track", DEFAULTS.rc_track)
 	if typeof(rc_track) != TYPE_STRING or rc_track not in RC_TRACK_LEVELS:
 		errors.append("rc_track must be auto, on or off")
+	var ray_tracing_defaults := RayTracingSettings.default_request()
 	for key: String in RayTracingSettings.DEFAULTS:
-		if not _valid_ray_tracing_value(key, raw.get(key, DEFAULTS[key])):
+		if not _valid_ray_tracing_value(key, raw.get(key, ray_tracing_defaults[key])):
 			errors.append("%s must be one of %s" % [key, ", ".join(RayTracingSettings.CHOICES[key])])
 	for key: String in AIRCRAFT_LIGHTING_FILE_KEYS:
 		if not _valid_aircraft_lighting_value(key, raw.get(key, DEFAULTS[key])):
@@ -615,7 +625,7 @@ static func validate(raw: Variant) -> Dictionary:
 	for key: String in LENS_FILE_KEYS:
 		normalized[key] = raw.get(key, DEFAULTS[key])
 	for key: String in RayTracingSettings.DEFAULTS:
-		normalized[key] = raw.get(key, DEFAULTS[key])
+		normalized[key] = raw.get(key, ray_tracing_defaults[key])
 	normalized.merge(CameraSettings.normalized(raw))
 	return {"ok": true, "config": normalized, "errors": errors}
 

@@ -14858,8 +14858,11 @@ msgstr "Qualità del ray tracing"
 msgid "Aircraft shadows"
 msgstr "Ombre dell’aereo"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Sperimentale. Calcola l’ombra solare dell’aereo con il ray tracing sulle schede grafiche compatibili. La grafica automatica non lo attiva mai. Le modifiche si applicano dal prossimo volo."
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Sperimentale. «Ombre dell’aereo» calcola l’ombra solare dell’aereo con il ray tracing sulle schede grafiche compatibili. «Completo» calcola anche il campo, la vegetazione, le luci notturne, l’ombreggiatura ambientale e i riflessi; richiede la versione con ray tracing e, senza di essa, calcola solo l’ombra dell’aereo. La grafica automatica non lo attiva mai. Le modifiche si applicano dal prossimo volo."
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "Questa versione non include il motore di ray tracing; solo l’ombra dell’aereo è calcolata con il ray tracing."
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Una qualità più alta traccia più raggi per bordi d’ombra più morbidi e richiede più tempo di GPU."

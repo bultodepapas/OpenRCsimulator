@@ -57,6 +57,21 @@
 ## Refused: camera-facing cards (`*_vegetation_impostor`), every other plant (`*_vegetation_ground_cover`: grass,
 ## flowers, meadows, crops, reeds, shrubs, habitats) and a tree with any other material (`*_vegetation_material`).
 ## Vegetation has its own reach (VEGETATION_REACH_M) and budget, nearest first (prepare_batches, prepare_nodes).
+##
+## Whole field (`whole_field`, engine rules with the engine's shadow ownership of lane patch 0011 only; the full
+## ray-tracing mode): EXCLUSIVE casters may be traced while the projected cues are shown too, each by what its other
+## shadow is then. Plan entries carry `whole_field` (may be marked while the cues are shown):
+## - A field-policy caster outside every projector (a pit shelter) whose contact hull is not drawn (its `shadows_`
+##   cell mesh is replaced by a projected cell cue) has no shadow at all under the Auto technique: traced.
+## - The meshes of a projected cell cue that also draws people are traced when every people batch that cue may draw
+##   is traced too, and each of those batches only when every cue that may draw it is such a cue (`resolve_whole_field`).
+##   The cue is then hidden once the engine confirms its meshes and people traced (`people_sources`).
+## - The field policy's native people batches (pilots, standing and seated people: refused otherwise, because they cast
+##   with their real alpha cut under Native) join as traced-only people that are marked only while the cues are shown
+##   (`auto_only`); under Native they keep their shadow-map shadow, as before.
+## - A prop batch that casts natively and has a contact decal is traced with its decal left in place, like the
+##   traced-only cars; the engine takes it out of the shadow maps while it traces it.
+## - A tree batch whose sun-following contact hull is drawn keeps hull and shadow-map shadow (not traced).
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
@@ -155,10 +170,17 @@ static var _overlay: RegEx = null
 ## With `allow_multimesh` it also returns {multimesh: [{node, ownership, path, items, surfaces, triangles_per_item,
 ## bounds}], multimesh_refused: [...]} (collect_batches), and MultiMesh nodes leave the mesh path's refusals.
 ## `engine_rules`: the engine-owned scene's rules (TRACED_ONLY, far cut-off ranges; see the header).
-static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: bool = false) -> Dictionary:
+## `whole_field` (engine rules only): the whole-field facts of the header are recorded for `prepare`; without it the
+## result is exactly as before.
+static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: bool = false,
+		whole_field: bool = false) -> Dictionary:
 	var result := {"candidates": [], "refused": [], "sources": []}
 	if field == null or not is_instance_valid(field):
 		return result
+	var whole := whole_field and engine_rules
+	if whole:
+		result.whole_field = true
+		result.people_sources = []
 	var policy: Node = field.get_meta(POLICY_META) if field.has_meta(POLICY_META) else null
 	var natives: Array = policy.call("native_casters") if is_instance_valid(policy) and policy.has_method("native_casters") else []
 	var wind: Array = field.get_meta("wind_cues", [])
@@ -172,7 +194,7 @@ static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: 
 				continue
 			visited[source] = true
 			_collect_source(field, source, int(projector.get_meta("population_triangles", 0)) > 0, natives, wind,
-				visited, shader_cache, result, engine_rules)
+				visited, shader_cache, result, engine_rules, whole)
 	# Native casters outside every projector (pit shelters, people batches).
 	for caster: Variant in natives:
 		if not is_instance_valid(caster) or visited.has(caster):
@@ -186,7 +208,10 @@ static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: 
 		if reason.is_empty():
 			reason = admission_reason(caster, false, shader_cache, engine_rules)
 		if reason.is_empty():
-			result.candidates.append({"node": caster, "ownership": Ownership.EXCLUSIVE, "source": null})
+			var candidate := {"node": caster, "ownership": Ownership.EXCLUSIVE, "source": null}
+			if whole:
+				candidate.whole_field = not hull_shown(caster, field)
+			result.candidates.append(candidate)
 		else:
 			_refuse(result, field, caster, reason)
 	# Anything else under Scenery that casts natively in every technique.
@@ -196,16 +221,51 @@ static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: 
 		if vegetation_rules(engine_rules):
 			_collect_hedges(field, scenery, wind, visited, result)
 	if allow_multimesh:
-		collect_batches(field, natives, wind, shader_cache, result, engine_rules)
+		collect_batches(field, natives, wind, shader_cache, result, engine_rules, whole)
 	return result
 
 
+## Whole field: whether the sun-following contact hull of a field-policy caster outside every projector is drawn while
+## the projected cues are shown. Only a pit shelter is known (scenery.gd names it after its hull's damage id and
+## draws the hull in its cell's `shadows_` mesh, which a projected cell cue replaces); anything else counts as drawn.
+static func hull_shown(node: Node, field: Node) -> bool:
+	var scenery := field.get_node_or_null(SCENERY) if field != null else null
+	var node_name := str(node.name)
+	if scenery == null or node.get_parent() != scenery or not node_name.begins_with("PitShelter_") \
+			or not scenery.has_meta("directional_shadow_groups"):
+		return true
+	var manager := field.get_node_or_null(MANAGER)
+	var groups: Dictionary = scenery.get_meta("directional_shadow_groups")
+	for key: Variant in groups:
+		for source: Variant in groups[key]:
+			if not source is Dictionary \
+					or "PitShelter_" + str((source as Dictionary).get("damage_id", "")).replace(":", "_") != node_name:
+				continue
+			if not key is Vector2i:
+				return true
+			var plane := scenery.get_node_or_null("shadows_%d_%d" % [(key as Vector2i).x, (key as Vector2i).y])
+			if plane == null:
+				return false
+			# Replaced for good only by a cell cue (FieldProjectedShadows.attach hides it when it admits the cell).
+			var cell := scenery.get_node_or_null("cell_%d_%d" % [(key as Vector2i).x, (key as Vector2i).y])
+			if manager == null or cell == null:
+				return true
+			for projector: Node in manager.get("projectors"):
+				if is_instance_valid(projector) and projector.get("source") == cell:
+					return false
+			return true
+	return false # no hull was built for it
+
+
 ## One projector source: SHARED when every mesh its cue draws is admitted and it draws no people, EXCLUSIVE otherwise.
+## `whole`: the meshes of a cue that only people keep from being hidden carry `cue_source` (resolve_whole_field).
 static func _collect_source(field: Node3D, source: Node3D, carries_people: bool, natives: Array, wind: Array,
-		visited: Dictionary, shader_cache: Dictionary, result: Dictionary, engine_rules: bool = false) -> void:
+		visited: Dictionary, shader_cache: Dictionary, result: Dictionary, engine_rules: bool = false,
+		whole: bool = false) -> void:
 	var animated := animated_reason(source, field, wind)
 	var entries := Projected.mesh_entries(source, false)
 	var reasons: Array[String] = []
+	var meshes_traceable := animated.is_empty()
 	var suppressible := not carries_people and animated.is_empty()
 	for entry: Dictionary in entries:
 		var mesh := entry.instance as MeshInstance3D
@@ -222,15 +282,24 @@ static func _collect_source(field: Node3D, source: Node3D, carries_people: bool,
 		reasons.append(reason)
 		if not reason.is_empty() and projects_above(mesh, entry.to_model):
 			suppressible = false
+			meshes_traceable = false
+	# Whole field: only the people keep this cue; with the people traced as well it can be hidden (lane patch 0015
+	# traces their alpha-cut surfaces solid).
+	var people_cue := whole and carries_people and meshes_traceable and not entries.is_empty() and coverage_supported()
 	for index in entries.size():
 		var mesh := entries[index].instance as MeshInstance3D
 		if not reasons[index].is_empty():
 			_refuse(result, field, mesh, reasons[index])
 		else:
-			result.candidates.append({"node": mesh, "ownership": Ownership.SHARED if suppressible else Ownership.EXCLUSIVE,
-				"source": source if suppressible else null})
+			var candidate := {"node": mesh, "ownership": Ownership.SHARED if suppressible else Ownership.EXCLUSIVE,
+				"source": source if suppressible else null}
+			if people_cue:
+				candidate.cue_source = source
+			result.candidates.append(candidate)
 	if suppressible and not entries.is_empty():
 		result.sources.append(source)
+	if people_cue:
+		(result.people_sources as Array).append(source)
 
 
 static func _walk_scenery(field: Node3D, node: Node, wind: Array, visited: Dictionary, shader_cache: Dictionary,
@@ -715,8 +784,10 @@ static func _refusal(field: Node, node: Node, reason: String) -> Dictionary:
 ## (so their verdicts lead the refusal examples). Adds result.multimesh (admitted, see `collect`) and
 ## result.multimesh_refused. `natives`: the field policy's native casters (judged by material only, EXCLUSIVE).
 ## `engine_rules`: people batches may join (VQ-RT-M1a: TRACED_ONLY, `cue_drawn` when a projected cue may draw an item).
+## `whole` (whole field): the policy's native people batches join as `auto_only` people; people entries list the cues
+## that may draw them (`cue_sources`) and every exclusive entry says whether it may be traced beside the cues.
 static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_cache: Dictionary, result: Dictionary,
-		engine_rules: bool = false) -> void:
+		engine_rules: bool = false, whole: bool = false) -> void:
 	result.multimesh = []
 	result.multimesh_refused = []
 	var owner_of := {}
@@ -738,7 +809,7 @@ static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_c
 		var batch := node as MultiMeshInstance3D
 		var native := natives.has(batch)
 		var owner_name := str(owner_of[batch])
-		var reason := batch_reason(batch, field, owner_name, wind, native, shader_cache, engine_rules)
+		var reason := batch_reason(batch, field, owner_name, wind, native, shader_cache, engine_rules, whole)
 		var bounds := AABB()
 		if reason.is_empty():
 			bounds = batch_bounds(batch)
@@ -752,10 +823,12 @@ static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_c
 		var person := engine_rules and is_person(batch) # admitted by batch_reason, so never native
 		var tree := vegetation_rules(engine_rules) and not person and is_vegetation(batch) # admitted: a tree
 		var casts := batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var decal_only := false
 		if person:
 			ownership = Ownership.TRACED_ONLY # nothing to own: no shadow-map shadow, and the contact patch stays
 		elif native or (casts and MULTIMESH_DECAL_OWNERS.has(owner_name)) or (tree and casts and vegetation_hull_drawn(batch, field)):
 			ownership = Ownership.EXCLUSIVE
+			decal_only = not native and not tree # its other cue is a contact decal, which stays (as under traced-only props)
 		elif not casts:
 			ownership = Ownership.TRACED_ONLY
 		var casting := batch_casting(batch, shader_cache, person, tree)
@@ -763,6 +836,11 @@ static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_c
 			"path": str(field.get_path_to(batch)), "items": batch_items(batch.multimesh),
 			"surfaces": int(casting.surfaces), "triangles_per_item": int(casting.triangles), "bounds": bounds,
 			"people": person, "cue_drawn": person and people_cue_drawn(batch, field), "vegetation": tree}
+		if whole:
+			# A native people batch casts in the shadow maps under Native: it is marked only while the cues are shown.
+			entry.auto_only = person and native
+			entry.cue_sources = people_cue_sources(batch, field) if bool(entry.cue_drawn) else []
+			entry.whole_field = decal_only
 		if tree:
 			# Measured here, at flight load, so the mark (engine_scene.gd) finds it cached.
 			var mark := coverage_mark(batch)
@@ -777,8 +855,9 @@ static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_c
 ## flat items (mesh bounds x item scale lower than FLAT_M) and ground-overlay names do. People (VQ-RT-M1a) only under
 ## `engine_rules`, never as a field-policy native caster, with the people's shader exempt from the alpha-test and
 ## vertex-motion refusals (every other material still refuses).
+## `whole` (whole field): a field-policy native people batch is not refused (collect_batches lists it `auto_only`).
 static func batch_reason(batch: MultiMeshInstance3D, field: Node, owner: String = "", wind: Array = [],
-		native: bool = false, shader_cache: Dictionary = {}, engine_rules: bool = false) -> String:
+		native: bool = false, shader_cache: Dictionary = {}, engine_rules: bool = false, whole: bool = false) -> String:
 	var path := str(field.get_path_to(batch)) if field != null and field.is_ancestor_of(batch) else str(batch.name)
 	if _vegetation == null:
 		_vegetation = RegEx.create_from_string("(?i)vegetation|botanical|woodland|hedge|meadow|tree|grass|clover|flower"
@@ -794,7 +873,7 @@ static func batch_reason(batch: MultiMeshInstance3D, field: Node, owner: String 
 		person = is_person(batch)
 		if person and (not engine_rules or owner != "Population"):
 			return "multimesh_population"
-		if person and native:
+		if person and native and not (whole and coverage_supported()):
 			return "multimesh_population_native" # casts with its real alpha cut in the shadow maps under Native
 	if not person and (_vegetation.search(path) != null or batch.has_meta(VEGETATION_META)):
 		# VQ-RT-M1b: trees by the allow-rule only; every other plant, and every plant without the rule, stays out.
@@ -957,6 +1036,38 @@ static func people_cue_drawn(batch: MultiMeshInstance3D, field: Node) -> bool:
 	return false
 
 
+## Whole field: the sources of the projected cues that carry people and may draw an item of the people `batch` (the
+## footprint test of people_cue_drawn, per cue). Conservative: every such cue when the builder's item transforms or a
+## cue's extent are missing.
+static func people_cue_sources(batch: MultiMeshInstance3D, field: Node) -> Array:
+	var sources: Array = []
+	var manager := field.get_node_or_null(MANAGER) if field != null else null
+	if manager == null or str(batch.get_meta("source_asset", "")) not in CUE_POSES:
+		return sources
+	var cues: Array = []
+	var unknown := false
+	for projector: Node in manager.get("projectors"):
+		var source := projector.get("source") as Node3D
+		if is_instance_valid(source) and source.is_inside_tree() and int(projector.get_meta("population_triangles", 0)) > 0:
+			var bounds: Variant = projector.get("bounds")
+			unknown = unknown or not bounds is AABB
+			cues.append({"source": source, "rect": _footprint(source.global_transform * (bounds as AABB)) if bounds is AABB else Rect2()})
+	var transforms: Array = batch.get_meta("instance_transforms", [])
+	if unknown or batch.multimesh == null or batch.multimesh.mesh == null \
+			or transforms.size() < batch.multimesh.instance_count or not batch.is_inside_tree():
+		for cue: Dictionary in cues:
+			sources.append(cue.source)
+		return sources
+	var box := batch.multimesh.mesh.get_aabb()
+	for cue: Dictionary in cues:
+		for index in batch_items(batch.multimesh):
+			var placed: Transform3D = transforms[index]
+			if (cue.rect as Rect2).intersects(_footprint(batch.global_transform * (placed * box)), true):
+				sources.append(cue.source)
+				break
+	return sources
+
+
 static func _footprint(box: AABB) -> Rect2:
 	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 
@@ -1089,15 +1200,22 @@ static func prepare_batches(candidates: Array, refused_in: Array, observer: Vect
 		var node := candidate.node as MultiMeshInstance3D
 		# A people batch a projected cue may draw is traced only (never owned) and marked with the exclusive state
 		# (while the projected cues are off), as engine_scene.gd sync_exclusive marks `exclusive` entries.
-		batches.append({"node": node, "exclusive": int(candidate.ownership) == Ownership.EXCLUSIVE
-			or bool(candidate.get("cue_drawn", false)), "people": bool(candidate.get("people", false)),
+		var listed := {"node": node, "exclusive": int(candidate.ownership) == Ownership.EXCLUSIVE
+			or bool(candidate.get("cue_drawn", false)) or bool(candidate.get("auto_only", false)),
+			"people": bool(candidate.get("people", false)),
 			"traced_only": int(candidate.ownership) == Ownership.TRACED_ONLY, "path": candidate.path,
 			"items": int(candidate.items), "surfaces": int(candidate.surfaces), "instances": batch_instances,
 			"triangles_per_item": int(candidate.triangles_per_item), "triangles": batch_triangles,
 			"bounds": candidate.bounds, "transform": node.global_transform, "multimesh": weakref(node.multimesh),
 			"mesh": weakref(node.multimesh.mesh), "instance_count": node.multimesh.instance_count,
 			"visible_count": node.multimesh.visible_instance_count, "vegetation": bool(candidate.get("vegetation", false)),
-			"coverage": float(candidate.get("coverage", 1.0)), "cells": int(candidate.get("cells", 1))})
+			"coverage": float(candidate.get("coverage", 1.0)), "cells": int(candidate.get("cells", 1))}
+		if candidate.has("auto_only"): # whole field (collect_batches); resolve_whole_field decides `whole_field`
+			listed.auto_only = bool(candidate.auto_only)
+			listed.cue_drawn = bool(candidate.get("cue_drawn", false))
+			listed.cue_sources = candidate.get("cue_sources", [])
+			listed.whole_field = bool(candidate.get("whole_field", false))
+		batches.append(listed)
 		items += int(candidate.items)
 		instances += batch_instances
 		triangles += batch_triangles
@@ -1221,7 +1339,8 @@ static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZER
 			continue
 		if source != null:
 			by_source[source] = units.size()
-		units.append({"nodes": [candidate.node], "ownership": int(candidate.ownership), "source": source})
+		units.append({"nodes": [candidate.node], "ownership": int(candidate.ownership), "source": source,
+			"whole_field": bool(candidate.get("whole_field", false)), "cue_source": candidate.get("cue_source")})
 	plants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var da := _node_distance_squared(a.nodes[0] as MeshInstance3D, observer)
 		var db := _node_distance_squared(b.nodes[0] as MeshInstance3D, observer)
@@ -1255,10 +1374,14 @@ static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZER
 		var ownership := int(unit.ownership)
 		var label: String = ["shared", "exclusive", "traced_only"][ownership]
 		for node: Node in unit.nodes:
-			nodes.append({"node": node, "exclusive": ownership == Ownership.EXCLUSIVE,
+			var listed := {"node": node, "exclusive": ownership == Ownership.EXCLUSIVE,
 				"traced_only": ownership == Ownership.TRACED_ONLY, "transform": (node as Node3D).global_transform,
 				"triangles": casting_triangles(node as MeshInstance3D, vegetation), "source": unit.source,
-				"vegetation": vegetation})
+				"vegetation": vegetation}
+			if bool(collected.get("whole_field", false)):
+				listed.whole_field = bool(unit.get("whole_field", false))
+				listed.cue_source = unit.get("cue_source")
+			nodes.append(listed)
 			paths.append(str(node.name) + ("" if ownership == Ownership.SHARED else " (%s)" % label))
 			counts[label] = int(counts[label]) + 1
 		if unit.source != null:
@@ -1269,7 +1392,103 @@ static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZER
 	if collected.has("multimesh"):
 		result.multimesh = prepare_batches(collected.multimesh, collected.get("multimesh_refused", []), observer, reach_m,
 			MAX_MULTIMESH_INSTANCES, vegetation_reach_limit_m)
+	if bool(collected.get("whole_field", false)):
+		resolve_whole_field(collected, result)
 	return result
+
+
+## Whole field, after the reach and the caps: which cue cells with people are traced beside the projected cues. A
+## cue's meshes and the people batches it may draw are traced together or not at all, and a batch only when every cue
+## that may draw it is traced with it, so no person and no building ever has a cue shadow and a traced one for longer
+## than the confirmation frames. Sets `whole_field` on the plan's nodes (those with a `cue_source`) and people
+## batches, and `plan.people_sources`: [{source, nodes: [MeshInstance3D], batches: [MultiMeshInstance3D]}] for the
+## controller to confirm and hide. `plan.whole_field` counts what it decided.
+static func resolve_whole_field(collected: Dictionary, plan: Dictionary) -> void:
+	var listed_nodes := {}
+	for entry: Dictionary in plan.nodes:
+		listed_nodes[entry.node] = entry
+	var listed_batches := {}
+	var batches: Array = (plan.get("multimesh", {}) as Dictionary).get("batches", [])
+	for entry: Dictionary in batches:
+		listed_batches[entry.node] = entry
+	# Cue -> its meshes; traceable only when every mesh the cue draws is in the plan.
+	var cue_ok := {}
+	var cue_nodes := {}
+	for source: Variant in collected.get("people_sources", []):
+		cue_ok[source] = true
+		cue_nodes[source] = []
+	for candidate: Dictionary in collected.get("candidates", []):
+		var source: Variant = candidate.get("cue_source")
+		if source == null or not cue_ok.has(source):
+			continue
+		(cue_nodes[source] as Array).append(candidate.node)
+		if not listed_nodes.has(candidate.node):
+			cue_ok[source] = false
+	# People batches a cue may draw: in the plan, or the cue stays.
+	var links: Array[Dictionary] = [] # {batch, sources, ok}
+	for candidate: Dictionary in collected.get("multimesh", []):
+		if not bool(candidate.get("cue_drawn", false)):
+			continue
+		links.append({"batch": candidate.node, "sources": candidate.get("cue_sources", []),
+			"ok": listed_batches.has(candidate.node)})
+	# A refused people batch that a cue may draw keeps that cue (the policy's native batches are admitted above; any
+	# other people refusal is judged here by its pose and place).
+	var field: Node = null
+	for entry: Dictionary in collected.get("multimesh_refused", []):
+		var batch := entry.get("node") as MultiMeshInstance3D
+		if batch == null or not is_instance_valid(batch) or str(batch.get_meta("source_asset", "")) not in CUE_POSES:
+			continue
+		if field == null:
+			field = _field_of(batch)
+		links.append({"batch": batch, "sources": people_cue_sources(batch, field), "ok": false})
+	var changed := true
+	while changed:
+		changed = false
+		for link: Dictionary in links:
+			if bool(link.ok) and (link.sources as Array).any(func(source: Variant) -> bool: return not bool(cue_ok.get(source, false))):
+				link.ok = false
+				changed = true
+			if not bool(link.ok):
+				for source: Variant in link.sources:
+					if bool(cue_ok.get(source, false)):
+						cue_ok[source] = false
+						changed = true
+	var people_sources: Array[Dictionary] = []
+	var counts := {"nodes": 0, "batches": 0, "people_cues": 0, "people_cues_kept": 0}
+	for source: Variant in cue_ok:
+		if not bool(cue_ok[source]):
+			counts.people_cues_kept = int(counts.people_cues_kept) + 1
+			continue
+		var drawn: Array = []
+		for link: Dictionary in links:
+			if (link.sources as Array).has(source):
+				drawn.append(link.batch)
+		people_sources.append({"source": source, "nodes": cue_nodes[source], "batches": drawn})
+		counts.people_cues = int(counts.people_cues) + 1
+		for node: Variant in cue_nodes[source]:
+			(listed_nodes[node] as Dictionary).whole_field = true
+	for link: Dictionary in links:
+		if listed_batches.has(link.batch):
+			(listed_batches[link.batch] as Dictionary).whole_field = bool(link.ok)
+	for entry: Dictionary in batches:
+		# A native people batch no cue may draw has no shadow at all while the cues are shown: traced.
+		if bool(entry.get("auto_only", false)) and not bool(entry.get("cue_drawn", false)):
+			entry.whole_field = true
+		counts.batches = int(counts.batches) + (1 if bool(entry.get("whole_field", false)) and bool(entry.exclusive) else 0)
+	for entry: Dictionary in plan.nodes:
+		counts.nodes = int(counts.nodes) + (1 if bool(entry.get("whole_field", false)) and bool(entry.exclusive) else 0)
+	plan.people_sources = people_sources
+	plan.whole_field = counts
+
+
+## The field a Scenery batch belongs to (the parent of its Scenery ancestor), or null.
+static func _field_of(node: Node) -> Node:
+	var walk := node.get_parent()
+	while walk != null:
+		if walk.name == SCENERY:
+			return walk.get_parent()
+		walk = walk.get_parent()
+	return null
 
 
 ## Triangles of the natively casting (non-blended) triangle surfaces of `node`, from index counts (no copy).

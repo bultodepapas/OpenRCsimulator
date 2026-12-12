@@ -115,6 +115,8 @@ func run() -> void:
 	_test_strobe_pulse()
 	_test_scaling()
 	_test_sixteen()
+	_test_view()
+	_test_fixture_families()
 	print("RT light priority: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
 
@@ -262,3 +264,141 @@ func _test_sixteen() -> void:
 		_ids(pulse.list).has("strobe0") and _count(pulse.list, Lights.Kind.FIELD) == 11 and pulse.list.size() == 16)
 	check("N2b: limits are clamped to 1..MAX_ENGINE_LIGHTS", Lights.select(twenty, pilot, pilot, [], 0).size() == 1
 		and Lights.select(twenty, pilot, pilot, [], 100).size() == 20)
+
+
+## VQ-RT-N2 (review of 2026-12-12): the Club field's lamps at dark night as the census of the flight scene gives them
+## (render-space metres): the pilot at the origin, the runway toward -z, the clubhouse and shelters toward +z.
+func _club_night() -> Array:
+	var lamps: Array = []
+	var index := 0
+	for x: float in [-0.9, -0.3, 0.3, 0.9]:
+		lamps.append(_lamp("flood%d" % index, Lights.Kind.FIELD, Vector3(x, 11.75, 8.0), 0.08, 75.0 if absf(x) > 0.5 else 60.0,
+			Vector3(0, -0.45, -1), 35.0))
+		index += 1
+	lamps.append(_lamp("windsock", Lights.Kind.FIELD, Vector3(-9.5, 1.2, 6.0), 0.025, 15.0, Vector3(0, 1, 0), 30.0))
+	lamps.append(_lamp("pilot", Lights.Kind.FIELD, Vector3(-0.6, 1.15, -0.65), 0.05, 4.5))
+	lamps.append(_lamp("veranda_west", Lights.Kind.FIELD, Vector3(-4.18, 1.95, 18.68), 0.032, 8.0))
+	lamps.append(_lamp("veranda_east", Lights.Kind.FIELD, Vector3(4.18, 1.95, 18.68), 0.032, 8.0))
+	lamps.append(_lamp("fire", Lights.Kind.FIELD, Vector3(15.0, 0.62, 24.0), 0.05, 4.2))
+	index = 0
+	for x: float in [-38.0, -24.0, 24.0, 38.0]:
+		lamps.append(_lamp("work%d" % index, Lights.Kind.FIELD, Vector3(x, 2.81, 18.5), 2.0, 7.0, Vector3.DOWN, 65.0))
+		index += 1
+	lamps.append(_lamp("beacon", Lights.Kind.FIELD, Vector3(8.75, 8.06, 16.25), 0.9, 2.3))
+	return lamps
+
+
+func _view(from: Vector3, toward: Vector3, fov := 60.0) -> Dictionary:
+	return Lights.view_volume(Transform3D(Basis.IDENTITY, from).looking_at(toward, Vector3.UP), fov, 16.0 / 9.0)
+
+
+func _test_view() -> void:
+	var eye := Vector3(0, 1.7, 0)
+	var runway_aircraft := Vector3(-47.0, 0.24, -15.0) # on the runway, as in the reviewed capture
+	var kit: Array = [_lamp("landing", Lights.Kind.LANDING, runway_aircraft + Vector3(0, 0.1, -0.3), 4.0, 40.0, Vector3(-1, -0.1, 0), 25.0)]
+	var pavilion := _view(eye, Vector3(0, 1.9, 18.7))
+	var runway := _view(eye, runway_aircraft)
+
+	# The volume and the point near a lamp.
+	check("N2 view: a view volume needs a finite perspective", not pavilion.is_empty() and Lights.view_volume(Transform3D.IDENTITY, 0.0, 1.0).is_empty()
+		and Lights.view_volume(Transform3D.IDENTITY, 60.0, 0.0).is_empty() and Lights.view_volume(Transform3D.IDENTITY, NAN, 1.0).is_empty()
+		and Lights.view_volume(Transform3D(Basis.IDENTITY, Vector3(INF, 0, 0)), 60.0, 1.0).is_empty())
+	var inside := Vector3(1.0, 2.0, 15.0)
+	check("N2 view: a point inside the view is its own nearest point", Lights.nearest_in_view(pavilion, inside).is_equal_approx(inside))
+	check("N2 view: a point behind the camera maps to the camera", Lights.nearest_in_view(pavilion, Vector3(0, 1.7, -30)).distance_to(eye) < 0.5)
+	var beside := Lights.nearest_in_view(pavilion, Vector3(60, 1.7, 10))
+	check("N2 view: a point beside the view maps onto its side at the same depth", absf(beside.z - 10.0) < 1e-4 and beside.x < 60.0 and beside.x > 5.0)
+	check("N2 view: a point beyond the far limit is clamped to it", Lights.nearest_in_view(pavilion, Vector3(0, 1.7, 500)).distance_to(eye) <= Lights.VIEW_RADIUS_M + 1e-3)
+	check("N2 view: no view scores nothing", Lights.view_contribution(_lamp("v", Lights.Kind.FIELD, inside, 1.0, 8.0), {}) == 0.0)
+	var near_pool := Lights.view_contribution(_lamp("n", Lights.Kind.FIELD, Vector3(0, 2, 6), 1.0, 8.0), pavilion)
+	var far_pool := Lights.view_contribution(_lamp("f", Lights.Kind.FIELD, Vector3(0, 2, 60), 1.0, 8.0), pavilion)
+	check("N2 view: of two equal lamps in view the one whose pool looks larger scores higher", near_pool > far_pool and far_pool > 0.0)
+	check("N2 view: a lamp whose range ends short of the view scores 0",
+		Lights.view_contribution(_lamp("b", Lights.Kind.FIELD, Vector3(0, 2, -30), 1.0, 8.0), pavilion) == 0.0)
+	var edge_in := Lights.view_contribution(_lamp("e", Lights.Kind.FIELD, Vector3(19.9, 1.7, 20), 1.0, 8.0), pavilion)
+	var edge_out := Lights.view_contribution(_lamp("e", Lights.Kind.FIELD, Vector3(26.5, 1.7, 20), 1.0, 8.0), pavilion)
+	check("N2 view: the score falls off beside the view instead of stepping to 0", edge_out > 0.0 and edge_out < edge_in)
+
+	# The reviewed defect: without the view the clubhouse's lamps are out of reach of the pilot and the aircraft.
+	var blind := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 16)
+	var blind_ids := _ids(blind.list)
+	check("N2 view: without a view the veranda, shelter, fire and beacon lamps are dropped (the reviewed defect)",
+		not blind_ids.has("veranda_west") and not blind_ids.has("work1") and not blind_ids.has("fire") and not blind_ids.has("beacon")
+		and int(blind.dropped) == 8 and blind.list.size() == 7)
+
+	# Looking at the clubhouse.
+	var seen := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 16, false, pavilion)
+	var seen_ids := _ids(seen.list)
+	check("N2 view: looking at the clubhouse lists its veranda lamps, the fire, the beacon and the shelters' work lights",
+		seen_ids.has("veranda_west") and seen_ids.has("veranda_east") and seen_ids.has("fire") and seen_ids.has("beacon")
+		and seen_ids.has("work1") and seen_ids.has("work2"))
+	check("N2 view: the clubhouse view lists 15 of 16 with nothing dropped", seen.list.size() == 15 and int(seen.dropped) == 0)
+	check("N2 view: the lamps near the pilot and the aircraft still hold the field's reserved slots",
+		_ids(seen.list.slice(1, 5)).all(func(id: String) -> bool: return id.begins_with("flood") or id in ["pilot", "windsock"])
+		and seen.list.slice(1, 5).all(func(entry: Dictionary) -> bool: return bool(entry.reserved)))
+	for entry: Dictionary in seen.list:
+		if str(entry.id) == "veranda_west":
+			check("N2 view: a view-listed lamp reports its view score", float(entry.view_score) > 0.0 and float(entry.near_score) == 0.0)
+
+	# Looking down the runway at the aircraft: the clubhouse behind the pilot costs no slot.
+	var approach := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 16, false, runway)
+	var approach_ids := _ids(approach.list)
+	check("N2 view: looking at the runway lists the floods and the pilot lamp, not the clubhouse behind",
+		approach_ids.has("flood0") and approach_ids.has("flood3") and approach_ids.has("pilot") and not approach_ids.has("veranda_east")
+		and not approach_ids.has("work2") and not approach_ids.has("fire") and approach.list.size() <= 8)
+
+	# Eight slots (an engine without patch 0016): the reserved field slots stay with the aircraft's and pilot's lamps.
+	var eight := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 8, false, pavilion)
+	var eight_ids := _ids(eight.list)
+	check("N2 view: with 8 slots the list holds 8 and the two reserved field slots are not view-only lamps",
+		eight.list.size() == 8 and float(eight.list[1].near_score) > 0.0 and float(eight.list[2].near_score) > 0.0
+		and bool(eight.list[1].reserved) and bool(eight.list[2].reserved))
+	check("N2 view: with 8 slots the bright work lights in view take free slots", eight_ids.has("work1") and eight_ids.has("work2"))
+
+	# Hysteresis: a small turn of the head keeps the list; turning away replaces it.
+	var turned := _view(eye, Vector3(3.3, 1.9, 18.7)) # about 10 degrees
+	var kept := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, eight.ids, 8, false, turned)
+	var kept_ids := _ids(kept.list)
+	kept_ids.sort()
+	var before := eight_ids.duplicate()
+	before.sort()
+	check("N2 view: a 10 degree turn of the head keeps the same eight lamps", kept_ids == before)
+	var away := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, kept.ids, 8, false, runway)
+	check("N2 view: turning to the runway drops the clubhouse lamps from the list",
+		not _ids(away.list).has("work1") and not _ids(away.list).has("veranda_west") and _ids(away.list).has("flood0"))
+
+	# The limit holds for every list length, with and without a view.
+	var many: Array = kit + _club_night()
+	for extra in 30:
+		many.append(_lamp("extra%02d" % extra, Lights.Kind.FIELD, Vector3(-20 + extra, 2.5, 22), 1.0, 9.0))
+	var within := true
+	for limit: int in [1, 2, 7, 8, 9, 16, 17, 64, 1000]:
+		for volume: Dictionary in [{}, pavilion, runway]:
+			within = within and Lights.select_ranked(many, runway_aircraft, eye, [], limit, false, volume).list.size() <= clampi(limit, 1, Lights.MAX_ENGINE_LIGHTS)
+	check("N2 view: the list never exceeds the limit in use", within)
+	var managed := Lights.select_ranked(many, runway_aircraft, eye, [], 16, true, pavilion)
+	check("N2 view: the managed policy takes the view too and keeps its limit", managed.list.size() == 16
+		and _ids(managed.list).has("work1"))
+
+	# A lamp far from everything is not listed even in view; one within the view radius is.
+	var distant := _view(eye, Vector3(0, 1.7, 200))
+	check("N2 view: a field lamp beyond the view radius is not a candidate, one inside it is",
+		Lights.select_ranked([_lamp("far", Lights.Kind.FIELD, Vector3(0, 3, 150), 5.0, 20.0)], runway_aircraft, eye, [], 16, false, distant).list.is_empty()
+		and _ids(Lights.select_ranked([_lamp("mid", Lights.Kind.FIELD, Vector3(0, 3, 100), 5.0, 20.0)], runway_aircraft, eye, [], 16, false, distant).list) == ["mid"])
+	check("N2 view: an aircraft light takes no view score",
+		float(Lights.select_ranked([_lamp("nav", Lights.Kind.NAV, Vector3(0, 2, 15), 1.0, 3.0)], Vector3(0, 2, 15), eye, [], 16, false, pavilion).list[0].view_score) == 0.0)
+
+
+## VQ-RT-N2: stops by fixture family, from the role meta or the fixture builders' node names.
+func _test_fixture_families() -> void:
+	check("N2 families: the role meta wins, then the builders' node names", Lights.field_family("pilot_station", "WorkLight") == "pilot_station"
+		and Lights.field_family("", "WorkLight") == "work_light" and Lights.field_family("", "WorkLight2") == "work_light"
+		and Lights.field_family("", "FlagBeacon") == "flag_beacon" and Lights.field_family("", "VerandaPool_West") == "veranda"
+		and Lights.field_family("", "WarmFireLight") == "campfire" and Lights.field_family("", "flood_west") == "")
+	check("N2 families: stops per family; a flood or an unknown lamp keeps 0.20 m", Lights.field_stop("pilot_station") == Lights.BARE_LAMP_STOP_M
+		and Lights.field_stop("work_light") == Lights.WORK_LIGHT_STOP_M and Lights.field_stop("flag_beacon") == Lights.BEACON_STOP_M
+		and Lights.field_stop("veranda") == Lights.FIELD_STOP_M and Lights.field_stop("campfire") == Lights.FIELD_STOP_M
+		and Lights.field_stop("runway_flood") == Lights.FIELD_STOP_M and Lights.field_stop("") == Lights.FIELD_STOP_M)
+	# The beacon's light is the centre of its lens (radius 0.046 m) over a holder whose far corner is 0.076 m away.
+	check("N2 families: the beacon stop leaves its lens and holder, the work-light stop its diffuser gap",
+		Lights.BEACON_STOP_M > 0.076 and Lights.BEACON_STOP_M < 0.10 and Lights.WORK_LIGHT_STOP_M > 0.012 and Lights.WORK_LIGHT_STOP_M < 1.0)

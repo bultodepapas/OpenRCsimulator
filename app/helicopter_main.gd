@@ -34,6 +34,7 @@ const SmokeSystem = preload("res://render/smoke/smoke_system.gd")
 const LensStack = preload("res://render/lens/lens_stack.gd")
 const LensSettings = preload("res://render/lens/lens_settings.gd")
 const HeliDonor = preload("res://workshop/creator/clearview/heli_donor.gd")
+const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 signal pause_requested
 ## UI-31 (UI-30 PS-7): R uses the shell's restart transaction, like the airplane route.
 signal restart_requested
@@ -78,6 +79,9 @@ var _crash_presentation: Node3D
 var _aftermath_paused: bool=false
 var _lighting_snapshot: Dictionary={}
 var _environment: Environment
+var _sun: DirectionalLight3D
+## VQ-RT: this flight's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
+var _ray_tracing := RayTracingSession.new()
 var _field_node: Node3D
 var _field_world_lighting: bool=false
 var _overlays: RefCounted
@@ -148,6 +152,7 @@ func _prepare_flight() -> void:
  else:
   world=World.build(self,field,build_field,{},snapshot,night_options)
  _environment=world.environment
+ _sun=world.get("sun") as DirectionalLight3D
  if not is_instance_valid(_field_node): _refuse("Landscape field could not be built."); return
  var lake_error: String=str(_field_node.get_meta("lake_error",""))
  if not lake_error.is_empty(): _refuse("Lake configuration refused: "+lake_error); return
@@ -223,6 +228,7 @@ func _prepare_flight() -> void:
   _night_kit=NightLights.attach(_airplane)
   _night_kit.set_mode(str(args.get("heli-lights","auto")))
   _crash_presentation.set_night_kit(_night_kit)
+ if not args.has("trace"): _start_ray_tracing(args)
  _build_hud()
  _lens_args=args
  _start_lens()
@@ -248,6 +254,9 @@ func _prepare_flight() -> void:
    get_tree().quit(1)
    return
   _present(0.0, 1.0)
+  # VQ-RT: let a requested ray-traced scene bind and finish before the frame is saved; the status line follows main.gd.
+  await _ray_tracing.settle()
+  if _ray_tracing.active() or not _ray_tracing.admission.is_empty(): print("ray_tracing ",JSON.stringify(_ray_tracing.status()))
   await RenderingServer.frame_post_draw
   await RenderingServer.frame_post_draw
   var path: String=str(args.get("out","user://helicopter.png"))
@@ -310,7 +319,16 @@ func _camera_clearance(from: Vector3,to: Vector3) -> float:
  return CameraCollision.free_fraction(_camera_obstacles,from,to)
 
 func _exit_tree() -> void:
+ _ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
  CameraRig.hold_cursor(false) # never leave the menus with a held cursor (CAM-29)
+
+## VQ-RT: the helicopter's optional ray tracing, by the routes and defaults of fixed-wing flight (flight_session.gd).
+## The rotor pivots are tagged so spinning blades stay out, as for the planar cue (SA-19).
+func _start_ray_tracing(args: Dictionary) -> void:
+ _ray_tracing.start({"host":self,"args":args,"interactive":interactive_start,"activity":"helicopter","vehicle":_airplane,
+  "camera":_camera,"sun":_sun,"environment":_environment,"world_root":_field_node,
+  "rotors":preload("res://render/vehicle_shadow_cue.gd").helicopter_rotors(_airplane),
+  "sky_ambient":func() -> Vector3: return World.Atmosphere.sky_ambient_linear(_lighting_snapshot),"label":aircraft_id})
 
 ## CAM-17: Settings changed during a Home flight; the rig applies what changed.
 func apply_camera_preferences(config: Dictionary) -> void:
@@ -394,6 +412,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
    if _night_kit!=null: _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],false,World.aircraft_local_seconds(lighting_config,session.sim.time()))
    var impact_body: PackedFloat64Array=session.crash.get("body",s)
    var impact_pose: Transform3D=Frames.root_transform(Frames.quat_to_render(impact_body.slice(6,10)),Frames.ned_to_render(impact_body.slice(0,3)),_airplane.cg_model_m)
+   _ray_tracing.retire() # VQ-RT-S1: the wreck duplicates the airframe, which must cast into the shadow maps again
    _crash_presentation.start(session.crash,impact_pose,_airplane.cg_model_m,Frames.ned_to_render(wind))
   _crash_presentation.update(dt,presentation_paused)
   _airplane.root.visible=false
@@ -407,6 +426,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  if _magnifier!=null:
   _magnifier.mode=_rig.magnifier
   _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.view=="pilot" and not wreck_active)
+  _ray_tracing.hold_for_magnifier(_magnifier.shown) # VQ-RT-S3: the inset has no composite
  World.update(_environment,session.sim.time(),Frames.ned_to_render(wind),pos,_camera)
  if _night_kit!=null and not wreck_active:
   _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed,World.aircraft_local_seconds(lighting_config,session.sim.time()))

@@ -15,8 +15,16 @@ const MAX_ENGINE_LIGHTS := 64
 ## STRIP: LED tape spill. WASH: the aircraft's single lamp wash. FIELD: the field's lamps.
 enum Kind { LANDING, NAV, STROBE, STRIP, WASH, FIELD }
 const KIND_NAMES: Array[String] = ["landing", "nav", "strobe", "strip", "wash", "field"]
-## Field lamps farther from the aircraft are not listed: its shadow from them is small and faint there.
+## Field lamps farther from the aircraft are not listed for the aircraft's sake: its shadow from them is small and
+## faint there. A lamp may still be listed for what the camera sees (VIEW_RADIUS_M).
 const FIELD_RADIUS_M := 60.0
+## VQ-RT-N2 (review of 2026-12-12): a field lamp within this distance of the camera is also listed while its light
+## reaches the view, so the lamps of a building the pilot looks at are traced with the aircraft far away.
+const VIEW_RADIUS_M := 120.0
+## Nearest depth of the view volume used for that test, metres.
+const VIEW_NEAR_M := 0.1
+## The view volume is this much wider than the camera's, so a lamp about to enter the picture already scores.
+const VIEW_MARGIN := 1.15
 ## Added beyond the airframe's bounding box, so a ray toward a lamp inside the airframe stops outside the skin.
 const CARRIED_MARGIN_M := 0.05
 ## Shortest stop of an aircraft lamp, and the stop of one outside the airframe's box: clears its lens and housing.
@@ -27,6 +35,16 @@ const CARRIED_MAX_STOP_M := 1.5
 const FIELD_STOP_M := 0.20
 ## FW-93: the pilot-station lamp has no housing and sits just above a slatted barrier, so a 0.20 m stop would cut into it.
 const BARE_LAMP_STOP_M := 0.05
+## Shelter work light (landscape_upgrade/club_fixtures.gd _work_light): the spot hangs 4 mm under its diffuser and
+## shines down, so every lit receiver's ray arrives from below the fixture; the stop only keeps clear of the diffuser.
+const WORK_LIGHT_STOP_M := 0.10
+## Flagpole beacon (club_fixtures.gd _flag_beacon): the light is the centre of its lens (radius 0.046 m) above a holder
+## whose far corner is 0.076 m away; the stop leaves both and keeps the bracket and the pole as occluders.
+const BEACON_STOP_M := 0.08
+## Stops by fixture family (`field_family` in the controller); any other field lamp uses FIELD_STOP_M. The veranda
+## Omnis hang 0.32 m in front of the pavilion wall and the campfire light above an untraced base: both keep 0.20 m.
+const FIELD_FAMILY_STOPS := {"pilot_station": BARE_LAMP_STOP_M, "work_light": WORK_LIGHT_STOP_M,
+	"flag_beacon": BEACON_STOP_M, "veranda": FIELD_STOP_M, "campfire": FIELD_STOP_M}
 ## VQ-RT-N2 aperture lights sit on the lens apex, pointing outward (lighting_vfx.gd _sample_aperture). A ray from the
 ## outward side misses the convex lens; a grazing one crosses up to about 1.4 apex heights of it.
 const APERTURE_STOP_PER_OFFSET := 1.5
@@ -113,6 +131,48 @@ static func contribution(candidate: Dictionary, point: Vector3) -> float:
 	return score / (clamped * clamped)
 
 
+## VQ-RT-N2: the camera's view volume for `view_contribution`, from its rendered transform, vertical field of view in
+## degrees and width / height. Empty for an input that is not a finite perspective view.
+static func view_volume(camera: Transform3D, fov_y_deg: float, aspect: float, far_m: float = VIEW_RADIUS_M) -> Dictionary:
+	if not camera.origin.is_finite() or not is_finite(fov_y_deg) or fov_y_deg <= 0.0 or fov_y_deg >= 179.0 \
+			or not is_finite(aspect) or aspect <= 0.0 or not is_finite(far_m) or far_m <= VIEW_NEAR_M:
+		return {}
+	var basis := camera.basis.orthonormalized()
+	var tan_y := tan(deg_to_rad(fov_y_deg) * 0.5) * VIEW_MARGIN
+	return {"origin": camera.origin, "right": basis.x, "up": basis.y, "forward": -basis.z, "tan_x": tan_y * aspect,
+		"tan_y": tan_y, "far": far_m}
+
+
+## The point of `view` (view_volume) near `point`: the point itself when it is inside, otherwise the point at its own
+## depth (clamped to the volume) moved onto the volume's side. Not the exact nearest point, but continuous in `point`
+## and in the camera, and never farther than the exact one by more than the view's half angle allows.
+static func nearest_in_view(view: Dictionary, point: Vector3) -> Vector3:
+	var origin: Vector3 = view.origin
+	var offset := point - origin
+	var depth := clampf(offset.dot(view.forward), VIEW_NEAR_M, float(view.far))
+	var half_x := depth * float(view.tan_x)
+	var half_y := depth * float(view.tan_y)
+	return origin + (view.forward as Vector3) * depth + (view.right as Vector3) * clampf(offset.dot(view.right), -half_x, half_x) \
+		+ (view.up as Vector3) * clampf(offset.dot(view.up), -half_y, half_y)
+
+
+## VQ-RT-N2: what a lamp adds to the picture: its `contribution` at the point of the view volume near it, times the
+## share of the picture its pool can fill, min(1, range / distance to the camera)^2 (1 without a range). A lamp inside
+## the view therefore scores by energy and by how large its pool looks; one beside it falls off as its light has
+## farther to reach the view, and one whose range ends short of the view scores 0. An empty `view` scores 0.
+static func view_contribution(candidate: Dictionary, view: Dictionary) -> float:
+	if view.is_empty():
+		return 0.0
+	var position: Vector3 = candidate.position
+	var score := contribution(candidate, nearest_in_view(view, position))
+	var reach := float(candidate.get("range", 0.0))
+	var distance := position.distance_to(view.origin)
+	if reach > 0.0 and distance > reach:
+		var share := reach / distance
+		score *= share * share
+	return score
+
+
 ## Chooses up to `limit` of `candidates` ({kind, position, stop, active, optional energy, color (linear), range,
 ## direction, cone_deg, id}); see `select_ranked`. Returns {kind, position, stop, distance, score, reserved, id} entries.
 static func select(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
@@ -124,19 +184,22 @@ static func select(candidates: Array, aircraft: Vector3, reference: Variant = nu
 
 
 ## VQ-RT-N2 selection (FW-95 scoring). Active lights only: a dark strobe or wash costs no slot. A field lamp must be
-## within FIELD_RADIUS_M of the aircraft or of `reference` (the observer; the aircraft when null). Score = max of
-## `contribution` at the reference and at the aircraft; 0 means out of reach and the light is dropped. Rank = score,
+## within FIELD_RADIUS_M of the aircraft or of `reference` (the observer; the aircraft when null), or, with a `view`
+## (view_volume), within VIEW_RADIUS_M of the camera. Score = max of `contribution` at the reference and at the
+## aircraft and, for a field lamp, `view_contribution`; 0 means out of reach and the light is dropped. Rank = score,
 ## x (1 + HYSTERESIS) for an id in `previous`; ties break on id, then input order. Policy, in slot order:
 ## 1. every landing light; 2. up to `reserved_strobe` lit strobes, 3. up to `reserved_carried` steady aircraft lights
 ## (NAV/STRIP/WASH), each by rank and never into the `reserved_field` slots held back for field lamps; 4. those field
-## lamps; 5. the rest by rank over every role, up to `limit` (1..MAX_ENGINE_LIGHTS) lights. A pulse therefore takes a
+## lamps, the ones that light the aircraft or the observer's place first (`_reserve_field`); 5. the rest by rank over
+## every role, up to `limit` (1..MAX_ENGINE_LIGHTS) lights. A pulse therefore takes a
 ## free slot, not a steady light's reserved one; the free-slot lights it displaces keep their hysteresis (`ids`) so they
 ## return after the pulse. Returns {list, ids, dropped, reserved}; `ids` is the next call's `previous`. An absent id is
 ## the input index. Managed reserves landing lights and up to three aircraft spills, then ranks every remaining role.
 static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
-		limit: int = MAX_LIGHTS, managed := false) -> Dictionary:
+		limit: int = MAX_LIGHTS, managed := false, view: Dictionary = {}) -> Dictionary:
 	var most := clampi(limit, 1, MAX_ENGINE_LIGHTS)
 	var observer: Vector3 = reference if reference is Vector3 and (reference as Vector3).is_finite() else aircraft
+	var seen := not view.is_empty()
 	var pool: Array[Dictionary] = []
 	var dropped := 0
 	var fields := 0
@@ -148,9 +211,12 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 		var kind := int(candidate.get("kind", Kind.FIELD))
 		var distance := (position as Vector3).distance_to(aircraft)
 		if kind < Kind.LANDING or kind > Kind.FIELD or (kind == Kind.FIELD and distance > FIELD_RADIUS_M
-				and (position as Vector3).distance_to(observer) > FIELD_RADIUS_M):
+				and (position as Vector3).distance_to(observer) > FIELD_RADIUS_M
+				and not (seen and (position as Vector3).distance_to(view.origin) <= VIEW_RADIUS_M)):
 			continue
-		var score := maxf(contribution(candidate, observer), contribution(candidate, aircraft))
+		var near := maxf(contribution(candidate, observer), contribution(candidate, aircraft))
+		var in_view := view_contribution(candidate, view) if seen and kind == Kind.FIELD else 0.0
+		var score := maxf(near, in_view)
 		if not (score > 0.0) or not is_finite(score):
 			dropped += 1
 			continue
@@ -158,7 +224,8 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 		if kind == Kind.FIELD:
 			fields += 1
 		pool.append({"kind": kind, "position": position, "stop": float(candidate.get("stop", FIELD_STOP_M)),
-			"distance": distance, "score": score, "reserved": false, "id": id, "order": index,
+			"distance": distance, "score": score, "near_score": near, "view_score": in_view, "reserved": false, "id": id,
+			"order": index,
 			"fixture_id": candidate.get("fixture_id", id), "binding_revision": candidate.get("binding_revision", 0),
 			"rank": score * (1.0 + HYSTERESIS if previous.has(id) else 1.0)})
 	var by_rank := func(a: Dictionary, b: Dictionary) -> bool:
@@ -181,7 +248,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			mini(reserved_strobe(most), most - field_floor - list.size()))
 		strobes = list.size() - before_strobes
 		rest = _reserve(rest, list, spill, mini(reserved_carried(most), most - field_floor - list.size()))
-		rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.FIELD, field_floor)
+		rest = _reserve_field(rest, list, field_floor, previous)
 	var reserved := list.size()
 	var ids: Array = []
 	var overflow := 0
@@ -197,6 +264,38 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	for entry in list:
 		ids.append(entry.id)
 	return {"list": list, "ids": ids, "dropped": dropped, "reserved": reserved}
+
+
+## The field lamps' reserved slots: first the lamps that light the aircraft or the observer's place (`near_score`,
+## the FW-95 score, with the same hysteresis and tie rules), then any field lamp by rank. A lamp listed only for the
+## view therefore competes for the free slots and cannot take the aircraft's lamps out of the list.
+static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Array) -> Array[Dictionary]:
+	var near: Array[Dictionary] = []
+	for entry in pool:
+		if int(entry.kind) == Kind.FIELD and float(entry.near_score) > 0.0:
+			near.append(entry)
+	var near_rank := func(entry: Dictionary) -> float:
+		return float(entry.near_score) * (1.0 + HYSTERESIS if previous.has(entry.id) else 1.0)
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var rank_a: float = near_rank.call(a)
+		var rank_b: float = near_rank.call(b)
+		if rank_a != rank_b:
+			return rank_a > rank_b
+		if str(a.id) != str(b.id):
+			return str(a.id) < str(b.id)
+		return a.order < b.order)
+	var taken := 0
+	for entry in near:
+		if taken >= count:
+			break
+		entry.reserved = true
+		list.append(entry)
+		taken += 1
+	var others: Array[Dictionary] = []
+	for entry in pool:
+		if not bool(entry.reserved):
+			others.append(entry)
+	return _reserve(others, list, func(kind: int) -> bool: return kind == Kind.FIELD, count - taken)
 
 
 ## Moves up to `count` entries of `pool` (rank order) whose kind passes `wanted` into `list`, marked reserved; returns
@@ -226,9 +325,27 @@ static func strip_stop(width_m: float) -> float:
 	return clampf(width + STRIP_MARGIN_M, STRIP_MIN_STOP_M, STRIP_MAX_STOP_M)
 
 
-## Stop distance of a field lamp from its `role` meta: the bare pilot-station lamp stops closer than a housed flood.
-static func field_stop(role: String) -> float:
-	return BARE_LAMP_STOP_M if role == "pilot_station" else FIELD_STOP_M
+## Stop distance of a field lamp from its fixture family (its `role` meta, or the family the controller reads from
+## the fixture's name): FIELD_FAMILY_STOPS, and FIELD_STOP_M for a housed flood or an unknown lamp.
+static func field_stop(family: String) -> float:
+	return float(FIELD_FAMILY_STOPS.get(family, FIELD_STOP_M))
+
+
+## The fixture family of a field lamp: its `role` meta when the lighting code set one (field_lights.gd), otherwise
+## from the node names the fixture builders use (club_fixtures.gd WorkLight/WorkLight2 and FlagBeacon,
+## airfield_lighting.gd VerandaPool_<side>, campfire.gd WarmFireLight). Empty when unknown.
+static func field_family(role: String, node_name: String) -> String:
+	if role != "":
+		return role
+	if node_name.begins_with("WorkLight"):
+		return "work_light"
+	if node_name == "FlagBeacon":
+		return "flag_beacon"
+	if node_name.begins_with("VerandaPool"):
+		return "veranda"
+	if node_name == "WarmFireLight":
+		return "campfire"
+	return ""
 
 
 ## The engine's light list: rendered position in xyz, stop distance in w.

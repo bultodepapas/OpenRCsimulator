@@ -19,17 +19,29 @@
 ## VQ-RT-M1b (lane patch 0015): with every mark of a static node or batch that static_casters.gd coverage_mark gives a
 ## coverage (people: solid; trees and hedges: their foliage's measured coverage), that coverage is set as well, and it is
 ## removed (a negative coverage) with the mark. Without the engine method no coverage call is made.
+##
+## Flight shell (render/aircraft_flight_shell.gd, the Extra 300 electric): while the shell draws the airframe, its
+## separate meshes are hidden in the rendering server and one shadow-only silhouette per carrier casts for them. The
+## engine traces only visible instances, so both forms are marked: the separate meshes (traced in a close view) and
+## the silhouette instances by RID (traced while the shell draws). Exactly one form is visible at a time, and the
+## visible batches (cast Off) are never marked, so nothing is traced twice. Only with engine shadow ownership (lane
+## patch 0011, `shell_casters`): the engine then leaves a traced silhouette out of the sun's shadow maps itself; no
+## cast setting of the shell is written. A silhouette the shell freed takes its mark with it.
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
 const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
+const Shell := preload("res://render/aircraft_flight_shell.gd")
 
 enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE, STATIC_TRACED_ONLY,
-	MULTIMESH_TRACED_ONLY }
+	MULTIMESH_TRACED_ONLY, AIRCRAFT_SHELL }
 const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive", "multimesh_shared",
-	"multimesh_exclusive", "static_traced_only", "multimesh_traced_only"]
+	"multimesh_exclusive", "static_traced_only", "multimesh_traced_only", "aircraft_shell"]
+## The flight shell's read-only accessor for its casting silhouettes: [{instance: RID, mesh: ArrayMesh,
+## carrier: Node3D, members: Array[MeshInstance3D]}], `members` being every separate mesh the carrier's batches replace.
+const SHELL_ACCESSOR := &"casting_batches"
 ## Lane patch 0011: the engine owns each traced instance's sun shadow.
 const OWNERSHIP := &"openrc_rt_set_engine_shadow_ownership"
 const IS_TRACED := &"openrc_rt_instance_is_traced"
@@ -75,9 +87,23 @@ var multimesh := false
 ## coverage: float, cells: int, fallback_coverage: bool}
 var _marks := {}
 var _exclusive_marked := false
+## Whole field (static_casters.gd header), set by the controller before each `mark_all`: gated entries that carry
+## `whole_field` are marked while the projected cues are shown too.
+var whole_field := false
+var _whole_marked := false
+var _gates_dirty := false
 ## VQ-RT-N2b (patch 0016): the emissive lamps and strips (emissive_casters.gd), set by the controller when the engine has
 ## the emission API; `unmark_all` clears them too, so every path that drops the marks drops theirs.
 var emissive: RefCounted = null
+## Set by the controller when the engine owns each traced instance's sun shadow (lane patch 0011): the flight
+## shell's silhouettes are marked too. Without it they stay with the shadow maps and are never marked.
+var shell_casters := false
+var _model: WeakRef = null
+## The flight shell's silhouette marks: instance RID -> {instance: RID, mesh: RID, triangles: int, with the colour
+## API: color: Color, fallback: bool}.
+var _shell_marks := {}
+## Instance ids of the separate meshes the shell's silhouettes stand for (drawn by the shell while it is active).
+var _shell_covered := {}
 ## Marks applied again by `refresh` (mesh swaps, re-entered nodes), for describe().
 var remarks := 0
 ## Colours set again by `refresh` after a material change, for describe().
@@ -103,6 +129,67 @@ static func aircraft_casters(model: Node3D) -> Array[MeshInstance3D]:
 				nodes.append(instance)
 				break
 	return nodes
+
+
+## The flight shell's casting silhouettes of `model`: one record per carrier ({instance: RID, mesh: ArrayMesh,
+## carrier: Node3D, members: Array[MeshInstance3D]}), empty without a built shell. Uses the shell's accessor
+## (SHELL_ACCESSOR) when it has one; until then the same records are read from the shell's batch list.
+static func shell_batches(model: Node3D) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if model == null or not is_instance_valid(model):
+		return result
+	var shell := Shell.of(model)
+	if shell == null:
+		return result
+	var batches: Variant = shell.call(SHELL_ACCESSOR) if shell.has_method(SHELL_ACCESSOR) else _read_shell(shell)
+	if not batches is Array:
+		return result
+	for batch: Variant in batches:
+		if batch is Dictionary and batch.get("instance") is RID and (batch.instance as RID).is_valid() \
+				and batch.get("mesh") is ArrayMesh:
+			result.append(batch)
+	return result
+
+
+## The records of SHELL_ACCESSOR from a shell that does not offer it yet.
+static func _read_shell(shell: Node) -> Array:
+	var records: Array = []
+	var batches: Variant = shell.get("_batches")
+	if shell.get("_valid") != true or not batches is Array:
+		return records
+	for batch: Variant in batches:
+		if not batch is Dictionary or int(batch.get("kind", -1)) != Shell.KIND_SHADOW:
+			continue
+		var members: Array[MeshInstance3D] = []
+		for other: Variant in batches:
+			if not other is Dictionary or other.get("carrier") != batch.get("carrier") \
+					or int(other.get("kind", -1)) == Shell.KIND_SHADOW:
+				continue
+			for member: Variant in other.get("members", []):
+				if member is MeshInstance3D and not members.has(member):
+					members.append(member)
+		records.append({"instance": batch.get("instance"), "mesh": batch.get("mesh"), "carrier": batch.get("carrier"),
+			"members": members})
+	return records
+
+
+## The casters' bounds in `model`'s frame from their mesh boxes (no triangle copy): what the controller uses for an
+## aircraft the flight shell draws, whose full shape is never collected on the CPU.
+static func caster_bounds(model: Node3D, nodes: Array[MeshInstance3D]) -> AABB:
+	var box := AABB()
+	var first := true
+	for node: MeshInstance3D in nodes:
+		if node == null or node.mesh == null:
+			continue
+		var to_model := Transform3D.IDENTITY
+		var current: Node = node
+		while current != model and current is Node3D:
+			to_model = (current as Node3D).transform * to_model
+			current = current.get_parent()
+		var part := to_model * node.mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
 
 
 ## Whether the engine's status shows a complete, usable caster scene: "" when it does, PENDING while builds are
@@ -142,6 +229,8 @@ func disable() -> void:
 	enabled = false
 	_world = null
 	_aircraft.clear()
+	_shell_covered.clear()
+	_model = null
 
 
 ## Recomputes the aircraft's caster set. Call while the aircraft is in the shadow maps (at bind and on resume, the
@@ -150,6 +239,50 @@ func set_aircraft(model: Node3D) -> void:
 	_aircraft.clear()
 	for node: MeshInstance3D in aircraft_casters(model):
 		_aircraft.append(weakref(node))
+	_model = weakref(model) if model != null and is_instance_valid(model) else null
+	_shell_covered.clear()
+	if shell_casters:
+		for batch: Dictionary in shell_batches(model):
+			for member: Variant in batch.get("members", []):
+				if member is MeshInstance3D and is_instance_valid(member):
+					_shell_covered[(member as MeshInstance3D).get_instance_id()] = true
+
+
+## Whether the flight shell draws the airframe now (its silhouettes are visible, the separate meshes it covers are not).
+func shell_active() -> bool:
+	var shell: Node = Shell.of(_shell_model())
+	return shell != null and shell.get("active") == true
+
+
+## The aircraft `set_aircraft` took, or null once it is freed.
+func _shell_model() -> Node3D:
+	return _model.get_ref() as Node3D if _model != null else null
+
+
+## Whether `node` is a separate mesh the flight shell replaces while it is active.
+func shell_covers(node: Node) -> bool:
+	return node != null and _shell_covered.has(node.get_instance_id())
+
+
+## Whether the silhouette instance `instance` is marked now.
+func shell_marked(instance: RID) -> bool:
+	return _shell_marks.has(instance)
+
+
+## Up to `count` of the shell's silhouette instances with the most triangles, largest first; the controller asks the
+## engine whether these are traced while the shell draws. Empty unless the silhouettes may be marked.
+func shell_sample(count: int = 3) -> Array[RID]:
+	var rids: Array[RID] = []
+	if not shell_casters:
+		return rids
+	var batches := shell_batches(_shell_model())
+	batches.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var first := _surface_triangles(a.mesh, 0)
+		var second := _surface_triangles(b.mesh, 0)
+		return first > second if first != second else (a.instance as RID).get_id() < (b.instance as RID).get_id())
+	for batch: Dictionary in batches.slice(0, count):
+		rids.append(batch.instance)
+	return rids
 
 
 ## Up to `count` aircraft casters with the most triangles (the main casters), largest first; the controller asks the
@@ -186,15 +319,73 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 	if not live:
 		live = true
 		_exclusive_marked = false
+		_whole_marked = false
+		_gates_dirty = false
 		for reference: WeakRef in _aircraft:
 			var node := reference.get_ref() as MeshInstance3D
 			if node != null:
 				_mark(node, Kind.AIRCRAFT)
+		_sync_shell()
 		for entry: Dictionary in static_nodes + batches:
 			var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
-			if node != null and not bool(entry.exclusive):
+			if node != null and not gated(entry):
 				_mark(node, kind_of(entry, node))
 	sync_exclusive(static_nodes, exclusive, batches)
+
+
+## While live: marks the flight shell's current silhouettes and forgets the marks of silhouettes the shell freed (a
+## freed instance takes its mark with it, so no engine call is made for it). Returns the number of marks applied.
+func _sync_shell() -> int:
+	if not live or not shell_casters:
+		return 0
+	var current := {}
+	for batch: Dictionary in shell_batches(_shell_model()):
+		current[batch.instance] = batch
+	for instance: RID in _shell_marks.keys():
+		if not current.has(instance) or (current[instance].mesh as ArrayMesh).get_rid() != _shell_marks[instance].mesh:
+			_shell_marks.erase(instance)
+	var applied := 0
+	for instance: RID in current:
+		if _shell_marks.has(instance):
+			continue
+		var batch: Dictionary = current[instance]
+		engine.call(MARK, [instance, true])
+		var record := {"instance": instance, "mesh": (batch.mesh as ArrayMesh).get_rid(),
+			"triangles": _surface_triangles(batch.mesh, 0)}
+		_shell_marks[instance] = record
+		if colors:
+			# One colour per silhouette: that of the largest separate mesh it stands for.
+			var largest: MeshInstance3D = null
+			var most := -1
+			for member: Variant in batch.get("members", []):
+				if not (member is MeshInstance3D and is_instance_valid(member)) or (member as MeshInstance3D).mesh == null:
+					continue
+				var total := 0
+				for surface in (member as MeshInstance3D).mesh.get_surface_count():
+					total += _surface_triangles((member as MeshInstance3D).mesh, surface)
+				if total > most:
+					most = total
+					largest = member
+			if largest != null:
+				var resolved := CasterColor.resolve(largest)
+				record.color = resolved.color
+				record.fallback = resolved.fallback
+				engine.call(COLOR, [instance, resolved.color])
+		applied += 1
+	return applied
+
+
+## Removes the silhouette marks: in the engine for the instances the shell still holds, in the records for all.
+func _unmark_shell() -> void:
+	if _shell_marks.is_empty():
+		return
+	var current := {}
+	for batch: Dictionary in shell_batches(_shell_model()):
+		current[batch.instance] = true
+	for instance: RID in _shell_marks:
+		if current.has(instance):
+			engine.call(MARK, [instance, false])
+	_shell_marks.clear()
 
 
 ## The mark kind of a static plan entry ({exclusive, traced_only}) for `node` (a mesh or a batch).
@@ -222,9 +413,11 @@ func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -
 			remarks += 1
 		elif node != null and node.is_inside_tree():
 			_refresh_color(node)
+	remarks += _sync_shell()
 	for entry: Dictionary in static_nodes + batches:
 		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
-		if node == null or not node.is_inside_tree() or (bool(entry.exclusive) and not _exclusive_marked):
+		if node == null or not node.is_inside_tree() \
+				or (gated(entry) and not gate_open(entry, _exclusive_marked, _whole_marked)):
 			continue
 		if _stale(node):
 			_mark(node, kind_of(entry, node))
@@ -240,19 +433,41 @@ func _stale(node: GeometryInstance3D) -> bool:
 	return known == null or (known as Dictionary).mesh != _base(node)
 
 
-## Marks or unmarks the exclusive static nodes and batches when `exclusive` changed; otherwise nothing.
+## A plan entry that is marked only in some states: exclusive ones, and whole-field `auto_only` people.
+static func gated(entry: Dictionary) -> bool:
+	return bool(entry.exclusive) or bool(entry.get("auto_only", false))
+
+
+## Whether a gated entry is marked: while the projected cues are off (`cues_off`) every exclusive one except the
+## `auto_only` people, who then cast in the shadow maps; while the cues are shown, with the whole field traced
+## (`whole`), the entries that may be traced beside them (`whole_field`).
+static func gate_open(entry: Dictionary, cues_off: bool, whole: bool) -> bool:
+	if cues_off:
+		return not bool(entry.get("auto_only", false))
+	return whole and bool(entry.get("whole_field", false))
+
+
+## The next `sync_exclusive` applies every gate again (the controller changed an entry's `whole_field`).
+func invalidate_gates() -> void:
+	_gates_dirty = true
+
+
+## Marks or unmarks the gated static nodes and batches when `exclusive` (the projected cues are off) or `whole_field`
+## changed; otherwise nothing.
 func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
-	if not live or exclusive == _exclusive_marked:
+	if not live or (exclusive == _exclusive_marked and whole_field == _whole_marked and not _gates_dirty):
 		return
 	_exclusive_marked = exclusive
+	_whole_marked = whole_field
+	_gates_dirty = false
 	for entry: Dictionary in static_nodes + batches:
-		if not bool(entry.exclusive):
+		if not gated(entry):
 			continue
 		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 		if node == null:
 			continue
-		if exclusive:
-			_mark(node, kind_of(entry, node))
+		if gate_open(entry, exclusive, whole_field):
+			_mark(node, kind_of(entry, node)) # a no-op for a node whose mark covers its current base
 		else:
 			_unmark(node.get_instance_id())
 
@@ -262,8 +477,10 @@ func unmark_all() -> void:
 		emissive.clear()
 	for id: int in _marks.keys():
 		_unmark(id)
+	_unmark_shell()
 	live = false
 	_exclusive_marked = false
+	_whole_marked = false
 
 
 func unmark_static() -> void:
@@ -271,6 +488,7 @@ func unmark_static() -> void:
 		if int(_marks[id].kind) != Kind.AIRCRAFT:
 			_unmark(id)
 	_exclusive_marked = false
+	_whole_marked = false
 
 
 ## Stage 2: removes the MultiMesh marks only (the batches are handed back; the static meshes stay).
@@ -289,6 +507,8 @@ func counts() -> Dictionary:
 	for id: int in _marks:
 		var name := KIND_NAMES[int(_marks[id].kind)]
 		result[name] = int(result.get(name, 0)) + 1
+	if not _shell_marks.is_empty():
+		result[KIND_NAMES[Kind.AIRCRAFT_SHELL]] = _shell_marks.size()
 	return result
 
 
@@ -340,6 +560,12 @@ func describe(status: Dictionary) -> Dictionary:
 		result.skipped_marked_deformed = deformed_names()
 	result.colors = _describe_colors()
 	result.coverage = _describe_coverage()
+	if shell_casters and (not _shell_covered.is_empty() or not _shell_marks.is_empty()):
+		var triangles := 0
+		for instance: RID in _shell_marks:
+			triangles += int(_shell_marks[instance].triangles)
+		result.shell = {"active": shell_active(), "silhouettes": _shell_marks.size(), "triangles": triangles,
+			"covered_meshes": _shell_covered.size()}
 	return result
 
 

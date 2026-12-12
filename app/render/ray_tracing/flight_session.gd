@@ -1,0 +1,292 @@
+## VQ-RT-F4/S3: one vehicle activity's optional ray tracing, from the request to the retirement
+## (docs/plans/optional-ray-tracing.md §4.6). Every family starts it the same way: fixed-wing flight (main.gd), the
+## helicopter (helicopter_main.gd), ground vehicles, the FPV quad and the blimp. The activity owns one instance, calls
+## `start` once its vehicle visual, camera, sun and environment exist, and `retire` when the visual is torn down or
+## the activity ends. Rendering only: no simulation access.
+##
+## What is traced comes from the mode's profile (render/ray_tracing/settings.gd `profile`): "aircraft_shadows" is the
+## composited vehicle shadow, "full" every tier of the ray-tracing engine lane (engine caster scene, static world
+## and vegetation, night lamps, ambient and specular rays), which on an engine without the lane's scene queries is
+## the vehicle shadow.
+## Routes, by `--rt`:
+## - `--rt=off`: nothing starts.
+## - `--rt=aircraft_shadows` or `--rt=full` [`--rt_quality=low|medium|high`, default high]: developer request for
+##   captures; it bypasses admission, the crash latch and the self-test record.
+## - `--rt=settings`: a direct launch takes the player route with the request saved in the production profile
+##   (user://settings.cfg.display, [graphics] ray_tracing and ray_tracing_quality): admission with the self-test
+##   record and crash latch. The status then carries the admission outcome.
+## - no `--rt`: a menu launch uses the applied preference; a direct launch uses the engine's default request
+##   (RayTracingSettings.default_request: Off on the official engine, "full" on the lane) through the same
+##   admission as the player route, without the crash latch.
+## Developer arguments override single profile values, only when present: `--rt_samples=<1..32>`,
+## `--rt_lights=on|off` (VQ-RT-N1 night lamps, lane engine), `--rt_ambient=<0..16>` (VQ-RT-O1),
+## `--rt_specular=<0..4>` (VQ-RT-R0), `--rt_world=on|off` (VQ-RT-S5 static field objects),
+## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
+## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
+## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it).
+## Activities whose command line takes no further options (`--vehicle=`, `--multirotor=`, `--airship=`) read the same
+## arguments from the environment variable OPENRC_RT_ARGS, e.g. `OPENRC_RT_ARGS="--rt=full --rt_ambient=0"`.
+## An aircraft drawn through the batched flight shell is admitted only with the engine caster scene; with the script
+## registry it keeps the shadow maps.
+extends RefCounted
+
+const Controller := preload("res://render/ray_tracing/controller.gd")
+const Admission := preload("res://render/ray_tracing/admission.gd")
+const Settings := preload("res://render/ray_tracing/settings.gd")
+const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const Preferences := preload("res://app_state/preferences.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const FlightShell := preload("res://render/aircraft_flight_shell.gd")
+
+## Developer arguments for activities that cannot take them on the command line.
+const ARGS_ENVIRONMENT := "OPENRC_RT_ARGS"
+
+## The activity's controller, or null. Untyped so a freed controller is tested, never a typed-assignment error.
+var controller: Variant = null
+## True while this activity holds the crash latch it opened.
+var latched := false
+## What the player route decided, for the status line; empty on developer routes and while nothing was asked.
+var admission: Dictionary = {}
+## "menu", "settings" or "default": which request the last `start` followed.
+var route := ""
+## VQ-RT-S3: the controller the magnifier inset holds in yield (weak); null while the inset is closed.
+var _magnifier_hold: WeakRef = null
+
+
+## `--key=value` and bare `--key` user arguments as a Dictionary, as main.gd reads them.
+static func parse_args(list: PackedStringArray) -> Dictionary:
+	var args := {}
+	for item: String in list:
+		var parts := item.trim_prefix("--").split("=", true, 1)
+		args[parts[0]] = parts[1] if parts.size() > 1 else true
+	return args
+
+
+## The `rt*` arguments of OPENRC_RT_ARGS; empty when the variable is unset.
+static func environment_args() -> Dictionary:
+	var text := OS.get_environment(ARGS_ENVIRONMENT).strip_edges()
+	if text.is_empty():
+		return {}
+	var parsed := parse_args(text.split(" ", false))
+	var args := {}
+	for key: Variant in parsed:
+		if str(key) == "rt" or str(key).begins_with("rt_"):
+			args[key] = parsed[key]
+	return args
+
+
+## True when this process was started straight into an activity with a user argument beginning with `prefix`
+## (`--vehicle=`, `--airship=`): such a launch is not a menu launch, whoever manages its departure.
+static func direct_route(prefix: String) -> bool:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with(prefix):
+			return true
+	return false
+
+
+## The production profile's display file, the one AppRoot applies to menu launches.
+static func saved_display_path() -> String:
+	return Preferences.DEFAULT_PATH + ".display"
+
+
+## Starts ray tracing for one vehicle when the request and admission allow it. Returns the controller, or null.
+## `request` keys: host (Node, the controller's parent), vehicle (Dictionary with `root`: the builder's airplane
+## Dictionary or `{"root": visual.root}`), camera (Camera3D), sun (DirectionalLight3D), environment (Environment);
+## optional: args (Dictionary of user arguments; explicit `rt*` keys win over OPENRC_RT_ARGS), interactive (bool,
+## a menu launch), activity (String, default "fixed_wing"), world_root (Node3D field for the static world, or null),
+## rotors (Array of pivots whose blur discs replace the blades while spinning), sky_ambient (Callable returning the
+## linear sky light, for the composite seam), display_path (String, the saved display file of the settings route),
+## label (String, the vehicle id recorded in the crash latch).
+## Off returns before any query, file read or node. Only one activity traces at a time (the engine's scene is
+## global): a second start while another controller is bound is refused by the controller.
+func start(request: Dictionary) -> Node:
+	var args: Dictionary = environment_args()
+	var explicit: Variant = request.get("args", {})
+	if explicit is Dictionary:
+		args.merge(explicit, true)
+	var interactive := bool(request.get("interactive", false))
+	var requested_arg := str(args.get("rt", ""))
+	if requested_arg == "off":
+		return null
+	var developer := requested_arg in ["aircraft_shadows", "full"]
+	var settings_route := requested_arg == "settings" and not interactive
+	route = "menu" if interactive else "settings" if requested_arg == "settings" else "default"
+	var preference := {}
+	if developer:
+		preference = Settings.normalize({"ray_tracing": requested_arg,
+			"ray_tracing_quality": str(args.get("rt_quality", "high"))})
+	elif settings_route:
+		var path := str(request.get("display_path", ""))
+		preference = Settings.normalize(DisplayPreferences.load_from(path if not path.is_empty() else saved_display_path()))
+	elif interactive:
+		preference = Admission.preference()
+	else:
+		preference = Settings.default_request()
+	if str(preference.ray_tracing) == "off":
+		if settings_route:
+			note_admission(preference, ["off_requested"], false, 0)
+		return null
+	var resolved := {}
+	var mode := requested_arg # the developer's mode is traced as asked, without admission
+	if developer and mode == "full" and not Settings.engine_offers_scene_queries():
+		mode = "aircraft_shadows" # the official engine has only the composite; same fallback as the player route
+	var profile: Dictionary = Settings.profile(mode, str(preference.ray_tracing_quality))
+	if not developer:
+		resolved = Admission.resolve(preference, str(request.get("activity", "fixed_wing")), ShadowSettings.native_enabled())
+		mode = Admission.planned_mode(resolved)
+		profile = Admission.profile(resolved)
+	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
+	var caster_scene := str(args.get("rt_scene", profile.caster_scene)) # VQ-RT-E4
+	var notes: Array = resolved.get("notes", [])
+	var vehicle: Dictionary = request.get("vehicle", {})
+	var root := vehicle.get("root") as Node3D
+	if FlightShell.of(root) != null and (caster_scene != "engine" or not Settings.engine_offers_scene_queries()):
+		# The script scene cannot trace the batched shell, which has no per-part meshes to take out of the shadow
+		# maps. With the lane's engine scene the controller marks the shell's silhouettes, or refuses by itself.
+		if not developer:
+			print("Ray tracing not started: [\"flight_shell\"]")
+			note_admission(preference, ["flight_shell"], false, 0, false, "off", notes)
+		return null
+	if not developer:
+		var may_start := Admission.may_start(resolved)
+		note_admission(preference, resolved.reasons, may_start, samples if may_start else 0,
+			bool(resolved.tested_hardware), mode if may_start else "off", notes)
+		if not may_start:
+			print("Ray tracing not started: ", str(resolved.reasons))
+			return null
+	var host := request.get("host") as Node
+	if host == null:
+		push_warning("Ray tracing unavailable: no host node")
+		return null
+	var tracer: Node = Controller.new()
+	tracer.name = "RayTracingController"
+	host.add_child(tracer)
+	controller = tracer
+	var sky_ambient: Variant = request.get("sky_ambient")
+	if sky_ambient is Callable:
+		tracer.sky_ambient = sky_ambient
+	tracer.trace_lights = str(args.rt_lights) != "off" if args.has("rt_lights") else bool(profile.trace_lights)
+	# VQ-RT-O1 ambient and VQ-RT-R0 specular rays, lane engine only.
+	tracer.ambient_samples = clampi(int(args.rt_ambient), 0, 16) if args.has("rt_ambient") else int(profile.ambient_samples)
+	tracer.specular_samples = clampi(int(args.rt_specular), 0, 4) if args.has("rt_specular") else int(profile.specular_samples)
+	tracer.specular_hit_color = str(args.get("rt_specular_hit", "on")) != "off" # lane patch 0010 hit colour
+	tracer.world_casters = str(args.rt_world) == "on" if args.has("rt_world") else bool(profile.world_casters) # VQ-RT-S5
+	var whole_field := "trace_whole_field" in tracer # the controller may not offer it yet
+	if whole_field:
+		tracer.trace_whole_field = str(args.rt_whole_field) == "on" if args.has("rt_whole_field") \
+			else bool(profile.get("trace_whole_field", false))
+	var vegetation_arg := str(args.get("rt_vegetation", "on")) # VQ-RT-M1b comparison runs: on, off or a reach in metres
+	var vegetation_reach_m := float(vegetation_arg) if vegetation_arg.is_valid_float() else float(profile.vegetation_reach_m)
+	Controller.StaticCasters.vegetation_casters = vegetation_arg != "off"
+	Controller.StaticCasters.vegetation_reach_limit_m = clampf(vegetation_reach_m, 50.0,
+			Controller.StaticCasters.VEGETATION_REACH_M)
+	tracer.world_root = request.get("world_root") as Node3D
+	tracer.caster_scene = caster_scene
+	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
+	if balance.size() == 3:
+		tracer.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
+	if not developer:
+		admission.profile = {"samples": samples, "ambient_samples": tracer.ambient_samples,
+			"specular_samples": tracer.specular_samples, "world_casters": tracer.world_casters,
+			"trace_lights": tracer.trace_lights, "caster_scene": caster_scene,
+			"vegetation_reach_m": Controller.StaticCasters.vegetation_reach_limit_m}
+		if whole_field:
+			admission.profile.trace_whole_field = bool(tracer.trace_whole_field)
+		# The latch is durable before the self-test or any trace runs; only a clean end closes it. A direct launch
+		# on the default request (captures, checks, command-line flights) takes none: a stopped run must not turn the
+		# next one into raster.
+		if interactive or settings_route:
+			latched = Admission.open_latch({"aircraft": str(request.get("label", "")), "samples": samples}) == OK
+		tracer.bind_finished.connect(record_self_test)
+	var rotors: Variant = request.get("rotors", [])
+	if not tracer.configure(vehicle, request.get("camera") as Camera3D, request.get("sun") as DirectionalLight3D,
+			request.get("environment") as Environment, samples, rotors if rotors is Array else []):
+		push_warning("Ray tracing unavailable: " + str(tracer.reason))
+		if not admission.is_empty():
+			admission.configure_error = str(tracer.reason)
+		retire()
+		tracer.queue_free()
+		controller = null
+		return null
+	return tracer
+
+
+## VQ-RT-S3: what the player route decided, for the status line. Data only. `effective_mode` is the mode the
+## activity starts with ("off" when refused) and `notes` what the resolver said beside its reasons; a started
+## activity adds the applied `profile`.
+func note_admission(preference: Dictionary, reasons: Array, may_start: bool, samples: int,
+		tested_hardware := false, effective_mode := "off", notes: Array = []) -> void:
+	admission = {"route": route if not route.is_empty() else "default", "requested": preference.duplicate(),
+		"reasons": reasons.duplicate(), "reason": str(reasons[0]) if not reasons.is_empty() else "",
+		"may_start": may_start, "samples": samples, "tested_hardware": tested_hardware,
+		"effective_mode": effective_mode, "notes": notes.duplicate(),
+		"self_test": {"ran": false, "passed": false}}
+
+
+## VQ-RT-S3: the status line: the controller's receipt, with the player route's admission when it ran.
+func status() -> Dictionary:
+	var result: Dictionary = controller.describe() if is_instance_valid(controller) else {"state": "NOT_STARTED",
+		"reason": str(admission.get("configure_error", admission.get("reason", ""))),
+		"owns_aircraft": false, "samples": 0, "seam": ""}
+	if not admission.is_empty():
+		result.admission = admission.duplicate(true)
+	return result
+
+
+## VQ-RT-F4: the controller ran the runtime self-test while binding; remember its verdict for this GPU, driver and
+## build so Settings and later activities know it. Other bind failures say nothing about the self-test.
+func record_self_test(error: String) -> void:
+	# The self-test runs first while binding: a later bind failure means it passed.
+	if not admission.is_empty():
+		admission.self_test = {"ran": true, "passed": error != "self_test_failed", "bind_error": error}
+	if error == "self_test_failed":
+		Admission.record_self_test(false)
+	elif error.is_empty():
+		Admission.record_self_test(true)
+
+
+## VQ-RT-F4: ends this activity's ray tracing (crash, replaced visual or exit) and closes the crash latch it opened.
+## Idempotent. The controller node stays with its host, retired, until the host frees it.
+func retire() -> void:
+	if is_instance_valid(controller):
+		controller.retire()
+	if latched:
+		latched = false
+		Admission.close_latch()
+
+
+## VQ-RT-S3: the magnifier inset draws the vehicle in its own viewport, which has no composite, so while it is on
+## screen the ray-traced mode yields and the vehicle casts into the shadow maps for both views. One yield per
+## opening, released when the inset closes; a controller replaced or retired meanwhile is released harmlessly.
+## Call once per frame with the inset's `shown`.
+func hold_for_magnifier(shown: bool) -> void:
+	var holder: Object = _magnifier_hold.get_ref() if _magnifier_hold != null else null
+	var wanted: Node = controller if shown and is_instance_valid(controller) else null
+	if holder == wanted:
+		return
+	if is_instance_valid(holder):
+		holder.resume()
+	_magnifier_hold = weakref(wanted) if wanted != null else null
+	if wanted != null:
+		wanted.yield_ownership()
+
+
+## True while a live controller exists (bound or binding, not yet freed).
+func active() -> bool:
+	return is_instance_valid(controller)
+
+
+## Capture support: lets a requested ray-traced scene bind, take over and finish its acceleration structures before a
+## frame is saved. Returns at once when nothing was started. Bounded: 40 frames for the script scene, 240 for the
+## engine scene, then up to 600 while the engine still builds.
+func settle() -> void:
+	if not is_instance_valid(controller):
+		return
+	for _frame: int in 40 if controller.caster_scene != "engine" else 240:
+		if not is_instance_valid(controller) or controller.owns_aircraft() or controller.state == controller.State.FAILED:
+			break
+		await RenderingServer.frame_post_draw
+	for _frame: int in 600:
+		if not is_instance_valid(controller) or not controller.engine_builds_pending():
+			break
+		await RenderingServer.frame_post_draw

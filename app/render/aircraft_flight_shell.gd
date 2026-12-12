@@ -580,6 +580,27 @@ func _materials_current() -> bool:
 
 
 ## A covered part was hidden, freed or repainted by other code: its batch is stale.
+## VQ-RT-E4: the shell's shadow-only silhouettes for the ray-traced caster scene (render/ray_tracing/engine_scene.gd):
+## one record per silhouette batch with its server instance, mesh, carrier and the source meshes of that carrier's
+## drawn batches. Read-only; empty while the shell is not built.
+func casting_batches() -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	if not _valid:
+		return records
+	for batch: Dictionary in _batches:
+		if int(batch.kind) != KIND_SHADOW:
+			continue
+		var members: Array[MeshInstance3D] = []
+		for other: Dictionary in _batches:
+			if other.carrier != batch.carrier or int(other.kind) == KIND_SHADOW:
+				continue
+			for member: MeshInstance3D in other.members:
+				if not members.has(member):
+					members.append(member)
+		records.append({"instance": batch.instance, "mesh": batch.mesh, "carrier": batch.carrier, "members": members})
+	return records
+
+
 func _retire() -> void:
 	if _retired: return
 	_retired = true

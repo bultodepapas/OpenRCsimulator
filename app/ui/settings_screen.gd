@@ -42,7 +42,7 @@ const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: ai
 ## VQ-RT-F4: the experimental ray-traced aircraft shadow (docs/plans/optional-ray-tracing.md §4.6).
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
-const RAY_TRACING_TOOLTIP := "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+const RAY_TRACING_TOOLTIP := "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
 const RAY_TRACING_QUALITY_TOOLTIP := "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 const RAY_TRACING_UNTESTED := "This graphics card has not been tested with ray tracing; it may not work."
 
@@ -964,7 +964,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 			far = tr("Far (600 m)")}.get(value, str(value))
 		"shadow_softness": return {auto = tr("Automatic"), hard = tr("Hard"), soft = tr("Soft")}.get(value, str(value))
 		"shadow_cloud": return {on = tr("On"), off = tr("Off")}.get(value, str(value))
-		"ray_tracing": return {off = tr("Off"), aircraft_shadows = tr("Aircraft shadows")}.get(value, str(value))
+		"ray_tracing": return {off = tr("Off"), aircraft_shadows = tr("Aircraft shadows"), full = tr("Full")}.get(value, str(value))
 		"ray_tracing_quality": return {low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
 		"aircraft_lighting_quality": return {auto = tr("Automatic"), low = tr("Low"), standard = tr("Standard"), high = tr("High")}.get(value, str(value))
 		"lens_effects": return {off = tr("Off"), auto = tr("Automatic"), low = tr("Low"), medium = tr("Medium"),
@@ -1296,6 +1296,8 @@ func _refresh_ray_tracing_info() -> void:
 	if request.ray_tracing != "off":
 		if not str(receipt.reason).is_empty():
 			lines.append(tr(RayTracingSettings.reason_text(str(receipt.reason))))
+		if not str(receipt.note).is_empty(): # e.g. Full on a build without the ray-tracing engine
+			lines.append(tr(RayTracingSettings.note_text(str(receipt.note))))
 		# Only where it would run: an untested card is labelled, a refused one already has its reason.
 		if not bool(receipt.tested_hardware) and RayTracingAdmission.may_start(resolved):
 			lines.append(tr(RAY_TRACING_UNTESTED))
@@ -1644,8 +1646,9 @@ func _sync_controls() -> void:
 	_select_metadata(_shadow_distance_picker, _draft.get("shadow_distance", DisplayPreferences.DEFAULTS.shadow_distance))
 	_select_metadata(_shadow_softness_picker, _draft.get("shadow_softness", DisplayPreferences.DEFAULTS.shadow_softness))
 	_select_metadata(_shadow_cloud_picker, _draft.get("shadow_cloud", DisplayPreferences.DEFAULTS.shadow_cloud))
-	_select_metadata(_ray_tracing_picker, _draft.get("ray_tracing", DisplayPreferences.DEFAULTS.ray_tracing))
-	_select_metadata(_ray_tracing_quality_picker, _draft.get("ray_tracing_quality", DisplayPreferences.DEFAULTS.ray_tracing_quality))
+	var ray_tracing_defaults := RayTracingSettings.default_request()
+	_select_metadata(_ray_tracing_picker, _draft.get("ray_tracing", ray_tracing_defaults.ray_tracing))
+	_select_metadata(_ray_tracing_quality_picker, _draft.get("ray_tracing_quality", ray_tracing_defaults.ray_tracing_quality))
 	_refresh_shadow_info()
 	_select_metadata(_lighting_quality_picker, "auto" if _draft.aircraft_lighting_quality_source == "inherited" else _draft.aircraft_lighting_quality)
 	_lighting_vfx_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_show_vfx", true)))

@@ -4,16 +4,34 @@
 ## self-test record live in render/ray_tracing/admission.gd.
 extends RefCounted
 
-const MODES: Array[String] = ["off", "aircraft_shadows"]
+## "full" traces every tier the running engine offers: with the ray-tracing engine lane's scene queries that is the
+## engine caster scene, the static world and vegetation, night lamps, ambient and specular rays; on an engine
+## without them it is the composited aircraft shadow, reported by the note `scene_queries_unavailable`.
+const MODES: Array[String] = ["off", "aircraft_shadows", "full"]
 const QUALITY: Array[String] = ["low", "medium", "high"]
+## Vehicle activities whose main view may be ray traced: each starts through render/ray_tracing/flight_session.gd.
+const ACTIVITIES: Array[String] = ["fixed_wing", "helicopter", "ground_vehicle", "multirotor", "airship"]
 ## Solar-disc samples per quality level (plan §4.4).
 const SAMPLES := {"low": 4, "medium": 8, "high": 16}
+## What "full" traces per quality level: solar-disc samples, ambient and specular rays per pixel, and how far tree
+## batches are traced (static_casters.gd clamps the reach to its own limits).
+const FULL_PROFILE := {
+	"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0},
+	"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
+	"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 700.0},
+}
+## The tree-batch reach of the modes that trace no vegetation of their own choice: static_casters.gd's default.
+const DEFAULT_VEGETATION_REACH_M := 300.0
+## The official engine's defaults. `default_request()` is the request of a fresh profile: it differs on the
+## ray-tracing engine lane, where everything is on by default (owner decision of 2026-12-12).
 const DEFAULTS := {"ray_tracing": "off", "ray_tracing_quality": "high"}
 const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY}
 ## Modes whose rendering effect exists in this build. A requested mode outside this list is kept as the request
 ## but resolves ineffective with `effect_unavailable`. VQ-RT-S3 (2026-12-12) admitted the aircraft's ray-traced
-## shadow as an experimental option, off by default: docs/research/ray-tracing/VQ-RT-S3/README.md.
-const DELIVERED_MODES: Array[String] = ["aircraft_shadows"]
+## shadow as an experimental option; "full" followed the same day with the lane's tiers.
+const DELIVERED_MODES: Array[String] = ["aircraft_shadows", "full"]
+## Notes produced by `resolve`: facts the player should read that do not stop ray tracing.
+const NOTES: Array[String] = ["scene_queries_unavailable"]
 ## Reason codes produced by `resolve`, in evaluation order, then the capability reasons of
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
 const SETTINGS_REASONS: Array[String] = ["off_requested", "effect_unavailable", "renderer_unsupported",
@@ -25,6 +43,31 @@ const CAPABILITY_REASONS: Array[String] = ["policy_invalid", "ray_query_unsuppor
 ## Test seam only: an Array of modes that stands in for DELIVERED_MODES (Settings rows and admission); null uses
 ## DELIVERED_MODES. Production code never writes it.
 static var test_delivered_modes: Variant = null
+## Test seam only: a bool that stands in for the engine's answer in `engine_offers_scene_queries`; null asks the
+## engine. Production code never writes it.
+static var test_scene_queries: Variant = null
+## The engine's answer, asked once: it follows a startup setting and the device, which do not change in a process.
+static var _scene_queries: Variant = null
+
+
+## Whether the running engine is the ray-tracing lane with its scene queries on (lane patch 0001's
+## `RenderingServer.openrc_rt_is_available`). The official engine has no such method.
+static func engine_offers_scene_queries() -> bool:
+	if test_scene_queries is bool:
+		return test_scene_queries
+	if not (_scene_queries is bool):
+		_scene_queries = RenderingServer.has_method(&"openrc_rt_is_available") \
+			and RenderingServer.call(&"openrc_rt_is_available") == true
+	return _scene_queries
+
+
+## The request of a fresh profile and of Restore defaults: DEFAULTS, with "full" on an engine that offers the
+## lane's scene queries.
+static func default_request() -> Dictionary:
+	var result := DEFAULTS.duplicate(true)
+	if engine_offers_scene_queries():
+		result.ray_tracing = "full"
+	return result
 
 
 ## The modes whose effect this build delivers.
@@ -42,34 +85,59 @@ static func any_delivered() -> bool:
 	return not delivered_modes().is_empty()
 
 
-## Unknown keys are dropped; missing, invalid or wrongly typed values take their defaults independently.
+## Unknown keys are dropped; missing, invalid or wrongly typed values take their defaults (`default_request`)
+## independently.
 static func normalize(raw: Dictionary) -> Dictionary:
-	var result := DEFAULTS.duplicate(true)
+	var result := default_request()
 	for key: String in DEFAULTS:
-		var value: Variant = raw.get(key, DEFAULTS[key])
+		var value: Variant = raw.get(key, null)
 		if value is String and CHOICES[key].has(value):
 			result[key] = value
 	return result
 
 
+## What a mode traces at a quality level; pure. `caster_scene` is "engine" for the lane's own caster scene and
+## "script" for the application registry; `trace_whole_field` asks for the field's buildings under every shadow
+## technique. An unknown mode or quality takes "aircraft_shadows" or the default quality.
+static func profile(mode: String, quality: String) -> Dictionary:
+	var level := quality if QUALITY.has(quality) else str(DEFAULTS.ray_tracing_quality)
+	if mode == "full":
+		var full: Dictionary = FULL_PROFILE[level]
+		return {"samples": int(full.samples), "ambient_samples": int(full.ambient), "specular_samples": int(full.specular),
+			"world_casters": true, "trace_lights": true, "caster_scene": "engine",
+			"vegetation_reach_m": float(full.vegetation_reach_m), "trace_whole_field": true}
+	return {"samples": int(SAMPLES[level]), "ambient_samples": 0, "specular_samples": 0, "world_casters": false,
+		"trace_lights": true, "caster_scene": "script", "vegetation_reach_m": DEFAULT_VEGETATION_REACH_M,
+		"trace_whole_field": false}
+
+
 ## Pure. `facts` keys are optional; a missing or wrongly typed fact is unknown and therefore not admitted:
-## renderer (String "forward_plus"), activity (String "fixed_wing"), main_viewport (bool),
-## native_sun_shadow_effective (bool), capability (Dictionary from Capabilities.evaluate).
+## renderer (String "forward_plus"), activity (String, one of ACTIVITIES), main_viewport (bool),
+## native_sun_shadow_effective (bool), capability (Dictionary from Capabilities.evaluate), scene_queries (bool,
+## the lane engine's scene queries; missing means not offered).
 ## Every applicable reason is listed in evaluation order; the first is the primary one. An Off request lists only
 ## `off_requested`. The request is never rewritten: `requested` always echoes the normalized request.
+## "full" on an engine without scene queries is effective as "aircraft_shadows", when that mode is delivered, and
+## says so in `notes`; a note never blocks.
 static func resolve(raw: Dictionary, facts: Dictionary, delivered_modes: Array = DELIVERED_MODES) -> Dictionary:
 	var requested := normalize(raw)
 	var mode: String = requested.ray_tracing
 	var reasons: Array[String] = []
+	var notes: Array[String] = []
 	var tested := false
+	var effective_mode := mode
+	if mode == "full" and delivered_modes.has(mode) and not _fact_is(facts, "scene_queries", true):
+		effective_mode = "aircraft_shadows"
+		notes.append("scene_queries_unavailable")
 	if mode == "off":
 		reasons.append("off_requested")
 	else:
-		if not delivered_modes.has(mode):
+		if not delivered_modes.has(effective_mode):
 			reasons.append("effect_unavailable")
 		if not _fact_is(facts, "renderer", "forward_plus"):
 			reasons.append("renderer_unsupported")
-		if not _fact_is(facts, "activity", "fixed_wing"):
+		var activity: Variant = facts.get("activity", null)
+		if not (activity is String and ACTIVITIES.has(activity)):
 			reasons.append("activity_unsupported")
 		if not _fact_is(facts, "main_viewport", true):
 			reasons.append("viewport_unsupported")
@@ -91,8 +159,10 @@ static func resolve(raw: Dictionary, facts: Dictionary, delivered_modes: Array =
 			reasons.append("capability_unknown")
 	var effective := {"mode": "off", "samples": 0}
 	if reasons.is_empty():
-		effective = {"mode": mode, "samples": int(SAMPLES[requested.ray_tracing_quality])}
-	return {"requested": requested, "effective": effective, "reasons": reasons, "tested_hardware": tested}
+		effective = {"mode": effective_mode,
+			"samples": int(profile(effective_mode, requested.ray_tracing_quality).samples)}
+	return {"requested": requested, "effective": effective, "reasons": reasons, "notes": notes,
+		"tested_hardware": tested}
 
 
 static func _fact_is(facts: Dictionary, key: String, expected: Variant) -> bool:
@@ -105,12 +175,22 @@ static func describe(resolved: Dictionary) -> Dictionary:
 	var requested: Variant = resolved.get("requested", {})
 	var effective: Variant = resolved.get("effective", {})
 	var reasons: Variant = resolved.get("reasons", [])
+	var notes: Variant = resolved.get("notes", [])
 	return {
 		"requested_mode": str(requested.get("ray_tracing", "off")) if requested is Dictionary else "off",
 		"effective_mode": str(effective.get("mode", "off")) if effective is Dictionary else "off",
 		"reason": str(reasons[0]) if reasons is Array and not reasons.is_empty() else "",
+		"note": str(notes[0]) if notes is Array and not notes.is_empty() else "",
 		"tested_hardware": bool(resolved.get("tested_hardware", false)),
 	}
+
+
+## Short player-facing sentence for a note code, in English; Settings translates it with tr().
+static func note_text(code: String) -> String:
+	match code:
+		"scene_queries_unavailable":
+			return "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+	return ""
 
 
 ## Short player-facing sentence for a reason code, in English. Settings translates it with tr(); every sentence has

@@ -14031,8 +14031,11 @@ msgstr "光线追踪质量"
 msgid "Aircraft shadows"
 msgstr "飞机阴影"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "实验性功能。在支持光线追踪的显卡上为飞机计算太阳阴影。自动图形设置永远不会开启它。更改将在下次飞行时生效。"
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "实验性功能。“飞机阴影”在支持光线追踪的显卡上为飞机计算太阳阴影。“完整”还会计算场地、植被、夜间灯光、环境遮蔽和反射；它需要光线追踪版本，否则只计算飞机阴影。自动图形设置永远不会开启它。更改将在下次飞行时生效。"
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "此版本不包含光线追踪引擎；只有飞机阴影使用光线追踪。"
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "质量越高，追踪的光线越多，阴影边缘越平滑，GPU 耗时也越多。"

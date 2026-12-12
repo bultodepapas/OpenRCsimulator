@@ -76,9 +76,7 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyCheckpoint := preload("res://app_state/sky_checkpoint.gd")
 const Lightning := preload("res://render/weather/lightning.gd")
-const RayTracingController := preload("res://render/ray_tracing/controller.gd")
-const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
-const DisplayPreferences := preload("res://app_state/display_preferences.gd") # VQ-RT-S3: --rt=settings reads the saved request
+const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Shadow := preload("res://render/shadow.gd")
 const Ground := preload("res://render/ground.gd") # legacy atmosphere fixture only
@@ -432,12 +430,21 @@ var _camera: Camera3D
 var _rig: CameraRig
 ## CAM-18: the magnifier inset (off unless the player chose it).
 var _magnifier: Magnifier
-## VQ-RT-S1: per-flight ray-traced aircraft shadow; null unless requested (Settings or the developer argument --rt).
-var _ray_tracing: Node = null
+## VQ-RT-S1/F4: this flight's ray tracing: request routes, admission, crash latch, controller and status
+## (render/ray_tracing/flight_session.gd, shared by every vehicle family). The three names below are its state.
+var _ray_tracing_session := RayTracingSession.new()
+## VQ-RT-S1: per-flight ray-tracing controller; null unless requested (Settings or the developer argument --rt).
+var _ray_tracing: Variant:
+	get: return _ray_tracing_session.controller
+	set(value): _ray_tracing_session.controller = value
 ## VQ-RT-F4: true while a controller started from the saved request holds the crash latch open.
-var _ray_tracing_latched := false
+var _ray_tracing_latched: bool:
+	get: return _ray_tracing_session.latched
+	set(value): _ray_tracing_session.latched = value
 ## VQ-RT-S3: the player route's admission outcome for the capture status line; empty on the developer route and Off.
-var _ray_tracing_admission: Dictionary = {}
+var _ray_tracing_admission: Dictionary:
+	get: return _ray_tracing_session.admission
+	set(value): _ray_tracing_session.admission = value
 ## VQ-RT-S3: the controller the magnifier inset holds in yield (weak); null while the inset is closed.
 var _magnifier_ray_tracing_hold: WeakRef = null
 ## CAM-09: the scenery collision world the cameras keep clear of (a reference, built once with the session's).
@@ -3609,9 +3616,9 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_specular_hit=on|off] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
-## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off;
-## VQ-RT-E4 --rt_scene=engine uses the lane engine's own caster scene (patch 0006) when it offers it, default script),
+## --rt=off|aircraft_shadows|full|settings [--rt_quality=low|medium|high] [--rt_samples=16] [--rt_lights=on|off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_specular_hit=on|off] [--rt_world=on|off] [--rt_scene=script|engine] [--rt_vegetation=on|off|<metres>]
+## (VQ-RT ray tracing, see _start_ray_tracing: aircraft_shadows and full are developer requests, settings is the saved player request; without --rt a direct route
+## follows the engine's default request, Off on the official engine and full on the ray-tracing lane; the other arguments override single values of the mode's profile),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3915,78 +3922,16 @@ func _sky_ambient_linear() -> Vector3:
 	return Atmosphere.sky_ambient_linear(lighting)
 
 
-## VQ-RT-S1/F4 (docs/plans/optional-ray-tracing.md §4.6): a menu-launched flight follows the saved Settings request
-## through render/ray_tracing/admission.gd; Off (the default) returns here without any query, file or node. A request
-## changed during a flight applies at the next one. The developer argument `--rt=aircraft_shadows`
-## [`--rt_samples=<1..32>`] overrides the saved request for captures and bypasses admission, the crash latch and the
-## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
-## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
-## `--rt_lights=off` keeps them untraced for comparison captures. VQ-RT-S5: `--rt_world=on` adds the field's static
-## opaque objects, collected once here at flight load; off by default until the tier is measured. VQ-RT-E4:
-## `--rt_scene=engine` lets the lane engine build the caster scene itself (patch 0006); the controller falls back to the
-## script registry, the default and reference, when the engine does not offer it.
-## VQ-RT-S3: `--rt=settings` lets a capture take the player route: the request saved in the production profile
-## (user://settings.cfg.display, [graphics] ray_tracing and ray_tracing_quality), admission with the self-test record
-## and crash latch, and the admitted sample count. The capture's status line then carries the admission outcome.
+## VQ-RT-S1/F4 (docs/plans/optional-ray-tracing.md §4.6): starts this flight's optional ray tracing through the
+## routine every vehicle family shares, render/ray_tracing/flight_session.gd, which documents the routes (`--rt`),
+## the profile, the developer arguments (`--rt_*`), admission, the crash latch and the flight-shell rule. A
+## menu-launched flight follows the saved Settings request; Off returns without any query, file or node. A request
+## changed during a flight applies at the next one.
 func _start_ray_tracing() -> void:
-	var args: Dictionary = _user_args()
-	var developer := str(args.get("rt", "")) == "aircraft_shadows"
-	var settings_route := str(args.get("rt", "")) == "settings" and not interactive_start
-	if not developer and not interactive_start and not settings_route:
-		return
-	var preference := RayTracingAdmission.preference()
-	if settings_route:
-		preference = RayTracingAdmission.RayTracingSettings.normalize(DisplayPreferences.load_from(_saved_display_path()))
-	if not developer and str(preference.ray_tracing) == "off":
-		if settings_route:
-			_note_ray_tracing_admission(preference, ["off_requested"], false, 0)
-		return
-	if AirplaneBuilder.AircraftFlightShell.of(_airplane.root) != null:
-		# The batched shell has no per-part meshes to take out of the shadow maps; it keeps them.
-		if not developer:
-			print("Ray tracing not started: [\"flight_shell\"]")
-			_note_ray_tracing_admission(preference, ["flight_shell"], false, 0)
-		return
-	var samples := int(args.get("rt_samples", 16))
-	if not developer:
-		var resolved := RayTracingAdmission.resolve(preference, "fixed_wing",
-			Atmosphere.ShadowSettings.native_enabled())
-		var may_start := RayTracingAdmission.may_start(resolved)
-		samples = RayTracingAdmission.samples(resolved)
-		_note_ray_tracing_admission(preference, resolved.reasons, may_start, samples if may_start else 0,
-			bool(resolved.tested_hardware))
-		if not may_start:
-			print("Ray tracing not started: ", str(resolved.reasons))
-			return
-	_ray_tracing = RayTracingController.new()
-	_ray_tracing.name = "RayTracingController"
-	add_child(_ray_tracing)
-	_ray_tracing.sky_ambient = _sky_ambient_linear
-	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
-	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
-	_ray_tracing.specular_samples = clampi(int(args.get("rt_specular", 0)), 0, 4) # VQ-RT-R0, lane engine only
-	_ray_tracing.specular_hit_color = str(args.get("rt_specular_hit", "on")) != "off" # lane patch 0010 hit colour
-	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
-	var vegetation_arg := str(args.get("rt_vegetation", "on")) # VQ-RT-M1b comparison runs: on, off or a reach in metres
-	RayTracingController.StaticCasters.vegetation_casters = vegetation_arg != "off"
-	RayTracingController.StaticCasters.vegetation_reach_limit_m = clampf(float(vegetation_arg), 50.0,
-			RayTracingController.StaticCasters.VEGETATION_REACH_M) if vegetation_arg.is_valid_float() else RayTracingController.StaticCasters.VEGETATION_REACH_DEFAULT_M
-	_ray_tracing.world_root = _field_node
-	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only
-	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
-	if balance.size() == 3:
-		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
-	if not developer:
-		# The latch is durable before the self-test or any trace runs; only a clean end closes it.
-		_ray_tracing_latched = RayTracingAdmission.open_latch({"aircraft": aircraft_id, "samples": samples}) == OK
-		_ray_tracing.bind_finished.connect(_record_ray_tracing_self_test)
-	if not _ray_tracing.configure(_airplane, _camera, _sun, _env, samples):
-		push_warning("Ray tracing unavailable: " + str(_ray_tracing.reason))
-		if not _ray_tracing_admission.is_empty():
-			_ray_tracing_admission.configure_error = str(_ray_tracing.reason)
-		_retire_ray_tracing()
-		_ray_tracing.queue_free()
-		_ray_tracing = null
+	_ray_tracing_session.start({"host": self, "args": _user_args(), "interactive": interactive_start,
+		"activity": "fixed_wing", "vehicle": _airplane, "camera": _camera, "sun": _sun, "environment": _env,
+		"world_root": _field_node, "sky_ambient": _sky_ambient_linear, "display_path": _saved_display_path(),
+		"label": aircraft_id})
 
 
 ## VQ-RT-S3: the production profile's display file, the one AppRoot applies to menu flights. Tests override it.
@@ -3994,44 +3939,27 @@ func _saved_display_path() -> String:
 	return Preferences.DEFAULT_PATH + ".display"
 
 
-## VQ-RT-S3: what the player route decided, for the capture status line (`_ray_tracing_status`). Data only.
+## VQ-RT-S3: what the player route decided, for the capture status line (`_ray_tracing_status`). Data only; the
+## record lives in the session (render/ray_tracing/flight_session.gd `note_admission`).
 func _note_ray_tracing_admission(preference: Dictionary, reasons: Array, may_start: bool, samples: int,
-		tested_hardware := false) -> void:
-	_ray_tracing_admission = {"route": "settings" if not interactive_start else "menu", "requested": preference.duplicate(),
-		"reasons": reasons.duplicate(), "reason": str(reasons[0]) if not reasons.is_empty() else "",
-		"may_start": may_start, "samples": samples, "tested_hardware": tested_hardware,
-		"self_test": {"ran": false, "passed": false}}
+		tested_hardware := false, effective_mode := "off", notes: Array = []) -> void:
+	_ray_tracing_session.route = "menu" if interactive_start else "settings" if str(_user_args().get("rt", "")) == "settings" else "default"
+	_ray_tracing_session.note_admission(preference, reasons, may_start, samples, tested_hardware, effective_mode, notes)
 
 
 ## VQ-RT-S3: the capture status line: the controller's receipt, with the player route's admission when it ran.
 func _ray_tracing_status() -> Dictionary:
-	var status: Dictionary = _ray_tracing.describe() if is_instance_valid(_ray_tracing) else {"state": "NOT_STARTED",
-		"reason": str(_ray_tracing_admission.get("configure_error", _ray_tracing_admission.get("reason", ""))),
-		"owns_aircraft": false, "samples": 0, "seam": ""}
-	if not _ray_tracing_admission.is_empty():
-		status.admission = _ray_tracing_admission.duplicate(true)
-	return status
+	return _ray_tracing_session.status()
 
 
-## VQ-RT-F4: the controller ran the runtime self-test while binding; remember its verdict for this GPU, driver and
-## build so Settings and later flights know it. Other bind failures say nothing about the self-test.
+## VQ-RT-F4: the controller ran the runtime self-test while binding; the session records its verdict.
 func _record_ray_tracing_self_test(error: String) -> void:
-	# The self-test runs first while binding: a later bind failure means it passed.
-	if not _ray_tracing_admission.is_empty():
-		_ray_tracing_admission.self_test = {"ran": true, "passed": error != "self_test_failed", "bind_error": error}
-	if error == "self_test_failed":
-		RayTracingAdmission.record_self_test(false)
-	elif error.is_empty():
-		RayTracingAdmission.record_self_test(true)
+	_ray_tracing_session.record_self_test(error)
 
 
 ## VQ-RT-F4: ends this flight's ray tracing (crash or exit) and closes the crash latch it opened. Idempotent.
 func _retire_ray_tracing() -> void:
-	if is_instance_valid(_ray_tracing):
-		_ray_tracing.retire()
-	if _ray_tracing_latched:
-		_ray_tracing_latched = false
-		RayTracingAdmission.close_latch()
+	_ray_tracing_session.retire()
 
 
 ## SA-20: the celestial direct-shadow strength the aircraft cue uses, for the wreck's planar shadows. Read-only.

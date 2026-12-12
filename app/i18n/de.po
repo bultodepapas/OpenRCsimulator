@@ -14976,8 +14976,11 @@ msgstr "Raytracing-Qualität"
 msgid "Aircraft shadows"
 msgstr "Flugzeugschatten"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Experimentell. Berechnet den Sonnenschatten des Flugzeugs per Raytracing auf Grafikkarten, die es unterstützen. Die automatische Grafik schaltet es nie ein. Änderungen gelten ab dem nächsten Flug."
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Experimentell. „Flugzeugschatten“ berechnet den Sonnenschatten des Flugzeugs per Raytracing auf Grafikkarten, die es unterstützen. „Vollständig“ berechnet zusätzlich Platz, Vegetation, Nachtlichter, Umgebungsschattierung und Spiegelungen; dafür ist der Raytracing-Build nötig, sonst wird nur der Flugzeugschatten berechnet. Die automatische Grafik schaltet es nie ein. Änderungen gelten ab dem nächsten Flug."
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "Dieser Build enthält keine Raytracing-Engine; nur der Flugzeugschatten wird per Raytracing berechnet."
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Höhere Qualität verfolgt mehr Strahlen für weichere Schattenkanten und braucht mehr GPU-Zeit."

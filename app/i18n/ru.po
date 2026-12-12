@@ -14832,8 +14832,11 @@ msgstr "Качество трассировки лучей"
 msgid "Aircraft shadows"
 msgstr "Тени самолёта"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Экспериментально. Рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Экспериментально. «Тени самолёта» рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. «Полный» рассчитывает также поле, растительность, ночные огни, фоновое затенение и отражения; для него нужна сборка с трассировкой лучей, без неё рассчитывается только тень самолёта. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "В этой сборке нет движка трассировки лучей; трассируется только тень самолёта."
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Более высокое качество трассирует больше лучей для более мягких краёв тени и требует больше времени GPU."

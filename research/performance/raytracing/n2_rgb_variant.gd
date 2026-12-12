@@ -1,7 +1,8 @@
 extends SceneTree
 ## VQ-RT-N2 fixture: writes a data-only aircraft variant bundle whose only change is a lighting preset, so a capture run
 ## can fly an aircraft with the RGB LED rig: `--aircraft-variant=<bundle>`. Headless; no physical change.
-## Args (after `--`): --out=<absolute .json path> [--base=<catalog id>] [--preset=neon_rgb]
+## Args (after `--`): --out=<absolute .json path, or a folder> [--base=<catalog id>] [--preset=neon_rgb]
+## With a folder the bundle is `<folder>/rgb_variant.json` and a `probe.json` receipt is written beside it.
 
 const Bundle := preload("res://workshop/bundle.gd")
 const Store := preload("res://workshop/store.gd")
@@ -17,7 +18,9 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		args[parts[0]] = parts[1] if parts.size() > 1 else "true"
-	var out := str(args.get("out", ""))
+	var target := str(args.get("out", ""))
+	var as_probe := not target.is_empty() and not target.ends_with(".json")
+	var out := target.path_join("rgb_variant.json") if as_probe else target
 	var base_id := str(args.get("base", Catalog.DEFAULT_ID))
 	var lighting: Dictionary = LightingProfile.preset(str(args.get("preset", "neon_rgb")))
 	if out.is_empty() or lighting.is_empty():
@@ -50,6 +53,10 @@ func _initialize() -> void:
 	if not decoded.get("ok", false):
 		_fail("written bundle does not decode: %s" % [decoded.get("errors", [])])
 		return
+	if as_probe:
+		var receipt := FileAccess.open(target.path_join("probe.json"), FileAccess.WRITE)
+		receipt.store_string(JSON.stringify({"ok": true, "base": base_id, "preset": lighting.preset_id, "bytes": exported.bytes.size()}))
+		receipt.close()
 	print("N2 RGB variant: %s on %s, %d bytes, %s" % [lighting.preset_id, base_id, exported.bytes.size(), out])
 	quit(0)
 

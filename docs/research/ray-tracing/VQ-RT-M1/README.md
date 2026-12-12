@@ -8,7 +8,7 @@
 | --- | --- |
 | Host | Linux, NVIDIA GeForce RTX 3060 Ti, driver 620.70.10; Forward+ on Vulkan; 1920×1080; 4× MSAA |
 | Engine | Godot `4.8.beta2` `cafc17a19` with lane patches 0001 to 0011 and 0013 to 0016; patch 0017 where stated |
-| Game | Working tree of 2026-12-12 with the M1a and M1b application code; `--rt=aircraft_shadows --rt_scene=engine --rt_world=on --rt_ambient=4 --rt_specular=1`, default High detail |
+| Game | Working tree of 2026-12-12 with the M1a and M1b application code; `--rt=aircraft_shadows --rt_scene=engine --rt_world=on --rt_ambient=4 --rt_specular=1`, default High detail. The pictures were taken with the full 700 m vegetation reach, before the default became 300 m |
 
 ![Without and with traced vegetation](tree-ground-shadows-2026-12-12.jpg)
 
@@ -33,11 +33,28 @@ With every leaf card shadowed by the cards around it the canopies turned dark an
 
 - The ground shadows stay: in the band under the grove 6,314 pixels are darker than the official capture with patch 0016 and 5,660 with patch 0017.
 - The foliage probe passes 61 checks: a leaf card under another leaf card receives 0.000, 0.249 and 0.500 of the opaque shadow at strength 0, 0.5 and 1, and is shadowed by an opaque slab at every strength.
-- Cost on this card in the scripted flight: with trees in view a frame took 9 to 21 ms with patch 0016 and 4 to 5 ms with patch 0017; with vegetation off the flight's p50 is 3.1 ms. So traced vegetation costs about 1 to 2 ms on an RTX 3060 Ti while trees fill the view, which is over the first tiers' budget: it needs its own setting and a distance limit before it is offered. These are two pairs of runs, not a measurement series.
+- With trees in view a frame took 9 to 21 ms with patch 0016 and 4 to 5 ms with patch 0017.
+
+## Cost and the default reach
+
+Scripted flight, 1920×1080, lane with patches 0001 to 0017, `--rt=aircraft_shadows --rt_scene=engine --rt_world=on`; the mean of three interleaved rounds after a warm-up round, frame time in ms. The host shares its GPU, so differences under 0.1 ms are not resolved.
+
+| Traced | p50 | p95 | Over the row above, p50 / p95 |
+| --- | ---: | ---: | ---: |
+| Nothing (setting off) | 2.64 | 3.18 | |
+| Aircraft and world, no vegetation | 3.05 | 3.55 | +0.41 / +0.37 |
+| The same with the hedge (the default) | 3.29 | 4.16 | +0.24 / +0.60 |
+| The same with the front trees to 700 m | 3.60 | 4.67 | +0.31 / +0.51 |
+
+- A first series gave the same totals: 3.05 without vegetation, 3.60 with all of it, and 3.71 (p95 4.89) with ambient and specular rays added.
+- With the hedge left out, tree batches cost nothing measurable within 150 m and +0.08 ms within 300 m; the 3D front trees stand 300 to 600 m from the pilot and carry the rest.
+- **Decision:** tree batches are traced within 300 m by default and the hedge keeps the full reach. The front trees' ground shadows are too far from the pilot to read and would take the rest of the 1.5 ms budget of tiers 1 and 2. `--rt_vegetation=<metres>` (to 700) brings them back for a measurement, and a later quality level can offer them on a faster card.
+- On Club at High detail the default traced the 10 hedge meshes in these runs (570 TLAS instances in all). The 14 in-field trees within 300 m (5 batches, 28 instances, 0.1 million triangles) are admitted too, and are traced only while their projected contact hulls are not drawn; here the hulls were drawn. The full reach traced 16 front-tree surfaces more (828 TLAS instances, 266 of them partially covering).
+- Open: the hedge costs more than its ten meshes suggest. Each mesh spans a long run of the perimeter, so most sun rays over the field enter its bounds. Tighter pieces or a solid far level would cut that; not tried.
 
 ## Not shown
 
-- A flight cost series with vegetation, and the same views on the Windows RTX 3090: queued behind other sessions' runs on that machine.
+- The same views and the cost on the Windows RTX 3090: running.
 - The people view shows no difference from the vegetation switch, as expected; a close view of the three workers' shadows is owed.
 - Wind: the traced leaves stand still while the drawn ones move. Only the highest level of detail is traced.
 - The official engine's capture of the hedge view shows the lake black; the lane's shows it correctly. This is the capture taking its frame before the lake's reflection has rendered, seen before and not part of this step.

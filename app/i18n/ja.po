@@ -14082,8 +14082,11 @@ msgstr "レイトレーシング品質"
 msgid "Aircraft shadows"
 msgstr "機体の影"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "実験的機能です。レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "実験的機能です。「機体の影」は、レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。「すべて」は、飛行場、植生、夜間の照明、環境光の陰影、反射も計算します。レイトレーシング対応ビルドが必要で、それ以外では機体の影だけを計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "このビルドにはレイトレーシングエンジンが含まれていません。レイトレーシングで計算されるのは機体の影だけです。"
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "品質を上げるとより多くの光線を追跡し、影の輪郭が滑らかになりますが、GPU 時間も増えます。"
