@@ -8,6 +8,8 @@ On Linux x86_64, the pinned beta2 editor captured all eight reference-owned rese
 
 The existing typed comparator passed 460 checks. Only the checkpoint configuration at live-configuration index 2 and the detached world's digest at index 7 changed. The physical frame, setup proof, failure outcome, refusal ownership and every other live field remained byte-identical. The V8 producer and campaign reader bind the new exact digests. These cases still count as refused starts and earn no native-flight credit. [Comparison receipt](fleet-comparison.json) · [V7 observation](../fleet-collision-world-2026-11-25/README.md)
 
+The rebuilt native Linux job passed fleet qualification on the revised pins. On the merged game source, a fresh install of the same qualified Linux library also passed all 368 session checks with native execution confirmed. [Linux qualification](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49001120819/job/150719486440)
+
 ## Reproduce
 
 Decompress the [control](baseline-fleet.json.gz) and [candidate](candidate-fleet.json.gz) into two fresh files. Set `OPENRC_AUDIT_LEFT` and `OPENRC_AUDIT_RIGHT` to their absolute paths and `OPENRC_AUDIT_COMPARISON` to a fresh JSON output. Use the pinned editor with the checked headless runner and the [two-index comparator](../fleet-collision-world-2026-11-18/compare_fleet.gd).

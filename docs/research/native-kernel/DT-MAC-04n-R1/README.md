@@ -91,7 +91,20 @@ change: the H6 guard's bare `pow(` in `app/physics/event_step.gd` (`793f76ccc`)
 and the telemetry Settings overflow in `test_ui_modal_responsive.gd`, fixed by
 `2c8d768fb`.
 
-## Pending
+## November physical coverage
 
-- Physical M1 default-route run. On 2026-11-18 ANGEL was running another track's
-  rendered campaign and ANGELA_AIR had 1.4 GiB free.
+On November 18, Ángel was running another rendered campaign and Ángela had 1.4 GiB free. The hosted result above is the evidence for that historical world.
+
+## December 12 · Club pilot bays
+
+The new Club scenery kept 6,139 collision proxies and changed the stock geometry. A regular Home flight on Ángel requested native physics and fell back to reference. The physical M1 guard rejected the old ARM64 identity and portable fingerprint. The hosted M1 independently measured the same revised world. Both pins now identify that world. The existing custom-start, field, lake, data, trim and replay checks still apply. [Original Home flight](../../ai-companions/AFC-00-R1/2026-12-12/angel-metal.md) · [Hosted regression witness](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/48983854947/job/150664684086)
+
+The new ARM64 identity is `0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974`. The portable geometry fingerprint is `9c3d0edec0697d22f59855c1881b5d4fc3e3150642daa99ad0080dbfa1c9f499`. The renewed guard passed 10 checks on Ángel and nine on Linux. The nine retained companion tapes reproduced all 2,881 rows per tape on both sides. [Companion solver receipt](../../ai-companions/AFC-02/rebinds/2026-12-12-030cca40-to-67e66b68.json)
+
+The Linux fleet test also pins the live configuration at eight refused runway starts. Changing only the Club scenery on a disposable control reproduced the eight previous proofs byte for byte. The revised proof keeps the precise refusal and requires both backend requests to supply their expected owners. The updated policy passed all 638 checks using a matching local native installation, including the runtime-domain and forgery controls. [Fleet evidence and reproduction](../NK-3/fleet-collision-world-2026-12-12/README.md)
+
+On the physical M1, the hosted macOS 27.0.1 install correctly refused the different OS build. Ángel compiled and qualified its own Apple Silicon library on macOS 27.2.1 (26B131), using the pinned editor, Apple Clang 21.0.0 and SDK 27.2. Its 18 oracle records included the deliberately incorrect library. The domain guard passed 307 checks. The installed stage, lifecycle, replay and ordinary default-route checks all passed, including 76 checks for default selection and fallback.
+
+With that installation on the merged game source, Home → Fly → Home selected native automatically for the stock Ugly Stik. Its first drawn flight frame observed simulation tick 15. The 2880×1800 Mobile Metal window used CoreAudio and VSync and released all tracked audio on return. A fresh first-use profile was necessary for the Home fixture. An earlier occupied private test profile was rejected before flight. The stock F4U Corsair also selected native at its calm airborne start with ideal battery and 0.5 trim. Four accepted ticks advanced the native context counter four times and the native stage counter 16 times. [Physical receipts and effective backends](2026-12-12-physical-m1.json)
+
+The automatic Mac selection applies to a source install with a matching editor, library, OS and screened flight. Generic macOS exports use reference physics. The candidate's separate Windows RC geometry check reproduced the baseline's 1,530 failures in 16,422 comparisons and the release-build job was skipped. Native kernel qualification and public package publication have separate gates. [Mac distribution routes](../../../../research/native-kernel/README.md#experimental-macos-arm64) · [Baseline Windows geometry](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/48983854947/job/150664683854) · [Candidate Windows geometry](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49001120819/job/150719486531)
