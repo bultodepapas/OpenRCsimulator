@@ -4,6 +4,7 @@ extends RefCounted
 ## Appearance is presentation only and has a fixed shape:
 ##   {"mode": "original"}                       the GLB's own materials, or the neutral material of an STL
 ##   {"mode": "solid", "color": "#rrggbb"}      lowercase hex, sRGB
+## An optional led_kit pins the chosen retrofit and fitter revision in the Creator trial identity.
 ## `apply` only ever writes materials created here onto meshes built for one visual, so nothing is
 ## shared between two builds or written back into the admitted source.
 
@@ -28,18 +29,26 @@ static func validate(appearance: Dictionary) -> Dictionary:
 	if typeof(mode) != TYPE_STRING and typeof(mode) != TYPE_STRING_NAME:
 		return R.fail(R.FIELD_INVALID, _UNREADABLE, "appearance/mode", STEP)
 	var allowed: Array = ["mode", "color"] if str(mode) == MODE_SOLID else ["mode"]
+	allowed.append("led_kit")
+	var normalized := original()
+	if appearance.has("led_kit"):
+		if typeof(appearance.led_kit) != TYPE_STRING or appearance.led_kit not in ["none_v1", "fitted_v1"]:
+			return R.fail(R.FIELD_INVALID, _UNREADABLE, "appearance/led_kit", STEP)
+		normalized["led_kit"] = appearance.led_kit
 	for key: Variant in appearance:
 		if not (key is String or key is StringName) or str(key) not in allowed:
 			return R.fail(R.FIELD_INVALID, _UNREADABLE, "appearance/" + str(key), STEP)
 	if str(mode) == MODE_ORIGINAL:
-		return R.ok(original())
+		return R.ok(normalized)
 	if str(mode) != MODE_SOLID:
 		return R.fail(R.FIELD_INVALID, "Choose the original look of the model or one solid colour.", "appearance/mode", STEP)
 	var color: Variant = appearance.get("color")
 	if typeof(color) != TYPE_STRING or not _is_color(color):
 		return R.fail(R.FIELD_INVALID, "\"%s\" is not a colour. Choose the paint colour again.", "appearance/color", STEP,
 			[str(color) if typeof(color) == TYPE_STRING else ""])
-	return R.ok({"mode": MODE_SOLID, "color": str(color)})
+	normalized.mode = MODE_SOLID
+	normalized["color"] = str(color)
+	return R.ok(normalized)
 
 
 ## Paints every mesh surface under `content` (the node itself included) for a validated appearance.

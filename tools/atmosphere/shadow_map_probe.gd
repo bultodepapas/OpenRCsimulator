@@ -237,31 +237,38 @@ func _run() -> void:
 			control.name = "negative_blank_tile_" + str(mode)
 			control.corrupt_tile = true
 			all_cases.append(control)
+	# Read the canvas from one window of known pixel size. Repeated offscreen canvas
+	# targets on Metal sometimes returned mostly clear color despite valid dimensions.
+	var previous_clear := RenderingServer.get_default_clear_color()
+	RenderingServer.set_default_clear_color(Color.MAGENTA)
+	root.size = Vector2i(SIZE, SIZE)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var rect := ColorRect.new()
+	rect.size = Vector2(SIZE, SIZE)
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	rect.material = material
+	root.add_child(rect)
 	for case: Dictionary in all_cases:
-		var viewport := SubViewport.new()
-		viewport.size = Vector2i(SIZE, SIZE)
-		viewport.disable_3d = true
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		var rect := ColorRect.new()
-		rect.size = Vector2(SIZE, SIZE)
-		var material := ShaderMaterial.new()
-		material.shader = shader
 		for key: String in ["seed", "coverage", "cluster", "origin", "span"]:
 			material.set_shader_parameter("probe_" + key, case[key])
 		if case.mode < 2:
 			_bind_tile(material, case)
 		material.set_shader_parameter("probe_mode", case.mode)
-		rect.material = material
-		viewport.add_child(rect)
-		root.add_child(viewport)
-		for frame in 6: await process_frame
-		var image := viewport.get_texture().get_image()
+		for frame in 6: await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
 		var stats := _stats(image)
 		stats.name = case.name
 		stats.passed = _canvas_passes(stats, case)
 		ok = ok and stats.passed
 		results.append(stats)
-		viewport.queue_free()
+	# The shader writes opaque output. A one-pixel uncovered strip must invalidate the readback.
+	rect.size.x -= 1.0
+	for frame in 6: await RenderingServer.frame_post_draw
+	var clipped_rejected := not bool(_stats(root.get_texture().get_image()).valid)
+	ok = ok and clipped_rejected
+	RenderingServer.set_default_clear_color(previous_clear)
+	rect.queue_free()
 	var spatial := []
 	for case: Dictionary in all_cases:
 		var result: Dictionary = await _spatial_case(case)
@@ -296,7 +303,7 @@ func _run() -> void:
 			"res://render/cloud_shadow_map.gd", "res://render/cloud_shadow_map.gdshader", "res://render/sky.gdshader",
 			"res://render/sun/sky_mirror.gd", get_script().resource_path]:
 		sources[path] = FileAccess.get_sha256(path)
-	var report := {format = "openrc-shadow-map-probe v2", bindings_valid = _bindings_ok,
+	var report := {format = "openrc-shadow-map-probe v2", bindings_valid = _bindings_ok, clipped_canvas_rejected = clipped_rejected,
 		bounds_variant = _bounds, sky_cases = sky_cases,
 		spatial_cases = spatial, renderer = RenderingServer.get_current_rendering_method(),
 		driver = RenderingServer.get_current_rendering_driver_name(), adapter = RenderingServer.get_video_adapter_name(),
@@ -328,7 +335,7 @@ func _stats(image: Image) -> Dictionary:
 	for y in image.get_height():
 		for x in image.get_width():
 			var c := image.get_pixel(x, y)
-			if not _finite_pixel(c): return invalid
+			if not _finite_pixel(c) or c.a < 0.99 or c == Color.MAGENTA: return invalid
 			var diff := c.b / 1000000.0 if _bounds != "off" else absf((c.b - 0.5) / 8.0)
 			max_abs = maxf(max_abs, diff)
 			sum_abs += diff

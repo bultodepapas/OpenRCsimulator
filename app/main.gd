@@ -3730,7 +3730,12 @@ func _build_world() -> bool:
 		_bind_aircraft_shadow()
 	# Legacy profiles keep the established lazy kit and imported-material behavior.
 	var lighting_profile: Dictionary = workshop_trial.get("presentation_profile", {}).get("lighting", LightingProfile.defaults())
-	if lighting_profile.get("selection", "inherit") != "inherit":
+	if _creator_trial():
+		var look: Dictionary = workshop_trial.creator.appearance
+		if look.has("led_kit"):
+			lighting_profile.version = LightingProfile.INSTALLATION_VERSION
+			lighting_profile["installation"] = "fitted" if look.led_kit == "fitted_v1" else "none"
+	if not LightingProfile.uses_stock_kit(lighting_profile):
 		for zone: Dictionary in lighting_profile.get("zones", []):
 			_lighting_reacts_to_airspeed = _lighting_reacts_to_airspeed or zone.get("reactive", {}).get("source", "none") == "airspeed"
 		_rgb_lighting = AircraftLightingRig.new()
@@ -4069,6 +4074,11 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		# The engine-owned scene builds eight surfaces per frame, so an aircraft with the static world needs more frames.
 		for _frame: int in 40 if _ray_tracing.caster_scene != "engine" else 240:
 			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
+				break
+			await RenderingServer.frame_post_draw
+		# Static batches build after the aircraft: wait for the engine's queue so the capture shows the whole scene.
+		for _frame: int in 600:
+			if not _ray_tracing.engine_builds_pending():
 				break
 			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")

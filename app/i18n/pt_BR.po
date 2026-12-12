@@ -14956,3 +14956,30 @@ msgstr "Não foi possível carregar o painel do %s."
 
 msgid "Aircraft pack voltage"
 msgstr "Tensão da bateria da aeronave"
+
+msgid "Removable LED kit"
+msgstr "Kit de LEDs removível"
+
+msgid "Use previous build behavior"
+msgstr "Usar o comportamento anterior"
+
+msgid "Fit automatically"
+msgstr "Instalar automaticamente"
+
+msgid "Light switch for this preview"
+msgstr "Interruptor de luzes desta prévia"
+
+msgid "Auto lights"
+msgstr "Luzes automáticas"
+
+msgid "Lights off"
+msgstr "Luzes apagadas"
+
+msgid "Navigation lights"
+msgstr "Luzes de navegação"
+
+msgid "All lights"
+msgstr "Todas as luzes"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Instale o kit removível para usar os LEDs."

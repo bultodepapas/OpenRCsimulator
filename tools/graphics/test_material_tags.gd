@@ -7,9 +7,9 @@ const SOURCES := {
 }
 # Byte-exact representatives of the builders' tag ranges. Values encode data.
 const CASES := [
- {name="board_low", family="barrier", tag=Color8(184,117,71), kind="board"},
- {name="board_mid", family="barrier", tag=Color8(207,117,71), kind="board"},
- {name="board_high", family="barrier", tag=Color8(229,117,71), kind="board"},
+ {name="board_low", family="barrier", tag=Color8(139,135,71), kind="board", strip=0},
+ {name="board_mid", family="barrier", tag=Color8(169,94,71), kind="board", strip=4},
+ {name="board_high", family="barrier", tag=Color8(193,116,71), kind="board", strip=7},
  {name="steel", family="barrier", tag=Color8(64,38,102), kind="fitting"},
  {name="steel_edge", family="barrier", tag=Color8(84,38,122), kind="fitting"},
  {name="bolt", family="barrier", tag=Color8(110,38,143), kind="fitting"},
@@ -55,7 +55,7 @@ func _run() -> void:
 		var prefix := source.left(fragment)
 		prefix = prefix.left(begin) + "render_mode unshaded, fog_disabled;" + prefix.substr(end + 1)
 		var shader := Shader.new()
-		var payload := "vec3(is_wood, is_fitting, mix(fitting_tone, board_variation, is_wood))" if family == "barrier" else "vec3(wood_grain_axis / 4.0, wood_seed, wood_surface_tag)"
+		var payload := "vec3(is_wood, is_fitting + is_wood * floor(UV.y * 8.0) / 8.0, patina)" if family == "barrier" else "vec3(wood_grain_axis / 4.0, wood_seed, wood_surface_tag)"
 		shader.code = prefix + "void fragment() { ALBEDO = " + payload + "; }"
 		shaders[family] = shader
 		hashes[family] = FileAccess.get_sha256(SOURCES[family])
@@ -97,7 +97,7 @@ func _run() -> void:
 			expected_data = item.surface
 		elif item.family == "barrier":
 			if item.kind == "board":
-				expected_data = Vector3(1,0,clampf((tag.r - 0.72) / 0.18,0,1))
+				expected_data = Vector3(1, float(item.strip) / 8.0, clampf((tag.g - 0.37) / 0.16, 0, 1))
 			else:
 				expected_data = Vector3(0,1,clampf((tag.b - 0.40) / 0.16,0,1))
 		else:

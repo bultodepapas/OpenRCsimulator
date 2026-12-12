@@ -92,7 +92,7 @@
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
-          "sha256": "e829f8de8c0d577213414540272de898ff5a7db40c7090de5c84b1ae32e295a1"
+          "sha256": "f82d457aed36de34edc987e187f13b86889ca8e152ed9b09b1b62c68544c44a4"
         },
         {
           "path": "res://render/lighting/lighting_patterns.gd",
@@ -104,7 +104,7 @@
         },
         {
           "path": "res://render/lighting/lighting_profile.gd",
-          "sha256": "9e4961715a75709072031bf676ee878bd519f17a97ac342d5ff77a6fbdf72dba"
+          "sha256": "3a3f756cd46a004b4642e90dc0f75a7f66bda45d326b21c1e143d2ece1ce0fae"
         },
         {
           "path": "res://render/lighting/lighting_scene_budget.gd",
@@ -116,11 +116,11 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "5fb616e029fc422d72eb0a4111c5b3f535a3a047def3f02e03681a28048a8377"
+          "sha256": "d95580eb3447e7ec6f3bedca044c6807ee5719d761afe656f196c3f523de478f"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
-          "sha256": "6956047cfeeebd17c23ff8c0ffb07026f8537ca8b17cacf60ef0d7801c6a935a"
+          "sha256": "c693aced036baffc359cbf94c0d15a091bcd7514184f856c2d1295839ba06f33"
         },
         {
           "path": "res://render/lighting/rgb_patterns.gdshaderinc",
@@ -172,7 +172,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "6dfdbbd7a1ea87b5d8ed45a6a80534096fdca5c79d5a5c86f42ecdf4fa2bbd81"
+          "sha256": "a61c3878b6c501bdd26c09209fee8ab3086be8bc52ce24655f7ffcfd900cab83"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -188,14 +188,14 @@
         },
         {
           "path": "res://render/world/light_sprite.gdshader",
-          "sha256": "7e8b081d4d847aa3e23a26acd3b9e65047bc438173f345f186b27db5d2a9aa64"
+          "sha256": "ce487ec46bfab2e6ea1ff2ab5a15d60433e585c2d26062eb8b38178b3f5b9d01"
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
+          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "bc5d8b9b8f886be4aa97a044f72db278a10711a755448f3ef32ff3db8fa92a76"
+      "slots_sha256": "e8da6dbf29eeefff0f5e0d561f63f77c953060589052eceb5d0f7c28964b5d68"
     }
   ]
 }

@@ -1118,7 +1118,7 @@ func _load_catalog_aircraft(id: String, preserve_recipe: bool, commit_replacemen
 		_discard_presentation_edits()
 		_recipe = Compiler.defaults()
 		_presentation = {}
-		_resolve_presentation()
+		_resolve_presentation(true)
 		_clear_history()
 	_capabilities = Compiler.capabilities(_base)
 	_selected_variant_id = ""
@@ -3355,9 +3355,13 @@ func set_presentation(profile: Dictionary, source_page: String = "") -> void:
 	_refresh_comparison()
 
 
-func _resolve_presentation() -> void:
+func _resolve_presentation(new_build := false) -> void:
 	var described := _describe_customization(_base_id)
 	_presentation_bindings = described.get("bindings", {}) if described.get("ok", false) else {}
+	if new_build and _presentation_bindings.get("visual_family", "") in Catalog.airplane_visual_families():
+		_presentation = Presentation.defaults(_presentation_bindings)
+		_presentation.lighting.version = 2
+		_presentation.lighting["installation"] = "none"
 	var checked := Presentation.validate(_presentation, _presentation_bindings)
 	_presentation_errors = PackedStringArray(checked.get("errors", []))
 	if checked.ok: _presentation = checked.profile.duplicate(true)

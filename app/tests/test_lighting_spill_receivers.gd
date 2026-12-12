@@ -3,6 +3,8 @@ extends SceneTree
 
 const Lights := preload("res://render/world/aircraft_lights.gd")
 const Vfx := preload("res://render/lighting/lighting_vfx.gd")
+const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
+const Profile := preload("res://render/lighting/lighting_profile.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const Clock := preload("res://render/shader_clock.gd")
@@ -89,10 +91,47 @@ func _run() -> void:
 		_check("High retains exposed illumination", high_increment.x > SIGNAL_MIN
 			and absf(high_increment.x - unshadowed.x) <= 0.10 * unshadowed.x)
 	vfx.dispose()
+	actor.free()
+	await _check_fitted_navigation()
 	_viewport.free()
 	await process_frame
 	print("Aircraft spill receiver pixels: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _check_fitted_navigation() -> void:
+	Policy.apply({"aircraft_lighting_quality": "standard"})
+	var aircraft := Node3D.new()
+	aircraft.position = Vector3(0, 0.12, 0)
+	_viewport.add_child(aircraft)
+	var wing := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(0.34, 0.04, 0.16)
+	wing.mesh = slab
+	aircraft.add_child(wing)
+	var profile := Profile.defaults()
+	profile.version = 2
+	profile["installation"] = "fitted"
+	var rig := Rig.new()
+	var configured := rig.configure(aircraft, profile)
+	_check("removable navigation kit fits a measured wing", configured.ok)
+	rig.set_mode("off")
+	rig.advance(0.5, TELEMETRY)
+	var dark := await _read_image()
+	rig.set_mode("nav")
+	rig.advance(0.5, TELEMETRY)
+	var lit := await _read_image()
+	if dark != null and lit != null:
+		# Both regions lie on the neutral floor beyond the slab, outside both visible lenses.
+		var port := _rgb(lit, EXPOSED) - _rgb(dark, EXPOSED)
+		var starboard := _rgb(lit, BLOCKED) - _rgb(dark, BLOCKED)
+		print(JSON.stringify({"mode": "fitted navigation", "port_delta_linear": [port.x, port.y, port.z],
+			"starboard_delta_linear": [starboard.x, starboard.y, starboard.z]}))
+		_check("port receiver gains red in the same frame as starboard gains green", port.x > SIGNAL_MIN and starboard.y > SIGNAL_MIN)
+		_check("each receiver separates its own lens color", port.x > 4.0 * maxf(port.y, port.z) and starboard.y > 4.0 * maxf(starboard.x, starboard.z))
+	rig.dispose()
+	rig.free()
+	aircraft.free()
 
 
 func _create_scene() -> void:
@@ -141,26 +180,33 @@ func _box(position: Vector3, size_m: Vector3, paint: StandardMaterial3D) -> void
 
 
 func _measure() -> Vector2:
+	var image := await _read_image()
+	if image == null: return Vector2.ZERO
+	return Vector2(_rgb(image, EXPOSED).z, _rgb(image, BLOCKED).z)
+
+
+func _read_image() -> Image:
 	for frame in 3:
 		await process_frame
 		await RenderingServer.frame_post_draw
 	var image := _viewport.get_texture().get_image()
 	if image == null or image.get_size() != SIZE:
 		_check("read a complete 1080p image", false)
-		return Vector2.ZERO
-	return Vector2(_blue(image, EXPOSED), _blue(image, BLOCKED))
+		return null
+	return image
 
 
-func _blue(image: Image, point: Vector3) -> float:
+func _rgb(image: Image, point: Vector3) -> Vector3:
 	var p := Vector2i(_camera.unproject_position(point))
 	if not Rect2i(Vector2i.ZERO, SIZE).encloses(Rect2i(p - Vector2i(4, 4), Vector2i(9, 9))):
 		_check("receiver lies inside the measured viewport", false)
-		return 0.0
-	var total := 0.0
+		return Vector3.ZERO
+	var total := Vector3.ZERO
 	for dy in range(-4, 5):
 		for dx in range(-4, 5):
 			var pixel := image.get_pixel(p.x + dx, p.y + dy)
-			total += pixel.b if _viewport.use_hdr_2d else pixel.srgb_to_linear().b
+			if not _viewport.use_hdr_2d: pixel = pixel.srgb_to_linear()
+			total += Vector3(pixel.r, pixel.g, pixel.b)
 	return total / 81.0
 
 

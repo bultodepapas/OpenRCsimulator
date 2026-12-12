@@ -2,6 +2,7 @@
 # Model frame +X right, +Y up, -Z nose. Sources/estimates: HELI-30-NIGHT evidence.
 extends Node3D
 const AircraftLights=preload("res://render/world/aircraft_lights.gd")
+const LightingPolicy=preload("res://render/lighting/lighting_policy.gd")
 const LightState=preload("res://render/world/aircraft_light_state.gd")
 const Exposure=preload("res://render/world/exposure.gd")
 const Clock=preload("res://render/shader_clock.gd")
@@ -22,7 +23,7 @@ var model: Dictionary={}
 var _optics: Array[Dictionary]=[]
 var _rotors: Array[Dictionary]=[]
 var _landing: SpotLight3D
-var _frame_fill: OmniLight3D
+var _nav_spots: Array[SpotLight3D]=[]
 var _beacon: MeshInstance3D
 # Owned optic materials change gain only with the exact dusk factor.
 var _last_optic_factor: float=NAN
@@ -76,11 +77,14 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
    optic.node.visible=active_mode=="all" or (active_mode=="nav" and optic.nav)
  _beacon.visible=active_mode!="off" and armed
  _landing.visible=active_mode=="all"
- _frame_fill.visible=active_mode=="all"
+ # Two small, outward-facing lobes keep each navigation colour on its own side.
+ var nav_energy: float=minf(.04,.09/safe_exposure)*factor if active_mode!="off" and LightingPolicy.quality!="low" else 0.0
+ for spot: SpotLight3D in _nav_spots:
+  spot.light_energy=nav_energy
+  spot.visible=nav_energy>0.0
  # Bounded display contribution across both fixed SDR and adapted night worlds.
  # These caps are visual estimates, not a calibrated lumen/photometry model.
  _landing.light_energy=minf(.018,.12/safe_exposure)*factor
- _frame_fill.light_energy=minf(.08,.18/safe_exposure)*factor
  for binding: Dictionary in _rotors:
   var light: Node3D=binding.node
   light.visible=active_mode=="all"
@@ -123,13 +127,20 @@ func _build() -> void:
  _landing.spot_angle_attenuation=1.0
  _landing.shadow_enabled=false
  add_child(_landing)
- _frame_fill=OmniLight3D.new()
- _frame_fill.name="FrameLedSpill"
- _frame_fill.position=Vector3(0,.34,-.35)
- _frame_fill.light_color=WARM
- _frame_fill.omni_range=.65
- _frame_fill.shadow_enabled=false
- add_child(_frame_fill)
+ for id: String in ["nav_port","nav_starboard"]:
+  var lamp: Node3D=get_node(id)
+  var spot:=SpotLight3D.new()
+  spot.name="NavigationSpill"
+  spot.light_color=PORT if id=="nav_port" else STARBOARD
+  spot.spot_range=.85
+  spot.spot_angle=72.0
+  spot.spot_attenuation=2.0
+  spot.basis=Basis.looking_at(Vector3(signf(lamp.position.x),-.15,-.2).normalized(),Vector3.UP)
+  spot.distance_fade_enabled=true
+  spot.distance_fade_begin=20.0
+  spot.distance_fade_length=20.0
+  lamp.add_child(spot)
+  _nav_spots.append(spot)
  for key: String in ["main_rotor_mount","tail_rotor"]:
   var mount: Node3D=model.get(key)
   if mount==null: continue

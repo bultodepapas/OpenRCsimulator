@@ -340,13 +340,17 @@ static func _disable_consumer(id: Variant, mat: ShaderMaterial, slot: int = 0) -
 	if mat.get_shader_parameter(texture_parameter) != null:
 		mat.set_shader_parameter(texture_parameter, null)
 		changed = true
-	if _consumers.erase(id):
+	if _consumers.has(id):
+		var previous_seed := int(_consumers[id].seed)
+		_consumers.erase(id)
 		changed = true
 		# Prune dead weak references before deciding whether another material still
 		# needs the shared cache. No callback is made from _cancel_tiles().
 		_prune_consumers()
 		if _consumers.is_empty():
 			_cancel_tiles()
+		else:
+			_release_if_abandoned(previous_seed)
 	if changed:
 		_generation += 1
 
@@ -455,15 +459,16 @@ static func _start_bake(tree: SceneTree, seed: int) -> void:
 	var token := _bake_serial
 	tile.token = token
 	_generation += 1
-	if RenderingServer.get_current_rendering_driver_name() == "metal":
+	var metal := DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_driver_name() == "metal"
+	if metal:
 		# Each tile reads an HDR viewport back to the CPU. Spread simultaneous sky-layer
-		# requests over separate frames, including the wait before each readback.
+		# requests over separate process frames. Their readback waits can overlap.
 		while Engine.get_process_frames() < _next_metal_bake_frame:
 			await tree.process_frame
 			if not _bake_is_current(seed, token):
 				return
-		_next_metal_bake_frame = Engine.get_process_frames() + BAKE_FRAMES + 1
-	var viewport := _create(seed)
+		_next_metal_bake_frame = Engine.get_process_frames() + 1
+	var viewport := _create(seed, metal and int(tile.attempts) == 1)
 	tile.viewport = viewport
 	# Material refreshes can run during setup; attach once the root is free.
 	_attach_and_bake.call_deferred(tree, viewport, seed, token)
@@ -572,14 +577,14 @@ static func _reference_sample(seed: int, point: Vector2i) -> Color:
 	return Color(SkyMirror.fbm(cells, seed, Vector2.ONE), low, 0.0, 1.0)
 
 
-static func _create(seed: int) -> SubViewport:
+static func _create(seed: int, keep_alpha: bool) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.name = "CloudShadowMap%d" % seed
 	viewport.size = Vector2i(SIZE, SIZE)
 	viewport.disable_3d = true
 	# Preserve the native RGBA readback on Metal. The final RGH conversion drops
 	# both unused channels in one pass, and the original shader writes opaque alpha.
-	viewport.transparent_bg = RenderingServer.get_current_rendering_driver_name() == "metal"
+	viewport.transparent_bg = keep_alpha # Retry with the original opaque readback on validation failure.
 	viewport.use_hdr_2d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var rect := ColorRect.new()

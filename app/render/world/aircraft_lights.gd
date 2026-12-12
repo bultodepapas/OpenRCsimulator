@@ -21,6 +21,7 @@ const Exposure := preload("res://render/world/exposure.gd")
 
 ## LED luminance as scene-linear radiance (estimate: ~3× a sunlit white surface, ~10⁴–10⁵ cd/m²).
 const LED_RADIANCE := 2.5
+const RETROFIT_DIAMETERS_M := [0.005, 0.003]
 const NAV_SIZE_M := 0.025
 ## Smallest on-screen size and brightest on-screen value of a kit light (estimates, from night captures): 4 px and
 ## 2.5 keep red and green readable as colours at 100–200 m instead of white specks.
@@ -727,7 +728,7 @@ static func wing_piece(tris: PackedVector3Array, x: float) -> Array:
 static func set_mode(kit: Node3D, mode: String) -> void:
 	if kit == null or mode not in MODES:
 		return
-	kit.visible = mode != "off"
+	kit.visible = mode != "off" or kit.get_meta("installation", "legacy") == "fitted"
 	var groups: Dictionary = kit.get_meta("light_bindings", {})
 	var supported: Array = kit.get_meta("supported_light_groups", GROUPS)
 	for group: String in groups:
@@ -832,22 +833,35 @@ static func update_dynamic(kit: Node3D, root: Node3D, gear_extension: float) -> 
 	if kit == null or not is_instance_valid(kit) or root == null or not bool(kit.get_meta("dynamic", false)):
 		return
 	var regate := false
+	var explicit_installation: bool = kit.get_meta("installation", "legacy") != "legacy"
 	for child in kit.get_children():
 		var light := child as Node3D
 		if light == null:
 			continue
+		var host_exposed := true
 		if light.has_meta("follow"):
 			var target := root.get_node_or_null(light.get_meta("follow")) as Node3D
+			if explicit_installation:
+				host_exposed = target != null
+				var parent := target
+				while host_exposed and parent != null and parent != root:
+					host_exposed = parent.visible
+					parent = parent.get_parent_node_3d()
 			if target != null:
 				if bool(light.get_meta("follow_transform", false)):
 					light.transform = _root_local(target, root) * Transform3D(light.get_meta("follow_transform_offset", Transform3D.IDENTITY))
 				else:
 					light.position = _root_local(target, root) * Vector3(light.get_meta("follow_offset", Vector3.ZERO))
-		if light.has_meta("gear_gated"):
-			var open := is_finite(gear_extension) and gear_extension >= 1.0
+		if light.has_meta("gear_gated") or (explicit_installation and light.has_meta("follow")):
+			var open := host_exposed and (not light.has_meta("gear_gated") or (is_finite(gear_extension) and gear_extension >= 1.0))
 			if bool(light.get_meta("gate_open", true)) != open:
 				light.set_meta("gate_open", open)
 				regate = true
+		if light.has_meta("passive_shell"):
+			var shell := (light.get_meta("passive_shell") as WeakRef).get_ref() as MeshInstance3D
+			if shell != null:
+				shell.transform = light.transform
+				shell.visible = bool(light.get_meta("gate_open", true))
 	if regate:
 		set_mode(kit, str(kit.get_meta("mode", "all")))
 
@@ -919,7 +933,8 @@ static func sprite(name: String, color: Color, position: Vector3, size_m: float,
 ## A fixed-wing bulb keeps the same semantic node and surface-zero material as its halo.
 ## Generic field/rotor sprites retain their existing geometry and rendering contract.
 static func bulb(name: String, color: Color, position: Vector3, size_m: float, radiance := LED_RADIANCE,
-		flash := Vector4(1.0, 0.0, 0.0, 0.0), min_px := NAV_MIN_PX, display_cap := NAV_DISPLAY_CAP) -> MeshInstance3D:
+		flash := Vector4(1.0, 0.0, 0.0, 0.0), min_px := NAV_MIN_PX, display_cap := NAV_DISPLAY_CAP,
+		clear_package := false) -> MeshInstance3D:
 	var light := sprite(name, color, position, size_m, radiance, flash, min_px, display_cap)
 	var material := light.mesh.surface_get_material(0)
 	var st := LedSurface.new()
@@ -932,8 +947,9 @@ static func bulb(name: String, color: Color, position: Vector3, size_m: float, r
 		st.set_uv2(Vector2(0.0, 1.0))
 		st.add_index(st.vertex_count)
 		st.push(Vector3(corner.x, corner.y, 0.0))
-	var lens_centre := Vector3.UP * size_m * 0.06
-	_dome(st, lens_centre, Basis.IDENTITY, size_m * 0.42, size_m * 0.48, 0.0, Color.WHITE, true)
+	var lens_centre := Vector3.UP * size_m * (0.25 if clear_package else 0.06)
+	var dome_height := size_m * (0.42 if clear_package else 0.48)
+	_dome(st, lens_centre, Basis.IDENTITY, size_m * 0.42, dome_height, 0.0, Color.WHITE, true)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, material)
 	var hardware := LedSurface.new()
@@ -941,9 +957,34 @@ static func bulb(name: String, color: Color, position: Vector3, size_m: float, r
 	_dome(hardware, Vector3.ZERO, Basis.IDENTITY, size_m * 0.54, size_m * 0.10, 0.0, Color(0.12, 0.14, 0.15), false)
 	# A dark passive diffuser leaves room for colored emission at night exposure;
 	# a pale opaque core adds white over the entire lens and erases navigation hue.
-	_dome(hardware, lens_centre, Basis.IDENTITY, size_m * 0.41, size_m * 0.46, 0.0, Color(0.025, 0.03, 0.03), false)
+	if clear_package:
+		_dome(hardware, Vector3.UP * size_m * 0.10, Basis.IDENTITY, size_m * 0.16, size_m * 0.09,
+			0.0, Color(0.42, 0.39, 0.31), false)
+	else:
+		_dome(hardware, lens_centre, Basis.IDENTITY, size_m * 0.41, size_m * 0.46, 0.0, Color(0.025, 0.03, 0.03), false)
 	hardware.commit(mesh)
 	mesh.surface_set_material(1, _hardware_material())
+	if clear_package:
+		var cover := LedSurface.new()
+		cover.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var lower := Vector3.UP * size_m * 0.085
+		for segment in 10:
+			var theta := TAU * segment / 10.0
+			var next := TAU * (segment + 1) / 10.0
+			var a := size_m * 0.42 * Vector3(cos(theta), 0, sin(theta))
+			var b := size_m * 0.42 * Vector3(cos(next), 0, sin(next))
+			_hardware_quad(cover, lower + a, lower + b, lens_centre + b, lens_centre + a,
+				(a + b).normalized(), Color.WHITE)
+		_dome(cover, lens_centre, Basis.IDENTITY, size_m * 0.42, dome_height, 0.0, Color.WHITE, false)
+		cover.commit(mesh)
+		var resin := StandardMaterial3D.new()
+		resin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		resin.albedo_color = Color(0.78, 0.83, 0.86, 0.19)
+		resin.roughness = 0.14
+		resin.clearcoat_enabled = true
+		resin.clearcoat = 0.8
+		resin.clearcoat_roughness = 0.12
+		mesh.surface_set_material(2, resin)
 	light.mesh = mesh
 	light.custom_aabb = AABB(Vector3(-size_m, -size_m * 0.1, -size_m), Vector3(size_m * 2.0, size_m * 1.2, size_m * 2.0))
 	light.set_meta("lighting_physical", true)
@@ -1111,15 +1152,23 @@ static func layout_from_geometry(geometry: Dictionary, all: AABB, needs_landing:
 
 ## Adds an independent kit. A caller may reuse measurements only for the same
 ## validated geometry and local pose; authored anchors and crash hosts stay local.
-static func attach(root: Node3D, prepared_layout: Dictionary = {}) -> Node3D:
+static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation := "legacy") -> Node3D:
 	var existing := root.get_node_or_null("NightKit") as Node3D
 	if existing != null:
-		return existing
+		if not existing.has_meta("installation") or str(existing.get_meta("installation")) == installation:
+			return existing
+		root.remove_child(existing)
+		existing.free()
 	var kit := Node3D.new()
 	kit.name = "NightKit"
+	kit.set_meta("installation", installation)
+	if installation == "none":
+		return _attach_factory_lights(root, kit)
 	var layout := prepare_layout(root) if prepared_layout.is_empty() else prepared_layout
 	kit.set_meta("geometry_layout", layout)
-	if not bool(layout.get("valid", true)):
+	var model_basis := root.global_basis if root.is_inside_tree() else _root_local(root, null).basis
+	if not bool(layout.get("valid", true)) or (installation == "fitted" and
+		(not model_basis.is_finite() or absf(model_basis.determinant()) < 1e-18)):
 		kit.set_meta("layout_warnings", PackedStringArray(["Aircraft geometry has no usable span; lighting fitting was skipped"]))
 		root.add_child(kit)
 		bind_groups(kit, {}, [])
@@ -1189,7 +1238,10 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}) -> Node3D:
 		companion.light_energy = landing.light_energy
 		kit.add_child(companion)
 		kit.add_child(_anchored(bulb("landing_lamp_right", Color("#fff4e0"), companion.position, NAV_SIZE_M), anchors, "landing_right"))
-	_seat_bulbs(root, kit, anchors)
+	if installation == "fitted":
+		_fit_removable_bulbs(root, kit, anchors, model_basis)
+	else:
+		_seat_bulbs(root, kit, anchors)
 	_mark_hosts(root, kit, layout.get("strip_hosts", {}))
 	if not anchors.is_empty() or not authored.strips.is_empty() or bool(kit.get_meta("dynamic", false)):
 		kit.set_meta("dynamic", true) # update_dynamic() has following or gated lights to serve
@@ -1197,20 +1249,257 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}) -> Node3D:
 	var bindings := {navigation = [], strobe = [], landing = [], orientation = []}
 	for child: Node3D in kit.get_children():
 		var label := str(child.name)
-		if anchors.has(label) and anchors[label].get("enabled", true) == false:
+		var anchor_role := label.replace("landing_lamp", "landing").replace("landing_light", "landing")
+		if anchors.has(anchor_role) and not anchors[anchor_role].get("enabled", true):
 			child.visible = false
 			continue
 		var group := "navigation" if label.begins_with("nav_") else "strobe" if label.begins_with("strobe_") else "landing" if label.begins_with("landing_") else "orientation"
 		bindings[group].append(child)
+	if installation == "fitted":
+		_split_passive_hardware(kit, bindings, root.get_meta("light_groups", GROUPS))
 	bind_groups(kit, bindings, root.get_meta("light_groups", GROUPS))
 	set_mode(kit, "all")
 	return kit
+
+
+## A factory-only build pays no geometry-fit cost. Factory lens covers already belong to the airframe.
+static func _attach_factory_lights(root: Node3D, kit: Node3D) -> Node3D:
+	var anchors: Dictionary = root.get_meta("light_anchors", {})
+	var groups := {navigation = [], strobe = [], landing = []}
+	for id: String in AUTHORED_ANCHORS:
+		var anchor: Dictionary = anchors.get(id, {})
+		if not anchor.get("enabled", true) or not anchor.get("position") is Vector3:
+			continue
+		var is_landing := id.begins_with("landing")
+		var is_strobe := id.begins_with("strobe")
+		var group := "landing" if is_landing else "strobe" if is_strobe else "navigation"
+		var label := id.replace("landing", "landing_lamp") if is_landing else id
+		var color := _factory_color(id)
+		var lamp := sprite(label, color, anchor.position, NAV_SIZE_M, LED_RADIANCE,
+			STROBE if is_strobe else Vector4(1, 0, 0, 0), NAV_MIN_PX, NAV_DISPLAY_CAP)
+		lamp.basis = _factory_basis(id, anchor)
+		kit.add_child(_anchored(lamp, anchors, id))
+		groups[group].append(lamp)
+		if is_landing:
+			var beam := SpotLight3D.new()
+			beam.name = id.replace("landing", "landing_light")
+			beam.position = anchor.position
+			beam.rotation.x = deg_to_rad(-6.0)
+			beam.light_color = color
+			beam.light_energy = LANDING_ENERGY
+			beam.spot_angle = LANDING_ANGLE_DEG
+			beam.spot_range = LANDING_RANGE_M
+			kit.add_child(_anchored(beam, anchors, id))
+			groups[group].append(beam)
+	if groups.landing.size() == 4:
+		for item: Node3D in groups.landing:
+			if item is SpotLight3D: item.light_energy *= 0.5
+	if kit.get_child_count() > 0:
+		_mark_hosts(root, kit)
+	root.add_child(kit)
+	bind_groups(kit, groups, root.get_meta("light_groups", GROUPS))
+	set_mode(kit, "all")
+	return kit
+
+
+static func _factory_basis(id: String, anchor: Dictionary) -> Basis:
+	var axis := Vector3.UP
+	if id.begins_with("landing"): axis = Vector3.FORWARD.rotated(Vector3.RIGHT, deg_to_rad(-6.0))
+	elif id.ends_with("_left"): axis = Vector3.LEFT
+	elif id.ends_with("_right"): axis = Vector3.RIGHT
+	elif id == "nav_tail": axis = Vector3.BACK
+	elif id == "strobe_ventral": axis = Vector3.DOWN
+	var declared: Variant = anchor.get("normal")
+	if declared is Vector3 and declared.is_finite() and declared.length_squared() > 0.000001:
+		axis = declared.normalized()
+	return _mount_basis(axis)
+
+
+static func _factory_color(id: String) -> Color:
+	match id:
+		"nav_left": return Color(1.0, 0.06, 0.04)
+		"nav_right": return Color(0.08, 1.0, 0.25)
+		"strobe_dorsal", "strobe_ventral": return Color(1.0, 0.045, 0.015)
+	return Color("#fff4e0") if id.begins_with("landing") else Color.WHITE
+
+
+static func _fit_removable_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, model_basis: Basis) -> void:
+	var factory: Dictionary = root.get_meta("light_anchors", {})
+	# A factory lens already has a cover. Its sprite supplies the optical signal only.
+	for id: String in anchors:
+		var label := id.replace("landing", "landing_lamp") if id.begins_with("landing") else id
+		var lamp := kit.get_node_or_null(NodePath(label)) as MeshInstance3D
+		if lamp == null or not anchors[id].get("enabled", true): continue
+		if factory.has(id):
+			var quad := QuadMesh.new()
+			quad.size = Vector2.ONE
+			quad.material = lamp.mesh.surface_get_material(0)
+			lamp.mesh = quad
+			lamp.basis = _factory_basis(id, factory[id])
+			lamp.remove_meta("lighting_physical")
+		else:
+			_resize_retrofit_bulb(lamp, RETROFIT_DIAMETERS_M[0])
+	_seat_bulbs(root, kit, anchors, true, model_basis)
+	if not anchors.has("landing") and kit.has_node("landing_lamp"):
+		var lamp := kit.get_node("landing_lamp") as MeshInstance3D
+		var beam := kit.get_node("landing_light") as SpotLight3D
+		beam.position = lamp.position + lamp.basis.y * float(lamp.get_meta("lamp_aperture_offset_m"))
+		beam.basis = Basis(lamp.basis.x, lamp.basis.z, -lamp.basis.y)
+		beam.set_meta("lighting_surface_host", lamp.get_meta("lighting_surface_host"))
+
+
+static func _resize_retrofit_bulb(lamp: MeshInstance3D, diameter: float) -> void:
+	var mat := lamp.mesh.surface_get_material(0) as ShaderMaterial
+	var nominal := diameter / 0.84
+	var replacement := bulb(str(lamp.name), mat.get_shader_parameter("light_color"), lamp.position,
+		nominal, mat.get_shader_parameter("radiance"), mat.get_shader_parameter("flash"),
+		mat.get_shader_parameter("min_px"), mat.get_shader_parameter("display_cap"), true)
+	lamp.mesh = replacement.mesh
+	lamp.custom_aabb = replacement.custom_aabb
+	replacement.free()
+	var fitted_material := lamp.mesh.surface_get_material(0) as ShaderMaterial
+	fitted_material.set_shader_parameter("halo_reference_m", NAV_SIZE_M * (1.4 if str(lamp.name).begins_with("strobe") else 1.0))
+	lamp.set_meta("lamp_aperture_offset_m", nominal * 0.67)
+	lamp.set_meta("lamp_diameter_m", diameter)
+
+
+static func _split_passive_hardware(kit: Node3D, bindings: Dictionary, supported: Array) -> void:
+	var passive := Node3D.new()
+	passive.name = "PassiveHardware"
+	kit.add_child(passive)
+	for group: String in supported:
+		for node: Node3D in bindings.get(group, []):
+			if not node is MeshInstance3D or not node.mesh is ArrayMesh or node.mesh.get_surface_count() < 2:
+				continue
+			var source := node.mesh as ArrayMesh
+			var shell := MeshInstance3D.new()
+			shell.name = node.name
+			var hardware := ArrayMesh.new()
+			for index in range(1, source.get_surface_count()):
+				hardware.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(index))
+				hardware.surface_set_material(index - 1, source.surface_get_material(index))
+			shell.mesh = hardware
+			shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shell.transform = node.transform
+			shell.set_meta("crash_no_bounds", true)
+			passive.add_child(shell)
+			node.set_meta("passive_shell", weakref(shell))
+			while source.get_surface_count() > 1:
+				source.surface_remove(source.get_surface_count() - 1)
+
+
+## A socket's whole decagonal base must be supported by one connected skin patch.
+## Project into millimetres to keep the clipping tolerance below seat detail. Limit work
+## on pathological imported meshes and decline the seat when coverage is uncertain.
+static func _fit_package(hit: Dictionary) -> float:
+	if hit.is_empty(): return 0.0
+	var host := hit.host as MeshInstance3D
+	var seat := Transform3D(_metric_mount_basis(hit.normal, hit.get("model_basis", Basis.IDENTITY)), hit.position)
+	var to_seat := seat.affine_inverse() * (hit.host_inverse as Transform3D).affine_inverse()
+	var faces := host.mesh.get_faces()
+	var radius := float(RETROFIT_DIAMETERS_M[0]) * 0.54 / 0.84 * 1000.0
+	var local_box := to_seat.affine_inverse() * AABB(Vector3(-radius, -0.5, -radius) * 0.001,
+		Vector3(radius * 2.0, 0.65, radius * 2.0) * 0.001)
+	var patches: Array[PackedVector2Array] = []
+	var edges := {}
+	var neighbors: Array[Array] = []
+	var center := -1
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var bounds := AABB(a, Vector3.ZERO).expand(b).expand(c)
+		if not local_box.intersects(bounds): continue
+		var points := PackedVector3Array([to_seat * a * 1000.0, to_seat * b * 1000.0, to_seat * c * 1000.0])
+		points = Geometry3D.clip_polygon(points, Plane(Vector3.UP, 0.15))
+		if points.size() < 3: continue
+		points = Geometry3D.clip_polygon(points, Plane(Vector3.DOWN, 0.5))
+		if points.size() < 3: continue
+		var projected := PackedVector2Array()
+		for point in points: projected.append(Vector2(point.x, point.z))
+		var id := patches.size()
+		if id >= 256: return 0.0
+		patches.append(projected)
+		neighbors.append([])
+		if center < 0 and Geometry2D.is_point_in_polygon(Vector2.ZERO, projected):
+			center = id
+		for edge in [[a,b], [b,c], [c,a]]:
+			if edge[1] < edge[0]: edge.reverse()
+			var previous: Array = edges.get(edge, [])
+			for other: int in previous:
+				neighbors[id].append(other)
+				neighbors[other].append(id)
+			previous.append(id)
+			edges[edge] = previous
+	if center < 0: return 0.0
+	var connected: Array[int] = [center]
+	var visited := {center: true}
+	for i in patches.size():
+		if i >= connected.size(): break
+		for id: int in neighbors[connected[i]]:
+			if not visited.has(id):
+				visited[id] = true
+				connected.append(id)
+	for diameter: float in RETROFIT_DIAMETERS_M:
+		var rim := PackedVector2Array()
+		for i in 10:
+			rim.append(Vector2.from_angle(TAU * i / 10.0) * diameter * 1000.0 * 0.54 / 0.84)
+		# Subtract each convex support polygon from the uncovered region. Preserve
+		# holes by partitioning against its edge half-planes (disjoint convex tiles).
+		var gaps: Array[PackedVector2Array] = [rim]
+		for id: int in connected:
+			gaps = _subtract_socket_support(gaps, patches[id])
+			if gaps.is_empty(): return diameter
+			if gaps.size() > 256: break
+	return 0.0
+
+
+static func _subtract_socket_support(gaps: Array[PackedVector2Array], support: PackedVector2Array) -> Array[PackedVector2Array]:
+	if Geometry2D.is_polygon_clockwise(support): support.reverse()
+	var next: Array[PackedVector2Array] = []
+	for gap: PackedVector2Array in gaps:
+		var inside := gap
+		for i in support.size():
+			if inside.size() < 3: break
+			var a := support[i]
+			var edge := support[(i + 1) % support.size()] - a
+			var rest := PackedVector2Array()
+			var outside := PackedVector2Array()
+			for j in inside.size():
+				var p := inside[j]
+				var q := inside[(j + 1) % inside.size()]
+				var dp := edge.cross(p - a)
+				var dq := edge.cross(q - a)
+				if dp >= 0.0: rest.append(p)
+				else: outside.append(p)
+				if (dp > 0.0 and dq < 0.0) or (dp < 0.0 and dq > 0.0):
+					var crossing := p.lerp(q, dp / (dp - dq))
+					rest.append(crossing)
+					outside.append(crossing)
+				elif dp == 0.0: outside.append(p)
+			# A shared boundary is zero area, and roundoff can create a tiny sliver.
+			if outside.size() >= 3:
+				var twice_area := 0.0
+				for j in outside.size():
+					twice_area += outside[j].cross(outside[(j+1) % outside.size()])
+				if absf(twice_area) > 0.0001: next.append(outside)
+			inside = rest
+	return next
 
 
 static func _mount_basis(normal: Vector3) -> Basis:
 	var tangent := Vector3.BACK if absf(normal.dot(Vector3.BACK)) < 0.9 else Vector3.RIGHT
 	var across := normal.cross(tangent).normalized()
 	return Basis(across, normal, across.cross(normal).normalized())
+
+
+## Express a one-metre world frame in model coordinates. A scaled or mirrored
+## model can move the socket but must not enlarge, flatten or invert its package.
+static func _metric_mount_basis(normal: Vector3, model_basis: Basis) -> Basis:
+	var inverse := model_basis.inverse()
+	var outward := (inverse.transposed() * normal).normalized()
+	var tangent := (model_basis * _mount_basis(normal).x).normalized()
+	return inverse * Basis(tangent, outward, tangent.cross(outward).normalized())
 
 
 ## Visible aircraft skin only. Detached/hidden preview roots remain valid, but
@@ -1228,7 +1517,7 @@ static func is_mount_surface(mesh: MeshInstance3D, root: Node3D) -> bool:
 
 ## Fit generated bulbs onto the nearest actual mesh surface, not the corner of a box.
 ## Creator/builder coordinates remain authoritative; only their physical lens orientation is inferred.
-static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
+static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit := false, model_basis := Basis.IDENTITY) -> void:
 	var hosts: Array[Dictionary] = []
 	var cached := {}
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -1240,7 +1529,7 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
 			continue
 		hosts.append({node = mi, transform = transform, inverse = transform.affine_inverse(), box = transform * mi.get_aabb()})
 	for child in kit.get_children():
-		if not child is MeshInstance3D or not bool(child.get_meta("lighting_physical", false)) or child.has_meta("lighting_centerline"):
+		if not is_instance_valid(child) or not child is MeshInstance3D or not bool(child.get_meta("lighting_physical", false)) or child.has_meta("lighting_centerline"):
 			continue
 		var lamp := child as MeshInstance3D
 		var label := str(lamp.name)
@@ -1251,19 +1540,48 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
 		elif label.ends_with("right"): preferred = Vector3.RIGHT
 		elif label == "nav_tail": preferred = Vector3.BACK
 		elif label.ends_with("ventral"): preferred = Vector3.DOWN
-		var best := _find_bulb_seat(hosts, cached, lamp.position, preferred, false)
+		var best := _find_bulb_seat(hosts, cached, lamp.position, preferred, false, model_basis)
 		if best.is_empty() and not authored:
-			best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true)
+			best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true, model_basis)
+		if retrofit and not authored:
+			var diameter := _fit_package(best)
+			# A ray through the edge of a tapered wing can hit a valid face with
+			# insufficient room for the flange. Move at most 24 mm toward the
+			# same rigid part and retry. Never jump to the adjacent control surface.
+			if diameter == 0.0 and not best.is_empty():
+				var near_hosts: Array[Dictionary] = []
+				for host: Dictionary in hosts:
+					if host.node == best.host:
+						near_hosts.append(host)
+						break
+				var inward: Vector3 = (near_hosts[0].box.get_center() - best.position).normalized()
+				for step: float in [0.006, 0.012, 0.024]:
+					var retry := _find_bulb_seat(near_hosts, cached, best.position + inward * step / maxf((model_basis * inward).length(), 0.000001), preferred, false, model_basis)
+					if retry.is_empty() or (model_basis * (retry.position - lamp.position)).length() > LAMP_SEARCH_M:
+						continue
+					diameter = _fit_package(retry)
+					if diameter > 0.0:
+						best = retry
+						break
+			if diameter == 0.0:
+				var warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
+				warnings.append("%s omitted: no supported LED seat" % label)
+				kit.set_meta("layout_warnings", warnings)
+				if label == "landing_lamp":
+					kit.get_node("landing_light").free()
+				lamp.free()
+				continue
+			_resize_retrofit_bulb(lamp, diameter)
 		if best.is_empty():
-			lamp.basis = _mount_basis(preferred)
+			lamp.basis = _metric_mount_basis(preferred, model_basis) if retrofit else _mount_basis(preferred)
 			if not authored:
 				var warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
 				warnings.append("%s has no nearby physical mount; retaining its diagnosed automatic anchor" % label)
 				kit.set_meta("layout_warnings", warnings)
 			continue
-		lamp.basis = _mount_basis(best.normal)
+		lamp.basis = _metric_mount_basis(best.normal, model_basis) if retrofit else _mount_basis(best.normal)
 		if not authored:
-			lamp.position = best.position + best.normal * 0.0003
+			lamp.position = best.position + best.normal * (0.0 if retrofit else 0.0003)
 			lamp.set_meta("lighting_surface_host", root.get_path_to(best.host))
 		lamp.set_meta("lighting_mount_normal", best.normal)
 
@@ -1271,11 +1589,15 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
 ## Most bulbs seat with a few fixed BVH rays. A tapered tip can fall between
 ## all of them. Only on a miss, aim through a nearby real face on each candidate
 ## host. The BVH selects the first skin along the ray with the same range limit.
-static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: Vector3, preferred: Vector3, aim_at_skin: bool) -> Dictionary:
+static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: Vector3, preferred: Vector3, aim_at_skin: bool, model_basis := Basis.IDENTITY) -> Dictionary:
 	var best := {}
 	var best_score := INF
+	var inverse := model_basis.inverse()
+	# Axis extents of the world search sphere in the model frame.
+	var rows := inverse.transposed()
+	var search_extent := Vector3(rows.x.length(), rows.y.length(), rows.z.length()) * LAMP_SEARCH_M
 	for host: Dictionary in hosts:
-		if not (host.box as AABB).grow(LAMP_SEARCH_M).has_point(seed):
+		if not (host.box as AABB).intersects(AABB(seed - search_extent, search_extent * 2.0)):
 			continue
 		var source: Mesh = host.node.mesh
 		var identity := source.get_instance_id()
@@ -1290,7 +1612,7 @@ static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: 
 			var toward_seed := Vector3.ZERO
 			for i in range(0, faces.size() - 2, 3):
 				var offset := seed - (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
-				var squared := offset.length_squared()
+				var squared := (model_basis * offset).length_squared()
 				if squared > 0.0 and squared < nearest_squared:
 					nearest_squared = squared
 					toward_seed = offset
@@ -1301,18 +1623,19 @@ static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: 
 			var radial := seed - (host.box as AABB).get_center()
 			if radial.length_squared() > 0.000001: directions.append(radial.normalized())
 		for direction: Vector3 in directions:
-			var begin: Vector3 = host.inverse * (seed + direction * LAMP_SEARCH_M)
-			var end: Vector3 = host.inverse * (seed - direction * LAMP_SEARCH_M)
+			var reach := LAMP_SEARCH_M / (model_basis * direction).length()
+			var begin: Vector3 = host.inverse * (seed + direction * reach)
+			var end: Vector3 = host.inverse * (seed - direction * reach)
 			var hit := bvh.intersect_segment(begin * SURFACE_QUERY_SCALE, end * SURFACE_QUERY_SCALE)
 			if hit.is_empty(): continue
 			var position: Vector3 = host.transform * (Vector3(hit.position) / SURFACE_QUERY_SCALE)
 			var normal: Vector3 = (host.inverse.basis.transposed() * Vector3(hit.normal)).normalized()
 			if normal.dot(direction) < 0.0: normal = -normal
-			var distance := position.distance_to(seed)
+			var distance := (model_basis * (position - seed)).length()
 			var score := distance + (1.0 - normal.dot(preferred)) * 0.001
 			if distance <= LAMP_SEARCH_M and score < best_score:
 				best_score = score
-				best = {position = position, normal = normal, host = host.node}
+				best = {position = position, normal = normal, host = host.node, host_inverse = host.inverse, model_basis = model_basis}
 	return best
 
 

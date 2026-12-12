@@ -246,9 +246,16 @@ func _check_planting(first: Node3D, second: Node3D, cue: Dictionary) -> void:
 func _check_detail(instance: MeshInstance3D, vertices: PackedVector3Array, normals: PackedVector3Array) -> void:
 	var colors: PackedColorArray = instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var opaque := true
+	var timber_colors := {}
+	var warm_timber := true
 	for color in colors:
 		opaque = opaque and color.a == 1.0
+		if color.r > color.b * 1.3:
+			timber_colors[color] = true
+			warm_timber = warm_timber and color.r >= color.g and color.g >= color.b
 	_check("detached debris retains opaque vertex colours", opaque)
+	_check("board variations remain wood-coloured when debris displays their tags as albedo",
+		warm_timber and timber_colors.size() >= 8)
 	var outward := true
 	for i in range(0, vertices.size(), 3):
 		var geometric := (vertices[i + 2] - vertices[i]).cross(vertices[i + 1] - vertices[i]).normalized()

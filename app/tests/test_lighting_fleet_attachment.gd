@@ -97,7 +97,14 @@ func _run() -> void:
 			all_strips_visible and nav_hides_strips and not kit.visible)
 		var fit_warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
 		_check("%s has no unresolved automatic fitting diagnostics" % family, fit_warnings.is_empty())
-		print("Fleet %s (%s): %s" % [family, id, str(fit_warnings)])
+		var removable := Lights.attach(model, {}, "fitted")
+		var anchors: Dictionary = model.get_meta("light_anchors", {})
+		var supported: Array = removable.get_meta("supported_light_groups", [])
+		for role: String in ["nav_left", "nav_right"]:
+			var lens := removable.get_node_or_null(NodePath(role)) as MeshInstance3D
+			if supported.has("navigation") and anchors.get(role, {}).get("enabled", true):
+				_check("%s fits the %s optic on an actual mount" % [family, role], lens != null and lens.has_meta("follow"))
+		print("Fleet %s (%s): %s" % [family, id, str(removable.get_meta("layout_warnings", []))])
 		model.free()
 		await process_frame
 	_check("fleet covers every current fixed-wing family", _built == families.size())

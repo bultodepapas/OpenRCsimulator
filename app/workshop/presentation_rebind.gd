@@ -111,7 +111,7 @@ static func propose_stock_lighting(profile_value: Variant, current_bindings_valu
 	var lighting_check: Dictionary = Presentation.LightingProfile.validate(old_profile.get("lighting", null))
 	if not bool(lighting_check.get("ok", false)):
 		return _failure("Saved lighting settings cannot be replaced safely.", lighting_check.get("errors", PackedStringArray()))
-	if not repaired_lighting and str(lighting_check.get("profile", {}).get("selection", "")) == "inherit":
+	if not repaired_lighting and Presentation.LightingProfile.uses_stock_kit(lighting_check.profile):
 		return _failure("Saved lighting already uses the aircraft's stock equipment.")
 
 	if typeof(current_bindings_value) != TYPE_DICTIONARY:

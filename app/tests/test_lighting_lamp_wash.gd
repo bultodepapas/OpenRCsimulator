@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_modes_and_no_work(stage)
 	_test_lifetime(stage)
 	_test_owner_grants(stage)
+	_test_separate_nav_cones(stage)
 	_test_two_aircraft(stage)
 	_test_stock_kit(stage)
 	stage.free()
@@ -263,6 +264,40 @@ func _test_owner_grants(stage: Node3D) -> void:
 	_check("one tape spill leaves its second grant to the wash", light != null and light.visible and _grant(vfx) == 2
 		and int(vfx.budget_info().spill_lights_allocated) == 1)
 	vfx.dispose()
+	actor.free()
+
+
+func _test_separate_nav_cones(stage: Node3D) -> void:
+	Policy.apply({"aircraft_lighting_quality": "standard"})
+	var actor := _actor(stage, "SeparateNavCones", true, [])
+	var kit := actor.get_node("NightKit") as Node3D
+	var left := kit.get_node("nav_left") as MeshInstance3D
+	var right := kit.get_node("nav_right") as MeshInstance3D
+	left.set_meta("lamp_aperture_offset_m", 0.003)
+	var profile := _profile(["nav_left", "nav_right"])
+	profile.version = 2
+	profile["installation"] = "fitted"
+	var vfx := Vfx.new()
+	vfx.configure(actor, kit, profile)
+	vfx.set_mode("nav")
+	_check("explicit nav cones are lazy until eligible", int(vfx.budget_info().nav_spots_allocated) == 0)
+	vfx.advance(BETWEEN_S, _telemetry())
+	var port := left.get_node_or_null("nav_spill") as SpotLight3D
+	var starboard := right.get_node_or_null("nav_spill") as SpotLight3D
+	_check("one grant per navigation aperture, with no centroid wash", port != null and starboard != null and _wash(kit) == null and _grant(vfx) == 2)
+	if port != null and starboard != null:
+		_check("each cone retains its lens color", port.light_color.is_equal_approx(_nav_color("nav_left")) and starboard.light_color.is_equal_approx(_nav_color("nav_right")))
+		_check("port starts at the aperture and each cone faces outboard", port.global_position.is_equal_approx(left.global_position + Vector3.LEFT * 0.003)
+			and (-port.global_basis.z).dot(Vector3.LEFT) > 0.999 and (-starboard.global_basis.z).dot(Vector3.RIGHT) > 0.999)
+		vfx.set_mode("off")
+		_check("power off releases both grants immediately", _grant(vfx) == 0 and not port.visible and not starboard.visible)
+		left.visible = false
+		vfx.set_mode("nav")
+		_check("hidden port stays dark independently while starboard reuses its light", _grant(vfx) == 1 and not port.visible and starboard.visible and right.get_node("nav_spill") == starboard)
+		vfx.advance(BETWEEN_S, _telemetry(10000.0))
+		_check("distance releases the remaining receiver light", _grant(vfx) == 0 and not starboard.visible)
+	vfx.dispose()
+	_check("source-owned cone nodes are released on dispose", not left.has_node("nav_spill") and not right.has_node("nav_spill"))
 	actor.free()
 
 

@@ -51,6 +51,7 @@ var _profile: Dictionary = {}
 var _lighting_profile: Dictionary = {}
 var _preview_night := false
 var _daynight_button: Button
+var _power_selector: OptionButton
 var _lighting_is_original_view := false
 var _lighting_capability: Dictionary = {"state": "unavailable", "zones": [], "effects": [], "warnings": []}
 var _smoke: Node3D
@@ -354,6 +355,9 @@ func _refresh_model_presentation(apply_customization: bool = true) -> void:
 
 
 func _configure_lighting() -> void:
+	var explicit_kit := not _lighting_is_original_view and _lighting_profile.has("installation")
+	if is_instance_valid(_power_selector):
+		_power_selector.visible = explicit_kit and is_instance_valid(_airplane_root)
 	if not is_instance_valid(_airplane_root) or not is_instance_valid(_stage):
 		_publish_lighting_capability({"state": "unavailable", "zones": [], "effects": [], "warnings": []})
 		return
@@ -364,18 +368,18 @@ func _configure_lighting() -> void:
 	var selected: Dictionary = LightingProfile.defaults() if _lighting_is_original_view else _lighting_profile.duplicate(true)
 	# A model with a fully authored kit publishes a fit-free attach (BL-19g: the blimp); call it only when a kit is due.
 	var selection := str(selected.get("selection", "inherit"))
-	if ((_preview_night and selection == "inherit") or selection not in ["inherit", "disabled"]) \
+	if not explicit_kit and ((_preview_night and selection == "inherit") or selection not in ["inherit", "disabled"]) \
 			and _airplane_root.has_meta("prepare_light_kit"):
 		var prepare: Variant = _airplane_root.get_meta("prepare_light_kit")
 		if prepare is Callable and (prepare as Callable).is_valid():
 			(prepare as Callable).call()
-	if _preview_night and selection == "inherit":
+	if not explicit_kit and _preview_night and selection == "inherit":
 		# Sample the original fitted kit rather than substituting a different preset.
 		# Its local shader adapter keeps the preview independent of the flight clock/exposure.
 		_lighting_rig.dispose()
 		selected = _inherited_preview_lighting()
 	var configured: Dictionary = _lighting_rig.configure(_airplane_root, selected)
-	var suppress_inherited_day := str(selected.get("selection", "inherit")) == "inherit"
+	var suppress_inherited_day := not explicit_kit and str(selected.get("selection", "inherit")) == "inherit"
 	if suppress_inherited_day:
 		var original_kit := _airplane_root.get_node_or_null("NightKit") as Node3D
 		if is_instance_valid(original_kit):
@@ -383,6 +387,8 @@ func _configure_lighting() -> void:
 		AircraftLights.set_emission_mode(AircraftLights.prepare_emission(_airplane_root), "off", 0.0)
 	elif not bool(configured.get("ok", false)):
 		_lighting_rig.set_mode("off", 0.0)
+	elif explicit_kit:
+		_apply_preview_power()
 	elif str(selected.get("selection", "inherit")) != "disabled":
 		_lighting_rig.set_mode("all", 1.0)
 	_advance_lighting()
@@ -391,7 +397,7 @@ func _configure_lighting() -> void:
 		report = {"state": "unavailable", "zones": [], "effects": [], "warnings": []}
 	elif _lighting_is_original_view:
 		report = {"state": "original", "zones": [], "effects": [], "warnings": []}
-	elif str(_lighting_profile.get("selection", "inherit")) == "inherit":
+	elif not explicit_kit and str(_lighting_profile.get("selection", "inherit")) == "inherit":
 		# The night adapter materializes a preview profile, not a player override.
 		report = {"state": "inherit", "zones": [], "effects": [], "warnings": []}
 	_publish_lighting_capability(report)
@@ -436,6 +442,8 @@ func _advance_lighting(effects_allowed: bool = false) -> void:
 
 
 func _dispose_lighting_rig() -> void:
+	if is_instance_valid(_power_selector):
+		_power_selector.visible = false
 	_publish_lighting_capability({"state": "unavailable", "zones": [], "effects": [], "warnings": []})
 	if not is_instance_valid(_lighting_rig):
 		return
@@ -667,12 +675,29 @@ static func _create_day_reflection_sky() -> Sky:
 
 
 ## Day/night is a local preview snapshot; it never writes process-wide shader globals or trial conditions.
+func _apply_preview_power() -> void:
+	if not is_instance_valid(_lighting_rig) or not is_instance_valid(_power_selector):
+		return
+	var mode: String = _power_selector.get_selected_metadata()
+	if mode == "auto":
+		mode = "all" if _preview_night else "off"
+	_lighting_rig.set_mode(mode, 0.0 if mode == "off" else 1.0)
+
+
+func _on_preview_power_selected(_index: int) -> void:
+	_apply_preview_power()
+	_advance_lighting()
+	_request_redraw()
+
+
 func set_preview_night(enabled: bool) -> void:
 	if _preview_night == enabled:
 		return
 	_preview_night = enabled
 	_apply_preview_environment()
-	if _lighting_is_original_view or str(_lighting_profile.get("selection", "inherit")) == "inherit":
+	if not _lighting_is_original_view and _lighting_profile.has("installation"):
+		_apply_preview_power()
+	elif _lighting_is_original_view or str(_lighting_profile.get("selection", "inherit")) == "inherit":
 		_configure_lighting()
 	_advance_lighting()
 	_request_redraw()
@@ -742,6 +767,18 @@ func _build_toolbar() -> void:
 	_daynight_button.toggle_mode = true
 	_daynight_button.toggled.connect(set_preview_night)
 	_mode_row.add_child(_daynight_button)
+	_power_selector = OptionButton.new()
+	_power_selector.name = "PreviewLampPower"
+	_power_selector.tooltip_text = tr("Light switch for this preview")
+	_power_selector.add_item(tr("Auto lights"))
+	_power_selector.add_item(tr("Lights off"))
+	_power_selector.add_item(tr("Navigation lights"))
+	_power_selector.add_item(tr("All lights"))
+	for index in 4:
+		_power_selector.set_item_metadata(index, ["auto", "off", "nav", "all"][index])
+	_power_selector.item_selected.connect(_on_preview_power_selected)
+	_power_selector.visible = false
+	_mode_row.add_child(_power_selector)
 	_apply_preview_environment()
 
 	_camera_panel = PanelContainer.new()

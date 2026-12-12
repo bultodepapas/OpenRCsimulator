@@ -120,15 +120,25 @@ func _run() -> void:
 	check(effects.diagnostic_snapshot().dust_active_wheels == 4, "gravel tire slip produces dust at zero chassis speed")
 	road_surface = "mown"
 	effects.update_render(0.05, telemetry, {"brake": 1.0, "reverse": false}, road, false, 0.0)
+	for i in 2:
+		var brake_beam: SpotLight3D = effects._brake_beams[i]
+		var reverse_beam: SpotLight3D = effects._reverse_beams[i]
+		var axis := -brake_beam.global_basis.z.normalized()
+		check(axis.dot(Vector3.BACK) > 0.9 and axis.y < 0.0 and brake_beam.spot_range < 2.0
+			and not brake_beam.shadow_enabled and brake_beam.distance_fade_enabled,
+			"MT8 brake spill points aft and down within a finite local budget")
+		check(brake_beam.is_visible_in_tree() and brake_beam.light_energy > 0.0 and brake_beam.light_color.r > 0.9
+			and brake_beam.light_color.g < 0.05 and not reverse_beam.visible and reverse_beam.light_energy == 0.0,
+			"both brake apertures emit red and both reverse emitters stay dark")
 	var day_lights: Dictionary = effects.diagnostic_snapshot()
 	check(day_lights.brake_lights and not day_lights.reverse_lights
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0]
 		and is_equal_approx(effects._tail_materials[0].emission_energy_multiplier, 2.1),
 		"braking lights restore their red lens color and emission")
-	check(is_equal_approx(float(day_lights.headlight_energy), 0.18)
+	check(is_equal_approx(float(day_lights.headlight_energy), 2.4)
 		and effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
-		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 0.28),
-		"daylight headlights retain their warm lens color and low emission")
+		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9),
+		"daylight headlights retain their powered lens color and output")
 	check(effects._reverse_materials[0].albedo_color == effects._reverse_lens_colors[0] * 0.10
 		and is_equal_approx(effects._reverse_materials[0].emission_energy_multiplier, 0.0),
 		"inactive reverse lenses are visibly dim")
@@ -139,12 +149,12 @@ func _run() -> void:
 		and effects._reverse_materials[0].albedo_color == effects._reverse_lens_colors[0]
 		and is_equal_approx(effects._reverse_materials[0].emission_energy_multiplier, 1.25),
 		"reverse control restores the pale lens color and emission")
-	check(float(night_lights.headlight_energy) > float(day_lights.headlight_energy)
+	check(is_equal_approx(float(night_lights.headlight_energy), float(day_lights.headlight_energy))
 		and effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
 		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9)
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0] * 0.14
 		and is_equal_approx(effects._tail_materials[0].emission_energy_multiplier, 0.24),
-		"night headlights brighten while inactive brake lenses dim")
+		"night headlights retain their output while brake lenses dim")
 	check(night_dust_color.r < night_dust_color.b
 		and night_dust_color.a < day_dust_color.a * 0.1,
 		"night dust is cool tinted and dimmed")
@@ -159,10 +169,19 @@ func _run() -> void:
 		and effects._reverse_materials[0].albedo_color == effects._reverse_lens_colors[0]
 		and is_equal_approx(effects._reverse_materials[0].emission_energy_multiplier, 1.25),
 		"reverse lamp remains lit with headlights off")
+	for i in 2:
+		var reverse_beam: SpotLight3D = effects._reverse_beams[i]
+		check(reverse_beam.visible and reverse_beam.light_energy > 0.0
+			and reverse_beam.light_color.r > 0.75 and reverse_beam.light_color.b > 0.9
+			and not effects._brake_beams[i].visible, "independent white reverse spill without running or brake light")
+	body.hide()
+	check(not effects._reverse_beams[0].is_visible_in_tree() and not effects._lamp_mount.is_visible_in_tree(),
+		"removing the shell removes its lenses and receivers' illumination")
+	body.show()
 	effects.headlights_enabled = true
 	effects.update_render(0.05, telemetry, {"brake": 0.0, "reverse": false}, road, false, 0.0)
 	check(effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
-		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 0.28)
+		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9)
 		and effects._emitters[0].color.r > effects._emitters[0].color.b
 		and effects._emitters[0].color.a > night_dust_color.a * 10.0,
 		"daylight restores headlight color and bright dust tint")
@@ -175,16 +194,92 @@ func _run() -> void:
 	check(body.mesh == body_mesh_before and body.material_override == body_override_before, "body livery mesh and override remain unchanged")
 	check(is_equal_approx(float((body.material_overlay as ShaderMaterial).get_shader_parameter("dirt_amount")), 0.0), "reset clears body grime overlay")
 	for surface in body.mesh.get_surface_count():
-		check(body.get_active_material(surface) == body_materials_before[surface], "body surface material remains unchanged")
+		var source: Material = body_materials_before[surface]
+		if source.resource_name in ["MT8_Light_White", "MT8_Light_Amber"]:
+			check(body.mesh.surface_get_material(surface) == source and body.get_active_material(surface) != source,
+				"only the instance controls the imported " + source.resource_name)
+		else:
+			check(body.get_active_material(surface) == source, "body paint surface material remains unchanged")
 	for i in 4:
 		check(wheel_meshes[i].mesh == wheel_meshes_before[i], "tire source mesh remains unchanged")
 		check(wheel_meshes[i].material_override == wheel_overrides_before[i], "tire livery override remains unchanged")
 		check(is_equal_approx(float((wheel_meshes[i].material_overlay as ShaderMaterial).get_shader_parameter("dirt_amount")), 0.0), "reset clears tire grime overlay")
 	check(FileAccess.get_sha256(MODEL_SOURCE) == model_hash_before, "bundled model source bytes remain unchanged")
 	check(FileAccess.get_sha256(SMOKE_SOURCE) == smoke_hash_before, "bundled smoke texture bytes remain unchanged")
+	if DisplayServer.get_name() != "headless":
+		await _check_rear_receivers(world, effects, body)
 	print("RCV ground effects: %d checks, %d failures" % [checks, failures])
 	world.free()
 	quit(1 if failures else 0)
+
+
+## Off-camera apertures illuminate adjacent diffuse gray and production MT8 paint at the same distance.
+func _check_rear_receivers(world: Node3D, effects: Node3D, body: MeshInstance3D) -> void:
+	root.size = Vector2i(1920, 1080)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color.BLACK
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_energy = 0.0
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.glow_enabled = false
+	var lighting := WorldEnvironment.new()
+	lighting.environment = environment
+	world.add_child(lighting)
+	var gray := StandardMaterial3D.new()
+	gray.albedo_color = Color(0.5, 0.5, 0.5)
+	gray.roughness = 1.0
+	var paint: Material
+	for slot in body.mesh.get_surface_count():
+		var source := body.get_active_material(slot)
+		if source.resource_name == "MT8_Paint_Orange":
+			paint = source
+			break
+	check(paint != null, "factory orange receiver uses the production shell material")
+	var target := Vector3(0, 0, 0.54)
+	for side in [-1, 1]:
+		var card := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(0.09, 0.12)
+		card.mesh = plane
+		card.material_override = gray if side < 0 else paint
+		card.position = target + Vector3(side * 0.05, 0.0, 0.0)
+		world.add_child(card)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 0.12
+	camera.near = 0.01
+	world.add_child(camera)
+	camera.look_at_from_position(target + Vector3.UP, target, Vector3.FORWARD)
+	camera.current = true
+	effects.headlights_enabled = false
+	var samples: Array[Array] = []
+	for controls: Dictionary in [{}, {"brake": 1.0}, {"reverse": true}, {}]:
+		effects.update_render(0.0, {}, controls, Callable(), true, 1.0)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		var pair := []
+		for side in [-1, 1]:
+			var pixel := Vector2i(camera.unproject_position(target + Vector3(side * 0.05, 0.0, 0.0)))
+			var sum := Vector3.ZERO
+			for y in range(pixel.y - 2, pixel.y + 3):
+				for x in range(pixel.x - 2, pixel.x + 3):
+					var rgb := image.get_pixel(x, y).srgb_to_linear()
+					sum += Vector3(rgb.r, rgb.g, rgb.b)
+			pair.append(sum / 25.0)
+		samples.append(pair)
+	var brake: Vector3 = samples[1][0] - samples[0][0]
+	var reverse: Vector3 = samples[2][0] - samples[0][0]
+	var pigment: Vector3 = samples[2][1] - samples[0][1]
+	print("MT8 rear receiver linear RGB (gray, factory orange): ", samples)
+	check(brake.x > 0.01 and brake.x > 3.0 * maxf(brake.y, brake.z), "braking casts red on the off-camera gray road")
+	check(reverse.x > 0.01 and reverse.y > 0.01 and reverse.z > 0.01, "reverse casts broadband white on the gray road")
+	check(pigment.x > 0.01 and pigment.x > 2.0 * pigment.z and pigment.z < reverse.z,
+		"white reverse spill reflects the factory orange pigment")
+	check(samples[3] == samples[0], "releasing controls restores both dark receiver patches")
 
 
 func _telemetry(contacts: PackedByteArray, slips: PackedFloat64Array, speed: float) -> Dictionary:

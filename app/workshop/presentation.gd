@@ -981,7 +981,7 @@ static func _pins_are_empty(value: Dictionary) -> bool:
 static func _has_entries(profile: Dictionary) -> bool:
 	if profile.has("mechanical_audio") and (not profile.mechanical_audio is Dictionary or profile.mechanical_audio != MechanicalProfile.defaults()):
 		return true
-	if typeof(profile.get("lighting")) == TYPE_DICTIONARY and profile.lighting.get("selection", "inherit") != "inherit":
+	if typeof(profile.get("lighting")) == TYPE_DICTIONARY and not LightingProfile.uses_stock_kit(profile.lighting):
 		return true
 	for key: String in ["paint", "markings", "smoke"]:
 		if typeof(profile.get(key, null)) == TYPE_ARRAY and not (profile[key] as Array).is_empty():

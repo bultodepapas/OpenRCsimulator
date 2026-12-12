@@ -34,7 +34,7 @@ func run() -> void:
  check("night exposes both rotors, body and ground lamp",kit.visible and kit._rotors.size()==2 and kit._landing.visible and kit._beacon.visible)
  check("navigation follows aircraft coordinates",kit.get_node("nav_port").position.x<0 and kit.get_node("nav_starboard").position.x>0 and kit.get_node("nav_tail").position.z>0)
  check("landing cone aims forward and down",(-kit._landing.basis.z).y<-.5 and (-kit._landing.basis.z).z<-.5 and not kit._landing.shadow_enabled)
- check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._frame_fill.light_energy*2000<=.18001)
+ check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy*2000<=.09001))
  check("canopy strip follows multiple surface stations",kit.get_node("canopy_port").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()>=72)
  var main: Node3D=kit.get_node("MainBladeLeds")
  var main_upper: PackedVector3Array=main._top_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -68,9 +68,12 @@ func run() -> void:
  flight._unhandled_input(event)
  kit.update_visual(-20,2000,state)
  check("keyboard L reaches navigation-only mode",kit.mode=="nav" and kit.get_node("nav_port").visible and not kit.get_node("canopy_port").visible and not main.visible and not kit._landing.visible)
+ check("NAV lights both outward apertures",kit._nav_spots.size()==2 and kit._nav_spots.all(func(s: SpotLight3D) -> bool:
+  return s.is_visible_in_tree() and s.light_energy>0.0 and (-s.basis.z).x*s.get_parent_node_3d().position.x>0.0)
+  and kit._nav_spots[0].light_color==Lights.PORT and kit._nav_spots[1].light_color==Lights.STARBOARD)
  check("disarmed beacon stays off",not kit._beacon.visible)
  kit.cycle_mode(); kit.update_visual(-20,2000,state)
- check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and not kit._frame_fill.visible)
+ check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and s.light_energy==0.0))
  kit.cycle_mode(); kit.update_visual(45,.6,state)
  check("mode cycle returns to automatic daylight off",kit.mode=="auto" and not kit.visible)
  var other_model: Dictionary=Model.build()

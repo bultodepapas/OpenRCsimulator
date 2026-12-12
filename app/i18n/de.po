@@ -15062,3 +15062,30 @@ msgstr "Die Senderansicht für %s konnte nicht geladen werden."
 
 msgid "Aircraft pack voltage"
 msgstr "Akkuspannung des Flugmodells"
+
+msgid "Removable LED kit"
+msgstr "Abnehmbarer LED-Satz"
+
+msgid "Use previous build behavior"
+msgstr "Bisheriges Verhalten verwenden"
+
+msgid "Fit automatically"
+msgstr "Automatisch montieren"
+
+msgid "Light switch for this preview"
+msgstr "Lichtschalter für diese Vorschau"
+
+msgid "Auto lights"
+msgstr "Lichtautomatik"
+
+msgid "Lights off"
+msgstr "Licht aus"
+
+msgid "Navigation lights"
+msgstr "Positionslichter"
+
+msgid "All lights"
+msgstr "Alle Lichter"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Montiere den abnehmbaren Satz, um seine LEDs zu verwenden."

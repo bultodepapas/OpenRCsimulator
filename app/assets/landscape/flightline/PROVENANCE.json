@@ -68,6 +68,43 @@
       "Wood060_2K-JPG_Roughness.jpg": "57971f79d5c7d6c0cdb3fb296b13d84a553d75cc259d3642788836c9a5e0ef59"
     }
   },
+  "weathered_rail_atlas": {
+    "asset": "Weathered Brown Planks",
+    "photography": "Dimitrios Savva",
+    "processing": "Rico Cilliers",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/weathered_brown_planks",
+    "license_source": "https://polyhaven.com/license",
+    "source_tile_metres": [
+      1.8,
+      1.8
+    ],
+    "runtime_resolution": [
+      2048,
+      1024
+    ],
+    "atlas_recipe": "From each 2048-square source JPG, copy eight 2048 x 128 horizontal strips centred on pixel rows 160, 317, 474, 784, 1100, 1260, 1420 and 1732 (top origin). Stack in that order. Encode JPEG quality 94, chroma subsampling 0. This keeps board joints out of the rail faces. Colour is sRGB; OpenGL normal and roughness are linear.",
+    "channels": [
+      {
+        "file": "weathered_rails_color.jpg",
+        "sha256": "8b4f197d169131f7d88b055f9453232b93e16c239a4ed2a021b3b8240f75c51c",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+        "source_sha256": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30"
+      },
+      {
+        "file": "weathered_rails_normal_gl.jpg",
+        "sha256": "91f1fbe77523b4d0305b74128491520b7ef1e96f2c05ab6162dee51734e74af7",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg",
+        "source_sha256": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b"
+      },
+      {
+        "file": "weathered_rails_roughness.jpg",
+        "sha256": "50fdbb47052eea9ca8a5c761a4050f461822005d1af54bb06dded680a43bb47f",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_rough_2k.jpg",
+        "source_sha256": "6897855d0e2758b612fd8cf478aed01b4992d856987a8b4951e5758a48003df2"
+      }
+    ]
+  },
   "zinc_finish": {
     "asset": "ambientCG Metal038",
     "author": "Lennart Demes / ambientCG",
@@ -92,13 +129,16 @@
   },
   "post_planting": {
     "assets": [
-      "grass_common_short",
-      "grass_wispy_tall",
+      "grass_lolipop_small",
+      "grass_lolipop_tall",
       "clover_1"
     ],
     "source": "../vegetation/catalog.json",
-    "license": "../vegetation/LICENSE.txt",
-    "source_author": "Quaternius",
+    "clover": "Quaternius, CC0-1.0; ../vegetation/LICENSE.txt",
+    "grasses": "Grass pack (lowpoly, game-ready) by LOLIPOP, CC BY 4.0; existing converted meshes and textures with local placement and foliage shading.",
+    "grass_source": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
+    "grass_license": "https://creativecommons.org/licenses/by/4.0/",
+    "concrete_source": "../pilot-station/PROVENANCE.json",
     "geometry": "Existing unmodified downloaded source meshes, with fitted placement and local foliage material only.",
     "soil_source": "../../../../assets/landscape/rc-ground/manifest.json",
     "soil_texture": "../rc-ground/dirt-albedo.jpg",

@@ -76,6 +76,31 @@ func _initialize() -> void:
 	_check("helper never duplicates existing flood spots", spots.is_empty())
 	var existing_spots := field_lights.find_children("*", "SpotLight3D", true, false)
 	_check("existing FieldLights remains the only five-spot source", existing_spots.size() == 5)
+	var placed := Node3D.new()
+	placed.set_meta("source_definition", scenery_result.scenery)
+	helper.bind_club_fixtures(placed)
+	var club: Variant = placed.get_node("ClubFixtures")
+	var work := club.find_children("WorkLight*", "SpotLight3D", true, false) as Array
+	var beacon := club.find_child("FlagBeacon", true, false) as OmniLight3D
+	_check("four downlights span the two placed pit shelters", work.size() == 4 and work.all(
+		func(spot: SpotLight3D) -> bool: return (-spot.basis.z).dot(Vector3.DOWN) > 0.999 and not spot.visible))
+	helper.set_activation("on")
+	club.set_clock(2.1)
+	var peak := beacon.light_energy
+	_check("powered work lights and red beacon", work.all(func(spot: SpotLight3D) -> bool: return spot.light_energy > 0.0) and
+		peak > 0.0 and beacon.light_color.r > 2.0 * beacon.light_color.g)
+	club.set_clock(2.8)
+	_check("beacon enters its dark interval", not beacon.visible)
+	club.set_clock(2.1)
+	_check("seeking restores the same pulse", is_equal_approx(peak, beacon.light_energy))
+	club.apply_damage({"prop:flagpole:00": {"state": "broken"}})
+	_check("damage removes the beacon with its mast", not beacon.get_parent_node_3d().visible)
+	club.apply_damage({})
+	helper.set_activation("off")
+	_check("club switch darkens lamps while preserving hardware", beacon.get_parent_node_3d().visible and not beacon.visible and
+		work.all(func(spot: SpotLight3D) -> bool: return not spot.visible))
+	placed.free()
+	helper.set_activation("auto")
 	var original_spot_energies: Array[float] = []
 	for spot: SpotLight3D in existing_spots:
 		original_spot_energies.append(spot.light_energy)

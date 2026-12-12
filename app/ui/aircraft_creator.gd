@@ -27,6 +27,7 @@ const Definition := preload("res://workshop/creator/definition.gd")
 const CreatorBytes := preload("res://workshop/creator/bytes.gd")
 const Importer := preload("res://workshop/creator/source_importer.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
+const AircraftLights := preload("res://render/world/aircraft_lights.gd")
 const VisualBuilder := preload("res://workshop/creator/visual_builder.gd")
 const CompiledPublication := preload("res://workshop/creator/compiled_publication.gd")
 const Store := preload("res://workshop/creator/store.gd")
@@ -261,6 +262,7 @@ var _motion_time := 0.0
 var _binding_key := ""
 var _binding_check := {}
 var _paint_cards := {}
+var _led_kit: OptionButton
 var _paint_picker: ColorPickerButton
 var _picker_created := false
 var _swatches: Array[Button] = []
@@ -1331,6 +1333,16 @@ func _build_paint_page(page: VBoxContainer) -> void:
 	_paint_cards["solid"] = _add_card(grid, "PaintSolid", "Solid colour", "One colour over the whole model", group, false)
 	for mode: String in _paint_cards:
 		(_paint_cards[mode] as Button).pressed.connect(_on_paint_mode.bind(mode))
+	var kit_row := _flow(page, "LedKitRow")
+	kit_row.add_child(Widgets.label("Removable LED kit", "SecondaryLabel"))
+	_led_kit = OptionButton.new()
+	_led_kit.name = "CreatorLedKit"
+	_led_kit.accessibility_name = tr("Removable LED kit")
+	for caption: String in ["Use aircraft default", "None", "Fit automatically"]:
+		_led_kit.add_item(tr(caption))
+	Widgets.fit_option_popup(_led_kit)
+	_led_kit.item_selected.connect(_on_led_kit)
+	kit_row.add_child(_led_kit)
 	var colour_row := _flow(page, "PaintColorRow")
 	var caption := Widgets.label("Paint colour", "SecondaryLabel")
 	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2803,6 +2815,10 @@ func _sync_preview() -> void:
 	_preview_placed = bool(built.value.placed)
 	_preview.show_root(built.value.root)
 	_preview_value = built.value
+	if _preview_placed and look.get("led_kit", "") == "fitted_v1":
+		var kit := AircraftLights.attach(_preview_value.root, {}, "fitted")
+		AircraftLights.set_mode(kit, "off")
+		_preview_value["led_kit"] = kit
 	_update_animation()
 
 
@@ -2861,6 +2877,7 @@ func _refresh_parts() -> void:
 
 func _refresh_paint() -> void:
 	var look: Dictionary = _doc.appearance()
+	_led_kit.select(["", "none_v1", "fitted_v1"].find(look.get("led_kit", "")))
 	var solid := str(look.get("mode", "")) == "solid"
 	for mode: String in _paint_cards:
 		var card: Button = _paint_cards[mode]
@@ -2872,11 +2889,23 @@ func _refresh_paint() -> void:
 		_paint_picker.color = Color.html(shown)
 
 
+func _on_led_kit(index: int) -> void:
+	var look: Dictionary = _doc.appearance()
+	if index == 0:
+		look.erase("led_kit")
+	else:
+		look["led_kit"] = "none_v1" if index == 1 else "fitted_v1"
+	_doc.set_appearance(look)
+
+
 func _on_paint_mode(mode: String) -> void:
 	if mode == "solid":
 		_set_paint(_paint_picker.color)
 	elif str(_doc.appearance().get("mode", "")) != "original":
-		_doc.set_appearance({"mode": "original"})
+		var chosen: Dictionary = _doc.appearance()
+		chosen.mode = "original"
+		chosen.erase("color")
+		_doc.set_appearance(chosen)
 
 
 ## Paints the whole model one colour: the card, the picker and the preview follow.
@@ -2884,7 +2913,9 @@ func _set_paint(color: Color) -> void:
 	var opaque := Color(color.r, color.g, color.b, 1.0)
 	if _paint_picker.color != opaque:
 		_paint_picker.color = opaque
-	var chosen := {"mode": "solid", "color": "#" + opaque.to_html(false).to_lower()}
+	var chosen: Dictionary = _doc.appearance()
+	chosen.mode = "solid"
+	chosen["color"] = "#" + opaque.to_html(false).to_lower()
 	if _doc.appearance() != chosen:
 		_doc.set_appearance(chosen)
 
@@ -2914,6 +2945,8 @@ func _animate(delta: float) -> void:
 	var phase := _motion_time * 2.0
 	VisualBuilder.pose_preview(_preview_value, {"roll": sin(phase), "pitch": sin(phase * 0.7 + 1.0),
 		"yaw": sin(phase * 0.5 + 2.0)}, _motion_time * 12.0)
+	if _preview_value.has("led_kit"):
+		AircraftLights.update_dynamic(_preview_value.led_kit, _preview_value.root, 1.0)
 	_preview.refresh()
 
 
@@ -2921,6 +2954,8 @@ func _pose_neutral() -> void:
 	if _preview_value.is_empty() or not is_instance_valid(_preview_value.get("root")):
 		return
 	VisualBuilder.pose_preview(_preview_value, {}, 0.0)
+	if _preview_value.has("led_kit"):
+		AircraftLights.update_dynamic(_preview_value.led_kit, _preview_value.root, 1.0)
 	_preview.refresh()
 
 

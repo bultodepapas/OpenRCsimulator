@@ -1061,6 +1061,9 @@ static func apply_damage(field_node: Node3D, damage: Dictionary, force_shadows: 
 	if not changed and not force_shadows:
 		return
 	FarmTractor.apply_damage(root, damage)
+	var fixtures := root.get_node_or_null("ClubFixtures")
+	if fixtures != null:
+		fixtures.apply_damage(damage)
 	var vegetation: Node3D = root.get_node_or_null("ImportedVegetationBatches")
 	if vegetation != null:
 		var state: Dictionary = vegetation.get_meta("_imported_vegetation_state", {})

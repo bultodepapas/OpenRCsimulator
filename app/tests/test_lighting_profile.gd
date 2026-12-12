@@ -71,7 +71,26 @@ func _json_values_equal(a: Variant, b: Variant) -> bool:
 	return a == b
 
 
+func _test_removable_kit() -> void:
+	var legacy := Profile.preset("night_radian", 1)
+	for choice: String in ["none", "fitted"]:
+		var installed := legacy.duplicate(true)
+		installed.version = Profile.INSTALLATION_VERSION
+		installed["installation"] = choice
+		var checked := Profile.validate(JSON.parse_string(JSON.stringify(installed)))
+		_check("installation round-trips all programmed zones: " + choice,
+			checked.ok and _json_values_equal(checked.profile, installed))
+		installed.version = 1
+		_reject("legacy profile rejects a new installation key", installed)
+	var invalid := legacy.duplicate(true)
+	invalid.version = Profile.INSTALLATION_VERSION
+	_reject("new profile requires an installation choice", invalid)
+	invalid["installation"] = "sometimes"
+	_reject("unknown installation is rejected", invalid)
+
+
 func _initialize() -> void:
+	_test_removable_kit()
 	_test_preset_revisions()
 	var inherited: Dictionary = Profile.defaults()
 	var defaults_result: Dictionary = Profile.validate(inherited)

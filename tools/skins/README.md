@@ -86,6 +86,12 @@ and copper) for the X-Cell helicopter. Run `build_hx700_canopies.py` and
 The blades use their radial UVs for the paint and weave. Their `blur_albedo`
 sets the analytic rotor disc colour independently of the texture multiplier.
 
+**Prisma Iónico** exposes the drivetrain through a clear shell. The boom and
+landing gear reuse the shared carbon twill. A mesh-local shader separates
+joined control components on the flight model. Run `build_hx700_prisma.py`
+and then `--check` for the shell and both fluorescent blade finishes.
+The radial blur uses the glass core's lower opacity and each rotor's tip colour.
+
 ### RC blimp: Open Horizon (BL-09)
 
 `build_airship_open_horizon.py` generates a 4096 × 2048 envelope, 2048-square

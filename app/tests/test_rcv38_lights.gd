@@ -123,15 +123,15 @@ func _run() -> void:
 			and not _shares_material(runtime_a, runtime_b),
 			role + " emissive materials are cloned and isolated per vehicle")
 
-	# Head and auxiliary output follow independent switches and fade to zero in daylight.
+	# Switched fixtures retain electrical output as the world exposure changes.
 	nitro_lights_a.observe({}, 1.0, false, false, false)
 	var head_material_off := _group_emission_level("head", mesh_a, source_a)
 	nitro_lights_a.observe({}, 0.0, true, false, false)
 	var head_day := _role_energy(spots_a, "head")
-	check(head_day > 0.0 and head_day < 2.1, "headlights dim to their low daylight level")
+	check(head_day > 0.0, "switched headlights project in daylight")
 	nitro_lights_a.observe({}, 1.0, true, false, false)
 	var head_on := _role_energy(spots_a, "head")
-	check(head_on > head_day, "headlight toggle and night weight increase forward brightness")
+	check(is_equal_approx(head_on, head_day), "switched headlight output is independent of solar elevation")
 	check(_group_emission_level("head", mesh_a, source_a) > head_material_off,
 		"head lamp lens emission brightens when headlights switch on")
 	check(_group_emission_level("running", mesh_a, source_a) > 0.0,

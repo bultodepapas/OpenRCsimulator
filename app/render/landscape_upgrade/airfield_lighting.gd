@@ -7,6 +7,7 @@ extends Node3D
 const Frames := preload("res://render/frames.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
+const ClubFixtures := preload("res://render/landscape_upgrade/club_fixtures.gd")
 const RegionalLighting := preload("res://render/landscape_upgrade/regional_lighting.gd")
 const WINDOW_SHADER: Shader = preload("res://render/landscape_upgrade/window_glow.gdshader")
 const HEAD_PATH := "res://assets/landscape/night-lighting/lamp-head.glb"
@@ -89,6 +90,7 @@ var _ground_spill_node: MultiMeshInstance3D
 var _last_night_factor := -1.0
 var _last_exposure := -1.0
 var _sdr_local_gain := 1.0
+var _club_fixtures: ClubFixtures
 var _regional: Node3D
 var _poll_valid := false
 var _polled_material: ShaderMaterial
@@ -119,6 +121,15 @@ static func build(field: Dictionary, field_lights: Dictionary = {}, validated_sc
 	# A direct snapshot may be supplied by a caller; a fixture configuration has no sun fields and starts in daylight.
 	node.apply_lighting(field_lights)
 	return node as Node3D
+
+
+func bind_club_fixtures(scenery: Node3D) -> void:
+	if scenery == null or not scenery.has_meta("source_definition"):
+		return
+	_club_fixtures = ClubFixtures.new()
+	_club_fixtures.build(scenery)
+	_last_night_factor = -1.0
+	apply_lighting(_last_snapshot)
 
 
 ## Binds to the actual world sky and the existing FieldLights root. The sky's own uniforms are the shared
@@ -164,6 +175,8 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	_last_night_factor = factor
 	_last_exposure = exposure
 	set_meta("night_factor", factor)
+	if is_instance_valid(_club_fixtures):
+		_club_fixtures.set_power(factor, exposure, _sdr_local_gain)
 	for binding: Dictionary in _spot_bindings:
 		var spot: SpotLight3D = binding.node
 		if is_instance_valid(spot):

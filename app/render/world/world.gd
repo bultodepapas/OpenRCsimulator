@@ -562,6 +562,12 @@ static func _build_airfield_stage(context: Dictionary) -> void:
 		airfield_lighting = AirfieldLighting.build(field, lights, scenery, regional)
 		parent.add_child(airfield_lighting)
 		airfield_lighting.bind_environment(environment, lights_node, SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0)
+		var field_ref: WeakRef = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
+		var host := field_ref.get_ref() as Node3D if field_ref != null else null
+		var placed := host.get_node_or_null("Scenery") as Node3D if host != null else null
+		if placed != null:
+			airfield_lighting.bind_club_fixtures(placed)
+			environment.set_meta("club_fixture_clock", weakref(placed.get_node("ClubFixtures")))
 		airfield_lighting.set_profile(_night_profile)
 		airfield_lighting.set_activation(str(_night_options.field_activation))
 		_night_helper = weakref(airfield_lighting)
@@ -1038,6 +1044,10 @@ static func ground_share(camera: Camera3D) -> float:
 static func update(environment: Environment, clock_s: float, wind := Vector3.ZERO, view_target: Variant = null,
 		camera: Camera3D = null) -> bool:
 	ShaderClock.update(clock_s, wind)
+	if environment.has_meta("club_fixture_clock"):
+		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()
+		if is_instance_valid(fixtures):
+			fixtures.set_clock(clock_s)
 	var field_ref: Variant = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
 	if field_ref is WeakRef:
 		var wind_field: Node3D = field_ref.get_ref() as Node3D

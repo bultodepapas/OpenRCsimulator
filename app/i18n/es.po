@@ -13707,3 +13707,30 @@ msgstr "No se pudo cargar la carátula de %s."
 
 msgid "Aircraft pack voltage"
 msgstr "Tensión de la batería de la aeronave"
+
+msgid "Removable LED kit"
+msgstr "Kit LED desmontable"
+
+msgid "Use previous build behavior"
+msgstr "Usar el comportamiento anterior"
+
+msgid "Fit automatically"
+msgstr "Instalar automáticamente"
+
+msgid "Light switch for this preview"
+msgstr "Interruptor de luces de la vista previa"
+
+msgid "Auto lights"
+msgstr "Luces automáticas"
+
+msgid "Lights off"
+msgstr "Luces apagadas"
+
+msgid "Navigation lights"
+msgstr "Luces de navegación"
+
+msgid "All lights"
+msgstr "Todas las luces"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Instala el kit desmontable para usar sus LED."

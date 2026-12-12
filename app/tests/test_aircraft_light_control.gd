@@ -216,7 +216,7 @@ func _helicopter() -> void:
 	flight._cycle_night_lights() # ALL -> NAV
 	flight._cycle_night_lights() # NAV -> OFF
 	flight._present(0.0)
-	check("helicopter OFF hides body, rotor and lamps", not kit.visible and not kit._landing.visible and not kit._frame_fill.visible)
+	check("helicopter OFF hides body, rotor and lamps", not kit.visible and not kit._landing.visible and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and s.light_energy==0.0))
 	flight.session.reset()
 	flight._present(0.0)
 	check("helicopter reset clears override", kit.mode == "auto" and kit.active_mode == "all")

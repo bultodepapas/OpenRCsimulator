@@ -10,6 +10,8 @@ uniform vec3 light_color : source_color = vec3(1.0);
 uniform float radiance = 2.0;
 uniform float effect_gain = 1.0;
 uniform float size_m = 0.02;
+// Reference aperture for unresolved flux. Zero preserves the original size-dependent response.
+uniform float halo_reference_m = 0.0;
 uniform float min_px = 2.5;
 uniform vec4 flash = vec4(1.0, 0.0, 0.0, 0.0); // period, pulse, second pulse offset, enabled
 uniform float display_cap = 1.5;
@@ -46,7 +48,8 @@ void vertex() {
 			NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 		} else {
 			VERTEX = centre + vec3(VERTEX.xy * size, 0.0);
-			gain = (physical_size.x * physical_size.y) / (size.x * size.y);
+			vec2 flux_size = halo_reference_m > 0.0 ? vec2(halo_reference_m) : physical_size;
+			gain = (flux_size.x * flux_size.y) / (size.x * size.y);
 			gain *= mix(1.0, 1.0 - smoothstep(3.0, 12.0, max(physical_size.x, physical_size.y) / metres_per_pixel), UV2.y);
 		}
 		if (flash.w > 0.5 && flash.x > 0.0 && !aircraft_reduced_flashes) {
