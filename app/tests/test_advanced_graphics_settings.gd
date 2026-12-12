@@ -83,10 +83,28 @@ func _run() -> void:
 	settings._scene_lights_picker.item_selected.emit(5)
 	_check("Maximum previews without a display trial", settings._draft.scene_lights == "5"
 		and settings._trial_deadline_msec == 0 and DisplayPreferences.load_from(PREFS + ".display").scene_lights == "auto")
+	var home_field: AirfieldLighting
+	if OS.get_cmdline_user_args().has("--managed-scene-lights"):
+		for owner in get_nodes_in_group("scene_light_consumers"):
+			if owner is AirfieldLighting and app.home_scene.is_ancestor_of(owner):
+				home_field = owner
+				break
+		_check("Home registers its scene lighting owner for the Graphics preview", is_instance_valid(home_field))
+		if is_instance_valid(home_field):
+			home_field.set_activation("on")
+			var maximum: Dictionary = home_field.get_meta("scene_light_budget")
+			_check("the Home field applies the preview before Keep", maximum.ok and not maximum.grants.is_empty()
+				and home_field.metered_light(Vector3.ZERO, 0.5) > 0.0)
 	settings._revert()
 	_check("reverting a scene-light preview selects Automatic", settings._scene_lights_picker.selected == 0)
 	settings._scene_lights_picker.select(1)
 	settings._scene_lights_picker.item_selected.emit(1)
+	if is_instance_valid(home_field):
+		await process_frame # Home can withdraw aircraft lamps in the same presentation transaction.
+		var essential: Dictionary = home_field.get_meta("scene_light_budget")
+		_check("Essential clears direct field grants and exposure on the same Home world",
+			essential.ok and essential.grants.is_empty() and is_zero_approx(home_field.metered_light(Vector3.ZERO, 0.5)))
+		home_field.set_activation("auto")
 	settings.keep_changes()
 	_check("Keep records Essential separately from Automatic", DisplayPreferences.load_from(PREFS + ".display").scene_lights == "1")
 	var reflex_status := NvidiaReflex.describe(str(settings._draft.nvidia_reflex))
