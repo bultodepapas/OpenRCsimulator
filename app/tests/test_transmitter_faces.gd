@@ -122,6 +122,13 @@ func _check_flap_source(manager: CanvasLayer) -> void:
 	session.apply_controller_selection(-1, {}, {})
 	_check(flight._observed_flap_detents() == stops and Manager.radio_status(session).begins_with("Keyboard"),
 		"explicit keyboard selection restores virtual controls")
+	session.radio.connect_device(42, device, profile)
+	session._on_joy_connection_changed(42, false)
+	_check(flight._observed_flap_detents().is_empty() and Manager.radio_status(session).begins_with("Disconnected"),
+		"direct flight holds source loss until the pilot resumes")
+	session.resume()
+	_check(flight._observed_flap_detents() == stops and Manager.radio_status(session).begins_with("Keyboard"),
+		"resuming a direct flight displays its keyboard fallback")
 	session.free()
 	flight.free()
 

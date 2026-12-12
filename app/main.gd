@@ -2613,7 +2613,7 @@ func _overlay_snapshot() -> Dictionary:
 
 ## A bound switch needs fresh OFF evidence. A keyboard selection can still show its virtual request.
 func _observed_flap_detents() -> Array:
-	if session.get("_controller_lost"):
+	if OverlayManager.controller_lost(session):
 		return []
 	var radio: RefCounted = session.radio
 	var bindings: Dictionary = radio.profile.get("aux", {})

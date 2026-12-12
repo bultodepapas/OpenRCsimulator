@@ -226,6 +226,7 @@ var _conditions_row: GridContainer
 var _nav_buttons: Array[Button] = []
 var _catalog_buttons: Array[Button] = []
 var _catalog_ids: PackedStringArray = []
+var _pressed_catalog_row: Button
 ## UI-40o: the Hangar. Outside enlarged text the vehicle list leaves the narrow rail for a wide panel beside it,
 ## with family filters and a name search, so a long catalog stays easy to browse; the rail keeps the summary.
 const HANGAR_FILTERS: Array[Array] = [["all", "All"], ["airplane", "Airplanes"], ["helicopter", "Helicopters"],
@@ -666,7 +667,6 @@ func _init() -> void:
 	catalog_list.add_theme_constant_override("v_separation", 6)
 	aircraft_page.add_child(catalog_list)
 	for id: String in Roster.ids():
-		var entry: Dictionary = Roster.entry(id)
 		var activity := Roster.is_activity(id)
 		if activity and _catalog_ids.size() == Catalog.player_ids().size():
 			var group := _label("OTHER RC VEHICLES", "SectionLabel")
@@ -691,11 +691,11 @@ func _init() -> void:
 		item.add_theme_stylebox_override("hover_pressed", selected_style)
 		item.add_theme_color_override("font_pressed_color", UiTheme.FOCUS)
 		item.add_theme_color_override("font_hover_pressed_color", UiTheme.FOCUS)
-		item.tooltip_text = "%s\n%s" % [tr(entry.summary), tr(PlayerNotes.player_note(entry))]
 		item.pressed.connect(_request_vehicle.bind(id))
 		catalog_list.add_child(item)
 		_catalog_buttons.append(item)
 		_catalog_ids.append(id)
+	_update_catalog_row_labels()
 
 	var practice_page := VBoxContainer.new()
 	practice_page.name = "PracticePage"
@@ -994,11 +994,12 @@ func _apply_hangar_filter() -> void:
 	for index in _catalog_ids.size():
 		var id: String = _catalog_ids[index]
 		var visible := true
-		if _hangar_mode:
+		if _hangar_mode and _hangar_filter != "all":
+			visible = hangar_family(id) == _hangar_filter
+		if visible and _hangar_mode and not query.is_empty():
 			var entry: Dictionary = Roster.entry(id)
-			visible = (_hangar_filter == "all" or hangar_family(id) == _hangar_filter) and (query.is_empty()
-				or tr(Roster.short_name(id)).to_lower().contains(query) or str(entry.get("name", "")).to_lower().contains(query)
-				or tr(str(entry.get("summary", ""))).to_lower().contains(query))
+			visible = tr(Roster.short_name(id)).to_lower().contains(query) or str(entry.get("name", "")).to_lower().contains(query) \
+				or tr(str(entry.get("summary", ""))).to_lower().contains(query)
 		_catalog_buttons[index].visible = visible
 		shown += 1 if visible else 0
 	if _other_vehicles_heading != null:
@@ -1106,7 +1107,7 @@ func _request_vehicle(id: String) -> void:
 		return
 	id = Catalog.canonical_id(id)
 	_requested_aircraft_id = id
-	_update_catalog_texts()
+	_update_catalog_selection()
 	var selected_index := _catalog_ids.find(id)
 	if selected_index >= 0 and is_inside_tree() and _catalog_buttons[selected_index].visible:
 		_catalog_buttons[selected_index].grab_focus()
@@ -1170,10 +1171,21 @@ static func _gradient_rect(rect_name: String, vertical: bool) -> TextureRect:
 	return rect
 
 
-func _update_catalog_texts() -> void:
+func _update_catalog_selection() -> void:
 	_update_catalog_detail()
 	_update_launch_caption()
 	var shown_id := _requested_aircraft_id if not _requested_aircraft_id.is_empty() else selected_id()
+	var index := _catalog_ids.find(shown_id)
+	var row: Button = _catalog_buttons[index] if index >= 0 else null
+	if _pressed_catalog_row != null and _pressed_catalog_row != row:
+		_pressed_catalog_row.set_pressed_no_signal(false)
+	_pressed_catalog_row = row
+	if row != null:
+		row.set_pressed_no_signal(true) # pressing the already-selected toggle must leave it selected
+
+
+## The stock roster is fixed for this Home. Its labels change on translation, independently of selection.
+func _update_catalog_row_labels() -> void:
 	for index in _catalog_ids.size():
 		var id: String = _catalog_ids[index]
 		var item := _catalog_buttons[index]
@@ -1181,7 +1193,6 @@ func _update_catalog_texts() -> void:
 		var capability := tr("Flyable") if entry.status == Catalog.FLYABLE else tr("Experimental") if entry.status == Catalog.EXPERIMENTAL else tr("Preview only")
 		item.text = "%s\n%s" % [tr(Roster.short_name(id)), capability]
 		item.tooltip_text = "%s\n%s\n%s" % [tr(entry.name), tr(entry.summary), tr(PlayerNotes.player_note(entry))]
-		item.set_pressed_no_signal(id == shown_id)
 
 
 
@@ -1223,6 +1234,7 @@ func _update_details_disclosure() -> void:
 
 
 func _ready() -> void:
+	_update_catalog_row_labels() # a detached Home may have been built under another translation domain
 	_last_gui_focus = get_viewport().gui_get_focus_owner()
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_apply_responsive_layout()
@@ -1749,24 +1761,24 @@ func _process(_delta: float) -> void:
 
 ## Shows `id` on the card and enables Fly only for an aircraft that can fly. Unknown IDs fall back to the default
 ## (a stale preference must never leave Home without a valid airplane).
-func _refresh_statistics_summary(selected: String = "") -> void:
+func _refresh_statistics_summary() -> void:
 	if statistics_service == null or not is_instance_valid(_statistics_aircraft_summary):
 		return
-	var selected_id := selected if not selected.is_empty() else aircraft_id
-	var supported := Catalog.has(selected_id) and not Catalog.is_rotorcraft(selected_id)
+	var vehicle_id := selected_id()
+	var supported := Catalog.has(vehicle_id) and not Catalog.is_rotorcraft(vehicle_id)
 	# The card shows scalars only. summary() keeps them without the per-record history, which query() copies on
 	# every call (12 ms at 1,000 flights, 103 ms at 10,000); both validate the ledger and apply availability.
-	var own: Dictionary = statistics_service.summary(selected_id, "lifetime")
-	var all: Dictionary = statistics_service.summary("", "lifetime")
-	_statistics_aircraft_summary.text = tr("Lifetime · %s airborne · %d completed · %d crashes") % [
-		_statistics_time(float(own.get("airborne_seconds", 0.0))), int(own.get("completed", 0)), int(own.get("crashes", 0))]
-	if not supported:
+	if supported:
+		var own: Dictionary = statistics_service.summary(vehicle_id, "lifetime")
+		_statistics_aircraft_summary.text = tr("Lifetime · %s airborne · %d completed · %d crashes") % [
+			_statistics_time(float(own.get("airborne_seconds", 0.0))), int(own.get("completed", 0)), int(own.get("crashes", 0))] \
+			if bool(own.get("available", true)) else tr("Statistics unavailable")
+	else:
 		_statistics_aircraft_summary.text = tr("Flight statistics are not available for this activity.")
-	elif not bool(own.get("available", true)):
-		_statistics_aircraft_summary.text = tr("Statistics unavailable")
 	if is_instance_valid(aircraft_statistics_button):
 		aircraft_statistics_button.disabled = not supported
 	if is_instance_valid(_statistics_pilot_summary):
+		var all: Dictionary = statistics_service.summary("", "lifetime")
 		_statistics_pilot_summary.text = tr("Pilot total · %s airborne · %d completed · best streak %d") % [
 			_statistics_time(float(all.get("airborne_seconds", 0.0))), int(all.get("completed", 0)), int(all.get("best_streak", 0))]
 		if not bool(all.get("available", true)):
@@ -1803,7 +1815,7 @@ func set_activity(id: String) -> void:
 
 ## Shows the selected vehicle on the card, catalog and launch controls.
 func _refresh_selection() -> void:
-	_refresh_statistics_summary(selected_id())
+	_refresh_statistics_summary()
 	var focused_catalog_index := -1
 	for index in _catalog_buttons.size():
 		if _catalog_buttons[index].has_focus():
@@ -1829,7 +1841,7 @@ func _refresh_selection() -> void:
 	aircraft_status_label.tooltip_text = tr(e.status_note)
 	_update_flight_capability()
 	if not is_node_ready():
-		_update_catalog_texts() # a ready Home refreshes the catalog once, in _update_texts() below
+		_update_catalog_selection() # a ready Home refreshes the catalog once, in _update_texts() below
 	if focused_catalog_index >= 0 and focused_catalog_index < _catalog_buttons.size():
 		_catalog_buttons[focused_catalog_index].grab_focus()
 	limits_label.visible = flyable
@@ -2227,6 +2239,7 @@ func _focus_launch_action() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_update_catalog_row_labels()
 		_refresh_statistics_summary()
 		set_landscape(landscape_id)
 		_show_start_choice(start_choice) # re-render the translated label; never re-record the remembered choice
@@ -2463,7 +2476,7 @@ func _update_texts() -> void:
 	aircraft_status_label.text = tr(PlayerNotes.player_note(shown))
 	aircraft_status_label.tooltip_text = tr(shown.status_note)
 	_update_flight_capability()
-	_update_catalog_texts()
+	_update_catalog_selection()
 	_update_details_disclosure()
 	_update_livery()
 	previous_button.tooltip_text = tr("Previous aircraft")

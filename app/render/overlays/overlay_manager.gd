@@ -502,9 +502,13 @@ static func _load_radio_texture(tree: SceneTree, model: String, done: Callable) 
 	var texture := ResourceLoader.get_cached_ref(path) as Texture2D
 	if texture == null and ResourceLoader.exists(path, "Texture2D"):
 		if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
-			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var status := ResourceLoader.load_threaded_get_status(path)
+			while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				await tree.process_frame
-			texture = ResourceLoader.load_threaded_get(path) as Texture2D
+				status = ResourceLoader.load_threaded_get_status(path)
+			# Godot releases the request token on get, including a failed request returning null.
+			if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
+				texture = ResourceLoader.load_threaded_get(path) as Texture2D
 	if done.is_valid():
 		done.call(model, texture)
 
@@ -822,7 +826,7 @@ func _update_fuel_warning(mass_sample: Dictionary, paused: bool) -> void:
 ## The stick positions as the pilot holds them, and the trims; {} without a session. The throttle is the stick, not
 ## the command a radio holds at idle until armed.
 static func sticks(session: Node) -> Dictionary:
-	if session == null or session.get("_controller_lost"):
+	if session == null or controller_lost(session):
 		return {}
 	var commands: Dictionary = session.commands
 	return {
@@ -836,7 +840,7 @@ static func sticks(session: Node) -> Dictionary:
 static func radio_status(session: Node) -> String:
 	var radio: RefCounted = session.radio
 	var parts := PackedStringArray()
-	if session.get("_controller_lost"):
+	if controller_lost(session):
 		parts.append(TranslationServer.translate("Disconnected"))
 	elif not radio.connected:
 		parts.append(TranslationServer.translate("Keyboard"))
@@ -847,3 +851,8 @@ static func radio_status(session: Node) -> String:
 			parts.append(TranslationServer.translate("ARMED") if radio.armed else TranslationServer.translate("SAFE"))
 	parts.append(TranslationServer.translate(session.rate_profile_label()))
 	return " · ".join(parts)
+
+
+## Home waits for a controller choice. A direct flight offers keyboard input after resume.
+static func controller_lost(session: Node) -> bool:
+	return not session.radio.connected and (session.get("_controller_lost") or session.pause_reason == "radio disconnected")
