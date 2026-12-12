@@ -1,6 +1,6 @@
 # Earned Corsair finishes
 
-**UI-FS-07 · Proposed art and engineering sequence** · [Unlock rules and rollout](aircraft-achievements.md) · [Image references, source measurements and reproducer](../research/earned-finishes-2026-12-12.md)
+**UI-FS-07 · Proposed art and engineering sequence** · [Unlock rules and rollout](aircraft-achievements.md) · [Image references, source measurements and reproducer](../research/earned-finishes-2026-12-12.md) · [Twenty more skin ideas](../research/twenty-impossible-skins-2026-12-12.md)
 
 The pilot should recognize each reward from the way light moves. Orbit a parked Corsair to reveal Gold and Diamond. Lock the camera and let time run to reveal Liquid Metal and Lava. At flying distance, all four still need an unmistakable top, belly and wing orientation.
 
