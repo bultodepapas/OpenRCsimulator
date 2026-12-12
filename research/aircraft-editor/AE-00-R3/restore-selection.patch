@@ -1,0 +1,12 @@
+--- a/app/ui/workshop_customization.gd
++++ b/app/ui/workshop_customization.gd
+@@ -465 +465,8 @@
+-	if page_kind == "smoke": _palette_selector.select(int(state.palette_step))
++	if page_kind == "smoke":
++		if slot_index < 0:
++			if not _slot.disabled or not state.color_text.is_empty(): return false
++		else:
++			# Rebuild choices for the restored outlet before indexing its palette.
++			sync_fields(false)
++			if int(state.palette_step) >= _palette_selector.item_count: return false
++			_palette_selector.select(int(state.palette_step))

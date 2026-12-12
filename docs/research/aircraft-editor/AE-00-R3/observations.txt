@@ -1,0 +1,161 @@
+[baseline / workshop_journeys.gd / workshop_journeys]
+FAIL tips swap at 120 ticks [["f7b735ff", "5ea6f7ff"], ["f7b735ff", "5ea6f7ff"], ["f7b735ff", "5ea6f7ff"]]
+FAIL Pastel Cloud add color keeps interval [1.1, 0.5]
+FAIL stik-electric-6s recovery preflight ["customization companion is missing for stik-electric-6s"]
+FAIL moonrunner-x99 recovery preflight ["customization companion is missing for moonrunner-x99"]
+FAIL rc-blimp-5m kg precision 0.00
+FAIL rc-blimp-5m Compare family
+FAIL rc-blimp-5m draft write Automatic draft recovery failed: Bundle base ID is not a registered fixed-wing aircraft.
+FAIL rc-blimp-5m edit after save Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.
+FAIL stik-electric-6s ribbons=true runway=false preview pool
+FAIL stik-electric-6s ribbons=true runway=false Test fly Could not start flight: The aircraft smoke profile is no longer available.
+FAIL moonrunner-x99 ribbons=false runway=true refusal visible
+AE-00-R2 complete checks=95 failures=11
+
+[baseline / restart_and_versions.gd / inspect]
+PASS jensen-das-ugly-stik-60-new detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-new named state
+PASS jensen-das-ugly-stik-60-edited detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-edited named state
+FAIL stik-electric-6s-new detached restore [true, false, false, ["customization companion is missing for stik-electric-6s"]]
+PASS stik-electric-6s-new named state
+FAIL stik-electric-6s-edited detached restore [true, false, false, ["customization companion is missing for stik-electric-6s"]]
+PASS stik-electric-6s-edited named state
+FAIL moonrunner-x99-new detached restore [true, false, false, ["customization companion is missing for moonrunner-x99"]]
+PASS moonrunner-x99-new named state
+FAIL moonrunner-x99-edited detached restore [true, false, false, ["customization companion is missing for moonrunner-x99"]]
+PASS moonrunner-x99-edited named state
+FAIL rc-blimp-5m-new detached restore [false, false, false, []]
+PASS rc-blimp-5m-new named state
+FAIL rc-blimp-5m-edited detached restore [false, false, false, []]
+PASS rc-blimp-5m-edited named state
+PASS first override setup
+PASS saved compiler mismatch refused ["openrc-aircraft-workshop-v1-generic-compiler-2", "openrc-aircraft-workshop-v1-surface-controls-1", ["This saved variant requires a different Workshop compiler version; the saved variant remains unchanged."]]
+PASS detached input freezes without saved ancestry
+PASS explicit copy receives new identity and freezes
+PASS first override preserved A
+PASS same evaluator setup
+PASS same evaluator freeze edited B ["openrc-aircraft-workshop-v1-surface-controls-1", "openrc-aircraft-workshop-v1-surface-controls-1", []]
+PASS same evaluator preserved A
+PASS pending override setup
+FAIL global drag preserves unfinished elevator ["1.2", true]
+PASS four shows and disabled source []
+PASS fifth enabled must fail
+PASS synthetic vNext with v1 backup
+FAIL unreviewed primary survives old-reader discard [true, false]
+AE-00-R3 inspect checks=30 failures=8
+
+[baseline / restart_and_versions.gd / seed]
+PASS jensen-das-ugly-stik-60-new input and debounce
+PASS jensen-das-ugly-stik-60-edited original
+PASS jensen-das-ugly-stik-60-edited input and debounce Saved build: Original
+PASS stik-electric-6s-new input and debounce
+PASS stik-electric-6s-edited original
+PASS stik-electric-6s-edited input and debounce Saved build: Original
+PASS moonrunner-x99-new input and debounce
+PASS moonrunner-x99-edited original
+PASS moonrunner-x99-edited input and debounce Saved build: Original
+PASS rc-blimp-5m-new input and debounce Automatic draft recovery failed: Bundle base ID is not a registered fixed-wing aircraft.
+PASS rc-blimp-5m-edited original
+PASS rc-blimp-5m-edited input and debounce Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.
+AE-00-R3 seed checks=12 failures=0
+
+[overlay / restart_and_versions.gd / inspect]
+PASS jensen-das-ugly-stik-60-new detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-new named state
+PASS jensen-das-ugly-stik-60-edited detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-edited named state
+PASS stik-electric-6s-new detached restore [true, true, true, []]
+PASS stik-electric-6s-new named state
+PASS stik-electric-6s-edited detached restore [true, true, true, []]
+PASS stik-electric-6s-edited named state
+ERROR: Index p_which = 0 is out of bounds (popup->get_item_count() = 0).
+[0] restore_editor_state (res://ui/workshop_customization.gd:465)
+PASS moonrunner-x99-new detached restore [true, true, true, []]
+PASS moonrunner-x99-new named state
+ERROR: Index p_which = 0 is out of bounds (popup->get_item_count() = 0).
+[0] restore_editor_state (res://ui/workshop_customization.gd:465)
+PASS moonrunner-x99-edited detached restore [true, true, true, []]
+PASS moonrunner-x99-edited named state
+FAIL rc-blimp-5m-new detached restore [false, false, false, []]
+PASS rc-blimp-5m-new named state
+FAIL rc-blimp-5m-edited detached restore [false, false, false, []]
+PASS rc-blimp-5m-edited named state
+PASS first override setup
+PASS saved compiler mismatch refused ["openrc-aircraft-workshop-v1-generic-compiler-2", "openrc-aircraft-workshop-v1-surface-controls-1", ["This saved variant requires a different Workshop compiler version; the saved variant remains unchanged."]]
+PASS detached input freezes without saved ancestry
+PASS explicit copy receives new identity and freezes
+PASS first override preserved A
+PASS same evaluator setup
+PASS same evaluator freeze edited B ["openrc-aircraft-workshop-v1-surface-controls-1", "openrc-aircraft-workshop-v1-surface-controls-1", []]
+PASS same evaluator preserved A
+PASS pending override setup
+FAIL global drag preserves unfinished elevator ["1.2", true]
+PASS four shows and disabled source []
+PASS fifth enabled must fail
+PASS synthetic vNext with v1 backup
+FAIL unreviewed primary survives old-reader discard [true, false]
+AE-00-R3 inspect checks=30 failures=4
+
+[overlay / restart_and_versions.gd / seed]
+PASS jensen-das-ugly-stik-60-new input and debounce
+PASS jensen-das-ugly-stik-60-edited original
+PASS jensen-das-ugly-stik-60-edited input and debounce Saved build: Original
+PASS stik-electric-6s-new input and debounce
+PASS stik-electric-6s-edited original
+PASS stik-electric-6s-edited input and debounce Saved build: Original
+PASS moonrunner-x99-new input and debounce
+PASS moonrunner-x99-edited original
+PASS moonrunner-x99-edited input and debounce Saved build: Original
+PASS rc-blimp-5m-new input and debounce Automatic draft recovery failed: Bundle base ID is not a registered fixed-wing aircraft.
+PASS rc-blimp-5m-edited original
+PASS rc-blimp-5m-edited input and debounce Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.
+AE-00-R3 seed checks=12 failures=0
+
+[combined / restart_and_versions.gd / inspect]
+PASS jensen-das-ugly-stik-60-new detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-new named state
+PASS jensen-das-ugly-stik-60-edited detached restore [true, true, true, []]
+PASS jensen-das-ugly-stik-60-edited named state
+PASS stik-electric-6s-new detached restore [true, true, true, []]
+PASS stik-electric-6s-new named state
+PASS stik-electric-6s-edited detached restore [true, true, true, []]
+PASS stik-electric-6s-edited named state
+PASS moonrunner-x99-new detached restore [true, true, true, []]
+PASS moonrunner-x99-new named state
+PASS moonrunner-x99-edited detached restore [true, true, true, []]
+PASS moonrunner-x99-edited named state
+FAIL rc-blimp-5m-new detached restore [false, false, false, []]
+PASS rc-blimp-5m-new named state
+FAIL rc-blimp-5m-edited detached restore [false, false, false, []]
+PASS rc-blimp-5m-edited named state
+PASS first override setup
+PASS saved compiler mismatch refused ["openrc-aircraft-workshop-v1-generic-compiler-2", "openrc-aircraft-workshop-v1-surface-controls-1", ["This saved variant requires a different Workshop compiler version; the saved variant remains unchanged."]]
+PASS detached input freezes without saved ancestry
+PASS explicit copy receives new identity and freezes
+PASS first override preserved A
+PASS same evaluator setup
+PASS same evaluator freeze edited B ["openrc-aircraft-workshop-v1-surface-controls-1", "openrc-aircraft-workshop-v1-surface-controls-1", []]
+PASS same evaluator preserved A
+PASS pending override setup
+FAIL global drag preserves unfinished elevator ["1.2", true]
+PASS four shows and disabled source []
+PASS fifth enabled must fail
+PASS synthetic vNext with v1 backup
+FAIL unreviewed primary survives old-reader discard [true, false]
+AE-00-R3 inspect checks=30 failures=4
+
+[combined / restart_and_versions.gd / seed]
+PASS jensen-das-ugly-stik-60-new input and debounce
+PASS jensen-das-ugly-stik-60-edited original
+PASS jensen-das-ugly-stik-60-edited input and debounce Saved build: Original
+PASS stik-electric-6s-new input and debounce
+PASS stik-electric-6s-edited original
+PASS stik-electric-6s-edited input and debounce Saved build: Original
+PASS moonrunner-x99-new input and debounce
+PASS moonrunner-x99-edited original
+PASS moonrunner-x99-edited input and debounce Saved build: Original
+PASS rc-blimp-5m-new input and debounce Automatic draft recovery failed: Bundle base ID is not a registered fixed-wing aircraft.
+PASS rc-blimp-5m-edited original
+PASS rc-blimp-5m-edited input and debounce Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.
+AE-00-R3 seed checks=12 failures=0

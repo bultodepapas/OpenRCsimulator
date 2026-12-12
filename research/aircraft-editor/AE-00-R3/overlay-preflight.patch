@@ -1,0 +1,15 @@
+--- a/app/workshop/draft_store.gd
++++ b/app/workshop/draft_store.gd
+@@ -513 +513,11 @@
+-		var described: Dictionary = customization.describe(str(payload.get("base_id", "")))
++		var family := str(payload.get("base_id", ""))
++		var described: Dictionary
++		if preload("res://aircraft/model_registry.gd").OVERLAY_FAMILIES.has(family):
++			var path := "res://aircraft/customization_overlay.gd"
++			var overlay: Script = load(path) if ResourceLoader.exists(path) else null
++			if overlay == null or not overlay.has_method("describe_for_model") or not descriptor_check.ok:
++				errors.append("Workshop overlay proof is unavailable.")
++				return {"compatible": false, "errors": errors}
++			described = overlay.describe_for_model(family, str(descriptor_check.manifest_sha256))
++		else:
++			described = customization.describe(family)
