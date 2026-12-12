@@ -1,6 +1,6 @@
 # SC-SKY-00 · Native sky review and executable checks
 
-**12 December 2026 · Ready for two opt-in development slices.** Build a single balloon in a surveyed steady corridor and a forced daylight jet in clear sky. Defer automatic handoffs, layer returns, cloud support and default enablement. [Host and delivery sequence](../../../SCENERY-PLAN.md#native-sky-passes) · [Balloon specification](../../../plans/ambient-balloon.md) · [Jet specification](../../../plans/ambient-airliner.md)
+**12 December 2026 · First numerical review. Start with the [combined audit](../SC-SKY-REVIEW/README.md) and qualify the shared host before either slice.** Build a single balloon in a surveyed steady corridor and a forced daylight jet in clear sky. Defer automatic handoffs, layer returns, cloud support and default enablement. [Host and delivery sequence](../../../SCENERY-PLAN.md#native-sky-passes) · [Balloon specification](../../../plans/ambient-balloon.md) · [Jet specification](../../../plans/ambient-airliner.md)
 
 A fresh-context Astra 6.3 reviewer challenged the [original candidate](https://github.com/bultodepapas/OpenRCsimulator/tree/7c3b871a6931bf37eafd4a147465b72aa81997a3). The lead checked the findings against [main e6e15d37](https://github.com/bultodepapas/OpenRCsimulator/tree/e6e15d3726db167c92e6148bd1af7262a11efedd) and ran new counterexamples. A second Astra 6.3 pass added independent coverage and straight-ribbon tests. The findings below concern design and arithmetic. No production feature was running.
 
@@ -14,7 +14,7 @@ From the repository root on Linux x86-64 with GCC 14.2, Python 3.9+ and Bash, ru
 bash research/scenery/verify.sh
 ```
 
-The [runner](../../../../research/scenery/verify.sh) builds six C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays, including the [firefly playback and field checks](../SC-FIREFLY-00/README.md) and the [rainbow table](../SC-RAINBOW-00/README.md). Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
+The [runner](../../../../research/scenery/verify.sh) now builds seven C++17 programs with warnings as errors and contraction disabled. It compares optimized and AddressSanitizer plus UndefinedBehaviorSanitizer stdout on the same host, verifies a sanitized balloon sweep, and checks the scenario inputs and interactive data arrays, including the [firefly playback and field checks](../SC-FIREFLY-00/README.md) and the [rainbow table](../SC-RAINBOW-00/README.md). Leak detection is off. Intermediate files live in a temporary directory. Expect `PASS offline checks only`. Cross-platform floating-point results need tolerances and a supported native build.
 
 The [pass tests](../../../../research/scenery/PassLab.cpp) challenge stale publication stamps, hidden and held refreshes, batching, expiry, clock overflow and route continuity. These are contract examples. A local stamp test cannot prove a scene callback meets that contract. Exercise the actual bridge separately.
 

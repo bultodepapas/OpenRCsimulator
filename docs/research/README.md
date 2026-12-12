@@ -354,6 +354,8 @@ The [rainbow study](scenery-investigations/SC-RAINBOW-00/README.md) connects sto
 
 The [night sky study](scenery-investigations/SC-SKY-NIGHT/README.md) links the field captures, 13 photographic references and the C++ exposure, projection and pulse checks.
 
+The [combined ambient audit](scenery-investigations/SC-SKY-REVIEW/README.md) tracks the current native boundary, clock, draw grants, evidence and open device checks.
+
 The [joint native sky review](scenery-investigations/SC-SKY-00/README.md) records the recheck against the updated wind provider, presentation deadlines and subpixel tests.
 
 The [distant airliner study](scenery-investigations/SC-JET-00/README.md) tests far clipping, pass timing and contrail drift.

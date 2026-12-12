@@ -1,6 +1,6 @@
 # A full-size ambient balloon for the Club field
 
-**SC-BAL · Revision 5 · Proposal for an opt-in C++ prototype**
+**SC-BAL · Revision 6 · Proposal for an opt-in C++ prototype**
 Owner [Scenery and field life](../SCENERY-PLAN.md) · [Track boundaries](../TRACKS.md) · [Priority and acceptance](../../ROADMAP.md) · [Independent review](../research/scenery-investigations/SC-BAL-00/REVIEW.md) · [Evidence and commands](../research/scenery-investigations/SC-BAL-00/README.md) · [Research sources](../research/scenery-investigations/SC-BAL-00/SOURCES.md) · [Distant airliner](ambient-airliner.md) · [Night lighting](ambient-night-lighting.md#n2--a-balloon-lit-from-the-inside)
 
 **Start here.** Follow the [shared host sequence](../SCENERY-PLAN.md#native-sky-passes) and [joint review](../research/scenery-investigations/SC-SKY-00/README.md). First demonstrate the 16∶9 steady flight with a single body and a verified solo departure. Keep the transfer shader, forecast search and automatic admission out of that build.
@@ -31,23 +31,23 @@ For a visual review, download [Balloon-Study.html](../../research/scenery/balloo
 | --- | --- |
 | `research/native-kernel/src/nk_balloon.hpp` | Pure C++ doubles, validated air, thermal and slip integrator, burner and suspension. No rendering types or exceptions crossing the extension boundary |
 | `research/native-kernel/src/nk_balloon_director.hpp` | Admitted corridors, generations, seed streams, one active slot and at most one successor. Deterministic work quotas and independent transfer deadlines |
-| `research/native-kernel/src/nk_balloon_binding.cpp` | `OpenRCNativeBalloon : RefCounted`, immutable detached weather snapshot, accepted-tick input, projection, LOD selection, output packing. Register explicitly and add to each supported package build |
+| `research/native-kernel/src/nk_ambient_binding.cpp` | Register the [single host](../SCENERY-PLAN.md#native-boundary) once. Give the balloon a versioned subpacket, immutable weather, accepted-tick input, projection, LOD and fixed-capacity output. Verify its capability separately on each package |
 | `app/scenery/balloon/` | Cache root, meshes and materials on the scene thread. Connect and disconnect signals, supply camera parameters and apply returned transforms, visibility and uniforms. No random choice, altitude control, pose integration, fade logic or per-frame tree lookup here |
 | `tools/scenery/balloon/` and `app/data/scenery/balloon/` | Offline C++ geometry and atlas baker, original panel recipes, anchor tests, imported LODs, corridor and material metadata |
 | `app/tests/test_native_balloon.gd` | Verify the actual loaded class and call counts, restore publication, on/off equality, scene disposal, masks and draw evidence |
 
-Use a typed core. Map its output to a versioned fixed-width boundary. A packed signed integer array carries schema, generation, tick, active mask and both slots' IDs, skin, LOD and flags. A packed float64 array carries world poses, suspension angles, glow and coverage for each slot. Keep integer identities out of floating-point storage. Specify field order and lengths in one shared contract test. Validate both packets against a common publication serial, expected generation, ranges and finiteness before touching either node. Reject partial results. Budget and measure any array copies, reference churn and signal marshalling. If packing allocates repeatedly, benchmark a preallocated double buffer before widening the binding profile.
+Use a typed core. Map its output to a versioned fixed-width boundary. A packed signed integer array carries schema, generation, tick, active mask and both slots' IDs, skin, LOD and flags. A second integer header identifies the pose buffer. Its packed float64 payload carries world poses, suspension angles, glow and coverage for each slot. Keep integer identities out of floating-point storage. Specify field order and lengths in one shared contract test. Validate both packets against a common publication serial, expected generation, ranges and finiteness before touching either node. Reject partial results. Budget and measure any array copies, reference churn and signal marshalling. If packing allocates repeatedly, benchmark a preallocated double buffer before widening the binding profile. Both integer headers echo the entire request. The callback ticket is outside the buffers. A valid zero-coverage slot retains identity until retirement and costs zero draws.
 
 ```cpp
 // Proposed internal API. All host inputs are detached read-only data.
-struct Token { uint64_t session, transition, scene, configuration; };
-struct Stamp { Token owner; uint64_t tick; };
+struct Token { uint64_t session, transition, field, settings; };
+struct Stamp { Token owner; uint64_t tick, view, serial, revision; };
 struct SlotView { uint64_t pass_id; Pose pose; uint32_t skin, lod; };
-struct Frame { Stamp stamp; uint64_t serial; SlotView slots[2]; uint8_t active; };
+struct Frame { Stamp stamp; SlotView slots[2]; uint8_t active; };
 class Director {
 public:
-    Result bind(Stamp, const FieldSpec&, const WeatherSnapshot&, uint64_t seed);
-    Result accept(Stamp, const CommittedWeatherView&);
+    Result bind(Token, uint64_t tick, const FieldSpec&, const WeatherSnapshot&, uint64_t seed);
+    Result accept(Token, uint64_t tick, const CommittedWeatherView&);
     Result present(Stamp, double fraction, const Projection&, Frame&) const;
     void invalidate(Token);
 };
@@ -58,6 +58,8 @@ Selection hysteresis belongs to a separate native presentation cache updated onc
 ### Session boundaries and recovery
 
 Use [FlightSession](../../app/sim/flight_session.gd) `resetting` and `last_transition()`, [Simulation](../../app/sim/simulation.gd) `stepped`, and the [main restore owner](../../app/main.gd). `resetting` is a notification during protected publication. Invalidate the old presentation token synchronously and defer configuration until the owner has finished. Do not call back into a reset, mutate the session or infer a new generation from a tick number.
+
+Stage each detached window during the step and publish motion only after the owner accepts the interval. Test rejected resets, a stale auxiliary index and two resets at the same tick. Use the [shared history and presentation rules](../SCENERY-PLAN.md#time-and-history) for entry, capture, pause and restoration.
 
 | Event | Required operation | Regression |
 | --- | --- | --- |
@@ -91,9 +93,13 @@ Use the [field data](../../app/data/fields/default.json) and [pilot_north](../..
 
 In **uniform** 1.5 m/s wind from 090°, with no gusts or turbulence, the full pass spans E +495 to −495 m. These are centroid markers for a timing experiment. The authored corridor must extend beyond them by the swept hull and all margins. The first slot starts partway through that pass. Its E coordinate is `245 − 1.5t`. At E −447 a successor starts at +495. The exact first start is host tick 110,720 relative to activation. Duration is 7,680 ticks. Repeat every 150,720 ticks (628 s). The center falls outside the fixed 16∶9 view for about 51 s each cycle. The wider 21∶9 and 32∶9 fixtures can see both centers throughout all 32 s. A hidden transfer in one camera cannot qualify a different view.
 
-**Do not retire at the distance marker.** In this fixture the outgoing slot reaches −495 m at tick 118,400. Its motion phase needs poses at 118,392 and 118,404. Retain the old ID through tick 118,411 and release on accepted tick 118,412. At 118,411 with `f=1` its weight is already zero. Use the integer clock to retire. Other phases may need a sample as late as 118,411. Survey through at least −495.075 m for the delay alone in this steady case, plus hull and uncertainty. A hard deadline of 118,400 instead forces a start by 110,708 with zero other uncertainty. If the available concealment fails, cancel the transfer. Do not silently change the tested 628 s route.
+**Two different proofs.** The 1.5 m/s fixture is a mathematical baseline. The [Mac native domain](../../app/sim/native_macos_domain.gd) screens exact presets. [Gentle Practice](../../app/physics/wind_config.gd) includes gusts and turbulence. Replacing it with uniform air invalidates a native comparison. The stock world was renewed again with the Club hedge. Record the active fingerprint, proxy count, actual first tick, calls and receipts in both arms. Keep scenery enabled. A disabled backend or different collision world invalidates the pair.
 
-**First solo exit.** For the fixed reference camera the cylinder clears the side at about 443.61 m in absolute east coordinates. Start the terminal visibility ramp only after a conservative swept check clears that edge, finish it before the validated deadline and drain the delayed poses. For a wider or moving view require a separately surveyed longer corridor or a demonstrated natural occluder. A camera change can suppress an unqualified presentation. It cannot redirect the balloon or extend a survey. A visible abrupt loss blocks admission for that view.
+For a separate M1 candidate try the untouched `steady` preset from 270°. Survey the opposite departure first. At N 520 m, E −245 m, h 105 m, **if** the sampled east velocity stays at +3 m/s with matching initial slip, E +495 is 740 m away, or 59,200 accepted ticks after activation. Allow the 12-tick presentation drain through tick 59,212 and another 0.15 m of drift plus hull, uncertainty and safety margin. Use relative ticks. Compare measured point wind and displacement to this ideal. Reject or recompute on mismatch. The original 443.61 m side-clearance estimate would leave only about 17.13 s to the marker at this speed. Never reuse the original 32 s handoff. Neither the corridor nor a successor is approved by this calculation. Vary zoom, tracking and ultrawide aspect during exit. A visible pop disqualifies that camera.
+
+**Do not retire at the distance marker.** In the original 1.5 m/s westward fixture the outgoing slot reaches −495 m at tick 118,400. Its motion phase needs poses at 118,392 and 118,404. Retain the old ID through tick 118,411 and release on accepted tick 118,412. At 118,411 with `f=1` its weight is already zero. Use the integer clock to retire. Other phases may need a sample as late as 118,411. Survey through at least −495.075 m for the delay alone in this steady case, plus hull and uncertainty. A hard deadline of 118,400 instead forces a start by 110,708 with zero other uncertainty. If the available concealment fails, cancel the transfer. Do not silently change the tested 628 s route.
+
+**First solo exit.** For the westward pass and fixed reference camera the cylinder clears the side at about 443.61 m in absolute east coordinates. Start the terminal visibility ramp only after a conservative swept check clears that edge, finish it before the validated deadline and drain the delayed poses. For a wider or moving view require a separately surveyed longer corridor or a demonstrated natural occluder. A camera change can suppress an unqualified presentation. It cannot redirect the balloon or extend a survey. A visible abrupt loss blocks admission for that view.
 
 ### How to run a pass
 
@@ -276,9 +282,9 @@ At 60 fps a decision every five seconds affects one frame in 300. Even p99 can m
 
 | Step | Work in order | Required evidence before advancing |
 | --- | --- | --- |
-| SC-BAL-00 · Ground truth | 00a freeze field and weather inputs. 00b survey the corridor. 00c capture the normal aircraft against the selected sky | Field manifest, exclusion geometry, conservative terrain envelope, normal flight tape and validated native identity |
-| SC-BAL-01 · One pass | 01a qualify the RefCounted boundary. 01b implement one gray volume and suspended basket with heat. 01c wire opt-in, pause, restore and teardown | Actual class, calls and finite weather observations on each package. Refusal tests. Matching aircraft state, events, weather aux, RNG, collision identity and flight rows on the same candidate. First owner review |
-| SC-BAL-02 · Continuity | 02a prove solo departure. 02b add a second slot with exact reservation. 02c challenge it with stock weather, seed variation and side views | No visible reset. Both slots’ swept clearances, overlap and masks. No stale slot after invalidation. Show ordinary departure when a successor fails. Keep automatic transfers off if any admitted path fails |
+| SC-BAL-00 · Ground truth | 00a freeze field and weather inputs. 00b survey the corridor and certify a solo exit including the drain before the first spawn. 00c capture the normal aircraft against the selected sky | Field manifest, exclusion geometry, conservative terrain envelope, signed exit per lens and route, normal flight tape and validated native identity |
+| SC-BAL-01 · One pass | 01a reuse SC-SKY-01 and qualify the balloon subpacket. 01b implement one gray volume and suspended basket with heat. 01c wire opt-in, pause, restore and teardown | Actual class, calls and finite weather observations on each package. Refusal tests. Matching aircraft state, events, weather aux, RNG, collision identity and flight rows on the same candidate. First owner review |
+| SC-BAL-02 · Continuity | 02a recheck the existing solo certificate under transfer failure and a lens change. 02b add a second slot with exact reservation. 02c challenge it with stock weather, seed variation and side views | No visible reset. Both slots’ swept clearances, overlap and masks. No stale slot after invalidation. Show ordinary departure when a successor fails. Keep automatic transfers off if any admitted path fails |
 | SC-BAL-03 · Art | 03a bake the original silhouette and validate anchors. 03b inspect the empty basket, cables and burner. 03c finish the six skins. 03d qualify the Far glow, dark crown and hardware response with N2 | Top, side, underside, banking FPV, sunlight, backlight, dusk and moonless captures. No detached rigging or throat clipping. No third-party asset without provenance |
 | SC-BAL-04 · Controls and budgets | 04a extend the prototype opt-in with seed and skin overrides. 04b qualify per-tier caps, reflection exclusion and disabled cost. 04c add settings after measurement | Persistent Apply and Cancel, localization and keyboard/controller navigation. Test 16∶9, 21∶9, 32∶9, rapid zoom and approach to either slot. Record paired event costs and cold shader creation |
 | SC-BAL-05 · Flight review | 05a fly Gate 2 maneuvers and blind attitude trials. 05b document approved combinations of field, weather, device and tier | Owner accepts moving footage and costs under Gate SC. Only those combinations can enable Auto. New landscapes and other vehicle sessions require independent admission |
