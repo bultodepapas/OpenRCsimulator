@@ -4,7 +4,7 @@
 
 Imagine watching someone else fly at the club. What could you see in a single pass that would make you walk over and ask, “How did you get that airplane?”
 
-These twenty ideas are open for discussion. Each has a moment worth waiting for. The links lead to real objects, movements and phenomena that suggested the fiction.
+The [official five](../plans/aircraft-effects.md) are 01, 05, 20, 10 and 02. Sun Eater leads. Reactor Green takes the tenth slot in this revised notebook. The remaining fifteen are open concepts. The links lead to real objects, movements and phenomena that suggested the fiction.
 
 ## Skies you can carry
 
@@ -82,13 +82,13 @@ White sand lies loose on a piano-black wing. At idle, the grains tremble in litt
 
 [Visual reference · Harvard’s Chladni plates](https://sciencedemonstrations.fas.harvard.edu/presentations/chladni-plates)
 
-### 10 · El Cóndor de Nobsa
+### 10 · Reactor Green
 
-A thick woolen ruana stretches across the gull wings. Charcoal, cream and rust-colored threads form a great Andean condor with a white collar. One red thread hangs loose at the tip.
+The skin is a clear shell over black ribs. Inside it sloshes a fluorescent green liquid so bright that even the thinnest wet line on the inside of the shell glows lime. Bubbles the size of pinheads gather under the spars. You can see the distant hangar through the empty space above the surface.
 
-**Watch the bank.** The condor pulls itself free of the wool, stitch by stitch. It glides across the gap behind the cockpit and weaves itself into the opposite wing. The loose red thread is its last tail feather.
+**Watch the rollout.** The wheels touch and the liquid surges up the front bulkhead. The green wave falls back, leaving a curved yellow-green line high on the wall. One last bead clings to the roof, then drops.
 
-[Visual reference · Ruanas made in Nobsa, Boyacá](https://artesaniasdecolombia.com.co/PortalAC/DirectorioDetalle/ruanas-de-nobsa-boyaca_19852)
+[How the fluid moves](../plans/aircraft-effects.md#e2-reactor-green)
 
 ### 11 · Porcelain Tide
 
@@ -166,4 +166,4 @@ The wood-and-fabric fuselage opens onto a complete model flying field. There is 
 
 ---
 
-**Three I would most want to see at the club.** *Sun Eater* would stop a conversation at the flight line. *El Cóndor de Nobsa* would give OpenRC a signature of its own. *The Pilot Inside* would make me land, lean in and watch all the way to the end.
+**The selection.** [Sun Eater, The Last White Bird, The Pilot Inside, Reactor Green and Private Thunderstorm](../plans/aircraft-effects.md) now have a separate engineering plan. Each keeps its own signature moment.

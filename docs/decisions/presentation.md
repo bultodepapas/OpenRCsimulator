@@ -65,3 +65,7 @@ demonstrates better native motion within the measured budgets. The
 [implementation record](../research/landscape-flag-windsocks-2026-11-10.md#implementation-record)
 owns software evidence and open hardware/visual qualification; procedural motion
 is not physical cloth calibration.
+
+## Earned aircraft effects
+
+**UI-FS-07 · Design selection approved, implementation pending.** [Sun Eater and four additional finishes](../plans/aircraft-effects.md) join the [original four](../plans/earned-aircraft-finishes.md) as selected cosmetic designs. A painted cowl alone cannot fill its open center, and the glowing fluid requires a true dry sightline. Evaluate those effects as separate presentation components on a verified aircraft. Keep the flight model, control response and saved history independent of the visual rendition. A geometric change that cannot preserve the model and caster contracts remains experimental. The [source checks](../research/earned-finishes-2026-12-12.md#five-effects-source-checks) and the [per-view qualification](../plans/aircraft-effects.md#e6-qualification-and-rollback) define when to revisit the rendering choice.

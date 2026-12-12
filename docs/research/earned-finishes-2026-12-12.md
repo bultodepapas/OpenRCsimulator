@@ -112,3 +112,112 @@ for k in (32, 64):
 ```
 
 The ten binary64 cases passed. Maximum absolute error at the intended period was below 3.3 × 10⁻¹⁵. For each case the maximum half-period difference exceeded 0.038, ruling out the early repeat for this signal. The largest adjacent change was below 0.000085, including the wrap. GPU precision, texture filtering, actual motion, Godot import order, frame cost and user acceptance require their own tests.
+
+## Five effects source checks
+
+**UI-FS-07 · 12 December 2026** · [Five rare aircraft effects](../plans/aircraft-effects.md) · [Source d927e436](https://github.com/bultodepapas/OpenRCsimulator/tree/d927e43668af861f71c4d4483ddd1f7bac646423)
+
+For Sun Eater, I cut two planes normal to model Z through the same Midnight GLB identified above. The [existing reader](../../tools/skins/build_vehicle_paints.py#L421-L450) applies scene transforms. Nose is −Z. The front cowl vertex is at −0.363799 m. The engine reaches −0.416021 m. The authored blades span −0.469333 to −0.436215 m. These are neutral source coordinates.
+
+| Plane in meters | Primitives crossing | Cut triangles | Maximum intersection radius | Decision |
+| --- | --- | ---: | ---: | --- |
+| −0.365 | Engine face | 192 | 49.003 mm | Try a 52 mm central opening aligned just ahead of the cowl. Check it from oblique views. |
+| −0.425 | Rotor alloy | 157 | 50.513 mm | This location cuts the hub and places a ring visibly ahead of the lip. Prefer the first position. |
+
+The [manifest diameter](../../app/data/aircraft_models/f4u-corsair-250.json#L143-L149) is 0.9003021457 m. The [stock propeller input](../../app/data/aircraft/f4u_corsair_250.json#L2005-L2011) is 0.762 m. [Builder scaling](../../app/render/airplane.gd#L369-L381) therefore has an expected transverse ratio of about 0.84638. Use the imported, configured rotor for clearance and blur tests. The cuts cover the source asset only. They do not prove imported geometry, actual blade visibility, depth precision or performance.
+
+Reproduce from the repository root with the Python environment described above.
+
+```python
+import sys
+from pathlib import Path
+import numpy as np
+sys.path.insert(0, "tools/skins")
+import build_vehicle_paints as kit
+
+g = Path("app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb")
+doc, _ = kit.read_glb(g)
+assert all("TEXCOORD_0" in p["attributes"] for m in doc["meshes"] for p in m["primitives"])
+materials = [m["name"] for m in doc["materials"]]
+for z in (-0.365, -0.425):
+    print("Plane at", z)
+    for node in (n["name"] for n in doc["nodes"] if "mesh" in n):
+        for mat, x, _, _, idx in kit.scene_primitives(g, materials, mesh_nodes=[node]):
+            tri = x[idx]
+            cut = tri[(tri[:,:,2].min(1) <= z) & (tri[:,:,2].max(1) >= z)]
+            if node in ("cowl", "engine_face", "propeller_rotor") or len(cut):
+                print(node, mat, x[:,2].min(), x[:,2].max(), len(cut))
+            if not len(cut):
+                continue
+            a, b = cut.reshape(-1, 3), np.roll(cut, -1, axis=1).reshape(-1, 3)
+            hit = (a[:,2] < z) != (b[:,2] < z)
+            a, b = a[hit], b[hit]
+            p = a + (b-a) * ((z-a[:,2]) / (b[:,2]-a[:,2]))[:,None]
+            print("max edge radius", np.linalg.norm(p[:,:2], axis=1).max())
+```
+
+### Arithmetic controls for the five effects
+
+With the [pilot camera projection](../../app/render/pilot_camera.gd#L27-L38), a 134 mm radius at 1080p and 50° vertical FOV spans 24 px at 6.47 m and 18 px at 8.62 m. The Sun Eater polynomial increased across 15,000 sampled intervals. An ideal distant tip lands at 1.193144 reference radii on the inner image. For Reactor Green, a coordinated 60° right turn produced zero lateral and 2 g bellyward apparent down within 10⁻¹² in the center fixture. All 360 cut directions bisected the symmetric sample cloud. In the Pilot Inside fixture, two contacts 37 ticks apart crossed the clock wrap with exact 240 and 480 tick delays at three frame groupings.
+
+These are arithmetic controls. The symmetric point cloud cannot validate the volume of an arbitrary tapered mesh. The 482-slot delay loop also checks the preceding interpolation sample. A 481-slot control overwrites the required t−481 stamp when the latest sample is written first. This checks integer indexing, without running a renderer or contact classifier. None of these checks qualifies a flight build.
+
+```python
+from math import pi, cos, sin, sqrt, tan
+from itertools import product
+
+for pixels in (24,18):
+    print("Lip distance", 0.134 * 1080 / (2*pixels*tan(25*pi/180)))
+
+def b(r):
+    if r < 2:
+        return 4.8 * (r - 4/r)
+    if r >= 2.5:
+        return r
+    t = 2 * (r - 2)
+    return 4.8*t - 2.6*t*t + 0.3*t*t*t
+
+assert all(b(1 + (k+1)/10000) > b(1 + k/10000) for k in range(15000))
+a = 1.38889 / 0.134 / 4.8
+r = 8 / (sqrt(a*a + 16) + a)
+assert abs(b(r) + 1.38889/0.134) < 1e-12
+print("Tip radius in lens units", r)
+print("Stock transverse prop scale", 0.762 / 0.9003021457332075)
+
+# Right bank. Apparent down in a coordinated turn in world right/up axes.
+roll = pi / 3
+down = (-sin(roll)/cos(roll), -1)
+right = (cos(roll), -sin(roll))
+belly = (-sin(roll), -cos(roll))
+def dot(a, b):
+    return sum(x*y for x,y in zip(a,b))
+assert abs(dot(down, right)) < 1e-12 and abs(dot(down, belly)-2) < 1e-12
+
+# Symmetric test bay with equal-volume samples. Split coplanar samples equally.
+points = list(product(range(-7,8,2), range(-3,4,2), range(-9,10,2)))
+for k in range(360):
+    a = pi * k / 180
+    n = (cos(a), sin(a), sin(3*a))
+    side = [dot(n, p) for p in points]
+    assert sum(1 if x < 0 else 0.5 if x == 0 else 0 for x in side) == len(points)/2
+
+# Two delayed events. Write current tick before reading. Include a bounce and clock wrap.
+T = 245700
+events = [T, T+37]
+for fps in (30,60,120):
+    ring = [None]*482
+    hits = []
+    for frame in range(0, T+528, 240//fps):
+        for t in range(frame, frame+240//fps):
+            ring[t%482] = (t, t in events)
+            for lag in (240,480):
+                if t >= lag:
+                    stamp, contact = ring[(t-lag)%482]
+                    assert stamp == t-lag
+                    if t > lag:
+                        assert ring[(t-lag-1)%482][0] == t-lag-1
+                    if contact:
+                        hits.append(t)
+    assert hits == [T+240,T+277,T+480,T+517]
+print("Turn, 360 directions and three presentation schedules passed")
+```
