@@ -64,8 +64,24 @@ func _initialize() -> void:
 		ProjectSettings.set_setting(setting, 32)
 		var limits: Dictionary = ScenePolicy.field_limits(Vector2i.ZERO).limits
 		_check("Maximum respects a smaller packaged cluster capacity", limits["world/spot"] == 32 and limits["world/omni"] == 32)
+		ProjectSettings.set_setting(setting, 512)
+		limits = ScenePolicy.field_limits(Vector2i.ZERO).limits
+		_check("Maximum exposes the full packaged cluster capacity", limits["world/spot"] == 512 and limits["world/omni"] == 512)
+		ScenePolicy.level = 4
+		_check("Decorative keeps its lower budget on the same package", ScenePolicy.field_limits(Vector2i.ZERO).limits["world/spot"] == 32)
 		ProjectSettings.set_setting(setting, previous)
 		ScenePolicy.level = previous_level
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		var object_setting := "rendering/limits/opengl/max_lights_per_object"
+		var prior_object: Variant = ProjectSettings.get_setting(object_setting)
+		var prior_level := ScenePolicy.level
+		ScenePolicy.level = 5
+		ProjectSettings.set_setting(object_setting, 12)
+		var envelope := ScenePolicy.field_limits(Vector2i.ZERO)
+		_check("Compatibility Maximum uses packaged world and receiver capacities", envelope.paired == 12
+			and envelope.limits["world/spot"] == int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_renderable_lights")))
+		ProjectSettings.set_setting(object_setting, prior_object)
+		ScenePolicy.level = prior_level
 	print("lighting scene budget checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

@@ -3,10 +3,11 @@ extends RefCounted
 const SceneDetail := preload("res://render/scene_detail.gd")
 const AutoGraphics := preload("res://render/auto_graphics_policy.gd")
 
+const MOBILE_WORLD_CAP := 256 # Pinned RenderForwardMobile::get_max_elements().
 const TRIAL_CAPS := {
-	"gl_compatibility": [2, 4, 6, 8, 12],
-	"mobile": [2, 6, 10, 16, 24],
-	"forward_plus": [4, 8, 16, 32, 64],
+	"gl_compatibility": [2, 4, 6, 8],
+	"mobile": [2, 6, 10, 16],
+	"forward_plus": [4, 8, 16, 32],
 }
 
 static var level := 0
@@ -67,13 +68,15 @@ static func aircraft_strobe_allowed(quality: String) -> bool:
 static func field_limits(occupied: Vector2i) -> Dictionary:
 	var method := RenderingServer.get_current_rendering_method()
 	var caps: Array = TRIAL_CAPS.get(method, TRIAL_CAPS.gl_compatibility)
-	var cap := int(caps[clampi(level, 1, 5) - 1])
+	var cap := MOBILE_WORLD_CAP
 	var paired := 0 if method == "forward_plus" else 8
 	if method == "forward_plus":
-		cap = mini(cap, int(ProjectSettings.get_setting_with_override("rendering/limits/cluster_builder/max_clustered_elements")))
+		cap = int(ProjectSettings.get_setting_with_override("rendering/limits/cluster_builder/max_clustered_elements"))
 	elif method == "gl_compatibility":
-		paired = mini(paired, int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object")))
-		cap = mini(cap, int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_renderable_lights")))
+		paired = int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object"))
+		cap = int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_renderable_lights"))
+	if level < 5:
+		cap = mini(cap, int(caps[maxi(0, level - 1)]))
 	return {"limits": {"world/spot": cap, "world/omni": cap}, "paired": paired, "level": level,
 		"fixed": {"world/spot": occupied.x, "world/omni": occupied.y}}
 
