@@ -376,6 +376,8 @@ jobs:
           # Cold imports took 351-601 s on hosted runners; use the shared 1800 s cold-import budget.
           python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/nk3-ci/checks --label nk3-import -- \
             "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+      - name: Verify cross-family physics fixtures and mutation controls
+        run: python3 research/one-engine/physics_probe.py --cxx g++-13 --mutation
       - name: Build the locked native stage
         run: python3 research/native-kernel/build.py --jobs 2 2>&1 | tee tmp/nk3-ci/build-output.log
       - name: Build the separate mutation control

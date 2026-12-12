@@ -109,6 +109,8 @@ constexpr double kGd1eMinus24 = 0x1.357c299a88ea8p-80;
 // The pinned x86 GDScript parser rounds the spelling 1e-30 one ULP below C++; Apple must run the literal oracle.
 constexpr double kGd1eMinus30 = 0x1.4484bfeebc29fp-100;
 
+inline R squared_speed(R x, R y, R z) { return (x * x + y * y) + z * z; }
+
 inline R sin_(R a) { return ::sin(a.v); }
 inline R cos_(R a) { return ::cos(a.v); }
 inline R atan2_(R y, R x) { return ::atan2(y.v, x.v); }
