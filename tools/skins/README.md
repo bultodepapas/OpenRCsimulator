@@ -92,6 +92,10 @@ joined control components on the flight model. Run `build_hx700_prisma.py`
 and then `--check` for the shell and both fluorescent blade finishes.
 The radial blur uses the glass core's lower opacity and each rotor's tip colour.
 
+**Escualo Negro** pairs a great white shark face on the canopy with polished
+chrome hardware, bronze bearings and black twill rotors. See the
+[master artwork and bake instructions](sources/escualo-negro/README.md).
+
 ### RC blimp: Open Horizon (BL-09)
 
 `build_airship_open_horizon.py` generates a 4096 × 2048 envelope, 2048-square
