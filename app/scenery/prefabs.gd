@@ -339,27 +339,61 @@ static func _pit_pipe_segment(k: MeshKit, a: Vector3, b: Vector3, radius: float,
 
 
 static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:
-	var top := PIT_RUBBER if service == "charger" or Palette.hash01(seed, 1) > 0.82 else PIT_PLY
-	k.block(Vector3(2.4, 0.032, 0.8), at + Vector3(0, 0.768, 0), PIT_PLY, top)
+	# Extruded ply edge with a planed arris on the side where pilots lean over.
+	var profile := PackedVector2Array([
+		Vector2(-0.4, 0.768), Vector2(-0.4, 0.792), Vector2(-0.39, 0.8),
+		Vector2(0.4, 0.8), Vector2(0.4, 0.768)])
+	var left := PackedVector3Array()
+	var right := PackedVector3Array()
+	for p: Vector2 in profile:
+		left.append(at + Vector3(-1.2, p.y, p.x))
+		right.append(at + Vector3(1.2, p.y, p.x))
+	for i in profile.size():
+		var next := (i + 1) % profile.size()
+		k.quad(left[i], left[next], right[next], right[i], PIT_PLY)
+	k.poly(right, PIT_PLY)
+	left.reverse()
+	k.poly(left, PIT_PLY)
 	for sx: float in [-1.1, 1.1]:
 		for sz: float in [-0.32, 0.32]:
-			_pit_shell(k, at + Vector3(sx, 0, sz), Vector2(0.06, 0.06), Vector2(0.06, 0.06), 0.768, PIT_ZINC)
+			_pit_shell(k, at + Vector3(sx, 0, sz), Vector2(0.045, 0.049), Vector2(0.06, 0.06), 0.768, PIT_ZINC)
 	for side: float in [-1.0, 1.0]:
 		_pit_face_quad(k, at.x, at.y + 0.736, at.z + side * 0.344, 2.18, 0.062, side, PIT_ZINC)
-	# model stand (foam cradle) and a field box / transmitter on top
+	var surface := at + Vector3.UP * 0.8
+	if service == "charger" or Palette.hash01(seed, 1) > 0.82:
+		# Cut mat leaves a border of exposed wood and leaves both ends free for tools.
+		_pit_bench_patch(k, surface + Vector3.UP * 0.001, 1.46, 0.62, PIT_RUBBER)
 	if Palette.hash01(seed, 2) < 0.7:
-		_pit_cradle(k, at + Vector3(-0.5, 0.8, 0))
-		_pit_cradle(k, at + Vector3(0.5, 0.8, 0))
+		_pit_cradle(k, surface + Vector3.LEFT * 0.5)
+		_pit_cradle(k, surface + Vector3.RIGHT * 0.5)
 	if Palette.hash01(seed, 3) < 0.6:
-		k.block(Vector3(0.24, 0.1, 0.18), at + Vector3(0.8, 0.8, 0.15), _c("box_black"))
-	if Palette.hash01(seed, 4) < 0.5:
-		k.block(Vector3(0.5, 0.19, 0.3), at + Vector3(-0.9, 0.8, 0.2), _c("box_black"))
-		k.block(Vector3(0.51, 0.06, 0.31), at + Vector3(-0.9, 0.99, 0.2), _c("steel_dark"))
+		# A cork sanding block wrapped in a strip of ochre abrasive paper.
+		var block := surface + Vector3(0.8, 0, 0.15)
+		k.block(Vector3(0.145, 0.042, 0.073), block, _c("wood_light"), Color("#9b744d"))
+		_pit_bench_patch(k, block + Vector3.UP * 0.0425, 0.087, 0.073, Color("#754e37"))
+	elif Palette.hash01(seed, 4) < 0.5:
+		# A clipped preflight sheet occupies one free bench corner.
+		var saved := k.xf
+		k.xf = saved * Transform3D(Basis(Vector3.UP, -0.14), surface + Vector3(-0.88, 0, 0.16))
+		_pit_bench_patch(k, Vector3.UP * 0.003, 0.215, 0.30, Color("#74583d"))
+		_pit_bench_patch(k, Vector3.UP * 0.0038, 0.195, 0.278, Color("#d7d3bf"))
+		_pit_bench_patch(k, Vector3(0, 0.006, 0.126), 0.095, 0.024, PIT_ZINC)
+		for mark in 3:
+			_pit_bench_patch(k, Vector3(-0.018, 0.0044, 0.065 - mark * 0.036),
+				0.112 - 0.011 * mark, 0.003, Color("#6c7270"))
+		k.xf = saved
 	match service:
 		"charger":
-			_battery_charger(k, at + Vector3(0, 0.8, 0), seed)
+			_battery_charger(k, surface, seed)
 		"fuel":
-			_fuel_jug(k, at + Vector3(0, 0.8, 0), seed)
+			_fuel_jug(k, surface, seed)
+
+
+## Thin material lying on a worktop, measured across X and Z.
+static func _pit_bench_patch(k: MeshKit, at: Vector3, width: float, depth: float, color: Color) -> void:
+	var x := Vector3.RIGHT * width * 0.5
+	var z := Vector3.BACK * depth * 0.5
+	k.quad(at - x - z, at - x + z, at + x + z, at + x - z, color)
 
 
 ## On the service bench the mesh datum is at 1.12 m, but the Stik belly meets the two pads at 1.161–1.163 m.

@@ -1,0 +1,427 @@
+OpenRC ray-tracing lane, patch 0013: tighter, cheaper caster bounds for the engine scene (VQ-RT-E4)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0012 (0005 and 0012 touch none of its files;
+its shader edits sit on 0009's openrc_rt_light_visibility()).
+
+Why: on the RTX 3090 the engine scene of one aircraft cost +0.109 ms per frame against +0.036 ms for the script scene.
+The script scene publishes one bounding sphere; the engine scene publishes up to sixteen per-part spheres, and every
+fragment of every colour pass ran each traced term's early-out loop over all of them before it could reject.
+
+What changes:
+- The binding-40 block grows from 480 to 512 bytes: caster_bound (vec4, offset 480), debug_flags (uint, 496) and three
+  pads (500, 504, 508). caster_bound is one sphere around every published caster sphere, derived at each upload from
+  whichever spheres are set (the application's in script mode, the engine's otherwise). Each term (sun, positional
+  lights, ambient, specular) tests it with its own early-out test before the per-sphere loop, so a fragment whose
+  term misses it stops after one test. The tests are necessary conditions for the term's rays to meet a sphere, and
+  the bound contains every sphere, so nothing that would be traced is skipped.
+- Sphere reduction (engine scene): pairs merge by least added volume instead of smallest union radius, and merging
+  continues below sixteen while a union is at most 1.1 times its larger sphere, so overlapping parts of one aircraft
+  become one to three spheres. The reduction runs again only when an instance sphere changed (static scenes reuse it).
+  Debug builds check that every instance sphere lies inside a published sphere.
+- RenderingServer.openrc_rt_set_debug_flags(flags): bit 0 makes every early-out by bounds pass, for a developer
+  comparison of traced images with and without them. Default 0.
+- Status: caster_bound, caster_spheres, debug_flags, sphere_reduction_reused.
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the shader code is behind OPENRC_RT_QUERY and the
+setter returns before it touches the block.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 3f31f3f..4c084b6 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3090,6 +3090,15 @@
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_set_debug_flags" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="flags" type="int" />
++			<description>
++				Developer check of the traced terms' early-outs. Every term first tests one sphere that encloses all caster spheres, then the caster spheres; with bit 0 of [param flags] set, both tests pass for every fragment, so an image traced with and without the early-outs can be compared: where shadows fall they must be identical. Other bits are ignored; the default is [code]0[/code]. It costs a full trace of every fragment while set.
++				[method openrc_rt_get_status] reports [code]debug_flags[/code], the enclosing [code]caster_bound[/code] ([Vector4], centre in [code]xyz[/code], radius in [code]w[/code]) and the published [code]caster_spheres[/code] ([PackedVector4Array]). With the engine scene, spheres that one sphere nearly contains are merged even below the limit of sixteen, the reduction runs again only when an instance's sphere changed, and [code]sphere_reduction_reused[/code] tells whether the last frame reused it.
++				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code].
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_engine_scene" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="scenario" type="RID" />
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 4f83c5e..bbdfbf6 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3943,6 +3943,7 @@ void RenderForwardClustered::_openrc_rt_update_resources() {
+ 		// Instance custom indices are caster colours only in the engine scene; an application TLAS uses them as it likes.
+ 		// Every change of the engine scene's state publishes and so reaches this upload.
+ 		openrc_rt.ubo.specular_hit_color = openrc_rt.specular_hit_color ? (openrc_rt_engine.enabled ? 2u : 1u) : 0u;
++		_openrc_rt_update_caster_bound(); // From whichever spheres are set, the application's or the engine's.
+ 		rd->buffer_update(openrc_rt.uniform_buffer, 0, sizeof(OpenRCRayTracingUBO), &openrc_rt.ubo);
+ 		openrc_rt.ubo_dirty = false;
+ 	}
+@@ -5458,11 +5459,15 @@ static Vector4 _openrc_rt_sphere_from_box(const Transform3D &p_transform, const
+ }
+ 
+ // Greedy reduction to at most p_max spheres, each containing the spheres it replaces. Above OPENRC_RT_SPHERE_CLUSTERS
+-// spheres, farthest-point clustering first brings the count down in O(n * clusters); then the pair whose union is
+-// smallest is merged until p_max remain, which keeps small nearby casters (an aircraft's parts) together.
++// spheres, farthest-point clustering first brings the count down in O(n * clusters); then the pair whose union adds the
++// least volume is merged until p_max remain, and merging goes on below p_max while a union is at most
++// OPENRC_RT_SPHERE_ABSORB times the larger sphere: parts that mostly overlap (an aircraft's) become one sphere, which
++// spares every fragment the extra tests, and the free slots stay with casters that are apart.
++static constexpr real_t OPENRC_RT_SPHERE_ABSORB = 1.1;
++
+ static void _openrc_rt_reduce_spheres(LocalVector<Vector4> &r_spheres, uint32_t p_max) {
+ 	uint32_t count = r_spheres.size();
+-	if (count <= p_max || p_max == 0) {
++	if (count <= 1 || p_max == 0) {
+ 		return;
+ 	}
+ 
+@@ -5520,9 +5525,6 @@ static void _openrc_rt_reduce_spheres(LocalVector<Vector4> &r_spheres, uint32_t
+ 			}
+ 		}
+ 		count = r_spheres.size();
+-		if (count <= p_max) {
+-			return;
+-		}
+ 	}
+ 
+ 	// Exact greedy merge on at most OPENRC_RT_SPHERE_CLUSTERS spheres; union radii kept in a lower-triangular table.
+@@ -5532,16 +5534,38 @@ static void _openrc_rt_reduce_spheres(LocalVector<Vector4> &r_spheres, uint32_t
+ 			union_radius[i][j] = _openrc_rt_sphere_union(r_spheres[i], r_spheres[j]).w;
+ 		}
+ 	}
+-	while (count > p_max) {
+-		uint32_t best_i = 1;
++	while (count > 1) {
++		// Cheapest pair by added volume (radius cubed), overall and among the pairs one sphere nearly contains.
++		uint32_t best_i = 0;
+ 		uint32_t best_j = 0;
++		real_t best_cost = 0.0;
++		uint32_t absorb_i = 0;
++		uint32_t absorb_j = 0;
++		real_t absorb_cost = 0.0;
+ 		for (uint32_t i = 1; i < count; i++) {
++			const real_t radius_i = r_spheres[i].w;
+ 			for (uint32_t j = 0; j < i; j++) {
+-				if (union_radius[i][j] < union_radius[best_i][best_j]) {
++				const real_t radius_j = r_spheres[j].w;
++				const real_t radius = union_radius[i][j];
++				const real_t cost = radius * radius * radius - radius_i * radius_i * radius_i - radius_j * radius_j * radius_j;
++				if (best_i == 0 || cost < best_cost) {
+ 					best_i = i;
+ 					best_j = j;
++					best_cost = cost;
+ 				}
++				if (radius <= OPENRC_RT_SPHERE_ABSORB * MAX(radius_i, radius_j) && (absorb_i == 0 || cost < absorb_cost)) {
++					absorb_i = i;
++					absorb_j = j;
++					absorb_cost = cost;
++				}
++			}
++		}
++		if (count <= p_max) {
++			if (absorb_i == 0) {
++				break; // Every remaining pair is apart.
+ 			}
++			best_i = absorb_i;
++			best_j = absorb_j;
+ 		}
+ 		// best_j < best_i: the union replaces best_j, the last sphere moves into best_i.
+ 		r_spheres[best_j] = _openrc_rt_sphere_union(r_spheres[best_i], r_spheres[best_j]);
+@@ -5566,6 +5590,32 @@ static void _openrc_rt_reduce_spheres(LocalVector<Vector4> &r_spheres, uint32_t
+ 	r_spheres.resize(count);
+ }
+ 
++void RenderForwardClustered::_openrc_rt_update_caster_bound() {
++	// One sphere around the published ones, padded like them. Every term tests it before its per-sphere loop.
++	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++	const uint32_t count = MIN(ubo.sphere_count, (uint32_t)OPENRC_RT_MAX_SPHERES);
++	Vector4 bound(0.0, 0.0, 0.0, -1.0); // Meets nothing; with no spheres the loops do not run anyway.
++	for (uint32_t i = 0; i < count; i++) {
++		const Vector4 sphere(ubo.caster_spheres[i][0], ubo.caster_spheres[i][1], ubo.caster_spheres[i][2], ubo.caster_spheres[i][3]);
++		bound = i == 0 ? sphere : _openrc_rt_sphere_union(bound, sphere);
++	}
++	if (count > 0) {
++		bound.w += OPENRC_RT_SPHERE_PAD;
++	}
++	ubo.caster_bound[0] = (float)bound.x;
++	ubo.caster_bound[1] = (float)bound.y;
++	ubo.caster_bound[2] = (float)bound.z;
++	ubo.caster_bound[3] = (float)bound.w;
++}
++
++void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
++	if (!openrc_rt.available) {
++		return;
++	}
++	openrc_rt.ubo.debug_flags = (uint32_t)p_flags & 1u;
++	openrc_rt.ubo_dirty = true;
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_init() {
+ 	// Only with the startup setting on (openrc_rt.available) is anything here done; otherwise the mesh storage
+ 	// creates its buffers exactly as before.
+@@ -5708,6 +5758,8 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	engine.multimesh_unused.reset();
+ 	engine.caster_traced.reset();
+ 	engine.caster_traced_ready = false;
++	engine.sphere_inputs.reset();
++	engine.sphere_outputs.reset();
+ 	engine.traced_instances = 0;
+ 	engine.instances_partial = 0;
+ 	engine.excluded_from_shadow_maps = 0;
+@@ -5895,6 +5947,15 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["engine_scene"] = engine.enabled;
+ 	r_status["engine_error"] = engine.error;
+ 	r_status["engine_shadow_ownership"] = engine.shadow_ownership;
++	r_status["sphere_reduction_reused"] = engine.sphere_reduction_reused;
++	const OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++	r_status["caster_bound"] = Vector4(ubo.caster_bound[0], ubo.caster_bound[1], ubo.caster_bound[2], ubo.caster_bound[3]);
++	PackedVector4Array spheres;
++	for (uint32_t i = 0; i < MIN(ubo.sphere_count, (uint32_t)OPENRC_RT_MAX_SPHERES); i++) {
++		spheres.push_back(Vector4(ubo.caster_spheres[i][0], ubo.caster_spheres[i][1], ubo.caster_spheres[i][2], ubo.caster_spheres[i][3]));
++	}
++	r_status["caster_spheres"] = spheres;
++	r_status["debug_flags"] = (int64_t)ubo.debug_flags;
+ 	r_status["traced_instances"] = (int64_t)engine.traced_instances;
+ 	r_status["instances_partial"] = (int64_t)engine.instances_partial;
+ 	r_status["excluded_from_shadow_maps"] = (int64_t)engine.excluded_from_shadow_maps;
+@@ -6258,8 +6319,30 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		engine.error = "TLAS build failed";
+ 	}
+ 
+-	// Caster spheres, at most OPENRC_RT_MAX_SPHERES.
+-	_openrc_rt_reduce_spheres(engine.spheres, (uint32_t)OPENRC_RT_MAX_SPHERES);
++	// Caster spheres, at most OPENRC_RT_MAX_SPHERES. While no instance sphere changed (nothing moved), the last
++	// reduction is reused.
++	engine.sphere_reduction_reused = engine.spheres.size() == engine.sphere_inputs.size() && (engine.spheres.is_empty() || memcmp(engine.spheres.ptr(), engine.sphere_inputs.ptr(), engine.spheres.size() * sizeof(Vector4)) == 0);
++	if (engine.sphere_reduction_reused) {
++		engine.spheres = engine.sphere_outputs;
++	} else {
++		engine.sphere_inputs = engine.spheres;
++		_openrc_rt_reduce_spheres(engine.spheres, (uint32_t)OPENRC_RT_MAX_SPHERES);
++		engine.sphere_outputs = engine.spheres;
++#ifdef DEBUG_ENABLED
++		// Conservative bounds: every instance sphere lies in a published sphere (and so in the enclosing bound).
++		for (const Vector4 &input : engine.sphere_inputs) {
++			bool contained = false;
++			for (const Vector4 &output : engine.spheres) {
++				const real_t distance = Vector3(input.x, input.y, input.z).distance_to(Vector3(output.x, output.y, output.z));
++				if (distance + input.w <= output.w * 1.0001 + 1e-4) {
++					contained = true;
++					break;
++				}
++			}
++			ERR_CONTINUE_MSG(!contained, "OpenRC ray tracing: a caster sphere is not inside the published spheres.");
++		}
++#endif
++	}
+ 	engine.sphere_count = engine.spheres.size();
+ 	for (uint32_t i = 0; i < (uint32_t)OPENRC_RT_MAX_SPHERES; i++) {
+ 		const Vector4 sphere = i < engine.sphere_count ? engine.spheres[i] : Vector4();
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index c377ba6..93c0f52 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -883,6 +883,10 @@ private:
+ 		uint32_t traced_instances = 0;
+ 		uint32_t instances_partial = 0;
+ 		uint32_t excluded_from_shadow_maps = 0;
++		// 0013: the sphere reduction runs again only when an instance sphere changed.
++		LocalVector<Vector4> sphere_inputs;
++		LocalVector<Vector4> sphere_outputs;
++		bool sphere_reduction_reused = false;
+ 	} openrc_rt_engine;
+ 
+ 	static constexpr uint32_t OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME = 8;
+@@ -897,6 +901,7 @@ private:
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+ 	void _openrc_rt_engine_build_blas(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceBLAS &r_surface);
+ 	void _openrc_rt_engine_fail_surface(OpenRCRTSurfaceBLAS &r_surface, const char *p_reason);
++	void _openrc_rt_update_caster_bound();
+ 	void _openrc_rt_engine_free_mesh(RID p_mesh);
+ 	void _openrc_rt_engine_add_multimesh(GeometryInstanceForwardClustered *p_ginstance, const float *p_items, uint32_t p_stride, uint32_t p_count, uint64_t p_version);
+ 	void _openrc_rt_engine_status(Dictionary &r_status) const;
+@@ -933,8 +938,11 @@ private:
+ 		// Derived in _openrc_rt_update_resources() from OpenRCRayTracing::specular_hit_color.
+ 		uint32_t specular_hit_color;
+ 		uint32_t specular_pad[3]; // std140: the block size is a multiple of 16.
++		float caster_bound[4]; // Encloses every caster sphere (centre xyz, radius w); derived at upload.
++		uint32_t debug_flags; // Bit 0: every early-out by bounds passes.
++		uint32_t debug_pad[3];
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 480, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(sizeof(OpenRCRayTracingUBO) == 512, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+@@ -1043,6 +1051,7 @@ public:
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) override;
+ 	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) override;
+ 	virtual Dictionary openrc_rt_get_status() override;
++	virtual void openrc_rt_set_debug_flags(int p_flags) override;
+ 
+ 	RenderForwardClustered();
+ 	~RenderForwardClustered();
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index b1a7ade..6258755 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -911,6 +911,11 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint specular_pad0;
+ 	uint specular_pad1;
+ 	uint specular_pad2;
++	vec4 caster_bound; // Encloses every caster sphere (centre xyz, radius w); each term tests it before the spheres.
++	uint debug_flags; // Bit 0: every early-out by bounds passes (developer check of their conservativeness).
++	uint debug_pad0;
++	uint debug_pad1;
++	uint debug_pad2;
+ }
+ openrc_rt;
+ #endif
+@@ -1099,6 +1104,19 @@ uint openrc_rt_hash(uint p_value) {
+ 	return (word >> 22u) ^ word;
+ }
+ 
++// Whether the cone of half-angle atan(tan_cone) around `axis` from `origin` can meet `sphere` (the exact test of
++// openrc_rt_sun_visibility(), with margin for float error). `sphere_scale` is sqrt(1 + tan_cone^2).
++bool openrc_rt_cone_meets(vec4 sphere, vec3 origin, vec3 axis, float tan_cone, float sphere_scale) {
++	vec3 to_center = sphere.xyz - origin;
++	float along = dot(to_center, axis);
++	return along > -sphere.w && length(to_center - axis * along) <= sphere.w * sphere_scale + max(along, 0.0) * tan_cone * 1.01 + 0.02;
++}
++
++// Developer check: with debug flag bit 0 no early-out by bounds rejects a fragment.
++bool openrc_rt_bounds_off() {
++	return (openrc_rt.debug_flags & 1u) != 0u;
++}
++
+ // Fraction of the solar disc visible from a receiver, traced against the application's TLAS.
+ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
+ 	if (openrc_rt.enabled == 0u) {
+@@ -1115,8 +1133,9 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 	// with r / cos(theta) = r * sqrt(1 + tan^2(theta)) for any theta below 90 degrees (1.005 r at tan 0.1).
+ 	// The 1.01 factor and the 0.02 m slack only add margin for float error.
+ 	float sphere_scale = sqrt(1.0 + tan_radius * tan_radius);
+-	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 16u);
++	bool reachable = openrc_rt_bounds_off();
++	// The enclosing bound first: a cone that misses it misses every sphere, so most fragments stop after one test.
++	uint sphere_count = openrc_rt_cone_meets(openrc_rt.caster_bound, origin, sun_dir, tan_radius, sphere_scale) ? min(openrc_rt.sphere_count, 16u) : 0u;
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		vec3 to_center = sphere.xyz - origin;
+@@ -1211,8 +1230,11 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 	// Exact early-out: trace only when the segment (widened by the jitter disc) can touch a caster's bounding sphere.
+ 	bool trace = t_max > 0.01;
+ 	if (trace) {
+-		bool reachable = false;
+-		uint sphere_count = min(openrc_rt.sphere_count, 16u);
++		bool reachable = openrc_rt_bounds_off();
++		// The enclosing bound first: a segment that misses it misses every sphere.
++		vec3 bound_to_center = openrc_rt.caster_bound.xyz - origin;
++		bool in_bound = length(bound_to_center - light_dir * clamp(dot(bound_to_center, light_dir), 0.0, t_max)) <= openrc_rt.caster_bound.w + jitter_radius;
++		uint sphere_count = in_bound ? min(openrc_rt.sphere_count, 16u) : 0u;
+ 		for (uint i = 0u; i < sphere_count; i++) {
+ 			vec4 sphere = openrc_rt.caster_spheres[i];
+ 			vec3 to_center = sphere.xyz - origin;
+@@ -1290,9 +1312,10 @@ float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_nor
+ 	// Same capped normal offset as the shadow queries.
+ 	vec3 origin = world_position + world_geometric_normal * min(0.004 + 0.002 * view_distance, 0.05);
+ 
+-	// Exact early-out: every hit lies within `range` of the origin, so a caster sphere must come that close.
+-	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 16u);
++	// Exact early-out: every hit lies within `range` of the origin, so a caster sphere must come that close. The
++	// enclosing bound is tested first.
++	bool reachable = openrc_rt_bounds_off();
++	uint sphere_count = length(openrc_rt.caster_bound.xyz - origin) <= openrc_rt.caster_bound.w + range ? min(openrc_rt.sphere_count, 16u) : 0u;
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		if (length(sphere.xyz - origin) <= sphere.w + range) {
+@@ -1407,8 +1430,10 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 	// Exact early-out: every hit lies within `range` of the origin and inside the cone, so a caster sphere must come
+ 	// that close and meet the cone (the cone test of openrc_rt_sun_visibility()).
+ 	float sphere_scale = sqrt(1.0 + tan_cone * tan_cone);
+-	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 16u);
++	bool reachable = openrc_rt_bounds_off();
++	vec4 bound = openrc_rt.caster_bound;
++	bool in_bound = length(bound.xyz - origin) <= bound.w + range && openrc_rt_cone_meets(bound, origin, world_reflection, tan_cone, sphere_scale);
++	uint sphere_count = in_bound ? min(openrc_rt.sphere_count, 16u) : 0u; // The enclosing bound first.
+ 	for (uint i = 0u; i < sphere_count; i++) {
+ 		vec4 sphere = openrc_rt.caster_spheres[i];
+ 		vec3 to_center = sphere.xyz - origin;
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 71fb436..e908183 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1440,6 +1440,7 @@ public:
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled);
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled);
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const;
++	PASS1(openrc_rt_set_debug_flags, int)
+ 
+ 	virtual void update();
+ 
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index e9f59d3..54c4fc3 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -82,6 +82,8 @@ public:
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled) {}
+ 	// Before each render_scene() while an engine scene exists: whether the scenario drawn is the engine scenario.
+ 	virtual void openrc_rt_set_render_traced(bool p_traced) {}
++	// Developer check (0013): bit 0 makes every early-out by bounds pass, so a traced image can be compared without them.
++	virtual void openrc_rt_set_debug_flags(int p_flags) {}
+ 
+ 	/* Lights matched up to Geometry Instances */
+ 	virtual uint32_t get_max_lights_total() = 0;
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 91d8801..b4ad5b4 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -378,6 +378,7 @@ public:
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled) = 0;
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
++	virtual void openrc_rt_set_debug_flags(int p_flags) = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+ 
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 1e36902..fe9645c 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3608,6 +3608,7 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_scene", "scenario", "enabled"), &RenderingServer::openrc_rt_set_engine_scene);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_shadow_ownership", "enabled"), &RenderingServer::openrc_rt_set_engine_shadow_ownership);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_instance_is_traced", "instance"), &RenderingServer::openrc_rt_instance_is_traced);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_debug_flags", "flags"), &RenderingServer::openrc_rt_set_debug_flags);
+ 
+ #ifndef DISABLE_DEPRECATED
+ 	ClassDB::bind_method(D_METHOD("has_feature", "feature"), &RenderingServer::has_feature);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index ea5e364..0fb3d1b 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1070,6 +1070,7 @@ public:
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled) = 0;
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
++	virtual void openrc_rt_set_debug_flags(int p_flags) = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+ 	String get_current_rendering_method() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index bf10536..7dff8c3 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -924,6 +924,7 @@ public:
+ 	FUNC2(openrc_rt_set_engine_scene, RID, bool)
+ 	FUNC1(openrc_rt_set_engine_shadow_ownership, bool)
+ 	FUNC1RC(bool, openrc_rt_instance_is_traced, RID)
++	FUNC1(openrc_rt_set_debug_flags, int)
+ 
+ 	/* CAMERA ATTRIBUTES */
+ 
