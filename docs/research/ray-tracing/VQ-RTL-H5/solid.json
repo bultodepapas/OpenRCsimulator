@@ -1,0 +1,379 @@
+{
+  "solid": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "engine": "4.8-beta (custom_build)",
+    "checks": {
+      "blocked_closed": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_direct": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "blocked_legacy": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "blocked_moved": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_no_map": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "blocked_open": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_repeat": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_return": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_withdraw": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "direct": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "separation": {
+        "ok": true
+      }
+    },
+    "resolution": [
+      1920,
+      1080
+    ],
+    "frames": {
+      "direct": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      },
+      "blocked_direct": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      },
+      "blocked_legacy": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      },
+      "blocked_open": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_closed": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_moved": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_return": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_no_map": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_repeat": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_withdraw": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      }
+    },
+    "driver": "621.40",
+    "editor_sha256": "5791b2e8b3e4631b921934b61f212e1c3b15d5e3c26eeafb14f12b2924f6eb6b"
+  },
+  "person": {
+    "adapter": "NVIDIA GeForce RTX 3060 Ti",
+    "engine": "4.8-beta (custom_build)",
+    "checks": {
+      "blocked_cut": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_direct": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "blocked_no_texture": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "blocked_open": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_repeat": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_update": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 1
+      },
+      "blocked_withdraw": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "direct": {
+        "error": 0.0,
+        "ok": true,
+        "textured": 0
+      },
+      "separation": {
+        "ok": true
+      }
+    },
+    "resolution": [
+      1920,
+      1080
+    ],
+    "frames": {
+      "direct": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      },
+      "blocked_direct": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      },
+      "blocked_open": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_cut": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_update": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_no_texture": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_repeat": {
+        "red_window": 0.0744937285780907,
+        "textured_instances": 1,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 25178570
+      },
+      "blocked_withdraw": {
+        "red_window": 3.33786010742188e-06,
+        "textured_instances": 0,
+        "coverage_rays_active": 0,
+        "alpha_tested_traced_solid": 1,
+        "debug_flags": 8401354
+      }
+    },
+    "driver": "620.70.10",
+    "editor_sha256": "59942418d74ed755b666c69924bfe1589a5ab2c23adfeea3e34771802e47e9bb",
+    "synchronization_errors": 0
+  },
+  "club": {
+    "OPENRC_CLUB_PITS_SEED": "VQ-RTL",
+    "synchronization_errors": 0,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "captures": {
+      "crewtest-a": {
+        "started_utc": "2026-12-13T17:45:13Z",
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "engine_sha256": "ab871849e37f20dc19398dbeb5019763215c2c6a0fb0c34d50b7ce0cea90c884",
+        "sha256": "8f579fc771562f029f3d9a0a36fca01bda2e8fedbb424cf557f3212dee2bc9a5",
+        "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_az=180 --look_el=-8 --look_alt=2.5 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=26226888 --rt_field=off --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+        "tick": 0,
+        "backend": "gdscript_reference",
+        "parked": [
+          "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+        ],
+        "debug_flags": 26226888,
+        "specular_range": 100.0,
+        "tlas_instances": 563,
+        "lit_instances": 168,
+        "textured_instances": 0,
+        "resident_albedos": 0,
+        "albedo_overflow_instances": 0,
+        "lit_reflection_only": 0,
+        "surface_table_reason": "lit_partial",
+        "pending_builds": 0,
+        "material_probe_edge_bytes": 16777216,
+        "coverage_tlas_instances": 10,
+        "alpha_tested_traced_solid": 11,
+        "alpha_tested_traced_coverage": 10,
+        "coverage_rays_active": 3,
+        "specular_samples": 0
+      },
+      "crewtier-a": {
+        "started_utc": "2026-12-13T17:49:29Z",
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "engine_sha256": "59942418d74ed755b666c69924bfe1589a5ab2c23adfeea3e34771802e47e9bb",
+        "sha256": "75df05c7dfa11b31bba32a3ada0c18ee70b3af82320a9a6ce41dffc232dbd3d4",
+        "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_az=180 --look_el=-8 --look_alt=2.5 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=26226888 --rt_field=off --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+        "tick": 0,
+        "backend": "gdscript_reference",
+        "parked": [
+          "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+        ],
+        "debug_flags": 26226888,
+        "specular_range": 100.0,
+        "tlas_instances": 563,
+        "lit_instances": 101,
+        "textured_instances": 21,
+        "resident_albedos": 3,
+        "albedo_overflow_instances": 0,
+        "lit_reflection_only": 0,
+        "surface_table_reason": "lit_partial",
+        "pending_builds": 0,
+        "material_probe_edge_bytes": 10953024,
+        "coverage_tlas_instances": 10,
+        "alpha_tested_traced_solid": 11,
+        "alpha_tested_traced_coverage": 10,
+        "coverage_rays_active": 3,
+        "specular_samples": 0
+      },
+      "crewbase-b": {
+        "started_utc": "2026-12-13T17:49:53Z",
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "engine_sha256": "59942418d74ed755b666c69924bfe1589a5ab2c23adfeea3e34771802e47e9bb",
+        "sha256": "8f579fc771562f029f3d9a0a36fca01bda2e8fedbb424cf557f3212dee2bc9a5",
+        "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_az=180 --look_el=-8 --look_alt=2.5 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=12488 --rt_field=off --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+        "tick": 0,
+        "backend": "gdscript_reference",
+        "parked": [
+          "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+        ],
+        "debug_flags": 12488,
+        "specular_range": 100.0,
+        "tlas_instances": 563,
+        "lit_instances": 168,
+        "textured_instances": 34,
+        "resident_albedos": 1,
+        "albedo_overflow_instances": 8,
+        "lit_reflection_only": 0,
+        "surface_table_reason": "lit_partial",
+        "pending_builds": 0,
+        "material_probe_edge_bytes": 16777216,
+        "coverage_tlas_instances": 10,
+        "alpha_tested_traced_solid": 11,
+        "alpha_tested_traced_coverage": 10,
+        "coverage_rays_active": 3,
+        "specular_samples": 0
+      },
+      "crewtier-b": {
+        "started_utc": "2026-12-13T17:50:17Z",
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "engine_sha256": "59942418d74ed755b666c69924bfe1589a5ab2c23adfeea3e34771802e47e9bb",
+        "sha256": "75df05c7dfa11b31bba32a3ada0c18ee70b3af82320a9a6ce41dffc232dbd3d4",
+        "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_az=180 --look_el=-8 --look_alt=2.5 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=26226888 --rt_field=off --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+        "tick": 0,
+        "backend": "gdscript_reference",
+        "parked": [
+          "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+        ],
+        "debug_flags": 26226888,
+        "specular_range": 100.0,
+        "tlas_instances": 563,
+        "lit_instances": 101,
+        "textured_instances": 21,
+        "resident_albedos": 3,
+        "albedo_overflow_instances": 0,
+        "lit_reflection_only": 0,
+        "surface_table_reason": "lit_partial",
+        "pending_builds": 0,
+        "material_probe_edge_bytes": 10953024,
+        "coverage_tlas_instances": 10,
+        "alpha_tested_traced_solid": 11,
+        "alpha_tested_traced_coverage": 10,
+        "coverage_rays_active": 3,
+        "specular_samples": 0
+      }
+    }
+  }
+}
