@@ -1,0 +1,167 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 6a44d86..ded8a8a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6090,6 +6090,12 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 					binding[3] = Math::make_half_float(sample.tint.b) | sample.coat;
+ 				}
+ 			}
++			// The high bit alone is reserved for the terrain clipmap. Only
++			// nonempty, opaque material records may advertise corner normals.
++			if (engine.shade_normals && stream->attributes && binding[0] && !sample.scissor) {
++				binding[0] |= 1u << 31;
++				engine.smooth_instances++;
++			}
+ 		}
+ 		engine.lit_reflection_only += engine.instances[i].mask == OPENRC_RT_MASK_EMISSION_ONLY ? 1 : 0;
+ 		valid++;
+@@ -6706,6 +6712,7 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["resident_albedos"] = _openrc_rt_surface_table_count() ? engine.map_count : 0;
+ 	r_status["albedo_overflow_instances"] = _openrc_rt_surface_table_count() ? engine.map_overflow : 0;
+ 	r_status["textured_instances"] = _openrc_rt_surface_table_count() ? engine.textured_instances : 0;
++	r_status["smooth_hit_instances"] = _openrc_rt_surface_table_count() ? engine.smooth_instances : 0;
+ 	r_status["lit_instances"] = _openrc_rt_surface_table_count() ? engine.lit_instances : 0;
+ 	const int64_t table_size = (ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) ? int64_t(OPENRC_RT_ATLAS_BYTES + ((ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) ? OPENRC_RT_TEXTURE_BYTES : 0)) : int64_t(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
+ 	r_status["surface_table_bytes"] = engine.surface_table.is_valid() ? table_size : 0;
+@@ -6841,6 +6848,7 @@ bool RenderForwardClustered::openrc_rt_set_engine_scene_enabled(bool p_enabled)
+ 		// SceneCull bypasses this call when reselecting the same scenario.
+ 		engine.world_generation++;
+ 		engine.reuse_rows = OS::get_singleton()->get_environment("OPENRC_RT_REUSE_ROWS") == "1";
++		engine.shade_normals = OS::get_singleton()->get_environment("OPENRC_RT_HIT_NORMALS") == "1";
+ 		engine.uploaded_rows[0].reset();
+ 		engine.uploaded_rows[1].reset();
+ 		engine.row_uploads = 0;
+@@ -7221,6 +7229,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	}
+ 	engine.last_blas_builds = builds;
+ 	engine.tlas_instances = engine.instances.size();
++	engine.smooth_instances = 0;
+ 	engine.lit_instances = 0;
+ 	engine.lit_reflection_only = 0;
+ 	if (openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) {
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 4536d57..36a23e6 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -909,6 +909,8 @@ private:
+ 		LocalVector<OpenRCRTMaterialRow> uploaded_rows[2];
+ 		uint32_t staging_slot = 0;
+ 		bool reuse_rows = false;
++		bool shade_normals = false;
++		uint32_t smooth_instances = 0;
+ 		uint64_t world_generation = 0;
+ 		uint64_t row_uploads = 0;
+ 		uint64_t row_reuses = 0;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index d0896d7..2568933 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1739,6 +1739,35 @@ vec2 openrc_rt_pair(uint index) {
+ 	return uintBitsToFloat(uvec2(openrc_surface_table.colors[index], openrc_surface_table.colors[index + 1u]));
+ }
+ 
++// The face passed validation before this lookup. Only an opaque mapped
++// record with a current corner stream can override its shading direction.
++vec3 openrc_rt_corner_normal(uint corner) {
++	vec2 p = unpackSnorm2x16(openrc_surface_table.colors[corner + 2u]);
++	vec3 n = vec3(p, 1.0 - abs(p.x) - abs(p.y));
++	float t = max(-n.z, 0.0);
++	n.xy += mix(vec2(t), vec2(-t), greaterThanEqual(n.xy, vec2(0.0)));
++	return normalize(n);
++}
++
++vec3 openrc_rt_shading_normal(uint ordinal, uint primitive, vec2 bc, mat3 world_to_local, vec3 face, vec3 view_dir) {
++	uint info = openrc_surface_table.colors[5u * openrc_rt.surface_table_count + 8u * ordinal];
++	if (info <= 0x80000000u) {
++		return face;
++	}
++	uint span = 5u * ordinal;
++	uint start = openrc_surface_table.colors[span] + 8u * openrc_surface_table.colors[span + 1u] + 12u * primitive;
++	vec3 local = (1.0 - bc.x - bc.y) * openrc_rt_corner_normal(start) +
++			bc.x * openrc_rt_corner_normal(start + 4u) + bc.y * openrc_rt_corner_normal(start + 8u);
++	vec3 world = transpose(world_to_local) * local;
++	float length2 = dot(world, world);
++	if (!(length2 > 1e-16) || isinf(length2)) {
++		return face;
++	}
++	world *= inversesqrt(length2);
++	world = dot(world, face) < 0.0 ? -world : world;
++	return dot(world, view_dir) > 0.0 && dot(world, face) > 0.0 ? world : face;
++}
++
+ vec3 openrc_rt_hit_tint(uint material) {
+ 	uint blue = openrc_surface_table.colors[material + 3u];
+ 	bool coated = (openrc_surface_table.colors[material] & (1u << 30)) != 0u;
+@@ -1812,9 +1841,9 @@ bool openrc_rt_cutout(uint ordinal, uint primitive, uint color, vec2 bc, mat3 to
+ }
+ #endif
+ 
+-vec3 openrc_rt_hit_sun(vec3 position, vec3 normal, uint layers) {
++vec3 openrc_rt_hit_sun(vec3 position, vec3 face, vec3 normal, uint layers) {
+ 	float cosine = dot(normal, openrc_rt.sun_direction);
+-	if (cosine <= 0.0) {
++	if (cosine <= 0.0 || dot(face, openrc_rt.sun_direction) <= 0.0) {
+ 		return vec3(0.0);
+ 	}
+ 	vec3 energy = vec3(0.0);
+@@ -1835,7 +1864,7 @@ vec3 openrc_rt_hit_sun(vec3 position, vec3 normal, uint layers) {
+ 	float bias = 8.0 * 1.1920928955078125e-7 * max(1.0, max(extent.x, max(extent.y, extent.z)));
+ 	rayQueryEXT shadow;
+ 	rayQueryInitializeEXT(shadow, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_SUN, gl_RayFlagsTerminateOnFirstHitEXT),
+-			openrc_rt_cull_mask(OPENRC_RT_RAY_SUN), position + normal * bias, 0.0, openrc_rt.sun_direction, 4000.0);
++			openrc_rt_cull_mask(OPENRC_RT_RAY_SUN), position + face * bias, 0.0, openrc_rt.sun_direction, 4000.0);
+ 	OPENRC_RT_TRAVERSE(shadow)
+ 	float visibility = rayQueryGetIntersectionTypeEXT(shadow, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 1.0 : 1.0 - opacity;
+ 	return energy * (visibility * cosine / M_PI);
+@@ -1892,11 +1921,11 @@ vec3 openrc_rt_terrain(vec3 albedo, vec3 position, float travel, uint ordinal) {
+ #endif
+ 
+ // Scene-linear incoming radiance, before quad sharing and the receiver's BRDF.
+-vec3 openrc_rt_lit_hit(vec3 position, vec3 normal, float travel, vec3 albedo, vec3 emission, uint layers, uint ordinal, vec3 view_dir) {
++vec3 openrc_rt_lit_hit(vec3 position, vec3 face, vec3 normal, float travel, vec3 albedo, vec3 emission, uint layers, uint ordinal, vec3 view_dir) {
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 	albedo = openrc_rt_terrain(albedo, position, travel, ordinal);
+ #endif
+-	vec3 direct = openrc_rt_hit_sun(position, normal, layers);
++	vec3 direct = openrc_rt_hit_sun(position, face, normal, layers);
+ 	vec3 direct_light = albedo * max(direct, vec3(0.0));
+ 	vec3 sky = openrc_rt_hit_ambient(normal);
+ 	vec3 light = albedo * max(sky + direct, vec3(0.0));
+@@ -2077,13 +2106,16 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 			vec3 bounce;
+ 			if (rayQueryGetIntersectionGeometryIndexEXT(query, true) == 0 && dot(face, face) > 0.5) {
+ 				vec3 outward = dot(face, direction) > 0.0 ? -face : face;
++				vec3 shading = outward;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 				if ((openrc_rt.debug_flags & 8192u) != 0u) {
+-					albedo = openrc_rt_hit_texture(ordinal, primitive, rayQueryGetIntersectionBarycentricsEXT(query, true),
++					vec2 bary = rayQueryGetIntersectionBarycentricsEXT(query, true);
++					shading = openrc_rt_shading_normal(ordinal, primitive, bary, mat3(rayQueryGetIntersectionWorldToObjectEXT(query, true)), outward, -direction);
++					albedo = openrc_rt_hit_texture(ordinal, primitive, bary,
+ 							mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true)), travel, 0.25, albedo);
+ 				}
+ #endif
+-				bounce = openrc_rt_lit_hit(origin + travel * direction, outward, travel, albedo,
++				bounce = openrc_rt_lit_hit(origin + travel * direction, outward, shading, travel, albedo,
+ 						emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -direction);
+ 			} else {
+ 				// A known blocker without an edge span still occludes the sky.
+@@ -2233,13 +2265,16 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 					if (rayQueryGetIntersectionGeometryIndexEXT(ray_query, true) == 0 && dot(face, face) > 0.5) {
+ 						float travel = rayQueryGetIntersectionTEXT(ray_query, true);
+ 						vec3 normal = dot(face, ray_dir) > 0.0 ? -face : face;
++						vec3 shading = normal;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 						if ((openrc_rt.debug_flags & 8192u) != 0u) {
+-							hit_albedo = openrc_rt_hit_texture(ordinal, primitive, rayQueryGetIntersectionBarycentricsEXT(ray_query, true),
++							vec2 bary = rayQueryGetIntersectionBarycentricsEXT(ray_query, true);
++							shading = openrc_rt_shading_normal(ordinal, primitive, bary, mat3(rayQueryGetIntersectionWorldToObjectEXT(ray_query, true)), normal, -ray_dir);
++							hit_albedo = openrc_rt_hit_texture(ordinal, primitive, bary,
+ 									to_world, travel, tan_cone, hit_albedo);
+ 						}
+ #endif
+-						hit_albedo = openrc_rt_lit_hit(origin + travel * ray_dir, normal, travel, hit_albedo, hit_emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -ray_dir);
++						hit_albedo = openrc_rt_lit_hit(origin + travel * ray_dir, normal, shading, travel, hit_albedo, hit_emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -ray_dir);
+ 						hit_emission = vec3(0.0);
+ 					} else {
+ 						if (lake) {

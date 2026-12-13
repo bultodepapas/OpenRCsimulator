@@ -41,3 +41,11 @@ Two offline bakes matched byte for byte. [Manifest and GPU checks](arrays.json) 
 Four H2b committed-hit cases then addressed those arrays by triangle and UV. Peak error stayed below 0.001 across 240 hero BC7, 216 scenery BC7 and 240 hero RGBA8 role samples. Swapping layers failed all four cases (peak 0.452). Match shader precision before converting repeated UVs to integer texels. A double-precision wrap near −0.25 selected the adjacent texel in the initial CPU check. The original H2b fixture also passed. No validation errors were reported.
 
 These checks use immutable arrays, explicit mip levels and synthetic layer indices. They do not qualify residency across scene changes or replace the flight renderer's four albedo slots.
+
+## Reflected shading normals
+
+[GPU results](normals.json) cover an otherwise flat opaque card with authored local normal (0.6, 0, 0.8). Relative to flat lighting after subtracting the dark floor, Uranio measured 1.14620, 1.13884 and 0.45366 with identity, double X and reversed X scale. All three are within 0.00021 of the inverse-transpose prediction. Blocking only secondary sunlight, restoring the target and withdrawing the stream passed with the feature on and off. L2, scalar response, texture and coat fixtures passed 69 further checks with Vulkan validation.
+
+Windows exercised Club at noon and the lake at 08:00 in 1920×1080 combined mode. Each view advertised 112 eligible instances. Switching on changed 581 and 352 pixels respectively. With the switch off, the lake PNG matched the prior E2a capture byte for byte. The two views establish reach, not a perceptual improvement. Keep the switch off by default.
+
+The Windows editor used the full series. The Linux editor omitted independent aperture, cluster, strip, clipmap and cloth trials. Fresh Linux dry builds selected both lanes and the Windows series matched all 37 modified source files.

@@ -159,6 +159,10 @@ Stage [the packer](h3_pack_arrays.gd) under `res://realism/` in a disposable imp
 
 Set `OPENRC_RT_ARRAYS` to that directory. Stage [the loader](h3_array_source.gd), [sampler check](h3_array_probe.gd) and [hit check](h3_array_hits.gd) beside the H2b fixture and run both checks with Vulkan validation. The sampler covers both formats. Hit defaults to 512² BC7. Use `--scenery` for 256², `--rgba8` for the fallback and `--wrong-layer` for an expected failure. Pass fixture switches after the engine separator.
 
+## Reflected shading normals
+
+Append [the hit-normal patch](h3-hit-normals.patch) in series order. Start the process with `OPENRC_RT_HIT_NORMALS=1` and the combined arm. Run [the normal check](h3_smooth_probe.gd) beside L1 with the switch both off and on. Mapped opaque records use a spare bit above the material flags. Terrain, cutouts and absent attributes retain the face. Both indirect diffuse hits and reflections interpolate octahedral corner normals with committed barycentrics. The inverse transpose handles nonuniform scale. Degenerate and back-facing results revert to the face, which still owns the horizon test and shadow origin. Inspect `smooth_hit_instances` after publication.
+
 ## Reflection identity
 
 Apply [L3a](l3a-hit-classes.patch) after A4 and the copy dependency, with or without H2b and H3. Bit 16384 requires L1 and forces bit 2 so the classification belongs to this pixel. Use flags 16584 and check for 16586 in the final receipt. Repeat the seeded parked comparison with and without the field and at 2.5, 10, 25 and 100 m. Use `--capture --scripted --t=1.5 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --time-of-day=08:00` for the underside. The [first-hit records](../../../../docs/research/ray-tracing/VQ-RTL-L3a/README.md) include the remaining switches.
