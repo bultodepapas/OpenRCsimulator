@@ -2,7 +2,7 @@
 
 **SC-FLYBY · Internal development plan · 12 December 2026**
 
-[Watch the 6.65 s pass with sound](../../research/scenery/flyby/Blackbird.mp4) · [Download the interactive study](../../research/scenery/flyby/Flyby-Study.html) · [C++ checks and sources](../research/scenery-investigations/SC-FLYBY-00/README.md) · [Shared delivery order](../SCENERY-PLAN.md#delivery-order)
+[Original 6.65 s illustrated pass with sound](../../research/scenery/flyby/Blackbird.mp4) · [Download the interactive study](../../research/scenery/flyby/Flyby-Study.html) · [C++ checks and sources](../research/scenery-investigations/SC-FLYBY-00/README.md) · [Shared delivery order](../SCENERY-PLAN.md#delivery-order)
 
 In the original storyboard, a long black nose appears near the top left. The dark shoulders separate into two nacelles, then the swept tips and twin fins slip past the opposite edge. The field holds quiet for just under a second. A low, compact double thump rolls off toward the hills. The RC model stays under the pilot’s control throughout.
 
@@ -21,7 +21,7 @@ To see and hear it in a development checkout with the matching native stage inst
   --view=pilot --look_az=0 --look_el=1.203 --look_alt=1.7
 ```
 
-At 288.15 K the first wave reaches the pilot 0.65 s after closest approach, during the departure. The stock sightline survey and 60 accepted ticks of visible exposure arm one pressure cue on the Environment bus. A missed crossing stays silent. The [flight check](../../app/tests/check_blackbird_flight.gd) exercises the installed native package, camera and mixer together with `--fixed-fps 30`. Automatic encounters still require the S2 and S5 gates. The storyboard, movie and numerical examples below retain the original S0 geometry.
+At 288.15 K the first wave reaches the pilot 0.65 s after closest approach, during the departure. The stock sightline survey and 60 accepted ticks of visible exposure arm one pressure cue on the Environment bus. A missed crossing stays silent. The [flight check](../../app/tests/check_blackbird_flight.gd) exercises the installed native package, camera and mixer together with `--fixed-fps 30`. Add `-- --track-stik` to exercise the airborne tracking camera, `-- --miss-crossing` for the opposite view, or `-- --reenter` for a detached and restored flight. Automatic encounters still require the S2 and S5 gates. The storyboard, movie and numerical examples below retain the original S0 geometry.
 
 ## S0 · Choose the shot
 
