@@ -484,6 +484,21 @@ func _test_managed_bindings() -> void:
 		controller._lamps_ambiguous == 0 and maximum.size() == 3 and controller._lamp_method() == &"openrc_rt_set_light_sources"
 		and arguments[0].size() == 3 and arguments[0].has(distant.get_base().get_id())
 		and arguments[1].size() == 3 and arguments[2] == 2)
+	check("native lamps default to the three-argument interface", arguments.size() == 3)
+	distant.light_size = 0.08
+	spot.light_size = 0.03
+	controller._lamp_apertures = true
+	var discs := controller._select_lamps()
+	var packed := controller._lamp_arguments(discs, 2)
+	var far_id: int = discs.find_custom(func(lamp: Dictionary) -> bool: return lamp.distance > 400.0)
+	var near_id: int = discs.find_custom(func(lamp: Dictionary) -> bool: return lamp.fixture_id == "threshold/south")
+	check("apertures follow fixture IDs after ranking, independent of stop and shared count",
+		packed.size() == 5 and near_id >= 0 and far_id >= 0 and is_equal_approx(packed[3][near_id], 0.03)
+		and is_equal_approx(packed[3][far_id], 0.08) and packed[4][near_id] == 4 and packed[4][far_id] == 1
+		and is_equal_approx(packed[1][near_id], Lights.BARE_LAMP_STOP_M))
+	check("a distant lamp near the camera gets four samples", Lights.aperture_samples(discs[far_id], distant.global_position) == 4)
+	check("a zero radius needs one ray even nearby", Lights.aperture_samples({"radius_m": 0.0}, null) == 1)
+	controller._lamp_apertures = false
 	distant.hide()
 	check("an unpowered source leaves the native selection immediately", controller._select_lamps().size() == 2)
 	distant.free()
@@ -819,6 +834,13 @@ func _test_stock_kit_roles() -> void:
 		check("N2: a nav aperture stops just past its lens: the lighting code's own aperture offset",
 			is_equal_approx(stop, Lights.aperture_stop(float(tip.offset))) and stop < Lights.CARRIED_MIN_STOP_M, str(stop))
 	var beam := kit.get_node("landing_light") as SpotLight3D
+	controller._lamp_apertures = true
+	controller.request_lamp_rescan()
+	var disc := _listed(controller._select_lamps(), beam)
+	check("the stock landing lamp samples its lens independently of the housing stop",
+		not disc.is_empty() and disc.radius_m > 0.0 and disc.radius_m < disc.stop and disc.rays == 4
+		and is_equal_approx(disc.radius_m * 2.0, float(kit.get_node("landing_lamp").get_meta("lamp_diameter_m", KitLights.NAV_SIZE_M))))
+	controller._lamp_apertures = false
 	check("N2: the landing beam keeps the airframe-box stop", float(_entry(controller, beam).get("stop", 0.0)) >= Lights.CARRIED_MIN_STOP_M)
 	check("N2: steady nav lights are listed", not _listed(picked, port).is_empty())
 

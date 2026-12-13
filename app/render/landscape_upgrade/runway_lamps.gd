@@ -183,6 +183,7 @@ func _build_reil(edge_rows: Array, threshold_rows: Array) -> void:
 		light.light_color = WHITE
 		light.omni_range = REIL_RANGE_M
 		light.light_size = REIL_LENS_M
+		light.set_meta("lamp_diameter_m", REIL_LENS_M)
 		light.shadow_enabled = false
 		light.set_meta("role", "reil")
 		light.visible = false
@@ -203,6 +204,7 @@ func _build_beacon(at: Vector3) -> void:
 		spot.spot_angle_attenuation = 1.0
 		spot.spot_range = BEACON_RANGE_M
 		spot.light_size = BEACON_LENS_M
+		spot.set_meta("lamp_diameter_m", BEACON_LENS_M)
 		spot.shadow_enabled = false
 		spot.set_meta("role", "beacon")
 		spot.visible = false

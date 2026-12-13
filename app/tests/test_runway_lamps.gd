@@ -67,6 +67,10 @@ func _test() -> void:
 	_check(greens == 6, "six threshold faces green toward the approach (%d)" % greens)
 	_check(reds == 6, "six threshold faces red toward the runway (%d)" % reds)
 	_check(warm == 12, "twelve warm-white edge lamps (%d)" % warm)
+	_check(is_equal_approx(float(lamps.reil_lights[0].get_meta("lamp_diameter_m", 0.0)), RunwayLamps.REIL_LENS_M),
+		"REIL aperture uses the visible diameter")
+	_check(is_equal_approx(float(lamps.beacon_spots[0].get_meta("lamp_diameter_m", 0.0)), RunwayLamps.BEACON_LENS_M),
+		"beacon aperture uses the visible diameter")
 	# REIL stand outside the edge rows and before the runway ends, symmetric about the runway.
 	var edge_min := INF
 	var edge_max := -INF

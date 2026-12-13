@@ -151,3 +151,9 @@ Bit 131072 varies radius uniformly in disc area within each Vogel ring. Bit 6553
 ## Aircraft covering
 
 Apply [clamped albedo](h3-clamped-atlas.patch) after S1 with H2b and H3. Bit 262144 restricts the single texture slot to the first clamped atlas outside the static lake capture set. All users of that texture keep their own sampler mode. Compare [the lake view](#lake-reflections) with flags 37064 (attributes), 45256 (first image) and 307400 (restricted selection). Repeat the last arm and check the bank and underside with the same selection, omitting the lake bit for the underside. [Receipts](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#aircraft-covering)
+
+## Lamp apertures
+
+On the 0019 lane with the experiments through S1 apply [N1](n1-apertures.patch). The optional covering patch is independent. Run [the emitter probe](n1_aperture_probe.gd) alongside L2 with the same admitted Vulkan runner at 1920×1080. Run `python3 n1_profile.py <capture-directory>` from this directory with Pillow installed. Run [the production selector](../native_light_capacity.gd) against the app scripts both with and without `--apertures` after the engine argument separator. [Windows measurements](../../../../docs/research/ray-tracing/VQ-RTL-N1/README.md)
+
+For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and each listed radius and count. The trial uses the fitted lens diameter or optical sprite size for aircraft lamps and the visible lens diameter for REIL and beacon lights. Other lamps use Light3D size as a trial disc radius. The radius is capped at 10 m. It assigns four rays for landing beams and within 12 m of the camera or aircraft, one elsewhere and one for point lights. Housing stops remain independent. The native slot encodes the count above 20 bits of radius in 10 µm steps, exactly representable in the existing float slot. The legacy three-argument call retains its shared count.

@@ -24,6 +24,7 @@
 ## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
 ## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
+## `--rt_apertures=on` tests per-source lamp radii on an N1 build.
 ## `--rt_field=on` adds the near field mesh to L1 reflections on a research build with debug flags 200.
 ## `--rt_specular_range=<m>` overrides reflection reach for matched captures (0.05 to 100 metres).
 ## `--rt_ambient_range=<m>` (reach of the ambient rays), `--rt_debug_flags=<n>` (lane engine debug bits for A/B captures: 1 bounds early-outs off, 2 quad-shared occlusion off).
@@ -201,6 +202,7 @@ func start(request: Dictionary) -> Node:
 	Controller.StaticCasters.vegetation_reach_limit_m = clampf(vegetation_reach_m, 50.0,
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
+	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "")) == "on"
 	tracer.reflect_field = developer and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")

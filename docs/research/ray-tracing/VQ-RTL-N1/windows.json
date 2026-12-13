@@ -1,0 +1,697 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "both": {
+      "0": [
+        [
+          0.796915073567014,
+          0.0367941637297178
+        ],
+        [
+          0.18646704811484,
+          0.0416515411012817
+        ]
+      ],
+      "1": [
+        [
+          0.79566483729655,
+          0.040245435736701
+        ],
+        [
+          0.190706939668731,
+          0.045183064292746
+        ]
+      ],
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f"
+    },
+    "broken": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "counts": [
+        1,
+        4
+      ],
+      "matched": 0,
+      "radii": [
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725"
+    },
+    "clear": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "counts": [],
+      "matched": 0,
+      "radii": [],
+      "stops": [],
+      "sha256": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725"
+    },
+    "edge": {
+      "0": [
+        [
+          0.786268065811422,
+          0.266197969137999
+        ],
+        [
+          0.198478627713064,
+          0.263447145036192
+        ]
+      ],
+      "1": [
+        [
+          0.840166188191283,
+          0.233006215740034
+        ],
+        [
+          0.218902304604126,
+          0.247584004726486
+        ]
+      ],
+      "counts": [
+        1,
+        1
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "154263cb350642c47758a70244551392b8bca6ec70ce6fa50fad7fd3e992dc89"
+    },
+    "green": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          0.79566483729655,
+          0.040245435736701
+        ],
+        [
+          0.190706939668731,
+          0.045183064292746
+        ]
+      ],
+      "counts": [
+        1,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "f6d15fa023018a639eeda1823227c387dd9e2f1675a9e8433dc5b089d87d2df3"
+    },
+    "housing": {
+      "0": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.02,
+        0.04
+      ],
+      "stops": [
+        0.0,
+        0.2
+      ],
+      "sha256": "5ce6ff279448f51162e8b86b3d70302bdc5ac97246618f1a175c0ca0d1cc4fb9"
+    },
+    "invalid": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          0.79566483729655,
+          0.040245435736701
+        ],
+        [
+          0.190706939668731,
+          0.045183064292746
+        ]
+      ],
+      "counts": [
+        1,
+        4
+      ],
+      "matched": 1,
+      "radii": [
+        -1,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "d0f3dcac357b6efcf5546c67572c8a9660897c29aa9f6075cb4e503e8920a02f"
+    },
+    "legacy": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "counts": [],
+      "matched": 2,
+      "radii": [],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "2383ae41a13935be4420e04e371af2f4c03e35f786edcc2d429f4dca3e01885d"
+    },
+    "other_housing": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.02,
+        0.04
+      ],
+      "stops": [
+        0.2,
+        0.0
+      ],
+      "sha256": "d9f92ea3dbe9e799069ee91a69c02f9f6a63ce3ac5545711b53345d6abcdc1e8"
+    },
+    "point": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "counts": [
+        4,
+        1
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "2383ae41a13935be4420e04e371af2f4c03e35f786edcc2d429f4dca3e01885d"
+    },
+    "red": {
+      "0": [
+        [
+          0.796915073567014,
+          0.0367941637297178
+        ],
+        [
+          0.18646704811484,
+          0.0416515411012817
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "counts": [
+        4,
+        1
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "e002c01f62290eceb57372a24fc1f9035e5c4aec6ee158349d55d462c4e99457"
+    },
+    "split": {
+      "0": [
+        [
+          0.797417338785864,
+          0.110385786480574
+        ],
+        [
+          0.187361513325925,
+          0.119372423410478
+        ]
+      ],
+      "1": [
+        [
+          0.79566483729655,
+          0.040245435736701
+        ],
+        [
+          0.190706939668731,
+          0.045183064292746
+        ]
+      ],
+      "counts": [
+        1,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "d69b04656e4f16b4f337ae21792367e7cf90e96812ce06cfafaae9d9b0add1fa"
+    },
+    "swapped": {
+      "0": [
+        [
+          0.797417338785864,
+          0.110385786480574
+        ],
+        [
+          0.187361513325925,
+          0.119372423410478
+        ]
+      ],
+      "1": [
+        [
+          0.79566483729655,
+          0.040245435736701
+        ],
+        [
+          0.190706939668731,
+          0.045183064292746
+        ]
+      ],
+      "counts": [
+        4,
+        1
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ],
+      "sha256": "d69b04656e4f16b4f337ae21792367e7cf90e96812ce06cfafaae9d9b0add1fa"
+    },
+    "withdraw": {
+      "0": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "1": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "counts": [],
+      "matched": 0,
+      "radii": [],
+      "stops": [],
+      "sha256": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725"
+    }
+  },
+  "checks": {
+    "both0": {
+      "ok": true
+    },
+    "both1": {
+      "ok": true
+    },
+    "broken0": {
+      "ok": true
+    },
+    "broken1": {
+      "ok": true
+    },
+    "clear0": {
+      "ok": true
+    },
+    "clear1": {
+      "ok": true
+    },
+    "discard0": {
+      "ok": true
+    },
+    "discard1": {
+      "ok": true
+    },
+    "edge0": {
+      "ok": true
+    },
+    "edge1": {
+      "ok": true
+    },
+    "green0": {
+      "ok": true
+    },
+    "green1": {
+      "ok": true
+    },
+    "housing0": {
+      "ok": true
+    },
+    "housing1": {
+      "ok": true
+    },
+    "invalid0": {
+      "ok": true
+    },
+    "invalid1": {
+      "ok": true
+    },
+    "legacy0": {
+      "ok": true
+    },
+    "legacy1": {
+      "ok": true
+    },
+    "order": {
+      "ok": true
+    },
+    "other_housing0": {
+      "ok": true
+    },
+    "other_housing1": {
+      "ok": true
+    },
+    "point0": {
+      "ok": true
+    },
+    "point1": {
+      "ok": true
+    },
+    "red0": {
+      "ok": true
+    },
+    "red1": {
+      "ok": true
+    },
+    "split0": {
+      "ok": true
+    },
+    "split1": {
+      "ok": true
+    },
+    "swapped0": {
+      "ok": true
+    },
+    "swapped1": {
+      "ok": true
+    },
+    "variance": {
+      "ok": true
+    },
+    "withdraw0": {
+      "ok": true
+    },
+    "withdraw1": {
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "ok": true,
+  "step": "VQ-RTL-N1 positional emitters",
+  "driver": "621.40",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "editor_sha256": "cae31fbba43bcff0f294be21da5153a57ebf9be37e7a043aeef6642c5b0d7df3",
+  "edge": {
+    "split": [
+      {
+        "width_10_90_px": 85.83872592401211,
+        "reference_width_px": 82.45015369685905,
+        "offset_50_px": -2.0053055181132464,
+        "signed_bias": 0.0010924938596817556,
+        "profile_rmse": 0.010550909709346147,
+        "row_noise_rms": 0.10699399004278129
+      },
+      {
+        "width_10_90_px": 81.90273383097889,
+        "reference_width_px": 82.45015369685905,
+        "offset_50_px": 0.08582564680641269,
+        "signed_bias": -1.6825328682907865e-05,
+        "profile_rmse": 0.004939695217149367,
+        "row_noise_rms": 0.03301118406950962
+      }
+    ],
+    "both": [
+      {
+        "width_10_90_px": 83.16845713169624,
+        "reference_width_px": 82.45015369685905,
+        "offset_50_px": -0.27431100724022883,
+        "signed_bias": -0.00044613680769453417,
+        "profile_rmse": 0.004756676356564487,
+        "row_noise_rms": 0.03267859169203735
+      },
+      {
+        "width_10_90_px": 81.90273383097889,
+        "reference_width_px": 82.45015369685905,
+        "offset_50_px": 0.08582564680641269,
+        "signed_bias": -1.6825328682907865e-05,
+        "profile_rmse": 0.004939695217149367,
+        "row_noise_rms": 0.03301118406950962
+      }
+    ]
+  },
+  "control2": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "apertures": false,
+    "ok": true,
+    "repeat_delta": 0.0,
+    "samples": [
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 31,
+        "matched": 31,
+        "red_mean": 1.0,
+        "requested": 31
+      },
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 32,
+        "matched": 32,
+        "red_mean": 0.0,
+        "requested": 32
+      },
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 0,
+        "matched": 0,
+        "red_mean": 1.0,
+        "requested": 0
+      }
+    ],
+    "shadow_delta": 1.0
+  },
+  "disc2": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "apertures": true,
+    "ok": true,
+    "repeat_delta": 0.0,
+    "samples": [
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 31,
+        "matched": 31,
+        "red_mean": 1.0,
+        "requested": 31
+      },
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 32,
+        "matched": 32,
+        "red_mean": 0.0,
+        "requested": 32
+      },
+      {
+        "active": true,
+        "capacity": 1024,
+        "listed": 0,
+        "matched": 0,
+        "red_mean": 1.0,
+        "requested": 0
+      }
+    ],
+    "shadow_delta": 1.0
+  }
+}
