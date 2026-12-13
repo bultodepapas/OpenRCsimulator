@@ -199,7 +199,7 @@ var _sun: DirectionalLight3D
 var _mountain_shower: Node3D
 var _fireflies: Node3D # SC-FIREFLY-RT
 var _runway_lamps: Node3D # LU-RT runway lamps
-var _ambient_sky: Node3D
+var _ambient_views: Array[Node3D] = []
 var _field_node: Node3D
 
 
@@ -666,8 +666,8 @@ func _ready() -> void:
 		# tick-zero model and camera without advancing simulation, clocks or input.
 		_render_pose(_current_pose(), session.surfaces(), _prop_angle)
 		_present_ambient()
-	if _ambient_sky != null:
-		await _ambient_sky.finish_preparation()
+	for ambient in _ambient_views:
+		await ambient.finish_preparation()
 	startup_complete = true
 	startup_finished.emit()
 
@@ -1413,12 +1413,11 @@ func _prepare_flight() -> void:
 			_mountain_shower = shower_script.new()
 			_mountain_shower.name = "MountainShower"
 			_field_node.add_child(_mountain_shower)
-	var ambient_study := args.has("ambient-study")
-	if ambient_study or (interactive_start and FieldDetail.balloon_requested()):
+	if args.has("ambient-study") or interactive_start or args.has("quick-flight"):
 		var scenery_options := preload("res://scenery/scenery.gd").options()
-		var balloon_model := FieldDetail.balloon_model(scenery_options.quality)
-		if ambient_study or balloon_model != "off":
-			_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args, scenery_options, balloon_model)
+		var balloon_model := FieldDetail.balloon_model(scenery_options.quality) if interactive_start else "off"
+		if args.has("ambient-study") or balloon_model != "off" or session.weather_is_calm():
+			_ambient_views = load("res://scenery/ambient_sky.gd").install_flight(self, args, scenery_options, balloon_model)
 	if args.has("trace"):
 		if not session.aircraft.ok or not session.surface_error.is_empty():
 			# Never record a "flight" on invalid data (it would be a ballistic throw): fail the run instead.
@@ -1436,8 +1435,8 @@ func _prepare_flight() -> void:
 		_soundscape_audio.name = "FlightAudio"
 		add_child(_soundscape_audio)
 		_soundscape_audio.configure(self)
-		if _ambient_sky != null:
-			_ambient_sky.bind_flight_audio(_soundscape_audio)
+		for ambient in _ambient_views:
+			ambient.bind_flight_audio(_soundscape_audio)
 		if session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
 	_mark_sound_preparation(&"lake_ambience")
@@ -1758,8 +1757,8 @@ func _process(delta: float) -> void:
 	# Crash focus can place the camera again after _render_pose(). Submit only
 	# after its final pose, before this frame is drawn.
 	if not _rig.pending_history_reset.is_empty():
-		if _ambient_sky != null:
-			_ambient_sky.invalidate_view()
+		for ambient in _ambient_views:
+			ambient.invalidate_view()
 		_rig.commit_history_reset()
 	_present_ambient()
 	if _lens != null:
@@ -3005,8 +3004,8 @@ func restore_checkpoint(candidate: Variant) -> Dictionary:
 		_crash_director.reset()
 	if _lens != null:
 		_lens.reset(session.sim.tick)
-	if _ambient_sky != null:
-		_ambient_sky.visual_restore_finished()
+	for ambient in _ambient_views:
+		ambient.visual_restore_finished()
 	_present_ambient()
 	_note = "Checkpoint restored; visual context: " + _visual_context_status
 	return {ok = true, context_status = _visual_context_status, economics_restored = not prepared_economics.is_empty(), errors = []}
@@ -3072,8 +3071,8 @@ func restore_sky_presentation(transport: Dictionary) -> void:
 
 
 func _refresh_sky(retained_exposure: float = -1.0) -> void:
-	if _ambient_sky != null:
-		_ambient_sky.invalidate_view()
+	for ambient in _ambient_views:
+		ambient.invalidate_view()
 	# Appearance-only changes retain the eye's current adaptation, including while paused.
 	# A combined lighting edit has already installed its newly selected exposure.
 	var exposure: float = retained_exposure if retained_exposure > 0.0 else _env.tonemap_exposure
@@ -3186,8 +3185,8 @@ func _prepare_lighting_edit(raw: Variant) -> Dictionary:
 
 
 func _publish_lighting_edit(prepared: Dictionary) -> void:
-	if _ambient_sky != null:
-		_ambient_sky.invalidate_view()
+	for ambient in _ambient_views:
+		ambient.invalidate_view()
 	if recorder.recording and not recorder.trace.meta.has("visual_context"):
 		recorder.trace.meta.visual_context = prepared.initial_context
 	_visual_timeline = prepared.timeline
@@ -4145,8 +4144,9 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 	recorder.start(_trace_meta())
 	for i in ticks:
 		session.sim.step()
-		if _ambient_sky != null and (i+1) % 12 == 0:
-			_ambient_sky.flush()
+		if (i+1) % 12 == 0:
+			for ambient in _ambient_views:
+				ambient.flush()
 		if not session.sim.fault_reason.is_empty() or session.sim.tick != i + 1:
 			recorder.recording = false
 			push_error("--trace aborted at tick %d: %s" % [session.sim.tick, session.sim.fault_reason])
@@ -4167,8 +4167,8 @@ func _present_ambient(capture := false) -> void:
 		_fireflies.present(_camera, session.sim.time(), _lighting, sky_config)
 	if is_instance_valid(_runway_lamps):
 		_runway_lamps.present(_camera, session.sim.time())
-	if _ambient_sky != null:
-		_ambient_sky.present(_camera, _lighting, sky_config, _env, capture)
+	for ambient in _ambient_views:
+		ambient.present(_camera, _lighting, sky_config, _env, capture)
 
 
 func _capture(t: float, c: Dictionary, out: String) -> void:

@@ -62,10 +62,6 @@ static func parked_detail(scenery_quality: String) -> String:
 		_: return "standard"
 
 
-static func balloon_requested() -> bool:
-	return _balloon_model in ["auto", "classic", "detailed"]
-
-
 ## Resolve once when the Club field is built, using its installed scenery tier.
 static func balloon_model(scenery_quality: String) -> String:
 	if _balloon_model == "auto":

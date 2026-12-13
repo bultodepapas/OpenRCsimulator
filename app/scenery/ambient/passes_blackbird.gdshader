@@ -13,7 +13,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = COLOR.rgb;
-	// The detailed skin stores glazing in U. The Low mesh defaults to zero.
+	// The skin stores glazing in U.
 	ROUGHNESS = mix(0.66, 0.17, UV.x);
 	METALLIC = 0.18;
 }

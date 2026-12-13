@@ -1,6 +1,7 @@
 extends SceneTree
 
 const BlackbirdWitness := preload("res://scenery/ambient/blackbird_witness.gd")
+const AmbientSky := preload("res://scenery/ambient_sky.gd")
 const Passes := preload("res://scenery/ambient/passes.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 
@@ -18,7 +19,28 @@ func _initialize() -> void:
 	call_deferred("_check")
 
 
+func _check_lottery() -> void:
+	assert(AmbientSky._clear_corridor({preset = "classic"}))
+	assert(AmbientSky._clear_corridor({preset = "clear"}))
+	assert(not AmbientSky._clear_corridor({preset = "clear", motion = "aloft", wind_aloft_speed_mps = 5.}))
+	assert(not AmbientSky._clear_corridor({preset = "overcast"}))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 711
+	var wins := 0
+	var delays := {}
+	for launch in 100000:
+		var encounter := AmbientSky._roll_encounter(rng)
+		if encounter.is_empty():
+			continue
+		wins += 1
+		assert(encounter.delay % 240 == 0 and encounter.delay >= 480 and encounter.delay <= 7680)
+		delays[encounter.delay] = true
+	assert(wins > 850 and wins < 1150 and delays.size() == 31)
+	print("SC-FLYBY selected %d of 100000 launches, %d distinct delays" % [wins, delays.size()])
+
+
 func _check() -> void:
+	_check_lottery()
 	var witness := BlackbirdWitness.new()
 	var route := PackedVector3Array([Vector3(-480, 115, -480), Vector3(480, 115, 480)])
 	var outside := {identity = "fixture", proxies = [{bounds_north_min = 300., bounds_north_max = 309.,
@@ -40,36 +62,30 @@ func _check() -> void:
 	witness.calm = true
 	assert(witness.can_hear(Vector3(0, 1.7, 0)))
 	assert(not witness.can_hear(Vector3(0, 3, 0)))
+	var traffic := Passes.new()
+	root.add_child(traffic)
+	traffic.setup(Layers.PRIMARY, false)
+	assert(not ResourceLoader.has_cached("res://data/scenery/blackbird/detailed.glb"))
+	assert(traffic.get_child_count() == 4)
 	var pass_view := Passes.new()
 	root.add_child(pass_view)
-	pass_view.setup(Layers.PRIMARY)
-	assert(not ResourceLoader.has_cached("res://data/scenery/blackbird/detailed.glb"))
-	assert(pass_view.get_child_count()==5)
-	for child: MeshInstance3D in pass_view.get_children():
+	pass_view.setup(Layers.PRIMARY, true)
+	assert(pass_view.get_child_count() == 1)
+	for child: MeshInstance3D in traffic.get_children() + pass_view.get_children():
 		assert(not child.visible and child.layers==Layers.PRIMARY)
 		assert(child.gi_mode==GeometryInstance3D.GI_MODE_DISABLED)
 		assert(child.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		assert(child.mesh.get_surface_count()==1)
 	var fast := pass_view.get_node("ResearchAircraft") as MeshInstance3D
-	var disc := pass_view.get_node("Disc") as MeshInstance3D
+	var disc := traffic.get_node("Disc") as MeshInstance3D
 	var bounds := fast.mesh.get_aabb().size
-	assert(absf(bounds.x-32.73)<.002 and absf(bounds.z-16.94)<.002)
-	assert(fast.mesh.surface_get_array_index_len(0) == 752 * 3)
+	assert(absf(bounds.x-32.73)<.02 and absf(bounds.z-16.94)<.02)
 	assert(fast.material_override.shader.resource_path.ends_with("passes_blackbird.gdshader"))
-	var detailed_view := Passes.new()
-	detailed_view.setup(Layers.PRIMARY, true)
-	var detailed := detailed_view.get_node("ResearchAircraft") as MeshInstance3D
-	var detailed_mesh := detailed.mesh as ArrayMesh
-	assert(detailed_mesh != null and detailed_mesh.get_surface_count() == 1)
-	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
-	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_NORMAL)
-	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
-	var indices := detailed_mesh.surface_get_array_index_len(0)
-	assert(indices > 752 * 3 and indices <= 20000 * 3)
-	var detailed_bounds := detailed_mesh.get_aabb()
-	assert(absf(detailed_bounds.size.x - bounds.x) < .02 and absf(detailed_bounds.size.z - bounds.z) < .02)
-	assert(detailed.material_override.shader == fast.material_override.shader)
-	detailed_view.free()
+	var mesh := fast.mesh as ArrayMesh
+	assert(mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
+	assert(mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_NORMAL)
+	assert(mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
+	assert(mesh.surface_get_array_index_len(0) == 17224 * 3)
 	assert(disc.mesh.get_aabb().size.is_equal_approx(Vector3(12.,3.11,12.)))
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -89,16 +105,16 @@ func _check() -> void:
 	pass_view.prepare_blackbird(null)
 	var compatibility := DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	if compatibility:
-		assert(pass_view.get_child_count() == 6 and prepared_triangles.is_empty())
+		assert(pass_view.get_child_count() == 2 and prepared_triangles.is_empty())
 		await RenderingServer.frame_post_draw
 		await process_frame
 	pass_view.child_exiting_tree.disconnect(observe_preparation)
 	root.scaling_3d_scale = original_scale
 	if compatibility:
-		assert(prepared_triangles == [752])
+		assert(prepared_triangles == [17224])
 	else:
 		assert(prepared_triangles.is_empty())
-	assert(pass_view.get_child_count() == 5 and not fast.visible and root.get_camera_3d() == camera)
+	assert(pass_view.get_child_count() == 1 and not fast.visible and root.get_camera_3d() == camera)
 	var packet := PackedFloat64Array()
 	packet.resize(Passes.SIZE)
 	packet[0]=1.
@@ -108,8 +124,8 @@ func _check() -> void:
 	packet[9]=1.
 	packet[13]=1.
 	packet[27]=1080.
-	pass_view.present(packet,camera)
-	assert(pass_view.get_node("Twinjet").visible and not fast.visible)
+	traffic.present(packet,camera)
+	assert(traffic.get_node("Twinjet").visible and not fast.visible)
 	packet[0]=2.
 	for heading: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK,
 			Vector3(3.,0.,-4.).normalized(), Vector3(-4.,0.,3.).normalized(),
@@ -120,7 +136,7 @@ func _check() -> void:
 		for bank: float in [-.36, 0., .36]:
 			packet[33] = bank
 			pass_view.present(packet,camera)
-			assert(fast.visible and not pass_view.get_node("Twinjet").visible)
+			assert(fast.visible)
 			assert(fast.basis.x.dot(heading) > .99999)
 			var level_up := Vector3.UP.slide(heading).normalized()
 			assert(fast.basis.y.is_equal_approx(level_up.rotated(heading, bank)))
@@ -135,11 +151,12 @@ func _check() -> void:
 	packet[20]=-.93
 	packet[21]=1.
 	packet[24]=81.+2./3.
-	pass_view.present(packet,camera)
-	assert(disc.visible and pass_view.get_node("Meteor").visible)
+	traffic.present(packet,camera)
+	assert(disc.visible and traffic.get_node("Meteor").visible and not traffic.get_node("Twinjet").visible)
 	assert(absf(float(disc.material_override.get_shader_parameter("visibility_gain"))-.75)<1e-6)
 	pass_view.present(PackedFloat64Array(),camera)
-	for child: MeshInstance3D in pass_view.get_children():
+	traffic.present(PackedFloat64Array(),camera)
+	for child: MeshInstance3D in traffic.get_children() + pass_view.get_children():
 		assert(not child.visible)
 	var mixer := Mixer.new()
 	root.add_child(mixer)
@@ -147,7 +164,7 @@ func _check() -> void:
 	var bus := AudioServer.bus_count-1
 	AudioServer.set_bus_name(bus,mixer.environment_bus())
 	pass_view.bind_sound(mixer, mixer.mix_updated)
-	var voice := pass_view.get_child(5) as AudioStreamPlayer
+	var voice := pass_view.get_child(1) as AudioStreamPlayer
 	assert(voice!=null and not voice.playing and voice.bus==mixer.environment_bus())
 	packet[0]=0.; packet[2]=0.; packet[29]=1.
 	pass_view.present(packet,camera)
@@ -174,6 +191,7 @@ func _check() -> void:
 	AudioServer.remove_bus(bus)
 	mixer.free()
 	pass_view.free()
+	traffic.free()
 	camera.free()
 	print("SC-JET SC-FLYBY SC-SKY-N pass meshes and packet lifecycle passed")
 	quit()

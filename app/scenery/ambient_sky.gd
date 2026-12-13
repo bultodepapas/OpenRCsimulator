@@ -9,6 +9,8 @@ const Rain := preload("res://render/lens/rain_model.gd")
 const World := preload("res://render/world/world.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const BlackbirdWitness := preload("res://scenery/ambient/blackbird_witness.gd")
+const RB := preload("res://physics/rigid_body.gd")
+const TICKS_PER_SECOND := 240
 const WITNESS := 1
 const BALLOON := 2
 const TRAFFIC := 4
@@ -27,6 +29,8 @@ var _field: Node3D
 var _native: RefCounted
 var _balloon: Node3D
 var _blackbird_witness: BlackbirdWitness
+var _automatic_delay := 0
+var _airborne_ticks := 0
 var _blackbird_first_tick := 0
 var _blackbird_end_tick := 0
 var _flight_audio: Node
@@ -61,9 +65,51 @@ var accepted_batches := 0
 var submitted_draws := 0
 var last_failure := ""
 
-static func install(flight: Node, args: Dictionary, opts: Dictionary, model: String) -> Node3D:
+## Draw once at launch, independently of the balloon, weather and flight RNGs.
+## The native trajectory reaches its midpoint 12 seconds after its origin.
+static func _roll_encounter(rng: RandomNumberGenerator) -> Dictionary:
+	if rng.randi_range(1, 100) != 1:
+		return {}
+	return {delay = rng.randi_range(2, 32) * TICKS_PER_SECOND, seed = rng.randi()}
+
+
+## Classic clouds start at 1,500 m, well above this surveyed segment.
+static func _clear_corridor(sky: Dictionary) -> bool:
+	return sky.get("preset") in ["clear", "classic"] and (sky.get("motion") != "aloft" \
+		or sky.get("wind_aloft_speed_mps", 0.) == 0.)
+
+
+static func install_flight(flight: Node, args: Dictionary, opts: Dictionary, model: String,
+		rng: RandomNumberGenerator = null) -> Array[Node3D]:
+	var views: Array[Node3D] = []
+	if args.has("ambient-study") or model != "off":
+		var scenery := _install(flight, args, opts, model)
+		if scenery != null:
+			views.append(scenery)
+	# Reserve the balloon's single draw even while it is outside the camera.
+	var budget := str(args.get("ambient-draws", "8"))
+	if not budget.is_valid_int() or int(budget) <= views.size() or int(budget) > 8:
+		return views
+	if args.has("ambient-study") or args.has("capture") or args.has("trace") or args.has("visual_pose") \
+			or args.has("approach") or not flight.landing_direction.is_empty() or flight._scripted \
+			or flight._rig.view != "pilot" or not _clear_corridor(flight.sky_config) \
+			or not flight.session.weather_is_calm() or _sun_elevation(flight._lighting, World.visual_state()) <= 3.:
+		return views
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var encounter := _roll_encounter(rng)
+	if not encounter.is_empty():
+		# Separate native origins keep the balloon moving before and after the pass.
+		var visitor := _install(flight, {}, opts, "off", encounter)
+		if visitor != null:
+			views.append(visitor)
+	return views
+
+
+static func _install(flight: Node, args: Dictionary, opts: Dictionary, model: String, encounter := {}) -> Node3D:
 	var study := args.has("ambient-study")
-	var mode := str(args.get("ambient-study", "balloon"))
+	var mode := str(args.get("ambient-study", "balloon")) if encounter.is_empty() else "blackbird"
 	if not MODES.has(mode) or (study and OS.has_feature("template_release")):
 		return null
 	if flight.session == null or flight._scripted or not flight.workshop_trial.is_empty() \
@@ -84,7 +130,8 @@ static func install(flight: Node, args: Dictionary, opts: Dictionary, model: Str
 		print("ambient sky refused: invalid seed, skin or draw allowance")
 		return null
 	var owner = load("res://scenery/ambient_sky.gd").new()
-	owner.name = "AmbientSky"
+	owner.name = "AmbientSky" if encounter.is_empty() else "ClubFlyby"
+	owner._automatic_delay = int(encounter.get("delay", 0))
 	owner._features = MODES[mode]
 	if owner._features & BALLOON and not load("res://scenery/ambient/balloon_route.gd").clear(flight._camera_obstacles):
 		owner._features &= ~BALLOON
@@ -99,13 +146,13 @@ static func install(flight: Node, args: Dictionary, opts: Dictionary, model: Str
 		return null
 	owner._fixture = maxi(0, FIXTURES.find(mode))
 	owner._detail = 3 if opts.quality == "high" else (1 if opts.quality == "low" else 2)
-	if not study:
+	if mode == "balloon" and not study:
 		owner._detailed_balloon = model == "detailed"
 		owner._detail = 3 if owner._detailed_balloon else 1
-	owner._seed = int(seed_text)
-	owner._random_route_seed = mode == "blackbird" and not args.has("ambient-seed")
+	owner._seed = int(encounter.get("seed", seed_text))
+	owner._random_route_seed = study and mode == "blackbird" and not args.has("ambient-seed")
 	owner._skin = int(skin_text)
-	owner._spare = int(cap_text)
+	owner._spare = int(cap_text) if encounter.is_empty() else 1
 	owner._field = flight._field_node
 	owner._session = flight.session
 	owner._view.resize(43)
@@ -162,8 +209,8 @@ func _bind() -> bool:
 		random.randomize()
 		_seed = random.randi()
 	_generation = receipt.generation
-	_committed = _session.sim.tick
-	_observed = _committed
+	_observed = _session.sim.tick
+	_committed = _observed + _automatic_delay
 	var id := PackedInt64Array([1, _session.get_instance_id(), _generation, _committed,
 		active, _fixture, _seed, _skin, _detail, _field.get_instance_id()])
 	if not _native.configure(id, weather, _anchors):
@@ -176,6 +223,8 @@ func _bind() -> bool:
 		# The straight-line acoustic model assumes still air.
 		_blackbird_witness = BlackbirdWitness.new()
 		_blackbird_witness.calm = weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
+		if _automatic_delay and not _blackbird_witness.calm:
+			return _fail("automatic flyby requires still air")
 		var window: Vector2i = _native.blackbird_tick_window()
 		_blackbird_first_tick = _committed + window.x
 		_blackbird_end_tick = _committed + window.y
@@ -193,7 +242,8 @@ func _bind() -> bool:
 	if _features & TRAFFIC and _passes == null:
 		_passes = load("res://scenery/ambient/passes.gd").new()
 		add_child(_passes)
-		_passes.setup(Layers.PRIMARY, _fixture == FIXTURES.find("blackbird") and _detail >= 2)
+		if not _passes.setup(Layers.PRIMARY, _blackbird_witness != null):
+			return _fail("pass mesh unavailable")
 	_shown_tick = -1
 	last_failure = ""
 	return true
@@ -214,7 +264,26 @@ func _bind_pass_voice() -> void:
 		_passes.bind_sound(_flight_audio.soundscape, _flight_audio.mix_updated)
 
 
+func _retire() -> void:
+	_native = null
+	_needs_bind = false
+	_clear()
+	if _session.sim.stepped.is_connected(_on_tick):
+		_session.sim.stepped.disconnect(_on_tick)
+	# The flight may still be iterating over its views.
+	_release.call_deferred()
+
+
+func _release() -> void:
+	if get_parent() != null:
+		get_parent()._ambient_views.erase(self)
+	queue_free()
+
+
 func _transition() -> void:
+	if _automatic_delay:
+		_retire()
+		return
 	# Close the old epoch synchronously, including a restore with no tick signal.
 	if _passes != null:
 		_passes.pause_sound(true)
@@ -247,11 +316,14 @@ func _clear(stop_sound := true) -> void:
 
 func _fail(reason: String) -> bool:
 	last_failure = reason
-	_native = null
-	_clear()
+	if _automatic_delay and _session.sim.stepped.is_connected(_on_tick):
+		_retire()
+	else:
+		_native = null
+		_clear()
 	return false
 
-func _on_tick(tick: int, _time: float, _state: PackedFloat64Array, _loads: PackedFloat64Array,
+func _on_tick(tick: int, _time: float, state: PackedFloat64Array, _loads: PackedFloat64Array,
 		_inputs: PackedFloat64Array, _aux: PackedFloat64Array) -> void:
 	if not is_inside_tree() or _native == null or tick == _observed:
 		return
@@ -259,6 +331,15 @@ func _on_tick(tick: int, _time: float, _state: PackedFloat64Array, _loads: Packe
 		_fail("accepted tick gap")
 	else:
 		_observed = tick
+		if _automatic_delay:
+			# Only the flat Club disk has a known zero ground datum.
+			var north := state[RB.POS]
+			var east := state[RB.POS + 1]
+			var airborne := -state[RB.POS + 2] > 10. and north * north + east * east < BlackbirdWitness.FLAT_RADIUS ** 2
+			_airborne_ticks = _airborne_ticks + 1 if airborne else 0
+			if not Engine.is_in_physics_frame() or _session.external_driver_enabled or not _session.crash.is_empty() \
+					or (tick >= _blackbird_first_tick and _airborne_ticks < 5 * TICKS_PER_SECOND):
+				_retire()
 
 func flush() -> bool:
 	if _native == null or _observed != _session.sim.tick:
@@ -273,6 +354,19 @@ func flush() -> bool:
 
 func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environment: Environment,
 		capture := false) -> void:
+	if _automatic_delay:
+		if _native == null or _observed < _committed:
+			return
+		if _observed >= _blackbird_end_tick:
+			_clear(false)
+			if not _passes.pressure_playing():
+				_retire()
+			return
+		if _observed >= _blackbird_first_tick and (capture or get_parent()._rig.view != "pilot" \
+				or not _blackbird_witness.can_hear(camera.get_camera_transform().origin) \
+				or not _clear_corridor(sky) or not _session.weather_is_calm()):
+			_retire()
+			return
 	if _needs_bind and not _bind():
 		return
 	if not flush() or not is_inside_tree() or not camera.is_current() \
@@ -313,7 +407,7 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	var elevation := _sun_elevation(lighting, visual)
 	var preset := str(sky.get("preset", "classic"))
 	_view[19] = elevation
-	_view[20] = float(preset == "clear")
+	_view[20] = float(_clear_corridor(sky) if _automatic_delay else preset == "clear")
 	_view[21] = float(Policy.reduced_flashes or sky.get("flashes") in ["reduced", "off"])
 	_view[22] = float(history)
 	if _blackbird_witness != null:

@@ -65,32 +65,34 @@ static func _meteor_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-static func _blackbird_mesh(detailed: bool) -> Mesh:
-	if detailed:
-		var packed := load("res://data/scenery/blackbird/detailed.glb") as PackedScene
-		if packed != null:
-			var source := packed.instantiate()
-			var aircraft := source as MeshInstance3D
-			if aircraft == null:
-				aircraft = source.find_child("Blackbird", true, false) as MeshInstance3D
-			var mesh: Mesh = aircraft.mesh if aircraft != null else null
-			source.free()
-			if mesh != null:
-				return mesh
-		push_error("Detailed Blackbird mesh missing from scenery asset")
-	return Art.blackbird()
+static func _blackbird_mesh() -> Mesh:
+	var packed := load("res://data/scenery/blackbird/detailed.glb") as PackedScene
+	if packed == null:
+		return null
+	var source := packed.instantiate()
+	var aircraft := source as MeshInstance3D
+	if aircraft == null:
+		aircraft = source.find_child("Blackbird", true, false) as MeshInstance3D
+	var mesh: Mesh = aircraft.mesh if aircraft != null else null
+	source.free()
+	return mesh
 
 
-func setup(layer_mask: int, detailed_blackbird := false) -> void:
-	if _jet != null or layer_mask<=0:
-		return
+func setup(layer_mask: int, blackbird: bool) -> bool:
+	if _mask != 0 or layer_mask <= 0:
+		return false
 	_mask = layer_mask
+	if blackbird:
+		var body := _blackbird_mesh()
+		if body == null:
+			return false
+		_blackbird = _mesh("ResearchAircraft", body, BlackbirdShader, 3)
+		return true
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	_jet = _mesh("Twinjet",quad,JetShader,3)
 	_ice = _mesh("HighIce",_ice_mesh(),IceShader,2)
 	_meteor = _mesh("Meteor",_meteor_mesh(),MeteorShader,1)
-	_blackbird = _mesh("ResearchAircraft",_blackbird_mesh(detailed_blackbird),BlackbirdShader,3)
 	_disc = _mesh("Disc",Art.disc(),SolidShader,3)
 	# Positions are supplied by the shader after native view culling.
 	var bounds := AABB(Vector3.ONE*-100000.,Vector3.ONE*200000.)
@@ -98,6 +100,7 @@ func setup(layer_mask: int, detailed_blackbird := false) -> void:
 	_meteor.custom_aabb = bounds
 	_corners.resize(ICE_VERTICES)
 	_parcels.resize(ICE_VERTICES)
+	return true
 
 
 ## Prepare the first Compatibility draw during loading. GLES3 selects the lit
@@ -173,6 +176,10 @@ func _notification(what: int) -> void:
 		pause_sound(true)
 
 
+func pressure_playing() -> bool:
+	return _player != null and _player.playing
+
+
 func pause_sound(paused: bool) -> void:
 	if paused:
 		if not _mix_updated.is_null() and _mix_updated.is_connected(_play_pressure):
@@ -186,8 +193,9 @@ func hide_all(stop_sound := true) -> void:
 		_jet.hide()
 		_ice.hide()
 		_meteor.hide()
-		_blackbird.hide()
 		_disc.hide()
+	if _blackbird != null:
+		_blackbird.hide()
 	if stop_sound:
 		pause_sound(true)
 
@@ -244,35 +252,38 @@ func _present_ice(p: PackedFloat64Array) -> void:
 
 
 func present(p: PackedFloat64Array, camera: Camera3D) -> void:
-	if _jet==null or p.size()!=SIZE or not is_instance_valid(camera):
+	if (_blackbird == null and _jet == null) or p.size()!=SIZE or not is_instance_valid(camera):
 		hide_all()
 		return
 	var kind := int(p[0])
+	if _blackbird != null:
+		_blackbird.visible = kind == 2
+		if _blackbird.visible:
+			# Local +X is the nose. Bank about the inclined track.
+			var forward := _vec(p,6)
+			var span := forward.cross(Vector3.UP).normalized()
+			var level := Basis(forward, span.cross(forward), span)
+			_blackbird.global_position = _vec(p,3)
+			_blackbird.basis = level * Basis(Vector3.RIGHT, p[33])
+			_blackbird.material_override.set_shader_parameter(&"visibility_gain", p[9])
+		# The wave reaches the pilot even if the entire pass was offscreen.
+		if p[29] > 0 and _player != null and not get_tree().paused and not _mix_updated.is_connected(_play_pressure):
+			_mix_updated.connect(_play_pressure, CONNECT_ONE_SHOT)
+		return
 	_jet.visible = kind==1
-	_blackbird.visible = kind==2
 	_disc.visible = kind==3
 	_ice.visible = p[1]>=3 and p[1]<=ICE_VERTICES
 	_meteor.visible = p[2]==1
 	if _jet.visible:
 		_present_jet(p,camera)
-	if _blackbird.visible or _disc.visible:
-		var solid := _blackbird if _blackbird.visible else _disc
-		var solid_mat: ShaderMaterial = solid.material_override
-		solid.global_position = _vec(p,3)
-		if _blackbird.visible:
-			# Local +X is the nose. Keep the unbanked wing level across
-			# the track, including on a climb or descent, then apply roll.
-			var forward := _vec(p,6)
-			var span := forward.cross(Vector3.UP).normalized()
-			var level := Basis(forward, span.cross(forward), span)
-			solid.basis = level * Basis(Vector3.RIGHT, p[33])
-		else:
-			solid.rotation = Vector3(0., PI if p[6] < 0. else 0., p[33])
+	if _disc.visible:
+		_disc.global_position = _vec(p,3)
+		_disc.rotation = Vector3(0., PI if p[6] < 0. else 0., p[33])
+		var solid_mat: ShaderMaterial = _disc.material_override
 		solid_mat.set_shader_parameter(&"visibility_gain",p[9])
-		if _disc.visible:
-			solid_mat.set_shader_parameter(&"rim_night",p[10])
-			solid_mat.set_shader_parameter(&"rim_phase",p[32])
-			solid_mat.set_shader_parameter(&"reduced",bool(p[28]))
+		solid_mat.set_shader_parameter(&"rim_night",p[10])
+		solid_mat.set_shader_parameter(&"rim_phase",p[32])
+		solid_mat.set_shader_parameter(&"reduced",bool(p[28]))
 	if _ice.visible:
 		_present_ice(p)
 	if _meteor.visible:
@@ -282,8 +293,6 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		mat.set_shader_parameter(&"age_ticks",p[24])
 		mat.set_shader_parameter(&"sky_gain",p[25])
 		mat.set_shader_parameter(&"pixel_height",p[27])
-	if p[29] > 0 and _player != null and not get_tree().paused and not _mix_updated.is_connected(_play_pressure):
-		_mix_updated.connect(_play_pressure, CONNECT_ONE_SHOT)
 
 
 func _play_pressure() -> void:
