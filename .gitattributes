@@ -341,6 +341,7 @@
 /research/engine-upgrade/metalfx/*.gd text eol=lf
 /research/engine-upgrade/metalfx/alpha_qualification_experiment.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h0-surface-table.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h1-material-identity.patch text eol=lf -whitespace
 /app/render/frame_generation*.gd text eol=lf
 /app/render/frame_generation*.gd.uid text eol=lf
 /app/tests/test_frame_generation*.gd text eol=lf

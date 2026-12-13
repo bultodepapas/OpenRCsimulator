@@ -60,3 +60,28 @@ openrc/ray_tracing/surface_table_probe=true
 The fixture toggles diagnostic bit 4. A reflected red caster should turn blue and a blue caster should turn red only when the fragment shader reads the table. The two colours trade places, one caster leaves, both leave, and two visible MultiMesh items enter alongside a regular mesh. Raising the visible batch to 4,096 should preserve ordinary packed colours for the entire 4,097-entry scene. Reducing it to two items should restore the lookup. Each capture checks the traced population, published row count, allocated table bytes or colour as applicable. Clearing the bit must release the table and restore the original reflection. For a negative control, run the same fixture on the baseline executable. To test admission on the candidate, remove the second startup setting, add `--expect-table-disabled` after the engine's `--` and require the packed colours in every frame captured.
 
 For valid-geometry F2 checks pass `--surface-validation` to the F2 script. On Vulkan, request `--gpu-validation --verbose` and retain loader output proving the Khronos layer was inserted into the Godot process. Keep the swapped-UV control in a disposable project. The [hardware record](../../../../docs/research/ray-tracing/VQ-RTL-H0/README.md) identifies the measured configurations and remaining gates.
+
+## Per-hit material and instance identity (H1)
+
+Apply the [H1 patch](h1-material-identity.patch) on top of H0 and rebuild the same editor. Use the F2 project and both startup settings above. Copy the [standalone H1 fixture](h1_material_identity_probe.gd) into the project. On an admitted Linux GPU run the following with fresh output directories.
+
+```sh
+export RT_RESOLUTION=1920x1080
+export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LOADER_DEBUG=layer
+export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
+runner=research/performance/raytracing/run_gpu_fixture.sh
+bash "$runner" "$editor" "$project" "$project/h1_material_identity_probe.gd" "$out/pass" --gpu-validation --verbose
+RT_USER_ARGS=--swap-expected-materials bash "$runner" "$editor" "$project" "$project/h1_material_identity_probe.gd" "$out/mutated" --gpu-validation --verbose
+```
+
+The fixture sets debug bit 8. Each committed hit reads one 48-byte row by TLAS ordinal, checks that the BLAS geometry index is zero and bounds the primitive index by its surface's triangle count. Read its three `uvec4` fields in order. Split 64-bit values are low word first.
+
+| Field | Contents |
+| --- | --- |
+| Material | Base material RID, mesh surface index, primitive count |
+| Instance | Renderer instance lifetime key, MultiMesh item index, packed caster RGB |
+| Binding | Material parameter revision, explicitly assigned `texture_albedo` RID (zero when absent) |
+
+The table holds up to 4,096 entries (192 KiB of GPU payload). The startup probe tracks Forward+ parameter updates even with bit 8 clear. Bit 8 controls row construction, upload and diagnostic access. Raster overlays and subsequent material passes are outside this base-material contract.
+
+The status dictionary lends the engine TLAS and table together for a synchronous query inside one render-thread callback. Keep both handles within that callback. A positive publication generation identifies one completed build and upload. An incomplete caster contributes zero rows. A missing pair, an out-of-range address or an unexpected miss on a target fails the positive fixture. The negative control must finish the same scene sequence and reject the two exchanged material identities. Inspect its structured report and the engine log alongside the exit code.
