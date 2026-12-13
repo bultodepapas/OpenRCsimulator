@@ -109,6 +109,7 @@ void main() { payload = vec4(1.0); }
 
 var _rd: RenderingDevice
 var _out := "user://f2-result.json"
+var _surface_validation := false
 var _frame := 0
 var _report := {"fixture": "VQ-RT-F2", "format": 2, "cases": [], "assumptions": {}, "negative": [], "notes": []}
 var _failed := 0
@@ -129,6 +130,9 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--surface-validation":
+			_surface_validation = true
+	_report["profile"] = "surface_validation" if _surface_validation else "full"
 
 
 func _process(_delta: float) -> bool:
@@ -562,15 +566,16 @@ func _run_setup_and_static() -> void:
 	var padded_vb := _vertex_buffer(padded)
 	var blas_padded := _build_blas([_geometry(padded_vb, 3, RID(), 0, 16, 16)], "stride 16, offset 16 triangle")
 
-	# A3a: the pinned tlas_build must refuse a zero hit-SBT range.
-	print("EXPECT-ERROR-BEGIN tlas_build without hit SBT range")
-	var probe_tlas := _own(_rd.tlas_create(1, 0))
-	var bare := RDAccelerationStructureInstance.new()
-	bare.blas = _blas_tri
-	var bare_err := _rd.tlas_build(probe_tlas, [bare])
-	print("EXPECT-ERROR-END")
-	_report["assumptions"]["tlas_build_zero_sbt_error"] = bare_err
-	_report["notes"].append({"tlas_build_with_zero_hit_sbt_range": "rejected" if bare_err != OK else "ACCEPTED"})
+	if not _surface_validation:
+		# A3a: the pinned tlas_build must refuse a zero hit-SBT range.
+		print("EXPECT-ERROR-BEGIN tlas_build without hit SBT range")
+		var probe_tlas := _own(_rd.tlas_create(1, 0))
+		var bare := RDAccelerationStructureInstance.new()
+		bare.blas = _blas_tri
+		var bare_err := _rd.tlas_build(probe_tlas, [bare])
+		print("EXPECT-ERROR-END")
+		_report["assumptions"]["tlas_build_zero_sbt_error"] = bare_err
+		_report["notes"].append({"tlas_build_with_zero_hit_sbt_range": "rejected" if bare_err != OK else "ACCEPTED"})
 
 	# A3b: a legitimate minimal pipeline and hit SBT range.
 	var rt_shader := _compile({RenderingDevice.SHADER_STAGE_RAYGEN: RAYGEN_SRC, RenderingDevice.SHADER_STAGE_MISS: MISS_SRC,
@@ -663,17 +668,19 @@ func _run_setup_and_static() -> void:
 	_report["notes"].append({"tlas_build_with_no_instances": empty_err})
 	if empty_err == OK:
 		_compare("empty TLAS: every ray misses", [], empty, _grid_rays())
-	var placeholder := RDAccelerationStructureInstance.new()
-	print("EXPECT-ERROR-BEGIN placeholder instance without BLAS")
-	var placeholder_tlas := _own(_rd.tlas_create(1, 0))
-	var placeholder_err := _rd.tlas_build(placeholder_tlas, [placeholder])
-	print("EXPECT-ERROR-END")
-	_report["notes"].append({"tlas_build_with_placeholder_instance": placeholder_err})
-	if placeholder_err == OK:
-		_compare("placeholder instance: every ray misses", [], placeholder_tlas, _grid_rays())
+	if not _surface_validation:
+		var placeholder := RDAccelerationStructureInstance.new()
+		print("EXPECT-ERROR-BEGIN placeholder instance without BLAS")
+		var placeholder_tlas := _own(_rd.tlas_create(1, 0))
+		var placeholder_err := _rd.tlas_build(placeholder_tlas, [placeholder])
+		print("EXPECT-ERROR-END")
+		_report["notes"].append({"tlas_build_with_placeholder_instance": placeholder_err})
+		if placeholder_err == OK:
+			_compare("placeholder instance: every ray misses", [], placeholder_tlas, _grid_rays())
 
 	_run_fragment_case(tri_tris, quad_tris)
-	_run_negative_cases(tri_vb, quad_vb)
+	if not _surface_validation:
+		_run_negative_cases(tri_vb, quad_vb)
 
 	_lifetime_tlas = _own(_rd.tlas_create(4, RenderingDevice.ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT))
 

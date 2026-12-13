@@ -68,7 +68,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
-**V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. Repeat on the RTX 3060 Ti with validation before closing the Linux row. H0 must next bind actual renderer-owned data and exercise material reorder and rollback.
+**V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 must then exercise renderer-owned data, reorder and rollback.
 
 ## 5. Phase 1: repair the inputs
 
