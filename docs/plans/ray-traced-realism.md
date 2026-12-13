@@ -165,7 +165,7 @@ Replace the old hit estimate **before** quad averaging. Blend the hit and enviro
 
 **H4a.** Add a bounded terrain intersection for the parked wing. Use the actual field surface or a validated coarse proxy and the surface owner's linear colour. Choose the nearest of terrain and mesh hits. A caster-sphere early exit cannot reject terrain independently. Keep the lower hemisphere for misses. **H4b.** Extend coverage with a top-down clipmap, field-specific materials, terrain LOD and explicit invalid tiles. Test the bank, field edge, empty tile and camera teleport. Avoid a second ground bounce.
 
-[H4b secondary materials](../research/ray-tracing/VQ-RTL-H4b/README.md) distinguish runway and mown grass on the existing field mesh. Far geometry and edge motion remain open.
+[H4b secondary materials](../research/ray-tracing/VQ-RTL-H4b/README.md) distinguish runway and mown grass on the existing field mesh. [Horizon sectors](../research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing) closed 32,768 gaps at the 800 m seam for a banked Stik. Check first-draw streaming and cost before promotion.
 
 ### 3b. Replace ambient and widen the useful field
 

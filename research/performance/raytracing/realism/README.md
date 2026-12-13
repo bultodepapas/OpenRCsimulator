@@ -309,3 +309,7 @@ For [the terrain probe](h4b_terrain_probe.gd) stage the L1 and L2 scripts
 and the R0b base under their existing relative paths in a full app.
 Use `OPENRC_RT_TERRAIN=clipmap`, the realism lane with surface publication
 and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md).
+
+### Horizon crossing
+
+Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pass.gd` in the imported Club app. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_TERRAIN=clipmap` and `OPENRC_RT_HORIZON=off`. Use 1920×1080 at 4× MSAA, `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined` and a fresh `--out=<directory>/result.json`. Repeat with `OPENRC_RT_HORIZON=on`. The fixed scan covers 12 × 3 m centred on the 800 m seam. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing)

@@ -528,10 +528,13 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 ## The horizon surrounds the pilot camera, so a single mesh is never culled. Each far azimuth sector is a child with
 ## the same material and layers, so frustum culling skips the sectors behind the view (Horizon.split_far).
 static func _add_horizon_sectors(ground: MeshInstance3D, sectors: Array) -> void:
+	var report := not sectors.is_empty() and OS.get_environment("OPENRC_RT_HORIZON") == "on"
 	for index: int in sectors.size():
 		var sector := MeshInstance3D.new()
 		sector.name = "%s_sector_%02d" % [ground.name, index]
 		sector.mesh = sectors[index]
+		if report:
+			sector.set_meta("rt_horizon_sector", true)
 		sector.material_override = ground.material_override
 		sector.layers = ground.layers
 		sector.cast_shadow = ground.cast_shadow

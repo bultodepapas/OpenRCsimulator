@@ -19,7 +19,7 @@ void main() {
 	vec2 offset = (vec2(p)+0.5-vec2(256,64))*(12.0/512.0);
 	vec3 o = pc.centre.xyz + vec3(offset.x,1.25,offset.y);
 	rayQueryEXT q;
-	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT,0x01u,o,0.001,vec3(0,-1,0),2.5);
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT,uint(pc.centre.w),o,0.001,vec3(0,-1,0),2.5);
 	while (rayQueryProceedEXT(q)) {}
 	ids[p.y*512u+p.x] = rayQueryGetIntersectionTypeEXT(q,true)==gl_RayQueryCommittedIntersectionNoneEXT ?
 			0u : 1u+uint(rayQueryGetIntersectionInstanceIdEXT(q,true));
@@ -37,8 +37,8 @@ void main() {
 	func _init() -> void:
 		effect_callback_type = CompositorEffect.EFFECT_CALLBACK_TYPE_POST_OPAQUE
 
-	func prepare(point: Vector3) -> void:
-		centre = PackedFloat32Array([point.x,point.y,point.z,0.0]).to_byte_array()
+	func prepare(point: Vector3, mask := 0x01) -> void:
+		centre = PackedFloat32Array([point.x,point.y,point.z,float(mask)]).to_byte_array()
 		rd = RenderingServer.get_rendering_device()
 		var src := RDShaderSource.new()
 		src.source_compute = SOURCE

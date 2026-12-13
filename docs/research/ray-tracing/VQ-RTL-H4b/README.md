@@ -26,5 +26,14 @@ Unset the variable for h4raw2 and select clipmap for both other arms.
 8,634 pixels changed by up to six display levels. The two trial images
 matched. All three had 564 TLAS instances, 166 lit and 38 textured.
 These measurements do not establish physical colour accuracy. Fine
-stripes, wear, height LOD beyond the near mesh, thin features at transitions,
-banked flight across a field edge and moving-light cost remain open.
+stripes, wear, height LOD selection, thin features at transitions and moving-light cost remain open.
+
+## Horizon crossing
+
+[Results](sectors.json) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#horizon-crossing)
+
+Windows Forward+ Vulkan, 1920×1080, 4× MSAA. A level-of-detail split at 800 m separates the Club's disc and sixteen authored horizon sectors. The experiment admits the original sector meshes within their world bounds expanded by 160 m around the eye or aircraft. This covers the current 100 m ray reach plus margin. It keeps them on the terrain mask, outside sun visibility. The material clipmap remains centred on the eye.
+
+At noon the Stik banked 35° across the eastern seam. At x = 795, 799, 800, 801 and 805 m the control missed 32,768 of 65,536 vertical terrain queries. Two more TLAS instances closed all those gaps. Both paths repeated their own 800 m image on return. Back at the origin both dropped to 564 instances and the images agreed. The very first control differed by one display level at 30 pixels. The first attempt at night lacked directional ownership and yielded no usable samples.
+
+These are held poses. The test covers membership after builds settle. It does not establish first-draw continuity, far materials beyond the clipmap or cost under continuous movement. Both runs printed the existing OpVectorExtractDynamic notices.

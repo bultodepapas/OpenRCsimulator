@@ -89,6 +89,7 @@ var coverage := false
 var _world: World3D
 var _reflection_field: Array[WeakRef] = []
 var _terrain_camera: Camera3D
+var _horizon_sectors: Array[WeakRef] = []
 var _aircraft: Array[WeakRef] = []
 ## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
 var multimesh := false
@@ -227,6 +228,11 @@ static func deformed(node: MeshInstance3D) -> bool:
 ## Mask 0x04 admits it to L1 and L2, outside visibility rays. Zero emission takes no light slot.
 func set_reflection_field(field: Node3D, camera: Camera3D = null) -> void:
 	_terrain_camera = camera if OS.get_environment("OPENRC_RT_TERRAIN") == "clipmap" else null
+	for reference in _horizon_sectors + _reflection_field:
+		var previous := reference.get_ref() as MeshInstance3D
+		if previous != null:
+			_unmark(previous.get_instance_id())
+	_horizon_sectors.clear()
 	_reflection_field.clear()
 	if not is_instance_valid(field) or not field.get_meta("surfaces_consolidated", false):
 		return
@@ -237,6 +243,14 @@ func set_reflection_field(field: Node3D, camera: Camera3D = null) -> void:
 		var material := ground.material_override as ShaderMaterial
 		if material != null and material.shader != null and material.shader.resource_path == "res://render/ground.gdshader":
 			_reflection_field.append(weakref(ground))
+			if is_instance_valid(_terrain_camera):
+				for sector in ground.get_children():
+					if sector is MeshInstance3D and sector.get_meta("rt_horizon_sector", false) and sector.material_override == material:
+						_horizon_sectors.append(weakref(sector))
+	if live:
+		_mark_reflection_field()
+		if not _horizon_sectors.is_empty():
+			_sync_horizon()
 
 
 ## Snap by the coarsest cell. Keep all levels aligned in world space, including
@@ -258,6 +272,28 @@ func _follow_terrain() -> void:
 			var material := ground.material_override as ShaderMaterial
 			if material != null:
 				update_terrain_focus(material, _terrain_camera.global_position)
+
+
+## H4b. Keep the authored horizon geometry around both the viewer and the
+## aircraft. A 100 m reflection has 60 m of margin for camera offset and
+## pending builds. Camera orientation never removes an off-screen reflector.
+func _sync_horizon() -> void:
+	var eye := Vector3.INF
+	if is_instance_valid(_terrain_camera) and _terrain_camera.is_inside_tree():
+		eye = _terrain_camera.global_position
+	var model := _shell_model()
+	var aircraft := model.global_position if model != null and model.is_inside_tree() else Vector3.INF
+	for reference in _horizon_sectors:
+		var sector := reference.get_ref() as MeshInstance3D
+		if sector == null or not sector.is_inside_tree():
+			continue
+		if sector.mesh != null and sector.is_visible_in_tree():
+			var bounds := (sector.global_transform * sector.get_aabb()).grow(160.0)
+			if bounds.has_point(eye) or bounds.has_point(aircraft):
+				if _stale(sector):
+					_mark(sector, Kind.REFLECTION_FIELD)
+				continue
+		_unmark(sector.get_instance_id())
 
 
 func _mark_reflection_field() -> void:
@@ -283,6 +319,8 @@ func disable() -> void:
 	enabled = false
 	_world = null
 	_reflection_field.clear()
+	_horizon_sectors.clear()
+	_terrain_camera = null
 	_aircraft.clear()
 	_shell_covered.clear()
 	_model = null
@@ -388,6 +426,8 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 			var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 			if node != null and not gated(entry):
 				_mark(node, kind_of(entry, node))
+	if not _horizon_sectors.is_empty():
+		_sync_horizon()
 	sync_exclusive(static_nodes, exclusive, batches)
 
 
