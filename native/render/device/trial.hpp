@@ -281,13 +281,13 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         draw.vertices[1][1] = outputHeight;
         draw.vertices[1][2] = projection.altitude;
         if (projection.altitude > 0) {
-            // Camera slope .96 vs light slope 1 in XY. Project the horizontal receiver
+            // Project the horizontal receiver
             // relative to the CG to keep sub-texel detail over the 45 m separation.
-            const float c = 1/std::hypot(1.f,.96f);
+            const float c = 1/std::hypot(1.f,projection.slope);
             draw.vertices[2][0] = c;
-            draw.vertices[2][1] = .96f*c;
+            draw.vertices[2][1] = projection.slope*c;
             draw.vertices[2][2] = projection.light_y/c;
-            draw.vertices[2][3] = .04f*projection.altitude*projection.light_y;
+            draw.vertices[2][3] = (1-projection.slope)*projection.altitude*projection.light_y;
         }
         draw.eye[0] = projection.center;
         draw.eye[2] = 1 / projection.width;

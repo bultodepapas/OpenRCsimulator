@@ -16,8 +16,8 @@ namespace stik {
 
 // Live telemetry is droppable. A single write smaller than PIPE_BUF is all or nothing.
 // Require a dedicated stdout pipe so its nonblocking flag never affects a shared terminal.
-inline bool write_live(std::string &line, bool view) {
-	if (line.size() > (view ? 512u : 1600u)) return false;
+inline bool write_live(std::string &line, bool view, long limit) {
+	if (line.size() > static_cast<size_t>(limit)) return false;
 	ssize_t count;
 	do {
 		count = write(STDOUT_FILENO, line.data(), line.size());
@@ -36,7 +36,7 @@ int live_loop(Session &session) {
 	struct stat info{};
 	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
 	const long atomic_limit = fpathconf(STDOUT_FILENO, _PC_PIPE_BUF);
-	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < (session.view ? 512 : 1600) ||
+	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < session.line_limit() ||
 			flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) != 0) {
 		std::cerr << "Live output requires a dedicated stdout pipe with sufficient atomic capacity\n";
 		return 2;
@@ -54,7 +54,7 @@ int live_loop(Session &session) {
 		const auto due = origin + std::chrono::ceil<Clock::duration>(Tick(++slot));
 		std::this_thread::sleep_until(due);
 		if (session.telemetry_ok && !session.deferred.empty())
-			session.telemetry_ok = write_live(session.deferred, session.view);
+			session.telemetry_ok = write_live(session.deferred, session.view, session.line_limit());
 		const auto before = session.operation;
 		if (pending.find('\n') == std::string::npos) {
 			pollfd input{STDIN_FILENO, POLLIN, 0};
@@ -67,7 +67,7 @@ int live_loop(Session &session) {
 					if (!pending.empty()) return 2;
 					if (!session.deferred.empty()) {
 						pollfd output{STDOUT_FILENO, POLLOUT, 0};
-						if (poll(&output, 1, 5000) <= 0 || !write_live(session.deferred, session.view) ||
+						if (poll(&output, 1, 5000) <= 0 || !write_live(session.deferred, session.view, session.line_limit()) ||
 								!session.deferred.empty()) return 1;
 					}
 					return session.telemetry_ok ? 0 : 1;

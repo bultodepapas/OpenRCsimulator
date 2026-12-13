@@ -55,4 +55,23 @@ Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../..
 
 The [pseudo-terminal check](verify_live.py) matched 240 consecutive states from one held command including a partial input, then changed roll after a paused refusal and reset the session. With a 4096-byte pipe and a reader stalled for 0.2 seconds, one run skipped 44 telemetry records and resumed at the current tick. The regular and sanitizer builds passed. These are scripted terminal tests. Physical controller input, display feedback, sustained scheduling performance, full checkpoint and log compatibility and vehicle validation remain open.
 
-The binding declines every RK stage and endpoint at or below the installation's ground-effect reach. Ground contact, terrain, weather changes, failures, incidents, damage, crash adjudication and production presentation still require their owning services. Keep the player on its existing session.
+The default binding declines every RK stage and endpoint at or below the installation's ground-effect reach.
+
+## Flat runway
+
+Put `--runway` first, before any mode flag. This opts into calm air, a flat plane at zero, the stock three springs, the existing wheel and ground-effect laws and the legacy terminal hull. There are no scenery proxies, surface overrides, water or track. The profile uses the scripted FlightSession guard with manual restart. It does not qualify the player's soft contacts, propeller strikes, damage, terrain, weather or aftermath.
+
+The current physical endpoint commits before the next pilot request checks the hull and then the gear. At that boundary hull contact takes priority over excess spring travel. The next step is refused with `hull_contact` or `gear_limit`. Reset or restore a safe checkpoint to continue. The diagnostic viewer receives intact poses only. It holds the last safe pose on a terminal endpoint. In clocked view the refusal report is deferred to shutdown. STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression. Clocked runway view requires at least 768 atomic pipe bytes. Use `--runway --view` on smaller pipes.
+
+Run the [three independent comparisons](verify_runway.py) after the build above.
+
+```sh
+for route in glide hard dive; do
+  python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+    --headless --path app --audio-driver Dummy --script "$PWD/$src/reference.gd" \
+    -- "$work/$route.bin" "$route" || exit 1
+done
+python3 -B "$src/verify_runway.py" "$work/stream" "$work"
+```
+
+On 13 December 2026 the same Linux reference matched all 57 values at all 8,602 accepted steps. The glide rolled out on three wheels through tick 5,400. The hard landing exceeded nose gear travel at 2,417 and the dive hit the hull at 785. Both stopped before the next tick. All three passed with ASan and UBSan, including the independent compression check, phase comparison, reset and paused restore.

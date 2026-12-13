@@ -137,13 +137,13 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
         if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
         if (all(texel >= 0) && all(texel < size)) {
             float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
-            float receiver = 0.5-u*d.light.x/(d.light.y*d.light.w);
-            if (altitude > 0) receiver = 1;
+            float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
             float z = map.read(uint2(texel));
             v = z < 1 && z < receiver ? 0 : 1;
         }
         color = float3(0.42,0.46,0.49)*(d.flags.z ? 1.0 : 0.22+0.78*v);
     } else {
+        if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
         float3 base = in.role == 0 ? float3(0.86,0.15,0.035) :
                       in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
         color = base*(0.25+0.75*abs(dot(n,float3(d.light.xy,0))));

@@ -1,0 +1,96 @@
+"""Compare the stock flat profile to separate native FlightSession runs."""
+import argparse
+import math
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+from verify import AXES, POSE, Session, check_pose, require
+
+TRAVEL = struct.Struct("<3d")
+RADII = (.0381, .0381, .034925)
+CASES = {"glide": (5400, ""), "hard": (2417, "gear_limit"), "dive": (785, "hull_contact")}
+
+
+def command(source):
+    return "step " + " ".join(map(str, AXES.unpack(source.read(AXES.size))))
+
+
+def check(program, root, folder, name):
+    count, reason = CASES[name]
+    commands, gear = [], []
+    with (folder / (name + ".bin")).open("rb") as source, subprocess.Popen(
+            [program, "--runway"], text=True, cwd=root, env={},
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+        try:
+            owner = Session(child)
+            check_pose(owner.initial, source.read(POSE.size), 0)
+            spin = [0.] * 3
+            previous = (0.,) * 3
+            for tick in range(1, count + 1):
+                commands.append(command(source))
+                expected = source.read(POSE.size)
+                check_pose(owner.send(commands[-1]), expected, tick)
+                speeds = POSE.unpack(expected)[44:47]
+                for i, radius in enumerate(RADII):
+                    spin[i] = math.fmod(spin[i] - .5*(previous[i]+speeds[i])*(1/240)/radius, math.tau)
+                previous = speeds
+                travel = tuple(max(0., x) for x in TRAVEL.unpack(source.read(TRAVEL.size)))
+                gear.append(tuple(spin) + travel)
+            if reason:
+                commands.append(command(source))
+                require(source.readline().decode().strip() == reason, "reference incident changed")
+                owner.send(commands[-1], False, reason=reason)
+                owner.send(commands[-1], False, reason=reason)
+            else:
+                require(all(x > .01 for x in travel) and min(speeds) > 5, "missing rollout")
+            require(not source.read(1), "unexpected oracle tail")
+            owner.send("save")
+            check_pose(owner.send("reset"), owner.initial, 0)
+            check_pose(owner.send("restore"), expected, count)
+            owner.send("resume")
+            if reason:
+                owner.send(commands[-1], False, reason=reason)
+            child.stdin.close()
+            require(child.wait(timeout=5) == 0, "session failed")
+        finally:
+            if child.poll() is None:
+                child.kill()
+    commands.extend(["save", "reset", "restore", "resume", commands[-1]])
+    text = "".join(f"{i} {line}\n" for i, line in enumerate(commands, 1))
+    result = subprocess.run([program, "--runway", "--view"], input=text, text=True,
+                            cwd=root, env={}, capture_output=True, timeout=20, check=True)
+    rows = [line.split() for line in result.stdout.splitlines()]
+    last = count - bool(reason)
+    require(len(rows) == last + (2 if reason else 4), "unexpected visual publication")
+    for tick in range(1, last+1):
+        line = rows[tick]
+        require(line[:7] == f"STIKG1 {tick} 1 1 {tick+1} {tick} step".split() and len(line) == 30,
+                f"bad runway transaction {tick}")
+        require(tuple(map(float, line[24:])) == gear[tick-1], f"wheel mismatch at tick {tick}")
+    reset = rows[last+1]
+    require(reset[6] == "reset" and reset[7:] == rows[0][7:], "reset retained wheel phase")
+    if reason:
+        require(result.stderr.count(" refused ") == 2 and result.stderr.count(reason) == 2,
+                "missing terminal refusal")
+    else:
+        restored = rows[-2]
+        require(restored[6] == "restore" and tuple(map(float, restored[24:])) == (0.,)*3 + travel,
+                "restore changed compression or retained wheel phase")
+        require(rows[-1][6] == "step" and " refused " not in result.stderr, "resume failed")
+    print("PASS", name, count, "exact steps,", reason or "three rolling wheels")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as root:
+        for name in CASES:
+            check(args.executable.resolve(), root, args.folder, name)
+
+
+if __name__ == "__main__":
+    main()

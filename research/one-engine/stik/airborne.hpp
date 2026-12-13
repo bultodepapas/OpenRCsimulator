@@ -17,7 +17,7 @@
 namespace stik {
 
 using Inputs = std::array<double, 4>; // Roll, pitch, yaw, absolute throttle.
-enum class Step { accepted, invalid_input, held, low_altitude, fault };
+enum class Step { accepted, invalid_input, held, low_altitude, hull_contact, gear_limit, fault };
 using Body = std::array<double, 13>;
 using Aux = std::array<double, 14>;
 using Angles = std::array<double, 4>;
@@ -28,6 +28,8 @@ struct State {
 	Aux aux{};
 	Inputs inputs{};
 	std::array<double, 3> wheels{};
+	std::array<double, 3> travel{};
+	Step guard = Step::accepted;
 	std::array<double, 6> loads{};
 };
 
@@ -37,6 +39,7 @@ struct Installation {
 	nk::SubstepPlan plan;
 	double mass_kg{}, aileron{}, elevator{}, rudder{};
 	std::array<double,3> model_cg{};
+	std::array<nk::R,78> hull{};
 	State initial;
 
 	Installation() {
@@ -73,6 +76,7 @@ struct Installation {
 class Airborne {
 	static constexpr int size = 16; // Rigid body and three wheel rates.
 	const Installation installation;
+	const bool runway;
 	nk::PreStepScratch pre_scratch;
 	nk::StageScratch scratch;
 	nk::TickRk4Scratch rk;
@@ -80,6 +84,7 @@ class Airborne {
 	nk::StageResult joint;
 	std::vector<double> aux;
 	std::vector<nk::R> next;
+	std::vector<nk::R> compression;
 	State initial, current;
 	std::optional<State> saved;
 	bool paused = false;
@@ -87,8 +92,34 @@ class Airborne {
 	bool outside = false;
 
 	bool clear_air(const nk::R *s) {
-		outside = -s[2].v <= installation.stage.ground_effect_reach.v;
+		outside = !runway && -s[2].v <= installation.stage.ground_effect_reach.v;
 		return !outside;
+	}
+
+	// FlightSession's flat legacy profile accepts the endpoint and guards it
+	// before the next input. A hull strike takes priority over collapsed gear.
+	bool contact(State &candidate) {
+		const auto &ground = installation.stage.ground;
+		const auto *s = next.data();
+		if (-s[2] <= ground.gear.reach) {
+			if (!nk::wheels_compressions(s, ground, compression) || compression.size() != 3 ||
+					!nk::tick_finite(compression.data(), 3)) return false;
+			for (size_t i = 0; i < 3; ++i) {
+				candidate.travel[i] = std::max(0., compression[i].v);
+				if (compression[i] > ground.gear.contacts[i].max_compression)
+					candidate.guard = Step::gear_limit;
+			}
+		} else candidate.travel.fill(0);
+		const auto r = nk::wheel_rotation(s);
+		const auto &h = installation.hull;
+		for (size_t i = 0; i < h.size(); i += 3) {
+			const auto down = r[6]*h[i] + r[7]*h[i+1] + r[8]*h[i+2];
+			if (s[2]+down >= 0.) {
+				candidate.guard = Step::hull_contact;
+				break;
+			}
+		}
+		return true;
 	}
 
 	bool evaluate(const nk::R *s, nk::R time, nk::R *rate) {
@@ -141,12 +172,13 @@ class Airborne {
 		candidate.previous = current.body;
 		std::copy_n(next.begin(), 13, candidate.body.begin());
 		std::copy_n(next.begin() + 13, 3, candidate.wheels.begin());
+		if (runway && !contact(candidate)) return false;
 		candidate.tick++;
 		return true;
 	}
 
 public:
-	Airborne() : next(size), initial(installation.initial) {
+	explicit Airborne(bool flat = false) : runway(flat), next(size), initial(installation.initial) {
 		rk.size(size);
 		context.ground_anchors.resize(9);
 		context.wheel_speeds.resize(3);
@@ -164,6 +196,7 @@ public:
 	State snapshot() const { return current; }
 	Angles angles() const { return installation.surface_angles(current.aux); }
 	auto model_cg() const { return installation.model_cg; }
+	double radius(size_t index) const { return installation.stage.ground.gear.contacts[index].wheel_radius.v; }
 	double steering() const {
 		return -current.aux[3] * installation.stage.ground.gear.contacts[2].max_steering.v;
 	}
@@ -185,6 +218,7 @@ public:
 		if (pilot[3] < 0) return Step::invalid_input;
 		if (faulted) return Step::fault;
 		if (paused) return Step::held;
+		if (current.guard != Step::accepted) return current.guard;
 		auto candidate = current;
 		for (int i = 0; i < 3; ++i)
 			candidate.inputs[i] = std::clamp(pilot[i] + initial.inputs[i], -1.0, 1.0);
