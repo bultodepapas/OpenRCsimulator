@@ -50,5 +50,6 @@ public:
 #endif
     }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
+    bool reusesPose() const { return feed.reusesPose(); }
 };
 } // namespace shadows::stik

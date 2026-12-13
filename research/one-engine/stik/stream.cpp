@@ -164,6 +164,17 @@ struct Stream {
 					fly(id, axes);
 					return;
 				}
+			} else if (kind == "redraw" && view && end(row)) {
+				// An incomplete handoff must never be replaced by a reference
+				// to the very pose the reader has yet to receive.
+				if (owner.can_redraw() && deferred.empty() && telemetry_ok) {
+					std::ostringstream display;
+					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
+						<< operation << ' ' << owner.snapshot().tick << '\n';
+					send(display.str());
+					return;
+				}
+				reason = "redraw_unavailable";
 			} else if (kind == "save" && end(row)) {
 				owner.save();
 				accepted = true;

@@ -312,7 +312,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         const unsigned i = feed ? 0 : pass;
         if (feed && pass) {
             if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); } })) break;
-            host.mesh.last = nullptr; // Prior command buffer has completed.
+            if (!feed->reusesPose()) host.mesh.last = nullptr; // Prior command buffer has completed.
         }
         const auto& frame = model ? empty : tape.frames[i];
         const unsigned views = model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);

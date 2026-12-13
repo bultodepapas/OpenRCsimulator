@@ -6,19 +6,30 @@ import re
 import subprocess
 import sys
 
-COMMANDS = b"""1 step 0.3 0 0.1 0.5
-2 pause
-3 save
-4 step -0.3 0 0.1 0.5
-5 reset
-6 restore
-7 step 0 0 0 1
-8 resume
-9 step -0.1 0.2 0 0.5
-10 pause
+COMMANDS = b"""1 restore
+2 step 0.3 0 0.1 0.5
+3 pause
+4 save
+5 step -0.3 0 0.1 0.5
+6 redraw
+7 reset
+8 restore
+9 redraw
+10 step 0 0 0 1
+11 restore
+12 redraw
+13 resume
+14 step -0.1 0.2 0 0.5
+15 pause
+16 redraw
 """
 
-EXPECTED = [(0, 1, 1, 0), (1, 1, 1, 1), (5, 2, 1, 0), (6, 2, 2, 1), (9, 2, 2, 2)]
+# Request, run, branch, operation, tick. A redraw increments only the viewer stamp.
+EXPECTED = [
+    (0, 1, 1, 1, 0), (2, 1, 1, 2, 1), (6, 1, 1, 2, 1),
+    (7, 2, 1, 3, 0), (8, 2, 2, 4, 1), (9, 2, 2, 4, 1),
+    (11, 2, 3, 5, 1), (12, 2, 3, 5, 1), (14, 2, 3, 6, 2), (16, 2, 3, 6, 2),
+]
 
 
 def require(condition, reason):
@@ -52,11 +63,16 @@ def main():
         finally:
             if owner.poll() is None:
                 owner.kill()
-    require("4 refused 1 1 2 paused" in replies and "7 refused 2 2 4 paused" in replies, "missing refusal")
+    require(set(replies) == {"1 refused 1 1 1 invalid", "5 refused 1 1 2 paused", "10 refused 2 2 4 paused"},
+            "unexpected refusal set")
+    metrics = [line.split(" pose=", 1)[1] for line in result.splitlines() if line.startswith("submitted=")]
+    require(len(metrics) == len(EXPECTED), "missing comparison")
+    for index in (2, 5, 6, 7, 9):
+        require(metrics[index] == metrics[index-1], f"changed display at held sample {index}")
     verified = [line for line in result.splitlines() if line.startswith("verified=")]
-    expected = [f"verified={i} input={request} run={run} branch={branch} operation={i} tick={tick}"
-                for i, (request, run, branch, tick) in enumerate(EXPECTED, 1)]
-    require(verified == expected and "PASS 5 submissions" in result, "wrong command-to-frame ordering")
+    expected = [f"verified={i} input={request} run={run} branch={branch} operation={operation} tick={tick}"
+                for i, (request, run, branch, operation, tick) in enumerate(EXPECTED, 1)]
+    require(verified == expected and f"PASS {len(expected)} submissions" in result, "wrong command-to-frame ordering")
     require(not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", result), "GPU validation failed")
     if device == "metal":
         require("Metal API Validation Enabled" in result, "no Metal validation")
@@ -73,7 +89,7 @@ def main():
                 previous, last = drawable, shown
         else:
             require(not reports and "offscreen, display unmeasured" in result, "false display receipt")
-    print("PASS scripted live pipe, two held refusals and five verified frames via", Path(host).name)
+    print("PASS scripted live pipe, rejected restore, paused steps and four redraws via", Path(host).name)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,21 @@ def command(source):
     return "step " + " ".join(map(str, AXES.unpack(source.read(AXES.size))))
 
 
+def check_redraw(program, root, profile, commands, rows):
+    tick = 4707
+    require(min(map(float, rows[tick][-3:])) > 0, "expected loaded tricycle gear")
+    sequence = commands[:tick] + ["redraw", "pause", "redraw", "redraw", "resume", commands[tick]]
+    text = "".join(f"{i} {line}\n" for i, line in enumerate(sequence, 1))
+    actual = subprocess.run([program, profile, "--view"], input=text, text=True, cwd=root, env={},
+                            capture_output=True, timeout=20, check=True)
+    frames = actual.stdout.splitlines()
+    require(f"{tick+1} refused 1 1 {tick+1} redraw_unavailable" in actual.stderr, "unpaused redraw")
+    require(len(frames) == tick+4 and frames[tick].split() == rows[tick], "wrong held pose")
+    for offset in (1, 2):
+        require(frames[tick+offset] == f"STIKR1 {tick+2+offset} 1 1 {tick+1} {tick}", "moved during pause")
+    require(frames[-1].split()[2:] == rows[tick+1][2:], "redraw changed resumed pose or wheel phase")
+
+
 def check(program, root, folder, name):
     count, reason = CASES[name]
     profile = "--runway-" + name if name in ("east", "west") else "--runway"
@@ -89,6 +104,8 @@ def check(program, root, folder, name):
         require(result.stderr.count(" refused ") == 2 and result.stderr.count(reason) == 2,
                 "missing terminal refusal")
     else:
+        if name == "glide":
+            check_redraw(program, root, profile, commands, rows)
         restored = rows[-2]
         require(restored[6] == "restore" and tuple(map(float, restored[24:])) == (0.,)*3 + travel,
                 "restore changed compression or retained wheel phase")

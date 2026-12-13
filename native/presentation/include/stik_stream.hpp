@@ -11,11 +11,13 @@ class FlightInput {
     Asset asset;
     const bool northLight;
     bool runway = false, held = false;
+    bool redraw = false, continuous = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
     bool read(std::istream& input, Fixture& model, std::ostream& notices);
 public:
     explicit FlightInput(const std::filesystem::path& path, bool north = false) : asset(path), northLight(north) {}
     bool next(std::istream& input, Fixture& model, std::ostream& notices);
+    bool reusesPose() const { return redraw; }
     void report(std::ostream& output, unsigned stamp) const;
 };
 

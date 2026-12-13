@@ -40,6 +40,7 @@ python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 | `pause`, `resume`, `save` | Hold, release or retain a local checkpoint. No pose publication. |
 | `restore` | Restore that checkpoint on a new paused branch in the current run. |
 | `reset` | Start another run and keep the compatible save. |
+| `redraw` | In a paused intact view, request another submission of the current endpoint. The physical operation and tick stay fixed. |
 
 Each receipt carries request ID, acceptance, run, branch and operation for this one installation. A valid next ID with an operation consumes the request even on refusal. Duplicates and gaps leave the sequence unchanged. Refusals include a reason. Publications append `pose`, tick and 57 binary64 values in round-trip decimal form. Their order is trimmed inputs (4), previous and current rigid bodies (13 each), auxiliary state (14), wheel rates (3), loads (6), then right aileron, left aileron, elevator and rudder in degrees.
 
@@ -52,6 +53,8 @@ The default stream runs one step per command. On Linux use `"$work/stream" --liv
 The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. Standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
 
 Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). Only complete accepted STIKA1 endpoints go to stdout. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes and retries the latest pending pose during holds. It reports its last four refusals on stderr only after the clock stops. There is no reliable event service in this profile.
+
+In either view mode, `redraw` sends an STIKR1 reference to the last accepted pose. It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
 
 The [pseudo-terminal check](verify_live.py) matched 240 consecutive states from one held command including a partial input, then changed roll after a paused refusal and reset the session. With a 4096-byte pipe and a reader stalled for 0.2 seconds, one run skipped 44 telemetry records and resumed at the current tick. The regular and sanitizer builds passed. These are scripted terminal tests. Physical controller input, display feedback, sustained scheduling performance, full checkpoint and log compatibility and vehicle validation remain open.
 
