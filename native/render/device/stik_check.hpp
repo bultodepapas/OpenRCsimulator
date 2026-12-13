@@ -1,6 +1,7 @@
 #pragma once
 #include "stik_fixture.hpp"
 #include <span>
+#include <string_view>
 
 namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
@@ -12,6 +13,19 @@ float fitApron(const Fixture&, unsigned pose, View view, unsigned sample, bool n
 struct FadePair {
     std::vector<float> rgb;
     void check(unsigned sample, std::span<const float> color);
+};
+// Measured viewport hypotheses for these diagnostic trials only.
+enum class PhaseSnap { Reference, FloatEven, FloatUp };
+struct PhaseAtlas {
+    static constexpr unsigned cases = 60;
+    Asset asset;
+    unsigned feature = 0;
+    std::array<std::vector<Vertex>,2> poses;
+    std::array<int,254> predicted;
+    std::array<int,2> worst;
+    PhaseAtlas(const std::filesystem::path&, std::string_view mode, Fixture&);
+    void pack(Fixture&, unsigned pass, bool collapse);
+    void check(const Fixture&, View, unsigned bits, PhaseSnap snap, std::span<const float> depth) const;
 };
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> depth, std::span<const float> diagnostics,

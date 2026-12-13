@@ -272,7 +272,8 @@ struct Drain {
 };
 
 void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
-         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false) {
+         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false,
+         stik::PhaseAtlas *atlas = nullptr) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool horizon = mode == "horizon";
@@ -431,10 +432,14 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     HorizonCheck lighting;
     stik::FadePair fallback;
     uint32_t stamp = 0;
-    const auto frames = model ? model->frames.size() : tape.frames.size();
+    const auto frames = atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
     for (uint32_t pass = 0; feed || pass < frames; ++pass) {
-        const uint32_t i = feed ? 0 : pass;
+        const uint32_t i = feed || atlas ? 0 : pass;
+        if (atlas) {
+            atlas->pack(*model,pass,fault=="collapse");
+            mesh.uploaded = nullptr;
+        }
         if (feed && pass) {
             if (!feed->next(*model, [&] {
                     glfwPollEvents();
@@ -451,7 +456,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
@@ -540,6 +545,11 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     sector.compare(view,stamp,values.data()+tilePixels,values.data()+tilePixels+diagnosticCount);
                     continue;
                 }
+                if (atlas) {
+                    atlas->check(*model,projection,props.limits.subPixelPrecisionBits,
+                                 stik::PhaseSnap::FloatEven,values.first(tilePixels));
+                    continue;
+                }
                 if (paired) fallback.check(view,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(tilePixels), values.subspan(tilePixels, diagnosticCount),
@@ -571,6 +581,13 @@ int main(int argc, char **argv) try {
     std::string_view option = argc > 3 ? argv[3] : "";
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
+    if (mode.starts_with("phase-")) {
+        if (argc!=3 && !(argc==4 && (fault=="shift" || fault=="collapse"))) return 2;
+        shadows::stik::Fixture model;
+        shadows::stik::PhaseAtlas grid(argv[1],mode,model);
+        run({}, mode, fault, &model, {}, nullptr, false, &grid);
+        return 0;
+    }
     const bool landing = mode == "landing";
     const bool direct = option=="--present";
     if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {

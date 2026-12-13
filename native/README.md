@@ -176,6 +176,14 @@ Each `sample` row gives case number, i, j, occupied taps, missed area and excess
 
 At 5° with zero compression and rotation the isolated wire has 2,688, 1,280 and zero empty phases in increasing resolution order. Even the 1024² case loses projected area. These counts measure isolated hard taps before depth competition, bias, receiver visibility or filtering. They cannot certify a contact gap, a temporal streak or a quality tier.
 
+## Stik phase atlas
+
+Run `shadow_lab native/assets/stik.asset phase-wire`. Repeat with `phase-sleeve_left`, `phase-hub_nose` and `phase-tire_nose`. Each run covers 60 [phase search](#stik-phase-search) settings. The host reuses one vertex buffer after command completion. Every submission packs 256 disjoint 64² crops in the 1024² D32 map. The first 252 use each axial pair exactly once. The next two repeat the CPU-selected maximum loss and excess, even if already axial. The last two straddle a texel centre at the minimum V vertex by ±1/128 texel. `crossing` reports total occupied taps per crop. The contours can also change elsewhere in the crop.
+
+The CPU places projected triangles at constant depth to isolate raster coverage. Recover the axial and worst phases from the packed binary32 vertices before drawing. Read every depth sample after rendering. `changed` counts axial crops whose tap counts differ from ideal unsnapped geometry. `loss` and `excess` report the selected (i,j) and device/ideal tap counts. An empty crop is a sampling result. Only agreement with the raster reference passes this check.
+
+The [reference](render/device/stik_check.cpp) rounds viewport coordinates to binary32, then snaps to the subpixel lattice with upper/left edge ownership. For this projection, test ties to even at Vulkan's reported precision (at least eight bits) and upward ties at eight bits for Metal. These are measured hypotheses on llvmpipe and M1. Require zero depth disagreements above 10⁻⁶. Shifting the draw a quarter texel with `--fault=shift` or collapsing a phase axis during packing with `--fault=collapse` must fail. The atlas does not test competing depths, actual output receiver samples, gap or streak boundaries, or standalone allocation cost at each map size.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.

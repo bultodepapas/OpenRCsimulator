@@ -370,7 +370,11 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     Tape tape;
     std::optional<stik::Fixture> model;
     std::optional<stik::FlightPipe> feed;
-    if (mode == "flight" || mode == "flight-north") {
+    std::optional<stik::PhaseAtlas> atlas;
+    if (mode.starts_with("phase-")) {
+        require(directory.empty() && (fault.empty() || fault=="shift" || fault=="collapse"),"invalid phase options");
+        atlas.emplace(path,mode,model.emplace());
+    } else if (mode == "flight" || mode == "flight-north") {
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode == "flight-north",direct);
         feed->next(model.emplace());
@@ -411,8 +415,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
-    for (unsigned pass=0; feed || pass<(model ? model->frames.size() : tape.frames.size()); ++pass) {
-        const unsigned i = feed ? 0 : pass;
+    for (unsigned pass=0; feed || pass<(atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size()); ++pass) {
+        const unsigned i = feed || atlas ? 0 : pass;
+        if (atlas) {
+            atlas->pack(*model,pass,fault=="collapse");
+            host.mesh.last = nullptr;
+        }
         if (feed && pass) {
             if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); } })) break;
             if (!feed->reusesPose()) host.mesh.last = nullptr; // Prior command buffer has completed.
@@ -421,7 +429,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
@@ -468,6 +476,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                       << " actor_draws=" << actorDraws;
             if (sectors) {
                 sector.compare(view,stamp,bytes+Host::diagnosticOffset/4,bytes+Host::recordOffset/4);
+            } else if (atlas) {
+                atlas->check(*model,projection,8,stik::PhaseSnap::FloatUp,{bytes,Host::mapPixels});
             } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
                 if (paired) fallback.check(view,{bytes+Host::recordOffset/4,Host::pixels*4});
