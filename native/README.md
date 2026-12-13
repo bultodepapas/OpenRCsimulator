@@ -166,6 +166,16 @@ Run `shadow_lab native/assets/stik.asset apron-split` for the first [3.2 fade co
 
 This control uses fixed fade samples. Independently fitted grids, mismatched camera masks, a moving fade boundary, lifetime and memory pressure, critical-part recovery and target-device budgets remain open.
 
+## Stik phase search
+
+Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.
+
+For each unloaded and compressed part use 2°, 5°, 12°, 30° and overhead light toward +X, both 0° and 45° light-grid rotations, and 3 m / 256, 3 m / 512 and 2 m / 1024. The grid origin is the model datum. A tap samples position `(k + ½ + i/64, l + ½ + j/64)` in texels. Evaluate the union of front-facing projected triangles. Compute covered area by quadrature on a separate half-step lattice with a summed-area table for each reconstructed cell. Each area unit is 1/4096 texel². A quarter-texel rectangle tests negative coordinates, both edges, overlap and ties. The neutral wire has a separate analytical 4 mm strip check.
+
+Each `sample` row gives case number, i, j, occupied taps, missed area and excess area. The case summary records the first worst loss and excess in increasing (i,j) order. `empty` counts total disappearances among 4,096 phases and `axial_empty` among the 252 axial phases. Six end-on wire projections have no reference area and supply no positive evidence.
+
+At 5° with zero compression and rotation the isolated wire has 2,688, 1,280 and zero empty phases in increasing resolution order. Even the 1024² case loses projected area. These counts measure isolated hard taps before depth competition, bias, receiver visibility or filtering. They cannot certify a contact gap, a temporal streak or a quality tier.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.
