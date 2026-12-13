@@ -1,0 +1,82 @@
+// POSIX terminal/pipe adapter for the ONE binding. Output never paces the fixed-step clock.
+#pragma once
+
+#include <cerrno>
+#include <chrono>
+#include <csignal>
+#include <fcntl.h>
+#include <iostream>
+#include <poll.h>
+#include <string>
+#include <sys/stat.h>
+#include <thread>
+#include <unistd.h>
+
+namespace stik {
+
+// Live telemetry is droppable. A single write smaller than PIPE_BUF is all or nothing.
+// Require a dedicated stdout pipe so its nonblocking flag never affects a shared terminal.
+inline bool write_live(const std::string &line) {
+	if (line.size() > 1600) return false;
+	ssize_t count;
+	do {
+		count = write(STDOUT_FILENO, line.data(), line.size());
+	} while (count < 0 && errno == EINTR);
+	return count == static_cast<ssize_t>(line.size()) ||
+		(count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK));
+}
+
+template<class Session>
+int live_loop(Session &session) {
+	struct stat info{};
+	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
+	const long atomic_limit = fpathconf(STDOUT_FILENO, _PC_PIPE_BUF);
+	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < 1600 ||
+			flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) != 0) {
+		std::cerr << "Live telemetry requires a dedicated stdout pipe with >=1600 atomic bytes\n";
+		return 2;
+	}
+	std::signal(SIGPIPE, SIG_IGN);
+	session.receipt(0, true, true);
+	using Clock = std::chrono::steady_clock;
+	using Tick = std::chrono::duration<int64_t, std::ratio<1, 240>>;
+	auto origin = Clock::now();
+	int64_t slot = 0;
+	std::string pending;
+	for (;;) {
+		// Use absolute rational deadlines rather than adding a rounded period. Sample
+		// at most one complete command per slot. Partial input must never block a tick.
+		const auto due = origin + std::chrono::ceil<Clock::duration>(Tick(++slot));
+		std::this_thread::sleep_until(due);
+		const auto before = session.operation;
+		if (pending.find('\n') == std::string::npos) {
+			pollfd input{STDIN_FILENO, POLLIN, 0};
+			const int ready = poll(&input, 1, 0);
+			if (ready < 0 && errno != EINTR) return 1;
+			if (ready > 0) {
+				char chunk[256];
+				const auto count = read(STDIN_FILENO, chunk, sizeof(chunk));
+				if (count == 0) return pending.empty() ? (session.telemetry_ok ? 0 : 1) : 2;
+				if (count < 0 && errno != EINTR && errno != EAGAIN) return 1;
+				if (count > 0) pending.append(chunk, static_cast<size_t>(count));
+			}
+		}
+		const auto end = pending.find('\n');
+		if (end != std::string::npos) {
+			if (end > 256) return 2;
+			session.consume(pending.substr(0, end));
+			pending.erase(0, end + 1);
+		} else if (pending.size() > 256) {
+			return 2;
+		}
+		if (session.pilot_id && before == session.operation)
+			session.fly(session.pilot_id, session.held);
+		// Never charge held or idle time to the next pilot.
+		if (!session.pilot_id) {
+			origin = Clock::now();
+			slot = 0;
+		}
+	}
+}
+
+} // namespace stik

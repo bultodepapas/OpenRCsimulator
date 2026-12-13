@@ -23,6 +23,7 @@ for task in prepare reference; do
     -- "$work/$task.bin" || exit 1
 done
 python3 "$src/verify.py" "$work/stream" "$work/reference.bin" "$work/prepare.bin"
+python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 ```
 
 [Preparation](prepare.gd) calls the validated aircraft loader, wheel profile, level trim, attitude, wake and inertia owners without starting a flight. It pins the source and wheel profile hashes and order. Compare the regenerated file byte for byte against [stock.inc](stock.inc). Review a changed installation and the numerical comparison before updating it. The [separate oracle](reference.gd) uses the external flight driver, verifies a whole native tick answer for every accepted step, and writes raw pilot packets and expected results. Only pilot commands and session operations reach the candidate. [Verification](verify.py) runs it in an empty working directory with an empty environment.
@@ -44,4 +45,12 @@ Each receipt carries request ID, acceptance, run, branch and operation for this 
 
 On 13 December 2026, Linux x86-64, GCC 13 and Godot 4.8.beta2.cafc17a19 matched every bit of those 57 values at launch, over 960 steps with trim, varying controls and saturation, at reset and paused restore, and for 480 repeated steps. The same checks passed with AddressSanitizer and UndefinedBehaviorSanitizer. A separate descent with pitch −0.29 and throttle 0.3 retained tick 754 when stage 755 entered the excluded altitude range.
 
-The step stream is externally paced. These are scripted comparisons. They do not establish real-time input, full session checkpoint or log compatibility, or vehicle validation. The binding declines every RK stage and endpoint at or below the installation's ground-effect reach. Ground contact, terrain, weather changes, failures, incidents, damage, crash adjudication and presentation still require their owning services. Keep the player on its existing session.
+## Clocked terminal input
+
+The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.
+
+The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. Standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
+
+The [pseudo-terminal check](verify_live.py) matched 240 consecutive states from one held command including a partial input, then changed roll after a paused refusal and reset the session. With a 4096-byte pipe and a reader stalled for 0.2 seconds, one run skipped 44 telemetry records and resumed at the current tick. The regular and sanitizer builds passed. These are scripted terminal tests. Physical controller input, display feedback, sustained scheduling performance, full checkpoint and log compatibility and vehicle validation remain open.
+
+The binding declines every RK stage and endpoint at or below the installation's ground-effect reach. Ground contact, terrain, weather changes, failures, incidents, damage, crash adjudication and presentation still require their owning services. Keep the player on its existing session.
