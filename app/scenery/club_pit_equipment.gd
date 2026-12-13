@@ -19,11 +19,20 @@ static func placements(cargo: String) -> Array[Dictionary]:
 	]
 
 
-static func mesh(kind: String, quality: String) -> ArrayMesh:
+static func mesh_path(kind: String, quality: String) -> String:
 	if kind not in KINDS:
-		return null
-	var detailed := quality in ["high", "detailed", "extreme"] and kind not in ["folded_chair", "wing_rack"]
-	var scene := load(MESH_DIR + kind + ("_detail" if detailed else "") + ".glb") as PackedScene
+		return ""
+	var suffix := ""
+	match quality:
+		"standard", "medium", "balanced": suffix = "_medium"
+		"high", "detailed", "extreme": suffix = "_detail"
+	return MESH_DIR + kind + suffix + ".glb"
+
+
+static func mesh(kind: String, quality: String) -> ArrayMesh:
+	var path := mesh_path(kind, quality)
+	if path.is_empty(): return null
+	var scene := load(path) as PackedScene
 	if scene == null:
 		return null
 	var model := scene.instantiate()

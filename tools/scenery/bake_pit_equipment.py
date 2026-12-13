@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake original Club pit props, their two static render levels and scalar contact boxes.
+"""Bake original Club pit props, their three static render levels and scalar contact boxes.
 
 Run with the project visual Python environment. Pass --check for byte verification.
 Coordinates are metres, X along the bench, Y up. The chair and cart are club-built
@@ -31,9 +31,10 @@ BLUE = (58, 86, 105)
 
 
 class Prop(Geometry):
-    def __init__(self, detailed):
+    def __init__(self, tier):
         super().__init__()
-        self.sides = 16 if detailed else 8
+        self.tier = tier
+        self.sides = (8, 16, 32)[tier]
         self.parts = []
 
     @contextmanager
@@ -61,11 +62,22 @@ class Prop(Geometry):
                     for i in range(self.sides)
                 ]
             )
-        for front, rear in zip(rings, rings[1:]):
+        normals = []
+        if self.tier:
+            # Smooth each painted panel across its duplicated vertices. Keep flat end caps.
+            points = np.asarray(rings)
+            for row, ring in enumerate(points):
+                along = points[min(row + 1, len(points) - 1)] - points[max(row - 1, 0)]
+                around = np.roll(ring, -1, axis=0) - np.roll(ring, 1, axis=0)
+                normal = np.cross(around, along)
+                normals.append(normal / np.linalg.norm(normal, axis=1, keepdims=True))
+        for row, (front, rear) in enumerate(zip(rings, rings[1:])):
             for i in range(self.sides):
                 j = (i + 1) % self.sides
                 col = top_color if math.cos(math.tau * (i + 0.5) / self.sides) > -0.35 else belly_color
                 self.face([front[i], front[j], rear[j], rear[i]], col)
+                if normals:
+                    self.norm[-4:] = [normals[row][i], normals[row][j], normals[row + 1][j], normals[row + 1][i]]
         if cap_start:
             self.face(rings[0][::-1], belly_color)
         if cap_end:
@@ -332,6 +344,51 @@ def chair(m):
         m.tube((-0.226, 0.889, 0.016), (0.226, 0.889, 0.016), 0.013, 0.013, ALLOY, 6)
 
 
+def exterior_fittings(m, name):
+    """Small visible fittings inside the existing equipment footprint."""
+    if name == "heli":
+        # Main shaft, swashplate, pitch links and boom stays.
+        m.tube((0, .356, 0), (0, .367, 0), .047, .042, ALLOY, m.sides)
+        for sign in (-1, 1):
+            m.tube((-.20, .15, sign*.082), (-.65, .267, sign*.014), .006, .004, ALLOY, 8)
+            if m.tier == 2:
+                m.tube((0, .366, sign*.034), (sign*.039, .422, sign*.016), .0035, .0035, GRAPHITE, 8)
+                for x in (-.18, -.15, -.12):
+                    m.box([x, .24, sign*.093], [.009, .052, .013], GRAPHITE)
+        if m.tier == 2:
+            m.tube((-.85,.276,.027), (-.85,.276,.040), .023,.017, ALLOY, 16)
+    elif name.endswith("_cart"):
+        for x in (-.47, .47):
+            for sign in (-1, 1):
+                z = sign*.215
+                # A spun hub with an axle nut, held by two wheel-fork cheeks.
+                m.tube((x,.076,z+sign*.027), (x,.076,z+sign*.032), .033,.028, IVORY, m.sides)
+                m.tube((x,.076,z+sign*.032), (x,.076,z+sign*.038), .012,.012, ALLOY, 6)
+                if m.tier == 2:
+                    for offset in (-.033, .033):
+                        m.box([x, .122, z+offset], [.033,.088,.007], ALLOY)
+        if m.tier == 2:
+            for x in (-.29, .29):
+                m.box([x,.382,.158], [.078,.046,.018], ALLOY)
+                m.box([x,.382,.170], [.045,.023,.006], ORANGE)
+            for z in (-.16, .16):
+                m.tube((-.51,.181,z), (.51,.181,z), .012,.012, ALLOY, 12)
+    elif name == "folded_chair":
+        for sign in (-1, 1):
+            m.tube((sign*.213,.39,0), (sign*.244,.39,0), .022,.019, ALLOY, m.sides)
+            m.box([sign*.197,.55,-.029], [.012,.60,.008], BLUE)
+        if m.tier == 2:
+            for row in range(4):
+                m.tube((-.19,.26+row*.009,-.031), (.19,.26+row*.009,-.031), .003,.003, TEAL, 8)
+    elif name == "wing_rack":
+        for x in (-.48, .48):
+            for z in (-.062,.111):
+                m.tube((x,.15,z), (x,.15,z+.010), .014,.014, ALLOY, m.sides)
+            if m.tier == 2:
+                for side in (-1, 1):
+                    m.tube((x,.082,.025), (x+side*.079,.056,.025), .008,.008, ALLOY, 12)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -346,13 +403,15 @@ def main():
         "wing_rack": wing_rack,
     }
     for name, build in builders.items():
-        for detail in (False, True) if name not in ("folded_chair", "wing_rack") else (False,):
-            mesh = Prop(detail)
+        for tier, suffix in enumerate(("", "_medium", "_detail")):
+            mesh = Prop(tier)
             build(mesh)
+            if tier:
+                exterior_fittings(mesh, name)
             assert np.isfinite(mesh.pos).all() and np.isfinite(mesh.norm).all()
             assert abs(np.min(mesh.pos, axis=0)[1]) < 1e-6, f"{name} must rest on its support plane"
-            assert len(mesh.indices) // 3 < 2000, name
-            path = OUT / (name + ("_detail" if detail else "") + ".glb")
+            assert len(mesh.indices) // 3 < (2000, 5000, 12000)[tier], name
+            path = OUT / (name + suffix + ".glb")
             raw = mesh.glb(name)
             header_len = struct.unpack_from("<I", raw, 12)[0]
             doc = json.loads(raw[20 : 20 + header_len])
@@ -369,10 +428,9 @@ def main():
                 + header
                 + binary
             )
-            if not detail:
+            if tier == 0:
                 parts[name] = mesh.parts
-            else:
-                assert parts[name] == mesh.parts, name
+
     outputs[ROOT / "app/data/club_pit_contacts.json"] = (json.dumps(parts, indent=1) + "\n").encode()
     for path, data in outputs.items():
         if check:

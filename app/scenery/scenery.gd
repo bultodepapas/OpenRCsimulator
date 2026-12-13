@@ -71,11 +71,16 @@ static func options() -> Dictionary:
 		var e := OS.get_environment(env)
 		return e if not e.is_empty() else fallback
 	var on := func(v: String) -> bool: return ["on", "1", "true", "yes"].has(v.to_lower())
-	var pit_enabled: bool = on.call(get.call("parked_aircraft", "OPENRC_PARKED_AIRCRAFT", "on" if PitDetail.parked_enabled() else "off"))
+	var scenery_enabled: bool = on.call(get.call("scenery", "OPENRC_SCENERY", "on"))
+	var file_explicit := args.has("scenery_file") or not OS.get_environment("OPENRC_SCENERY_FILE").is_empty()
+	var layout := {}
+	if scenery_enabled and not file_explicit:
+		var pit_enabled: bool = on.call(get.call("parked_aircraft", "OPENRC_PARKED_AIRCRAFT", "on" if PitDetail.parked_enabled() else "off"))
+		layout = ClubPits.selection(pit_enabled, str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", "")))
 	return {
 		parked_detail = get.call("parked_detail", "OPENRC_PARKED_DETAIL", "auto"),
-		club_pits = ClubPits.selection(pit_enabled, str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", ""))),
-		enabled = on.call(get.call("scenery", "OPENRC_SCENERY", "on")),
+		club_pits = layout,
+		enabled = scenery_enabled,
 		theme = get.call("scenery_theme", "OPENRC_SCENERY_THEME", ""),
 		# VQ-06b: the Scene detail preset supplies the default tier; the explicit switches still win.
 		quality = get.call("scenery_quality", "OPENRC_SCENERY_QUALITY", str(SceneDetail.profile().scenery_quality)),
@@ -87,7 +92,7 @@ static func options() -> Dictionary:
 		tree_wind = on.call(get.call("tree_wind", "OPENRC_TREE_WIND", "on")),
 		tree_cell_size_m = float(get.call("tree_cell_size_m", "OPENRC_TREE_CELL_SIZE_M", "0")),
 		file = get.call("scenery_file", "OPENRC_SCENERY_FILE", Loader.DEFAULT_PATH),
-		file_explicit = args.has("scenery_file") or not OS.get_environment("OPENRC_SCENERY_FILE").is_empty(),
+		file_explicit = file_explicit,
 	}
 
 
@@ -208,6 +213,7 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 			push_error("scenery: " + e)
 		return null
 	opts["grass_exclusions"] = grass_exclusions
+	opts["stock_pit_visuals"] = not opts.get("file_explicit", false) and opts.file == Loader.DEFAULT_PATH
 	return begin_build(field, resolved_scenery(loaded.scenery, opts), opts, lighting, lake)
 
 
@@ -326,6 +332,7 @@ class _SceneryBuild:
 	var timing: Dictionary
 	var motion_parent: Node3D
 	var roof_parent: Node3D
+	var stock_pit_visuals: bool
 	var pit_detail: String
 	var fleet_parent: Node3D
 	var fleet_batches: Dictionary
@@ -516,10 +523,12 @@ static func _setup_build(context: _SceneryBuild) -> void:
 	root.add_child(fleet_parent)
 	var fleet_batches := {}
 	var timing := {}
+	context.stock_pit_visuals = scenery.has("club_pits") or bool(opts.get("stock_pit_visuals", false))
 	context.theme = theme
 	context.quality = quality
 	var requested_detail := str(opts.get("parked_detail", "auto"))
 	context.pit_detail = requested_detail if requested_detail in ["lightweight", "standard", "detailed"] else PitDetail.parked_detail(quality)
+	stats["pit_detail"] = context.pit_detail
 	context.opaque = opaque
 	context.shade = shade
 	context.sun = sun
@@ -581,13 +590,7 @@ static func _advance_group(context: _SceneryBuild) -> void:
 			else: _finish_group(context)
 		"pit_equipment":
 			if context.placement_index < group.placements.size():
-				var item: Dictionary = group.placements[context.placement_index]
-				var prop := MeshInstance3D.new()
-				prop.name = "ClubPit_" + str(item.id)
-				prop.mesh = ClubPits.Equipment.mesh(item.kind, context.pit_detail)
-				prop.transform = ParkedAircraft.transform_for(item)
-				prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				context.root.add_child(prop)
+				_build_pit_equipment(context, group.placements[context.placement_index])
 				context.placement_index += 1
 			else: _finish_group(context)
 		"fleet":
@@ -657,7 +660,13 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 	var damage_id := "prop:%s:%02d" % [group.id, placement_index]
 	var prefab: String = pl.prefab
 	var spec: Dictionary = Prefabs.CATALOG[prefab] if Prefabs.CATALOG.has(prefab) else Models.CATALOG[prefab]
-	if not keep_instance(prefab, spec.tier, pl.seed, quality):
+	var pit_tier := ""
+	if group.get("zone") == "pits" and context.stock_pit_visuals:
+		pit_tier = context.pit_detail
+	var person_quality := quality
+	if prefab.begins_with("person_") and not pit_tier.is_empty():
+		person_quality = {"lightweight": "low", "standard": "balanced", "detailed": "high"}[pit_tier]
+	if not keep_instance(prefab, spec.tier, pl.seed, person_quality):
 		stats.skipped += 1
 		return
 	var xf := _placement_xf(pl.north, pl.east, pl.heading)
@@ -667,7 +676,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			and layout_file_applies(context.field, {file = Loader.DEFAULT_PATH, file_explicit = false}) \
 			and FarmTractor.eligible(context.scenery):
 		tractor = FarmTractor.create(xf, spec.size)
-	var use_population := Population.handles(prefab) and not (quality == "low" and prefab.begins_with("person_"))
+	var use_population := Population.handles(prefab) and not (person_quality == "low" and prefab.begins_with("person_"))
 	var kit: MeshKit = null
 	if tractor == null and not use_population and not VegetationPlacement.handles(prefab):
 		if prefab == "pit_shelter":
@@ -698,15 +707,17 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		if prefab == "person_sitting":
 			foot_height += SupportSurfaces.SEATED_OFFSET_M
 		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height,
-			str(group.get("zone", "")), int(pl.get("companion_slot", -1)))
+			str(group.get("zone", "")), int(pl.get("companion_slot", -1)), pit_tier)
 	elif Prefabs.CATALOG.has(prefab):
 		var prefab_xf := xf
 		if prefab.begins_with("person_"):
 			prefab_xf.origin.y += SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
 			if prefab == "person_sitting": prefab_xf.origin.y += SupportSurfaces.SEATED_OFFSET_M
 		kit.xf = prefab_xf
-		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme, true)
-		if quality == "low" and prefab.begins_with("person_"):
+		var west_pit_chairs: bool = group.id == "pit-shelters" and placement_index == 0 \
+			and context.scenery.get("club_pits", {}).get("enabled", false)
+		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme, true, west_pit_chairs, pit_tier)
+		if person_quality == "low" and prefab.begins_with("person_"):
 			# Bake the normally animated arms into the same static cell instead of dropping them.
 			for part: Dictionary in moving:
 				var part_kit: MeshKit = part.kit
@@ -777,6 +788,27 @@ static func _build_wire(context: _SceneryBuild, group: Dictionary, i: int) -> vo
 	wire_kit.tag_damage(first_wire, "prop:%s:%02d" % [group.id, i])
 
 
+static func _build_pit_equipment(context: _SceneryBuild, item: Dictionary) -> void:
+	var mesh := ClubPits.Equipment.mesh(item.kind, context.pit_detail)
+	if mesh == null: return
+	var prop := MeshInstance3D.new()
+	prop.name = "ClubPit_" + str(item.id)
+	prop.mesh = mesh
+	prop.transform = ParkedAircraft.transform_for(item)
+	prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	prop.visibility_range_end = 150.0
+	prop.visibility_range_end_margin = 15.0
+	context.root.add_child(prop)
+	# The helicopter already has a dark rubber mat on its worktop. Ground the
+	# transport wheels, rack and folded chair in the shared slab contact batch.
+	if item.kind != "heli":
+		var size := mesh.get_aabb().size
+		context.population_shadow_groups.append({transform = prop.transform, size = size, mode = "pit_contact", damage_id = ""})
+		if context.shadow_strength > 0.0:
+			GroundFeatures.contact_shadow(context.population_contact_kit, prop.transform, size, "pit_contact", context.sun)
+			context.stats.shadows += 1
+
+
 static func _build_fleet_placement(context: _SceneryBuild, group: Dictionary, placement_index: int) -> void:
 	var quality := context.quality
 	var fleet_batches := context.fleet_batches
@@ -788,9 +820,14 @@ static func _build_fleet_placement(context: _SceneryBuild, group: Dictionary, pl
 	var stats := context.stats
 	var pl: Dictionary = group.placements[placement_index]
 	var config := str(pl.get("configuration", "assembled"))
-	var modern := context.scenery.has("club_pits")
+	var modern := context.stock_pit_visuals
 	var bay := "ready" if group.id == "pilot-wait" else ("west" if pl.east < 0 else "east")
 	var batch_id := "%s_%s_%s" % [pl.aircraft, config, bay]
+	if modern and context.pit_detail == "detailed":
+		# Original factory materials and repaintable shells cannot share a draw.
+		var path := ClubPits.Models.mesh_path(pl.aircraft, config, context.pit_detail, pl.get("paint", ""))
+		if path.begins_with(ParkedAircraft.DIR + "/"):
+			batch_id += "_factory"
 	if not fleet_batches.has(batch_id):
 		var model: ArrayMesh
 		if modern:
@@ -832,17 +869,22 @@ static func _advance_fleet(context: _SceneryBuild) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = batch.mesh
-	multimesh.use_custom_data = context.scenery.has("club_pits")
+	multimesh.use_custom_data = context.stock_pit_visuals
+	# Compatibility multiplies vertex colours by the instance colour when custom data is present.
+	multimesh.use_colors = multimesh.use_custom_data
 	multimesh.instance_count = batch.placements.size()
 	for index: int in batch.placements.size():
 		var placement: Dictionary = batch.placements[index]
 		multimesh.set_instance_transform(index, ParkedAircraft.transform_for(placement))
 		if multimesh.use_custom_data:
+			multimesh.set_instance_color(index, Color.WHITE)
 			var paint_value := ClubPits.Models.paint_index(str(placement.get("paint", "")))
 			multimesh.set_instance_custom_data(index, Color(paint_value, 0.0, 0.0, 1.0))
 	var parked := MultiMeshInstance3D.new()
 	parked.name = batch_id
 	parked.multimesh = multimesh
+	if context.stock_pit_visuals:
+		parked.lod_bias = {"lightweight": 1.0, "standard": 1.5, "detailed": 3.0}[context.pit_detail]
 	parked.visibility_range_end = 350.0
 	parked.visibility_range_end_margin = 25.0
 	parked.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

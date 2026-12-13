@@ -1,0 +1,153 @@
+{
+  "scenery_source_commit": "0530c735ec5e78a4b52fdebc332c9068ec2c1c11",
+  "scope": "AFC-02-R6 Linux x86_64 Club pit scenery, headless, Dummy audio.",
+  "solver_source_commit": "303c2e71ab8b8cb49388f6b652b4fad11ce6906c",
+  "engine": "4.8-beta2 (official)",
+  "solver_rebind": "../AFC-02/rebinds/2026-12-13-48f390ba-to-f0f6b9d2.json",
+  "solver_rebind_evidence": {
+    "matched_tapes": 9,
+    "rows_per_tape": [
+      2881
+    ],
+    "source_revision": "306bc30eabafd4aec4ea56814fcb38b6aea8af52",
+    "candidate_revision": "303c2e71ab8b8cb49388f6b652b4fad11ce6906c",
+    "observed_replay_backend": [
+      "gdscript_reference"
+    ],
+    "child_reports_read": 18,
+    "full_baseline": true
+  },
+  "behavior_manifest": {
+    "changes": {
+      "res://app_root.gd": {
+        "old_sha256": "3322e8708280a9458d7ca81ee2c8ce35f3c7ef9b7313be0d45bf2b349e72869c",
+        "new_sha256": "2a98b48072e1333e279df5fd1081f48397d14060264c3386ea8b2f5df1478176"
+      },
+      "res://main.gd": {
+        "old_sha256": "0984c50833c6b963aa9d9475ed2d0a9d6869340d3cef800d0a08c0f3b2375920",
+        "new_sha256": "1ed87c74dfbb64f318d7320b91a99c3aa8b4fee12922698c40a18c21cfd5966c"
+      },
+      "res://scenery/collision_world.gd": {
+        "old_sha256": "d17581f248e0bdee1fd35f8f31da278bb9732731bb90306d0133df82350aaac9",
+        "new_sha256": "264e2a688098c3ae2dc64116e190c7d08faef5d6e401d9244f2df3861a3bcba3"
+      }
+    },
+    "prior": "0030c5f7fe8e8bb81ae2b783018ed4358556d055aa76919234259d0731270f6b",
+    "new": "767826cc8798d3f43216fdd9ed8be3b8f8fbe64f69424c5c5bf5b9a093d8753b",
+    "profile": "85ddd311552d16050b6ac4f3d2dce37c79fcb92c239d1c637c8fa10320662dc1"
+  },
+  "verified_sources": 16,
+  "source_changes": "AppRoot selects the visit layout and resolves Home paints. Main connects the ambient sky to flight audio. The collision builder installs the selected stock aircraft and pit equipment.",
+  "additional_inputs_sha256": {
+    "app/scenery/club_pits.gd": "b61d88f57931fde45f2806a23d896ee1f5a2989de7da9da9a7c2fea2993d7051",
+    "app/scenery/scenery.gd": "71fa05f6a74f6c6d03f106ceeb0e1b31172f9e95048a9c49ed195d7fc2c7b017",
+    "app/scenery/club_parked_models.gd": "514e10557cc707653391e606432d6afc8f8bd081d0e6dc183cfc9a764f149176",
+    "app/scenery/club_pit_equipment.gd": "9949531f77c58b7a5c0984ddcc4c51d8b0b45be27948286ed656682f72b1dec2",
+    "app/tests/test_companions_airspace.gd": "537837191c94a65eb3b1b8d167af1fa4bf526bfad32930c0f3c5523116e86abb",
+    "app/data/club_pit_contacts.json": "3f976c75f3c40176b0227e17e2fdce8756ffa4c65fa628fb8838587c1fa3f74f"
+  },
+  "method": "Production solver and manifest checks ran with the old and renewed pins. Scratch shell and restore scripts removed the test-only solver override. The shell printed the actual Home backend and wrote recordings to scratch. Each seeded static clearance test constructed the selected stock field. The production probe used the same world as the seed 1 clearance suite.",
+  "checks": {
+    "airspace-fuselage": {
+      "completion": "AFC-02 static airspace validation: 50 checks, 0 failed",
+      "engine_log_sha256": "2de644b406b58039f61ce148ffa33e865c80d4390fd0d6d1a7b5914285620ed4",
+      "warnings": 0
+    },
+    "airspace": {
+      "completion": "AFC-02 static airspace validation: 50 checks, 0 failed",
+      "engine_log_sha256": "24e8d22cd96910dd78f8bfc8a9fdb0193e735cfd916e7b398f78e319a772c373",
+      "warnings": 0
+    },
+    "behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "warnings": 0
+    },
+    "draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "97b6f2319976bf70adc92f622f4579dae041399e192c76a38af2a3dc79d674d4",
+      "warnings": 3
+    },
+    "manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "warnings": 0
+    },
+    "production": {
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+      "engine_log_sha256": "5a2a623397eae43fbef2bb5193775f6423d4a9b1ed5c6eda46ffc0f38dd4ed00",
+      "warnings": 0
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "warnings": 0
+    },
+    "record": {
+      "completion": "companions record: 156 checks, 0 failed",
+      "engine_log_sha256": "cd57bc66be2b65cfe7952c1adb613638d45a36dc9117dd97a75e57717570cbbf",
+      "warnings": 0
+    },
+    "seeds_timing": {
+      "completion": "companions seeds and timing: 83 checks, 0 failed",
+      "engine_log_sha256": "3bcc639129f6ec79a2f5ac468c0dfaa68766690e96648c2f1cca98c3b88bc8cc",
+      "warnings": 0
+    },
+    "stale-source": {
+      "completion": "companion behavior manifest: 8 checks, 0 failed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd",
+      "warnings": 0
+    },
+    "strict-restore": {
+      "completion": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "5305f022cb18fab8aa5dea2c0dbe295bcfbf48c0a45aaa3a8af22a1790dd8377",
+      "warnings": 3
+    },
+    "strict-shell": {
+      "completion": "Companions shell: 0 failed",
+      "engine_log_sha256": "833dc8b6eef9165dcb51d34ac849abb9e0dee6f61f940664587e16c38325cb72",
+      "warnings": 3
+    }
+  },
+  "strict_home_backend": {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f"
+  },
+  "strict_companion_backend": {
+    "backend": "gdscript_reference"
+  },
+  "static_airspace_by_scenery_seed": {
+    "1": {
+      "collision_world_identity": "87aadc072f13123551bec7712928fda9c8b21c53c005a0052e44e6589e7e7824",
+      "proxy_count": 6277,
+      "protected_proxy_count": 72,
+      "geometry_sha256": "292c910423614dea67f6c93f68dd9d7b6ec9669b28b0f399b4bc6fc8a13e8322",
+      "identity": "4451c8ec98d2b4d4ee65bd5671d8ba856fdb2e747734903c1946f07c2441b76c",
+      "ground_upper_m": 0.007
+    },
+    "0": {
+      "collision_world_identity": "c3d0de6884e8fd9cffbf065083bd64134ae91b7bbd5070bf7889e1bd6edfc09e",
+      "proxy_count": 6283,
+      "protected_proxy_count": 72,
+      "geometry_sha256": "b187321a9d8569e8af9cf2b5042f2ad0e4879277b6af3a8fad83f29b0e621935",
+      "identity": "73194c4f9833c9d6bf6aaf7e8ba4b35ef24a2319a009b3f3ee9c89f8349881a3",
+      "ground_upper_m": 0.007
+    }
+  },
+  "production": {
+    "report_sha256": "41f09710c09853830e948dd468e335a92bb3bb6051ac0eafd74ae53566b6129b",
+    "scenery_seed": "1",
+    "count": 3,
+    "ticks": 28800,
+    "physics_hz": 240,
+    "weather": "calm",
+    "min_clearance_m": 34.5677852280569,
+    "airspace_identity": "4451c8ec98d2b4d4ee65bd5671d8ba856fdb2e747734903c1946f07c2441b76c",
+    "world": "87aadc072f13123551bec7712928fda9c8b21c53c005a0052e44e6589e7e7824"
+  },
+  "limits": "The paired recordings cover reference-backend candidate replay of the qualified airborne tapes. The production circuit covers the identified Club installation. Visual rendering, physical flight and target-device performance require separate evidence."
+}

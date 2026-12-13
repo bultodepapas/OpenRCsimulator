@@ -38,10 +38,15 @@ const WORK_LIGHT_STOP_M := 0.10
 const BEACON_STOP_M := 0.08
 ## SC-FIREFLY-RT: a firefly's lantern is a bare 4 mm light with no housing; the stop only clears the insect itself.
 const FIREFLY_STOP_M := 0.005
+## LU-RT (runway_lamps.gd): a stake lamp's 50 mm lens, a REIL head's 80 mm lens, the beacon's 0.3 m lens.
+const RUNWAY_LAMP_STOP_M := 0.04
+const REIL_STOP_M := 0.06
+const AERODROME_BEACON_STOP_M := 0.2
 ## Stops by fixture family (`field_family` in the controller); any other field lamp uses FIELD_STOP_M. The veranda
 ## Omnis hang 0.32 m in front of the pavilion wall and the campfire light above an untraced base: both keep 0.20 m.
 const FIELD_FAMILY_STOPS := {"pilot_station": BARE_LAMP_STOP_M, "work_light": WORK_LIGHT_STOP_M,
-	"flag_beacon": BEACON_STOP_M, "veranda": FIELD_STOP_M, "campfire": FIELD_STOP_M, "firefly": FIREFLY_STOP_M}
+	"flag_beacon": BEACON_STOP_M, "veranda": FIELD_STOP_M, "campfire": FIELD_STOP_M, "firefly": FIREFLY_STOP_M,
+	"runway_lamp": RUNWAY_LAMP_STOP_M, "reil": REIL_STOP_M, "beacon": AERODROME_BEACON_STOP_M}
 ## VQ-RT-N2 aperture lights sit on the lens apex, pointing outward (lighting_vfx.gd _sample_aperture). A ray from the
 ## outward side misses the convex lens; a grazing one crosses up to about 1.4 apex heights of it.
 const APERTURE_STOP_PER_OFFSET := 1.5

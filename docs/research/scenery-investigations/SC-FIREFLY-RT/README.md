@@ -99,7 +99,50 @@ The lens emission follows the light. Reduced flashes keep the steady dim glow. T
 
 **Checks.** `test_landscape_lighting.gd` 118 checks: the old phase checks now use the waveform's constants, and new checks cover the monotonic swell, the hold, the gradual fade, the dark rest and the period. `test_club_fixture_receivers.gd` passes, with its pixel checks skipped headless as before. `test_rt_lights` 149.
 
-BEACON_CAPTURES_PLACEHOLDER
+**Captures.** Uranio, RTX 3060 Ti, the ray-tracing lane (`godot-p18`, Full High), 1920×1080, dark night with the club lights on, wind 1 m/s. The camera sits 8 m up looking at the pole top (azimuth 158°). The Windows workstation was reserved by another session; the owner chose Uranio. Every step exited by itself.
+
+![One beacon cycle at the pole top, brightened 2× for print: dark, swelling, full, fading, resting, and the full phase with --rt=off](flag-beacon-cycle-2026-12-13.jpg)
+
+| Phase | Red added to the frame against the dark phase (sum of red levels) |
+| --- | ---: |
+| 0.00 s, start of the flash | 389 |
+| 0.18 s, swelling | 5,740 |
+| 0.45 s, full | 9,473 |
+| 0.85 s, fading | 5,401 |
+| 1.50 s, rest | 0 |
+| 0.45 s with `--rt=off` | 11,055 |
+
+- The lens saturates on screen from the swell on; the ramp reads in the red light on the flag cloth below it, which swells, holds, fades and goes dark.
+- With ray tracing the full phase adds 14 % less red than with it off: the pole, bracket and cloth now shadow the beacon's own light, which passes through them in the normal renderer.
+
+**Found on the way:** a runway start with 2 m/s of wind is refused by the ground-start solver (1 m/s works). Recorded as a found defect in the [ground physics plan](../../../plans/advanced-ground-flight-physics.md#123-p1--realistic-support-and-flight-transitions); these captures start airborne.
+
+## Runway lamps
+
+**Request (owner, 13 December 2026):** give the lights around the runway the same treatment as the flagpole beacon: real lamps the ray-tracing lane traces, beacon effects, more than one colour, from photo references.
+
+**Research** (one Sonnet helper; FAA AIM 2-1, AC 150/5345-12C and ICAO Annex 14 as summarised by secondary copies, *unverified* against the primary texts):
+
+| Light | Colour and behaviour | Used here |
+| --- | --- | --- |
+| Runway edge | White (or yellow near the end), steady | Every edge stake: warm white, steady |
+| Threshold / end | Green toward the approach, red toward the runway, steady | Threshold stakes: green, steady (the stakes are omni, so no red face) |
+| Runway end identifier (REIL) | White, a pair per threshold, synchronised, 60–120 flashes a minute | Four heads, 60 a minute, a short LED strobe |
+| Aerodrome beacon | White and green alternating, 24–30 flashes a minute, a rotating beam sweeping the field | Two opposed spots on the field mast, 15 rpm (30 flashes a minute) |
+| Small grass strips | Mostly steady low lights; strobes and beacons at larger fields | Kept: steady stakes are the base; REIL and beacon add the accents |
+
+Photo references (Wikimedia Commons; licences as listed there): [Runway lights](https://commons.wikimedia.org/wiki/File:Runway_lights_(16304931130).jpg) (public domain), [Orlovka airfield at night](https://commons.wikimedia.org/wiki/File:Night.Airfield_Orlovka._(10983255796).jpg) (CC BY-SA 2.0), [Landing lights](https://commons.wikimedia.org/wiki/File:Day_58_Landing_lights_(8133741312).jpg) (CC BY 2.0). The photos set the look: small, saturated points along the edges, a green bar at the end, a pool of light on the turf around each lamp only, and a beacon beam seen as a moving shaft in haze and as a flash when it faces the eye.
+
+**What was built** ([`runway_lamps.gd`](../../../../app/render/landscape_upgrade/runway_lamps.gd), node `RunwayLamps`, built from [`lights.json`](../../../../app/data/fields/lights.json)):
+- one small omni light per edge and threshold stake (18 on Club), each at the stake's data intensity (5 cd) and colour, reach 1.6 m. They replace the helper's painted pools and approach marker while they are on (`AirfieldLighting.set_real_stake_lamps`);
+- four REIL heads, 40 cd, 0.35 m up, 1.2 m outboard of the edge rows and 1.5 m before each runway end, with lens points drawn by [`runway_lamp_point.gdshader`](../../../../app/render/landscape_upgrade/runway_lamp_point.gdshader) (the firefly point physics: flux conserved over the eye's one-arcminute footprint, capped after exposure);
+- an aerodrome beacon 0.35 m above the 12 m field mast: two opposed spots, white and green, 15,000 cd, 7° beam tilted 3° down, reach 420 m, turning at 15 rpm. The lens flashes the colour of whichever beam faces the eye (a Gaussian lobe, σ 7° in azimuth).
+
+The lamps follow the club's night factor (profile, activation, dusk curve). Low lighting quality keeps the painted pools. Reduced flashes: no REIL, no sweeping beams, a steady dim lens. `--runway-lamps=off` removes them. The ray-tracing controller reads `RunwayLamps` as a field-lamp owner, with lens stops `runway_lamp` 0.04 m, `reil` 0.06 m and `beacon` 0.2 m ([`light_selection.gd`](../../../../app/render/ray_tracing/light_selection.gd)). Per frame the presenter sets about 24 energies and two rotations: GDScript, measured trivial (plan design decision 9).
+
+**Checks.** [`test_runway_lamps.gd`](../../../../app/tests/test_runway_lamps.gd) 82 checks: counts and colours from the data, REIL placement, height and flash waveform, beacon rate, lobe and colour alternation, day/night switching and the hand-over of the pools, reduced flashes, ray-tracing owner and families. Unchanged and passing: `test_landscape_lighting` 118, `test_club_fixture_receivers`, `test_rt_lights` 149, `test_rt_light_priority` 76, `test_fireflies` 24, `test_rt_flight_session` 47.
+
+<!-- RUNWAY-CAPTURES -->
 
 ## Sources
 

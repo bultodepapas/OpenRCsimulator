@@ -5,7 +5,12 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Models := preload("res://scenery/club_parked_models.gd")
 const Equipment := preload("res://scenery/club_pit_equipment.gd")
 
+const MacSource := preload("res://sim/native_macos_admission.gd")
+const MacPackage := preload("res://sim/native_macos_package_admission.gd")
+
 static var _visit_seed := -1
+static var _installation_checked := false
+static var _installation_complete := false
 
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
@@ -14,20 +19,56 @@ static func selection(enabled: bool, seed_text: String = "") -> Dictionary:
 	if not enabled:
 		return {version = 1, enabled = false}
 	# Apple Silicon's native admission is tied to an exact stock obstacle inventory.
-	if OS.get_name() == "macOS" and Engine.get_architecture_name() == "arm64" and seed_text.is_empty():
+	if seed_text.is_empty() and _uses_pinned_mac_layout():
 		return {}
 	if seed_text.is_empty() and _visit_seed < 0:
 		next_visit()
 	var seed_value := str(_visit_seed) if seed_text.is_empty() else seed_text
 	var roster := Catalog.player_entries().filter(func(item: Dictionary) -> bool:
 		return not Catalog.is_rotorcraft(item.id) and Models.supports(item.id))
-	if roster.is_empty():
-		return {}
+	if not _installation_checked:
+		_installation_complete = _check_installation(roster)
+		_installation_checked = true
+		if not _installation_complete:
+			push_warning("Club pit equipment is incomplete. The field will use the layout without parked aircraft.")
+	if not _installation_complete:
+		return {version = 1, enabled = false}
 	var id := str(roster[_draw(seed_value, "airplane", roster.size())].id)
 	var schemes := Models.paints(id)
 	var paint := "" if schemes.is_empty() else str(schemes[_draw(seed_value, "paint", schemes.size())])
 	return {version = 1, enabled = true, aircraft = id, paint = paint,
 		cargo = "blimp" if _draw(seed_value, "cargo", 2) == 0 else "fuselage"}
+
+## Check packaged paths once without loading any render mesh. Both world builders
+## receive the same usable inventory even if a partial installation is missing a tier.
+static func _check_installation(roster: Array) -> bool:
+	if roster.is_empty() or not FileAccess.file_exists(Equipment.CONTACTS):
+		return false
+	for item: Dictionary in roster:
+		var id := str(item.id)
+		if Models.info(id).get("collision_parts", []).is_empty():
+			return false
+		for tier: String in ["low", "standard", "high"]:
+			if not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier)) \
+					or not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier, "club_regatta")):
+				return false
+			if id == Catalog.DEFAULT_ID and (not ResourceLoader.exists(Models.mesh_path(id, "service", tier))
+					or not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier, "honeybee"))):
+				return false
+	for kind: String in Equipment.KINDS:
+		for tier: String in ["low", "standard", "high"]:
+			if not ResourceLoader.exists(Equipment.mesh_path(kind, tier)):
+				return false
+	return true
+
+## Respect the fixed obstacle inventory on installations carrying a native promotion marker.
+static func _uses_pinned_mac_layout() -> bool:
+	if OS.get_name() != "macOS" or Engine.get_architecture_name() != "arm64":
+		return false
+	if not OS.has_feature("template_release"):
+		return FileAccess.file_exists(MacSource.PATH)
+	var bundle := OS.get_executable_path().get_base_dir().get_base_dir().get_base_dir()
+	return FileAccess.file_exists(bundle + MacPackage.MARKER_SUFFIX)
 
 static func _draw(seed_value: String, stream: String, count: int) -> int:
 	return (seed_value + "/" + stream).sha256_text().left(8).hex_to_int() % count
@@ -37,7 +78,7 @@ static func valid(layout: Variant) -> bool:
 	if layout.is_empty(): return true # legacy stock inventory
 	if layout.get("version") != 1 or typeof(layout.get("enabled")) != TYPE_BOOL: return false
 	if not layout.enabled: return layout.size() == 2
-	if typeof(layout.get("aircraft")) != TYPE_STRING or not Models.supports(layout.aircraft): return false
+	if layout.size() != 5 or typeof(layout.get("aircraft")) != TYPE_STRING or not Models.supports(layout.aircraft): return false
 	return layout.get("cargo") in ["blimp", "fuselage"] and typeof(layout.get("paint")) == TYPE_STRING and (
 		layout.paint == "" or layout.paint in Models.paints(layout.aircraft))
 

@@ -424,7 +424,7 @@ static func contact_shadow(k: MeshKit, t: Transform3D, size: Vector3, mode: Stri
 	if mode.begins_with("aircraft_"):
 		_aircraft_shadow(k, t, size, mode, sun)
 		return
-	if mode == "person":
+	if mode in ["person", "pit_contact"]:
 		# A bounded contact patch on the real support plane, including veranda slabs.
 		var center := Vector2(t.origin.x, t.origin.z)
 		var lift := t.origin.y + 0.004 if t.origin.y > 0.0 else LIFT_SHADOW

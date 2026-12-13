@@ -906,6 +906,8 @@ Execution status: GP-08a, GP-09a, GP-10a/b and GP-14a in the opening ledger are 
 
 **P0 exit:** legacy airborne behavior is unchanged outside a justified, isolated wheel-coupling correction; one authoritative force path exists; no ordinary survivable gear-up contact is forced through `_crash` solely to update statistics; physical state, accepted observations and persistence agree. Existing severe-response heuristics remain explicitly provisional until P2 replaces their physical meaning. Numerical faults remain contained and distinct from aircraft accidents.
 
+**Found defect (2026-12-13, SC-FIREFLY-RT captures on the Uranio RTX 3060 Ti lane, reference physics):** `--start=runway` refuses the flight with `idle support pose unresolved: bounded line search found no feasible descent step` ([`ground_start.gd`](../../app/physics/ground_start.gd) 217) when the start wind is 2 m/s (`--wind-speed=2`, default Stik, night, Club). The same start with 1 m/s succeeds. A 2 m/s breeze is ordinary at a field; the idle-pose solver should find a supported pose or report a bounded fallback. Owner: GP-09/GP-10 support solver; reproduce headless first.
+
 ### 12.3 P1 — realistic support and flight transitions
 
 | Step / priority | Existing foundation and gap | Change and exact integration | Physical justification / implementation | Dependency, risk and acceptance gate |

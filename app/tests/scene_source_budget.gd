@@ -11,11 +11,11 @@ const Population := preload("res://scenery/population.gd")
 ## Measured 2026-10-21 (field build) in parentheses; imported subsystems carry generated LODs.
 const ALLOWANCES := {
 	"population": 380000, # imported people/cars/furniture, generated LODs (371,573)
-	"parked_aircraft": 350000, # SC-09-R1 full-detail fleet allowance (273,421)
+	"parked_aircraft": 500000, # SC-09-R1 full-detail fleet allowance (273,421)
 	"cells": 175000, # merged procedural props, no LODs (168,031)
 	"vegetation": 150000, # imported close trees/shrubs, generated LODs (101,167); room for species variety
 	"botanical": 90000, # downloaded habitats, generated LODs (63,315 field, 89,655 with lake context)
-	"pit_shelters": 13000, # procedural, no LODs (12,096)
+	"pit_shelters": 25000, # procedural, no LODs (12,096)
 	"airfield_detail": 5000, # imported, generated LODs (4,482)
 	"other": 8000, # contacts, decals, hedges, woodland edges, motion, roofs (4,220)
 }

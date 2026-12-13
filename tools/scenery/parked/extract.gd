@@ -6,26 +6,35 @@ const Parked = preload("res://scenery/parked_aircraft.gd")
 const Airplane = preload("res://render/airplane.gd")
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 
+const Finish := preload("sample_finish.gd")
+
 func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		printerr("Parked colour extraction requires the Compatibility renderer.")
+		quit(1)
+		return
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [1, 2] or not args[0].is_absolute_path():
+	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] != "honeybee"):
 		printerr("expected one absolute scratch directory")
 		quit(1)
 		return
 	if args.size() == 2 and args[1] == "honeybee":
-		quit(0 if _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee") else 1)
+		quit(0 if await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee") else 1)
 		return
 	for entry: Dictionary in Catalog.player_entries():
 		var id := str(entry.id)
 		if Catalog.is_rotorcraft(id):
 			continue
-		if not _write(id, "assembled", args[0]):
+		if not await _write(id, "assembled", args[0]):
 			quit(1)
 			return
-	if not _write(Catalog.DEFAULT_ID, "service", args[0]):
+	if not await _write(Catalog.DEFAULT_ID, "service", args[0]):
 		quit(1)
 		return
-	if not _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee"):
+	if not await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee"):
 		quit(1)
 		return
 	print("PARKED SHELL EXTRACTION COMPLETE")
@@ -66,7 +75,12 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		var arrays := mesh.surface_get_arrays(surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
-		var material := mesh.surface_get_material(surface) as BaseMaterial3D
+		var source_material := mesh.surface_get_material(surface)
+		var finish := PackedColorArray()
+		if source_material is ShaderMaterial:
+			finish = await Finish.colors(self, arrays, source_material)
+			if finish.size() != vertices.size(): return false
+		var material := source_material as BaseMaterial3D
 		var base := Color.WHITE
 		var albedo: Image
 		if material != null:
@@ -76,12 +90,19 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 				if not image_cache.has(tex):
 					image_cache[tex] = Parked._small_mip(tex, 256)
 				albedo = image_cache[tex]
+				if albedo == null:
+					printerr("Missing parked albedo: ", tex.resource_path)
+					return false
+		var vertex_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 		var stream := PackedFloat32Array()
 		stream.resize(vertices.size() * 6)
 		for i in vertices.size():
 			var v := vertices[i] + shift
-			var color := base
+			var color := finish[i] if not finish.is_empty() else base
+			if material != null and material.vertex_color_use_as_albedo and not vertex_colors.is_empty():
+				var tint := vertex_colors[i]
+				color *= tint.srgb_to_linear() if material.vertex_color_is_srgb else tint
 			if albedo != null and uv.size() == vertices.size():
 				color *= albedo.get_pixel(posmod(floori(uv[i].x * albedo.get_width()), albedo.get_width()),
 					posmod(floori(uv[i].y * albedo.get_height()), albedo.get_height())).srgb_to_linear()

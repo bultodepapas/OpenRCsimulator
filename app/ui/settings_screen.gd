@@ -971,7 +971,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
 		"flag_animation": return {"auto": tr("Automatic"), "static": tr("Static"), "basic": tr("Basic"),
 			"detailed": tr("Detailed")}.get(value, str(value))
-		"parked_detail": return {auto = tr("Automatic"), lightweight = tr("Lightweight"), standard = tr("Standard"), detailed = tr("Detailed")}.get(value, str(value))
+		"parked_detail": return {auto = tr("Automatic"), lightweight = tr("Low"), standard = tr("Medium"), detailed = tr("High")}.get(value, str(value))
 		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
 		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full")}.get(value, str(value))

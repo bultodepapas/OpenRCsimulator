@@ -1,10 +1,20 @@
 # The Club flight line, parked aircraft and pit shelters
 
-**Proposed · SC-09-R3.** Put the next aircraft in line within a sideways glance of the pilot. Use the west Club shelter for fixed-wing repairs and the east shelter for rotorcraft preparation and transport. Make the area read from the flight line and reward a closer look at how each model is supported. Scenery owns the work. Graphics preferences, aircraft assets and flight recording each retain their existing owners. [Scenery contract](../SCENERY-PLAN.md) · [Project priorities](../../ROADMAP.md)
+**SC-09-R3 · Implemented in the stock Club.** Put the next aircraft in line within a sideways glance of the pilot. Use the west Club shelter for fixed-wing repairs and the east shelter for rotorcraft preparation and transport. Make the area read from the flight line and reward a closer look at how each model is supported. Scenery owns the work. Graphics preferences, aircraft assets and flight recording each retain their existing owners. [Scenery contract](../SCENERY-PLAN.md) · [Project priorities](../../ROADMAP.md)
+
+## In the simulator
+
+Open **Settings → Graphics → Details**. **Parked aircraft** toggles the waiting airplane, shelter fleet, display equipment and their contacts on the next field build. **Club pit detail** selects the mesh tier independently. Automatic maps Low, Medium and High/Extreme to Lightweight, Standard and Detailed respectively. Graphics presets preserve the field switch. For a repeatable view pass `--club_pits_seed=1` after the engine's `--`. Use `--parked_aircraft=off` or `--parked_detail=lightweight` for comparisons.
+
+A visit draws from ten stock fixed-wing aircraft, then draws a paint and cart load independently. The jet fuselage replaces the large parked jet on that visit. The MoonRunner rests on two foam supports. All models have factory colours and two original Club palettes. The glow Stik also has its Honeybee livery. The 36 static airplane resources and eight equipment models add about 4.5 MiB before export. The earlier 19.27 MiB of fleet assets remain available for legacy layouts and recordings. [Native reducer and reproducible cook](../../tools/scenery/parked/README.md) · [Equipment generator](../../tools/scenery/bake_pit_equipment.py)
+
+Explicit scenery files keep their authored layout. Apple Silicon installations carrying a native promotion marker use their qualified obstacle inventory by default. A seeded development run can exercise the new layout there. The native domain still checks the actual inventory at flight start. Workshop additions and performance qualification on target GPUs remain open.
+
+The full inventory stays below 29,300 near triangles on Lightweight and 134,600 on Detailed across both cargoes and every stock airplane and paint. See the [field captures, measured budgets and validation scope](../research/scenery-implementation/SC-09-R3/README.md).
 
 ## Where detail pays off
 
-The stock layout has 13 aircraft across five families and twelve tables under two shelters. Five aircraft sit on slabs, five on grass and three on worktops or foam. Five portray the same Avanti at different scales. Eight spatial batches share six baked meshes. The six resource files occupy **20,207,020 bytes**. Summing the near mesh once per placement gives **267,988 triangles** at revision `a151f0427431`. These are file and source counts. Screen submissions, texture residency and frame time need a fresh measurement. [Placement generator](../../tools/scenery/place.py) · [Mesh metadata](../../app/assets/scenery/aircraft/) · [Earlier fleet captures and measurements](../research/scenery-implementation/SC-09-R1/README.md)
+The original layout had 13 aircraft across five families and twelve tables under two shelters. Five aircraft sit on slabs, five on grass and three on worktops or foam. Five portray the same Avanti at different scales. Eight spatial batches share six baked meshes. The six resource files occupy **20,207,020 bytes**. Summing the near mesh once per placement gives **267,988 triangles** at revision `a151f0427431`. These are file and source counts. Screen submissions, texture residency and frame time need a fresh measurement. [Placement generator](../../tools/scenery/place.py) · [Mesh metadata](../../app/assets/scenery/aircraft/) · [Earlier fleet captures and measurements](../research/scenery-implementation/SC-09-R1/README.md)
 
 | Model, assembled | Near triangles | Farthest baked level | First intervention |
 | --- | ---: | ---: | --- |
@@ -12,7 +22,7 @@ The stock layout has 13 aircraft across five families and twelve tables under tw
 | Avanti | 20,474 | 10,094 | Simplify the inlet interior and gear detail while retaining the intake lip, wing sweep, nose and tire contact. Savings repeat across five placements. |
 | Extra 300S | 19,470 | 1,604 | Use its working reduction as a comparison. Check the canopy and wheel silhouette from below and across the bench. |
 
-Today Low and Medium merge Stik engine materials at load time. That saves submissions but retains near triangles and reads the detailed resource first. The existing bake already invokes Godot's native mesh simplifier. This gives us two independent levers: reduce the visible shell offline, then choose which resource to load. [Parked mesh loader](../../app/scenery/parked_aircraft.gd) · [Baker](../../tools/scenery/bake_parked_aircraft.gd)
+In the original implementation Low and Medium merge Stik engine materials at load time. That saves submissions but retains near triangles and reads the detailed resource first. The existing bake already invokes Godot's native mesh simplifier. This gives us two independent levers: reduce the visible shell offline, then choose which resource to load. [Parked mesh loader](../../app/scenery/parked_aircraft.gd) · [Baker](../../tools/scenery/bake_parked_aircraft.gd)
 
 ## A walk from the pilot station to the two shelters
 

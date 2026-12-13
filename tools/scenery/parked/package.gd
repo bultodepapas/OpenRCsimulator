@@ -3,6 +3,7 @@ extends SceneTree
 
 const Stock = preload("res://scenery/parked_aircraft.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
+const ExtraGeometry := preload("res://aircraft/extra_300s_geometry.gd")
 const PAINT := preload("res://scenery/club_parked_paint.gdshader")
 const DIR := "res://assets/scenery/parked-shells"
 const CRADLE_LIFT := 0.12
@@ -10,19 +11,19 @@ const CRADLE_PADS := [[-0.18, 0.162], [0.10, 0.172]]
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or not args[0].is_absolute_path():
+	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] != "--refit-contacts"):
 		quit(1)
 		return
 	for name in DirAccess.get_files_at(args[0]):
 		if name.get_extension() != "shell":
 			continue
-		if not _package(args[0], name):
+		if not _package(args[0], name, args.size() == 2):
 			quit(1)
 			return
 	print("PARKED SHELL PACKAGE COMPLETE")
 	quit()
 
-func _package(scratch: String, name: String, input_name := "") -> bool:
+func _package(scratch: String, name: String, refit_contacts: bool, input_name := "") -> bool:
 	var file := FileAccess.open(scratch.path_join(name if input_name.is_empty() else input_name), FileAccess.READ)
 	var nv := file.get_32()
 	var ni := file.get_32()
@@ -56,7 +57,7 @@ func _package(scratch: String, name: String, input_name := "") -> bool:
 				break
 		if not supported:
 			if name.ends_with("_low.shell") and input_name.is_empty():
-				return _package(scratch, name, name.replace("_low.shell", "_standard.shell"))
+				return _package(scratch, name, refit_contacts, name.replace("_low.shell", "_standard.shell"))
 			printerr("wheel contact lost while reducing ", name)
 			return false
 	for i in range(0, ni, 3):
@@ -69,19 +70,21 @@ func _package(scratch: String, name: String, input_name := "") -> bool:
 		normals[c] += n
 	for i in nv:
 		normals[i] = normals[i].normalized() if normals[i].length_squared() > 0.0 else Vector3.UP
+	var kit := MeshKit.new()
 	if is_wing:
-		var kit := MeshKit.new()
 		for pad: Array in CRADLE_PADS:
 			var z: float = pad[0]
 			var height: float = pad[1]
 			kit.block(Vector3(0.34, height - 0.035, 0.06), Vector3(0,0,z), Color("#875c36"))
 			kit.box(Vector3(0.34, 0.035, 0.06), Vector3(0,height-0.0175,z), Color("#373838"), true)
-		for i in kit.verts.size():
-			indices.append(vertices.size())
-			vertices.append(kit.verts[i])
-			normals.append(kit.norms[i])
-			colors.append(kit.cols[i])
-			uvs.append(Vector2.ZERO)
+	if stem == "gp-extra-300s-60_assembled":
+		_add_extra_straps(kit, info)
+	for i in kit.verts.size():
+		indices.append(vertices.size())
+		vertices.append(kit.verts[i])
+		normals.append(kit.norms[i])
+		colors.append(kit.cols[i])
+		uvs.append(Vector2.ZERO)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -98,7 +101,11 @@ func _package(scratch: String, name: String, input_name := "") -> bool:
 	var target := DIR.path_join(name.get_basename() + ".res")
 	if ResourceSaver.save(mesh, target, ResourceSaver.FLAG_COMPRESS) != OK:
 		return false
-	if name.ends_with("_high.shell") and not info.has("source_identity"):
+	var contact_path := Stock.DIR.path_join(stem + ".json")
+	# Contact descriptions are replay inputs. Painting can change which triangles
+	# survive attribute-weighted reduction without changing the airframe or its pose.
+	if name.ends_with("_high.shell") and not info.has("source_identity") and (
+			refit_contacts or not FileAccess.file_exists(contact_path)):
 		# Source builders occasionally merge both wings into their central body region.
 		# Fit boxes to narrow span/chord sections of the actual visible parked silhouette.
 		var parts := _fit_parts(vertices, indices, ni, size)
@@ -107,12 +114,37 @@ func _package(scratch: String, name: String, input_name := "") -> bool:
 			for pad: Array in CRADLE_PADS:
 				parts.append({part="cradle", center=[0, float(pad[1])/2, pad[0]], size=[0.34, pad[1], 0.06]})
 		var record := {size = size, collision_parts = parts}
-		var target_file := FileAccess.open(Stock.DIR.path_join(stem + ".json"), FileAccess.WRITE)
+		var target_file := FileAccess.open(contact_path, FileAccess.WRITE)
 		if target_file == null:
 			return false
 		target_file.store_string(JSON.stringify(record, "\t", true, true) + "\n")
 	print("packaged ", name, " ", ni / 3, " triangles ", imported.get_surface_lod_count(0), " LODs")
 	return true
+
+## Lofted leg straps disappear from the legacy Extra snapshot. Preserve two closed
+## aluminium strips after reduction using the plan's wheel axles, mount spacing and chord.
+func _add_extra_straps(kit: MeshKit, info: Dictionary) -> void:
+	var gear: Dictionary = ExtraGeometry.DATA.gear
+	var leg: Dictionary = gear.leg
+	var pitch := Basis(Vector3.RIGHT, deg_to_rad(float(info.ground_pitch_deg)))
+	var axle := Vector3(0.0, gear.main_axle[1], gear.main_axle[0])
+	var contact: Array = info.ground_wheel_contacts[0]
+	var posed_axle := Vector3(0.0, float(contact[1]) + float(gear.main_wheel_diameter) * 0.5, contact[2])
+	var chord := 0.5 * (float(leg.root[1]) - float(leg.root[0]) + float(leg.tip[1]) - float(leg.tip[0]))
+	for side: float in [-1.0, 1.0]:
+		var root_point := Vector3(side * float(gear.leg_root_half_spacing), float(leg.root[2]) + 0.008,
+			0.5 * (float(leg.root[0]) + float(leg.root[1])))
+		var tip_point := Vector3(side * (float(gear.track) * 0.5 - 0.016), float(leg.tip[2]) - 0.01,
+			0.5 * (float(leg.tip[0]) + float(leg.tip[1])))
+		var along := (tip_point - root_point).normalized()
+		var normal := along.cross(Vector3.BACK).normalized()
+		var axes := Basis(normal, along, normal.cross(along))
+		kit.xf = Transform3D(pitch * axes, posed_axle + pitch * ((root_point + tip_point) * 0.5 - axle))
+		# The 4.8 mm prototype is subpixel edge-on at the pilot station.
+		kit.box(Vector3(2.0 * float(leg.thickness), root_point.distance_to(tip_point), chord),
+			Vector3.ZERO, Color("#acb3bc"), true)
+	kit.xf = Transform3D.IDENTITY
+
 
 ## Clip each triangle to a sparse horizontal grid. Compute real bounds inside occupied
 ## cells so swept tips and the empty corners around small aircraft remain distinguishable.

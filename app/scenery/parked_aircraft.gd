@@ -31,7 +31,7 @@ static var _merged_cache: Dictionary = {}
 ## Shared generated mesh. ResourceLoader caches the immutable resource across placements. Below the High scenery
 ## tier, aircraft listed in DETAIL_MATERIAL_PREFIX return a derived mesh with their detail surfaces merged (cached).
 static func mesh(aircraft: String, configuration: String = "assembled", quality: String = "high") -> ArrayMesh:
-	var path := _path(aircraft, configuration, ".res")
+	var path := mesh_path(aircraft, configuration)
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	var prefix := str(DETAIL_MATERIAL_PREFIX.get(str(AIRCRAFT.get(aircraft, "")), ""))
@@ -213,6 +213,10 @@ static func transform_for(placement: Dictionary) -> Transform3D:
 	var basis := Basis(Vector3.UP, -deg_to_rad(heading_deg)).scaled(Vector3.ONE * scale)
 	var origin := Vector3(east, elevation, -north)
 	return Transform3D(basis, origin)
+
+
+static func mesh_path(aircraft: String, configuration: String) -> String:
+	return _path(aircraft, configuration, ".res")
 
 
 static func _path(aircraft: String, configuration: String, extension: String) -> String:
