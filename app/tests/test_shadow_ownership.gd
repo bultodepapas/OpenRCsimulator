@@ -496,6 +496,47 @@ func _wreck_policy() -> void:
 	_check("paused wreck shadows restore with stationary bodies", wreck._shadows[0].visible and heli._shadows[0].visible)
 	_check("policy never changes body state", wreck._bodies[0].visible and heli._bodies[0].visible
 		and wreck._bodies[0].global_transform == wreck_pose and heli._bodies[0].global_transform == heli_pose)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.current = true
+	var sun := DirectionalLight3D.new()
+	sun.directional_shadow_max_distance = 300.0
+	sun.directional_shadow_fade_start = 0.8
+	root.add_child(sun)
+	_set_route("auto")
+	ShadowSettings.apply_sun(sun, true)
+	for candidate in [wreck, heli]:
+		candidate._started = true
+		candidate._paused = false
+		for i in 2:
+			candidate._bodies[i].freeze = true
+			candidate._bodies[i].visible = true
+			candidate._bodies[i].global_position = Vector3(0, 0.1, -100 if i == 0 else -310)
+		candidate._process(0.0)
+		_check("near and far wreck fragments have distinct owners on the first draw",
+			not candidate._shadows[0].visible and candidate._shadows[1].visible)
+		candidate._bodies[0].global_position.z = -310
+		candidate._bodies[1].global_position.z = -100
+		candidate._process(0.0)
+		_check("handoff follows the new footprint regardless of pool order",
+			candidate._shadows[0].visible and not candidate._shadows[1].visible)
+		candidate._paused = true
+		camera.position.z = -40
+		candidate._process(0.0)
+		var opacity: float = candidate._shadow_materials[0].get_shader_parameter("opacity")
+		_check("paused camera puts only the distant fragment halfway through the fade",
+			is_equal_approx(opacity, candidate._shadow_base_alpha[0] * 0.5) and not candidate._shadows[1].visible)
+		_set_route("off")
+		_check("global Off hides both fragments", not candidate._shadows[0].visible and not candidate._shadows[1].visible)
+		_set_route("projected")
+		_check("restoring Projected while held removes both native shares immediately",
+			candidate._shadows[1].visible and is_equal_approx(float(candidate._shadow_materials[0].get_shader_parameter("opacity")),
+			candidate._shadow_base_alpha[0]))
+		_set_route("auto")
+		camera.position.z = 0
+		candidate._started = false
+	sun.free()
+	camera.free()
 	wreck.free()
 	heli.free()
 

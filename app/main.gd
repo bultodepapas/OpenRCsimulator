@@ -527,9 +527,6 @@ var _shadow: MeshInstance3D
 ## [V] cycles; Gate L decides the default.
 const SHADOW_MODES := ["sun", "vertical", "off"]
 var _shadow_mode := "sun"
-## SA-02/SA-04: the last terrain receiving point, reused while the query is skipped so the footprint (and the
-## native handoff measured at it) stays on the terrain instead of jumping to the flat plane.
-var _shadow_receiving := {y = NAN, fit = 1.0}
 var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
@@ -3981,7 +3978,6 @@ func _bind_aircraft_shadow() -> void:
 	if is_instance_valid(_ray_tracing):
 		_ray_tracing.yield_ownership()
 	Shadow.Projected.tag_articulation(_airplane)
-	_shadow_receiving = {y = NAN, fit = 1.0}
 	Shadow.bind_model(_shadow, _airplane.root, {}, _shadow_proxy_context(), _shadow_mode)
 	if is_instance_valid(_ray_tracing):
 		_ray_tracing.resume()
@@ -4039,8 +4035,13 @@ func _celestial_shadow_strength() -> float:
 		else Atmosphere.shadow_strength()
 
 
-## Apply the current flight-local cue to the presentation carrier.
-func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vector3:
+## CAM-14 keeps the raw sun in fixed time and the bounded direction in flowing time.
+func _camera_light_direction(snapshot_lighting: bool) -> Vector3:
+	return Atmosphere.sun_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
+
+
+## Apply the current flight-local cue after camera placement and magnifier ownership.
+func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> void:
 	_sync_shadow_preference()
 	# FW-MOON-03: field-world time passes no lighting dictionary; its strength fades the moon's shadow with the phase.
 	# SA-09: the Vertical aid keeps full strength (Shadow.cue_strength), as in Home.
@@ -4053,18 +4054,18 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 	# SA-06: fixed and flowing time both project the Sun cue along the bounded planar direction, as the field cues do.
 	var cue_direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
 	# SA-04: the cue lands on the session's own terrain (read-only) and fades over ground that is far from flat.
-	# Query the terrain only for a cue that can draw (not in Auto/Native-only, Off or at night).
-	# SA-02: nor while a casting native sun owns the shadow here (last frame's footprint decides).
-	var drawn := _shadow.visible and Atmosphere.ShadowSettings.projected_enabled() and session != null \
-		and (_shadow_mode == "vertical" or Shadow.native_handoff(_shadow) > 0.0)
-	if drawn:
-		_shadow_receiving = Shadow.receiving_ground(pose.pos, Vector3.UP if _shadow_mode == "vertical" else cue_direction,
-			Callable(self, "_ground_height"), maxf(_extent.x, _extent.y))
-	var receiving := _shadow_receiving
+	# The previous footprint cannot veto sampling on the first draw after a cut or a move.
+	var receiving := {y = NAN, fit = 1.0}
+	if _shadow.visible and Atmosphere.ShadowSettings.projected_enabled() and session != null:
+		# Only the installed terrain contract supplies a known height envelope.
+		var covered: bool = _shadow_mode == "sun" and session.get_script() == FlightSession \
+			and Shadow.native_covers_ground(self, pose.basis, pose.pos, _extent.x, _extent.y, cue_direction,
+				GroundTerrain.RELIEF_ROUGH_M + RcTrack.max_height_m(_rc_track))
+		if not covered:
+			receiving = Shadow.receiving_ground(pose.pos, Vector3.UP if _shadow_mode == "vertical" else cue_direction,
+				Callable(self, "_ground_height"), maxf(_extent.x, _extent.y))
 	Shadow.update(_shadow, pose.basis, pose.pos, _extent.x, _extent.y, cue_direction, strength * float(receiving.fit),
 		_shadow_mode, float(receiving.y))
-	# CAM-14 keeps its existing light input: the raw sun in fixed time, the bounded direction in flowing time.
-	return Atmosphere.sun_direction(_lighting) if snapshot_lighting else cue_direction
 
 
 ## Setting transform and then scale makes Godot rebuild the basis using the node's Euler order.
@@ -4108,9 +4109,8 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 		mechanisms.tailhook = AirplaneBuilder.ground_limited_fraction(_airplane, "tailhook", _mechanisms.tailhook, _ground_height)
 	AirplaneBuilder.apply_mechanisms(_airplane, mechanisms)
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
-	var direction := _update_aircraft_shadow(pose, snapshot_lighting)
 	var paused: bool = session != null and session.sim.paused and not _scripted
-	_rig.light_direction = direction # CAM-14: the fly-by stands with the sun behind it
+	_rig.light_direction = _camera_light_direction(snapshot_lighting) # CAM-14: the fly-by stands with the sun behind it
 	_rig.update(pose.pos, _airplane.root.transform, pose.basis, _camera_dt, paused, _ground_height, pose.get("vel", Vector3.INF),
 		_camera_clearance, defer_camera_cut, float(pose.get("fpv_fraction", 1.0)))
 	if _magnifier != null:
@@ -4118,6 +4118,7 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.view == "pilot" and is_nan(_look.x)
 			and _airplane.root.visible and (session == null or session.crash.is_empty()))
 		_hold_ray_tracing_for_magnifier(_magnifier.shown)
+	_update_aircraft_shadow(pose, snapshot_lighting)
 
 
 ## VQ-RT-S3: the inset draws the aircraft in its own viewport, which has no composite, so while it is on screen the

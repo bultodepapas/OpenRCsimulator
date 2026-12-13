@@ -295,13 +295,35 @@ static func native_handoff(shadow: Node3D) -> float:
 	var light := ShadowSettings.casting_sun(shadow.get_world_3d())
 	if light == null:
 		return 1.0
-	var far := light.directional_shadow_max_distance
-	var depth := 0.0
 	var camera := shadow.get_viewport().get_camera_3d()
+	var depth := -(camera.global_transform.affine_inverse() * shadow.global_position).z if camera != null else 0.0
+	return native_handoff_depth(depth, light, camera)
+
+
+## Share the camera transform across receivers, but resolve each depth separately.
+static func native_handoff_depth(depth: float, light: DirectionalLight3D, camera: Camera3D) -> float:
+	var far := light.directional_shadow_max_distance
 	if camera != null:
 		far = minf(far, camera.far)
-		depth = -(camera.global_transform.affine_inverse() * shadow.global_position).z
 	return smoothstep(far * clampf(light.directional_shadow_fade_start, 0.0, 0.999), far, depth)
+
+
+## For fixed pose and light the projected centre is affine in terrain height.
+## Bound its entire camera-depth interval before skipping a terrain query.
+static func native_covers_ground(parent: Node3D, b: Basis, pos: Vector3, span: float, length: float,
+		along: Vector3, height_bound: float) -> bool:
+	if not parent.is_inside_tree():
+		return false
+	var light := ShadowSettings.casting_sun(parent.get_world_3d())
+	var camera := parent.get_viewport().get_camera_3d()
+	if light == null or camera == null:
+		return false
+	var view := camera.global_transform.affine_inverse() * parent.global_transform
+	var center := footprint(b, pos, span, length, along).origin
+	var s := along.normalized()
+	s.y = maxf(s.y, 0.05)
+	var reach := absf((view.basis * s).z) * height_bound / s.y
+	return native_handoff_depth(-(view * center).z + reach + 0.01, light, camera) == 0.0
 
 
 ## SA-04: where a planar cue lands. Follows the light from `pos` to the terrain (`ground` maps render x, z to y, or
