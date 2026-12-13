@@ -73,6 +73,10 @@ func _bake(id: String, tier: String, variant: String) -> bool:
 			if not Reduce.run(reducer, "--fittings", arrays): return false
 			builder = SurfaceTool.new()
 			builder.create_from_arrays(arrays)
+			# The batch reduction can lose the upper nose wire and blade roots.
+			# Keep their per-part LODs, still in the same hardware draw.
+			for part: Dictionary in batches[key].get("retained", []):
+				builder.append_from(part.mesh, 0, part.transform)
 			builder.deindex()
 			builder.index()
 		builder.commit(mesh)
@@ -107,7 +111,8 @@ func _collect(node: Node3D, parent: Transform3D, batches: Dictionary, tier: Stri
 			var coated := mat != null and (mat.resource_name.begins_with("classic-covering-v") or
 				mat.resource_name.begins_with("propeller-varnished"))
 			# Even Low needs the leading edge, prop and tyres in silhouette.
-			var lean := tier == "low" and not coated and not (mat and mat.resource_name.begins_with("rubber:"))
+			var retain := tier == "low" and part in ["nose_gear_strut", "propeller_blades"]
+			var lean := tier == "low" and not retain and not coated and not (mat and mat.resource_name.begins_with("rubber:"))
 			var ratio := 0.50 if tier == "high" else (0.025 if lean else 0.12)
 			var target := maxi(24 if lean else 96, roundi(indices.size() * ratio))
 			if part not in TAIL or tier == "low":
@@ -139,7 +144,11 @@ func _collect(node: Node3D, parent: Transform3D, batches: Dictionary, tier: Stri
 					else:
 						finishes[key] = _finish(mat, tier)
 				batches[key] = {builder = st, finish = finishes[key]}
-			batches[key].builder.append_from(selected, 0, xf)
+			if retain and key == "fittings":
+				if not batches[key].has("retained"): batches[key].retained = []
+				batches[key].retained.append({mesh = selected, transform = xf})
+			else:
+				batches[key].builder.append_from(selected, 0, xf)
 	for child in node.get_children():
 		if child is Node3D: _collect(child, xf, batches, tier, variant)
 
