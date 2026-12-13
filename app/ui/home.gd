@@ -1301,6 +1301,10 @@ func _ready() -> void:
 	set_process(true)
 
 
+func browsing_vehicles() -> bool:
+	return _pages.size() > 1 and _pages[1].visible
+
+
 func _select_page(index: int) -> void:
 	if _pages.is_empty():
 		return

@@ -664,6 +664,10 @@ func _tick_home_flight_preparation() -> void:
 		and not _home_preparation_quit_pending and has_home and home != null and screens.is_top("home") \
 		and is_instance_valid(home_scene) and home.activity_id.is_empty() \
 		and Catalog.can_fly(home.aircraft_id) and not Catalog.is_rotorcraft(home.aircraft_id)
+	var browsing: bool = screens.is_top("liveries") or (eligible and home.browsing_vehicles())
+	if is_instance_valid(_home_flight_preparation):
+		_home_flight_preparation.set_browsing(browsing)
+	eligible = eligible and not browsing
 	if eligible and DisplayServer.get_name() != "headless":
 		eligible = get_window().mode != Window.MODE_MINIMIZED and bool(window_focus_probe.call())
 	if not is_instance_valid(_home_flight_preparation):
@@ -1622,6 +1626,7 @@ func _connect_home_preview(scene: Node3D) -> void:
 func _on_home_preview_state(id: String, state: String, scene: Node3D) -> void:
 	if scene == home_scene and home != null and home.selected_id() == id:
 		_wake_home_idle_cap()
+		_on_home_launch_setup_changed() # Start the quiet period after this choice is visible.
 		home.set_preview_state(state)
 		var picker := screens.get_screen("liveries") as LiveryPicker
 		if picker != null and scene.requested_livery == home.livery_id:
