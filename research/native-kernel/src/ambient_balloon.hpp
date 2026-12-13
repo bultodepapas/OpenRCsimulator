@@ -26,7 +26,7 @@ class Director {
 	};
 	static constexpr double volume = 2200.0, mass = 300.0, cp = 1005.0;
 	static constexpr double heat_w = 2e6, loss_w_k = 7000.0;
-	static constexpr double min_height = 75.0, max_height = 145.0;
+	static constexpr double min_height = 80.0, max_height = 145.0;
 	static constexpr double diameter = 16.3, gravity = 9.80665, dt = 0.05;
 	static constexpr int64_t pulse_ticks = 960, rest_ticks = 960;
 	Motion previous_{}, current_{};
@@ -170,7 +170,7 @@ class Director {
 		integrate(elapsed - 12);
 		endpoint_ = elapsed;
 		// Expanded route hull (including suspension) stays within [375,665] north,
-		// +/-506 east and [60,155] up, including the cold/dense and thin-air trim cycles.
+		// +/-506 east and [65,155] up, including the cold/dense and thin-air trim cycles.
 		if (!(std::abs(current_.n - 520.0) <= 135.3 && std::abs(current_.e) <= 495.3 && current_.h >= min_height &&
 		      current_.h <= max_height))
 			return active_ = false;

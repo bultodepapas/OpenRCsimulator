@@ -148,8 +148,10 @@ class TransferDirector {
 		const int incoming = 1 - lead_;
 		if (visible_ && ids_[incoming]) {
 			const double t = std::clamp((double(last_ - start_ - drain) + fraction) / double(blend), 0.0, 1.0);
-			out[incoming].pose.coverage = t * t * (3.0 - 2.0 * t);
-			out[lead_].pose.coverage = 1.0 - out[incoming].pose.coverage;
+			const double entering = t * t * (3.0 - 2.0 * t);
+			// Preserve a slot's own vertical clearance fade during the overlap.
+			out[incoming].pose.coverage = std::min(out[incoming].pose.coverage, entering);
+			out[lead_].pose.coverage = std::min(out[lead_].pose.coverage, 1.0 - entering);
 		}
 		return out;
 	}

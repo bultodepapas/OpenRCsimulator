@@ -13,8 +13,8 @@ static func clear(world: Dictionary) -> bool:
 		if float(p.bounds_north_max) < 375.0 or float(p.bounds_north_min) > 665.0 \
 				or float(p.bounds_east_max) < -506.0 or float(p.bounds_east_min) > 506.0:
 			continue
-		# Minimum permitted centroid 75 m, rig 13.696 m and 0.5 m rotation/
-		# sampling margin leave over 40 m above a 20 m obstacle.
-		if not float(p.bounds_down_min) >= -20.0:
+		# Minimum permitted centroid 80 m, rig 13.696 m and 0.5 m rotation/
+		# sampling margin leave over 40 m above a 25 m obstacle.
+		if not float(p.bounds_down_min) >= -25.0:
 			return false
 	return true

@@ -27,9 +27,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = SIZE
+	var output := OS.get_environment("OPENRC_MOUNTAIN_CAPTURE")
 	var headless := DisplayServer.get_name() == "headless"
 	# A flight launched without a solar override exercises the Home → Fly path.
-	var from_home := headless and not Conditions.resolve().get("time_of_day", false)
+	var from_home: bool = headless and not Conditions.resolve().get("time_of_day", false)
 	if not headless or from_home:
 		if output.is_empty() or DirAccess.dir_exists_absolute(output) or DirAccess.make_dir_recursive_absolute(output) != OK:
 			printerr("Set OPENRC_MOUNTAIN_CAPTURE to a fresh output directory.")
@@ -95,13 +96,19 @@ func _flight(from_home: bool, output: String) -> void:
 		# Keep this flight's 240 Hz native solver running through the normal first
 		# wet window. The renderer consumes the accepted simulation clock.
 		ok = not effect.visible and effect.get_child_count() == 0
-		while flight.session.sim.time() < 96.0 and flight.session.sim.fault_reason.is_empty():
+		for _tick in 96 * 240:
+			if flight.session.sim.time() >= 96.0 or not flight.session.sim.fault_reason.is_empty():
+				break
 			flight.session.sim.step()
 		flight._present_ambient()
-		ok = ok and flight.session.sim.fault_reason.is_empty()
+		ok = ok and flight.session.sim.time() >= 96.0 and flight.session.sim.fault_reason.is_empty()
 	if ok:
 		ok = effect.is_visible_in_tree() and effect.get_child_count() == 1
 	if flight.startup_complete:
+		var sun := _sun_direction(flight._env)
+		var elevation := rad_to_deg(asin(sun.y))
+		ok = ok and sun.z > 0.96 and elevation > 15.0 and elevation < 16.0
+		print("Actual sky sun=", sun, " elevation_deg=", elevation)
 		print("Club field camera vertical_fov=", flight._camera.fov, " accepted_seconds=", flight.session.sim.time(),
 			" sky=", flight.sky_config.preset, " seed=", flight.sky_config.seed)
 	print("Club flight from_home=", from_home, " backend=", backend, " mountain_shower=", effect, " startup_error=", flight.startup_error)
@@ -134,13 +141,15 @@ func _render(output: String) -> void:
 	scene.add_child(shower)
 	shower.present(env, camera, sky, wet_s)
 	var wet := await _frame()
+	var forming: Image
+	if winter:
+		shower.present(env, camera, sky, 76.0)
+		forming = await _frame()
 	shower.present(env, camera, sky, dry_s)
 	var dry := await _frame()
 	shower.hide()
 	var baseline := await _frame()
-	var material := env.sky.sky_material as ShaderMaterial
-	var direction := &"disc_dir" if material.get_shader_parameter(&"disc_cloud_occlusion") else &"sun_dir"
-	var sun: Vector3 = material.get_shader_parameter(direction)
+	var sun := _sun_direction(env)
 	var record := {
 		resolution=[wet.get_width(), wet.get_height()], vertical_fov=camera.fov,
 		camera=var_to_str(camera.global_transform), renderer=RenderingServer.get_current_rendering_method(),
@@ -162,6 +171,15 @@ func _render(output: String) -> void:
 		samples.append({bearing_deg=bearing, red_blue_edge_difference=band})
 		ok = ok and band > 2.0 / 255.0
 	record.band_samples = samples
+	if winter:
+		# At half strength the crown should have gained colour since dry but
+		# still be dimmer than the same camera sees once the shower has formed.
+		var half_red := _edge_delta(camera, forming, dry, sun, 0.0, 42.0).r
+		var full_red := _edge_delta(camera, wet, dry, sun, 0.0, 42.0).r
+		record.forming_seconds = 76.0
+		record.forming_to_full_red = half_red / maxf(full_red, 0.0001)
+		ok = ok and record.forming_to_full_red > 0.1 and record.forming_to_full_red < 0.9
+		ok = forming.save_png(output.path_join("ridge-forming.png")) == OK and ok
 	for name: String in ["wet", "dry"]:
 		var frame := wet if name == "wet" else dry
 		ok = frame.save_png(output.path_join("ridge-" + name + ".png")) == OK and ok
@@ -184,6 +202,11 @@ func _foreground(scene: Node3D, field: Dictionary) -> void:
 	for object: Dictionary in field.objects:
 		if object.type == "treeline":
 			scene.add_child(TreeLine.build(object, field.pilot))
+
+func _sun_direction(env: Environment) -> Vector3:
+	var material := env.sky.sky_material as ShaderMaterial
+	var key := &"disc_dir" if material.get_shader_parameter(&"disc_cloud_occlusion") else &"sun_dir"
+	return material.get_shader_parameter(key)
 
 func _edge_delta(camera: Camera3D, wet: Image, dry: Image, sun: Vector3, bearing: float, radius: float) -> Color:
 	var axis := -sun.normalized()

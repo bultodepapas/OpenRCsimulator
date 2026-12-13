@@ -18,7 +18,7 @@ func _initialize() -> void:
 	assert(not Route.clear({}))
 	# An obstacle crossing only the swept side margin blocks the entire pass.
 	assert(not Route.clear({identity = "fixture", proxies = [{bounds_north_min = 664,
-		bounds_north_max = 666, bounds_east_min = -506, bounds_east_max = -498, bounds_down_min = -20.1}]}))
+		bounds_north_max = 666, bounds_east_min = -506, bounds_east_max = -498, bounds_down_min = -25.1}]}))
 	var view := Balloon.new()
 	view.configure(Layers.PRIMARY)
 	assert(view.get_child_count() == 1 and not view.visible)

@@ -119,7 +119,7 @@ void custom_air() {
 			assert(balloon.accept(t, [&](double, double, double, int64_t) { return air; }));
 			if (t % 12 == 0) {
 				const auto p = balloon.present(0);
-				assert(p.down < -75 && p.down > -145 && p.coverage == 1.0);
+				assert(p.down < -80 && p.down > -145 && p.coverage == 1.0);
 			}
 		}
 	}
