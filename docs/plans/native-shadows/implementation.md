@@ -2,7 +2,7 @@
 
 [VQ-04b-S00/S01/S02/S03/S10 · Packet sequence](README.md) · [Visibility](math.md) · [Lighting](lighting.md) · [Qualification](qualification.md)
 
-Everything named under `native/` below is a **proposed path**. No new production library or GPU implementation exists in this change. Keep the physical kernel, clock, floating-point flags, replay identity and existing build graph untouched.
+The [lab](../../../native/README.md) implements the flat procedural tape in `presentation/`, CPU checks in `tests/shadows/` and the one-slot host and shaders in `render/device/vk/`. The table describes the intended full layout. The lab is outside the production build. Keep the physical kernel, clock, floating-point flags, replay identity and existing build graph untouched.
 
 ## Standalone build and input
 
@@ -16,7 +16,7 @@ Everything named under `native/` below is a **proposed path**. No new production
 | `native/render/shaders/` | Shared source for depth, coverage, visibility, cloud and direct-light functions | Engine shader includes and wall time |
 | `native/apps/shadow_lab/` + `native/tests/shadows/` | Standalone reference runner, presented minimal host, tape reader, fault injection and assertion reports | Existing application executable or resources |
 
-Proposed CMake targets are `scene_v1`, `shadow_core`, `shadow_shaders`, `render_vk` or `render_metal`, `shadow_lab` and `shadow_tests`. The core builds without any GPU SDK. Build reproducibly with pinned compiler, target minimums and dependency hashes. Use platform window/surface adapters behind one C++ interface, with metal-cpp or a narrow Objective-C++ surface bridge for Apple platform objects. The bridge contains no lighting logic. Direct Vulkan and Metal keep layer transitions and timestamps observable. Revisit bgfx only if maintaining both backends dominates and it passes the same depth, synchronization and diagnostics suite. Do not maintain two abstractions in production.
+Current CMake targets are `scene_v1`, `shadow_tests` and optional `shadow_lab`. Split out `shadow_core`, `shadow_shaders`, `render_vk` and `render_metal` when shared functionality warrants it. The core builds without any GPU SDK. Build reproducibly with pinned compiler, target minimums and dependency hashes. Use platform window/surface adapters behind one C++ interface, with metal-cpp or a narrow Objective-C++ surface bridge for Apple platform objects. The bridge contains no lighting logic. Direct Vulkan and Metal keep layer transitions and timestamps observable. Revisit bgfx only if maintaining both backends dominates and it passes the same depth, synchronization and diagnostics suite. Do not maintain two abstractions in production.
 
 **Input ladder**
 
