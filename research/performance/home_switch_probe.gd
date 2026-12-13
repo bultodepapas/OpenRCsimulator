@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Roster := preload("res://app_state/vehicle_roster.gd")
+const AirplaneBuilder := preload("res://render/airplane.gd")
 const Prefs := preload("res://app_state/preferences.gd")
 const MAX_ROWS := 512
 const TIMEOUT_USEC := 60_000_000
@@ -53,19 +54,26 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 	output = output.simplify_path()
 	error = read_cases(cases)
 	if not error.is_empty(): return error
-	if DisplayServer.get_name() == "headless":
-		return "Home switch measurements require a rendered viewport"
 	var user_dir := ProjectSettings.globalize_path("user://").simplify_path().replace("\\", "/")
 	var expected := (output + ".profile/").replace("\\", "/")
 	if OS.get_name() == "Windows":
 		user_dir = user_dir.to_lower()
 		expected = expected.to_lower()
-	if not user_dir.begins_with(expected):
-		return "Refusing switch run outside its private <output>.profile user directory"
+	var private_profile := user_dir.begins_with(expected)
+	if OS.get_name() == "macOS":
+		# On the disposable Mac project set this name in override.cfg before launch.
+		var profile_name := "openrc-switch-" + output.sha256_text()
+		private_profile = ProjectSettings.get_setting("application/config/name") == profile_name and user_dir.trim_suffix("/").get_file() == profile_name
+	if not private_profile:
+		if DisplayServer.get_name() == "headless": return "Home switch measurements require a rendered viewport"
+		return "Refusing switch run outside its private profile"
 	if FileAccess.file_exists(output) or DirAccess.dir_exists_absolute(output):
 		return "Refusing to overwrite existing switch report"
 	if DirAccess.dir_exists_absolute(user_dir.path_join("skins")):
 		return "Stock switch cases require a fresh private skin inventory"
+	error = _validate_stock()
+	if not error.is_empty(): return error
+	if DisplayServer.get_name() == "headless": return "Home switch measurements require a rendered viewport"
 	# Atomically claim a new settings directory. Never recover or delete a pre-existing backup.
 	settings_dir = user_dir.path_join("switch-session")
 	if DirAccess.make_dir_absolute(settings_dir) != OK:
@@ -147,7 +155,9 @@ func read_cases(path: String) -> String:
 	var ids := Roster.ids()
 	while file.get_position() < file.get_length():
 		var line := file.get_line()
-		var row: Variant = JSON.parse_string(line)
+		var parser := JSON.new()
+		if parser.parse(line) != OK: return "Invalid switch schedule row %d" % rows.size()
+		var row: Variant = parser.data
 		if not row is Dictionary or typeof(row.get("seq")) not in [TYPE_INT, TYPE_FLOAT] or row.seq != rows.size() \
 				or not row.get("action") is String or not row.get("skin") is String \
 				or not row.get("vehicle") is String or not ids.has(row.vehicle) or rows.size() >= MAX_ROWS:
@@ -168,6 +178,27 @@ func read_cases(path: String) -> String:
 				_: return "Unknown switch action: " + action
 		rows.append(row)
 	return "" if rows.size() >= 2 else "Switch schedule needs setup and at least one input"
+
+
+## UI inventory includes installed paints. Access it only after verifying the isolated, stock-only profile.
+func _validate_stock() -> String:
+	var by_vehicle := {}
+	var last_paint := {}
+	for row in rows:
+		var id: String = row.vehicle
+		if not by_vehicle.has(id):
+			var choices := Roster.skin_choices(id) if Roster.is_activity(id) else AirplaneBuilder.livery_choices(id)
+			var ids := PackedStringArray()
+			for index in choices.size():
+				ids.append("" if index == 0 and not Roster.is_activity(id) else str(choices[index].id))
+			if ids.is_empty(): ids.append("")
+			by_vehicle[id] = ids
+		if not by_vehicle[id].has(row.skin):
+			return "Unknown effective stock paint at row %d" % row.seq
+		if row.action != "paint" and last_paint.has(id) and last_paint[id] != row.skin:
+			return "Revisited vehicle does not retain its last paint at row %d" % row.seq
+		last_paint[id] = row.skin
+	return ""
 
 
 func _measure() -> void:
@@ -194,7 +225,7 @@ func _measure() -> void:
 		active = {seq = row.seq, action = row.action, vehicle = row.vehicle, skin = row.skin, key = key,
 			dispatch_us = Time.get_ticks_usec(), navigation_started_us = nav_begin, outcome = "pending",
 			generation = int(scene._preview_generation), shown_before = scene._shown_key,
-			model_cache_hit = scene._preview_models.has(key), max_draw_gap_us = 0}
+			model_cache_hit = scene._preview_models.has(key), max_draw_gap_us = 0, following_draw_gaps_us = []}
 		samples.append(active)
 		if row.action != "setup":
 			if app.screens.is_top("liveries"): active.thumbnails_pending = app.screens.top()._pending.size()
@@ -213,6 +244,10 @@ func _measure() -> void:
 			if active.outcome == "pending" and error.is_empty():
 				active.outcome = "timeout"
 				error = "No matching model draw for row %d" % row.seq
+			if active.outcome == "drawn" and (interval == "settled" or row.seq == rows.size() - 1):
+				while active.following_draw_gaps_us.size() < 2 and error.is_empty() and Time.get_ticks_usec() < int(active.draw_us) + TIMEOUT_USEC:
+					await tree.process_frame
+				if active.following_draw_gaps_us.size() < 2 and error.is_empty(): error = "Missing following draws for row %d" % row.seq
 		if not error.is_empty(): break
 	if not active.is_empty() and active.outcome == "pending" and not error.is_empty(): active.outcome = "failed"
 	RenderingServer.frame_pre_draw.disconnect(_before_draw)
@@ -283,12 +318,14 @@ func _feedback_matches() -> bool:
 	if not _selected(): return false
 	if app.screens.is_top("liveries"):
 		var picker: Node = app.screens.top()
-		return picker._current == picker._card_id(active.skin)
+		var card: Button = picker.buttons[picker._selected_index]
+		return card.is_visible_in_tree() and card.get_meta("livery_id") == picker._card_id(active.skin) \
+			and card.theme_type_variation == &"PrimaryButton"
 	if not app.screens.is_top("home") or not app.home.is_visible_in_tree(): return false
 	if active.action == "row":
 		var index: int = app.home._catalog_ids.find(active.vehicle)
-		return index >= 0 and app.home._catalog_buttons[index].button_pressed
-	return true
+		return index >= 0 and app.home._catalog_buttons[index].is_visible_in_tree() and app.home._catalog_buttons[index].button_pressed
+	return app.home.aircraft_name_label.text == app.home.tr(Roster.short_name(active.vehicle))
 
 
 func _visible_root_id() -> int:
@@ -307,16 +344,34 @@ func _visible_root_id() -> int:
 func _before_draw() -> void:
 	before_draw_root = 0
 	before_draw_feedback = false
-	if active.is_empty() or active.outcome != "pending": return
+	if active.is_empty(): return
+	if active.outcome != "pending" and not _following_draw(): return
 	before_draw_feedback = _feedback_matches()
 	before_draw_root = _visible_root_id()
+
+
+func _following_draw() -> bool:
+	return active.outcome == "drawn" and active.following_draw_gaps_us.size() < 2 \
+		and (interval == "settled" or active.seq == rows.size() - 1)
 
 
 func _after_draw() -> void:
 	var stamp := Time.get_ticks_usec()
 	var previous := last_draw_usec
 	last_draw_usec = stamp
-	if active.is_empty() or active.outcome != "pending": return
+	if active.is_empty(): return
+	if _following_draw():
+		if not before_draw_feedback or not _feedback_matches() or before_draw_root != active.root_id or _visible_root_id() != active.root_id:
+			error = "Selection changed after matched draw at row %d" % active.seq
+			active.outcome = "failed"
+			return
+		var gap := stamp - previous
+		active.following_draw_gaps_us.append(gap)
+		active.max_draw_gap_us = maxi(active.max_draw_gap_us, gap)
+		if capture and active.following_draw_gaps_us.size() == 2:
+			active.settled_image = _capture_image("%03d-settled.png" % active.seq)
+		return
+	if active.outcome != "pending": return
 	if previous > 0: active.max_draw_gap_us = maxi(active.max_draw_gap_us, stamp - previous)
 	if before_draw_feedback and _feedback_matches() and not active.has("feedback_draw_us"): active.feedback_draw_us = stamp
 	if scene._shown_key != active.shown_before and scene._shown_key != active.key:
@@ -328,24 +383,64 @@ func _after_draw() -> void:
 	active.draw_us = stamp
 	active.root_id = before_draw_root
 	active.frame = Engine.get_frames_drawn()
+	var root: Node3D = scene.airplane.root
+	var identity := {}
+	for key in ["asset_sha256", "livery", "vehicle_paint", "airship_skin", "visual_revision"]:
+		if root.has_meta(key): identity[key] = root.get_meta(key)
+	active.model_identity = identity
+	var stock_paint: String = active.skin
+	var manifest: Dictionary = scene.airplane.get("model_manifest", {})
+	var liveries: Array = manifest.get("liveries", [])
+	if identity.has("livery"):
+		var expected_livery := str(liveries[0].id) if not liveries.is_empty() else ""
+		var expected_hash := str(manifest.get("asset", {}).get("sha256", ""))
+		for record: Dictionary in liveries:
+			if record.id == active.skin:
+				expected_livery = str(record.id)
+				expected_hash = str(record.sha256)
+				stock_paint = ""
+				break
+		if identity.livery != expected_livery or identity.get("asset_sha256") != expected_hash:
+			error = "Drawn livery asset differs from the requested one at row %d" % active.seq
+	if identity.has("vehicle_paint") and identity.vehicle_paint != stock_paint:
+		error = "Drawn stock paint differs from the requested one at row %d" % active.seq
+	if not error.is_empty():
+		active.outcome = "failed"
+		return
+	var shadow: Node = scene._shadow.get_node_or_null("ProjectedShadow")
+	if shadow != null and shadow.get("source") != root:
+		error = "Projected shadow belongs to another vehicle at row %d" % active.seq
+		active.outcome = "failed"
+		return
+	active.projector_present = shadow != null
+	var model_bounds: AABB = scene._presentation.bounds
+	if not model_bounds.is_finite() or not model_bounds.has_volume():
+		error = "Missing model geometry for row %d" % active.seq
+		active.outcome = "failed"
+		return
+	active.model_bounds = str(model_bounds)
 	active.scaling_3d_scale = tree.root.scaling_3d_scale
 	active.viewport_pixels = [tree.root.size.x, tree.root.size.y]
 	if capture:
-		var path := (output + ".frames").path_join("%03d.png" % active.seq)
-		var image := tree.root.get_texture().get_image()
-		if image == null or image.is_empty() or FileAccess.file_exists(path) or image.save_png(path) != OK:
-			error = "Could not capture matched draw %d" % active.seq
-			active.outcome = "failed"
-			return
-		var bounds: AABB = scene._presentation.bounds
-		var model: Node3D = scene.airplane.root
-		var crop := Rect2(scene.camera.unproject_position(model.to_global(bounds.get_endpoint(0))), Vector2.ZERO)
-		for corner in range(1, 8):
-			crop = crop.expand(scene.camera.unproject_position(model.to_global(bounds.get_endpoint(corner))))
-		var scale := Vector2(image.get_size()) / tree.root.get_visible_rect().size
-		crop = Rect2(crop.position * scale, crop.size * scale).intersection(Rect2(Vector2.ZERO, image.get_size()))
-		active.image = {file = path.get_file(), sha256 = FileAccess.get_sha256(path), width = image.get_width(),
-			height = image.get_height(), projected_model_rect_px = [crop.position.x, crop.position.y, crop.size.x, crop.size.y]}
+		active.image = _capture_image("%03d.png" % active.seq)
+
+
+func _capture_image(filename: String) -> Dictionary:
+	var path := (output + ".frames").path_join(filename)
+	var image := tree.root.get_texture().get_image()
+	if image == null or image.is_empty() or FileAccess.file_exists(path) or image.save_png(path) != OK:
+		error = "Could not capture matched draw %d" % active.seq
+		active.outcome = "failed"
+		return {}
+	var bounds: AABB = scene._presentation.bounds
+	var model: Node3D = scene.airplane.root
+	var crop := Rect2(scene.camera.unproject_position(model.to_global(bounds.get_endpoint(0))), Vector2.ZERO)
+	for corner in range(1, 8):
+		crop = crop.expand(scene.camera.unproject_position(model.to_global(bounds.get_endpoint(corner))))
+	var scale := Vector2(image.get_size()) / tree.root.get_visible_rect().size
+	crop = Rect2(crop.position * scale, crop.size * scale).intersection(Rect2(Vector2.ZERO, image.get_size()))
+	return {file = path.get_file(), frame = Engine.get_frames_drawn(), root_id = active.root_id, sha256 = FileAccess.get_sha256(path), width = image.get_width(),
+		height = image.get_height(), projected_model_rect_px = [crop.position.x, crop.position.y, crop.size.x, crop.size.y]}
 
 
 func _on_stage(generation: int, stage: String) -> void:
