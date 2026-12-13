@@ -104,9 +104,11 @@ func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Diction
 		root.free()
 		check(not ResourceLoader.has_cached(Scenery.PitCrew.PATH), "released static outfit arrays " + tier)
 	var disabled := Pits.apply(source, Pits.selection(false))
-	var empty := Scenery.build(field, disabled, {quality = "balanced", theme = "", parked_detail = "detailed"})
-	_check_loaded_tier(empty, "off")
-	empty.free()
+	for tier: String in LIMITS:
+		var empty := Scenery.build(field, disabled, {quality = "balanced", theme = "", parked_detail = tier})
+		_check_loaded_tier(empty, "off")
+		check(not empty.get_meta("stats").has("static_pit_crew"), "Off skips the additional crew mesh " + tier)
+		empty.free()
 
 
 func _check_static_crew() -> void:
