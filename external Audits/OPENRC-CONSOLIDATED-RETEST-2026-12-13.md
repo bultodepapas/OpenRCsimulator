@@ -1,5 +1,204 @@
 # OpenRC Simulator · Consolidated audit and retest
 
+**Round 8 · Vehicle graphics and frame time · 13 December 2026** · [Latest retest at 53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4) · [Replay the experiments](#round-8-replay) · [Earlier findings](#round-7)
+
+**Release blocker · R4-01 reopened on [53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4).** The normal Home → Fly route refused a saved Club roster of one. The same route with companions disabled opened a solo flight. A three-plane launch also failed. This supersedes the earlier fixed verdict for this revision. Restore qualified launch before merging any fleet optimization. The performance comparisons below used the last tested working revision [7ec67573](https://github.com/bultodepapas/OpenRCsimulator/commit/7ec67573700f201c971f0b2fedb40b09fc5df201).
+
+**For smoother play, start with the shared attitude conversion.** It runs across vehicle types. Replacing 81 matrix terms with nine signed entries preserved all sampled outputs and reduced the moving blimp’s CPU pose time from 46.0 to 20.8 µs in one run and 27.7 to 12.4 µs in a repeat. Then eliminate invisible work on clean trucks and inactive shadow cues. Capture the GPU passes before deciding how much frame time either change saves.
+
+**For faster entry into driving, ship the stock track mesh with the game.** The current 10 cm grid makes 82,071 road calls and exceeds the cache limit even with a key. The script fallback took 3.34 s to build the dirt surface. A matching file loaded in 1.79 ms from a warm filesystem. For a [custom Moonrunner paint](#home-and-custom-paints), reuse the verified base and recheck the chosen file at launch. The variable-track fallback is the strongest C++ candidate here. A single native batch generated the same mesh data in 14.79 ms before transfer. These are isolated startup times.
+
+**For visual correctness, reset the steering pivot and separate airspeed from ground speed.** Fix those independently of performance work. Tracking all four blimp rotors also corrected the stale shadow input, but forced a redraw on every tested frame. Budget that cost before shipping the change.
+
+### What changed since Round 7
+
+**16 new findings bring the report to 146 entries**, including historical fixes. The first 15 use [7ec67573](https://github.com/bultodepapas/OpenRCsimulator/commit/7ec67573700f201c971f0b2fedb40b09fc5df201). Its app tree matched the Round 7 baseline `79b4c082`. Five more commits landed during testing. The following retest and R8-16 use [53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4). Source comparison showed the same vehicle graphics routines. The flight entry points changed, so companion measurements apply only after admission is restored. None of the proposed optimizations has been merged by this audit.
+
+| Prior issue | Retest at 53a607fa |
+| --- | --- |
+| R4-01 · Club companion admission | **Regressed.** The [normal profile test](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/tests/test_companions_profiles.gd#L42-L54) passed the solver identity check, then refused the profile. The [manifest test](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/tests/test_companions_behavior_manifest.gd#L43-L56) reported two failures in seven checks. Both identified `app_root.gd` and `main.gd`. |
+| R5-04 · Stock balloon | **Earlier fix stands by source comparison.** The balloon route and its numeric check did not change. The player’s dirigible is a different vehicle. |
+| R5-01 through R5-03 · Persistence | **Open.** The [save path](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_state/preferences.gd#L477-L486) now adds paint favorites. The two-reader test still lost French on an aircraft save and reset text scale from 1.25 to 1.75 on a volume save. The short-write and update opt-out verdicts carry forward by code review. |
+| R7-16 through R7-18 · Fireflies | **Open.** The [shader footprint](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/scenery/ambient/fireflies.gdshader#L33-L44) changed. The C++ event logic did not. The [integer stride](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/scenery/ambient/fireflies.gd#L161-L177) still sampled 5,999 of 5,999 synthetic instances. The Club retest stayed within budget at 57 batches and 673 reads in the largest. |
+| R6-06/07 · Truck suspension and impact, R7-09 · Helicopter prompts | **Still open.** The new car findings distinguish load time, optional diagnostics and ordinary play. Keep the earlier work in its original scenarios. |
+
+**Why launch failed.** [6d4063af](https://github.com/bultodepapas/OpenRCsimulator/commit/6d4063af96979b73d47bd72611612d8e45b1b384) changed both sources, including [the audio handoff](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/main.gd#L1429-L1437). [a4121589](https://github.com/bultodepapas/OpenRCsimulator/commit/a4121589bfe2d91a82a36bfd8dce1880be19bf76) changed Home again, including [paint selection](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_root.gd#L1457-L1463). The [approved hashes](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/data/ai/companions/behavior-manifest.json#L15-L18) still start with `3322e870` and `0984c508`. The current files start with SHA-256 `3f1afd85` and `1ed87c74` respectively. [Validation](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/ai/companions/profile_loader.gd#L685-L709) correctly rejected both.
+
+Requalify the reviewed sources and [the profile’s manifest digest](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/ai/companions/profile_loader.gd#L315-L330) together. Gate integration on the unchanged solver check, a real Home → Fly with one and three companions and rejection after a deliberate source edit. Run that gate whenever a file named in the manifest changes, including UI-only changes. No manual bypass. For R8-13, do this after the final edit to the agent.
+
+On the newer revision the Home skin favorites, livery picker and sky preference suites passed 12, 314 and 25 checks respectively. This separates a working paint-selection workflow from the launch failure when companions are enabled.
+
+## Vehicle performance priorities
+
+| Order | Target | Decision and exit test |
+| --- | --- | --- |
+| 1 | [Shared rendering and airships](#airship-and-shared-rendering) · R8-06, R8-05 | Simplify the axis conversion in script and defer shadow binding while Off. Compare exact matrices, first activation latency and the first projected frame. |
+| 2 | [Cars](#cars-and-the-driving-circuit) · R8-02, R8-04, R8-07 | Remove empty truck overlays, dry particle math and zero-alpha blimp discs. Require a capture showing that the clean passes disappear and transitions stay correct. Keep R8-03 for users of Contacts. |
+| 3 | R8-01, R8-16 · Track and Home loading | Prebuild the fixed mesh. Use the existing native geometry code for cache misses. Reject stale assets and revalidate the selected paint. Measure time to the first controllable frame with cold and warm files. |
+| 4 | [Fixed-wing aircraft](#fixed-wing-aircraft) · R8-09 through R8-12, plus R8-08 | Correct steering and lighting first. Prepare gear tracks, reuse exact hook queries, then trial a native suspension buffer. Keep the existing fast path when the gear holds still. |
+| 5 | [Companion aircraft](#companion-aircraft) · R8-13 through R8-15 | Skip repeated held solves, share immutable meshes and measure launch memory. Defer native crank work until one call can handle the fleet. Requalify affected sources. |
+
+**How to read the numbers.** The three independent reviews covered both cars, four blimp skins and five fixed-wing models. The integration pass added three simultaneous Ugly Stik companions. Measurements used the Linux x86-64 Godot 4.8 beta 2 editor (`cafc17a19`) headless, reference simulation where required, and standalone C++17 builds. This host lacked the installed native simulation extension and GPU frame capture. Timings vary with load. Read each pair within its own scenario. Do not add them or convert them to FPS. No new engine fork or third-party runtime is required for the proposed first changes.
+
+## Cars and the driving circuit
+
+### R8-01 · Bake the driving circuit or build its complete mesh in C++
+
+Opening either car on the default airfield [builds a fresh circuit](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L517-L533). The [10 cm grid](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/airfield_track_view.gd#L147-L197) made **82,071 road calls** for 72,721 vertices and 142,920 triangles. Each call can construct [friction, feature and wall data](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/physics/ground_vehicle/airfield_course.gd#L267-L323) that the surface never uses. This cost recurs on scene construction. An ordinary [vehicle reset](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L1285-L1308) leaves the track in place.
+
+The call omits a cache key. Adding one still missed every time. The input arrays cost 4,623,880 bytes by the [cache accounting rule](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/airfield_track_view.gd#L119-L141), 429,576 above the [4 MiB limit](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/airfield_track_view.gd#L24-L34). In three rotations of the same grid, the medians were **3,344 ms** for the stock script fallback, **3,189 ms** with a key and **1.79 ms** to load a 3,460,988-byte prebuilt Godot resource. The file was warm in the OS cache and Godot resource reuse was disabled. All arrays matched. These timings isolate the dirt mesh. An independent run gave 2,976, 2,997 and 1.81 ms respectively.
+
+For variable tracks, a standalone C++17 batch reused the existing [terrain](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/research/rc-monster-truck/native/src/airfield_geometry.hpp#L109-L164) and [track](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/research/rc-monster-truck/native/src/airfield_geometry.hpp#L182-L215) functions, skipped uncovered samples and produced four arrays. The median was **14.79 ms** over 21 runs. Headless Godot separately took **3.59 ms** to construct the mesh from packed arrays. Positions, normals, colors and indices matched byte for byte after mesh creation. The benchmark excludes extension dispatch, interop copies and GPU upload. The [render road](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L252-L259) already drops scenery collisions and disables prepared geometry on Windows. Track wall queries remain. Check parity separately there before enabling the batch. The shipped [scalar native path](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/physics/ground_vehicle/airfield_course.gd#L194-L205) was unavailable here.
+
+Ship the baked asset first for a matching field, surface table, track, lake, grid, palette and generator version. Use one batch on a miss only after proving the grid misses the expanded lake bank, as the stock grid does. Retain the exact road fallback elsewhere. Require zero grid callbacks on a baked hit, rejection on any identity change and the existing [height, normal and winding checks](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/tests/test_rcv_track_view.gd#L30-L46).
+
+### R8-02 · Keep clean trucks out of the grime pass
+
+[Effects bind overlays](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_effects.gd#L316-L339) even when [the shader returns zero alpha](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_grime_overlay.gdshader#L27-L41). [Cleaning](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_effects.gd#L270-L282) resets amounts and keeps those bindings. Across 96 runway snapshots per vehicle, both amounts stayed exactly zero. The Monster Car 2 had **70 visible meshes with 70 overlaid surfaces covering 204,228 base triangles**. The Bisonte MT8 had **5 meshes with 19 surfaces covering 35,740**. The counts returned after dirt exposure and reset. They describe eligible geometry before camera culling and LOD selection. Actual draw counts and GPU cost require a frame capture.
+
+Keep the private materials ready. Attach them only on the first positive dirt or wet value, refresh vehicle space then, and remove only owned overlays when both values reach zero. Detaching removed all candidates. Reattaching the same instances restored dirt updates in a forced slip test. Alternating removal and reattachment cost 16.5 µs per transition on Monster Car 2 and 1.1 µs on MT8 in the dummy renderer. Change the [Monster Car 2](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/tests/test_rcv36_effects.gd#L65-L85) and [MT8](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/tests/test_rcv_ground_effects.gd#L200-L217) binding assertions alongside this change. Verify zero clean passes in a capture, immediate first wet and dusty frames, and unchanged paint, lights and body visibility.
+
+### R8-03 · Cache the contact display’s circles by radius
+
+The [Contacts toggle](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L1081-L1083) enables a [line builder](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/contact_debug.gd#L15-L68) every [rendered frame](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L843-L852), even while paused. The MT8 rebuilds 974 vertices and Monster Car 2 rebuilds 1,262. Caching 96 local offsets per radius and assigning one color per sphere cut median update time from **379 to 175 µs** on MT8 and **412 to 175 µs** on Monster Car 2. The hidden display already returns early and measured under 1 µs on both.
+
+The probe drove each stock vehicle for 384 ticks and sampled every fourth tick, reaching 9.48 and 2.93 m/s respectively. Nine alternating pairs of 192 updates replayed those states with the road queries intact. All mesh arrays matched byte for byte on every sampled pose and an extra mixed wall and hull contact case. Keep this in script first. Recompute positions, contact colors, loads and normals on each moving frame. Require identical arrays across toggles and radius changes before considering a packed C++ line buffer.
+
+### R8-04 · Skip the dry wheels’ water and mud calculations
+
+On each unpaused dry frame the [wet-effects loop](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_wet_effects.gd#L135-L146) computes **64 empty trajectories** across four wheels. The [droplet code](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_wet_effects.gd#L294-L336) calculates age and lift before checking activity. In the same runway replay, skipping a wheel when both activities were at most 0.02 reduced median wet-effect updates from **37.3 to 21.7 µs** on MT8 and **35.5 to 22.9 µs** on Monster Car 2 over nine alternating pairs of 480 updates. This small fix needs no native call.
+
+Keep the clock, audio cooldown, lens inputs and final visible counts. Hide that wheel’s old ripples on exit. The 0.035 active-wheel threshold is unsafe here. A 0.03 control had zero active wheels and three visible water droplets on both cars. Require matching diagnostics, visible droplet transforms and colors, and ring visibility through wet, dry, invalid and low-activity transitions, as the in-memory control did.
+
+## Airship and shared rendering
+
+### R8-05 · Projected shadows build the entire blimp with the aircraft cue off
+
+Choose **Projected → Aircraft cue Off**. The [vehicle cue](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/vehicle_shadow_cue.gd#L61-L81) binds before reading the cue. [Binding](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/shadow.gd#L135-L172) defers the projector only after collecting the triangles. [Switching skins](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_scene.gd#L779-L790) repeats the work. The same cue serves the [car](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L268-L272), [quad](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/multirotor/multirotor_scene.gd#L254-L258) and [helicopter](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/helicopter_main.gd#L169-L173).
+
+`blimp_shadow.gd` ran a headless AirshipActivity with world and sound disabled. The first Off call held **223,249 triangles** for Tiburón Blanco and **211,718** for each other skin. In catalog order those single calls took 180, 265, 275 and 61 ms. Open Horizon reuses [Histórico’s mesh](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_catalog.gd#L12-L18). Treat those timings as observations on a shared host. Eight alternating pairs of fresh cues on each warmed model took **7.93–10.04 ms** per bind across skin medians, **3–4 µs** when Off entered the existing hide-and-return branch. Subsequent calls in 500-call blocks fell from 6.70–7.41 to 0.95–1.05 µs.
+
+Gate here, preserving the generic binder’s local overrides. Require no first collection while Off or hidden. On activation, bind the latest skin before drawing and retire obsolete sources. The trial restored matching triangle counts and part poses. First Vertical framing differed by 0.108 mm in width, then matched exactly after hinge movement. Compare the first receiver and terrain samples on hardware. Delaying first use can move a hitch to activation. A cooked mesh lookup still [reads the input faces first](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/projected_shadow.gd#L72-L79).
+
+### R8-06 · The shared attitude conversion spends 81 terms on nine signed entries
+
+The [axis map](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/frames.gd#L4-L9) picks one signed component per row. [Four nested loops](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/frames.gd#L42-L58) still evaluate 81 terms and build temporary arrays for the [blimp](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_visual.gd#L134-L147), [companions](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/agent.gd#L200-L206) and [ground interpolation](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/ground/ground_scene.gd#L815-L822). Construct the three basis columns directly in script, keeping the existing double arithmetic and signed-zero handling.
+
+`blimp_frames.gd` compared 4,096 quaternions and 4,092 Euler triples byte for byte. All matched. Twelve alternating batches gave **17.23 → 1.33 µs** per conversion. Ten alternating 512-call blocks on two built Tiburón visuals gave **42.01 → 17.44 µs** per held pose and **46.00 → 20.77 µs** with changing attitude, motors and fin. End-of-block root, ten bindings and disc colors agreed. These are isolated CPU medians.
+
+`blimp_frames.cpp` matched all 36,864 float32 quaternion output components at 5.8 ns per item across 101 prepacked batches (median). No Variant transfer, node writes or extension dispatch was timed. Use the script fix first. Consider C++ inside an existing fleet batch only if end-to-end timings beat it. Retain the script fallback and require the same byte tests on target builds with contraction disabled.
+
+### R8-07 · Four blimp propellers turn inside a frozen projected silhouette
+
+The [initial attachment](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_scene.gd#L147-L151) and [skin replacement](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_scene.gd#L785-L787) omit the rotor pivots. [Collection](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/projected_shadow.gd#L184-L207) puts three meshes into their vector hinges and the lateral stern rotor into the static hull. All four skins contributed **36,280** such triangles.
+
+`blimp_shadow.gd` held the airframe fixed under Vertical and applied 12 quarter turns at 12.5% shaft speed and 60 Hz. Projected vertex displacement reached **117.4 mm** against a [36.9 mm reuse tolerance](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/projected_shadow.gd#L431-L439). The mask requested **zero** redraws. Turning one vector hinge by 0.5 rad requested one. Passing the four pivots to the existing cue raised live parts from six to ten and requested **12 of 12** redraws. These are geometry and scheduling observations. Occlusion and blur can conceal differences.
+
+Track slow blades on both entry paths and test fast spin separately before shipping. Unlike the [quad](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/multirotor/multirotor_visual.gd#L295-L304), the [blimp](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_visual.gd#L141-L147) retains the real blades at speed. Check native and projected silhouettes together and budget the extra redraws. Independently, start the four blur discs hidden and show them only for nonzero alpha. The pose probe found all 1,536 disc triangles scene-visible at zero alpha through ±0.25, with positive alpha at ±0.251. Verify both threshold crossings and reverse spin on hardware.
+
+### R8-08 · Wind reverses the airspeed response of custom blimp lights at launch
+
+The [light adapter](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/vehicles/airship/airship_scene.gd#L969-L979) sends velocity magnitude for both speed fields. An [airborne release](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/sim/airship/session.gd#L229-L235) drifts with the wind while a wheeled start stays still. The [reactive pattern](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/lighting/lighting_patterns.gd#L138-L153) expects true airspeed.
+
+`blimp_lamps.gd` configured validated custom Classic RC zones with airspeed gain 1 and read the [shader gain](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/lighting/aircraft_lighting_rig_3d.gd#L287-L296) on eight visible lamps. At 3 m/s every airborne lamp received **1.075 instead of 1.000**. On wheels every lamp received **1.000 instead of 1.075**. At 1.5 m/s the error was 0.0375. Both calm starts agreed and Off hid all eight. This concerns reactive custom zones.
+
+Keep speed separate. Transform the session wind into the drawn body frame and subtract it before taking the norm, following [the dynamics](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/physics/airship/airship_dynamics.gd#L75-L99). The corrected input matched accepted telemetry at all six starts. Require that agreement at tick boundaries and smooth interpolation between them. Avoid invoking [full force evaluation](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/sim/airship/session.gd#L536-L545) in the draw loop.
+
+## Fixed-wing aircraft
+
+### R8-09 · Reset the steering pivot when the wheels retract
+
+The probe switched from a runway start with 45% yaw to an airborne start in the same session. [The retraction law](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/physics/retractable_gear.gd#L46-L64) sets steering travel to zero below full extension. [The observer](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/ground_gear.gd#L159-L174) then skips the steering setter, so an old turn survives the reset. With gear up and the new servo exactly neutral, the Vantage Jet still showed −9° at the pivot. Its nose wheel sat **5.49 mm** from the centered position. The Corsair and P-51D kept +11.25° of rotation with no measured center shift. The fixed-gear Twin Porter updated from +11.25° to +1.01° as its new servo required.
+
+Resolve the steered contact from the original gear once. Write its current angle even when travel becomes zero, before compression and any dependent lamp updates. Replay both signs through retraction, checkpoint seek and reset. Require equal pivot and axle transforms for equal accepted states regardless of the previous turn, with unchanged downlocked steering and physics. These are scene measurements. They establish no visible clipping through a closed door.
+
+### R8-10 · Reuse repeated terrain samples under the Corsair’s tailhook
+
+[The render loop](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/main.gd#L4095-L4100) resolves a lowered hook every frame. [Two endpoint checks and 24 bisections](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/imported_model.gd#L455-L473) ran on every one of 120 default-runway poses from a second of taxi at 23% throttle and 45% yaw. Later steps often land on the same floating-point terrain coordinates. Reusing only exact coordinate matches within each solve reduced [terrain samples](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/main.gd#L2710-L2717) from **3,120 to 2,138**. Median time fell from 169 to 124 µs, p95 from 407 to 286 µs. Every returned fraction matched exactly.
+
+Keep the full bisection. For a frozen pose, also reuse the result until placement, request, aircraft, mechanism or terrain and track revision changes. In 120 repeats of the last pose this needed 18 samples total. A 30 m lift needed one per moving frame either way. Bypass caching on changing or unknown terrain. Require identical hook transforms over taxi, slope transitions, folds, reset and field changes.
+
+### R8-11 · Prepare the Corsair and Vantage Jet’s gear tracks before flight
+
+[Each changing extension](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/ground_gear.gd#L125-L145) decodes [both adjacent samples](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/retractable_model.gd#L116-L130) and [rebuilds a reverse index](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/ground_gear.gd#L79-L102) to recover the few poses needed on a hold. The trial preconverted each track and saved those poses in the same interpolation pass. The Corsair needs two restored nodes, the jet zero.
+
+| Airborne observer at 120 Hz | Moving frames per cycle | Stock median / p95, µs | Prepared median / p95, µs | Held median, µs |
+|---|---:|---:|---:|---:|
+| Corsair | 960 | 122 / 260 | 75 / 178 | 55 both |
+| Vantage Jet | 600 | 104 / 280 | 70 / 192 | 90 both |
+
+`fleet.gd` advances [the stock actuator](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/physics/retractable_gear.gd#L18-L28) twice per frame at 240 Hz on a fixed airborne state, alternating observer order over four timed cycles with contact geometry warm. Independent fresh rigs matched exactly across 2,040 moving and held poses with varying spin, plus replacement checks. Keep the hold path and setter order. Move the measured 4.78 and 1.75 ms preparation costs to binding, invalidate on any rebind and require exact equality under compression and steering before shipping. The prototype times script and scene work without a native terrain stage or GPU.
+
+### R8-12 · Batch the Turbo Lumber’s spring vertices on suspension changes
+
+The [suspension observer](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/timber_visual_motion.gd#L411-L447) runs after [the wheel observer](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/main.gd#L1319-L1322). When either leg moves enough, [the cable and both coils](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/timber_visual_motion.gd#L265-L325) rebuild three surfaces containing 192, 776 and 776 vertices. In `lumber.gd`, full throttle and 12% pitch above 8 m/s raised the aircraft 10 cm in 353 displayed poses. The probe sampled accepted endpoints every two physics ticks. The observer took 353 µs median on 80 changed frames and 113 µs on the other 273. Isolating the cable update over five replays gave 112 µs median and 266 µs p95 when changed, just 1 µs median when held.
+
+`springs.cpp` evaluated the exported local offsets and rest weights in one C++17 pass per changed frame. All **139,520 positions** matched the resulting mesh buffers byte for byte. Across 300 replays, median batch time averaged per changed pose was 2.10 µs, p95 3.96 µs. This excludes scene access, buffer transfer and surface reconstruction. Keep the angle gate. Prototype persistent per-instance vertex buffers with one native call per change. Rebind on mesh replacement, reset to rest and preserve detached copies. Ship only if the complete observer’s changed-frame p95 falls on hardware with identical positions, bounds, materials and unchanged hold costs.
+
+## Companion aircraft
+
+### R8-13 · Let paused companions keep their last successful control pose
+
+With [three stock companions](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/config.gd#L5-L10) over the Club field, the [manager](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/manager.gd#L255-L263) flags a [menu hold](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/sim/flight_session.gd#L1977-L2000) but still presents each aircraft. The [agent](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/agent.gd#L196-L216) stops propeller advance and reapplies the controls. The [adapter](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/airplane.gd#L418-L434) already avoids a second solve in one call. The [throttle setter](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/ugly_stik_controls.gd#L542-L549) still runs [all five mechanisms](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/ugly_stik_controls.gd#L99-L165) for each plane. This is separate from the hidden player wreck in R7-08.
+
+`convoy.gd` launched [the regular flight scene](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/main.gd#L3570-L3589) with seed 101, labels on and sound off. After 480 ticks it compared the stock manager with a second manager driving the same views. Only a stopped, successful solve with equal root identity, surface angles and throttle could be reused. Across 31 alternating pairs of 20 calls, the three-plane median fell from **377.6 to 85.8 µs**. The p95 of block means fell from 486.1 to 121.1 µs. The [result array](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/ugly_stik_controls.gd#L156-L165) changed in 93 of 93 agent-blocks on stock and zero on the warmed trial. All 522 descendant transforms stayed identical. A camera moving 0 → 300 → 0 m from the first label still toggled it. Four more ticks produced identical released poses.
+
+Keep the guard around control work only. Invalidate after a rebuild, in-place binding change, failed solve or transition back to live motion. Retest with engine audio, reset, replay and faults. **Release dependency** — the [behavior manifest](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/data/ai/companions/behavior-manifest.json#L4-L19) covers both agent and manager. Applying just this script change in a separate checkout triggered the expected [profile rejection](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/tests/test_companions_behavior_manifest.gd#L43-L56). Requalify any edited source and update its bound profile in the same change. Require an accepted normal launch and a rejected mutation.
+
+### R8-14 · Batch the moving fleet’s 15 linkage solves only if the entire update wins
+
+During 120 moving frames at four simulation ticks per frame, **zero of 360** aircraft updates repeated the previous complete [control input](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/sim/flight_session.gd#L5329-L5338) for that slot. Only 19 of 1,800 solved angles matched their previous value. A whole-pose cache had no useful hit in this trace.
+
+The probe exported pivots, axes, previous angles and current direct-rod or cable targets from all five mechanisms after each presentation and checked them against the live endpoints. `cranks.cpp` replayed [both candidate intersections and angle selection](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/ugly_stik_controls.gd#L968-L1013). All 1,800 live cases and 10 synthetic controls spanning impossible closure, tangency, out-of-plane and wrap cases agreed on status. Maximum observed point and wrapped angle errors were zero on this build. The runner rejects errors above 1 µm or 10⁻⁵ rad.
+
+The median per 15 solves was **50.5 µs** across 13 script passes and **1.56 µs** across 51 packed C++17 passes. Script timing includes argument access and result dictionaries. C++ writes a contiguous output buffer. Neither includes scene updates or a GDExtension boundary. The small gross difference puts this behind R8-06. If a fleet presentation batch already exists, add static mechanism records at bind time and one dynamic span per frame. Keep branch history local to each slot. Run the same replay on Windows and ARM64 and include packing, call, writeback, error reporting and node transforms in the decision. Avoid a separate native call per rod.
+
+### R8-15 · Share immutable Ugly Stik geometry across the fleet
+
+The [roster loop](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/manager.gd#L94-L104) [builds a fresh model](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/ai/companions/agent.gd#L90-L100) per slot. The [procedural builder](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/aircraft/ugly_stik_model.gd#L637-L653) constructs the fuselage, wings, controls and equipment. The [flight shell](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/render/airplane.gd#L230-L245) is restricted to the imported Extra 300 Electric.
+
+In the same three-companion launch, 91 visible mesh paths referenced **259 distinct Mesh resources**. At 88 paths the serialized nonempty surface arrays matched across all three slots by SHA-256 and vertex count. Four paths already shared a resource. The other 84 had three distinct objects per path. The 84 distinct first-slot resources held **69,913 vertices**. This measures duplication in constructed resources. Equal arrays alone cannot establish material, LOD or mutation safety, graphics memory residency or draw count.
+
+Start with a build-time mesh library for stable airframe parts keyed by visual revision, geometry inputs, surface layout and material slots. Keep transforms, materials that change, damage and per-plane state local. Exclude deformable parts until ownership is proven. Never hash full arrays during play. Measure launch time and resident memory with one and three companions. Require that changing a single livery, moving the controls or removing one plane leaves the others intact. Treat batching for fewer draws as a separate decision after a capture.
+
+## Home and custom paints
+
+### R8-16 · Avoid rescanning every Moonrunner paint when Fly already has a selection
+
+At [53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4), [Fly](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_root.gd#L1804-L1821) calls [the paint resolver](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_root.gd#L1457-L1463) without Home’s [existing choices](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/ui/home.gd#L2148-L2160). It [reads the livery manifest](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/render/airplane.gd#L325-L349) and [inspects the installed paints](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/aircraft/custom_skin.gd#L141-L154) before the [in-session lookup](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_state/home_paints.gd#L16-L29) can return. A single custom file triggers [stock model verification](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/aircraft/custom_skin.gd#L273-L309). Each inspected archive also passes through [a temporary file](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/aircraft/custom_skin.gd#L328-L360).
+
+`paint.gd` used the repository’s [archive fixture](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/tests/test_custom_skin.gd#L24-L46) to install accepted Moonrunner X99 paints with 256 × 256 textures. It measured only the resolver with a remembered selection, discarding the first pair and alternating order over 17 measured pairs. The first run took 0.36, 71.24 and 87.58 ms for zero, one and eight custom paints. A second run measured the two reusable pieces separately.
+
+| Custom files | Installed bytes | Fresh selection lookup | Home list copy and lookup | Verify selected archive against an already verified base |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 0 | 0.45 ms | 3 µs | — |
+| 1 | 197,778 | 93.68 ms | 23 µs | 2.37 ms |
+| 8 | 1,582,223 | 93.99 ms | 43 µs | 2.59 ms |
+
+**Do not ship a list-only cache.** After deleting the selected file, the copied list still returned its ID. Both fresh discovery and single-file validation caught the deletion. Eleven extra base checks alone cost 71.62 ms at the median. These separate timings exclude model construction and texture upload.
+
+For an unchanged Home aircraft, carry the selected ID and a verified base keyed by the exact asset, kit and adapter version into launch. Check the selected custom archive again, preserving the builder’s validation and fallback. Refresh the inventory on import, removal, changed source or failed validation. Keep the current resolution path when a lesson or random flight picks a different plane. Test a deleted file, changed bytes under the same name, favorite removal and switching X8 families. Demand the same selected paint and fewer synchronous file operations. Profile this before moving archive inspection into C++.
+
+## Round 8 validation
+
+**All 36 selected repository scripts completed successfully** on the unmodified 7ec67573 app. The separate mutation run passed all eight expected-refusal checks. The test list and how to rerun it appear in the [replay section](#round-8-replay). These suites are regression controls. The additional probes exercise cases that those suites can pass while the defects remain.
+
+| Repeat on 7ec67573 with packaged probes | Observed again |
+| --- | --- |
+| Track, both trucks | 82,071 samples. Median 3,140 ms stock, 3,194 ms keyed, 1.62 ms prebuilt. The C++ batch took 28.35 ms and the separate mesh build 3.64 ms. All four output streams matched. Both clean overlay counts and low-activity droplets reproduced. |
+| Airship | Warm Off binding took 9.08–11.55 ms across the four skin medians, versus 4–6 µs gated. Rotor updates went from zero to 12 redraw requests in 12 steps. All 36,864 basis components still matched. |
+| Fixed-wing | The hook made 2,138 unique terrain queries on the cached path. Prepared moving-frame medians were 76 and 70 µs. All 139,520 spring positions matched. The isolated native batch took 2.09 µs per changed pose. |
+| Companions | With [explicit resume](https://github.com/bultodepapas/OpenRCsimulator/blob/7ec67573700f201c971f0b2fedb40b09fc5df201/app/sim/flight_session.gd#L2359-L2383), the held median moved from 408.4 to 88.8 µs. Both player and companion resumed. The same 1,810 crank cases passed. |
+
+### Hardware acceptance
+
+1. Build baseline and candidate from the same revision with the shipping native extension. Use the same vehicle, weather seed, camera path, resolution, renderer, quality and frame cap for each pair. Record backend identity. Repeat each pair in both orders on the RTX 3090 with Ryzen 9 5900X, the M1 Air and the Intel integrated GPU where supported.
+2. For driving, test first entry separately from ten warm re-entries. Include MT8 and Monster Car 2 on the dry runway, dirt and water. Toggle Contacts independently. For flight, run the held fleet, a taxi with the hook down, a full retract cycle and the Lumber takeoff. Run all blimp skins with Off, Vertical and native shadows where available. Include the first frame after enabling a cue.
+3. For each steady scenario, warm up for 15 seconds and capture 60 seconds in each of five paired runs. Record CPU frame time, GPU time and presented intervals at p50, p95 and p99, plus missed 16.67 and 8.33 ms intervals. Capture passes and memory separately to avoid the R6-01 profiling cost. Make cold load, first-use hitches and steady frames separate results.
+4. Accept a performance change when the paired gain exceeds measured run-to-run variation, the worst-frame distribution remains stable and the relevant visual checks pass. Compare clean and dirty paint, silhouettes, lamps, steering, suspension and replay. If the isolated arithmetic wins but the complete path regresses, retain the simpler path. Keep visual corrections independently reviewable.
+
+## Round 7
+
 **Round 7 · Frame time, menus and native rendering · 13 December 2026** · [Tested main at 79b4c082](https://github.com/bultodepapas/OpenRCsimulator/commit/79b4c0820b36fe3e265a958ff529f91ee9814262) · [12 intervening commits](https://github.com/bultodepapas/OpenRCsimulator/compare/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6...79b4c0820b36fe3e265a958ff529f91ee9814262) · [Retest](#release-retest) · [Work order](#frame-time-priorities) · [Replay](#round-7-experiments) · [Round 6](#round-6) · [Round 5](#round-5) · [Rounds 1 to 4](#rounds-1-to-4)
 
 **Cache the helicopter’s controller prompts first.** A visible HUD rebuilt the same eight prompts 1,050 times in 1,050 updates. The test cache eliminated every warmed rebuild while altitude kept changing. In two retests the median HUD call went from 724 to 58 µs and from 646 to 48 µs. For fixed-wing pilots, begin with the unused screen and shadow passes in R6-10 and R6-15, then the contact batch in R7-06.
@@ -4513,6 +4712,1770 @@ func run():
 	batch.free()
 	f.free()
 	quit()
+```
+
+</details>
+
+## Round 8 replay
+
+Use the Linux x86-64 editor build `4.8.beta2.official.cafc17a19` with assertions, a disposable imported checkout of [7ec67573](https://github.com/bultodepapas/OpenRCsimulator/commit/7ec67573700f201c971f0b2fedb40b09fc5df201), Python 3 and g++ with C++17 support. The audit branch retains an older application tree. Download the raw Markdown from this branch separately and run from the tested checkout root. Use the reference simulation for the closest comparison. The normal companion launch intentionally requires the qualified runtime.
+
+The runner extracts no game assets and changes no tracked game files. It uses private temporary user profiles and leaves logs, generated input data and the four comparison executables in the printed directory. The grid probe builds against the existing repository header. For the baseline revision, optional arguments `cars`, `airship`, `fleet` and `companions` select individual groups. The timings are diagnostics. Success means the probes ran and their explicit checks passed. Several print the current faulty result.
+
+For the negative control, use another disposable copy. Apply the `held_key` declaration and control-call replacement from `convoy.gd` to `app/ai/companions/agent.gd`. Leave the source hashes unchanged. Run only `test_companions_behavior_manifest.gd` with `OPENRC_BEHAVIOR_EXPECT_REFUSAL=1`. The expected rejection verifies that the source admission check still works.
+
+```bash
+set -e
+export GODOT=/absolute/path/to/godot
+export REPORT=/absolute/path/to/OPENRC-CONSOLIDATED-RETEST-2026-12-13.md
+"$GODOT" --headless --audio-driver Dummy --path app --import
+PROBES=$(python3 - <<'PY'
+import os, pathlib, re, tempfile
+text = pathlib.Path(os.environ["REPORT"]).read_text(encoding="utf-8")
+folder = pathlib.Path(tempfile.mkdtemp(prefix="openrc-retest8-"))
+pattern = r"^#### Trial `([a-z0-9_]+\.(?:gd|cpp|py))`\n\n\x60{3}[a-z]+\n(.*?)^\x60{3}$"
+files = re.findall(pattern, text, flags=re.M | re.S)
+assert len(files) == len({name for name, _ in files}) == 15
+for name, source in files:
+    (folder / name).write_text(source, encoding="utf-8")
+print(folder)
+PY
+)
+echo "$PROBES"
+python3 "$PROBES/replay8.py"
+```
+
+<details>
+<summary>Run the 36 stock regression scripts on a clean test profile</summary>
+
+```bash
+set -e
+(
+    P=$(mktemp -d)
+    export HOME="$P" XDG_DATA_HOME="$P/data" XDG_CACHE_HOME="$P/cache" XDG_CONFIG_HOME="$P/config"
+for suite in \
+    aircraft_flight_shell aircraft_model_manifest airship_activity airship_assets \
+    airship_presentation airship_workshop_flow companions_behavior_manifest companions_draft_refresh \
+    companions_manager companions_presentation companions_profiles companions_render_interpolation \
+    companions_restore companions_shell control_surface_observation control_surfaces \
+    frames gear_visual_contacts ground_gear_pose_cache lighting_patterns \
+    projected_shadow rcv36_effects rcv38_lights rcv_activity \
+    rcv_airfield_track rcv_effects_activity rcv_ground_effects rcv_prepared_road \
+    rcv_presentation rcv_render_audit rcv_road_batch rcv_track_view \
+    rcv_wet_effects retractable_gear timber_ground vehicle_shadow_cue
+do
+    "$GODOT" --headless --audio-driver Dummy --path app --script "res://tests/test_$suite.gd"
+done
+)
+```
+
+</details>
+
+For the later checkout, keep the extracted directory and switch to a separate imported [53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4) checkout. Run `python3 "$PROBES/replay8.py" paint` there. Run the manifest and profile tests there normally, without the refusal environment variable. For the exact UI reproduction, extract `route.gd` from the [Round 7 experiments](#round-7-experiments) in a different directory and launch it with a fresh temporary profile. Use a second fresh profile for the control, setting `initial.companion_config.enabled = false` and changing the expected active count to zero. Launch `convoy.gd` as in the runner for three. At this revision both enabled launches should report the two rejected sources before any timing. Run the Round 7 `survey.gd` and the [two-reader fixture](#round-5-reproduction) on that same revision to check the carryover results.
+
+<details>
+<summary>Run the probes</summary>
+
+#### Trial `replay8.py`
+
+```python
+from pathlib import Path
+import os, re, subprocess as sp, tempfile, sys
+root=Path.cwd()
+d=Path(__file__).resolve().parent
+editor=Path(os.environ["GODOT"]).resolve()
+assert editor.is_file() and (root/"app/project.godot").is_file()
+def native(name,*args):
+    cmd=[os.getenv("CXX","g++"),"-std=c++17","-O3","-ffp-contract=off","-fno-fast-math",
+         "-I",root/"research/rc-monster-truck/native/src",d/(name+".cpp"),"-o",d/name]
+    sp.run(cmd,check=True)
+    r=sp.run([d/name,*args],check=True,stdout=sp.PIPE,stderr=sp.STDOUT,timeout=90)
+    (d/(name+".native.log")).write_bytes(r.stdout)
+    print(name,r.stdout.decode().strip(),flush=True)
+def launch(tmp,name,marker,*params):
+    env={k:v for k,v in os.environ.items() if not k.startswith("OPENRC_")}
+    for k in ("HOME","XDG_DATA_HOME","XDG_CONFIG_HOME","XDG_CACHE_HOME","XDG_STATE_HOME"):
+        p=Path(tmp)/k
+        p.mkdir(exist_ok=True)
+        env[k]=str(p)
+    args=[editor,"--headless","--audio-driver","Dummy","--path",root/"app","--script",d/(name+".gd"),"--quit-after","3"]
+    if params: args+=["--",*params]
+    r=sp.run(args,env=env,cwd=root/"app",stdout=sp.PIPE,stderr=sp.STDOUT,timeout=300)
+    log=d/(name+".log")
+    log.write_bytes(r.stdout)
+    if r.returncode or marker.encode() not in r.stdout or re.search(rb"^(SCRIPT ERROR|ERROR:|FAIL\b)",r.stdout,re.M):
+        raise SystemExit("Inspect "+str(log))
+    print("passed",name,log,flush=True)
+def run(name,marker,*args):
+    with tempfile.TemporaryDirectory() as tmp: launch(tmp,name,marker,*args)
+selected=sys.argv[1:] or ["cars","airship","fleet","companions"]
+assert set(selected)<={"cars","airship","fleet","companions","paint"}
+if "paint" in selected:
+    run("paint","PAINT stale list retains missing paint")
+if "cars" in selected:
+    with tempfile.TemporaryDirectory() as tmp:
+        launch(tmp,"track","TRACK ok")
+        grid,=Path(tmp).rglob("grid.in")
+        native("grid",grid,grid.with_suffix(".out"))
+        launch(tmp,"verify","GRID parity ok")
+    run("cars","CARS ok")
+if "airship" in selected:
+    run("blimp_shadow","BLIMP SHADOW OK")
+    run("blimp_lamps","BLIMP LAMPS OK")
+    run("blimp_frames","FRAMES OK 4096",d)
+    native("blimp_frames",d/"orientations.bin")
+if "fleet" in selected:
+    run("fleet","poses exact=840")
+    run("lumber","native export frames",d/"moves.bin")
+    native("springs",d/"moves.bin")
+if "companions" in selected:
+    run("convoy","CONVOY OK",d)
+    native("cranks",d/"servo.bin")
+```
+
+</details>
+
+<details>
+<summary>Latest Home paint retest</summary>
+
+#### Trial `paint.gd`
+
+```gdscript
+extends "res://tests/test_custom_skin.gd"
+const Vehicle = "moonrunner-x99"
+const Root = preload("res://app_root.gd")
+const Paints = preload("res://app_state/home_paints.gd")
+func _run():
+	nonce = str(OS.get_process_id())
+	CustomPaint._root = "user://bench-%s/" % nonce
+	var app = Root.new()
+	app.preferences = Preferences.DEFAULTS.duplicate(true)
+	app._home_paints = Paints.new("", false)
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 116
+	var bytes = PackedByteArray()
+	bytes.resize(256*256*3)
+	for i in bytes.size():
+		bytes[i] = rng.randi() & 255
+	var png = Image.create_from_data(256,256,false,Image.FORMAT_RGB8,bytes).save_png_to_buffer()
+	var total = 0
+	var id = ""
+	var choices = []
+	var count = 0
+	for n in [0,1,8]:
+		while count<n:
+			var m = _manifest(CustomPaint.MOONRUNNER_LEGACY_ASSET_SHA256)
+			m.label = "Sample %s" % count
+			var path = _zip(str(count),m,{"paint.png":png})
+			var accepted = CustomPaint.import_file(path,Vehicle)
+			assert(accepted.ok)
+			total += FileAccess.get_file_as_bytes(path).size()
+			id = accepted.id
+			count += 1
+		choices = Builder.livery_choices(Vehicle)
+		assert(CustomPaint.choices(Vehicle).size()==n)
+		app._home_paints.remember(Vehicle,id)
+		var base = CustomPaint._base(Vehicle)
+		assert(base.ok)
+		var validation = []
+		var times = [[],[]]
+		for i in 18:
+			if n>0:
+				var stamp = Time.get_ticks_usec()
+				var check = CustomPaint._load_id(Vehicle,id,base,false)
+				if i>0: validation.append(Time.get_ticks_usec()-stamp)
+				assert(check.ok)
+			for t in [i%2,1-i%2]:
+				var start = Time.get_ticks_usec()
+				var got = app._home_paint_for(Vehicle) if t==0 else app._home_paint_for(Vehicle,choices.duplicate(true))
+				var dt = Time.get_ticks_usec()-start
+				assert(got==id)
+				if i>0: times[t].append(dt)
+		for samples in times: samples.sort()
+		if n>0:
+			validation.sort()
+			print("PAINT selected with verified base ",validation[8])
+		print("PAINT n=",n," bytes=",total," choices=",choices.size()," median us=",times[0][8]," ",times[1][8])
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(CustomPaint._path_for(Vehicle,id)))==OK)
+	assert(app._home_paint_for(Vehicle,choices.duplicate(true))==id)
+	assert(not CustomPaint._load_id(Vehicle,id,CustomPaint._base(Vehicle),false).ok)
+	assert(app._home_paint_for(Vehicle)!=id)
+	var costs = []
+	for i in 11:
+		var start = Time.get_ticks_usec()
+		assert(CustomPaint._base(Vehicle).ok)
+		costs.append(Time.get_ticks_usec()-start)
+	costs.sort()
+	print("PAINT base median us ",costs[5])
+	print("PAINT stale list retains missing paint")
+	app.free()
+	quit()
+```
+
+</details>
+
+<details>
+<summary>Truck effects, track bake and C++ mesh parity</summary>
+
+#### Trial `cars.gd`
+
+```gdscript
+extends SceneTree
+const Catalog = preload("res://vehicles/ground/vehicle_catalog.gd")
+const Session = preload("res://sim/ground_vehicle/session.gd")
+const Field = preload("res://data/field_loader.gd")
+const Lake = preload("res://render/lake/lake_world.gd")
+const SimEnv = preload("res://sim/environment.gd")
+const FX = preload("res://vehicles/ground/ground_effects.gd")
+const Wet = preload("res://vehicles/ground/ground_wet_effects.gd")
+const Contact = preload("res://vehicles/ground/contact_debug.gd")
+func _initialize():
+	check_cars.call_deferred()
+func variant(src:String):
+	var script = GDScript.new()
+	script.source_code=src
+	assert(script.reload()==OK)
+	return script
+func median_pair(job:Callable, n:int):
+	var runs=[[],[]]
+	for q in 10:
+		for k in [q%2,1-q%2]:
+			var start=Time.get_ticks_usec()
+			for j in n: job.call(k,j)
+			var us=(Time.get_ticks_usec()-start)/float(n)
+			if q>0: runs[k].append(us)
+	for a in runs: a.sort()
+	return [runs[0][4],runs[1][4]]
+func count_overlays(world):
+	var triangles=0
+	var surfaces=0
+	var targets=0
+	for m in world.find_children("*","MeshInstance3D",true,false):
+		if not m.is_visible_in_tree() or not m.material_overlay: continue
+		assert(m.material_overlay.get_shader_parameter("dirt_amount")==0.0)
+		assert(m.material_overlay.get_shader_parameter("wet_amount")==0.0)
+		targets+=1
+		for j in m.mesh.get_surface_count():
+			surfaces+=1
+			var n=m.mesh.surface_get_array_index_len(j)
+			triangles+=(n if n else m.mesh.surface_get_array_len(j))/3
+	return [targets,surfaces,triangles]
+func check_cars():
+	var wet_source = FileAccess.get_file_as_string("res://vehicles/ground/ground_wet_effects.gd")
+	var dry = variant(wet_source.replace("\tvar vehicle_basis := _vehicle_root.global_basis.orthonormalized()", """
+	if water_activity <= 0.02 and mud_activity <= 0.02:
+		_hide_wheel_pool(wheel_index)
+		return
+	var vehicle_basis := _vehicle_root.global_basis.orthonormalized()"""))
+	var debug_source=FileAccess.get_file_as_string("res://vehicles/ground/contact_debug.gd")
+	var fast = variant(debug_source.replace("\tfor axis in 3:", """
+	if offsets.has(radius):
+		var group: PackedVector3Array = offsets[radius]
+		lines.surface_set_color(color)
+		for point in group:
+			lines.surface_add_vertex(center + point)
+		return
+	var group := PackedVector3Array()
+	for axis in 3:""").replace("\t\t\t_line(center + p, center + q, color)", """
+			group.append(p)
+			group.append(q)
+			_line(center + p, center + q, color)
+	offsets[radius] = group
+var offsets := {}"""))
+	for id in Catalog.IDS:
+		var world=Node3D.new()
+		root.add_child(world)
+		var adapter=load(Catalog.entry(id).model_path)
+		var visual=adapter.build()
+		assert(visual.ok)
+		world.add_child(visual.root)
+		var f=Field.load_from()
+		var session=Session.new()
+		world.add_child(session)
+		assert(session.prepare_airfield(f,{},Lake.resolve(f.field).lake,id))
+		var model=session.model_snapshot()
+		var road=SimEnv.course_road(session.course_snapshot(),true)
+		var fx=FX.new()
+		assert(fx.prepare(visual,world))
+		var wet=[Wet.new(),dry.new()]
+		var dbg=[Contact.new(),fast.new()]
+		for k in 2:
+			assert(wet[k].prepare(visual,world))
+			world.add_child(dbg[k])
+		var controls={"throttle":0.0,"steering":0.0,"brake":0.0,"reverse":false,"source":"keyboard","armed":true}
+		var frames=[]
+		assert(session.tick_once(controls) and session.resume())
+		controls.throttle=1.0
+		for i in 384:
+			assert(session.tick_once(controls))
+			if i%4!=3: continue
+			var state=session.state_snapshot()
+			var telemetry=session.telemetry_snapshot()
+			frames.append([state,telemetry])
+			assert(adapter.draw(visual,state,model.cg_height_above_chassis_datum_m))
+			fx.update_render(1.0/60.0,telemetry,controls,road,false,0.0)
+			assert(fx._grime_amount==0.0 and fx._wet_amount==0.0)
+			for k in 2:
+				wet[k].update_render(1.0/60.0,telemetry,false)
+				dbg[k].update_snapshot(state,model,telemetry,road)
+			assert(wet[0].diagnostic_snapshot()==wet[1].diagnostic_snapshot())
+			assert(wet[0]._water_instance_cursor==0 and wet[0]._mud_instance_cursor==0)
+			assert(var_to_bytes(dbg[0].lines.surface_get_arrays(0))==var_to_bytes(dbg[1].lines.surface_get_arrays(0)))
+		print(id," n=",frames.size()," end speed ",frames[-1][1].speed_m_per_s," clean visible mesh/surface/base triangle ",count_overlays(world)," debug vertices ",dbg[0].lines.surface_get_arrays(0)[0].size())
+		var impact=frames[-1][1].duplicate(true)
+		impact.wheel_wall_in_contact=PackedByteArray([1,0,1,0])
+		impact.hull_in_contact=PackedByteArray([1,0,1,0,1,0,1,0,1])
+		for k in 2: dbg[k].update_snapshot(frames[-1][0],model,impact,road)
+		assert(var_to_bytes(dbg[0].lines.surface_get_arrays(0))==var_to_bytes(dbg[1].lines.surface_get_arrays(0)))
+		var dry_job=func(k,i):
+			wet[k].update_render(1.0/60.0,frames[i%96][1],false)
+		var debug_job=func(k,i):
+			dbg[k].update_snapshot(frames[i%96][0],model,frames[i%96][1],road)
+		print(id," wet pair us ",median_pair(dry_job,480)," contact pair us ",median_pair(debug_job,192))
+		for k in 2: dbg[k].visible=false
+		print(id," hidden debug pair us ",median_pair(debug_job,1920))
+		for k in 2: assert(dbg[k].lines.get_surface_count()==0)
+		var pairs=[]
+		for node in world.find_children("*","MeshInstance3D",true,false):
+			if node.material_overlay: pairs.append([node,node.material_overlay])
+		var toggle=func(k,i):
+			for pair in pairs: pair[0].material_overlay = pair[1] if i%2 or k==0 else null
+		print(id," overlay reassign vs toggle us ",median_pair(toggle,200))
+		for pair in pairs: pair[0].material_overlay=null
+		assert(count_overlays(world)==[0,0,0])
+		for pair in pairs: pair[0].material_overlay=pair[1]
+		var dirt = func(_n,_e): return {"surface_id":"rc_dirt","height_m":0.0}
+		var dirty=frames[-1][1].duplicate(true)
+		dirty.wheel_in_contact=PackedByteArray([1,1,1,1])
+		dirty.wheel_slip_speed_m_per_s=PackedFloat64Array([1,1,1,1])
+		fx.update_render(0.016,dirty,controls,dirt,false,0)
+		assert(fx._grime_amount>0)
+		for item in pairs: assert(item[1].get_shader_parameter("dirt_amount")>0.0)
+		fx.reset()
+		print(id," reset ",count_overlays(world))
+		for i in 4:
+			dirty.environment.wheel_submersion[i]=0.2
+			dirty.environment.wheel_mud[i]=0.4
+			dirty.environment.wheel_depth_m[i]=0.04
+			dirty.environment.wheel_water_height_m[i]=fx._wheel_nodes[i].global_position.y
+		var mist=dirty.duplicate(true)
+		mist.environment.wheel_mud=PackedFloat64Array([0.03,0.03,0.03,0.03])
+		mist.environment.wheel_submersion=PackedFloat64Array([0.03,0.03,0.03,0.03])
+		mist.environment.wheel_depth_m=PackedFloat64Array([0,0,0,0])
+		mist.wheel_slip_speed_m_per_s=PackedFloat64Array([2,2,2,2])
+		for t in [dirty,dirty,frames[-1][1],{},dirty,mist,frames[-1][1]]:
+			for k in 2: wet[k].update_render(1.0/60.0,t,false)
+			assert(wet[0].diagnostic_snapshot()==wet[1].diagnostic_snapshot())
+			for j in 8: assert(wet[0]._rings[j].visible==wet[1]._rings[j].visible)
+			if t==dirty: assert(wet[0]._water_instance_cursor>0 and wet[0]._mud_instance_cursor>0)
+			if t==mist:
+				print(id," mist active versus droplets ",wet[0]._water_active_wheels," / ",wet[0]._water_instance_cursor)
+				assert(wet[0]._water_active_wheels==0 and wet[0]._water_instance_cursor>0)
+			for kind in ["_water_multimesh","_mud_multimesh"]:
+				var a=wet[0].get(kind)
+				var b=wet[1].get(kind)
+				for j in a.visible_instance_count:
+					assert(a.get_instance_transform(j)==b.get_instance_transform(j) and a.get_instance_color(j)==b.get_instance_color(j))
+		world.free()
+	print("CARS ok")
+	quit()
+```
+
+#### Trial `track.gd`
+
+```gdscript
+extends SceneTree
+const View = preload("res://vehicles/ground/airfield_track_view.gd")
+const Course = preload("res://physics/ground_vehicle/airfield_course.gd")
+const Field = preload("res://data/field_loader.gd")
+const Lake = preload("res://render/lake/lake_world.gd")
+const SimEnv = preload("res://sim/environment.gd")
+const Palette = preload("res://scenery/palette.gd")
+var calls := 0
+var road: Callable
+func counted(n:float,e:float)->Dictionary:
+	calls += 1
+	return road.call(n,e)
+func _initialize():
+	var f = Field.load_from()
+	var lake = Lake.resolve(f.field)
+	var course = Course.build(f,{},lake.lake).course
+	var track = course.track
+	road = SimEnv.course_road(course,OS.get_name()!="Windows")
+	var b = View._bounds(track)
+	assert(Course._outside_lake_bank(lake.lake,b.north_max_m,b.east_max_m))
+	for i in range(0,lake.lake.bank_ne_m.size(),2): assert(lake.lake.bank_ne_m[i]>b.north_max_m + 1.0)
+	var ns = View._coordinates(b.north_min_m,b.north_max_m,View.GRID_STEP_M)
+	var es = View._coordinates(b.east_min_m,b.east_max_m,View.GRID_STEP_M)
+	var cfg = FileAccess.open("user://grid.in", FileAccess.WRITE)
+	for key in ["center_north_m","center_east_m","half_straight_m","radius_m","lane_width_m","shoulder_m","pad_height_m","bank_height_m","technical_width_m"]:
+		cfg.store_double(track[key])
+	for key in ["north_min_m","north_max_m","east_m","width_m"]:
+		cfg.store_double(track.access[key])
+	var features = track.ramps + track.rollers
+	cfg.store_32(features.size())
+	for r in features:
+		for key in ["north_m","east_m","height_m","approach_m","deck_m","descent_m","width_m"]:
+			cfg.store_double(r[key])
+	for a in [course.surface_rects,ns,es]:
+		cfg.store_32(a.size())
+		cfg.store_buffer(PackedFloat64Array(a).to_byte_array())
+	for key in ["worn_grass","dirt"]:
+		var col = Palette.col(key)
+		for x in [col.r,col.g,col.b]: cfg.store_float(x)
+	cfg.close()
+	print("TRACK ",f.field.id," shape ",ns.size(),"x",es.size()," lake ",lake.enabled," bounds ",b," wet ",course.wet_bounds)
+	var counted_mesh = View._dirt_mesh(track,counted,View.GRID_STEP_M,"drive")
+	var stock = counted_mesh.surface_get_arrays(0)
+	print("TRACK calls ",calls," vertices ",stock[0].size()," triangles ",stock[Mesh.ARRAY_INDEX].size()/3," bytes ",40*stock[0].size()+4*stock[Mesh.ARRAY_INDEX].size()," retained ",View._surface_cache.has("drive"))
+	const CACHE = "user://track.res"
+	assert(ResourceSaver.save(counted_mesh,CACHE)==OK)
+	assert(not View._surface_cache.has("drive"))
+	print("TRACK uncompressed resource bytes ",FileAccess.open(CACHE,FileAccess.READ).get_length())
+	var controls = [[],[],[]]
+	for i in 3:
+		for k in [[0,1,2],[2,0,1],[1,2,0]][i]:
+			var start = Time.get_ticks_usec()
+			var candidate = ResourceLoader.load(CACHE,"ArrayMesh",ResourceLoader.CACHE_MODE_IGNORE) if k==2 else View._dirt_mesh_for_key(track,road,View.GRID_STEP_M,"drive" if k else "")
+			controls[k].append((Time.get_ticks_usec()-start)*0.001)
+			assert(var_to_bytes(stock)==var_to_bytes(candidate.surface_get_arrays(0)))
+	print("TRACK ms stock/keyed/cooked ",controls)
+	var raw = FileAccess.open("user://grid.ref",FileAccess.WRITE)
+	for i in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]:
+		raw.store_32(stock[i].size())
+		raw.store_buffer(stock[i].to_byte_array())
+	raw.close()
+	print("TRACK ok")
+	quit()
+```
+
+#### Trial `grid.cpp`
+
+```cpp
+#include "airfield_geometry.hpp"
+#include <algorithm>
+#include <cassert>
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <vector>
+using namespace openrc::airfield_geometry;
+using Clock = std::chrono::steady_clock;
+using V3 = std::array<float,3>;
+using V4 = std::array<float,4>;
+template<class T> T read(std::istream& s) {
+    T a; s.read((char*)&a,sizeof(T)); assert(s); return a;
+}
+template<class T> auto load(std::istream& s) {
+    auto n=read<uint32_t>(s); assert(n<2000000);
+    std::vector<T> v(n); s.read((char*)v.data(),sizeof(T)*n); assert(s); return v;
+}
+template<class T> void save(std::ostream& s,const std::vector<T>& v) {
+    uint32_t n=v.size(); s.write((char*)&n,4); s.write((char*)v.data(),sizeof(T)*n); assert(s);
+}
+struct Mesh {
+    std::vector<V3> p,n;
+    std::vector<V4> col;
+    std::vector<int> ix;
+};
+// Scope is the supplied stock course, for which the lake bank is entirely outside.
+Mesh batch(const Track &t,const std::vector<double> &rects,const std::vector<double>& ns,
+           const std::vector<double>& es,V3 grass,V3 dirt) {
+    int w=int(es.size()),h=int(ns.size());
+    std::vector<int> map(w*h,-1);
+    Mesh m;
+    m.p.reserve(w*h); m.n.reserve(w*h); m.col.reserve(w*h); m.ix.reserve(w*h*6);
+    for(int i=0;i<h;i++) for(int j=0;j<w;j++) {
+        double n=ns[i],e=es[j];
+        if(n<t.center_north-t.radius-t.lane_width*0.5-t.shoulder && std::abs(e-t.access_east)>t.access_width*0.5+t.shoulder) continue;
+        auto o=sample_track(t,n,e);
+        double c=o.coverage;
+        if(c<=.0001) continue;
+        auto a=sample_terrain(n,e,rects.data(),rects.size(),std::sin,std::cos);
+        double dn=a[1]+o.dn,de=a[2]+o.de,mag=std::sqrt(dn*dn+de*de+1);
+        V3 normal{float(-de/mag),float(1/mag),float(dn/mag)};
+        float len=std::sqrt(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2]);
+        for(auto &x:normal) x/=len;
+        float tcol=float(c*c*(3-2*c));
+        V4 col{0,0,0,float(1-c)};
+        for(int k=0;k<3;k++) col[k]=grass[k]+(dirt[k]-grass[k])*tcol;
+        map[i*w+j]=int(m.p.size());
+        m.p.push_back(V3{float(e),float(a[0]+o.height+.002),float(-n)});
+        m.n.push_back(normal); m.col.push_back(col);
+    }
+    for(int i=0;i<h-1;i++) for(int j=0;j<w-1;j++) {
+        int k=i*w+j,a=map[k],b=map[k+1],c=map[k+w],d=map[k+w+1];
+        if(std::min({a,b,c,d})>=0) m.ix.insert(m.ix.end(),{a,c,b,b,c,d});
+    }
+    return m;
+}
+int main(int argc,char** argv) {
+    assert(argc==3); std::ifstream s(argv[1],std::ios::binary);
+    Track t; t.present=true;
+    for(auto p:{&t.center_north,&t.center_east,&t.length,&t.radius,&t.lane_width,&t.shoulder,&t.pad_height,&t.bank_height,&t.technical_width,&t.access_north_min,&t.access_north_max,&t.access_east,&t.access_width}) *p=read<double>(s);
+    t.feature_count=read<uint32_t>(s); assert(t.feature_count<=t.features.size());
+    for(size_t i=0;i<t.feature_count;i++) {
+        auto &f=t.features[i];
+        for(auto p:{&f.north,&f.east,&f.height,&f.approach,&f.deck,&f.descent,&f.width}) *p=read<double>(s);
+    }
+    auto rects=load<double>(s),ns=load<double>(s),es=load<double>(s);
+    assert(valid_surface_table(rects.data(),rects.size())&&ns.size()<1000&&es.size()<1000);
+    auto grass=read<V3>(s),dirt=read<V3>(s);
+    auto ref=batch(t,rects,ns,es,grass,dirt);
+    std::vector<double> ms;
+    for(int i=0;i<21;i++) {
+        auto start=Clock::now();
+        auto m=batch(t,rects,ns,es,grass,dirt);
+        ms.push_back(std::chrono::duration<double,std::milli>(Clock::now()-start).count());
+        assert(m.p==ref.p&&m.n==ref.n&&m.col==ref.col&&m.ix==ref.ix);
+    }
+    std::sort(ms.begin(),ms.end());
+    std::printf("GRID C++ median %.4f ms (%.4f..%.4f)\n",ms[10],ms.front(),ms.back());
+    std::ofstream out(argv[2],std::ios::binary);
+    save(out,ref.p); save(out,ref.n); save(out,ref.col); save(out,ref.ix);
+}
+```
+
+#### Trial `verify.gd`
+
+```gdscript
+extends SceneTree
+func _initialize():
+	var f = FileAccess.open("user://grid.out",FileAccess.READ)
+	var a = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = f.get_buffer(12*f.get_32()).to_vector3_array()
+	a[Mesh.ARRAY_NORMAL] = f.get_buffer(12*f.get_32()).to_vector3_array()
+	a[Mesh.ARRAY_COLOR] = f.get_buffer(16*f.get_32()).to_color_array()
+	a[Mesh.ARRAY_INDEX] = f.get_buffer(4*f.get_32()).to_int32_array()
+	var times = []
+	var mesh
+	for i in 22:
+		var start = Time.get_ticks_usec()
+		var m = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		if i>0: times.append((Time.get_ticks_usec()-start)*0.001)
+		mesh=m
+	times.sort()
+	print("GRID Godot mesh median ms ",times[10])
+	var output = mesh.surface_get_arrays(0)
+	var r = FileAccess.open("user://grid.ref", FileAccess.READ)
+	for i in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]:
+		assert(r.get_32()==output[i].size())
+		var got = output[i].to_byte_array()
+		var expected = r.get_buffer(got.size())
+		var diff = 0
+		if got!=expected:
+			for j in got.size():
+				if got[j]!=expected[j]: diff+=1
+		print("GRID lane ",i," byte differences ",diff)
+		assert(diff==0)
+	print("GRID parity ok")
+	quit()
+```
+
+</details>
+
+<details>
+<summary>Shadow policy, lights and shared attitude math</summary>
+
+#### Trial `blimp_shadow.gd`
+
+```gdscript
+extends SceneTree
+
+const Flight = preload("res://vehicles/airship/airship_scene.gd")
+const Settings = preload("res://render/shadow_settings.gd")
+const Cue = preload("res://render/vehicle_shadow_cue.gd")
+const Proj = preload("res://render/projected_shadow.gd")
+const Shadow = preload("res://render/shadow.gd")
+var gated = GDScript.new()
+var passed := 0
+
+func _initialize():
+	run.call_deferred()
+
+func stats(samples):
+	samples.sort()
+	return [samples.front(),(samples[3]+samples[4])/2.0,samples.back()]
+
+func select(cue):
+	Settings.apply({"shadow_technique":"projected","shadow_aircraft_cue":cue})
+
+func study(scene):
+	var v = scene.visual
+	var times = [[],[]]
+	var repeat = [[],[]]
+	var cue = scene.get_node("VehicleShadowCue")
+	var start := Time.get_ticks_usec()
+	cue._process(0)
+	var first := Time.get_ticks_usec()-start
+	var meta = cue.carrier.get_meta("projected_shadow_geometry")
+	assert(not cue.carrier.visible and meta.triangles==0 and meta.pending_triangles>0)
+	print(scene.skin_id, " first off us ", first, " pending ",meta.pending_triangles)
+	for round_i in 8:
+		for j in 2:
+			var group = j ^ (round_i%2)
+			var host = Node3D.new()
+			root.add_child(host)
+			var trial = (Cue if group==0 else gated).attach(host,v.root,{})
+			var t := Time.get_ticks_usec()
+			trial._process(0)
+			times[group].append(Time.get_ticks_usec()-t)
+			assert(not trial.carrier.visible)
+			assert(trial.carrier.has_meta("projected_shadow_geometry")== (group==0))
+			t = Time.get_ticks_usec()
+			for i in 500:
+				trial._process(0)
+			repeat[group].append((Time.get_ticks_usec()-t)/500.0)
+			host.free()
+	print("warm off bind us ",stats(times[0])," gated ",stats(times[1])," held us ",stats(repeat[0])," gated ",stats(repeat[1]))
+	var alt = gated.attach(scene,v.root,scene._lighting,scene._ground_height_render)
+	alt._process(0)
+	v.root.hide()
+	select("vertical")
+	alt._process(0)
+	assert(not alt.carrier.has_meta("projected_shadow_geometry"))
+	v.root.show()
+	cue._process(0)
+	alt._process(0)
+	var p = cue.carrier.get_node("ProjectedShadow")
+	var other = alt.carrier.get_node("ProjectedShadow")
+	print("first vertical frame width delta m ",absf(p._last_signature[2].size.x-other._last_signature[2].size.x))
+	assert(p._drawn_parts==other._drawn_parts and absf(p._last_signature[2].size.x-other._last_signature[2].size.x)<0.0002)
+	assert(other.receiver.visible and p.receiver.visible and other.triangle_count==meta.pending_triangles)
+	var c = scene.session.continuous_snapshot()
+	var s = scene.session.state_snapshot()
+	var old = []
+	var count := 0
+	var parts = []
+	for entry in Proj.mesh_entries(v.root):
+		if str(entry.instance.name).begins_with("rotor_"):
+			old.append(entry)
+			count += Proj.casting_faces(entry.instance).size()/3
+			parts.append(str(entry.part.name) if entry.part else "static")
+	assert(old.size()==4)
+	var redraw = p.redraw_count
+	var pivots := []
+	for key in v.ROTOR_KEYS:
+		pivots.append(v._bindings[key].node)
+	var tracked = Cue.attach(scene,v.root,scene._lighting,scene._ground_height_render,pivots)
+	tracked._process(0)
+	var live = tracked.carrier.get_node("ProjectedShadow")
+	var before = live.redraw_count
+	print("parts before/after ",p._parts.size(),"/",live._parts.size())
+	assert(live._parts.size()==p._parts.size()+4 and live.triangle_count==p.triangle_count)
+	for i in 4:
+		c[i] = 0.125
+	v.pose(s,c,1.0/60.0)
+	cue._process(0)
+	alt._process(0)
+	assert(p._drawn_parts==other._drawn_parts and absf(p._last_signature[2].size.x-other._last_signature[2].size.x)<0.0002)
+	tracked._process(0)
+	assert(live.redraw_count==before+1 and p.redraw_count==redraw)
+	for i in 11:
+		v.pose(s,c,1.0/60.0)
+		cue._process(0)
+		tracked._process(0)
+	print("redraws per 12 stock ",p.redraw_count-redraw," tracked ",live.redraw_count-before)
+	v.pose(s,c,1.0/60.0)
+	tracked.free()
+	var worst := 0.0
+	for e in old:
+		var now = Shadow._relative(v.root,e.instance)
+		var cur: PackedVector3Array = now * Proj.casting_faces(e.instance)
+		var prev: PackedVector3Array = e.to_model * Proj.casting_faces(e.instance)
+		var moved := 0.0
+		for i in cur.size():
+			var d: Vector3 = v.root.basis*(cur[i]-prev[i])
+			moved = maxf(moved,Vector2(d.x,d.z).length())
+		assert(moved>0.01)
+		worst = maxf(worst,moved)
+	print("rotor triangles ",count, " parts ",parts, " shift m ",worst, " redraws ",p.redraw_count-redraw, " tolerance ", p.reuse_tolerance(p._frame_blur,p._last_signature[2].size.x))
+	c[4] += 0.5
+	v.pose(s,c,0)
+	cue._process(0)
+	alt._process(0)
+	print("hinge redraws ",p.redraw_count-redraw)
+	assert(p.redraw_count>redraw and p._drawn_parts==other._drawn_parts and p._last_signature==other._last_signature)
+	select("off")
+	alt._process(0)
+	assert(not alt.carrier.visible and not other.receiver.visible)
+	alt.free()
+	v.pose(s,scene.session.continuous_snapshot(),0)
+	passed += 1
+
+func run():
+	var src = FileAccess.get_file_as_string("res://render/vehicle_shadow_cue.gd")
+	var test := "var drawn := active()"
+	assert(src.count(test)==1)
+	gated.source_code=src.replace(test,test+' and ShadowSettings.aircraft_cue() != "off"')
+	assert(gated.reload()==OK)
+	select("off")
+	var scene = Flight.new()
+	scene.enable_audio = false
+	scene.enable_world = false
+	root.add_child(scene)
+	assert(scene.startup_error.is_empty())
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	for id in scene.Catalog.SKIN_IDS:
+		select("off")
+		if id!=scene.skin_id:
+			scene._swap_skin(id)
+		assert(id == scene.skin_id)
+		study(scene)
+	scene.free()
+	await process_frame
+	assert(passed == 4)
+	print("BLIMP SHADOW OK")
+	quit()
+```
+
+#### Trial `blimp_lamps.gd`
+
+```gdscript
+extends SceneTree
+const Flight = preload("res://vehicles/airship/airship_scene.gd")
+const Lighting = preload("res://render/lighting/lighting_profile.gd")
+const M = preload("res://physics/math3d.gd")
+const Settings = preload("res://render/shadow_settings.gd")
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var scene = Flight.new()
+	scene.enable_audio = false
+	scene.enable_world = false
+	root.add_child(scene)
+	assert(scene.startup_error.is_empty())
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	var prof = Lighting.preset("classic_rc")
+	prof.selection = "custom"
+	for z in prof.zones:
+		z.reactive = {"source":"airspeed","gain":1.0}
+	assert(Lighting.validate(prof).ok)
+	var rig_result = scene.visual.configure_lighting(prof,{mode="all"})
+	assert(rig_result.ok)
+	var rig = scene.visual._light_rig
+	for wind in [0,1,2]:
+		for start in [0,1]:
+			scene._option_selected("wind",wind)
+			scene._option_selected("start",start)
+			assert(scene.visual.set_light_mode("all"))
+			var s = scene.session.state_snapshot()
+			scene._update_lights(s,0)
+			var report = scene.session.telemetry()
+			var forwarded = rig._last_telemetry
+			var before := {}
+			for b in rig._materials:
+				if b.kind=="steady" and b.node.is_visible_in_tree():
+					before[b.zone_id] = b.material.get_shader_parameter("effect_gain")
+			var wind_b = M.q_rotate(M.q_conj(s.slice(6,10)),report.wind_ned)
+			var v = s.slice(3,6)
+			for i in 3:
+				v[i] -= wind_b[i]
+			var corrected = forwarded.duplicate()
+			corrected.airspeed = M.norm(v)
+			assert(corrected.airspeed==report.air_speed_mps)
+			rig.advance(scene.session.sim.time(),corrected)
+			var changed := 0
+			for b in rig._materials:
+				if b.kind=="steady" and b.node.is_visible_in_tree():
+					var gain = b.material.get_shader_parameter("effect_gain")
+					assert(is_equal_approx(gain,1.0 + corrected.airspeed/40.0))
+					if gain!=before[b.zone_id]:
+						changed+=1
+			print("wind ",wind," start ",start," sent ",forwarded.airspeed," relative ",corrected.airspeed," nav ",before.nav_left," changed ",changed,"/",before.size())
+			scene.visual.set_light_mode("off")
+			scene._update_lights(s,0)
+			for b in rig._materials:
+				if b.kind=="steady":
+					assert(not b.node.is_visible_in_tree())
+	scene.free()
+	await process_frame
+	print("BLIMP LAMPS OK")
+	quit()
+```
+
+#### Trial `blimp_frames.gd`
+
+```gdscript
+extends SceneTree
+
+const Frames = preload("res://render/frames.gd")
+const Math = preload("res://physics/math3d.gd")
+const Model = preload("res://vehicles/airship/airship_visual.gd")
+var cases := []
+var trial = GDScript.new()
+var sink := Basis()
+
+func _initialize():
+	run.call_deferred()
+
+func lanes(b:Basis):
+	return PackedVector3Array([b.x,b.y,b.z]).to_byte_array()
+
+func run():
+	var folder := OS.get_cmdline_user_args()
+	var output: FileAccess
+	if folder.size():
+		output = FileAccess.open(folder[0].path_join("orientations.bin"), FileAccess.WRITE)
+	var code = FileAccess.get_file_as_string("res://render/frames.gd")
+	var before := code.find("static func _ned_matrix_to_basis")
+	var after := code.find("## Physics positions",before)
+	assert(before>0 and after>before)
+	trial.source_code = code.left(before)+"""static func _ned_matrix_to_basis(r: Array) -> Basis:
+	return Basis(
+		Vector3(r[1][1]+0.0,0.0-r[2][1],0.0-r[0][1]),
+		Vector3(0.0-r[1][2],r[2][2]+0.0,r[0][2]+0.0),
+		Vector3(0.0-r[1][0],r[2][0]+0.0,r[0][0]+0.0))
+
+"""+code.substr(after)
+	assert(trial.reload()==OK)
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 70539
+	for i in 4:
+		var q = PackedFloat64Array([0.0,0.0,0.0,0.0])
+		q[i] = 1.0
+		cases.append(q)
+	for i in 4092:
+		var angles := [rng.randf_range(-PI,PI), rng.randf_range(-PI/2,PI/2),rng.randf_range(-PI,PI)]
+		assert(lanes(Frames.attitude_to_render.callv(angles))==lanes(trial.attitude_to_render.callv(angles)))
+		cases.append(Math.q_from_euler(angles[0],angles[1],angles[2]))
+	for q in cases:
+		var raw = lanes(Frames.quat_to_render(q))
+		assert(raw==lanes(trial.quat_to_render(q)))
+		if output:
+			output.store_buffer(q.to_byte_array())
+			output.store_buffer(raw)
+	if output:
+		output.close()
+	var times = [[],[]]
+	for k in 12:
+		for j in 2:
+			var idx = j^(k%2)
+			var f = Frames if idx==0 else trial
+			var t := Time.get_ticks_usec()
+			for q in cases:
+				sink=f.quat_to_render(q)
+			times[idx].append(float(Time.get_ticks_usec()-t)/cases.size())
+	for arr in times:
+		arr.sort()
+		print("conversion us min middle max ", [arr.front(),(arr[5]+arr[6])*0.5,arr.back()])
+	assert(compare_pose()==true)
+	print("FRAMES OK ",cases.size())
+	quit()
+
+func compare_pose() -> bool:
+	var source := FileAccess.get_file_as_string("res://vehicles/airship/airship_visual.gd")
+	var observer = GDScript.new()
+	observer.source_code=source.replace('const Frames := preload("res://render/frames.gd")','var Frames: Script')
+	assert(observer.reload()==OK)
+	var fast = observer.new()
+	fast.Frames=trial
+	var stock = Model.new()
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/airships/rc-blimp-5m.json"))
+	for view in [stock,fast]:
+		assert(view.build(data.presentation,"tiburon-blanco"))
+		root.add_child(view.root)
+	var s = PackedFloat64Array([0,0,-6,0,0,0,1,0,0,0,0,0,0])
+	var c = PackedFloat64Array([0,0,0,0,0,0,0,0,0,0,1])
+	for moving in [false,true]:
+		var elapsed = [[],[]]
+		for k in 10:
+			for j in 2:
+				var group = j^(k%2)
+				var view = stock if group==0 else fast
+				var start := Time.get_ticks_usec()
+				for i in 512:
+					if moving:
+						for lane in 4:
+							s[6+lane]=cases[i][lane]
+						c[0]=0.6
+						c[3]=-0.26
+						c[7]=i*0.0005
+					view.pose(s,c,1.0/60.0 if moving else 0.0)
+				elapsed[group].append(float(Time.get_ticks_usec()-start)/512)
+			assert(stock.root.transform==fast.root.transform)
+			for name in stock._bindings:
+				assert(stock._bindings[name].node.transform == fast._bindings[name].node.transform)
+			for i in 4:
+				assert(stock._discs[i].material_override.albedo_color==fast._discs[i].material_override.albedo_color)
+		for arr in elapsed:
+			arr.sort()
+		print("pose moving ", moving, " median us ",(elapsed[0][4]+elapsed[0][5])*0.5," trial ",(elapsed[1][4]+elapsed[1][5])*0.5)
+	for n in [0.0,0.25,-0.25,0.251,-0.251]:
+		var transparent := 0
+		var triangles := 0
+		for i in 4:
+			c[i] = n
+		stock.pose(s,c,1.0/60.0)
+		for d in stock._discs:
+			assert(d.is_visible_in_tree())
+			triangles+=d.mesh.get_faces().size()/3
+			if d.material_override.albedo_color.a==0.0:
+				transparent+=1
+		print("n ",n," zero alpha ",transparent, " triangles ",triangles)
+	stock.root.free()
+	fast.root.free()
+	return true
+```
+
+#### Trial `blimp_frames.cpp`
+
+```cpp
+// Standalone C++17. The input is little-endian doubles and float32 columns.
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <vector>
+using Q = std::array<double,4>;
+using B = std::array<float,9>;
+static B direct(const Q& q) {
+    double w=q[0],x=q[1],y=q[2],z=q[3];
+    return B{float(1-2*(x*x+z*z)+0.),float(0.-2*(y*z+w*x)),float(0.-2*(x*y-w*z)),
+             float(0.-2*(y*z-w*x)),float(1-2*(x*x+y*y)+0.),float(2*(x*z+w*y)+0.),
+             float(0.-2*(x*y+w*z)),float(2*(x*z-w*y)+0.),float(1-2*(y*y+z*z)+0.)};
+}
+int main(int argc,char** argv) {
+    std::uint16_t endian=1;
+    if(argc!=2 || !*reinterpret_cast<unsigned char*>(&endian) || sizeof(Q)!=32 || sizeof(B)!=36) return 2;
+    std::ifstream input(argv[1],std::ios::binary);
+    std::vector<Q> q(4096);
+    std::vector<B> b(q.size());
+    for(size_t k=0;k<q.size();++k) {
+        B expected{};
+        input.read(reinterpret_cast<char*>(&q[k]),32);
+        input.read(reinterpret_cast<char*>(&expected),36);
+        auto actual=direct(q[k]);
+        if(!input || std::memcmp(expected.data(),actual.data(),36)) return 3;
+    }
+    if(input.peek()!=EOF) return 4;
+    std::vector<double> times;
+    volatile float sink=0;
+    for(int t=0;t<101;++t) {
+        auto start=std::chrono::steady_clock::now();
+        std::transform(q.begin(),q.end(),b.begin(),direct);
+        auto end=std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double,std::nano>(end-start).count()/b.size());
+        for(auto& basis:b) for(float x:basis) sink+=x;
+    }
+    std::sort(times.begin(),times.end());
+    std::cout<<"bit matches "<<b.size()*9<<" native ns per orientation "<<times[50]<<" sink "<<sink<<"\n";
+}
+```
+
+</details>
+
+<details>
+<summary>Gear, hook and Lumber suspension</summary>
+
+#### Trial `fleet.gd`
+
+```gdscript
+extends SceneTree
+const B = preload("res://render/airplane.gd")
+const S = preload("res://sim/flight_session.gd")
+const C = preload("res://app_state/aircraft_catalog.gd")
+const F = preload("res://data/field_loader.gd")
+const G = preload("res://render/ground_gear.gd")
+const M = preload("res://aircraft/timber_visual_motion.gd")
+const R = preload("res://render/frames.gd")
+const RB = preload("res://physics/rigid_body.gd")
+
+func _initialize():
+	call_deferred("run")
+
+func setup(id):
+	var s = S.new()
+	s.input_enabled = false
+	s.setup(str(C.entry(id).data))
+	root.add_child(s)
+	assert(s.set_field(F.load_from().field))
+	s.start_choice = S.START_RUNWAY
+	s.reset()
+	var plane = B.build(id)
+	root.add_child(plane.root)
+	B.prepare_flight_view(plane)
+	var d = B.datum(id)
+	var cg = R.cg_in_model_frame(s.aircraft.model.cg_le,d.x,d.y)
+	var gear = G.attach(plane,s)
+	var motion = M.attach(plane,s)
+	return [s,plane,gear,motion,cg]
+
+func place(q,s,cg):
+	q.root.transform = R.root_transform(R.quat_to_render(s.slice(RB.ATT,RB.ATT+4)),R.ned_to_render([s[0],s[1],s[2]]),cg)
+	q.root.scale = Vector3.ONE
+
+var calls := 0
+var samples := 0
+var session: Node
+var positions := {}
+var cache_key := []
+var answer := 0.0
+var memo := false
+
+func height_at(x: float,z: float) -> float:
+	calls += 1
+	var point := Vector2(x,z)
+	if memo and positions.has(point):
+		return positions[point]
+	samples += 1
+	var y: float = session.render_terrain_sample(-z,x)[0]
+	if memo:
+		positions[point] = y
+	return y
+
+# Local cache restricted to this stock hook and a fixed, track-free field.
+func hook(p,pose,q,fast):
+	p.root.transform = pose
+	memo = fast
+	if fast:
+		var k = [p.root.get_instance_id(),pose,q]
+		if k == cache_key:
+			return answer
+		cache_key = k
+		positions.clear()
+		answer = B.ground_limited_fraction(p,"tailhook",q,height_at)
+		return answer
+	return B.ground_limited_fraction(p,"tailhook",q,height_at)
+
+func stats(a):
+	a.sort()
+	return "n=%d p50=%.2f p95=%.2f" % [a.size(),a[a.size()/2],a[ceili(.95*a.size())-1]]
+
+func hook_case(p,poses,label,q=1.0):
+	var trial = [[],[]]
+	var reference = []
+	for t in poses:
+		var value = hook(p,t,q,false)
+		reference.append(value)
+		assert(value == hook(p,t,q,true))
+	for epoch in 6:
+		for mode in [epoch%2,1-epoch%2]:
+			calls = 0
+			samples = 0
+			cache_key.clear()
+			for i in poses.size():
+				var start = Time.get_ticks_usec()
+				var k = hook(p,poses[i],q,mode==1)
+				var elapsed = Time.get_ticks_usec()-start
+				assert(k == reference[i])
+				if epoch > 0: trial[mode].append(elapsed)
+			if epoch == 5: print("hook ",label," fast=",mode," range=",reference.min(),"/",reference.max()," calls=",calls," samples=",samples," ",stats(trial[mode]))
+
+func operate(s,yaw,throttle):
+	var dt = s.sim.dt()
+	for j in 2:
+		var commands = s._inputs()
+		commands[2] = yaw
+		commands[3] = throttle
+		s.sim.inputs = commands
+		s._physics_process(dt)
+		s.sim.step()
+		assert(s.sim.fault_reason.is_empty() and s.crash.is_empty())
+
+func run():
+	for id in [B.CORSAIR_ID,B.AVANTI_ID,B.P51_ID,"guaro3d-twin-porter"]:
+		var items = setup(id)
+		var s = items[0]
+		var p = items[1]
+		var g = items[2]
+		assert(s.start_error.is_empty() and abs(s.sim.dt()-1.0/240.0)<1e-10)
+		var paths = []
+		var role = "nose" if p.gear.has("nose") else "tail"
+		print("testing ",id)
+		for i in (120 if id == B.CORSAIR_ID else 24):
+			operate(s,0.45,0.23)
+			place(p,s.sim.state,items[4])
+			g._process(1.0/120.0)
+			paths.append(p.root.transform)
+		var steer = p.gear.steering.rotation.y
+		var live_yaw = s.sim.aux[s.AUX_SERVO+2]
+		print("runway yaw=",live_yaw," steer_deg=",rad_to_deg(steer)," delta=",paths[0].origin.distance_to(paths.back().origin))
+		if id == B.CORSAIR_ID:
+			session = s
+			assert(s._rc_track.is_empty())
+			var stopped = []
+			stopped.resize(paths.size())
+			stopped.fill(paths.back())
+			hook_case(p,stopped,"parked")
+			hook_case(p,paths,"taxi")
+		s.start_choice = S.START_AIRBORNE
+		s.reset()
+		assert(s.start_error.is_empty())
+		place(p,s.sim.state,items[4])
+		g._process(1.0/120.0)
+		var retained = p.gear.steering.rotation.y
+		var center = p.root.to_local(p.gear[role].global_position)
+		p.gear.steering.rotation.y = 0
+		print("reset extension=",s.gear_state().extension," new yaw=",s.sim.aux[s.AUX_SERVO+2]," steering_deg=",rad_to_deg(retained)," offset_mm=",center.distance_to(p.root.to_local(p.gear[role].global_position))*1000)
+		if id == B.CORSAIR_ID:
+			var air = []
+			for t in paths:
+				t.origin.y += 30.0
+				air.append(t)
+			hook_case(p,air,"air")
+		if id == B.AVANTI_ID or id == B.CORSAIR_ID:
+			batch(p.aircraft_id,s,p.root.transform)
+		p.root.free()
+		s.free()
+	quit()
+
+const GearLaw = preload("res://physics/retractable_gear.gd")
+
+func accelerated():
+	var code := FileAccess.get_file_as_string("res://render/ground_gear.gd")
+	var start := code.find("Retraction.apply(rig, extension)")
+	var stop := code.find("_rewritten_after_posing(rig, extension)",start)
+	assert(start > 0 and stop > start)
+	var modified := GDScript.new()
+	modified.source_code = code.left(start) + "_baked_pose(rig, extension)" + code.substr(stop + "_rewritten_after_posing(rig, extension)".length()) + """
+var _tracks := []
+var _count := 0
+var _slots := []
+var prepare_us := 0
+var generations := 0
+func _baked_pose(rig: Dictionary, extension: float) -> void:
+	if not is_same(rig,_applied_rig):
+		var start := Time.get_ticks_usec()
+		generations += 1
+		var samples: Array = rig.data.retraction.samples
+		_tracks.clear()
+		_slots.clear()
+		_count = samples.size()
+		var touched: Array = _airplane.gear.values()
+		touched.append_array(rig.compression.values())
+		for n in samples[0].nodes:
+			var pos := PackedVector3Array()
+			var rot: Array[Quaternion] = []
+			for sample in samples:
+				var row: Dictionary = sample.nodes[n]
+				pos.append(Retraction._v3(row.translation))
+				rot.append(Retraction._rotation(row.rotation_wxyz))
+			var slot := -1
+			var target: Node3D = rig.nodes[n]
+			if target in touched:
+				slot = _slots.size()
+				_slots.append([target, Vector3.ZERO, Quaternion.IDENTITY])
+			_tracks.append([target,pos,rot,slot])
+		_applied_rig = rig
+		prepare_us = Time.get_ticks_usec()-start
+	_applied_extension = extension
+	if not is_finite(extension) or extension < 0.0 or extension > 1.0:
+		_posed_rewritten = []
+		return
+	var at := extension * (_count-1)
+	var i := mini(floori(at),_count-2)
+	var t := at-i
+	for track: Array in _tracks:
+		var pos: PackedVector3Array = track[1]
+		var rot: Array[Quaternion] = track[2]
+		var node: Node3D = track[0]
+		var p := pos[i].lerp(pos[i+1],t)
+		var r := rot[i].slerp(rot[i+1],t).normalized()
+		node.position = p
+		node.quaternion = r
+		if track[3] != -1:
+			_slots[track[3]][1] = p
+			_slots[track[3]][2] = r
+	for role: String in rig.get("sampled_compression", {}):
+		rig.rest[role] = rig.compression[role].transform
+	_posed_rewritten = _slots
+"""
+	assert(modified.reload() == OK)
+	return modified
+
+func pose_values(p):
+	var out = []
+	var rig = p.gear_retraction
+	for node in rig.nodes.values()+p.gear.values()+rig.compression.values():
+		out.append(node.transform)
+	return out+rig.rest.values()
+
+func batch(id,s,placement):
+	var p = B.build(id)
+	root.add_child(p.root)
+	p.root.transform = placement
+	var g = G.attach(p,s)
+	var copy = B.build(p.aircraft_id)
+	root.add_child(copy.root)
+	copy.root.transform = p.root.transform
+	var fast = accelerated().attach(copy,s)
+	var ext := 0.0
+	var frames = []
+	var model = s.aircraft.model.landing_gear
+	for target in [1.0,0.0]:
+		while ext != target:
+			for j in 2:
+				ext = GearLaw.advance(ext,target,s.sim.dt(),model)
+			frames.append(ext)
+	var held = []
+	held.resize(240)
+	held.fill(0.0)
+	var k = s.gear_aux_index()
+	var dt = 1./120
+	for i in frames.size()+held.size():
+		s.sim.aux[k] = frames[i] if i < frames.size() else 0.0
+		for observer in [g,fast]:
+			for key in observer._angles:
+				observer._angles[key] = fmod(i*0.13,TAU)
+			observer._process(dt)
+		if pose_values(p) != pose_values(copy):
+			for ix in pose_values(p).size():
+				if pose_values(p)[ix] != pose_values(copy)[ix]:
+					print("FAIL ",i, " at ", ix, " ", pose_values(p)[ix], " differs ", pose_values(copy)[ix])
+			quit(1)
+			return
+	print("poses exact=",frames.size()+held.size()," prepare_us=",fast.prepare_us," tracks=",fast._tracks.size()," samples=",fast._count," restored=",fast._slots.size())
+	copy.gear_retraction = copy.gear_retraction.duplicate()
+	fast._process(dt)
+	assert(fast.generations == 2 and pose_values(p) == pose_values(copy))
+	for path in [frames,held]:
+		var trial = [[],[]]
+		for epoch in 5:
+			for x in path:
+				s.sim.aux[k] = x
+				s.current_landing_gear()
+				for mode in [epoch%2,1-epoch%2]:
+					var obs = g if mode == 0 else fast
+					var begin = Time.get_ticks_usec()
+					obs._process(dt)
+					if epoch>0: trial[mode].append(Time.get_ticks_usec()-begin)
+		print("observed us path=",path.size()," stock ",stats(trial[0])," baked ",stats(trial[1]))
+	copy.root.free()
+	p.root.free()
+```
+
+#### Trial `lumber.gd`
+
+```gdscript
+extends SceneTree
+const B = preload("res://render/airplane.gd")
+const S = preload("res://sim/flight_session.gd")
+const C = preload("res://app_state/aircraft_catalog.gd")
+const F = preload("res://data/field_loader.gd")
+const G = preload("res://render/ground_gear.gd")
+const M = preload("res://aircraft/timber_visual_motion.gd")
+const R = preload("res://render/frames.gd")
+const RB = preload("res://physics/rigid_body.gd")
+
+func _initialize():
+	call_deferred("run")
+
+func setup(id):
+	var s = S.new()
+	s.input_enabled = false
+	s.setup(str(C.entry(id).data))
+	root.add_child(s)
+	assert(s.set_field(F.load_from().field))
+	s.start_choice = S.START_RUNWAY
+	s.reset()
+	var plane = B.build(id)
+	root.add_child(plane.root)
+	B.prepare_flight_view(plane)
+	var d = B.datum(id)
+	var cg = R.cg_in_model_frame(s.aircraft.model.cg_le,d.x,d.y)
+	var gear = G.attach(plane,s)
+	var motion = M.attach(plane,s)
+	return [s,plane,gear,motion,cg]
+
+func place(q,s,cg):
+	q.root.transform = R.root_transform(R.quat_to_render(s.slice(RB.ATT,RB.ATT+4)),R.ned_to_render([s[0],s[1],s[2]]),cg)
+	q.root.scale = Vector3.ONE
+
+func stats(a):
+	a.sort()
+	if a.is_empty(): return "none"
+	return "n=%d p50=%d p95=%d" % [a.size(),a[a.size()/2],a[ceili(.95*a.size())-1]]
+
+func run():
+	var data = setup(B.TIMBER_ID)
+	var s = data[0]
+	var p = data[1]
+	var g = data[2]
+	var m = data[3]
+	var cg = data[4]
+	var verts = []
+	for surface in m._cable_surfaces: verts.append(surface.vertices.size())
+	for spring in m._spring_followers:
+		for surface in spring.surfaces: verts.append(surface.vertices.size())
+	print("surfaces ",verts)
+	var triggered = []
+	var steady = []
+	var stream = []
+	var dt = s.sim.dt()
+	var launch = s.sim.state[2]
+	var endpoint = 0
+	s.input_enabled = true
+	s.read_raw = func() -> Dictionary:
+		var state = s.sim.state
+		var v = sqrt(state[3]**2 + state[4]**2 + state[5]**2)
+		return {roll = 0.0, pitch = 0.12 if v >= 8 else 0.0, yaw = 0.0, throttle = 1.0}
+	for i in 720:
+		for j in 2:
+			s._physics_process(dt)
+			s.sim.step()
+			s._physics_process(dt)
+			if not s.sim.fault_reason.is_empty() or not s.crash.is_empty():
+				print("flight terminated ",i)
+				quit(1)
+				return
+		# Present accepted endpoints deterministically without changing physics or pausing dust.
+		var previous = s.sim.previous
+		s.sim.previous = s.sim.state.duplicate()
+		place(p,s.sim.interpolated(1.0),cg)
+		g._process(2*dt)
+		var before = m._last_cable_angles
+		var started = Time.get_ticks_usec()
+		m._process(2*dt)
+		var t = Time.get_ticks_usec()-started
+		s.sim.previous = previous
+		var changed = before != m._last_cable_angles
+		stream.append([p.root.transform,m._last_cable_angles])
+		if changed: triggered.append(t)
+		else: steady.append(t)
+		if launch - s.sim.state[2] > .10:
+			endpoint = i+1
+			break
+	print("takeoff frames ",endpoint," moved ",stats(triggered)," steady ",stats(steady))
+	print("final height gain ",launch-s.sim.state[2]," initial ",stream[0][1]," final ",stream.back()[1])
+	var alone = [[],[]]
+	for trial in 6:
+		m._on_session_resetting()
+		for f in stream:
+			p.root.transform = f[0]
+			var old = m._last_cable_angles
+			var start = Time.get_ticks_usec()
+			m._update_cable_followers(f[1],p.root)
+			var elapsed = Time.get_ticks_usec()-start
+			if trial > 0: alone[int(old != m._last_cable_angles)].append(elapsed)
+	print("kernel unchanged ",stats(alone[0])," changed ",stats(alone[1]))
+	if OS.get_cmdline_user_args().size(): export_moves(m,p,stream,OS.get_cmdline_user_args()[0])
+	p.root.free()
+	s.free()
+	quit()
+
+# Optional path after -- receives little-endian float32 buffers for the native replay.
+func export_moves(m,p,stream,path):
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	assert(file != null)
+	var entries = m._cable_surfaces.duplicate()
+	var meshes = [m._cable_runtime_mesh]
+	for spring in m._spring_followers:
+		entries.append_array(spring.surfaces)
+		meshes.append(spring.mesh)
+	assert(entries.size()==3)
+	var total = 0
+	for entry in entries: total += entry.vertices.size()
+	file.store_32(total)
+	for i in entries.size():
+		var entry = entries[i]
+		for j in entry.vertices.size():
+			var pos = entry.vertices[j]
+			for x in [pos.x,pos.y,pos.z]: file.store_float(x)
+			var w = entry.weights[j]
+			file.store_float(w.y if i == 0 else w)
+			file.store_32(int(w.x) if i == 0 else i+1)
+	m._on_session_resetting()
+	var count = 0
+	for frame in stream:
+		p.root.transform = frame[0]
+		var old = m._last_cable_angles
+		m._update_cable_followers(frame[1],p.root)
+		if old == m._last_cable_angles: continue
+		var deltas = []
+		for link in m._cable_links:
+			for leg in m._legs:
+				if leg.role != link.role: continue
+				var rotated = leg.pivot_root+Basis(leg.axis_root,frame[1][leg.role])*(link.anchor_root-leg.pivot_root)
+				deltas.append(rotated-link.anchor_root)
+		var local = []
+		for d in deltas:
+			local.append(m._cables.global_basis.inverse()*p.root.global_basis*d)
+		for spring in m._spring_followers:
+			local.append(spring.node.global_basis.inverse()*p.root.global_basis*deltas[spring.link_index])
+		file.store_buffer(PackedVector3Array(local).to_byte_array())
+		for mesh in meshes:
+			var positions = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			file.store_buffer(positions.to_byte_array())
+		count += 1
+	print("native export frames ",count)
+	file.close()
+```
+
+#### Trial `springs.cpp`
+
+```cpp
+// C++17. Input from lumber.gd, little-endian IEEE single precision.
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <vector>
+using Vec = std::array<float,3>;
+using Anchors = std::array<Vec,4>;
+struct Vertex { Vec rest; float weight; std::uint32_t index; };
+static_assert(sizeof(Vertex)==20 && sizeof(Vec)==12);
+
+void deform(const std::vector<Vertex>& vertices,const Anchors& shift,std::vector<Vec>& output) {
+    for (size_t i=0;i<vertices.size();++i) {
+        const auto& v=vertices[i];
+        const auto& d=shift[v.index];
+        for (int k=0;k<3;++k) output[i][k]=v.rest[k]+v.weight*d[k];
+    }
+}
+int main(int argc,char** argv) {
+    if(argc!=2) return 1;
+    std::ifstream in(argv[1],std::ios::binary);
+    uint32_t n=0;
+    in.read(reinterpret_cast<char*>(&n),sizeof(n));
+    if(!in || n!=1744) return 2;
+    std::vector<Vertex> records(n);
+    in.read(reinterpret_cast<char*>(records.data()),n*sizeof(Vertex));
+    for(const auto& v:records) if(v.index>=4) return 3;
+    std::vector<Anchors> angles;
+    std::vector<Vec> expected(n),out(n);
+    size_t mismatch=0;
+    float worst=0;
+    while(in.peek()!=EOF) {
+        Anchors d;
+        in.read(reinterpret_cast<char*>(&d),sizeof(d));
+        in.read(reinterpret_cast<char*>(expected.data()),n*sizeof(Vec));
+        if(!in) return 4;
+        deform(records,d,out);
+        angles.push_back(d);
+        for (size_t i=0;i<n;++i) {
+            mismatch+=bool(std::memcmp(&expected[i],&out[i],sizeof(Vec)));
+            for (int k=0;k<3;k++) worst=std::max(worst,std::abs(out[i][k]-expected[i][k]));
+        }
+    }
+    if(angles.empty()) return 5;
+    using Clock=std::chrono::steady_clock;
+    volatile float witness=0;
+    std::vector<double> us;
+    for(size_t j=0;j<301;++j) {
+        auto t=Clock::now();
+        for(auto& d:angles){
+            deform(records,d,out);
+            witness+=out[(j*23)%n][1];
+        }
+        if(j) us.push_back(std::chrono::duration<double,std::micro>(Clock::now()-t).count()/angles.size());
+    }
+    std::sort(us.begin(),us.end());
+    std::printf("poses %zu vertices %zu mismatches %zu max_abs %.9g median_us %.3f p95_us %.3f witness %.5g\n",
+                angles.size(),angles.size()*n,mismatch,worst,us[150],us[284],witness);
+    return mismatch!=0;
+}
+```
+
+</details>
+
+<details>
+<summary>Companion lifecycle, geometry and linkage math</summary>
+
+#### Trial `convoy.gd`
+
+```gdscript
+extends SceneTree
+const Flight = preload("res://main.tscn")
+const Builder = preload("res://render/airplane.gd")
+const Surfaces = preload("res://physics/control_surfaces.gd")
+const K = preload("res://aircraft/ugly_stik_controls.gd")
+const DT = 1.0/60
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var f = Flight.instantiate()
+	f.aircraft_id = "jensen-das-ugly-stik-60"
+	f.interactive_start = true
+	f.user_args = PackedStringArray(["--start=airborne","--soundscape=off","--accident-report=off"])
+	f.companion_config.merge({"enabled":true,"seed":101,"count":3,"show_labels":true},true)
+	root.add_child(f)
+	var m = f.companions
+	print("START ",f.startup_error)
+	if m == null or m.agents.size() != 3:
+		quit(1)
+		return
+	var p = f.session
+	p.input_enabled = false
+	p.sim.set_paused(false)
+	print("FLEET ",m.agents.size()," ",m.agents[0].view.controls.mechanisms.keys()," ",p.holds)
+	var first = m.agents[0]
+	geometry(m.agents)
+	var out = FileAccess.open(OS.get_cmdline_user_args()[0].path_join("servo.bin"),FileAccess.WRITE)
+	var saved = {}
+	var repeats = 0
+	var kept = 0
+	var poses = []
+	for i in 120:
+		var previous = []
+		for a in m.agents:
+			for mech in a.view.controls.mechanisms.values():
+				previous.append(mech.last_servo_angle)
+		for j in 4:
+			p.sim.step()
+		m._process(DT)
+		var j = 0
+		for a in m.agents:
+			assert(a.session.sim.tick == 4*(i+1) and a.failure.is_empty())
+			var pose = key(a)
+			if saved.get(a) == pose:
+				repeats += 1
+			saved[a] = pose
+			var c = a.view.controls
+			assert(c.failures.is_empty())
+			for t in c.mechanisms.values():
+				var target = K._point_in_root(c.root,t.hinge,t.horn_local)
+				var length
+				if t.kind == "direct":
+					length = t.rods[0].target_length_m
+				else:
+					length = t.cable_total_m - target.distance_to(t.cables[0].tube_point)
+					target = t.cables[1].tube_point
+				var args = [t.servo_pivot,t.servo_radius_m,target,length,t.plane_u,t.plane_v,t.plane_normal,previous[j]]
+				var v = solve(args)
+				if v.angle == previous[j]:
+					kept += 1
+				j += 1
+				assert(v.ok and v.angle == t.last_servo_angle and v.point == t.endpoints_root.servo)
+				poses.append(args)
+				write(out,args,v)
+	print("MOVING unchanged agent poses=",repeats,"/360 same servo angle=",kept,"/1800")
+	var edge = [Vector3.ZERO,1.0,Vector3.RIGHT,1.0,Vector3.RIGHT,Vector3.UP,Vector3.BACK,0.0]
+	for pt in [Vector3.ZERO,Vector3(3,0,0), Vector3(2,0,0),Vector3(0,0,2), Vector3(-1,0.03,0)]:
+		for prev in [-3.14,3.14]:
+			edge[2] = pt
+			edge[7] = prev
+			write(out,edge,solve(edge))
+	out.close()
+	var samples = []
+	var sink = 0.0
+	for run_id in 13:
+		var stamp = Time.get_ticks_usec()
+		for args in poses:
+			sink += solve(args).angle
+		samples.append(Time.get_ticks_usec()-stamp)
+	samples.sort()
+	print("SCRIPT usec/15 solves ", samples[6]/120.0," sum=",sink)
+	p.hold("menu")
+	var other = preload("res://ai/companions/manager.gd").new()
+	other._player = p
+	var trial = GDScript.new()
+	var source = FileAccess.get_file_as_string("res://ai/companions/agent.gd")
+	var needle = "\tBuilder.apply_controls(view, ControlSurfaces.hinge_rotations_from_surfaces(session.surface_angles_deg()), float(session.commands.throttle))"
+	assert(source.count(needle)==1)
+	trial.source_code = source.replace("var view:", "var held_key := []\nvar view:").replace(needle,"""
+	var deflections: Dictionary = session.surface_angles_deg()
+	var throttle := float(session.commands.throttle)
+	var stamp := [view.root.get_instance_id(),deflections,throttle] if stopped else []
+	if not stopped or stamp != held_key:
+		Builder.apply_controls(view,ControlSurfaces.hinge_rotations_from_surfaces(deflections),throttle)
+		held_key = stamp if view.controls.failures.is_empty() else []""")
+	assert(trial.reload()==OK)
+	for a in m.agents:
+		var b = trial.new()
+		for field in ["session","view","_cg_model","_traffic_label","_show_labels","_prop_angle","_label_distance_m"]:
+			b.set(field,a.get(field))
+		a.add_child(b)
+		other.agents.append(b)
+	other._process(DT)
+	var before = transforms(m.agents)
+	var full = [[],[]]
+	var solves = [0,0]
+	for i in 31:
+		for idx in [i%2,1-i%2]:
+			var active = [m,other][idx]
+			var old = []
+			for a in active.agents:
+				old.append(a.view.controls.failures)
+			var start = Time.get_ticks_usec()
+			for j in 20:
+				active._process(DT)
+			full[idx].append((Time.get_ticks_usec()-start)/20.0)
+			for a in active.agents:
+				solves[idx] += int(not is_same(a.view.controls.failures,old.pop_front()))
+			assert(before == transforms(m.agents))
+	print("HOLD replacement batches ",solves,"/93 local transforms ",before.size())
+	for a in full:
+		a.sort()
+		print("HOLD us median,p95 ",a[15]," ",a[29])
+	var cam = Camera3D.new()
+	root.add_child(cam)
+	cam.current = true
+	var label = first._traffic_label
+	for offset in [0,300,0]:
+		cam.global_position = label.global_position + Vector3.RIGHT*offset
+		other._process(DT)
+		assert(label.visible == (offset==0))
+	p.release("menu")
+	p.resume()
+	assert(not p.sim.paused)
+	print("RESUME paused ",p.sim.paused," companion ",first.session.sim.paused)
+	for j in 4:
+		p.sim.step()
+	other._process(DT)
+	var released = transforms(m.agents)
+	m._process(DT)
+	assert(first.session.sim.tick == 484 and key(first) != saved[first])
+	assert(released == transforms(m.agents))
+	other.free()
+	cam.free()
+	f.free()
+	print("CONVOY OK")
+	quit()
+
+func key(a):
+	return [a.session.surface_angles_deg(),float(a.session.commands.throttle)]
+
+func transforms(fleet):
+	var t = []
+	for a in fleet:
+		for n in a.view.root.find_children("*","Node3D",true,false):
+			t.append(n.transform)
+	return t
+
+func solve(v):
+	return K._solve_crank(v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7])
+
+func write(file,args,v):
+	for x in args + [float(v.ok),v.angle,v.point]:
+		if x is Vector3:
+			for j in 3:
+				file.store_double(x[j])
+		else:
+			file.store_double(x)
+
+func geometry(fleet):
+	var by_path = {}
+	var unique = {}
+	for a in fleet:
+		var r = a.view.root
+		for n in r.find_children("*","MeshInstance3D",true,false):
+			if n.mesh == null or not n.is_visible_in_tree():
+				continue
+			var path = str(r.get_path_to(n))
+			var mesh = n.mesh
+			if not unique.has(mesh):
+				var ctx = HashingContext.new()
+				ctx.start(HashingContext.HASH_SHA256)
+				var count = 0
+				for i in mesh.get_surface_count():
+					var s = mesh.surface_get_arrays(i)
+					if s.is_empty() or s[0] == null:
+						continue
+					ctx.update(var_to_bytes(s))
+					count += s[0].size()
+				unique[mesh] = [ctx.finish(),count]
+			if not by_path.has(path):
+				by_path[path] = []
+			by_path[path].append(mesh)
+	var same = 0
+	var shared = 0
+	var dup = {}
+	for group in by_path.values():
+		if group.size() != 3 or unique[group[0]][1] == 0:
+			continue
+		if unique[group[0]] != unique[group[1]] or unique[group[0]] != unique[group[2]]:
+			continue
+		same += 1
+		if group[0] == group[1] and group[1] == group[2]:
+			shared += 1
+		elif group[0] != group[1] and group[1] != group[2] and group[0] != group[2]:
+			dup[group[0]] = unique[group[0]][1]
+	var vertices = 0
+	for n in dup.values():
+		vertices += n
+	print("MESH paths=",by_path.size()," distinct=",unique.size()," matching paths=",same," shared=",shared," triplicate first meshes=",dup.size()," vertices=",vertices)
+```
+
+#### Trial `cranks.cpp`
+
+```cpp
+// Little-endian replay of the visual linkage equations. No engine bindings.
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <vector>
+using Row = std::array<double,23>;
+struct V {
+    float x,y,z;
+    V operator+(V b)const{return {x+b.x,y+b.y,z+b.z};}
+    V operator-(V b)const{return {x-b.x,y-b.y,z-b.z};}
+    V operator*(float a)const{return {x*a,y*a,z*a};}
+    V operator/(float a)const{return {x/a,y/a,z/a};}
+    float dot(V b)const{return x*b.x+y*b.y+z*b.z;}
+    V cross(V b)const{return {y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x};}
+    V unit()const{float m=std::sqrt(dot(*this)); return m?*this/m:V{};}
+};
+V vec(const Row &r,int i){return {float(r[i]),float(r[i+1]),float(r[i+2])};}
+struct Answer{bool ok;double angle;V point;};
+Answer solve(const Row &r){
+    const auto p=vec(r,0), d=vec(r,4)-p, u=vec(r,8).unit(), v=vec(r,11).unit(), n=vec(r,14).unit();
+    const double a=r[3], b=r[7], last=r[17], x=d.dot(u), y=d.dot(v), h=d.dot(n);
+    constexpr double eps=1.e-10;
+    const Answer fail{false,last,p};
+    const double s=b*b-h*h, len=std::sqrt(x*x+y*y), rr=std::sqrt(std::max(0.,s));
+    if(std::abs(h)>b+eps || s< -eps || len<=eps || len>a+rr+eps || len<std::abs(a-rr)-eps) return fail;
+    const double along=(a*a-rr*rr+len*len)/(2*len), hs=a*a-along*along;
+    if(hs< -eps) return fail;
+    const auto t=(u*x+v*y)/len, side=n.cross(t).unit(), base=p+t*along;
+    Answer out=fail;
+    double best=100;
+    for(double sign:{-1.,1.}){
+        auto q=base+side*(sign*std::sqrt(std::max(0.,hs)));
+        double angle=std::atan2(double((q-p).dot(v)),double((q-p).dot(u)));
+        double distance=std::abs(std::remainder(angle-last,6.283185307179586));
+        if(distance<best){out={true,angle,q}; best=distance;}
+    }
+    return out;
+}
+int main(int argc,char**argv){
+    if(argc!=2) return 1;
+    std::ifstream in(argv[1],std::ios::binary);
+    std::vector<Row> rows;
+    Row r;
+    double da=0,dp=0;
+    int fails=0;
+    while(in.read(reinterpret_cast<char*>(&r),sizeof r)){
+        auto q=solve(r);
+        auto diff=q.point-vec(r,20);
+        double e=std::abs(std::remainder(q.angle-r[19],6.283185307179586));
+        double delta=std::sqrt(diff.dot(diff));
+        if(double(q.ok)!=r[18] || !(delta<=1e-6 && e<=1e-5)) ++fails;
+        da=std::max(da,e);
+        dp=std::max(dp,delta);
+        rows.push_back(r);
+    }
+    std::cout<<"rows "<<rows.size()<<" failures "<<fails<<" max rad "<<da<<" max m "<<dp<<'\n';
+    if(rows.size()!=1810 || in.gcount()!=0 || fails) return 2;
+    std::vector<double> times;
+    std::vector<Answer> output(1800);
+    double sum=0;
+    for(int rep=0;rep<51;++rep){
+        auto start=std::chrono::steady_clock::now();
+        for(int i=0;i<1800;++i) output[i]=solve(rows[i]);
+        auto stop=std::chrono::steady_clock::now();
+        for(auto q:output) sum+=q.angle+q.point.x+q.point.y+q.point.z+q.ok;
+        times.push_back(std::chrono::duration<double,std::micro>(stop-start).count()/120);
+    }
+    std::sort(times.begin(),times.end());
+    std::cout<<"us/15 median "<<times[25]<<" sum "<<sum<<'\n';
+}
 ```
 
 </details>
