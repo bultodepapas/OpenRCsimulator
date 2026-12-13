@@ -1,0 +1,207 @@
+#version 460
+#extension GL_EXT_ray_query : require
+
+// L6a laboratory. Orthographic camera looking down at two opaque receivers.
+// Units are incident radiance for a unit white sky and black secondary hits.
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0) uniform accelerationStructureEXT scene;
+layout(set=0,binding=1) uniform sampler2DMS depths;
+layout(set=0,binding=2) uniform sampler2DMS normals;
+struct Cell {
+	vec4 normal_roughness;
+	vec4 position_class;
+	vec4 raw; // diffuse, specular, mean path length, mirror path length
+	vec4 first;
+	vec4 last;
+};
+layout(set=0,binding=3,std430) buffer HalfGrid { Cell cells[]; };
+struct Record {
+	vec4 estimate; // raw, filtered diffuse, mirror, roughness
+	vec4 reference; // high sample diffuse, inline mirror, class, edge fallback
+	vec4 guide; // height, normal Y, rough coverage fraction, inline diffuse
+	vec4 comparison; // 512-ray reference and unguarded mirror
+};
+layout(set=0,binding=4,std430) writeonly buffer Results { Record records[]; };
+layout(set=0,binding=5,rgba16f) uniform writeonly image2D diagnostic;
+layout(push_constant,std430) uniform Params {
+	vec4 camera; // near, far, height, vertical span
+	ivec4 mode; // pass, readback row, readback height, seed
+} pc;
+
+int index_of(ivec2 tile) { return tile.y * (textureSize(depths).x / 2) + tile.x; }
+
+void decode(ivec2 p, int sample_id, out vec4 nr, out vec4 pos) {
+	vec4 packed_nr = texelFetch(normals,p,sample_id);
+	float z = texelFetch(depths,p,sample_id).r;
+	bool moving = packed_nr.w > 0.5;
+	float roughness = (moving ? 1.0 - packed_nr.w : packed_nr.w) * (255.0 / 127.0);
+	vec3 v = packed_nr.xyz * 2.0 - 1.0;
+	nr = vec4(normalize(vec3(v.x,v.z,-v.y)),roughness);
+	vec2 xz = (vec2(p) + 0.5 - vec2(textureSize(depths))*0.5) * pc.camera.w / float(textureSize(depths).y);
+	float y = pc.camera.z - mix(pc.camera.y,pc.camera.x,z);
+	pos = vec4(xz.x,y,xz.y,z == 0.0 ? 0.0 : (moving ? 2.0 : 1.0));
+}
+
+bool compatible(vec4 a, vec4 x, vec4 b, vec4 y) {
+	return x.w > 0.0 && x.w == y.w && dot(a.xyz,b.xyz) > 0.985 &&
+			abs(a.w-b.w) < 0.04 && abs(dot(a.xyz,x.xyz-y.xyz)) < 0.003;
+}
+
+// Vulkan standard 4x sample pattern. Used only on mixed-coverage pixels.
+const vec2 LOCATIONS[4] = vec2[](vec2(0.375,0.125),vec2(0.875,0.375),vec2(0.125,0.625),vec2(0.625,0.875));
+
+float trace_distance(vec3 origin, vec3 dir) {
+	rayQueryEXT q;
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT,1u,origin,0.001,dir,6.0);
+	while (rayQueryProceedEXT(q)) {}
+	return rayQueryGetIntersectionTypeEXT(q,true) == gl_RayQueryCommittedIntersectionNoneEXT ?
+			6.0 : rayQueryGetIntersectionTEXT(q,true);
+}
+
+float phase(ivec2 pixel) {
+	uint h = uint(pixel.x) + uint(pixel.y)*65537u + uint(abs(pc.mode.w));
+	h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+	return float(h >> 8) / 16777216.0;
+}
+
+vec4 evaluate(vec4 nr, vec4 pos, int count, float rotation) {
+	if (pos.w == 0.0) { return vec4(0.0); }
+	vec3 n = nr.xyz;
+	vec3 x = normalize(cross(n,abs(n.z)<0.95 ? vec3(0,0,1) : vec3(1,0,0)));
+	vec3 z = cross(x,n);
+	vec3 o = pos.xyz + 0.002*n;
+	vec2 sum = vec2(0);
+	for (int i=0;i<count;i++) {
+		float r2 = (float(i)+0.5)/float(count);
+		float a = 6.283185307 * fract(float(i)*0.61803398875 + rotation);
+		float t = trace_distance(o,n*sqrt(1.0-r2) + sqrt(r2)*(x*cos(a)+z*sin(a)));
+		sum += vec2(float(t>=6.0),t);
+	}
+	sum /= float(count);
+	float mirror = nr.w < 0.25 ? trace_distance(o,reflect(vec3(0,-1,0),n)) : 0.0;
+	return vec4(sum.x,float(mirror>=6.0),sum.y,mirror);
+}
+
+void reduce_trace(ivec2 tile) {
+	int index = index_of(tile);
+	ivec2 p = tile*2;
+	vec4 n,s;
+	decode(p,0,n,s);
+	bool valid = s.w != 0.0;
+	for (int i=0;i<4;i++) {
+		for (int k=0;k<4;k++) {
+			vec4 m,t;
+			decode(p+ivec2(i&1,i>>1),k,m,t);
+			valid = valid && compatible(n,s,m,t);
+		}
+	}
+	if (!valid) { s.w = 0.0; }
+	cells[index].normal_roughness = n;
+	cells[index].position_class = s;
+	cells[index].raw = evaluate(n,s,4,phase(p));
+}
+
+void filter_pass(ivec2 tile, int stride) {
+	int index = index_of(tile);
+	vec4 n = cells[index].normal_roughness;
+	vec4 s = cells[index].position_class;
+	if (s.w == 0.0) { return; }
+	vec4 center = cells[index].raw;
+	vec2 weight = vec2(0), sum = vec2(0);
+	for (int y=-1;y<=1;y++) {
+		for (int x=-1;x<=1;x++) {
+			ivec2 t = tile + stride*ivec2(x,y);
+			if (any(lessThan(t,ivec2(0))) || any(greaterThanEqual(t,textureSize(depths)/2))) { continue; }
+			int j = index_of(t);
+			if (!compatible(n,s,cells[j].normal_roughness,cells[j].position_class)) { continue; }
+			vec4 a = stride == 1 ? cells[j].raw : cells[j].first;
+			vec2 w = exp(-abs(center.zw-a.zw) * vec2(0.12,16.0)) * float((2-abs(x))*(2-abs(y)));
+			weight += w;
+			sum += a.xy*w;
+		}
+	}
+	vec4 result = vec4(sum/weight,center.zw);
+	if (stride == 1) { cells[index].first = result; }
+	else { cells[index].last = result; }
+}
+
+void resolve(ivec2 p) {
+	int index = index_of(p/2);
+	vec4 n,s;
+	decode(p,0,n,s);
+	bool refine = false;
+	bool edge = cells[index].position_class.w == 0.0;
+	vec3 estimate = vec3(0);
+	float coverage = float(n.w > 0.5);
+	bool measure = p.y >= pc.mode.y && p.y < pc.mode.y + pc.mode.z;
+	vec2 reference = vec2(0);
+	float converged = 0.0;
+	float inline_control = 0.0;
+	float unguarded = 0.0;
+	if (edge) {
+		coverage = 0.0;
+		for (int k=0;k<4;k++) {
+			vec4 m,t;
+			decode(p,k,m,t);
+			t.xz += (LOCATIONS[k]-0.5)*pc.camera.w/float(textureSize(depths).y);
+			coverage += 0.25 * float(m.w > 0.5);
+			vec2 inline_pair = evaluate(m,t,4,phase(p)).xy;
+			estimate += inline_pair.xxy*0.25;
+			if (measure) {
+				inline_control += inline_pair.x*0.25;
+				unguarded += inline_pair.y*0.25;
+				reference += evaluate(m,t,128,0.37).xy * 0.25;
+				converged += evaluate(m,t,512,0.83).x * 0.25;
+			}
+		}
+	} else {
+		vec4 base = cells[index].raw;
+		vec2 sum = vec2(0), weight = vec2(0);
+		for (int i=0;i<4;i++) {
+			ivec2 o = ivec2(i&1,i>>1);
+			ivec2 t = p/2 + o*((p&1)*2-1);
+			if (any(lessThan(t,ivec2(0))) || any(greaterThanEqual(t,textureSize(depths)/2))) { continue; }
+			int j = index_of(t);
+			if (!compatible(n,s,cells[j].normal_roughness,cells[j].position_class)) { continue; }
+			vec4 a = cells[j].last;
+			refine = refine || abs(base.w-a.w) > 0.03;
+			vec2 w = exp(-abs(base.zw-a.zw)*vec2(0.12,16.0))*float((3-2*o.x)*(3-2*o.y));
+			weight += w;
+			sum += a.xy*w;
+		}
+		estimate = vec3(base.x,sum/weight);
+		// Mirror discontinuities need a ray from the receiver itself.
+		if (refine && n.w < 0.25) {
+			float t = trace_distance(s.xyz + 0.002*n.xyz,reflect(vec3(0,-1,0),n.xyz));
+			estimate.z = float(t >= 6.0);
+		}
+		unguarded = estimate.z;
+		// A thin secondary can be missed by every cell. Unless the fixture
+		// guarantees a wide blocker, preserve the full-resolution mirror.
+		if (pc.mode.w < 0 && n.w < 0.25 && !refine) {
+			float t = trace_distance(s.xyz + 0.002*n.xyz,reflect(vec3(0,-1,0),n.xyz));
+			estimate.z = float(t >= 6.0);
+		}
+		if (measure) {
+			reference = evaluate(n,s,128,0.37).xy;
+			inline_control = evaluate(n,s,4,phase(p)).x;
+			converged = evaluate(n,s,512,0.83).x;
+		}
+	}
+	if (measure) {
+		int r = (p.y-pc.mode.y)*textureSize(depths).x+p.x;
+		records[r].guide = vec4(s.y,n.y,coverage,inline_control);
+		records[r].comparison = vec4(converged,unguarded,0,0);
+		records[r].estimate = vec4(estimate,n.w);
+		records[r].reference = vec4(reference,s.w,edge ? 1.0 : (refine ? 2.0 : 0.0));
+	}
+	imageStore(diagnostic,p,vec4(estimate,1));
+}
+
+void main() {
+	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+	if (pc.mode.x == 3) { resolve(p); return; }
+	if (any(greaterThanEqual(p,textureSize(depths)/2))) { return; }
+	if (pc.mode.x == 0) { reduce_trace(p); }
+	else { filter_pass(p,pc.mode.x); }
+}

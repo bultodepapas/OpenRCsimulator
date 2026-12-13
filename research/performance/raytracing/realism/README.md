@@ -223,3 +223,7 @@ The output path must be absolute and unused. [Measurements and residual leaks](.
 ## Clustered night lights
 
 Run [N2](n2_overlap_probe.gd) like L2 with `--profile-only` after the argument separator, then repeat without it in a fresh output directory. The experimental shader recognises only N1 point emitters with zero radius, one sample and the exact fixture layer mask 0x80001. Other omnis and spots retain exhaustive evaluation. Flag 33554432 displays eligible, selected and other omni counts divided by 32. Flags 67108864, 134217728 and 268435456 select one, two and four candidates respectively. A hashed per-pixel phase selects K of N eligible lights without replacement. Each selected light receives N/K once. [Measured moments](../../../../docs/research/ray-tracing/VQ-RTL-N2/README.md)
+
+## Half-resolution spatial filter
+
+Run [the L6a spatial fixture](l6a_spatial_probe.gd) like L2 on the H1 publication lane. [The compute shader](l6a_spatial.glslinc) requests 4× MSAA depth and packed normal/roughness through the post-opaque effect, decodes the dynamic bit per sample and filters incident diffuse and mirror signals with separate distance weights. Use Vulkan standard sample locations and a 1920×1080 single view. The diagnostic buffer and strip readbacks are for [accuracy tests](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#half-resolution-spatial-reconstruction).

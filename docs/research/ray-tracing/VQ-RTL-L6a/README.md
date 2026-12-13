@@ -19,3 +19,21 @@ This experiment shares an integral inside a fragment quad, without history or an
 | 3 | Full | 5.530 | 5.486 | −0.118 | 0.832 |
 
 Median differences favoured splitting. The paired tails stayed positive on this shared device. Neither the quality result nor this viewport-only timing supports lowering the default sample rate. No simulation ran.
+
+## Half-resolution spatial reconstruction
+
+[Uranio results](spatial.json) · [Fixture](../../../../research/performance/raytracing/realism/README.md#half-resolution-spatial-filter)
+
+The RTX 3060 Ti rendered two opaque receivers, black overhead blockers and a uniform unit sky with SSAO disabled. The 960×540 grid used 41,472,000 bytes for two guides, raw signals and two à-trous passes. Each measured row covers 1,920 pixels. The central 32 rows include a raised rough surface and a half-pixel wire crossing a reflected sky gap. All 61,440 height and normal checks agreed per capture. The 192 pixels in mixed tiles used individual Vulkan 4× sample locations. All 32 wire pixels preserved half coverage.
+
+Diffuse RMSE in linear radiance relative to 512 inline directions per pixel, with a separate 128-direction sequence for residual disagreement.
+
+| Geometry | Inline 4 | Half 4 | Filtered | 128 vs 512 |
+| --- | ---: | ---: | ---: | ---: |
+| Near | 0.06090 | 0.06106 | 0.01772 | 0.00898 |
+| Partial | 0.14652 | 0.14717 | 0.03459 | 0.01360 |
+| Open | 0 | 0 | 0 | 0 |
+
+A full-resolution ray at a detected mirror discontinuity corrected 32 errors in the first near test. A 2.5 mm blocker placed between cells escaped that detector entirely. The thin test counts 32 wrong pixels without the guard and zero with the inline mirror. Keep mirrors inline for unknown content. The restored near strip repeated exactly. No Khronos validation or synchronization errors were reported.
+
+This tests the opaque diagnostic buffer in one fixed orthographic view. It omits material integration, colour composition, transparency and live timing. The inline and filtered arms share intersection code. The higher count is a sampling check only.
