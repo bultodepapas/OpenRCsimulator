@@ -101,6 +101,8 @@ Require finite inputs and `v > c > 0`. For the bounded Club segment, clamp the t
 
 ## S4 · Keep the cost bounded
 
+Keep automatic crossings off on Low. The [Primis UHD 630 comparison](../research/scenery-investigations/SC-FLYBY-00/primis-low.md) measured cold presenter residency and active CPU work above the proposed allowances. Revisit Low after a separate lightweight installation meets those budgets and a complete Club crossing clears the frame-time gate.
+
 | Owner | Proposed change | Acceptance |
 | --- | --- | --- |
 | Native scenery | One typed descriptor and one receipt in the [existing host](../SCENERY-PLAN.md#native-boundary). Compute gaps and acoustic deadline once. Use doubles relative to an integral origin. | No per-tick dictionaries, filesystem access, mesh generation, polling for an audio device or new threads. Reuse verified package registration. |

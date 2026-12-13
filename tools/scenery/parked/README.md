@@ -16,6 +16,7 @@ python3 tools/godot/run_checked.py --timeout 420 --require-text "PARKED SHELL EX
 for input in "$pit_work"/*.bin; do
   case ${input##*/} in
     sebart-avanti-s-a200-p100rx_assembled.bin) light_tris=2200 ;;
+    f4u-corsair-250_assembled.bin) light_tris=4400 ;;
     *) light_tris=1500 ;;
   esac
   "$pit_work/reduce" "$input" "${input%.bin}" "$light_tris" || exit 1
@@ -26,3 +27,5 @@ python3 tools/godot/run_checked.py --timeout 150 --require-text "PARKED SHELL PA
 ```
 
 The native reducer tests visibility from fourteen directions, discards fully enclosed connected components, then simplifies with position and colour error. A sparse set of lower support vertices protects the landing gear. The extra 700-triangle allowance on the Avanti keeps both small main tires connected. The package check verifies recorded tire contacts at every tier. Godot generates the final LOD indices. The five additional airplane records use bounded span/chord cells fitted to the high exterior; MoonRunner adds two padded ground supports. Physics reads these records without loading render meshes. Parked geometries are scenery adaptations of their stock sources. The [asset-specific notices](../../../ASSET-LICENSES.md) continue to apply.
+
+For a paint-only or LOD change, the normal package step preserves existing collision records. The five records were fitted from the source shells at `303c2e71a`. Use that revision's cook to reproduce them. New aircraft receive their first contact fit automatically. After a source pose or shape changes, pass a second argument `--refit-contacts` to `package.gd` and verify the changed collision worlds, replay and parked support before accepting the fit.

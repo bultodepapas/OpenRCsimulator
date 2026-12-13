@@ -4,8 +4,8 @@ extends RefCounted
 
 const WIDTH := 128
 const VERTEX_BODY := """
-	int column = VERTEX_ID % 128;
-	int row = VERTEX_ID / 128;
+	int column = VERTEX_ID % int(sample_grid.x);
+	int row = VERTEX_ID / int(sample_grid.x);
 	vec2 pixel = vec2(float(column), float(row)) + vec2(0.5);
 	POSITION = vec4(pixel / sample_grid * 2.0 - 1.0, 0.0, 1.0);
 	POINT_SIZE = 2.0;

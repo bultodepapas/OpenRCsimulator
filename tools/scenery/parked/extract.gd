@@ -17,7 +17,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [1, 2] or not args[0].is_absolute_path():
+	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] != "honeybee"):
 		printerr("expected one absolute scratch directory")
 		quit(1)
 		return
@@ -28,15 +28,13 @@ func _run() -> void:
 		var id := str(entry.id)
 		if Catalog.is_rotorcraft(id):
 			continue
-		if args.size() == 2 and args[1] != id:
-			continue
 		if not await _write(id, "assembled", args[0]):
 			quit(1)
 			return
-	if args.size() == 1 and not await _write(Catalog.DEFAULT_ID, "service", args[0]):
+	if not await _write(Catalog.DEFAULT_ID, "service", args[0]):
 		quit(1)
 		return
-	if args.size() == 1 and not await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee"):
+	if not await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee"):
 		quit(1)
 		return
 	print("PARKED SHELL EXTRACTION COMPLETE")

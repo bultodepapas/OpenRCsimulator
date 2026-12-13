@@ -153,6 +153,15 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		var mesh := Pits.Models.mesh(id, configuration, tier, paint)
 		check(mesh != null and mesh.get_surface_count() == 1, "one loaded surface " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
+		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
+			# The source skin is a procedural shader. A failed bake previously made its
+			# wings white while the conventional wheel and cockpit materials survived.
+			var red := 0
+			var blue := 0
+			for color: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				if color.r > 0.7 and color.b < 0.3 and color.g < 0.3: red += 1
+				if color.b > 0.5 and color.r < 0.25 and color.g < 0.4: blue += 1
+			check(red > 100 and blue > 5, "source paint on both faces of the Extra wing " + tier)
 		if id == "sebart-avanti-s-a200-p100rx" and mesh != null:
 			check(absf(mesh.get_aabb().position.y) <= 0.01, "Avanti wheel contact " + tier)
 	return triangle_counts[key]
