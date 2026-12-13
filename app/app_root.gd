@@ -1528,7 +1528,7 @@ func open_livery_picker(from: Control = null) -> void:
 	dialog.save_retry_requested.connect(func() -> void:
 		if not _loading_active and screens.top() == dialog and home != null \
 				and home.selected_id() == vehicle_id and _selection_save_error != OK:
-			_save_home_selection(_retry_commit_aircraft))
+			_save_home_selection())
 	dialog.retry_requested.connect(func() -> void:
 		if not _loading_active and screens.top() == dialog and home != null and home.selected_id() == vehicle_id and home_scene != null \
 				and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id \
@@ -1591,11 +1591,15 @@ func open_skin_tools(load_file := false) -> void:
 ## UI-32 (UI-30 F8): a selection keeps Home's note (failure debrief, launch rejection) unless saving it failed;
 ## a later successful save clears only its own error.
 func _save_home_selection(commit_aircraft := false) -> void:
-	var err := Preferences.save_to(preferences_path, preferences, commit_aircraft)
+	# A later paint/favorite save can also finish a previously refused explicit aircraft selection.
+	var replace_retained := commit_aircraft or _retry_commit_aircraft
+	var err := Preferences.save_to(preferences_path, preferences, replace_retained)
+	if err == OK and _retry_commit_aircraft:
+		home.set_stock_selection_notice(Preferences.retained_aircraft(preferences))
+	_retry_commit_aircraft = err != OK and replace_retained
 	if err == OK and _selection_save_error == OK:
 		return
 	_selection_save_error = err
-	_retry_commit_aircraft = commit_aircraft
 	if err != OK:
 		_menu_feedback(&"reject")
 	home.set_note(tr("Could not save settings (error %d).") % err if err != OK else "")
@@ -5625,6 +5629,8 @@ func _commit_app_quit() -> void:
 	if not renderer_guard_path.is_empty():
 		RendererGuard.confirm(renderer_guard_path) # a clean quit proves the renderer survived
 	_home_preparation_quit_pending = true
+	if is_instance_valid(home_scene):
+		home_scene.suspend_preview()
 	await shutdown_home_flight_preparation()
 	if not is_inside_tree():
 		return

@@ -130,7 +130,15 @@ func run() -> void:
 	rejected = bridge._cmd_fly({aircraft = HIDDEN[2], start = "airborne"})
 	check("hidden Fly cannot launch previous aircraft", not rejected.ok and app.flight == null and app.preferences == before)
 	check("programmatic hidden selection refused", not app.set_aircraft(HIDDEN[0]))
-	check("explicit visible choice clears fallback after save", app.set_aircraft("stik-electric-6s")
+	var lock := ProjectSettings.globalize_path(PATH + PreferencesFile.LOCK_SUFFIX)
+	var held := DirAccess.make_dir_absolute(lock) == OK
+	check("hold the private settings lock", held)
+	check("explicit visible choice remains pending after a refused save", app.set_aircraft("stik-electric-6s")
+		and Preferences.retained_aircraft(app.preferences) == HIDDEN[0])
+	app.set_livery("silver_ace")
+	if held: DirAccess.remove_absolute(lock)
+	app.set_livery("")
+	check("a later successful paint save persists the explicit aircraft", config_at(PATH).get_value("flight", "aircraft") == "stik-electric-6s"
 		and Preferences.retained_aircraft(app.preferences).is_empty() and not app.home.stock_selection_notice.visible)
 	check("electric defaults to finite pack", app.home.battery_mode == "pack")
 	bridge.free()

@@ -186,6 +186,20 @@ func _run() -> void:
 	f.host.queue_free()
 	await _frames()
 
+	# Workshop drains speculation while the same Home still owns the selected preview.
+	f = _new_fixture()
+	prep = f.prep
+	prep.mark_home_drawn()
+	prep.tick(true, false, "A", "A")
+	var entered := await _wait_started(f.gate)
+	f.broker.request("", _ready_callback.bind("Home after drain"))
+	prep.shutdown()
+	f.gate.release.post()
+	await _wait_drained(prep)
+	_check("draining speculation delivers the last foreground selection", entered and _callbacks == ["Fly resource", "Home after drain"])
+	f.host.queue_free()
+	await _frames()
+
 	# A raw owner free cannot destroy the thread; paused-tree shutdown still drains.
 	f = _new_fixture()
 	prep = f.prep

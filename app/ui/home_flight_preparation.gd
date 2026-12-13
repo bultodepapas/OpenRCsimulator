@@ -161,9 +161,8 @@ func shutdown() -> void:
 	_stopping = true
 	if _trim_owned and trim_abandon.is_valid():
 		trim_abandon.call()
-	var broker: Node = _broker.get_ref() if _broker != null else null
-	if is_instance_valid(broker):
-		broker.discard_queued_request()
+	# This owner stops speculation. The foreground owner keeps its queued selection
+	# through the drain, or cancels its own callback on launch, quit or detachment.
 
 
 func _process(_delta: float) -> void:

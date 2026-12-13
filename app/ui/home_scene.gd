@@ -378,7 +378,8 @@ func request_aircraft(id: String, livery := "") -> void:
 		_trace_preview_stage(_preview_generation, "retained_commit")
 		preview_pending = false
 		# A repeat or a reversal can already be on screen. Keep its bound shadow and camera.
-		if _shown_key != key or airplane.get("root") != _preview_models[key].root:
+		var model: Node3D = _preview_models[key].root
+		if _shown_key != key or airplane.get("root") != model or model.get_parent() != self or not model.visible:
 			_preview_failed = not show_aircraft(id, livery)
 		_publish_preview_state()
 		return
@@ -506,7 +507,8 @@ func _admit_ready_preview(ok: bool, id: String, livery: String, generation: int,
 
 
 func _current_preview(id: String, livery: String, generation: int) -> bool:
-	return is_inside_tree() and not is_queued_for_deletion() and generation == _preview_generation and id == requested_aircraft 		and livery == requested_livery
+	return preview_pending and is_inside_tree() and not is_queued_for_deletion() and generation == _preview_generation \
+		and id == requested_aircraft and livery == requested_livery
 
 
 func _preview_resource_ready(ok: bool, id: String, livery: String, generation: int) -> void:
