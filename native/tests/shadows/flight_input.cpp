@@ -15,11 +15,22 @@ const std::string identity = " 0 0 -45 1 0 0 0 0 0 0 0 0.5 0 0 0 0 0\n";
 
 bool deliver(FlightInput& feed, Fixture& model, const std::string& text) {
     std::istringstream row(text);
-    return feed.next(row, model, std::cout);
+    const auto previous = model.current;
+    if (!feed.next(row, model, std::cout)) return false;
+    require(feed.reusesPose() ? model.current==previous : model.previous==previous);
+    const auto& frame = model.frames.at(0);
+    require(fitsFlightMap(model.current,frame,.70710678f,.70710678f));
+    for (const auto& s : model.current)
+        for (size_t i=0; i<s.count; ++i) {
+            const auto p = frame.at(s.first+i);
+            require(s.box.contains({p.x,p.y,p.z}));
+        }
+    return true;
 }
 
 void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     const auto original = model.frames;
+    const auto current = model.current, previous = model.previous;
     const auto indices = model.indices;
     const auto altitude = model.altitude;
     std::ostringstream before, after;
@@ -28,7 +39,8 @@ void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     try { deliver(feed,model,text); }
     catch (const std::runtime_error&) { rejected = true; }
     feed.report(after, 1);
-    require(rejected && original == model.frames && indices == model.indices &&
+    require(rejected && model.current==current && model.previous==previous &&
+            original == model.frames && indices == model.indices &&
             altitude == model.altitude && before.str() == after.str());
 }
 } // namespace
@@ -82,6 +94,15 @@ int main(int argc, char** argv) try {
     Fixture flat;
     const auto wheels = " 0 0 0 0 0 0\n";
     const auto clear = identity.substr(0,identity.size()-1);
+    for (bool north : {false,true}) {
+        for (const auto& orientation : {"0.5 0.5 -0.5 0.5","0.8 0.2 0.4 -0.4","0.2 -0.8 0.4 0.4"}) {
+            FlightInput turn(argv[1],north);
+            Fixture loaded;
+            require(deliver(turn,loaded,"STIKG1 0 1 1 1 0 initialize"+clear+wheels));
+            require(deliver(turn,loaded,std::string("STIKG1 1 1 1 2 1 step 0 0 -0.25 ")+orientation+
+                " 15 -15 8 -9 0.8 -0.29 1.7 0.003 -0.001 0.002 1 2 3 .02 .01 .06\n"));
+        }
+    }
     const std::string ground = "STIKG1 1 1 1 2 1 step 0 0 -0.24 1 0 0 0 0 0 0 0 0.5 0 0 0 0 0";
     require(deliver(runway, flat, "STIKG1 0 1 1 1 0 initialize" + clear + wheels));
     reject(runway, flat, "STIKA1 1 1 1 2 1 step" + identity);
@@ -112,6 +133,7 @@ int main(int argc, char** argv) try {
     const auto payload = clear + " 0 0 0 0 0 0 ";
     require(deliver(soft, plane, "STIKS1 0 1 1 1 0 initialize" + payload + "0\n"));
     const auto intact = plane.indices;
+    const auto intactBoxes = plane.current;
     auto ranges = [&](unsigned count) {
         require(plane.surfaces.size()==count);
         require(std::count_if(plane.surfaces.begin(),plane.surfaces.end(),[](auto s){return s.twoSided;})==15);
@@ -129,6 +151,19 @@ int main(int argc, char** argv) try {
     reject(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "1\n");
     require(deliver(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "2\n"));
     require(plane.indices != intact && plane.frames.front().size() == 250072);
+    unsigned removed=0, added=0;
+    for (size_t i=0; i<plane.current.size(); ++i) {
+        const auto& old = plane.previous[i];
+        const auto& now = plane.current[i];
+        if (old.count && !now.count) {
+            ++removed;
+            require(endpoints(old,now)==old.box);
+        } else if (now.count && !old.count) {
+            ++added;
+            require(endpoints(old,now)==now.box);
+        }
+    }
+    require(removed==1 && added==2);
     ranges(136);
     reject(soft, plane, "STIKS1 3 1 1 5 2 strike" + payload + "2\n");
     reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "0\n");
@@ -137,7 +172,7 @@ int main(int argc, char** argv) try {
     reject(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 0\n");
     require(!deliver(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 2\n"));
     require(deliver(soft, plane, "STIKS1 4 2 1 6 0 reset" + payload + "0\n"));
-    require(plane.indices == intact && plane.frames.front() == neutral);
+    require(plane.indices == intact && plane.frames.front() == neutral && plane.current==intactBoxes);
     ranges(135);
     std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;
