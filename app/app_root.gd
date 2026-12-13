@@ -106,6 +106,7 @@ const FlagQuality := preload("res://render/flag_quality.gd")
 const LensSettings := preload("res://render/lens/lens_settings.gd")
 ## LENS-01: the lens tier last applied, so a Scene detail change rebuilds an Automatic lens.
 var _lens_tier_applied := ""
+var _last_presentation: Dictionary = {}
 const FlagIdentity := preload("res://app_state/flag_identity.gd")
 var _flag_identity: RefCounted = FlagIdentity.shared()
 const RunwayMeadow := preload("res://scenery/runway_meadow.gd")
@@ -268,7 +269,7 @@ var trim_practice_menu: CanvasLayer:
 	get:
 		return screens.get_screen("trim_practice") as CanvasLayer
 ## D6-TRIM-01: the airframes flown this app session (first flight only keeps each one, and its trim, until quit).
-## Shared by reference with every Home flight's session; never saved.
+## Published at flight handoff, then shared with the accepted flight for live trim edits.
 var _out_of_trim_airframes: Dictionary = {}
 ## The interactive route has a Home to return to; the direct route (`--` arguments) only flies and quits.
 var has_home := false
@@ -1935,9 +1936,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 		flight.set("failure_config", failure_config_for_flight.duplicate(true))
 	if not helicopter_route and _has_property(flight, "failure_notifications"):
 		flight.set("failure_notifications", bool(failure_config_for_flight.get("notify", true)))
-	if not helicopter_route and _has_property(flight, "out_of_trim_config"):
+	var carries_trim := not helicopter_route and _has_property(flight, "out_of_trim_config")
+	if carries_trim:
 		flight.set("out_of_trim_config", out_of_trim_for_flight.duplicate(true))
-		flight.set("out_of_trim_airframes", _out_of_trim_airframes)
+		flight.set("out_of_trim_airframes", _out_of_trim_airframes.duplicate(true))
 	# Home preferences feed only the ordinary Club fixed-wing route. Direct CLI arguments and Natural Random
 	# remain owned by their flight entry points, and are never overwritten with Home settings.
 	if has_home and not is_random and not helicopter_route and launch_landscape == Landscapes.DEFAULT_ID \
@@ -2006,6 +2008,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 		_menu_feedback(&"back" if staged and _loading_cancelled else &"reject")
 		if staged: _finish_flight_loading("cancelled" if _loading_cancelled else "failed")
 		return
+	if carries_trim and flight.startup_error.is_empty():
+		_out_of_trim_airframes = flight.out_of_trim_airframes
 	_menu_feedback(&"accept")
 	if staged:
 		_loading_screen.set_committing()
@@ -2439,7 +2443,29 @@ func _refresh_basic_graphics_notice(config: Dictionary) -> void:
 				DisplayPreferences.graphics_profile(config) == "current_default")
 
 
+func _only_volume_changed(config: Dictionary) -> bool:
+	if config.size() != _last_presentation.size():
+		return false
+	var changed := false
+	for key: String in config:
+		if not _last_presentation.has(key):
+			return false
+		if config[key] != _last_presentation[key]:
+			if key not in ["menu_volume", "master_volume"]:
+				return false
+			changed = true
+	return changed
+
+
 func _apply_presentation(config: Dictionary) -> void:
+	if is_instance_valid(menu_audio):
+		menu_audio.set_volume(float(config.get("menu_volume", DisplayPreferences.DEFAULTS.menu_volume)))
+	apply_master_volume(float(config.get("master_volume", DisplayPreferences.DEFAULTS.master_volume)))
+	# An identical request can be an explicit reapply after the viewport changes.
+	var audio_only := _only_volume_changed(config)
+	_last_presentation = config.duplicate(true)
+	if audio_only:
+		return
 	_remember_telemetry_graphics(config)
 	_refresh_basic_graphics_notice(config)
 	var previous_scene_revision := SceneLightPolicy.revision
@@ -2458,9 +2484,6 @@ func _apply_presentation(config: Dictionary) -> void:
 			previous_scene_revision != SceneLightPolicy.revision or previous_quality != AircraftLightingPolicy.quality or previous_flashes != AircraftLightingPolicy.reduced_flashes
 			or previous_shadows != ShadowSettings.native_enabled()):
 		parked_home.refresh_aircraft_lighting()
-	if is_instance_valid(menu_audio):
-		menu_audio.set_volume(float(config.get("menu_volume", DisplayPreferences.DEFAULTS.menu_volume)))
-	apply_master_volume(float(config.get("master_volume", DisplayPreferences.DEFAULTS.master_volume)))
 	# Audio, motion policy and window mode do not change Theme resources. A volume drag
 	# must not rebuild every screen and invalidate its text/layout on each slider step.
 	var theme_changed := not is_equal_approx(UiTheme.text_scale, float(config.ui_scale)) \

@@ -52,6 +52,7 @@ func _initialize() -> void:
 		for error: String in admission.get("errors", []):
 			mentions_source = mentions_source or error.contains("behavior source")
 		_check("source mutation refusal identifies behavior source", mentions_source, admission.get("errors", []))
+	if expected_failure or not admission.get("ok", false):
 		print("companion behavior manifest: %d checks, %d failed" % [checks, failures])
 		quit(1 if failures else 0)
 		return

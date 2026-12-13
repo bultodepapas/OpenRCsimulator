@@ -1016,7 +1016,7 @@ func _after_pad_reset() -> void:
 	view.snap()
 	if crash_fx != null:
 		crash_fx.reset()
-	hud.dismiss_stats()
+	hud.reset_flight()
 	_open_menu(tr(READY_TEXT))
 	_process(0.0)
 

@@ -12,6 +12,8 @@ const BuildInfo := preload("res://app_state/build_info.gd")
 
 ## A release newer than the running build is published and not hidden (UpdateCheck.notice): once per tag.
 signal update_available(info: Dictionary)
+## An already announced tag has revised metadata, such as a replaced or withdrawn package.
+signal update_metadata_changed(info: Dictionary)
 ## The release announced earlier no longer applies (a fresh answer says nothing is newer): Home hides the card.
 signal update_withdrawn
 ## The check finished (`status` as stored in the cache: "200 ok", "304 not modified", "http 403", ...).
@@ -42,7 +44,7 @@ var timeout_s: float = UpdateCheck.TIMEOUT_S
 const MAX_FRAME_S := 0.05
 var _active_s := 0.0
 var state: Dictionary = UpdateCheck.default_state()
-var _announced_tag := ""
+var _announced_info := {}
 var _http: HTTPRequest
 
 
@@ -212,14 +214,18 @@ func _finish(status: String, checked: bool) -> void:
 func _announce() -> void:
 	var info := UpdateCheck.notice(running_version, state, _effective_channel)
 	if info.is_empty():
-		if _announced_tag != "":
-			_announced_tag = ""
+		if not _announced_info.is_empty():
+			_announced_info = {}
 			update_withdrawn.emit()
 		return
-	if info.tag == _announced_tag:
+	if info == _announced_info:
 		return
-	_announced_tag = info.tag
-	update_available.emit(info)
+	var same_release: bool = info.tag == _announced_info.get("tag", "")
+	_announced_info = info.duplicate()
+	if same_release:
+		update_metadata_changed.emit(info)
+	else:
+		update_available.emit(info)
 
 
 func _now() -> int:
