@@ -32,6 +32,12 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_${scenario} PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     endforeach()
+    foreach(heading east west)
+        add_test(NAME shadow_${SHADOW_DEVICE}_runway_${heading} COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/runway.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${heading}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_runway_${heading} PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    endforeach()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_relocate COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/relocate.py" "${CMAKE_COMMAND}"

@@ -52,9 +52,19 @@ func _initial(m: Dictionary) -> bool:
 	body[1] = 0.0
 	body[2] = -45.0
 	var euler := M.q_to_euler(body.slice(RB.ATT, RB.ATT + 4))
-	var attitude := M.q_from_euler(0.0, euler[1], euler[2])
-	for i in 4:
-		body[RB.ATT + i] = attitude[i]
+	var launches := {"east": PI / 2.0, "west": -PI / 2.0, "north": 0.0}
+	for direction in launches:
+		var attitude := M.q_from_euler(launches[direction], euler[1], euler[2])
+		for i in 4:
+			body[RB.ATT + i] = attitude[i]
+		# Match Simulation.prepare_reset. Rounding a nearly unit quaternion again
+		# changes the east and west initial states by one binary64 step.
+		var norm_sq: float = 0.0
+		for value in attitude:
+			norm_sq += value * value
+		if absf(norm_sq - 1.0) > 1e-12:
+			RK.normalize_attitude(body)
+		_array("if (launch == Launch::%s) initial.body" % direction, body)
 	var command := {roll = trim.roll_command, pitch = trim.pitch_command, yaw = trim.yaw_command}
 	var angles := Surfaces.surface_deflections_deg(command, m.controls.throw_deg)
 	var wake := Aero.wing_wake_velocity(body, Air.compute(body, M.v3(0.0, 0.0, 0.0)),
@@ -62,7 +72,6 @@ func _initial(m: Dictionary) -> bool:
 	var aux := PackedFloat64Array([trim.rpm, command.roll, command.pitch, command.yaw])
 	aux.resize(13)
 	aux.append(wake)
-	_array("initial.body", RK.normalize_attitude(body))
 	_array("initial.aux", aux)
 	_array("initial.inputs", PackedFloat64Array([command.roll, command.pitch, command.yaw, trim.throttle]))
 	return true

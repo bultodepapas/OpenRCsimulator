@@ -10,7 +10,8 @@ from verify import AXES, POSE, Session, check_pose, require
 
 TRAVEL = struct.Struct("<3d")
 RADII = (.0381, .0381, .034925)
-CASES = {"glide": (5400, ""), "hard": (2417, "gear_limit"), "dive": (785, "hull_contact")}
+CASES = {"glide": (5400, ""), "east": (5400, ""), "west": (5400, ""),
+         "hard": (2417, "gear_limit"), "dive": (785, "hull_contact")}
 
 
 def command(source):
@@ -19,9 +20,10 @@ def command(source):
 
 def check(program, root, folder, name):
     count, reason = CASES[name]
+    profile = "--runway-" + name if name in ("east", "west") else "--runway"
     commands, gear = [], []
     with (folder / (name + ".bin")).open("rb") as source, subprocess.Popen(
-            [program, "--runway"], text=True, cwd=root, env={},
+            [program, profile], text=True, cwd=root, env={},
             stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
         try:
             owner = Session(child)
@@ -46,6 +48,9 @@ def check(program, root, folder, name):
                 owner.send(commands[-1], False, reason=reason)
             else:
                 require(all(x > .01 for x in travel) and min(speeds) > 5, "missing rollout")
+                east = POSE.unpack(expected)[18]
+                if name in ("east", "west"):
+                    require(east > 250 if name == "east" else east < -250, "wrong ground track")
             require(not source.read(1), "unexpected oracle tail")
             owner.send("save")
             check_pose(owner.send("reset"), owner.initial, 0)
@@ -60,7 +65,7 @@ def check(program, root, folder, name):
                 child.kill()
     commands.extend(["save", "reset", "restore", "resume", commands[-1]])
     text = "".join(f"{i} {line}\n" for i, line in enumerate(commands, 1))
-    result = subprocess.run([program, "--runway", "--view"], input=text, text=True,
+    result = subprocess.run([program, profile, "--view"], input=text, text=True,
                             cwd=root, env={}, capture_output=True, timeout=20, check=True)
     messages = [line.split() for line in result.stdout.splitlines()]
     rows = [line for line in messages if line[0] == "STIKG1"]

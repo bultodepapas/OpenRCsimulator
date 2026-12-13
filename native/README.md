@@ -163,6 +163,8 @@ On 13 December 2026 the [runway check](tests/shadows/runway.py) fed roll from th
 
 An STIKH1 notice advances the reader cursor, prints the terminal cause and recovery action, and leaves the last verified frame untouched. Steps in the stopped branch are rejected. Reset or restore supplies a new key. A checkpoint on the terminal boundary remains held. The notice describes current status and supplies no damage geometry or persistent event history.
 
+Use `--runway-east` and `--runway-west` with host mode `flight-north` for the reciprocal control. The shared camera and beam use north as horizontal +X and east as +Z for both passes. The original `flight` mode lights from the east. With that light the westbound launch has zero first-hit nose strut texels. The test retains that failure as an occlusion control and requires measurable strut depth under the north light. Neither basis changes the input attitude or physics.
+
 ## Neutral Stik asset
 
 The lab builds and runs this mode without an engine, import cache or reference capture. After the device build run one of the following commands.

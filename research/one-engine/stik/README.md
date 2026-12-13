@@ -30,7 +30,7 @@ python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 
 ## Transaction and scope
 
-[Airborne](airborne.hpp) binds the kernel's pre-step, joint evaluation, rigid-body derivative and RK4 to a scratch candidate. The only installation is the stock Jensen Ugly Stik 60 at 45 m, heading north, calm sea-level density, engine running, fixed tricycle gear. The controller adds trim, saturates the three axes and uses absolute throttle. Control surface angles come from accepted servo positions. Loads are from the first stage and body position is the accepted endpoint. A refusal emits no pose. The last endpoint survives invalid input, pause, a missing save and an unsupported approach. An integration fault latches until reset or restore.
+[Airborne](airborne.hpp) binds the kernel's pre-step, joint evaluation, rigid-body derivative and RK4 to a scratch candidate. The only installation is the stock Jensen Ugly Stik 60 at 45 m, heading north by default, calm sea-level density, engine running, fixed tricycle gear. The controller adds trim, saturates the three axes and uses absolute throttle. Control surface angles come from accepted servo positions. Loads are from the first stage and body position is the accepted endpoint. A refusal emits no pose. The last endpoint survives invalid input, pause, a missing save and an unsupported approach. An integration fault latches until reset or restore.
 
 [The line interface](stream.cpp) emits initialization at ID zero. Send contiguous decimal request IDs starting at one, a space and one of the following operations.
 
@@ -59,16 +59,16 @@ The default binding declines every RK stage and endpoint at or below the install
 
 ## Flat runway
 
-Put `--runway` first, before any mode flag. This opts into calm air, a flat plane at zero, the stock three springs, the existing wheel and ground-effect laws and the legacy terminal hull. There are no scenery proxies, surface overrides, water or track. The profile uses the scripted FlightSession guard with manual restart. It does not qualify the player's soft contacts, propeller strikes, damage, terrain, weather or aftermath.
+Put `--runway` (north), `--runway-east` or `--runway-west` first, before any mode flag. The chosen heading remains fixed for launch and reset. This opts into calm air, a flat plane at zero, the stock three springs, the existing wheel and ground-effect laws and the legacy terminal hull. There are no scenery proxies, surface overrides, water or track. The profile uses the scripted FlightSession guard with manual restart. It does not qualify the player's soft contacts, propeller strikes, damage, terrain, weather or aftermath.
 
 The current physical endpoint commits before the next pilot request checks the hull and then the gear. At that boundary hull contact takes priority over excess spring travel. The next step is refused with `hull_contact` or `gear_limit`. Reset or restore a safe checkpoint to continue. A terminal endpoint or its restored checkpoint sends an STIKH1 hold instead of an intact pose. The status carries the common identity, guard, zero-based point index in the installed hull or gear, CG speed and tick sink rate in m/s. These values matched both reference crashes. A separate Linux live test stalled a 4,096-byte pipe for 3.6 seconds through the impact, received the hold while the clock was still running and recovered by reset. The latest complete status can supersede an earlier unread one. This channel cannot replay incidents.
 
 STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression. Clocked runway view requires at least 768 atomic pipe bytes. Use `--runway --view` on smaller pipes.
 
-Run the [three independent comparisons](verify_runway.py) after the build above.
+Run the [five independent comparisons](verify_runway.py) after the build above.
 
 ```sh
-for route in glide hard dive; do
+for route in glide east west hard dive; do
   python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
     --headless --path app --audio-driver Dummy --script "$PWD/$src/reference.gd" \
     -- "$work/$route.bin" "$route" || exit 1
@@ -77,3 +77,5 @@ python3 -B "$src/verify_runway.py" "$work/stream" "$work"
 ```
 
 On 13 December 2026 the same Linux reference matched all 57 values at all 8,602 accepted steps. The glide rolled out on three wheels through tick 5,400. The hard landing exceeded nose gear travel at 2,417 and the dive hit the hull at 785. Both stopped before the next tick. All three passed with ASan and UBSan, including the independent compression check, phase comparison, reset and paused restore.
+
+The reciprocal extension added 5,400 steps each east and west. At launch, unconditional quaternion normalization had shifted the four components by one binary64 step. [Preparation](prepare.gd) now follows the squared-norm tolerance in [Simulation.prepare_reset](../../../app/sim/simulation.gd). All 19,402 steps matched with GCC 13 in both regular and sanitizer builds. The roll command uses the attitude relative to the launch heading. The aircraft is free to drift. These are calm approaches over a flat plane, without a Club runway alignment or pilot qualification.

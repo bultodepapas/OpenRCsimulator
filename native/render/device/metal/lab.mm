@@ -279,9 +279,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     Tape tape;
     std::optional<stik::Fixture> model;
     std::optional<stik::FlightPipe> feed;
-    if (mode == "flight") {
+    if (mode == "flight" || mode == "flight-north") {
         require(fault.empty(),"unknown flight fault");
-        feed.emplace(path);
+        feed.emplace(path,mode == "flight-north");
         feed->next(model.emplace());
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
