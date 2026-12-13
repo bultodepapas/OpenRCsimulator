@@ -282,3 +282,18 @@ python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
 ```
 
 Require four accepted flights and the final digest. Each 46 s flight must finish with 11,040 native tick answers at 240 Hz, at least four native stage calls per tick and the original backend identity. The card records a SHA-256 of successive accepted binary64 input vectors and checks each wheel crossing against the driver's sequence and endpoint tire report. The manifest includes both ticks, signed clearances, ordinal, installed contact ID and compression for each crossing. The [native comparison](../../native/README.md#landing-endpoints) reads the binary alone. Keep the manifest for attribution, including weather, observed wind, field and source hashes. The binary digest covers the pose payload only.
+
+## Native pair admission
+
+VQ-04b-S11, packet 0.2. Build `shadow_pair_stats` with the [standalone CPU suite](../../native/README.md#build-and-run). This offline reader handles one timing channel from a fixed lab tape. The [sample generator](test_native_pairs.py) defines a small synthetic schedule, A/A variation, two [I11 examples](../../docs/research/native-shadows-2026-12-11/internal.md#i11--a-correct-historical-summary-can-give-the-wrong-answer-to-a-paired-question) and mutations. Run it through CTest as `shadow_pair_admission`.
+
+```bash
+python3 tools/shadows/native_pairs.py plan.json runs.json \
+  --stats "$work/cpu/tests/shadows/shadow_pair_stats" --out "$work/pair-result"
+```
+
+- Freeze the `openrc.shadow.pairs.v1` plan before launch. It declares A and B, exactly which variant fields differ, a common context, one channel (`frame_ms`, `cpu_ms` or `gpu_ms`), measured frames and ordered pairs. Supply the digest of the exact plan bytes to each arm. Use the actual build, shader, workload and pose hashes. Use one-based frame numbers after the declared warmup count.
+- Supply a JSON array of completed runs in launch order. Every arm requires a unique process session, actual context and variant, success without fallback, and every scheduled presentation with matching pose and camera. Each sample maps all expected passes to the same monotonically increasing frame completion token. An unavailable timing channel rejects that comparison. Use a new output directory. The reader preserves both original files and the first exclusion on failure.
+- The C++ reducer reports per-arm median, nearest-rank p50, p95 and p99, maximum and each B−A change. The report retains order medians, extrema and control changes. A/A pairs use second minus first. Missing controls, conflicting order effects and control variation spanning the observed change leave the sign unresolved. A schedule requires at least three alternating comparisons. A successful join remains exploratory.
+
+The current readback lab supplies correctness information only. Independent timing collection, actual device identity, warmup duration, live event matching and [promotion gates](../../docs/plans/native-shadows/qualification.md#comparison-design) still need separate evidence. Keep historical `shadow_cost.py` reports under their original definition.
