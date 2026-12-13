@@ -18,6 +18,7 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 #include <array>
@@ -132,7 +133,10 @@ bool read_airfield_geometry(const godot::Variant &surfaces_value, const godot::V
 godot::Dictionary airfield_geometry_result(double north, double east, const double *values, std::size_t size,
 		const openrc::airfield_geometry::Track &track, const AirfieldIds &ids) {
 	using namespace openrc::airfield_geometry;
-	const auto base = sample_terrain(north, east, values, size);
+	// Use the same binary64 trigonometry as GroundTerrain. The Windows
+	// editor and the MSVC-built extension can use different C runtimes.
+	const auto base = sample_terrain(north, east, values, size,
+			godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
 	const Overlay overlay = sample_track(track, north, east);
 	if (!std::isfinite(base[0]) || !std::isfinite(base[1]) || !std::isfinite(base[2]) ||
 			!std::isfinite(overlay.height) || !std::isfinite(overlay.dn) || !std::isfinite(overlay.de) ||
