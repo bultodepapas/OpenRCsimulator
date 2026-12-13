@@ -75,6 +75,8 @@ Use `present` after final pose, view and light selection. Only the owner leases 
 
 These are synthetic controls for the publication contract. They carry pose and view identities, a census and a diagnostic phase. The live session, complete scene data, ordered persistent recording, worker synchronization and device submission are separate integration work.
 
+The optional [passive session comparison](../tools/shadows/README.md#passive-session-comparison) feeds 15 observed decisions from the Stik and MT8 to the C++ consumer. Ten operations publish, including reset, rewind, a same-tick recovery and a committed aircraft fault. A truck kernel step followed by telemetry rollback never replaces the prior accepted pose. The fixture contains hashes and receipt order only. Its pose IDs are equality classes within each trace. It supplies no geometry, camera or clock for rendering.
+
 ## What to inspect
 
 Each positive shelter arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The checks compare all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.

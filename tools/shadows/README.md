@@ -297,3 +297,26 @@ python3 tools/shadows/native_pairs.py plan.json runs.json \
 - The C++ reducer reports per-arm median, nearest-rank p50, p95 and p99, maximum and each B−A change. The report retains order medians, extrema and control changes. A/A pairs use second minus first. Missing controls, conflicting order effects and control variation spanning the observed change leave the sign unresolved. A schedule requires at least three alternating comparisons. A successful join remains exploratory.
 
 The current readback lab supplies correctness information only. Independent timing collection, actual device identity, warmup duration, live event matching and [promotion gates](../../docs/plans/native-shadows/qualification.md#comparison-design) still need separate evidence. Keep historical `shadow_cost.py` reports under their original definition.
+
+## Passive session comparison
+
+VQ-04b-S01, packet 1a.1 and [ONE-4d](../../docs/plans/one-engine-observations.md#one-4d--publish-once-at-the-session-boundary). Use [checked local execution](../../docs/tools/shared.md#one-godot-script) when applicable, with the pinned engine, imported resources and qualified airplane and ground native artifacts. Run the [observer](observe_session.gd) in a separate process. Keep output outside the source tree.
+
+```bash
+set -eu
+work="$(mktemp -d)"
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy --script "$PWD/tools/shadows/observe_session.gd" \
+  -- "$work/observed"
+cmake -S native -B "$work/cpu" -DSHADOW_DEVICE=none \
+  -DSHADOW_SESSION_TRACE="$work/observed/receipts.json"
+cmake --build "$work/cpu" --config Release
+ctest --test-dir "$work/cpu" -C Release -R '^shadow_session$' --output-on-failure --no-tests=error
+```
+
+The script runs the same commands in successive fresh sessions with and without passive signal listeners. It checks exact outcome bytes after removing the listener records. The JSON keeps source installation and actual backend identities, input references, hashes over Godot Variant bytes, return values, callbacks, faults and proposed publication keys. Operation and input counters are local to this test. Use a new directory per run.
+
+- The Ugly Stik accepts one packet, refuses a held packet, accepts that command on resume, refuses a damaged checkpoint, rewinds while paused and repeats the step. A deliberate observer fault leaves a committed tick with a fault flag. A reset produces one tick-zero signal.
+- The MT8 accepts neutral readiness while paused. A driving step emits the kernel result then the combined family state. Manual recovery records a same-tick event and sample. The next driven step injects a late telemetry refusal. Require exact rollback of the previous physical checkpoint, damage, telemetry, control and event tapes and recorded samples. Keep the recording interruption and the pause and fault signals.
+
+The [offline checker](../../native/tests/shadows/session_trace.py) checks this fixed sequence and five corruptions. Its [C++ consumer](../../native/tests/shadows/session_trace.cpp) compares state equivalence, branch invalidation, pending leases and stale completions through the same handoff as the synthetic tests. A committed fault preserves its physical identity. The consumer has no authority to certify channels, replay an incident or present a frame. Repeating the Linux capture on another platform requires that platform's own engine and qualified artifacts.
