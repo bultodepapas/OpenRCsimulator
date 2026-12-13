@@ -1,0 +1,597 @@
+{
+  "engine": "Godot 4.8-beta2 cafc17a19 official",
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "driver": "621.40",
+  "coverage_surfaces": 19,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "views": {
+    "film_20_": {
+      "eye": [
+        0.0,
+        8.45236587524414,
+        18.1261558532715
+      ],
+      "rect_xyxy": [
+        835,
+        522,
+        1085,
+        547
+      ]
+    },
+    "film_50_": {
+      "eye": [
+        0.0,
+        21.1309127807617,
+        45.3153915405273
+      ],
+      "rect_xyxy": [
+        910,
+        533,
+        1010,
+        543
+      ]
+    },
+    "film_100_": {
+      "eye": [
+        0.0,
+        42.2618255615234,
+        90.6307830810547
+      ],
+      "rect_xyxy": [
+        935,
+        536,
+        985,
+        541
+      ]
+    },
+    "tone": {
+      "eye": [
+        6.00040817260742,
+        -3.00020408630371,
+        18.8412818908691
+      ],
+      "wing_xyxy": [
+        1012,
+        522,
+        1050,
+        527
+      ],
+      "sky_xyxy": [
+        1012,
+        507,
+        1050,
+        513
+      ]
+    }
+  },
+  "film": {
+    "film_20_20": {
+      "sha256": "247c9a27cb778f36c1b05dd4642dbc19ebe0123798f3ede9a6ae3890a6b01365",
+      "pixels_above_250_all_channels": 804,
+      "mean_abs_delta": 0.0
+    },
+    "film_20_12": {
+      "sha256": "7a782fd05ec677bd138a3f2efce83b9a726392414f9d430ddb83c1538ffde363",
+      "pixels_above_250_all_channels": 381,
+      "mean_abs_delta": 47.14
+    },
+    "film_20_16": {
+      "sha256": "62be4eec788a74945980720626110824c5720c7ad64c3bc3625390c95ae2d620",
+      "pixels_above_250_all_channels": 611,
+      "mean_abs_delta": 21.456
+    },
+    "film_20_22": {
+      "sha256": "ff76cdd72b2757743d2c374402f586ecfd85ef7002e7380f96dc4cd6248d0aa9",
+      "pixels_above_250_all_channels": 1057,
+      "mean_abs_delta": 8.013
+    },
+    "film_20_mask": {
+      "sha256": "9f4fcfcd0f25fd5045bccae5ab6073c41f2b6801865cc3905e12ba78babba175",
+      "pixels_above_250_all_channels": 784,
+      "mean_abs_delta": 11.358
+    },
+    "film_20_repeat": {
+      "sha256": "247c9a27cb778f36c1b05dd4642dbc19ebe0123798f3ede9a6ae3890a6b01365",
+      "pixels_above_250_all_channels": 804,
+      "mean_abs_delta": 0.0
+    },
+    "film_50_20": {
+      "sha256": "cda6626d05d707a716d3b59a5ba4765ee7787a105d9c92c3b281addf9a872457",
+      "pixels_above_250_all_channels": 111,
+      "mean_abs_delta": 0.0
+    },
+    "film_50_12": {
+      "sha256": "f1f1d5be29c4fccfe1e0055b01a98b19fb315db8c40b8af66b6b74c853b1e626",
+      "pixels_above_250_all_channels": 47,
+      "mean_abs_delta": 43.015
+    },
+    "film_50_16": {
+      "sha256": "6d7d2cb34d5fdeae5175a35744d87d181ebbee3535b65535fd6e539cf1fffd71",
+      "pixels_above_250_all_channels": 79,
+      "mean_abs_delta": 20.294
+    },
+    "film_50_22": {
+      "sha256": "a592ed842de21db6e6d511cfb7ca0cb6e623306e0d72da61dd3cc8ac073912f8",
+      "pixels_above_250_all_channels": 119,
+      "mean_abs_delta": 7.889
+    },
+    "film_50_mask": {
+      "sha256": "2533e0e5905680ad09afd10bac113b4899c3ae52dfd350fcb9e116de1861acf7",
+      "pixels_above_250_all_channels": 108,
+      "mean_abs_delta": 9.602
+    },
+    "film_50_repeat": {
+      "sha256": "cda6626d05d707a716d3b59a5ba4765ee7787a105d9c92c3b281addf9a872457",
+      "pixels_above_250_all_channels": 111,
+      "mean_abs_delta": 0.0
+    },
+    "film_100_20": {
+      "sha256": "d4a832a71116c15a0145f6b157ba39537cc18f1b827ea2481a384cd42cc4eb10",
+      "pixels_above_250_all_channels": 38,
+      "mean_abs_delta": 0.0
+    },
+    "film_100_12": {
+      "sha256": "ea2d6909ab76b3af70a2430bd069d63a932add499ac7280564a8aecb2a2d3184",
+      "pixels_above_250_all_channels": 25,
+      "mean_abs_delta": 39.507
+    },
+    "film_100_16": {
+      "sha256": "903a91971395564b2e497fe5664327bff6d0b626da1113b42fb73e8218754673",
+      "pixels_above_250_all_channels": 31,
+      "mean_abs_delta": 19.096
+    },
+    "film_100_22": {
+      "sha256": "40ff9d4be216da5fcaf5924df18be8a8b10f66b59bd904d74fec45ba9c610b38",
+      "pixels_above_250_all_channels": 39,
+      "mean_abs_delta": 7.611
+    },
+    "film_100_mask": {
+      "sha256": "faabf9178f060d44d983cf15b62937121396fdaf8a3a5f8c2c49f675eccd2ae4",
+      "pixels_above_250_all_channels": 37,
+      "mean_abs_delta": 8.316
+    },
+    "film_100_repeat": {
+      "sha256": "d4a832a71116c15a0145f6b157ba39537cc18f1b827ea2481a384cd42cc4eb10",
+      "pixels_above_250_all_channels": 38,
+      "mean_abs_delta": 0.0
+    }
+  },
+  "tone": {
+    "tone_-10_agx_10_100": {
+      "sha256": "8245dbcd533959321d35fe43def687606eb01f67b3aca53bb44195dabc70330b",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.470605,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 42.6,
+      "sky": 115.38,
+      "contrast_ratio": 0.6307
+    },
+    "tone_-10_agx_10_125": {
+      "sha256": "90d081451d4ed9860ef69bed5f47c9d766eb00adc44add77b22a5754a4e62c4c",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.470605,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 30.55,
+      "sky": 114.17,
+      "contrast_ratio": 0.7324
+    },
+    "tone_-10_agx_16_100": {
+      "sha256": "8245dbcd533959321d35fe43def687606eb01f67b3aca53bb44195dabc70330b",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 5.470605,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 42.6,
+      "sky": 115.38,
+      "contrast_ratio": 0.6307
+    },
+    "tone_-10_agx_16_125": {
+      "sha256": "90d081451d4ed9860ef69bed5f47c9d766eb00adc44add77b22a5754a4e62c4c",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 5.470605,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 30.55,
+      "sky": 114.17,
+      "contrast_ratio": 0.7324
+    },
+    "tone_-10_agx_6_100": {
+      "sha256": "8245dbcd533959321d35fe43def687606eb01f67b3aca53bb44195dabc70330b",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 5.470605,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 42.6,
+      "sky": 115.38,
+      "contrast_ratio": 0.6307
+    },
+    "tone_-10_agx_6_125": {
+      "sha256": "90d081451d4ed9860ef69bed5f47c9d766eb00adc44add77b22a5754a4e62c4c",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 5.470605,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 30.55,
+      "sky": 114.17,
+      "contrast_ratio": 0.7324
+    },
+    "tone_-10_control": {
+      "sha256": "69bc4c37c24e808754bf922a78ca8fb08ce950cfde3eec74397672857bc76c35",
+      "sun": -1.0,
+      "mode": 3,
+      "white": 1.0,
+      "exposure": 5.470605,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 26.84,
+      "sky": 140.54,
+      "contrast_ratio": 0.809
+    },
+    "tone_-10_glow_3": {
+      "sha256": "7b46a963168dba067d5b9b3857aa82c676e3c32d19652df7ad2a084776164607",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.470605,
+      "contrast": 1.0,
+      "glow_mix": 0.03,
+      "wing": 41.85,
+      "sky": 114.2,
+      "contrast_ratio": 0.6335
+    },
+    "tone_-10_glow_8": {
+      "sha256": "cdad56656b808cfde5fa807b79614ad970a7f94fe01e64a7c337bfa7088158a4",
+      "sun": -1.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.470605,
+      "contrast": 1.0,
+      "glow_mix": 0.08,
+      "wing": 40.68,
+      "sky": 111.7,
+      "contrast_ratio": 0.6358
+    },
+    "tone_-11_agx_10_100": {
+      "sha256": "15f46161a430dea738b6d14dc9f7abc711229bee55ea409d7b647a003965542e",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.840427,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 41.78,
+      "sky": 116.77,
+      "contrast_ratio": 0.6422
+    },
+    "tone_-11_agx_10_125": {
+      "sha256": "7ec467ba624c29e3f8c54ac975fdbfa2e43ff190944c31767cfc3fe8bf8f5de8",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.840427,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 29.74,
+      "sky": 115.93,
+      "contrast_ratio": 0.7435
+    },
+    "tone_-11_agx_16_100": {
+      "sha256": "15f46161a430dea738b6d14dc9f7abc711229bee55ea409d7b647a003965542e",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 5.840427,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 41.78,
+      "sky": 116.77,
+      "contrast_ratio": 0.6422
+    },
+    "tone_-11_agx_16_125": {
+      "sha256": "7ec467ba624c29e3f8c54ac975fdbfa2e43ff190944c31767cfc3fe8bf8f5de8",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 5.840427,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 29.74,
+      "sky": 115.93,
+      "contrast_ratio": 0.7435
+    },
+    "tone_-11_agx_6_100": {
+      "sha256": "15f46161a430dea738b6d14dc9f7abc711229bee55ea409d7b647a003965542e",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 5.840427,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 41.78,
+      "sky": 116.77,
+      "contrast_ratio": 0.6422
+    },
+    "tone_-11_agx_6_125": {
+      "sha256": "7ec467ba624c29e3f8c54ac975fdbfa2e43ff190944c31767cfc3fe8bf8f5de8",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 5.840427,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 29.74,
+      "sky": 115.93,
+      "contrast_ratio": 0.7435
+    },
+    "tone_-11_control": {
+      "sha256": "7ec467ba624c29e3f8c54ac975fdbfa2e43ff190944c31767cfc3fe8bf8f5de8",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 1.0,
+      "exposure": 5.840427,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 29.74,
+      "sky": 115.93,
+      "contrast_ratio": 0.7435
+    },
+    "tone_-11_glow_3": {
+      "sha256": "2c1595661424f4458b2337d7d1f1027f3d2d397d60e96f28b207d338f562d3c8",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.840427,
+      "contrast": 1.0,
+      "glow_mix": 0.03,
+      "wing": 41.04,
+      "sky": 115.39,
+      "contrast_ratio": 0.6443
+    },
+    "tone_-11_glow_8": {
+      "sha256": "f4480747b556d4ae0e8b44ce07fcff24241ce093a7cafde02dc13460c0bc6d7b",
+      "sun": -1.1,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 5.840427,
+      "contrast": 1.0,
+      "glow_mix": 0.08,
+      "wing": 39.83,
+      "sky": 113.26,
+      "contrast_ratio": 0.6484
+    },
+    "tone_-9_agx_10_100": {
+      "sha256": "7e745f9a0398e7e945e7c3727b0407b59553a359108ee49e3b6cff63063aabe3",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 4.914784,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 45.63,
+      "sky": 115.08,
+      "contrast_ratio": 0.6035
+    },
+    "tone_-9_agx_10_125": {
+      "sha256": "ad55a708eef69c44c0dd4c389aca4da45f0657576db2d9f27cb07a83f5766583",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 4.914784,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 33.46,
+      "sky": 113.69,
+      "contrast_ratio": 0.7057
+    },
+    "tone_-9_agx_16_100": {
+      "sha256": "7e745f9a0398e7e945e7c3727b0407b59553a359108ee49e3b6cff63063aabe3",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 4.914784,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 45.63,
+      "sky": 115.08,
+      "contrast_ratio": 0.6035
+    },
+    "tone_-9_agx_16_125": {
+      "sha256": "ad55a708eef69c44c0dd4c389aca4da45f0657576db2d9f27cb07a83f5766583",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 4.914784,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 33.46,
+      "sky": 113.69,
+      "contrast_ratio": 0.7057
+    },
+    "tone_-9_agx_6_100": {
+      "sha256": "7e745f9a0398e7e945e7c3727b0407b59553a359108ee49e3b6cff63063aabe3",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 4.914784,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 45.63,
+      "sky": 115.08,
+      "contrast_ratio": 0.6035
+    },
+    "tone_-9_agx_6_125": {
+      "sha256": "ad55a708eef69c44c0dd4c389aca4da45f0657576db2d9f27cb07a83f5766583",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 4.914784,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 33.46,
+      "sky": 113.69,
+      "contrast_ratio": 0.7057
+    },
+    "tone_-9_control": {
+      "sha256": "c362d816aff626db71d084aed21d1fc0b64c391a400a206acfe58430f37fd30f",
+      "sun": -0.9,
+      "mode": 3,
+      "white": 1.0,
+      "exposure": 4.914784,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 30.13,
+      "sky": 139.69,
+      "contrast_ratio": 0.7843
+    },
+    "tone_-9_glow_3": {
+      "sha256": "560868330a0bd8ab0380bc866a3e38906a6f0e996403aba79f369e1b637bb57f",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 4.914784,
+      "contrast": 1.0,
+      "glow_mix": 0.03,
+      "wing": 44.88,
+      "sky": 113.43,
+      "contrast_ratio": 0.6043
+    },
+    "tone_-9_glow_8": {
+      "sha256": "67f52e771de0283e068f7ee1462b11cc8857318e958289d9a26f906c914cc98c",
+      "sun": -0.9,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 4.914784,
+      "contrast": 1.0,
+      "glow_mix": 0.08,
+      "wing": 43.54,
+      "sky": 111.11,
+      "contrast_ratio": 0.6082
+    },
+    "tone_250_agx_10_100": {
+      "sha256": "28f04b3b1bf3be8667598508b3067e52d165054e5ee2620c1892f3ef4e934825",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 0.6,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 108.18,
+      "sky": 152.69,
+      "contrast_ratio": 0.2915
+    },
+    "tone_250_agx_10_125": {
+      "sha256": "a5474350a1eb9f996edc5b211f2f95e6af22b0163ec0c8a4513beb77addc9a08",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 0.6,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 105.92,
+      "sky": 158.46,
+      "contrast_ratio": 0.3316
+    },
+    "tone_250_agx_16_100": {
+      "sha256": "28f04b3b1bf3be8667598508b3067e52d165054e5ee2620c1892f3ef4e934825",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 0.6,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 108.18,
+      "sky": 152.69,
+      "contrast_ratio": 0.2915
+    },
+    "tone_250_agx_16_125": {
+      "sha256": "a5474350a1eb9f996edc5b211f2f95e6af22b0163ec0c8a4513beb77addc9a08",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 16.0,
+      "exposure": 0.6,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 105.92,
+      "sky": 158.46,
+      "contrast_ratio": 0.3316
+    },
+    "tone_250_agx_6_100": {
+      "sha256": "28f04b3b1bf3be8667598508b3067e52d165054e5ee2620c1892f3ef4e934825",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 0.6,
+      "contrast": 1.0,
+      "glow_mix": 0.0,
+      "wing": 108.18,
+      "sky": 152.69,
+      "contrast_ratio": 0.2915
+    },
+    "tone_250_agx_6_125": {
+      "sha256": "a5474350a1eb9f996edc5b211f2f95e6af22b0163ec0c8a4513beb77addc9a08",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 6.0,
+      "exposure": 0.6,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 105.92,
+      "sky": 158.46,
+      "contrast_ratio": 0.3316
+    },
+    "tone_250_control": {
+      "sha256": "40a9ce4403cab512ba64ea09384fc8edde7b3f51669d7dec6d30f7ca3a15d419",
+      "sun": 25.0,
+      "mode": 3,
+      "white": 1.0,
+      "exposure": 0.6,
+      "contrast": 1.25,
+      "glow_mix": 0.0,
+      "wing": 130.6,
+      "sky": 205.69,
+      "contrast_ratio": 0.3651
+    },
+    "tone_250_glow_3": {
+      "sha256": "179f27f912f44d2dd830f24011095f76db455f4008d98160bb3ccaaf5530fde6",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 0.6,
+      "contrast": 1.0,
+      "glow_mix": 0.03,
+      "wing": 106.95,
+      "sky": 151.08,
+      "contrast_ratio": 0.2921
+    },
+    "tone_250_glow_8": {
+      "sha256": "8afa327a46f83b14485d96b58109b20b282ff2cc441f62b2c9ee3308ced1a2b5",
+      "sun": 25.0,
+      "mode": 4,
+      "white": 10.0,
+      "exposure": 0.6,
+      "contrast": 1.0,
+      "glow_mix": 0.08,
+      "wing": 104.69,
+      "sky": 148.75,
+      "contrast_ratio": 0.2962
+    }
+  }
+}

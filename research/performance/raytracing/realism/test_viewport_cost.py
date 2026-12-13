@@ -35,6 +35,24 @@ class ViewportCostTest(unittest.TestCase):
         result = pair(self.runs, 2)
         self.assertEqual(result["p95_range_across_rounds"]["candidate_minus_control_ms"], [0, 0])
 
+    def test_diffuse_receiver(self):
+        with self.assertRaisesRegex(ValueError, "unexpected receiver"):
+            pair(self.runs, 2, strata=True)
+        for root in self.runs:
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            trial["scene"]["floor_brdf"] = [0.0, 1.0]
+            before = trial["flags"]
+            trial["flags"] = 4196040 if before else 1736
+            path.write_text(json.dumps(trial))
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace(
+                f"r0b-v1-1080-vulkan-4x,{before},",
+                f"r0b-diffuse-1080-vulkan-4x,{trial['flags']},"))
+        self.assertEqual(len(pair(self.runs, 2, strata=True)["runs"]), 6)
+        with self.assertRaisesRegex(ValueError, "unexpected receiver"):
+            pair(self.runs, 2)
+
     def test_swapped_runs(self):
         with self.assertRaises(ValueError):
             pair(self.runs[::-1], 2)

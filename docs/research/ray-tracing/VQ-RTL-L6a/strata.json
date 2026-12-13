@@ -1,0 +1,428 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "card": {
+      "flags": 1736,
+      "generation": 32,
+      "height_m": 0.2,
+      "left": [
+        0.0859375,
+        0.00471115112304688,
+        0.0
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.142333984375,
+        0.142333984375,
+        0.142333984375
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "31c18f45dac9e5f5e7e0d75bf10a4f1e171e5a22f83c35071427ade8f5d36661",
+      "green_stddev": 42.92436
+    },
+    "eight": {
+      "flags": 1736,
+      "generation": 152,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712469294667244,
+        0.0712297186255455
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "616e950e2dac5285e0742975ba67545002bd8a9d1499282050c3afa205505cc1",
+      "green_stddev": 6.43588
+    },
+    "eight_restore": {
+      "flags": 4196040,
+      "generation": 160,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712469294667244,
+        0.0712297186255455
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "616e950e2dac5285e0742975ba67545002bd8a9d1499282050c3afa205505cc1",
+      "green_stddev": 6.43588
+    },
+    "fallback": {
+      "flags": 4196040,
+      "generation": 176,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712469294667244,
+        0.0712297186255455
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "2e593ff43620f7d7a7c380c4fd930ae933e0fab9f406ed0129a5d7370db5c0e1",
+      "green_stddev": 6.44139
+    },
+    "full": {
+      "flags": 1736,
+      "generation": 96,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712397545576096,
+        0.071237325668335
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "23d1320640deae7f627e160ba233cbe977cf880fe682bbc622b642993e482c72",
+      "green_stddev": 6.43568
+    },
+    "more": {
+      "flags": 4196040,
+      "generation": 112,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0722465142607689,
+        0.0702299252152443
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0721274018287659,
+        0.0703492537140846
+      ],
+      "samples": 16,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "5161cac363f50fd0d14ae2cbd8ddddbf7095640db24ad81251d24d55bdc11083",
+      "green_stddev": 6.42395
+    },
+    "near": {
+      "flags": 4196040,
+      "generation": 40,
+      "height_m": 0.2,
+      "left": [
+        0.0859375,
+        0.00471115112304688,
+        0.0
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.142333984375,
+        0.142333984375,
+        0.142333984375
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "e03a2b98e5a55bd315c9505fe70ac814029bdca24d6d9aa4e81a251dcea20a00",
+      "green_stddev": 44.9837
+    },
+    "no_msaa": {
+      "flags": 1736,
+      "generation": 168,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712469294667244,
+        0.0712297186255455
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "2e593ff43620f7d7a7c380c4fd930ae933e0fab9f406ed0129a5d7370db5c0e1",
+      "green_stddev": 6.44139
+    },
+    "one": {
+      "flags": 1736,
+      "generation": 136,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0761665999889374,
+        0.0663046687841415
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0739471539855003,
+        0.0685243234038353
+      ],
+      "samples": 1,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "92c1e0b967965a4a3ffcc3b10d6825179f5f4e247f0873aee1594e35e82eeca5",
+      "green_stddev": 24.20525
+    },
+    "partial_full": {
+      "flags": 1736,
+      "generation": 48,
+      "height_m": 0.85,
+      "left": [
+        0.120239265263081,
+        0.08831787109375,
+        0.0864724591374397
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.142333984375,
+        0.142333984375,
+        0.142333984375
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "b9afb1f857f14c3581719d1ed4f548bda5f586818bdb061bc352dfc036b33444",
+      "green_stddev": 9.46287
+    },
+    "partial_split": {
+      "flags": 4196040,
+      "generation": 56,
+      "height_m": 0.85,
+      "left": [
+        0.118896275758743,
+        0.0850363373756409,
+        0.0830695331096649
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.142391428351402,
+        0.142391428351402,
+        0.142391428351402
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "c5f47e35625dd9bbf0270bbcaeec229a8769058e61f3f8dc03500d7a8a349e6b",
+      "green_stddev": 19.82329
+    },
+    "repeat": {
+      "flags": 4196040,
+      "generation": 120,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0698343589901924,
+        0.0726374313235283
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0713591799139977,
+        0.0711117684841156
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "8d762cebebb80054169ac60bdd00c6d4415bfc893269d699fd94463e9d0cc795",
+      "green_stddev": 24.12606
+    },
+    "restore": {
+      "flags": 1736,
+      "generation": 128,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712397545576096,
+        0.071237325668335
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "23d1320640deae7f627e160ba233cbe977cf880fe682bbc622b642993e482c72",
+      "green_stddev": 6.43568
+    },
+    "single": {
+      "flags": 4196040,
+      "generation": 144,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0761665999889374,
+        0.0663046687841415
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0739471539855003,
+        0.0685243234038353
+      ],
+      "samples": 1,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "92c1e0b967965a4a3ffcc3b10d6825179f5f4e247f0873aee1594e35e82eeca5",
+      "green_stddev": 24.20525
+    },
+    "strata": {
+      "flags": 4196040,
+      "generation": 104,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0698343589901924,
+        0.0726374313235283
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0713591799139977,
+        0.0711117684841156
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "8d762cebebb80054169ac60bdd00c6d4415bfc893269d699fd94463e9d0cc795",
+      "green_stddev": 24.12606
+    },
+    "uniform": {
+      "flags": 1736,
+      "generation": 24,
+      "height_m": 12.0,
+      "left": [
+        0.1424560546875,
+        0.1424560546875,
+        0.1424560546875
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.1424560546875,
+        0.1424560546875,
+        0.1424560546875
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "b8dda6b4df2054167f147a6c9bca69690c9e4cf0343304e4dacdf22f977ff81e",
+      "green_stddev": 0.0
+    }
+  },
+  "checks": {
+    "active": {
+      "ok": true
+    },
+    "eight_restore": {
+      "ok": true
+    },
+    "fallback": {
+      "ok": true
+    },
+    "left_full": {
+      "max_error": 8.23140144348145e-05,
+      "ok": true
+    },
+    "left_more": {
+      "max_error": 0.00714945793151855,
+      "ok": true
+    },
+    "left_near": {
+      "expected": [
+        0.0859375,
+        0.00471115112304688,
+        0.0
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "left_partial": {
+      "max_error": 0.0238875485956669,
+      "ok": true
+    },
+    "left_strata": {
+      "max_error": 0.00989359617233276,
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    },
+    "restore": {
+      "ok": true
+    },
+    "right_full": {
+      "max_error": 0.00742447376251221,
+      "ok": true
+    },
+    "right_more": {
+      "max_error": 0.00631332397460938,
+      "ok": true
+    },
+    "right_near": {
+      "expected": [
+        0.142333984375,
+        0.142333984375,
+        0.142333984375
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "right_partial": {
+      "max_error": 0.000403239973820746,
+      "ok": true
+    },
+    "right_strata": {
+      "max_error": 0.000920653343200684,
+      "ok": true
+    },
+    "single": {
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "ok": true,
+  "step": "VQ-RTL-L6a diffuse strata",
+  "driver": "621.40",
+  "editor_sha256": "b6286897dc4f939e13eefe2914a18fad62138c27517a02a429e47bbb7beef5bb",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "region_xywh": [
+    200,
+    200,
+    1400,
+    600
+  ]
+}

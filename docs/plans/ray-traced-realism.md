@@ -97,6 +97,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **A3.** Retain all-day AgX as the D2 candidate. Re-run the L1b sweep with [day ACES](../../app/render/atmosphere.gd) at exposure 0.6 and glow off as control. Include the [−1° switch](../../app/render/world/sky_state.gd) and [readability checks](../tools/graphics.md#compare-captures). Test white 6–16 and contrast 1.0–1.25 where supported. Verify applied values. Score a separate calibrated field photograph with a grey card, fixed white balance and matched exposure. Check the day/night transition and orientation at speed. Test Mix glow at 0.03–0.08 separately. Compare PBR Neutral if readability drops. Retain today's curve until an alternative passes. Require FW/TOD gates, the readability sweep and owner review of paired captures before promoting phase 1 changes.
 
+[Stik film and tone curves](../research/ray-tracing/VQ-RTL-M1/README.md) compare 20, 50 and 100 m glints and the −1° switch. AgX reduced local daytime wing contrast on Windows. Keep both current defaults.
+
 **S3.** Under the sky owner, compare a physically based atmosphere using transmittance, multiple scattering, sky view and aerial perspective tables. Share sun colour, sky and haze, including reflected paths. Keep limb darkening under SUN-D2. Recalibrate A1/A2 and revisit units only after this works. S3 is a later sky milestone. It does not block the first L1 test.
 
 ## 6. Phase 2: native foundation
@@ -182,6 +184,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 **L6a.** Keep the inline full-resolution path as reference. Request depth and normal/roughness even with SSAO disabled. Decode packed roughness and the dynamic bit before reduction. Generate a validity and surface-class mask. The current pre-opaque pass lacks current-frame motion and full material data. First implement a spatial path. For eligible opaque surfaces trace at half width and height, filter diffuse and specular separately with edge-aware à-trous passes, then upsample by depth, normal, roughness and hit distance. Preserve per-sample coverage or evaluate mixed MSAA edges inline. Give transparent layers an explicit fallback. Measure bandwidth and synchronization alongside ray savings. Keep camera-dependent buffers and generations separate for magnifier, reflection and main views.
 
+[L6a diffuse strata](../research/ray-tracing/VQ-RTL-L6a/README.md) shares four radial bands in complete 4× MSAA quads. Windows coverage and fallback checks passed. The four-sample variant is too noisy to promote.
+
 **L6b.** For indirect history, either produce guides early or delay its separate composition until valid opaque motion exists and before downstream consumers need colour. Validate velocity sign, jitter, reversed depth and exposure. Keep state per view and provider. Only static receivers may reuse screen history for indirect light. Give moving receivers the current spatial or inline result. Reject disocclusions, moving secondary hits, changing light, new instance generations and invalid coverage. Reset on resize, seek, camera cut, world or mode switch. Keep a spatial result on rejection. Use deterministic scrambled Sobol dimensions per signal. Rotate only for accumulating signals. See [pass order and rejection tests](../research/ray-tracing/VQ-RTL-01/signals.md#make-l6-feasible-before-selecting-a-filter).
 
 **L3b.** After L6, trial roughness 0.25 → 0.30 → 0.40 and 1/2/4 rays independently. For stochastic GGX use the reflected-direction PDF and replace the already integrated lobe only if the estimator includes its BRDF. Never weight twice. Stop at the last passing combination on bronze rims, film, chrome, moving reflections and cockpit glass.
@@ -211,6 +215,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 | N2 | Begin with the [scene-light policy](adaptive-lighting-budget.md) and patch 0019 light IDs. Check the 32-source fixture and legacy positional API. Profile per-cluster overlap before testing per-pixel resampling of 8–16 candidates with 1–4 fresh shadow rays. | Include every eligible contributor with nonzero probability and correct selection weights. Compare mean and variance with exhaustive lighting on a small fixture, including co-located lights, an occluded bright one and a dim coloured one. Preserve functional light priority. |
 | N3 | Use analytic strip geometry tied to an N1 omni/spot ID, or extend the area-light loop explicitly. Let the emissive surface supply its visible image. Exclude duplicate specular contributions. | Check a pulsing RGB strip over grass, a blocked lamp and its reflection separately. Keep the [night lighting](night-flight-lighting.md) owner's intensity and stops. |
 | S2 | Re-test the pinned engine's contact shadows first. Trial a ≤1 m screen ray for missing grass only. Keep off-screen tree and aircraft ownership. | Compare a minimum visibility merge with the unmodified path. Reject dark fringes, grazing-angle loss and screen-edge popping. |
+
+[H5 cutout trials](../research/ray-tracing/VQ-RTL-H5/README.md) passed secondary shadow tests on Windows and nearest-visible-hit tests on Uranio. Unsupported surfaces keep existing coverage.
 
 ## 10. Phase 6: top tier
 
