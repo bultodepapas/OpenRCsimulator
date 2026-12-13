@@ -120,7 +120,7 @@
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
-          "sha256": "c693aced036baffc359cbf94c0d15a091bcd7514184f856c2d1295839ba06f33"
+          "sha256": "aa28c7846b36e608388fe48e35a7bc3be7c639b71f30910965a4fe513e8e22a7"
         },
         {
           "path": "res://render/lighting/rgb_patterns.gdshaderinc",
@@ -172,7 +172,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "c36dfb0b38cb882e22b8a6d11523042fc9202477c403abf7238e5d0a1d675031"
+          "sha256": "0794c039ed3c3a0bf167ed2749d537a641c88897e15b4c179d22da5d11363dad"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -188,14 +188,14 @@
         },
         {
           "path": "res://render/world/light_sprite.gdshader",
-          "sha256": "ce487ec46bfab2e6ea1ff2ab5a15d60433e585c2d26062eb8b38178b3f5b9d01"
+          "sha256": "7cd92f8d7e305e180264fac8dedafdc43f07cd57fbbe86c42259f4eb2752b2bd"
         },
         {
           "path": "res://workshop/presentation.gd",
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "71ca5be7e5562437a20ba0e646ab6cf7509f3790200eb6432e579491001f00e0"
+      "slots_sha256": "16d1d6fd095843226709bed47d5baa52692556fd75cbdc02f4c6a28cf74ce731"
     }
   ]
 }

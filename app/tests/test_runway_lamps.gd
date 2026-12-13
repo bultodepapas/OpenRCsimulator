@@ -118,7 +118,7 @@ func _test() -> void:
 	lens = _lens(lamps)
 	_check(lens.a < 0.01, "lens dark while the beams point sideways (%.3f)" % lens.a)
 	var forward: Vector3 = -lamps.beacon_spots[0].basis.z
-	_check(forward.y < 0.0 and absf(forward.x) > 0.99, "beam 0 a quarter turn on, tilted down (%s)" % str(forward))
+	_check(forward.y > 0.0 and absf(forward.x) > 0.99, "beam 0 a quarter turn on, aimed above the horizon (%s)" % str(forward))
 
 	# Reduced flashes: no REIL, no sweeping beams, a steady dim lens.
 	LightingPolicy.reduced_flashes = true

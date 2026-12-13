@@ -37,6 +37,9 @@ void fragment() {
 	vec2 p = (UV - vec2(0.5)) * 3.0;
 	float r2 = dot(p, p);
 	float shape = 0.9 * exp(-4.0 * r2) * 4.0 / 3.14159265 + 0.1 * exp(-r2) / 3.14159265;
-	ALBEDO = encode_for_engine(tint * min(radiance * gain * shape, display_cap / max(world_exposure, 1e-6)));
+	// Cap the peak, then keep the profile: capping per pixel would flatten a near lamp into a square.
+	float peak = radiance * gain * (0.9 * 4.0 + 0.1) / 3.14159265;
+	float capped = min(peak, display_cap / max(world_exposure, 1e-6));
+	ALBEDO = encode_for_engine(tint * capped * shape / ((0.9 * 4.0 + 0.1) / 3.14159265));
 	ALPHA = 1.0;
 }

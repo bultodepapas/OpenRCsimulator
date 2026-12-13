@@ -75,6 +75,25 @@ func _check() -> void:
 	root.add_child(camera)
 	camera.position = Vector3(0,1.7,0)
 	camera.current = true
+	# The isolated viewport must submit the real aircraft before releasing it.
+	# This also guards against replacing its draw with a hidden preload.
+	var original_scale := root.scaling_3d_scale
+	root.scaling_3d_scale = 0.75
+	var prepared_triangles: Array[int] = []
+	var observe_preparation := func(child: Node) -> void:
+		if child is SubViewport:
+			assert(is_equal_approx(child.scaling_3d_scale, root.scaling_3d_scale))
+			prepared_triangles.append(child.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+				Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+	pass_view.child_exiting_tree.connect(observe_preparation)
+	pass_view.prepare_blackbird(null)
+	pass_view.child_exiting_tree.disconnect(observe_preparation)
+	root.scaling_3d_scale = original_scale
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		assert(prepared_triangles == [752])
+	else:
+		assert(prepared_triangles.is_empty())
+	assert(pass_view.get_child_count() == 5 and not fast.visible and root.get_camera_3d() == camera)
 	var packet := PackedFloat64Array()
 	packet.resize(Passes.SIZE)
 	packet[0]=1.
@@ -139,10 +158,14 @@ func _check() -> void:
 	mixer.mix_updated.emit()
 	pass_view.hide_all(false)
 	assert(voice.playing and absf(voice.volume_db-linear_to_db(.25))<.0001)
+	var playback := weakref(voice.get_stream_playback()) as WeakRef
 	mixer.buses_releasing.emit()
 	assert(not voice.playing)
-	# Retire the queued playback on the dummy mix thread before removing its bus.
-	await create_timer(.12).timeout
+	# The mix thread retires the stopped voice independently of the render clock.
+	var deadline := Time.get_ticks_msec() + 2000
+	while playback.get_ref() != null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	assert(playback.get_ref() == null)
 	AudioServer.remove_bus(bus)
 	mixer.free()
 	pass_view.free()

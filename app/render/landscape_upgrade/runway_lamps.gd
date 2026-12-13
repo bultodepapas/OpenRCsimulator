@@ -33,11 +33,12 @@ const REIL_PERIOD_S := 1.0
 const REIL_RISE_S := 0.06
 const REIL_HOLD_S := 0.06
 const REIL_FALL_S := 0.22
-## Beacon: two opposed heads, 15 rpm; a small aerodrome beacon of 15,000 cd per beam, 7 deg spot, tilted 3 deg down.
+## Beacon: two opposed heads, 15 rpm; a small aerodrome beacon of 15,000 cd per beam, 5 deg half-angle, aimed 5 deg
+## up like real beacons (their beam sits above the horizon), so it sweeps tree crowns and hills, not the turf.
 const BEACON_INTENSITY_CD := 15000.0
 const BEACON_RPM := 15.0
-const BEACON_SPOT_DEG := 7.0
-const BEACON_TILT_DEG := 3.0
+const BEACON_SPOT_DEG := 5.0
+const BEACON_ELEVATION_DEG := 5.0
 const BEACON_RANGE_M := 420.0
 const BEACON_ABOVE_MAST_M := 0.35
 const BEACON_LENS_M := 0.30
@@ -270,7 +271,7 @@ func present(camera: Camera3D, clock_s: float) -> void:
 	for i in beacon_spots.size():
 		var spot := beacon_spots[i]
 		var heading := azimuth + PI * float(i)
-		spot.basis = Basis.from_euler(Vector3(-deg_to_rad(BEACON_TILT_DEG), heading, 0.0))
+		spot.basis = Basis.from_euler(Vector3(deg_to_rad(BEACON_ELEVATION_DEG), heading, 0.0))
 		spot.visible = sweep
 		spot.light_energy = BEACON_INTENSITY_CD / _conversion * factor if sweep else 0.0
 	var lens := 0.0

@@ -113,6 +113,8 @@ static func install(flight: Node, args: Dictionary, opts: Dictionary, model: Str
 		print("ambient sky refused: ", owner.last_failure)
 		owner.free()
 		return null
+	if owner._blackbird_witness != null and owner._spare > 0:
+		owner._passes.prepare_blackbird(flight._sun)
 	owner._session.resetting.connect(owner._transition)
 	owner._session.sim.stepped.connect(owner._on_tick)
 	print("ambient study bound class=OpenRCNativeAmbient mode=", mode, " tick=", owner._committed)

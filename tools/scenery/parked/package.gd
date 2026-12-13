@@ -5,6 +5,8 @@ const Stock = preload("res://scenery/parked_aircraft.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 const ExtraGeometry := preload("res://aircraft/extra_300s_geometry.gd")
 const PAINT := preload("res://scenery/club_parked_paint.gdshader")
+const STIK_PAINT := preload("res://scenery/club_stik_paint.gdshader")
+const StikAppearance := preload("res://aircraft/ugly_stik_appearance.gd")
 const DIR := "res://assets/scenery/parked-shells"
 const CRADLE_LIFT := 0.12
 const CRADLE_PADS := [[-0.18, 0.162], [0.10, 0.172]]
@@ -94,6 +96,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var material := ShaderMaterial.new()
 	material.shader = PAINT
+	if stem == "jensen-das-ugly-stik-60_assembled" and not name.ends_with("_low.shell"):
+		if not _stik_wing_print(material, info): return false
 	var imported := ImporterMesh.new()
 	imported.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material)
 	imported.generate_lods(25, 60, [])
@@ -120,6 +124,34 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 		target_file.store_string(JSON.stringify(record, "\t", true, true) + "\n")
 	print("packaged ", name, " ", ni / 3, " triangles ", imported.get_surface_lod_count(0), " LODs")
 	return true
+
+## Preserve the printed covering at close range. Flat wing panels have too few
+## source vertices to carry the Maltese cross in an interpolated vertex colour.
+func _stik_wing_print(material: ShaderMaterial, info: Dictionary) -> bool:
+	var atlas := Image.new()
+	if atlas.load_svg_from_string(StikAppearance.SVG_SOURCE, 0.25) != OK:
+		return false
+	# The owner's wing layout spans atlas rows 16..240 in a 1024-unit viewBox.
+	var strip := atlas.get_region(Rect2i(0, atlas.get_height()*16/1024,
+		atlas.get_width(), atlas.get_height()*224/1024))
+	strip.generate_mipmaps()
+	var texture := PortableCompressedTexture2D.new()
+	texture.keep_compressed_buffer = true
+	texture.create_from_image(strip, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSLESS)
+	for part: Dictionary in info.collision_parts:
+		if part.part == "right_wing":
+			var length: float = info.size[2]
+			var chord: float = part.size[2]
+			var leading_edge := float(part.center[2]) - 0.5 * chord
+			material.shader = STIK_PAINT
+			material.set_shader_parameter("wing_print", texture)
+			var height: float = part.center[1]
+			var half_height := 0.5 * float(part.size[1])
+			material.set_shader_parameter("wing_bounds", Vector4(0.5 + leading_edge / length, chord / length,
+				height - half_height, height + half_height))
+			return true
+	return false
+
 
 ## Lofted leg straps disappear from the legacy Extra snapshot. Preserve two closed
 ## aluminium strips after reduction using the plan's wheel axles, mount spacing and chord.

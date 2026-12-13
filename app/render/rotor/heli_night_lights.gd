@@ -89,8 +89,9 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
   spot.light_energy=nav_energy
   spot.visible=nav_energy>0.0
  # Bounded display contribution across both fixed SDR and adapted night worlds.
- # These caps are visual estimates, not a calibrated lumen/photometry model.
- _landing.light_energy=minf(.018,.12/safe_exposure)*factor
+ # These caps are visual estimates, not a calibrated lumen/photometry model. 700 cd matches the fixed-wing landing
+ # light (render/world/aircraft_lights.gd LANDING_PEAK_CD; it was 1800 cd, too strong, owner review 2026-12-13).
+ _landing.light_energy=minf(.007,.12/safe_exposure)*factor
  for binding: Dictionary in _rotors:
   var light: Node3D=binding.node
   light.visible=active_mode=="all"
@@ -130,7 +131,7 @@ func _build() -> void:
  _landing.name="LandingLamp"
  _landing.position=Vector3(0,.105,-.265)
  _landing.rotation.x=deg_to_rad(-40.0)
- _landing.light_color=Color("#fff0d8")
+ _landing.light_color=Color(1.0,.878,.78) # neutral-white LED, about 4800 K, as the fixed-wing lamp
  _landing.spot_range=12.0
  _landing.spot_angle=32.0
  _landing.spot_angle_attenuation=1.0

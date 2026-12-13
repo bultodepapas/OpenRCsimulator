@@ -3,6 +3,7 @@
 # - navigation lights: red left tip, green right tip, white tail (the full-size convention RC night kits copy);
 #   seeing red on the right means the airplane is coming toward you or inverted, as for full-size traffic;
 # - white anti-collision strobes on both tips, double flash every second (on sim_clock);
+# - a red anti-collision beacon on the top of the fin (the highest skin in the symmetry plane aft), soft flash 45/min;
 # - a forward landing light (one SpotLight3D, no shadows) that lights the runway on approach.
 # - FW-62: cyan LED strips under both wings, traced on slices of the model's own triangles along the span (35–95 % of
 #   the semispan, clear of the gear and tail; the longest-chord group is the wing), so colour seen means the belly is
@@ -28,6 +29,14 @@ const NAV_SIZE_M := 0.025
 const NAV_MIN_PX := 4.0
 const NAV_DISPLAY_CAP := 2.5
 const STROBE := Vector4(1.0, 0.06, 0.16, 1.0) # 1 s period, 60 ms pulses, second pulse at 160 ms
+## Red anti-collision beacon: a soft flash (swell 0.2 s, fade 0.35 s) 45 times a minute, the rate of an LED beacon such
+## as the Whelen Orion and inside 14 CFR 25.1401's 40-100 per minute; free-running against the strobes, as real
+## systems are. Period 1365/1024 s keeps the sim_clock wrap seamless.
+const BEACON := Vector4(1365.0 / 1024.0, 0.2, 0.35, 2.0)
+const BEACON_COLOR := Color(1.0, 0.045, 0.015)
+const BEACON_SIZE_M := 0.012
+## The fin-top beacon is sought in the aft part of the airframe, in its symmetry plane.
+const FIN_SEARCH_FROM := 0.7
 const STRIP_COLOR := Color("#20b8ff")
 const TOP_STRIP_COLOR := Color("#fff1d6")
 ## Belly strip stations along the fuselage, between these fractions of the model's length (clear of the propeller,
@@ -62,7 +71,11 @@ const LAMP_SEARCH_M := 0.18
 const SURFACE_QUERY_SCALE := 1000.0 # TriangleMesh tolerances are in input units; RC triangles need mm.
 ## Estimated on-axis output for the whole fixed-wing installation, on the field's daylight scale.
 const LANDING_PITCH_RAD := -6.0 * PI / 180.0
-const LANDING_PEAK_CD := 2000.0
+## A 3 W LED landing light behind a 15 deg lens: about 150 lm in 0.21 sr, so about 700 cd on axis (estimate; it was
+## 2000 cd, which lit the whole field from 30 m, owner review 2026-12-13).
+const LANDING_PEAK_CD := 700.0
+## Neutral-white LED (about 4800 K): less blue than a cool-white 5700 K die, not yellow.
+const LANDING_COLOR := Color(1.0, 0.878, 0.78)
 const LANDING_ENERGY := LANDING_PEAK_CD / 100000.0
 const LANDING_RANGE_M := 80.0
 const LANDING_ANGLE_DEG := 16.0
@@ -687,6 +700,23 @@ static func belly_line(tris: PackedVector3Array, all: AABB) -> PackedVector3Arra
 	return line
 
 
+## The top of the fin: the highest point where the skin crosses the symmetry plane (x = 0) in the aft
+## 1 - FIN_SEARCH_FROM of the airframe (model frame: -z nose). INF when nothing crosses there.
+static func fin_top(tris: PackedVector3Array, all: AABB) -> Vector3:
+	var from_z := all.position.z + all.size.z * FIN_SEARCH_FROM
+	var best := Vector3(INF, -INF, INF)
+	for i in range(0, tris.size() - 2, 3):
+		for edge in 3:
+			var p := tris[i + edge]
+			var q := tris[i + (edge + 1) % 3]
+			if p.x * q.x > 0.0 or absf(q.x - p.x) < 1e-9:
+				continue
+			var hit := p.lerp(q, -p.x / (q.x - p.x))
+			if hit.z >= from_z and hit.y > best.y:
+				best = hit
+	return best if is_finite(best.y) and is_finite(best.x) else Vector3(INF, INF, INF)
+
+
 ## The wing's chord piece at span station x: [leading z, trailing z, lowest y] (longest chord through x), or [].
 static func wing_piece(tris: PackedVector3Array, x: float) -> Array:
 	var segs: Array = []
@@ -1148,7 +1178,7 @@ static func layout_from_geometry(geometry: Dictionary, all: AABB, needs_landing:
 		var piece := wing_piece(tris, -LANDING_SPAN * half)
 		landing = Vector3(0.0, (left.centre.y + right.centre.y) / 2.0, minf(left.leading_z, right.leading_z)) if piece.is_empty() else Vector3(-LANDING_SPAN * half, float(piece[2]) - 0.003, float(piece[0]) + 0.01)
 	return {bounds = all, skins = skins, skin_normals = skin_normals, strip_hosts = strip_hosts, left = left, right = right, tail = tail,
-		belly = belly.line, belly_normals = belly.normals, landing = landing}
+		belly = belly.line, belly_normals = belly.normals, landing = landing, fin_top = fin_top(tris, all)}
 
 
 ## Adds an independent kit. A caller may reuse measurements only for the same
@@ -1208,10 +1238,15 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation 
 	kit.add_child(_anchored(bulb("nav_tail", Color(1.0, 1.0, 1.0), _anchor_position(anchors, "nav_tail", layout.get("tail", Vector3(0.0, all.position.y + all.size.y * 0.6, all.end.z + 0.01))), NAV_SIZE_M), anchors, "nav_tail"))
 	kit.add_child(_anchored(bulb("strobe_left", Color(1.0, 1.0, 1.0), _anchor_position(anchors, "strobe_left", left.trailing), NAV_SIZE_M * 1.4, LED_RADIANCE, STROBE), anchors, "strobe_left"))
 	kit.add_child(_anchored(bulb("strobe_right", Color(1.0, 1.0, 1.0), _anchor_position(anchors, "strobe_right", right.trailing), NAV_SIZE_M * 1.4, LED_RADIANCE, STROBE), anchors, "strobe_right"))
-	# Optional authored beacon seats use the same light state and simulation clock.
+	# Authored beacon seats use the same light state and simulation clock; without one, the beacon sits on the fin top.
 	for key: String in ["strobe_dorsal", "strobe_ventral"]:
 		if anchors.has(key):
-			kit.add_child(_anchored(bulb(key, Color(1.0, 0.045, 0.015), _anchor_position(anchors, key, Vector3.ZERO), 0.012, LED_RADIANCE, STROBE), anchors, key))
+			kit.add_child(_anchored(bulb(key, BEACON_COLOR, _anchor_position(anchors, key, Vector3.ZERO), BEACON_SIZE_M, LED_RADIANCE, BEACON), anchors, key))
+	var fin: Vector3 = layout.get("fin_top", Vector3(INF, INF, INF))
+	if not anchors.has("strobe_dorsal") and fin.is_finite():
+		var beacon := bulb("strobe_dorsal", BEACON_COLOR, fin + Vector3.UP * STRIP_GAP_M, BEACON_SIZE_M, LED_RADIANCE, BEACON)
+		beacon.basis = _mount_basis(Vector3.UP)
+		kit.add_child(beacon)
 	Exposure.register()
 	var top_lines: Dictionary = layout.skins.upper
 	for key: String in ["left", "right"]:
@@ -1272,7 +1307,7 @@ static func _attach_factory_lights(root: Node3D, kit: Node3D) -> Node3D:
 		var label := id.replace("landing", "landing_lamp") if is_landing else id
 		var color := _factory_color(id)
 		var lamp := sprite(label, color, anchor.position, NAV_SIZE_M, LED_RADIANCE,
-			STROBE if is_strobe else Vector4(1, 0, 0, 0), NAV_MIN_PX, NAV_DISPLAY_CAP)
+			(BEACON if id in ["strobe_dorsal", "strobe_ventral"] else STROBE) if is_strobe else Vector4(1, 0, 0, 0), NAV_MIN_PX, NAV_DISPLAY_CAP)
 		lamp.basis = _factory_basis(id, anchor)
 		kit.add_child(_anchored(lamp, anchors, id))
 		groups[group].append(lamp)
@@ -1328,7 +1363,7 @@ static func _factory_color(id: String) -> Color:
 		"nav_left": return Color(1.0, 0.06, 0.04)
 		"nav_right": return Color(0.08, 1.0, 0.25)
 		"strobe_dorsal", "strobe_ventral": return Color(1.0, 0.045, 0.015)
-	return Color("#fff4e0") if id.begins_with("landing") else Color.WHITE
+	return LANDING_COLOR if id.begins_with("landing") else Color.WHITE
 
 
 static func _fit_removable_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, model_basis: Basis) -> void:

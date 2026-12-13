@@ -13,7 +13,7 @@ uniform float size_m = 0.02;
 // Reference aperture for unresolved flux. Zero preserves the original size-dependent response.
 uniform float halo_reference_m = 0.0;
 uniform float min_px = 2.5;
-uniform vec4 flash = vec4(1.0, 0.0, 0.0, 0.0); // period, pulse, second pulse offset, enabled
+uniform vec4 flash = vec4(1.0, 0.0, 0.0, 0.0); // period, pulse, second pulse offset, 1; or period, rise, fall, 2 (soft beacon)
 uniform float display_cap = 1.5;
 uniform float local_exposure = 1.0;
 uniform float local_clock = 0.0;
@@ -54,8 +54,12 @@ void vertex() {
 		}
 		if (flash.w > 0.5 && flash.x > 0.0 && !aircraft_reduced_flashes) {
 			float t = mod(max(local_clock, 0.0), flash.x);
-			bool on = t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y);
-			gain *= on ? 1.0 : 0.0;
+			if (flash.w > 1.5) { // soft beacon: (period, rise, fall, 2), as light_sprite.gdshader
+				gain *= t < flash.y ? smoothstep(0.0, flash.y, t) : 1.0 - smoothstep(flash.y, flash.y + flash.z, t);
+			} else {
+				bool on = t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y);
+				gain *= on ? 1.0 : 0.0;
+			}
 		}
 	} else {
 		vec3 position = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

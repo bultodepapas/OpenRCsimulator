@@ -4,8 +4,9 @@
 // navigation LED vanishes in daylight but blazes under the night exposure, as real ones do.
 // `display_cap` / `world_exposure` limits the on-screen value after exposure, so a saturated LED keeps its hue instead of
 // clipping to white under the night exposure (ACES desaturates very bright values); it never brightens anything.
-// Optional flashing on sim_clock (never TIME): `flash` = (period s, pulse s, second pulse offset s, 0/1 enabled);
-// periods must be multiples of 1/1024 s so the clock wrap is seamless.
+// Optional flashing on sim_clock (never TIME): `flash` = (period s, pulse s, second pulse offset s, 1) for hard strobe
+// pulses, or (period s, rise s, fall s, 2) for a soft anti-collision beacon (smooth swell and fade, as a rotating
+// beacon's lobe sweeping past the eye); periods must be multiples of 1/1024 s so the clock wrap is seamless.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled, skip_vertex_transform;
 
@@ -52,7 +53,11 @@ void vertex() {
 	}
 	if (flash.w > 0.5 && !(aircraft_emitter && aircraft_reduced_flashes)) {
 		float t = mod(sim_clock, flash.x);
-		gain *= (t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y)) ? 1.0 : 0.0;
+		if (flash.w > 1.5) {
+			gain *= t < flash.y ? smoothstep(0.0, flash.y, t) : 1.0 - smoothstep(flash.y, flash.y + flash.z, t);
+		} else {
+			gain *= (t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y)) ? 1.0 : 0.0;
+		}
 	}
 }
 

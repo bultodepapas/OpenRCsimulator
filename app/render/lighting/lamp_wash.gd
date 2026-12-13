@@ -55,8 +55,9 @@ static func collect(kit: Node3D) -> Array[Dictionary]:
 	return result
 
 
-## 1 while a lamp's `flash` vector is lit at `seconds`, else 0: the gate of rgb_lamp.gdshader and
-## light_sprite.gdshader. Reduced flashes leave the strobe steady exactly as the bulb does.
+## A lamp's `flash` output at `seconds` (0-1), the gate of rgb_lamp.gdshader and light_sprite.gdshader: hard strobe
+## pulses (w = 1) are 1 or 0; a soft beacon (w = 2: period, rise, fall) swells and fades. Reduced flashes leave the
+## lamp steady exactly as the bulb does.
 static func flash_on(flash_value: Variant, seconds: float) -> float:
 	if not flash_value is Vector4 or LightingPolicy.reduced_flashes:
 		return 1.0
@@ -64,6 +65,8 @@ static func flash_on(flash_value: Variant, seconds: float) -> float:
 	if flash.w <= 0.5 or flash.x <= 0.0:
 		return 1.0
 	var t := fmod(maxf(seconds, 0.0), flash.x)
+	if flash.w > 1.5:
+		return smoothstep(0.0, flash.y, t) if t < flash.y else 1.0 - smoothstep(flash.y, flash.y + flash.z, t)
 	return 1.0 if t < flash.y or (flash.z > 0.0 and t >= flash.z and t < flash.z + flash.y) else 0.0
 
 

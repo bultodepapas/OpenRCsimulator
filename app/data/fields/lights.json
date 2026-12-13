@@ -599,10 +599,10 @@
         "source": "Diffuser diameter estimate."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 2850,
         "unit": "K",
         "kind": "estimated",
-        "source": "Neutral-white runway edge cue estimate."
+        "source": "Incandescent (quartz-halogen) aviation-white runway edge light estimate; warmer than the earlier 4000 K neutral-white cue (owner review 2026-12-13)."
       }
     },
     {
