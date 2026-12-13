@@ -1,12 +1,22 @@
 # Ray-traced realism (VQ-RTL)
 
-**Implementation plan · audited 13 December 2026 · field reflection and diffuse bounce tested on Uranio, sky inputs on Windows.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+**Implementation and acceptance plan · 13 December 2026.** The research build can fly the Ugly Stik with a reflected field, shaded wing, filtered diffuse light and traced water. Keep existing Full as the control.
 
 [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
 Visual quality owns the image. The native renderer team owns the [engine patches](../../tools/graphics/raytracing/README.md). This plan supersedes VQ-RT-R1, R2 and G1. All step IDs below take the prefix `VQ-RTL-`. No new realism tier has been qualified. VQ-RT still owns the existing shipping and experimental routes.
 
-[Flight comparisons](../../research/performance/raytracing/realism/README.md#flight-comparisons) now combine L1, L2, A4, H3, L4, S1 and supported N1 apertures on explicit research launches. [Club evidence](../research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison) shows partial hit coverage and poor night readability. Keep the existing presets.
+Use the [research build](../../tools/graphics/raytracing/README.md#optional-realism-experiments) and [flight controls](../../research/performance/raytracing/realism/README.md#flight-comparisons). [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) combines the tested lighting components at 16/4/1 rays. The 4/3/1 balanced arm and its [rotated sampling](../research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths) are developer comparisons. Only the explicit research path changes the flight renderer.
+
+| Phase | Result and remaining decision |
+| --- | --- |
+| 0 | [Geometry](../research/ray-tracing/VQ-RTL-V1e/README.md), [recorded flights](../research/ray-tracing/VQ-RTL-V1d/README.md) and [timing](../research/ray-tracing/VQ-RTL-V2/README.md) now have controls. First-use stalls, qualified native physics and independent visual calibration remain open. |
+| 1 | Keep today's tone curve and primary materials. [Wing contrast](../research/ray-tracing/VQ-RTL-M1/README.md) fell under AgX. Field photography and pilot review are missing. |
+| 2 | [Native flag updates](../research/ray-tracing/VQ-RTL-E2b/README.md) and [aircraft albedo layers](../research/ray-tracing/VQ-RTL-H3/README.md#flight-albedo-layers) are opt-in. Wider scene ownership and live data maps still need coverage. |
+| 3 | [Club lighting](../research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison) reaches supported hits. Preserve packed and environment fallbacks for remaining surfaces. Night visibility needs review. |
+| 4 | Keep inline mirrors and spatial filtering. [Thin geometry](../research/ray-tracing/VQ-RTL-L6a/README.md#half-resolution-spatial-reconstruction) escaped the half-resolution guard. History and vendor providers stay outside flight presets. |
+| 5 | Keep [irradiance volumes](../research/ray-tracing/VQ-RTL-L5a/README.md) and [night resampling](../research/ray-tracing/VQ-RTL-N2/README.md) in fixtures until leakage, variance and flight costs are resolved. |
+| 6 | [Offline accumulation](../research/ray-tracing/VQ-RTL-P2/README.md) works at recorded poses. [Second bounce](../research/ray-tracing/VQ-RTL-L7/README.md) still needs a circuit benefit. The 4K RTX 5090 row is unmeasured. |
 
 ## 1. Diagnosis
 
