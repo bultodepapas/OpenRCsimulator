@@ -667,8 +667,8 @@ func _frame_generation_bind_flight() -> void:
 		owner.get_ref().call("bind_simulation", current_session.get("sim"))
 
 
-## Loading the next two menu entries uses the same broker as the selection.
-## Keep catalog enumeration out of the frame loop. Settle focus before looking up assets.
+## Share the selection broker. Resolve only the next candidate when the
+## stream admits it, after focus settles and foreground preparation yields.
 func _tick_preview_stream() -> void:
 	if not home_preview_lookahead or not is_instance_valid(_home_preview_resources) or home_build_pending:
 		return
@@ -676,9 +676,11 @@ func _tick_preview_stream() -> void:
 	if now < _next_preview_poll_msec:
 		return
 	_next_preview_poll_msec = now + 60
-	if not has_home or _loading_active or _quit_audio_pending or _home_prefetch_suspended \
+	if not has_home or not (screens.is_top("home") or screens.is_top("liveries")) or not _dynamic_resolution_window_ready():
+		_preview_stream.suspend(_home_preview_resources, now)
+		return
+	if _loading_active or _quit_audio_pending or _home_prefetch_suspended \
 			or not is_instance_valid(home_scene) or home == null or home_scene.preview_pending or home_scene.presentation_pending \
-			or not (screens.is_top("home") or screens.is_top("liveries")) or not _dynamic_resolution_window_ready() \
 			or (is_instance_valid(_home_flight_preparation) and _home_flight_preparation.work_pending()):
 		_preview_stream.stop(_home_preview_resources)
 		return
@@ -690,41 +692,45 @@ func _tick_preview_stream() -> void:
 			_preview_stream.stop(_home_preview_resources)
 			return
 		var paint_key := "%d|%s|%d|%s" % [picker.get_instance_id(), vehicle, index, home.livery_id]
-		_preview_stream.tick(_home_preview_resources, paint_key, _gallery_warm_targets.bind(vehicle, index), now)
+		_preview_stream.tick(_home_preview_resources, paint_key, _next_gallery_target.bind(vehicle, index), now)
 	else:
 		var focus: String = home.preview_row()
 		var direction: int = home.focused_arrow()
 		if direction == 0: direction = home.preview_direction
 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
-		_preview_stream.tick(_home_preview_resources, key, _roster_warm_targets.bind(vehicle, direction, focus), now)
+		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
 
 
-func _gallery_warm_targets(vehicle: String, index: int) -> Array:
-	var choices: Array = home.livery_choices()
-	var targets := []
-	for offset in mini(HomePreviewStream.LOOKAHEAD, choices.size()):
-		var card := (index + offset) % choices.size()
+func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Dictionary:
+	if cursor.is_empty():
+		cursor.choices = home.livery_choices()
+		cursor.offset = 0
+	var choices: Array = cursor.choices
+	while cursor.offset < choices.size():
+		var card := (index + int(cursor.offset)) % choices.size()
+		cursor.offset += 1
 		var paint := str(choices[card].id) if card != 0 or VehicleRoster.is_activity(vehicle) else ""
 		if paint != home.livery_id and not CustomSkin.is_custom_id(paint) and not home_scene.preview_cached(vehicle, paint):
-			targets.append({vehicle = vehicle, paint = paint, known = true})
-	return targets
+			return {vehicle = vehicle, paint = paint, known = true}
+	return {}
 
 
-func _roster_warm_targets(current: String, direction: int, focused := "") -> Array:
-	var targets := []
-	var rng: RandomNumberGenerator = _home_paints.lookahead_rng()
-	var vehicle := focused if not focused.is_empty() else VehicleRoster.step(current, direction)
-	for offset in HomePreviewStream.LOOKAHEAD + HomeScene.PREVIEW_MODEL_LIMIT:
-		if vehicle.is_empty() or vehicle == current or targets.size() == HomePreviewStream.LOOKAHEAD:
-			break
+func _next_roster_target(cursor: Dictionary, current: String, direction: int, focused: String) -> Dictionary:
+	if cursor.is_empty():
+		cursor.rng = _home_paints.lookahead_rng()
+		cursor.remaining = VehicleRoster.ids().size()
+		cursor.vehicle = focused if not focused.is_empty() else VehicleRoster.step(current, direction)
+	while cursor.remaining > 0 and not cursor.vehicle.is_empty() and cursor.vehicle != current:
+		cursor.remaining -= 1
+		var vehicle: String = cursor.vehicle
+		cursor.vehicle = VehicleRoster.step(vehicle, direction)
 		var activity := VehicleRoster.is_activity(vehicle)
 		var choices: Array = VehicleRoster.skin_choices(vehicle) if activity else AirplaneBuilder.stock_livery_choices(vehicle)
-		var paint: Variant = _home_paints.peek_stock(vehicle, choices, preferences.paint_favorites.get(vehicle), not activity and CustomSkin.may_have_installed(vehicle), rng)
-		if paint == null: rng = null # An unknown inventory can consume the next random draw.
+		var paint: Variant = _home_paints.peek_stock(vehicle, choices, preferences.paint_favorites.get(vehicle), not activity and CustomSkin.may_have_installed(vehicle), cursor.rng)
+		if paint == null: cursor.rng = null # An unknown inventory can consume the next random draw.
 		if paint == null or not home_scene.preview_cached(vehicle, str(paint)):
-			targets.append({vehicle = vehicle, paint = str(paint) if paint != null else "", known = paint != null})
-		vehicle = VehicleRoster.step(vehicle, direction)
-	return targets
+			return {vehicle = vehicle, paint = str(paint) if paint != null else "", known = paint != null}
+	return {}
 
 
 ## Use frame boundaries already owned by the startup curtain. The selected
@@ -733,7 +739,7 @@ func _begin_startup_preview(vehicle: String, selected_resource: String) -> void:
 	if not home_preview_lookahead or home_cover_warmup_usec <= 0:
 		return
 	_startup_selected_resource = selected_resource
-	_startup_targets = _roster_warm_targets.bind(vehicle, 1, "")
+	_startup_targets = _next_roster_target.bind(vehicle, 1, "")
 	_startup_broker_mode = _home_preview_resources.process_mode
 	_home_preview_resources.process_mode = Node.PROCESS_MODE_ALWAYS
 

@@ -2,12 +2,17 @@
 ## the same ResourceLoader paths, so resource promotion never copies a texture or scene.
 extends RefCounted
 
+const Costs := preload("res://ui/home_preview_costs.gd")
+const GpuCapability := preload("res://render/gpu_capability.gd")
 const MIB := 1024 * 1024
 const ITEM_LIMIT := 32
 const BYTE_LIMIT := 192 * MIB
+const IDLE_LIMIT := 1024 * MIB
 const PAINT_JOB_LIMIT := 4
 const PAINT_MIN_BYTES := 8 * MIB # Estimate for a 1024² RGBA map and staging.
-var _admission_costs := preload("res://ui/home_preview_costs.gd").new()
+var _admission_costs := Costs.new()
+var _scan: Costs.SceneScan
+var _gpu := {}
 var _resources := {}
 var _costs := {}
 var _order: Array[String] = []
@@ -17,6 +22,7 @@ var _wanted := PackedStringArray()
 var _queue := PackedStringArray()
 var _callback := Callable()
 var _foreground := false
+var _idle := false
 var _complete := true
 var _bytes := 0
 var _reserved := 0
@@ -35,22 +41,21 @@ func stats() -> Dictionary:
 
 
 func busy() -> bool:
-	return not _tokens.is_empty() or _callback.is_valid()
+	return _scan != null or not _tokens.is_empty() or _callback.is_valid()
 
 
-func begin(paths: PackedStringArray, callback: Callable, foreground: bool) -> void:
+func begin(paths: PackedStringArray, callback: Callable, foreground: bool, idle := false) -> void:
 	clear()
 	_callback = callback
 	if foreground: _nearby.clear()
 	_foreground = foreground
+	_idle = idle
 	_complete = paths.size() <= ITEM_LIMIT
-	_limit = _available_budget()
-	# The device's headroom may have fallen since the last selection even
-	# when this entire request would otherwise be a hit.
-	for key: String in _order.duplicate():
-		if _bytes + _reserved <= _limit:
-			break
-		_forget(key)
+	trim()
+	# A click or brief hover may reuse everything already paid for. Only
+	# a settled menu can grow the speculative set beyond the near allowance.
+	if not idle:
+		_limit = mini(_limit, maxi(BYTE_LIMIT, _bytes + _reserved))
 	for path in paths.slice(0, ITEM_LIMIT):
 		if path in _wanted:
 			continue
@@ -69,12 +74,49 @@ func begin(paths: PackedStringArray, callback: Callable, foreground: bool) -> vo
 	poll()
 
 
+func trim(suspended := false) -> void:
+	_limit = _available_budget()
+	if suspended:
+		_limit = mini(_limit, BYTE_LIMIT)
+	# Shed unrelated references first, then the far end of this prediction.
+	for path: String in _order.duplicate():
+		if _bytes + _reserved <= _limit:
+			return
+		if not _nearby.has(path):
+			_forget(path)
+	var protected_paths := _nearby.keys()
+	protected_paths.reverse()
+	for path: String in protected_paths:
+		if _bytes + _reserved <= _limit:
+			break
+		_forget(path)
+
+
 func _available_budget() -> int:
-	var memory := OS.get_memory_info()
+	if _gpu.is_empty():
+		_gpu = GpuCapability.lookup(RenderingServer.get_video_adapter_name())
+	return budget(OS.get_memory_info(), _gpu, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED))
+
+
+static func budget(memory: Dictionary, gpu: Dictionary, video_bytes: int) -> int:
 	var available := int(memory.get("available", -1))
 	if available < 0:
 		available = int(memory.get("free", -1))
-	return mini(BYTE_LIMIT, maxi(0, available - 256 * MIB) >> 2)
+	var base := mini(BYTE_LIMIT, maxi(0, available - 256 * MIB) >> 2)
+	var physical := int(memory.get("physical", 0))
+	if physical <= 0 or video_bytes <= 0 or not gpu.get("matched", false) or gpu.get("family_only", false):
+		return base
+	# The GPU table is an estimate. Keep half of remaining headroom and
+	# account for shared RAM without adding it to the graphics allowance.
+	var system := mini(physical >> 3, maxi(0, available - 1024 * MIB) >> 1)
+	var graphics: int
+	if gpu.get("class") == "integrated":
+		graphics = maxi(0, (physical >> 1) - video_bytes) >> 1
+	elif int(gpu.get("vram_gb", 0)) > 0:
+		graphics = maxi(0, int(gpu.vram_gb) * 1024 * MIB - video_bytes - 512 * MIB) >> 1
+	else:
+		return base
+	return mini(graphics, mini(IDLE_LIMIT, maxi(base, system)))
 
 
 func cancel_warm(release: bool) -> void:
@@ -129,6 +171,11 @@ func _forget(path: String) -> void:
 
 
 func poll() -> void:
+	var scanned: Costs.SceneScan
+	if _scan != null and WorkerThreadPool.is_task_completed(_scan.task):
+		WorkerThreadPool.wait_for_task_completion(_scan.task)
+		scanned = _scan
+		_scan = null
 	for path: String in _tokens.keys():
 		var status := ResourceLoader.load_threaded_get_status(path)
 		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -159,8 +206,18 @@ func poll() -> void:
 			_queue.clear()
 			break
 		var path := _queue[0]
+		var cost: int
+		if not _foreground and scanned != null and scanned.path == path:
+			cost = Costs.finish_scene(scanned)
+		else:
+			if not _foreground:
+				if _scan != null:
+					return
+				_scan = _admission_costs.scan_scene(path)
+				if _scan != null:
+					return
+			cost = _estimate(path, {})
 		_queue.remove_at(0)
-		var cost := _estimate(path, {})
 		if _foreground and cost > 0 and cost < PAINT_MIN_BYTES:
 			continue
 		if not _make_room(cost):
@@ -184,7 +241,7 @@ func poll() -> void:
 	for path in _wanted:
 		if _tokens.has(path):
 			return
-	# A second neighbour may use spare capacity but cannot evict the first.
+	# Later targets use spare capacity without evicting earlier predictions.
 	# The stream cancels this ordering when focus, direction or selection changes.
 	if not _foreground:
 		for path in _wanted:
@@ -205,6 +262,13 @@ func _hold(path: String, cost: int, resource: Resource) -> void:
 func _make_room(cost: int) -> bool:
 	if cost <= 0 or cost > _limit:
 		return false
+	# Reuse large hits, but a brief focus cannot spend the old idle set
+	# on a new heavy request. Protect earlier predictions in this pass.
+	var protected := _reserved
+	for path: String in _nearby:
+		protected += int(_costs[path])
+	if protected + cost > _limit or (not _idle and not _foreground and cost > BYTE_LIMIT):
+		return false
 	for key: String in _order.duplicate():
 		if _bytes + _reserved + cost <= _limit and _resources.size() + _tokens.size() < ITEM_LIMIT:
 			break
@@ -219,6 +283,9 @@ func _estimate(path: String, _seen: Dictionary) -> int:
 
 func drain_on_exit() -> void:
 	clear(true)
+	if _scan != null:
+		WorkerThreadPool.wait_for_task_completion(_scan.task)
+		_scan = null
 	for path: String in _tokens:
 		ResourceLoader.load_threaded_get(path)
 	_tokens.clear()
