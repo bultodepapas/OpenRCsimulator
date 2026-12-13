@@ -1,12 +1,431 @@
 # OpenRC Simulator · Consolidated audit and retest
 
+**Round 5 · 13 December 2026** · Tested [main at 07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/commit/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) · [Changes since the previous audit](https://github.com/bultodepapas/OpenRCsimulator/compare/cf96238a9d9afb250fcde4867e59e952ec1f3464...07cbecdc7e269ed7c1dcccd781448ae8af24b5a6)
+
+**Hold the release.** The companion launch failure still reproduces. The highest-priority new finding is that Settings can confirm a save after writing less than half the file. On the next launch the volume returned to 100% and two accessibility choices disappeared without a warning.
+
+This pass adds **19 verified findings**, including one regression isolated to the latest balloon route check. A separate importer limit needs a product decision. The [75 earlier entries](#disposition-of-the-earlier-findings) retain their original verdicts and evidence. A new finding means it was first documented in this pass. Only R5-04 has a demonstrated change from working to failing between these two revisions.
+
+[Save integrity](#save-integrity) · [Club balloon](#club-balloon) · [History and repair estimates](#history-and-repair-estimates) · [Fields and imports](#fields-and-imports) · [Race rules and feedback](#race-rules-and-feedback) · [Executable probes](#round-5-reproduction) · [Earlier report](#rounds-1-to-4)
+
+## Current release order
+
+Use this order for the next build. It incorporates the earlier work that still blocks release. The priority labels below are engineering recommendations. No fixes have been committed with this report.
+
+| Order | Owner and priority | What to change | Evidence to require before closing |
+| --- | --- | --- | --- |
+| 1 | Flight and AI · blocker | Resolve [R4-01](#why-companion-flights-fail-again) on the final Main script, including the mountain shower and balloon changes. | Pass the four positive suites, the negative mutation test and a real Home launch. Retain the existing refusal behavior for unknown code. |
+| 2 | Persistence and Settings · P1 | Protect settings from incomplete writes and stale snapshots. Respect the update preference during profile contention. Fix expired Keep and the D-pad route in the same validation cycle. | R5-01–03 and R3-01–04, R3-12. Reopen actual files after a fault. No false success, unexpected update request or rollback of an unrelated edit. |
+| 3 | Progress and economy · P1 | Preserve interrupted attempts correctly during deletion and finish pending archive writes before resetting. Repair the ordering of crash and flight records. | R5-05–08. Read the saved history in a second process. Check a second aircraft and both deletion scopes. The displayed best must never fall on impact. |
+| 4 | Field and scenery · P1 for blocked starts and stale content | Qualify the two paved Mustang starts, invalidate stale panorama previews and restore a usable balloon route. | R5-09, R5-11 and R5-04. Exercise all 45 aircraft and calibration pairings, reopen the installed image revision and pass the real Club inventory check. |
+| 5 | Conditions, rendering and training · P2 | Continue the previous camera, wind, daylight, ray-tracing and lesson work. Add the Green paradise surface check. | R3-05–10, R3-13–17, R1-21–23, R2-11 and R5-10. Verify UI, disk and actual flight state together. |
+| 6 | Racing and content compatibility · P2 | Restore scoring state with the vehicle and derive every race label from the current attempt. Finish ZIP and filename compatibility. | R5-12–19. Use uninterrupted runs as controls. Compare saved awards, record keys, next-gate indications and installation digests. |
+
+**Three patterns explain much of the rework.** Settings and accident reports acknowledge changes before confirming the final write. Aircraft history and jump scoring store related information in different places and restore only part of it. Import and race screens keep a derived result after the selected content changes. First fix the individual cases. Then reuse a verified file writer, a consistent history snapshot and explicit invalidation when the source revision or scoring key changes.
+
+### What changed in the six new commits
+
+The range changed 90 files, 47 under `app/`. I reran the paths below at `07cbecdc`. The earlier discussion of file hashes and menu counts applies to its own snapshot.
+
+| Earlier finding | Observation at 07cbecdc | Current disposition |
+| --- | --- | --- |
+| R4-01 · Companion launch | The Club flight with one companion and seed 101 still failed at Fly. Two normal manifest checks failed. Of 16 source entries, only [Main](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/main.gd#L1389-L1402) differs. The [required digest](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/data/ai/companions/behavior-manifest.json#L18) still starts with `41df5aa6`. The new actual digest is `b414a2a2b3160c1a5e4531f2087e83525e71f0d7c525075061a29d6132d2ca08`. | Still blocked. Requalify on the actual release tree. |
+| R3-01, R3-03 · Controller navigation | The same 24-layout sweep reached 22 of 204 Tab positions. The [isolated focus changes](#two-small-settings-experiments) still reached 204 of 204. | Open in production. A reachable control can still be clipped. |
+| R3-09–11 · Time and site | Explicit Legacy daylight still saved `night_dark`. The [quick cycle](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/render/world/conditions.gd#L65-L70) now takes ten presses including Northern winter noon. It still replaced the custom site. | The old nine-press recipe is obsolete. The daylight defect remains. |
+| R3-12 · Expired Keep | The [current handler](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/settings_screen.gd#L1573-L1586) still goes from the pending-draw test to saving. The isolated deadline guard again allowed −1 ms, rejected 0 and +1 ms, and preserved volume 0.45 in the draft. | Still a proposed fix. |
+
+The checked-in display preference suite passed 257 checks, advanced graphics passed 188, and world sky passed 39. The time-of-day UI and habitat suites passed. The additional economy run passed 183 assertions across 13 fixed-wing aircraft. The cases below exercise additional failure paths.
+
+## Save integrity
+
+### R5-01 · Keep can report success after a partial file write
+
+**Player impact.** Open Sound and lower master volume from 35% to 25%. Select Keep. The screen said “Settings saved.” and cleared its dirty flag in every row below. On two runs the next launch loaded full volume and disabled reduced motion and opaque panels.
+
+| Regular-file write limit in the save process | File after Keep | Master on reopen | Frame cap and text size | Recovery message |
+| --- | ---: | ---: | --- | --- |
+| Unlimited control | 1,103 bytes | 25% | 30 FPS, 175% | None needed |
+| 495 bytes, ending before the accessibility section | 495 bytes | 100% | 30 FPS, 175% | None. The partial file parsed successfully. |
+| 768 bytes, ending inside a section | 768 bytes | 100% | Uncapped, 100% | Parse failure. Only the truncated data survived in the recovery file. |
+
+This was an isolated Linux short-write test. The old file existed before the limit was applied. [The writer](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/display_preferences.gd#L518-L537) assembles the new configuration and [saves directly to the live path](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/display_preferences.gd#L570-L585). [The store](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/display_preferences.gd#L189-L204) and [Keep](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/settings_screen.gd#L1573-L1596) trust the returned success, then [announce the save](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/settings_screen.gd#L1615-L1621). In a separate control, a 768-byte cap caused the ordinary flight preference writer to return error 16 and preserve all 1,814 original bytes.
+
+**Fix.** Write a sibling candidate. Close it, reopen it and compare the complete serialized bytes against the intended content before publishing. Parsing alone misses the 495-byte case. Preserve the previous accepted file until replacement is verified. Reuse the [verified publication pattern](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences_file.gd#L162-L218) with display-specific validation. A failed Keep must leave the edit pending and the last working settings intact.
+
+### R5-02 · A busy profile can override an automatic update opt-out
+
+Save Spanish, the Extra 300 and automatic update checks off. Open Home while another writer holds the profile lock. [A failed lock attempt](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences.gd#L97-L106) returns defaults, including [automatic checks on](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences.gd#L41-L50). [Home startup](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_root.gd#L3575-L3582) treats that fallback as the current choice. With a fresh cache, the [checker](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/update_checker.gd#L56-L68) requested the release list.
+
+| Startup against the same saved bytes | Loaded profile | Automatic requests | Update card |
+| --- | --- | ---: | --- |
+| Before the lock | Spanish, Extra 300 | 0 | Hidden |
+| Lock held during startup | English, Ugly Stik, read-only | 1 | Visible |
+| Fresh startup after release | Spanish, Extra 300 | 0 | Hidden |
+
+The only endpoint was the repository's [loopback server](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/tests/fake_releases.gd#L18-L44). The profile hash never changed. This is an update-check issue. The test did not observe a telemetry upload.
+
+**Recovery matters too.** Releasing the lock after startup did not restore the loaded profile. A subsequent save still returned error 10. A separate process exited after acquiring the lock. Two later loads stayed read-only until the isolated fixture released its own abandoned lock. The [lock code](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences_file.gd#L87-L111) deliberately protects unknown owners. Preserve that protection.
+
+**Fix.** Distinguish an unreadable profile from a first launch. Suppress automatic requests until a trusted preference has loaded. Retry transient contention, offer explicit recovery for an abandoned lock, and preserve the last saved file. Repeat all three startups with opt-out and opt-in profiles. Test manual Check now separately.
+
+### R5-03 · A later save can silently undo an unrelated edit
+
+Two readers loaded the same file before either saved. The first changed Spanish to French. A fresh read confirmed French. The other selected the Ugly Stik and saved successfully, returning the language to Spanish. Two display stores showed the same pattern. Saving 125% text succeeded, then changing volume to 65% from the older store silently restored 175% text.
+
+The [general settings writer](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences.gd#L357-L387) serializes a full snapshot and [publishes it under a lock](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/preferences_file.gd#L150-L174). It does not compare the revision the reader originally loaded. [Display settings](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_state/display_preferences.gd#L518-L542) also accept the stale snapshot. These were deterministic interleaved store operations with a shared path. No simultaneous write or file corruption was needed.
+
+**Fix.** Compare the last-read revision while holding the write lock. Merge disjoint changes into the latest accepted state or require a reload on conflict. Verify both save orders, conflicting edits to one field and protection of future-schema files.
+
+## Club balloon
+
+### R5-04 · The latest route check rejects the stock Club field
+
+**Regressed at [07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/commit/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6).** The [stock test](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/tests/test_ambient_balloon.gd#L12-L21) stops at “Stock Club corridor obstructed”. The headless process then reached the harness timeout at 160 seconds. The assertion is the failure. The timeout is a consequence of never reaching the script's exit.
+
+[Flight startup](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/main.gd#L1206-L1212) builds the obstacle inventory. [The new route check](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/scenery/ambient/balloon_route.gd#L9-L20) rejects any overlapping object taller than 20 m in a rectangle extending from 375 to 665 m north and ±506 m east. [Installation](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/scenery/ambient_sky.gd#L84-L96) clears the balloon flag when that returns false. An otherwise eligible balloon-only request then has no feature left to install.
+
+| Control | Inventory | Result |
+| --- | --- | --- |
+| Previous revision `cf96238a` | Same 6,214 entries, identity `f6b5825b…` | Clear. The stock balloon test passed. |
+| Current revision `07cbecdc` | Same identity | Blocked. Exactly 17 tree crowns failed the new predicate. Tallest 24.924 m. |
+| Current inventory with only the previous predicate | All 6,214 entries | Clear. The old predicate also matches the parent of `07cbecdc`. |
+| Current predicate with those 17 entries omitted in memory | Diagnostic copy only | Clear. |
+
+The standalone [native motion test](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/research/native-kernel/ambient_balloon_test.cpp#L11-L32) compiled with GCC and passed. It checks transport and motion. The stock Club obstacle list is examined separately in Godot. This distinguishes a scene admission failure from an animation or GPU timing problem.
+
+**Fix.** Reconcile the [native flight envelope](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/research/native-kernel/src/ambient_balloon.hpp#L129-L140) and its [height limits](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/research/native-kernel/src/ambient_balloon.hpp#L169-L176) with the actual trees. Route around an obstruction or reject only the affected paths after proving clearance along the entire swept volume. Keep the trees and conservative margins. Preserve the obstructed-edge fixture and add the real inventory to CI with an explicit failure exit. Confirm calm and permitted wind cases on a packaged native build.
+
+## History and repair estimates
+
+### R5-05 · A crash can lower a pilot’s personal best
+
+Land, take off again without restarting and crash on the second flight. I fed the statistics service controlled samples at 240 Hz for a 60-second flight with a full stop followed by 70 seconds aloft. The [Statistics screen](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/statistics_screen.gd#L502-L519) went from **best 2 min** to **best 1 min** on impact. After reopening, lifetime airborne time was still 130 seconds, but the best run was only 70. A second full stop and an ordinary exit each preserved 130.
+
+The [detector](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/detector.gd#L514-L521) emits the crash before it closes the flight. The [run calculation](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/reducer.gd#L252-L293) processed the crash at sequence 4, clearing the first 60 seconds before adding the second flight at sequence 5. Count the time up to impact before breaking the run. This case should reopen with a 130-second best, zero current seconds and one crash. A standalone ground crash should still break the run.
+
+### R5-06 · Restart can label an unsaved repair estimate as archived
+
+After an Ugly Stik crash, I saved the **USD 60.00** DIY estimate, blocked the temporary archive file with a directory, selected **Include shop labor** and immediately pressed **Restart flight**. The card offered “View archived accident report” for the **USD 78.75** revision. No save warning appeared. I restored write access, ran another update and closed the recorders. A fresh reader still loaded USD 60.00. With the path writable throughout, the same steps reopened USD 78.75.
+
+[Archive](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/economy/incident.gd#L1688-L1695) ignores the final write result. [Restart](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/main.gd#L3467-L3472) displays the in-memory copy and [clears the failure state](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/economy/incident.gd#L225-L230). Return the save result, label a failed revision as unsaved and keep it available for retry. After a successful retry, the card and disk should agree on USD 78.75.
+
+### R5-07 · Aircraft history deletion leaves interrupted lessons on disk
+
+Start Landing Practice, restart before the simulator registers a flight and end the new attempt at Ready. In Statistics, select the Ugly Stik (listed as “Ugly Stick”) and confirm **Delete this aircraft’s history**. The preview listed one restart. The operation reported completion and the visible count fell to zero. After reopening, both interrupted attempts were still present in the saved session, including field, setup, configuration hash, weather, outcome and tick. Deleting all pilot history removed both.
+
+[Early lesson results](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/service.gd#L246-L265) live in session metadata. [Aircraft deletion](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/store.gd#L224-L249) only processes the records list, and [deletion verification](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/store.gd#L616-L638) checks that same list. Include matching attempts in the preview and remove them from every session before publishing the surviving history. Verify after reopening that unrelated aircraft retain their attempts and that a new lesson can still be saved.
+
+### R5-08 · Leaving without saving can block both history deletion options
+
+I blocked the temporary snapshot file after a 1.25-second save. When End flight failed, I chose **Leave without saving** and restored write access. Back at Home, the statistics service reported zero active flights. Both deletion buttons were enabled, but the store refused both because it still considered the flight active. A separate service test advanced the flight to 1.65 seconds before the failure and confirmed the visible record reverted to 1.25 seconds. Retrying the original save or closing normally and reopening allowed deletion.
+
+[Discard](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/service.gd#L599-L610) closes a copy in memory. The [management check](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/service.gd#L789-L791) accepts it, while the [store checks the older snapshot](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/statistics/store.gd#L214-L220). Before deletion, reconcile the saved checkpoint as interrupted without restoring the discarded interval. Both deletion scopes should work immediately once storage recovers, with the active-flight safeguard intact.
+
+## Fields and imports
+
+### R5-09 · The P-51D cannot start on either paved Phoenix runway
+
+**Impact.** The importer offers a calibrated launch to the P-51D Mustang. Both paved calibrations leave the session unable to fly. The [aircraft check](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/home.gd#L2057-L2058) checks gear capability, [Home forces a runway start](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/app_root.gd#L1763-L1767), and [the field selects its contact table](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/main.gd#L1174-L1180). At reset, the [idle pose solve](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/flight_session.gd#L5081-L5088) fails and [startup rejects the session](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/main.gd#L1368-L1377).
+
+**Reproduce.** For each [calibration](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix/calibrations.json#L3-L20), create a fresh reference `FlightSession`, set up `p51d-mustang-120`, install its field and [specified surface table](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_library.gd#L113-L118), use default calm weather, set `START_RUNWAY` and call `reset()`. Airfield and Carrier returned `numerical_unresolved` with scaled residuals of 0.00044025 and 0.00033649. Both failures repeated at full fuel and at 75%, 50% and 25% fill. With full fuel, each succeeded when only the contact table changed to the default turf table. All three turf calibrations and Club also succeeded. Across nine selectable runway airplanes and five calibrations, these were the only two failures in 45 cases. This exercised the session directly, without proprietary photographs or a rendered launch.
+
+**Fix and test.** Check whether the Mustang can physically hold idle on the paved profile. Until qualified, explain the affected pairing before launch and keep preview available. Preserve the solver tolerance. Expand the [single-airplane calibration test](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/tests/test_phoenix_flight_calibrations.gd#L21-L39) to reset every offered combination and assert a flyable session or an explicit restriction.
+
+### R5-10 · Green paradise changes wheel resistance without a matching ground material
+
+**Impact.** The wheel model treats a 100 × 12 m strip as maintained turf within long grass. The ground material does not mark that transition. [Green paradise builds only rough grass](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/green_paradise/landscape.gd#L18-L48). The [field data](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/green_paradise/field.json#L61-L88) still defines a runway, and [flight installs all the contact rectangles](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/flight_session.gd#L2074-L2102).
+
+**Reproduce.** Build Green paradise through the landscape catalog and pass the same loaded field to `FlightSession.set_field()`. The sole mesh was `rough`. Its material left both surface counts unset, so the [shader defaults](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/render/ground.gdshader#L68-L92) stayed at zero. Query [wheel contact](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/physics/ground_contact.gd#L398-L406) at 15 m north, 0 m east and then 22 m north, 0 m east. The rolling multiplier changed from 2.5 to 7.5 and the lateral friction multiplier from 0.8 to 0.7. The same switch occurred between 50.00 and 50.01 m east at 15 m north. The probe measured coefficients only.
+
+**Fix and test.** If Green paradise should remain uninterrupted grass, retain its logical runway for placement and give the strip the surrounding grass contacts. If the strip is intentional, [configure the material from the same rectangles](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/render/ground.gd#L182-L200). Test both sides of all four edges and preserve the airborne start.
+
+### R5-11 · Rescanning a panorama can install the previous images
+
+**Reproduce.** Open Import scenery, choose a folder and preview a site. Replace its six JPEG panels in place, keeping the descriptor and filenames. Choose the same folder again, then press Install preview. With six red 64 × 64 panels replaced by green ones, the row stayed selected and the installed revision was still `b95325a2…`. A fresh read produced `8a1e64e0…`. Scanning a second folder left the first preview installable even with no selected row.
+
+**Cause and impact.** The [scan result](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/landscape_import.gd#L278-L285) replaces the source rows. [Matching metadata selects the row](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/landscape_import.gd#L164-L190) without decoding the files again. [Install uses the old preview](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/ui/landscape_import.gd#L203-L204). A player updating a field can save the obsolete image set after explicitly refreshing it.
+
+**Fix and test.** Invalidate source selections on a successful rescan and require a fresh preview before enabling Install. Preserve the previous selection on cancellation. Test an unchanged descriptor with changed panels, a different folder, cancellation, and a reload of the installed revision.
+
+### R5-12 · A streamed ZIP64 lists the field but fails when opened
+
+**Reproduce.** Write one working descriptor and its six JPEGs with Python `zipfile.ZipFile`, DEFLATE and `open(name, "w", force_zip64=True)` to a non-seekable output. Choose the ZIP, then select the listed site. OpenRC reported that the scenery descriptor could not be read. Python verified every checksum and extracted identical bytes. The same content worked with a seekable ZIP64 writer and with both ZIP32 writers.
+
+**Cause and impact.** [Discovery lists the entry before reading it](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_source.gd#L92-L110). The [ZIP64 reader](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_zip64.gd#L105-L113) reads at most 16 trailer bytes and compares both sizes as 32-bit integers. This writer uses a 24-byte signed data descriptor with two 64-bit sizes. A player must unpack or repackage a valid collection to preview it.
+
+**Fix and test.** Retain each member's ZIP64 size format, read the matching descriptor width and preserve boundary, size and checksum validation. Cover signed and unsigned descriptors plus all four writer combinations above.
+
+### R5-13 · Accented panel names fail after Unicode normalization changes
+
+**Reproduce.** Reference `Café_0.jpg` through `Café_5.jpg` in a Windows-1252 descriptor. Store the files first with precomposed é, then with e followed by U+0301. Both the folder and the ZIP imported the first form as revision `08246e5446…`. Both reported missing or ambiguous panels for the second form. The image bytes and descriptor were identical. This was reproduced on Linux with both filename encodings.
+
+**Cause and impact.** The [descriptor reader](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_source.gd#L382-L395) produces a precomposed character. The [index and lookup](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_source.gd#L292-L315) normalize case and separators only. Copying a field between tools that store accents differently can make all six files appear missing.
+
+**Fix and test.** Normalize both lookup keys to the same Unicode form, retain the exact original paths for reads and refuse ambiguous matches. Test loose files, ZIP members, mixed case and two distinct files that collapse to one key.
+
+### Decision · Which panel size limit should the importer enforce?
+
+A six-panel folder of uncompressed 4096 × 4096 RGB24 DDS files was discovered correctly. Each file was 50,331,776 bytes. [The decoder](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_images.gd#L22-L38) produced a 1024 × 1024 image directly, yet [preview preparation](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_library.gd#L37-L45) refused panel 1. A 2048 × 2048 set with the same format and names succeeded. The [preview limit](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_library.gd#L6-L9) is 64 MiB, but [the source reader](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_source.gd#L138-L147) caps every read at [32 MiB](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/landscapes/phoenix_source.gd#L8-L11). The smaller limit may be deliberate. Use one effective limit throughout the import path and show the player the affected filename, its size and the permitted size. Test loose and archived panels on both sides of that limit.
+
+## Race rules and feedback
+
+The MT8 jump and the three-lap race used real scenes with scripted inputs. The gate and medal boundary tests used controlled samples. The guidance check used dot counts, marker state and calculated origins. Visual assessment in a rendered scene remains open.
+
+### R5-14 · A saved truck jump loses its score on restore
+
+Drive the MT8 from **Circuit · Ramps**, release the throttle at takeoff and save in the air or just after touchdown. [Restore](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/ground/ground_scene.gd#L1125-L1136) calls the [reset routine](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/ground/ground_scene.gd#L1298-L1308), which clears both the takeoff time and the pending award. The [event history survives](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/ground_vehicle/session.gd#L978-L983), but the [landing observer](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/ground/ground_scene.gd#L1339-L1350) needs those fields to finish scoring.
+
+In a scripted run the wheels left at tick 330 and touched down at 442. An uninterrupted drive and a restore at tick 280 both earned **0.47 s** at tick 562. Restoring at 375 or 486 left the best at zero. All four runs were valid and reached byte-identical vehicle states.
+
+Rebuild the current jump or the remaining [120-tick settling period](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/ground/ground_scene.gd#L601-L621) from the restored events. Repeat all four runs, then check that a bounce cancels the pending award and a completed award never fires twice.
+
+### R5-15 · Switching crash rules shows the other category’s best
+
+Finish **Practice oval 1** with graded crashes, restart on the pad and switch to strict crashes. The [record key includes the impact model](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/multirotor/session.gd#L733-L738). The [course refresh](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_scene.gd#L1673-L1696) skips the [record lookup](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_scene.gd#L1718-L1728) when the gate layout stays the same.
+
+A scripted three-lap finish credited 18 gates in 65.221723 s. Strict mode had no saved entry, yet its pause menu showed **Best 1:05.22**. Switching to Tower sprint and back showed **No finish yet** for that same strict record key.
+
+Refresh the record display whenever the active record key changes. Retest both directions with different best times in each category and with one category empty.
+
+### R5-16 · A new course can announce a finish before the first start
+
+After the oval finish, restarting and choosing **Tower sprint** left the ready menu showing **FIRST FINISH!** alongside **No finish yet**. The session was idle at tick zero. Starting a new countdown cleared the old title.
+
+[Flight reset](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_hud.gd#L1208-L1220) retains the last result. The [menu](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_hud.gd#L868-L874) appends its title until a [subsequent start](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_hud.gd#L1075-L1085) clears it. Clear the previous attempt on a successful pad reset and check the current attempt before displaying a deferred result. Verify that pausing immediately after a finish still shows the result and that restarting or changing courses clears it.
+
+### R5-17 · A slow pass far outside a gate triggers a missed-gate warning
+
+On approach to gate 1, crossing its extended plane well to one side can trigger **“Gate not counted: fly straight through it”**. A controlled 240 Hz crossing 15 m from the center of the 3 m opening returned [outside](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/race/gate_crossing.gd#L66-L72). At 0.5 m/s perpendicular to the plane, the [director](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/race/race_director.gd#L285-L295) changed that to unresolved, [incremented the counter](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/race/race_director.gd#L311-L319) and triggered the [notice](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_scene.gd#L1757-L1770). At 2 m/s the same miss stayed silent. Neither scored.
+
+Preserve a definite outside classification on qualified paths before applying the low-speed check. Repeat both speeds at the offset and at the center. Only the slow center crossing should raise the notice, and only the fast center crossing should advance the gate.
+
+### R5-18 · Race guidance repeats the launch route on flying laps
+
+Cross gate 6 on the oval and turn toward gate 1. The [director](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/sim/race/race_director.gd#L326-L337) advances the lap, but the [scene](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_scene.gd#L1773-L1783) passes only the gate index to the route display. [Gate 1 always starts its dotted path at the pad](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/race_course_visual.gd#L687-L709). On laps two and three that origin is 15.14 m from the usual guidance point just beyond gate 6.
+
+In the scripted run, gate 1 used the same nine dots on all three laps. Gate 2 correctly used a separate 29-dot leg. The [amber following-gate marker](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/race_course_visual.gd#L621-L633) also pointed to gate 1 on the final approach to gate 6, even though crossing it finished the race. Pass the lap count into guidance, use the pad only for launch and suppress the following marker at the final gate. Retest all three laps on both courses.
+
+### R5-19 · The results card can show a medal target met without awarding it
+
+For a close oval finish, the [card](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_hud.gd#L439-L453) truncates [times to hundredths](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/multirotor_hud.gd#L917-L920), while [medals use the full time](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/app/vehicles/multirotor/race_records.gd#L165-L182). Controlled results of 63.600 and 63.606 s both displayed **1:03.60**. The first earned bronze. The second displayed that same time as an unmet bronze target. At 63.611 s the display visibly changed to **1:03.61**. The silver target itself displayed **0:39.79** for a 39.800 s cutoff.
+
+Format targets directly from integer tenths. Keep the precise award decision and show the additional precision or the time missed whenever displayed values tie. Test each medal at its cutoff and a few milliseconds either side.
+
+## Round 5 reproduction
+
+**Environment.** Linux x86-64, Godot `4.8.beta2.official.cafc17a19`, headless, Dummy audio, isolated profiles. Flight used the GDScript reference backend. The standalone C++ balloon check ran separately. The second checkout reused the earlier import cache. The route check runs on collision data before the balloon is drawn. Import probes used generated images. This pass makes no claims about packaged native gameplay, GPU costs, final artwork or other operating systems.
+
+**Run the three probes below.** Use a disposable checkout at [07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/commit/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) and an absolute path to the Linux editor. Copy the four files from the expandable section into one empty directory outside the checkout. Run the following from the repository root, replacing the two example paths.
+
+```bash
+export GODOT=/absolute/path/to/godot
+"$GODOT" --headless --audio-driver Dummy --path app --import
+python3 /absolute/path/to/probes/reproduce.py
+```
+
+The Python runner gives the probes a temporary home, captures output through a pipe and sets `RLIMIT_FSIZE` only in the two constrained save processes. The 768-byte case deliberately produces a parse error in a disposable profile. The update probe uses the project's loopback fixture.
+
+| Probe | Failing signature at this revision | Expected after repair |
+| --- | --- | --- |
+| R5-01 | Compare each `KEEP` with its next `REREAD`. The last two say saved and reopen at 1.0. | Both short writes fail visibly and retain the previous 0.35 and accessibility choices. The unlimited control saves 0.25. |
+| R5-02 | The three `APP` lines show request counts 0, 1, 0 with unchanged profile bytes. | All three counts are zero under opt-out. |
+| R5-04 | The stock inventory rejects 17 tree crowns. `Stock Club clear false` produces exit 1. | An eligible path is clear with the complete inventory. A deliberately obstructed route still fails its negative test. |
+
+The first two probes print observations. The final exit code reflects the route check unless a probe fails to execute.
+
+<details>
+<summary>Show the four files for the Linux reproduction</summary>
+
+`reproduce.py`
+
+```python
+import os
+import re
+import resource
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+app = Path("app").resolve()
+probes = Path(__file__).resolve().parent
+engine = Path(os.environ["GODOT"]).resolve()
+assert (app / "project.godot").is_file()
+assert engine.is_file()
+env = os.environ.copy()
+
+def run(name, action="", limit=None):
+    def cap():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+
+    env["ACT"] = action
+    result = subprocess.run(
+        [engine, "--headless", "--audio-driver", "Dummy", "--path", app,
+         "--script", probes / (name + ".gd")],
+        env=env, cwd=app, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        preexec_fn=cap if limit else None, timeout=120
+    )
+    output = result.stdout.decode(errors="replace")
+    print(name, action, limit, "exit", result.returncode, output, flush=True)
+    if "SCRIPT ERROR" in output or result.returncode not in (0, 1):
+        raise RuntimeError(name)
+    if result.returncode and name != "route_check":
+        raise RuntimeError(name)
+    return output, result.returncode
+
+with tempfile.TemporaryDirectory() as home:
+    for key in ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"):
+        folder = Path(home) / key
+        folder.mkdir()
+        env[key] = str(folder)
+    env["OPENRC_UPDATE_URL"] = ""
+    seed, _ = run("liveprefs", "seed")
+    boundary = int(re.search(r"BOUNDARY (\d+)", seed)[1])
+    path = next(Path(home).rglob("pilot.cfg.display"))
+    original = path.read_bytes()
+    for size in (None, boundary, 768):
+        path.write_bytes(original)
+        run("liveprefs", "keep", size)
+        run("liveprefs", "read")
+    run("locked")
+    _, status = run("route_check")
+    sys.exit(status)
+```
+
+`liveprefs.gd`
+
+```gdscript
+extends SceneTree
+const P=preload("res://app_state/preferences.gd")
+const D=preload("res://app_state/display_preferences.gd")
+const Driver=preload("res://tests/ui_driver.gd")
+const Settings=preload("res://ui/settings_screen.gd")
+const disp="user://pilot.cfg.display"
+func _initialize(): go.call_deferred()
+func go():
+	var act=OS.get_environment("ACT")
+	var d=D.new(disp)
+	if act=="seed":
+		var cfg=d.config.duplicate(true)
+		cfg.master_volume=0.35
+		cfg.max_fps=30
+		cfg.ui_scale=1.75
+		cfg.opaque_panels=true
+		cfg.reduced_motion=true
+		print("seed ",d.save(cfg))
+		print("BOUNDARY ",FileAccess.get_file_as_string(disp).find("[accessibility]")," whole=",FileAccess.get_file_as_bytes(disp).size())
+	elif act=="keep":
+		var ui=Driver.new(self)
+		TranslationServer.set_locale("en")
+		root.size=Vector2i(1920,1080)
+		var s=Settings.new(d,"en")
+		root.add_child(s)
+		await ui.settle()
+		s._category_buttons[2].grab_focus()
+		await ui.tap(KEY_ENTER)
+		s._master_slider.value=0.25
+		await ui.settle()
+		print("BEFORE ",s._saved.master_volume," -> ",s._draft.master_volume)
+		s._keep_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		await ui.settle()
+		print("KEEP ",s._status.text," memory=",d.config.master_volume," saved=",s._saved.master_volume," dirty=",s._draft!=s._saved," bytes=",FileAccess.get_file_as_bytes(disp).size())
+		s.queue_free()
+		await process_frame
+	elif act=="read":
+		print("REREAD master=",d.config.master_volume," fps=",d.config.max_fps," text=",d.config.ui_scale," reduce=",d.config.reduced_motion," opaque=",d.config.opaque_panels," note=[",d.note,"] kept_bad=",FileAccess.file_exists(disp+".bad"))
+	quit()
+```
+
+`locked.gd`
+
+```gdscript
+extends "res://tests/test_ui_update_notice.gd"
+const PF = preload("res://app_state/preferences_file.gd")
+func _run() -> void:
+	ui = UiDriver.new(self)
+	OS.set_environment("OPENRC_UPDATE_URL","")
+	root.size=Vector2i(1920,1080)
+	var server=FakeReleases.new()
+	if not server.start(FileAccess.get_file_as_string(FIXTURE)):
+		quit(3)
+		return
+	var prefs=Preferences.load_from(PREFS)
+	prefs.language="es"
+	prefs.check_updates=false
+	prefs.aircraft="extra-300-electric"
+	print("SAVE ",Preferences.save_to(PREFS,prefs,true))
+	var digest=FileAccess.get_sha256(PREFS)
+	for x in ["free","busy","released"]:
+		if x=="busy":print("LOCK ",PF._acquire(PREFS))
+		var app=_new_app()
+		app.update_state_path=STATE+x
+		app.update_running_version="0.1.0-rc6"
+		app.update_check_url=server.url()
+		var count=server.requests.size()
+		root.add_child(app)
+		await ui.settle()
+		if app.update_checker!=null:await _wait_idle(app,server)
+		for i in 8:
+			server.poll()
+			await process_frame
+		print("APP ",x," locale=",app.preferences.language," plane=",app.preferences.aircraft," writable=",app.preferences.writable," updates=",app.preferences.check_updates," checker=",app.update_checker!=null," requests=",server.requests.size()-count," card=",app.home.update_notice!=null and app.home.update_notice.visible," samefile=",digest==FileAccess.get_sha256(PREFS))
+		if x=="busy":
+			PF._release(PREFS)
+			print("AFTER_RELEASE save=",Preferences.save_to(PREFS,app.preferences)," checker=",app.update_checker!=null)
+		await ui.close_app(app)
+	server.stop()
+	quit()
+```
+
+`route_check.gd`
+
+```gdscript
+extends SceneTree
+const Catalog = preload("res://landscapes/catalog.gd")
+const Fields = preload("res://data/field_loader.gd")
+const Route = preload("res://scenery/ambient/balloon_route.gd")
+
+func _initialize():
+    var field = Fields.load_from(Fields.DEFAULT_PATH)
+    var result = Catalog.collision_world("club_field", field.field, {})
+    if not result.ok:
+        quit(2)
+        return
+    var rejected := []
+    var accepted := []
+    var highest := 0.0
+    var rejected_types := {}
+    for item in result.world.proxies:
+        if Route.clear({"identity": "test", "proxies": [item]}):
+            accepted.append(item)
+        else:
+            rejected.append(item)
+            highest = maxf(highest, -item.bounds_down_min)
+            rejected_types[item.kind] = rejected_types.get(item.kind, 0) + 1
+    print("Inventory ", result.world.identity, " total ", result.world.proxies.size())
+    print("Rejected ", rejected_types, " tallest ", highest)
+    print("Clear with rejected entries omitted ", Route.clear({"identity":"test", "proxies":accepted}))
+    var clear = Route.clear(result.world)
+    print("Stock Club clear ", clear)
+    quit(0 if clear else 1)
+```
+
+</details>
+
+## Rounds 1 to 4
+
+The 75 entries below preserve the findings, controls and reproduction steps at `cf96238a`. The [current release order](#current-release-order) supersedes the earlier ordering. For the latest companion digest, time cycle and controller checks, see the [six-commit review](#what-changed-in-the-six-new-commits).
+
 **13 December 2026** · Four audits reconciled against [main at cf96238a](https://github.com/bultodepapas/OpenRCsimulator/commit/cf96238a9d9afb250fcde4867e59e952ec1f3464) · Engineering release review
 
 **Hold the release until companion flights start reliably.** On the Club field with one companion, Fly rejects the current scripts and qualification data. Restoring one previously qualified script in a test copy brought back the flight and all four companion suites. The Settings menu is the next priority. It can save a display trial after its deadline and can silently replace newer atmospheric conditions when the pilot asks for a saved wind.
 
 **Keep the repairs that passed.** Radio recovery, FPV record persistence, Creator dimensions, the palette editor, trim rollback, battery warnings and update notices all survived direct tests. The landing lesson now starts and retries in both directions. Its feedback and neutral-stick guidance still need work.
 
-[Release order](#release-order) · [Companion evidence](#why-companion-flights-fail-again) · [Settings experiments](#two-small-settings-experiments) · [Test repairs](#two-practice-tests-need-new-navigation) · [Round 1](#round-1) · [Round 2](#round-2) · [Round 3](#round-3) · [Round 4](#round-4) · [Reproduction](#reproduction-and-limits)
+[Previous release order](#previous-release-order) · [Companion evidence](#why-companion-flights-fail-again) · [Settings experiments](#two-small-settings-experiments) · [Test repairs](#two-practice-tests-need-new-navigation) · [Round 1](#round-1) · [Round 2](#round-2) · [Round 3](#round-3) · [Round 4](#round-4) · [Reproduction](#reproduction-and-limits)
 
 ## Disposition of the earlier findings
 
@@ -22,7 +441,7 @@ The 75 entries include defects, tests, design choices and requests for measureme
 
 Two additional findings emerged during retesting. The Practice tests share an outdated assumption about menu order. A reused ray-tracing session can report the previous request after switching Off. Both are discussed below and excluded from the historical counts. The duplicate Round 2 retests are counted only in Round 1.
 
-## Release order
+## Previous release order
 
 | Order | Owner and work | Evidence required to close |
 | --- | --- | --- |
