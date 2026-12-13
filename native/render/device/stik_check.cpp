@@ -13,11 +13,10 @@ namespace {
 constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 
 struct Point { double x, y, z; };
-struct Hit { double depth = 1; unsigned role = 7; float cosine = -1; };
+struct Hit { double depth = 1; unsigned role = 7; int witness = -1; };
 
-// Use the deformed edges independently of fragment derivatives. The role
-// renderer treats both faces as opaque and lights the side facing the camera.
-float reflected(View view, Vertex a, Vertex b, Vertex c) {
+// Use deformed edges independently of fragment derivatives after sidedness rejection.
+Point normal(View view, Vertex a, Vertex b, Vertex c) {
     auto edge = [&](Vertex v) {
         return Point{(double(v.x)-a.x)*view.heading,double(v.y)-a.y,(double(v.z)-a.z)*view.heading};
     };
@@ -26,7 +25,32 @@ float reflected(View view, Vertex a, Vertex b, Vertex c) {
     const auto facing = view.altitude>0 ? view.slope*n.x+n.y : .6*n.y+.8*n.z;
     const auto length = std::hypot(n.x,n.y,n.z);
     if (!(length>0)) throw std::runtime_error("degenerate Stik lighting witness");
-    return float(std::max(0.,(n.x*view.light_x+n.y*view.light_y)*std::copysign(1.,facing)/length));
+    const double scale = std::copysign(1.,facing)/length;
+    return {n.x*scale,n.y*scale,n.z*scale};
+}
+
+// Intersect a ray through the actual map texel with the deformed triangle
+// plane. Recover the receiver from the independent camera raster and invert
+// each projection explicitly. Coordinates are relative to the same model CG.
+double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel) {
+    const double scale = double(view.width)/width;
+    const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
+    const double t = (.5-face.depth)*(view.altitude>0 ? 4 : 32);
+    Point p{u,.6*t-.8*v,.6*v+.8*t};
+    if (view.altitude>0) {
+        const double c = 1/std::hypot(1.,view.slope);
+        p = {c*(u+view.slope*t), c*(t-view.slope*u),v};
+    }
+    const double lx = view.light_x, ly = view.light_y;
+    const int i = int(std::floor((1+p.x*ly-p.y*lx)*side/2));
+    const int j = int(std::floor((1+p.z)*side/2));
+    if (i<0 || j<0 || i>=side || j>=side) throw std::runtime_error("Stik receiver outside map");
+    const double at = (double(a.x)*n.x+double(a.z)*n.z)*view.heading + n.y*(double(a.y)+view.lift) +
+                      n.z*view.travel;
+    const double along = (at-(n.x*ly-n.y*lx)*((2*i+1.)/side-1)-n.z*((2*j+1.)/side-1))/(n.x*lx+n.y*ly);
+    const double z = .5-along/4;
+    texel=j*side+i;
+    return z;
 }
 
 // Independent binary64 orthographic projection and barycentric depth at texel centres.
@@ -94,8 +118,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         }
         if (std::abs(det) < 1e-12) continue;
         const auto& vertices = fixture.frames[pose];
-        const float cosine = eye && !snap && std::abs(det)>=64 && vertices[idx[i]].role==0 ?
-            reflected(view,vertices[idx[i]],vertices[idx[i+1]],vertices[idx[i+2]]) : -1.f;
+        const int witness = eye && !snap && std::abs(det)>=64 ? int(i) : -1;
         // After snapping, pixel centres can land exactly on long horizontal or
         // vertical edges. Apply the upper/left ownership rule only to that control.
         auto inclusive = [det](Point p, Point q) {
@@ -115,7 +138,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
                 const double z = a.z+s*(b.z-a.z)+t*(c.z-a.z);
                 auto& hit = result[y*w+x];
                 if (z < hit.depth) hit = {z, unsigned(vertices[idx[i]].role),
-                    std::min({s,t,1-s-t})>.05 ? cosine : -1.f};
+                    std::min({s,t,1-s-t})>.05 ? witness : -1};
             }
         }
     }
@@ -204,8 +227,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const auto snapped = raster(fixture, pose, view, false, grid);
     int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
-    unsigned lighting = 0, wrongLighting = 0;
-    std::array<unsigned,7> hits{}, lost{};
+    unsigned extraSelf=0, missingSelf=0, gridErrors=0, deviceErrors=0;
+    unsigned lighting=0, wrongLighting=0, self=0, grazing=0, tested=0;
+    std::array<unsigned,7> hits{}, lost{}, checked{}, errors{};
     for (size_t i = 0; i < reference.size(); ++i) {
         if (!(depth[i] >= 0 && depth[i] <= 1)) throw std::runtime_error("invalid Stik depth");
         snappedDiff += (depth[i] < 1) != (snapped[i].depth < 1);
@@ -230,11 +254,13 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const int v = int(std::floor(side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         for (int x = 0; x < width; ++x) {
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
-            const float role = sample[0]-16*stamp;
+            const float value = sample[0]-16*stamp;
+            const bool shaded = fixture.receive && value>=8;
+            const float role = value-(shaded ? 8 : 0);
             if (!(role >= 0 && role <= 7 && role == std::floor(role)))
                 throw std::runtime_error("wrong Stik surface or stale stamp");
             const auto rgb = color.subspan(4*(y*width+x), 4);
-            if (rgb[3] != sample[0] || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
+            if (rgb[3] != 16*stamp+role || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
                 throw std::runtime_error("invalid Stik color");
             auto mismatch = [&](Hit expected) {
                 return role != expected.role || (role != 7 && !(std::abs(sample[1]-expected.depth) < .00004));
@@ -243,16 +269,39 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             snappedEyeErrors += mismatch(snappedEye[y*width+x]);
             if (role != 7) {
                 const auto& face = camera[y*width+x];
-                if (face.cosine>=0 && !mismatch(face) && !mismatch(snappedEye[y*width+x])) {
+                if (face.witness>=0 && !mismatch(face) && !mismatch(snappedEye[y*width+x])) {
                     ++lighting;
-                    const float expected = .25f+.75f*face.cosine;
-                    wrongLighting += std::abs(rgb[0]-.86f*expected)>.003f ||
-                        std::abs(rgb[1]-.15f*expected)>.003f || std::abs(rgb[2]-.035f*expected)>.003f;
+                    const auto& vertices = fixture.frames[pose];
+                    auto point = [&](int j) { return vertices[fixture.indices[face.witness+j]]; };
+                    const Point n = normal(view,point(0),point(1),point(2));
+                    const double cosine = std::max(0.,view.light_x*n.x+view.light_y*n.y);
+                    if (fixture.receive && cosine>0) {
+                        grazing += cosine<.02;
+                        ++checked[face.role];
+                        ++tested;
+                        size_t tap;
+                        const double plane = receiverPlane(view,x,y,face,point(0),n,tap);
+                        const double slope = (std::abs(n.x*view.light_y-n.y*view.light_x)+std::abs(n.z))/cosine;
+                        const double ref = plane-(8e-6+4e-6*slope)/4;
+                        auto occludes = [ref](double z) { return z<1 && z<ref; };
+                        const bool expectedShadow = occludes(reference[tap].depth);
+                        extraSelf += !expectedShadow && shaded;
+                        missingSelf += expectedShadow && !shaded;
+                        gridErrors += occludes(snapped[tap].depth)!=shaded;
+                        deviceErrors += occludes(depth[tap])!=shaded;
+                        errors[face.role] += expectedShadow!=shaded;
+                        self += expectedShadow;
+                    }
+                    const float expected = .25f+.75f*(shaded ? 0.f : float(cosine));
+                    const auto base = face.role==0 ? std::array{.86f,.15f,.035f} :
+                        face.role<=3 ? std::array{.055f,.055f,.055f} : std::array{.85f,.72f,.34f};
+                    wrongLighting += std::abs(rgb[0]-base[0]*expected)>.003f ||
+                        std::abs(rgb[1]-base[1]*expected)>.003f || std::abs(rgb[2]-base[2]*expected)>.003f;
                 }
                 ++visible;
                 continue;
             }
-            if (sample[1] != 0 && sample[1] != 1) throw std::runtime_error("invalid visibility");
+            if (shaded || (sample[1] != 0 && sample[1] != 1)) throw std::runtime_error("invalid visibility");
             constexpr std::array albedo{.42f, .46f, .49f};
             for (size_t k = 0; k < 3; ++k)
                 if (std::abs(rgb[k]-albedo[k]*(sample[1] == 0 ? .22f : 1.f)) > 1e-5f)
@@ -279,12 +328,21 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
               << " snapped_diff=" << snappedDiff << " eye_errors=" << eyeErrors << " snapped_eye=" << snappedEyeErrors
               << " depth_errors=" << wrongDepth << " ground_errors=" << wrongGround
               << " snapped_ground=" << snappedGround << " lighting_errors=" << wrongLighting << "/" << lighting
+              << " extra_self=" << extraSelf << " miss_self=" << missingSelf << " snap_mismatch=" << gridErrors
+              << " gpu_mismatch=" << deviceErrors << " self=" << self << " self_errors=" << extraSelf+missingSelf
+              << "/" << tested << " grazing=" << grazing << " self_roles=";
+    for (size_t r=0; r<checked.size(); ++r) std::cout << errors[r] << "/" << checked[r] << ",";
+    std::cout
               << " strut_errors=" << lost[5] << "/" << hits[5] << " roles=";
     for (size_t r = 0; r < hits.size(); ++r) std::cout << lost[r] << "/" << hits[r] << ",";
     std::cout << '\n';
     // Account for subpixel snapping and ties independently of total silhouette area.
     if (!hits[5]) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
+    if (fixture.receive && (tested<100 || extraSelf+missingSelf>5+tested/1000))
+        throw std::runtime_error("Stik self-shadow mismatch");
+    for (size_t r=1; r<checked.size(); ++r)
+        if (errors[r]>2+checked[r]/100) throw std::runtime_error("Stik gear self-shadow mismatch");
     if (lighting<250 || wrongLighting*100>lighting) throw std::runtime_error("Stik lighting mismatch");
     if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
     for (size_t r = 1; r < hits.size(); ++r)

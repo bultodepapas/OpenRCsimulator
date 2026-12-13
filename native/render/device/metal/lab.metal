@@ -61,8 +61,9 @@ fragment Pixel horizonLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
     bool shade = d.flags.w == 1;
     float2 hard = sampleBeam(0,1,0,basis.x,basis.y,ns,d.inset,shade,false);
     float2 disc = integrateDisc(basis.x,basis.y,ns,d.inset,shade,d.flags.w==2);
+    bool planeOK = planeControl(d.cascade.z,d.cascade.w,d.light.z,d.flags.w==3);
     return {float4(float3(0.125f+disc.x+disc.y),1),float4(hard.x,disc,float(16*d.flags.y+in.role)),
-            float2(basis.x,hard.y)};
+            float2(planeOK ? basis.x : -2.0f,hard.y)};
 }
 fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
                             depth2d<float,access::read> map [[texture(0)]],
@@ -168,8 +169,20 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
         if (dot(n,eye)<0) n = -n;
         float incident = dot(n.xy,d.light.xy);
         if (d.flags.z == 2) incident = abs(incident);
-        color = base*(0.25+0.75*reflectedCosine(incident,incident));
+        if (d.flags.z>=3 && incident>0) {
+            float3 q = projection(in.world,d);
+            float size = float(map.get_width());
+            float2 address = q.xy*size;
+            if (!(all(address>=0) && all(address<size)))
+                return {float4(1,0,1,0),float4(1,0,1,0),float2(-1)};
+            float2 shift = (floor(address)+0.5f-address)*d.light.z/size;
+            float stored = map.read(uint2(address));
+            float nu = n.x*d.light.y-n.y*d.light.x;
+            v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            if (d.flags.z==4) v=1.0f;
+        }
+        color = base*(0.25+0.75*v*reflectedCosine(incident,incident));
     }
     float code = float(16*d.flags.y+in.role);
-    return {float4(color,1),float4(color,code),float2(code,in.role == 7 ? v : in.clip.z)};
+    return {float4(color,1),float4(color,code),float2(code+(in.role!=7 && v==0 ? 8 : 0),in.role == 7 ? v : in.clip.z)};
 }
