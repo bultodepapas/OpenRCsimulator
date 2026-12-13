@@ -953,6 +953,15 @@ msgstr "時間：%s"
 msgid "Day"
 msgstr "昼間"
 
+msgid "Mountain rainbow"
+msgstr "山にかかる虹"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "次のフライトで、クラブの山並みに時折虹がかかります。晴れた空で「北国の冬の正午」をお試しください。"
+
+msgid "Northern winter noon"
+msgstr "北国の冬の正午"
+
 msgid "Golden hour"
 msgstr "ゴールデンアワー"
 
@@ -14415,5 +14424,5 @@ msgstr "軽量モデル"
 msgid "Detailed 3D"
 msgstr "詳細3Dモデル"
 
-msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "クラブ飛行場での次の飛行機のフライトでは、天候を「無風」に設定し、RCサーキットをオフにしてください。自動ではシーンの詳細度が「高」または「最高」のときに詳細3Dモデルを使用します。熱気球にはネイティブの飛行物理エンジンが必要です。"
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "クラブ飛行場ではRCサーキットをオフにして、無風または風速5 m/s以下の一定の水平風で飛行機を操縦してください。自動ではシーンの詳細度が「高」または「最高」のときに詳細3Dモデルを使用します。熱気球にはネイティブの飛行物理エンジンが必要です。"

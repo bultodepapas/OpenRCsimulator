@@ -156,8 +156,8 @@ class OpenRCNativeAmbient : public RefCounted {
 		passes_ = {};
 		habitat_ = {};
 		if (features_ & balloon) {
-			const auto east = air(520, 0, -105, origin_).wind_e;
-			const auto sample = air(520, balloon_.start_east(east), -105, origin_);
+			// Uniform wind and the same 105 m altitude everywhere on the entry ellipse.
+			const auto sample = air(520, 0, -105, origin_);
 			if (!balloon_.bind(origin_, seed_, int(id[7]), sample))
 				features_ &= ~balloon;
 		}

@@ -36,6 +36,7 @@ class TransferDirector {
 	std::array<uint64_t, 2> ids_{};
 	std::array<int, 6> skins_{{0, 1, 2, 3, 4, 5}};
 	TransferClearance owner_{};
+	uint64_t motion_seed_ = 0;
 	int lead_ = 0, override_ = -1;
 	int64_t last_ = -1, start_ = 0, exit_ = 0;
 	bool reserved_ = false, visible_ = false;
@@ -70,10 +71,11 @@ class TransferDirector {
 			c.far_slots < 1 || skin < -1 || skin > 5 || c.through_tick < tick + first_start + blend + drain ||
 			!(std::abs(air.wind_e + 1.5) <= 1e-8))
 			return false;
+		motion_seed_ = seed;
 		for (unsigned i = 5; i > 0; --i)
 			std::swap(skins_[i], skins_[next_random(seed) % (i + 1)]);
 		override_ = skin;
-		if (!motion_[0].bind(tick, 0, skin_for(1), air))
+		if (!motion_[0].bind(tick, motion_seed_, skin_for(1), air, Entry::transfer_lead))
 			return false;
 		ids_[0] = 1;
 		last_ = tick;
@@ -114,7 +116,7 @@ class TransferDirector {
 		} else if (tick == start_ && reserved_) {
 			const uint64_t next_id = ids_[lead_] + 1;
 			const AirSample air = sample(520.0, 495.0, -105.0, tick);
-			if (motion_[incoming].bind(tick, 0, skin_for(next_id), air, true))
+			if (motion_[incoming].bind(tick, motion_seed_ + next_id, skin_for(next_id), air, Entry::transfer_successor))
 				ids_[incoming] = next_id;
 		}
 		if (!lead_alive) {

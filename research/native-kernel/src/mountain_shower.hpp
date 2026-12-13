@@ -14,7 +14,10 @@ inline double mountain_shower_strength(std::int64_t seed, double seconds) {
 	constexpr int ridge = 0x52494447;
 	constexpr int interval = 720;
 	const auto field_seed = static_cast<std::uint32_t>(seed);
-	const double shifted = seconds + key(field_seed, ridge, 0, 0) % interval;
+	// Start the weather timeline in its second block. At the stock mountain
+	// field a short flight then crosses the next shower after about a minute.
+	constexpr int start_offset = interval + 15;
+	const double shifted = seconds + start_offset + key(field_seed, ridge, 0, 0) % interval;
 	const auto slot = static_cast<std::int64_t>(shifted / interval);
 	const double start = 20.0 + key(field_seed, ridge, slot, 1) % 470;
 	const double duration = 75.0 + key(field_seed, ridge, slot, 2) % 61;

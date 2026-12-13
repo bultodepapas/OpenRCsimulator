@@ -4,6 +4,7 @@ extends RefCounted
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 
+static var mountain_rainbow := true
 static var _balloon_model := "off"
 static var _tree_detail := "full"
 static var _ground_simple := false
@@ -29,6 +30,7 @@ static func ensure_ground_global() -> void:
 
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
+	mountain_rainbow = bool(config.get("mountain_rainbow", true))
 	_balloon_model = str(config.get("balloon_model", "off"))
 	var detail := str(config.get("tree_detail", "full"))
 	if detail != _tree_detail:

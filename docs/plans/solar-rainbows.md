@@ -1,4 +1,4 @@
-# Sunlit rain and sprinkler rainbows
+# Solar rainbows at the Club
 
 **SC-RAINBOW · Developer plan**
 
@@ -6,7 +6,17 @@
 
 A clear patch opens behind the pilot. A short red rim appears on the sunlit side of the distant shower. Green and soft blue follow underneath. The rim fades over a gap in the rain. The aircraft banks in front of it. From the cockpit, flying low past an irrigated field, a few degrees of the same spectrum appear against dark crops and slip away as the viewing angle changes.
 
-The stock Club flight has two developer studies, `--ambient-study=rainbow` and `--ambient-study=spray`. The current implementation uses one spectral lookup, a finite illuminated storm volume and a separate pasture sprinkler. Both require the native Club flight on an admitted renderer. [Study controls and admission](../research/scenery-implementation/SC-SKY-01/README.md#run-a-study)
+Alongside the mountain rainbow, the stock Club flight has two developer studies, `--ambient-study=rainbow` and `--ambient-study=spray`. The current implementation uses one spectral lookup, a finite illuminated storm volume and a separate pasture sprinkler. Both require the native Club flight on an admitted renderer. [Study controls and admission](../research/scenery-implementation/SC-SKY-01/README.md#run-a-study)
+
+## A classic rainbow over the mountains
+
+In Home, choose **Club field → Time of day → Northern winter noon**. Leave the sky on **Classic**, choose **Calm** and fly. Look north over the runway with the pilot camera zoomed out. With the factory sky seed, distant drops begin to arrive after 64 seconds of simulation. The shower reaches full strength at 88 seconds and has passed by 191 seconds. Future showers vary in timing and strength on screen as the water and cloud cover move. The northern preset uses solar noon on 15 February at 62° N, 25° E. Other daylight selections can produce a bow when sunlight reaches the drops at a visible angle.
+
+**Settings → Graphics → Details → Mountain rainbow** controls the next flight. Technical launches can use `--time_of_day=winter_noon` and opt out with `--mountain-rainbow=off`. The native visual binding and the Club ridge geometry must be installed.
+
+Two Denali photographs guided the curve across the skyline and the way the color dies into the slopes. The Sun sits behind the observer. The red edge is about 42° from the antisolar direction, so the crown rises higher as the Sun drops. A distant mountain shower supplies the water while the runway stays dry. Cloud transmission and the rain texture vary the brightness along the arc. [Alaska Travel photograph](https://www.alaskatravel.com/advice/weather/) · [The Nature Conservancy photograph](https://www.nature.org/en-us/newsroom/tnc-supports-pride-month/) · [WMO primary rainbow](https://cloudatlas.wmo.int/en/primary-rainbow.html)
+
+The native scheduler reads the sky seed and unwrapped simulation time. During a visible episode a single depth-tested mesh beyond the far ridge samples the shared spectral lookup. The GPU estimates sunlight at its vertices and animates the water density. The presenter creates the mesh on first use. [Matched pilot views and verification](../research/scenery-implementation/SC-RAINBOW-RIDGE/README.md)
 
 ## Visual priorities after the first playable pass
 

@@ -14,7 +14,7 @@ Home saves a time choice. The Evening choice starts at golden hour and advances 
     "$(app/get-godot.sh)" --path app -- --quick-flight --time_of_day=golden_hour --time_scale=20
     "$(app/get-godot.sh)" --path app -- --quick-flight --time=18:30 --date=2026-06-21 --lat=40 --lon=-3.7 --utc_offset=2
 
-Available named presets include dawn, sunrise, morning, noon, afternoon, golden_hour, sunset, blue_hour, night and night_dark. Without a resolved time, direct technical launches preserve the calibrated 225° azimuth / 45° fixed sun for parity. That fixed reference is not described as astronomical noon.
+The Home choice **Northern winter noon** (`--time_of_day=winter_noon`) lights the Club with the low southern Sun of a northern winter day. Look north for a [passing mountain rainbow](plans/solar-rainbows.md#a-classic-rainbow-over-the-mountains). Other named presets include dawn, sunrise, morning, noon, afternoon, golden_hour, sunset, blue_hour, night and night_dark. Without a resolved time, direct technical launches preserve the calibrated 225° azimuth / 45° fixed sun for parity. That fixed reference is not described as astronomical noon.
 
 ## Night field and campfire
 

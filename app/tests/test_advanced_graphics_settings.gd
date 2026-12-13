@@ -81,6 +81,12 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
 	settings._show_category(3)
+	var rainbow: CheckButton = settings.find_child("MountainRainbow", true, false)
+	_check("mountain rainbows are enabled on a new profile", rainbow.button_pressed and FieldDetail.mountain_rainbow)
+	rainbow.button_pressed = false
+	settings.keep_changes()
+	_check("disabling the mountain rainbow is saved for the next flight",
+		not FieldDetail.mountain_rainbow and not DisplayPreferences.load_from(PREFS + ".display").mountain_rainbow)
 	var balloon_picker: OptionButton = settings.find_child("BalloonModel", true, false)
 	_check("the Club balloon defaults to Off", balloon_picker.get_selected_metadata() == "off"
 		and FieldDetail.balloon_model("high") == "off")
@@ -154,6 +160,7 @@ func _run() -> void:
 	settings._restore_graphics_defaults()
 	settings.keep_changes()
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
+	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	_check("restoring graphics defaults also turns off the balloon",
 		FieldDetail.balloon_model("high") == "off" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "off")
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.

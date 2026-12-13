@@ -1040,6 +1040,15 @@ msgstr "Ora: %s"
 msgid "Day"
 msgstr "Giorno"
 
+msgid "Mountain rainbow"
+msgstr "Arcobaleno sulle montagne"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "Durante il prossimo volo potrà apparire un arcobaleno sulle montagne del Club. Prova Mezzogiorno d’inverno nordico con il cielo sereno."
+
+msgid "Northern winter noon"
+msgstr "Mezzogiorno d’inverno nordico"
+
 msgid "Golden hour"
 msgstr "Ora dorata"
 
@@ -15191,5 +15200,5 @@ msgstr "Modello leggero"
 msgid "Detailed 3D"
 msgstr "3D dettagliato"
 
-msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "Per il prossimo volo in aereo sul campo del club, scegli «Calma» nelle impostazioni meteo e disattiva il circuito RC. La modalità automatica usa il modello 3D dettagliato con i livelli di dettaglio della scena Alto ed Estremo. La mongolfiera richiede il motore nativo di fisica del volo."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "Al campo del club, disattiva il circuito RC e vola con un aeroplano in aria calma o con vento orizzontale costante fino a 5 m/s. La modalità automatica usa il modello 3D dettagliato con i livelli di dettaglio della scena Alto ed Estremo. La mongolfiera richiede il motore nativo di fisica del volo."

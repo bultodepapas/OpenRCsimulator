@@ -60,15 +60,17 @@ void fragment() {
 	vec2 spectral_uv = solar_spectrum_uv(theta);
 	vec2 dx = dFdx(spectral_uv);
 	vec2 dy = dFdy(spectral_uv);
+	vec2 streak_uv = vec2(UV.x * 2.3 + UV.y * 0.10, UV.y * 0.64 - sim_clock * (3.0 / 1024.0));
+	vec2 streak_dx = dFdx(streak_uv);
+	vec2 streak_dy = dFdy(streak_uv);
 	if (theta >= radians(78.0)) { discard; }
 	vec3 spectrum = textureGrad(bow_lut, spectral_uv, dx, dy).rgb;
 	// Broad support keeps a complete bow possible. Drifting wet strands and
 	// feathered edges break its symmetry without moving the optical cone.
-	vec2 streak_uv = vec2(UV.x * 2.3 + UV.y * 0.10, UV.y * 0.64 - sim_clock * (3.0 / 1024.0));
-	float strands = texture(shaft_texture, streak_uv).a;
+	float strands = textureGrad(shaft_texture, streak_uv, streak_dx, streak_dy).a;
 	float edge = 1.0 - smoothstep(0.70, 1.0, abs(2.0 * UV.x - 1.0));
 	float top = smoothstep(0.0, 0.22, UV.y);
-	float column = mix(0.34, 0.80, strands) * edge * top;
+	float column = mix(0.10, 0.28, strands) * edge * top;
 	ALBEDO = encode_for_engine(spectrum * direct_rgb * SPECTRAL_RESPONSE
 			* transmission * exp(-haze_density * length(sight)));
 	ALPHA = water * column;

@@ -1390,6 +1390,7 @@ func _prepare_flight() -> void:
 		if not fallback_warning.is_empty() and not args.has("trace") and not args.has("capture"):
 			push_warning(fallback_warning)
 	if not _scripted and landscape_id == "club_field" and workshop_trial.is_empty() and donor_visual.is_empty() \
+			and (not interactive_start or FieldDetail.mountain_rainbow) \
 			and str(args.get("mountain-rainbow", "auto")) != "off" and not args.has("ambient-study") \
 			and is_instance_valid(_field_node) and _field_node.has_node("DistantRidges"):
 		var shower_script := preload("res://render/weather/mountain_shower.gd")

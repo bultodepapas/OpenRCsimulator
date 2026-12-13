@@ -965,6 +965,15 @@ msgstr "Время: %s"
 msgid "Day"
 msgstr "День"
 
+msgid "Mountain rainbow"
+msgstr "Радуга над горами"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "Во время следующего полёта над горами клуба иногда может появляться радуга. Попробуйте режим «Северный зимний полдень» при ясном небе."
+
+msgid "Northern winter noon"
+msgstr "Северный зимний полдень"
+
 msgid "Golden hour"
 msgstr "Золотой час"
 
@@ -15165,5 +15174,5 @@ msgstr "Упрощённая модель"
 msgid "Detailed 3D"
 msgstr "Детальная 3D-модель"
 
-msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "Для следующего полёта на самолёте на поле клуба выберите погоду «Штиль» и отключите трассу RC. Автоматический режим использует детальную 3D-модель при высокой и максимальной детализации сцены. Для воздушного шара требуется нативный движок физики полёта."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "На поле клуба отключите трассу RC и летайте на самолёте в штиль или при постоянном горизонтальном ветре до 5 м/с. Автоматический режим использует детальную 3D-модель при высокой и максимальной детализации сцены. Для воздушного шара требуется нативный движок физики полёта."

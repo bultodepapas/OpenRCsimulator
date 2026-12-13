@@ -76,6 +76,7 @@ const DEFAULTS := {
 	"flag_animation": "auto",
 	"birds": "normal",
 	"balloon_model": "off",
+	"mountain_rainbow": true,
 	"runway_meadow": "on",
 	"rc_track": "auto",
 	"shadow_quality": ShadowSettings.DEFAULTS.shadow_quality,
@@ -119,7 +120,7 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
@@ -339,7 +340,7 @@ static func recommended_defaults() -> Dictionary:
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The physical RC circuit
 ## belongs to the flight scenario; restoring graphics must preserve its terrain and collision choice.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -437,6 +438,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
+	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", DEFAULTS.mountain_rainbow)
 	raw.balloon_model = cfg.get_value("graphics", "balloon_model", DEFAULTS.balloon_model)
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
@@ -557,6 +559,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "ground_detail", checked.config.ground_detail)
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
+	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
 	cfg.set_value("graphics", "balloon_model", checked.config.balloon_model)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
@@ -638,6 +641,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var flag_animation: Variant = raw.get("flag_animation", DEFAULTS.flag_animation)
 	if typeof(flag_animation) != TYPE_STRING or flag_animation not in FLAG_ANIMATIONS:
 		errors.append("flag_animation must be auto, static, basic or detailed")
+	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
+	if typeof(mountain_rainbow) != TYPE_BOOL:
+		errors.append("mountain_rainbow must be boolean")
 	var balloon_model: Variant = raw.get("balloon_model", DEFAULTS.balloon_model)
 	if typeof(balloon_model) != TYPE_STRING or balloon_model not in BALLOON_MODELS:
 		errors.append("balloon_model must be off, auto, classic or detailed")
@@ -698,6 +704,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"flag_animation": flag_animation,
 		"birds": birds,
 		"balloon_model": balloon_model,
+		"mountain_rainbow": mountain_rainbow,
 		"runway_meadow": runway_meadow,
 		"rc_track": rc_track,
 		"ui_scale": float(raw.ui_scale),

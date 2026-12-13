@@ -22,7 +22,7 @@ void continuity() {
 	std::array<int64_t, 2> last_sample{{-1, -1}};
 	int64_t expected_tick = birth;
 	auto sample = [&](double north, double east, double down, int64_t tick) {
-		assert(north == 520 && std::abs(east) <= 495.2 && down < -101 && down > -109);
+		assert(north == 520 && std::abs(east) <= 495.2 && down < -90 && down > -115);
 		assert(tick == expected_tick);
 		if (tick <= birth + retire) {
 			// At the first overlap the tracks are physically on opposite sides.
@@ -81,7 +81,7 @@ void refusal(Fault fault) {
 	if (fault == Fault::too_short)
 		c.through_tick = birth + first + repeat + length + delay - 1;
 	assert(pair.bind(birth, 11, 3, west, c));
-	assert(solo.bind(birth, 11, 3, west));
+	assert(solo.bind(birth, 11, 3, west, Entry::transfer_lead));
 	auto sample = [&](double, double e, double, int64_t t) {
 		if (fault == Fault::birth_weather && t == birth + first && e == 495)
 			return AirSample{0, 3, 0, 1.225, 288.15};

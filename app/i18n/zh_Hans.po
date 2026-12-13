@@ -866,6 +866,15 @@ msgstr "时段：%s"
 msgid "Day"
 msgstr "白天"
 
+msgid "Mountain rainbow"
+msgstr "山间彩虹"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "下次飞行时，俱乐部的山脊上偶尔会出现彩虹。可以尝试晴空下的“北国冬日正午”。"
+
+msgid "Northern winter noon"
+msgstr "北国冬日正午"
+
 msgid "Golden hour"
 msgstr "黄金时刻"
 
@@ -14364,5 +14373,5 @@ msgstr "轻量模型"
 msgid "Detailed 3D"
 msgstr "精细 3D 模型"
 
-msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "下次在俱乐部机场飞行固定翼飞机时，请将天气设为“无风”并关闭 RC 赛道。场景细节设为高或极高时，自动模式使用精细 3D 模型。热气球需要原生飞行物理引擎。"
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "在俱乐部机场关闭 RC 赛道，在无风或水平风速稳定且不超过 5 米/秒的条件下飞行固定翼飞机。场景细节设为高或极高时，自动模式使用精细 3D 模型。热气球需要原生飞行物理引擎。"

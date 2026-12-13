@@ -132,6 +132,7 @@ var _aircraft_detail_picker: OptionButton
 var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
+var _mountain_rainbow_toggle: CheckButton
 var _balloon_model_picker: OptionButton
 var _birds_picker: OptionButton
 var _runway_meadow_picker: OptionButton
@@ -467,9 +468,12 @@ func _build() -> void:
 	_ground_detail_picker = _camera_picker("GroundDetail", "ground_detail", DisplayPreferences.GROUND_DETAILS)
 	_add_row(_shadow_group, "Ground detail", _ground_detail_picker)
 	_set_localized_tooltip(_ground_detail_picker, "Simplifies grass shading while keeping runway markings and terrain cues.")
+	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
+		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
+	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
 	_balloon_model_picker = _camera_picker("BalloonModel", "balloon_model", DisplayPreferences.BALLOON_MODELS)
 	_add_row(_shadow_group, "Hot air balloon", _balloon_model_picker)
-	_set_localized_tooltip(_balloon_model_picker, "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics.")
+	_set_localized_tooltip(_balloon_model_picker, "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics.")
 	_shadow_quality_picker = _shadow_picker("ShadowQuality", "shadow_quality", ShadowSettings.QUALITY)
 	_add_row(_shadow_group, "Shadow quality", _shadow_quality_picker)
 	_set_localized_tooltip(_shadow_quality_picker, "Higher shadow quality can increase GPU cost.")
@@ -1687,6 +1691,7 @@ func _sync_controls() -> void:
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
+	_mountain_rainbow_toggle.set_pressed_no_signal(_draft.get("mountain_rainbow", DisplayPreferences.DEFAULTS.mountain_rainbow))
 	_select_metadata(_balloon_model_picker, _draft.get("balloon_model", DisplayPreferences.DEFAULTS.balloon_model))
 	_select_metadata(_birds_picker, _draft.get("birds", DisplayPreferences.DEFAULTS.birds))
 	_select_metadata(_tree_detail_picker, _draft.tree_detail)

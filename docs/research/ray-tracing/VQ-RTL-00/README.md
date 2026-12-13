@@ -156,7 +156,7 @@ What the frames show:
 - Ray tracing changes little of the picture. The clear gain is local: porch and pavilion shade in the clubhouse view, a crisper and slightly darker aircraft shadow in the close-up.
 - The shade is dark enough. In the noon close-up, display-space shade on grass is 0.22–0.28 of the sunlit grass per channel with Full (0.26–0.35 official), bluer than the sunlit grass. What reads as fake is that the fill has the same colour everywhere and the grass is one uniform yellow-green (mean display sRGB 113, 133, 70 at the pilot's eye in both engines).
 - At golden hour both engines show a dark, muddy field with almost no visible shadow, as the [S8 review](../VQ-RT-S8/README.md) found.
-- **The lake is black on the official engine in the morning**, not only at sunset. With Full it is a pale grey-blue with ripple bands and no visible reflection of the trees or sky. Repair before any lake work ([plan step M3](../../../plans/ray-traced-realism.md#43-materials)).
+- **The lake is black on the official engine in the morning**, not only at sunset. With Full it is a pale grey-blue with ripple bands and no visible reflection of the trees or sky. Repair before any lake work ([plan step M3](../../../plans/ray-traced-realism.md#5-phase-1-repair-the-inputs)).
 - The aircraft's paint is a flat red with a white highlight; its underside does not show the dark ground.
 
 These are display values after tonemapping. Scene-referred ratios need linear captures, which the plan's verification step V1 adds.

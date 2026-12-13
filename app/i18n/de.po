@@ -1048,6 +1048,15 @@ msgstr "Tageszeit: %s"
 msgid "Day"
 msgstr "Tag"
 
+msgid "Mountain rainbow"
+msgstr "Regenbogen über den Bergen"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "Beim nächsten Flug kann gelegentlich ein Regenbogen über den Bergen des Clubs erscheinen. Probiere Nordischer Wintermittag bei klarem Himmel."
+
+msgid "Northern winter noon"
+msgstr "Nordischer Wintermittag"
+
 msgid "Golden hour"
 msgstr "Goldene Stunde"
 
@@ -15309,5 +15318,5 @@ msgstr "Einfaches Modell"
 msgid "Detailed 3D"
 msgstr "Detailliertes 3D-Modell"
 
-msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "Wähle für den nächsten Flug mit einem Flugzeug auf dem Vereinsflugplatz das Wetter „Ruhig“ und schalte die RC-Strecke aus. Die Automatik verwendet bei den Szenendetails Hoch und Extrem das detaillierte 3D-Modell. Der Ballon benötigt die native Flugphysik."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "Schalte auf dem Vereinsflugplatz die RC-Strecke aus und fliege ein Flugzeug bei Windstille oder gleichmäßigem horizontalem Wind bis 5 m/s. Die Automatik verwendet bei den Szenendetails Hoch und Extrem das detaillierte 3D-Modell. Der Ballon benötigt die native Flugphysik."

@@ -31,6 +31,9 @@ const PRESETS := {
 	sunrise = {month = 6, day = 21, event = "rising", sun_elevation_deg = 1.0},
 	morning = {month = 6, day = 21, event = "rising", sun_elevation_deg = 25.0},
 	noon = {month = 6, day = 21, event = "highest"},
+	# A northern daylight choice for the Club. Solve local noon so the low Sun lights the north-facing view.
+	winter_noon = {month = 2, day = 15, event = "highest",
+		site = {latitude_deg = 62.0, longitude_deg = 25.0, utc_offset_h = 2.0}},
 	afternoon = {month = 6, day = 21, event = "setting", sun_elevation_deg = 35.0},
 	golden_hour = {month = 6, day = 21, event = "setting", sun_elevation_deg = 6.0},
 	sunset = {month = 6, day = 21, event = "setting", sun_elevation_deg = 0.5},
@@ -59,11 +62,11 @@ static var _moon_view_cache := {}
 
 
 ## The Home choices (FW-27), in the order the Home button cycles; "day" is the calibrated fixed sun.
-const HOME_CHOICES: Array[String] = ["day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night",
+const HOME_CHOICES: Array[String] = ["day", "dawn", "golden_hour", "sunset", "blue_hour", "winter_noon", "evening", "moonrise", "night",
 	"night_dark"]
 ## English labels of the Home choices (translated by the interface).
 const HOME_LABELS := {day = "Day", dawn = "Dawn", golden_hour = "Golden hour", sunset = "Sunset",
-	blue_hour = "Blue hour", evening = "Evening, time passing", moonrise = "Moonrise, time passing", night = "Night, full moon",
+	blue_hour = "Blue hour", winter_noon = "Northern winter noon", evening = "Evening, time passing", moonrise = "Moonrise, time passing", night = "Night, full moon",
 	night_dark = "Night, no moon"}
 ## Flowing choices (FW-61): a start preset and a time scale. "evening": golden hour at ×20, so about four minutes of
 ## flight bring sunset, dusk with the club lights coming on, and the first stars (estimate of a fun pace).
@@ -111,6 +114,7 @@ static func resolve(args: PackedStringArray = OS.get_cmdline_user_args()) -> Dic
 	if preset.is_empty() and clock.is_empty():
 		return {time_of_day = false}
 	var when := REFERENCE.duplicate()
+	when.merge(PRESETS.get(preset, {}).get("site", {}), true)
 	var date: String = get.call("date", "OPENRC_DATE")
 	if not date.is_empty():
 		var parts := date.split("-")

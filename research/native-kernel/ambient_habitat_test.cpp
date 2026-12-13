@@ -34,12 +34,11 @@ std::array<double,2> emitted_energy(int hz) {
 }
 
 int main() {
-    // Seed 1's first 110-second shower arrives 181 seconds into the flight.
+    // The stock field is dry at launch and crosses a shower in a short flight.
     for (auto [time, strength] : std::array<std::array<double,2>,7>{{
-            {0,0},{181,0},{193,.5},{205,1},{267,1},{279,.5},{291,0}}})
-        assert(mountain_shower_strength(1,time)==strength);
-    assert(mountain_shower_strength(10,.05)==1 && mountain_shower_strength(10,60)==0);
-    assert(mountain_shower_strength(1253,850)==1 && mountain_shower_strength(1253,60)==0);
+            {0,0},{64,0},{76,.5},{88,1},{167,1},{179,.5},{191,0}}})
+        assert(mountain_shower_strength(1253,time)==strength);
+    assert(mountain_shower_strength(25,.05)==1 && mountain_shower_strength(25,60)==0);
     for (double seconds : {-1., std::numeric_limits<double>::quiet_NaN(),
                             std::numeric_limits<double>::infinity(), 1e20})
         assert(mountain_shower_strength(1,seconds)==0);
