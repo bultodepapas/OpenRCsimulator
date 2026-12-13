@@ -61,6 +61,11 @@ var _meshes: Array[Mesh] = []
 var _material: ShaderMaterial
 var _skin := -1
 var _lod := 0
+var _detail_limit: int
+
+
+func _init(detail_limit: int = 3) -> void:
+	_detail_limit = clampi(detail_limit, 1, LEVELS.size())
 
 
 func configure(primary_layer: int) -> void:
@@ -72,8 +77,8 @@ func configure(primary_layer: int) -> void:
 	shader.code = FABRIC
 	_material = ShaderMaterial.new()
 	_material.shader = shader
-	for label: String in LEVELS:
-		var packed := load(ASSET_DIR + label + ".glb") as PackedScene
+	for level in _detail_limit:
+		var packed := load(ASSET_DIR + LEVELS[level] + ".glb") as PackedScene
 		if packed == null:
 			_meshes.clear()
 			return
@@ -101,7 +106,7 @@ func configure(primary_layer: int) -> void:
 
 func publish(pose_xyz: Vector3, swing: Vector2, glow: float, flame: float,
 		coverage: float, skin: int, lod: int) -> void:
-	if _draw == null or lod < 1 or lod > LEVELS.size() or skin < 0 or skin >= SKINS.size() \
+	if _draw == null or lod < 1 or lod > _meshes.size() or skin < 0 or skin >= SKINS.size() \
 			or not pose_xyz.is_finite() or not swing.is_finite() or not is_finite(glow) \
 			or not is_finite(flame) or not is_finite(coverage) or coverage <= 0.0:
 		hide()

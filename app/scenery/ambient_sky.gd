@@ -148,7 +148,7 @@ func _bind() -> bool:
 		_triangle = _make_triangle()
 		add_child(_triangle)
 	if _features & BALLOON and _balloon == null:
-		_balloon = load("res://scenery/ambient/balloon.gd").new()
+		_balloon = load("res://scenery/ambient/balloon.gd").new(_detail)
 		add_child(_balloon)
 		_balloon.configure(Layers.PRIMARY)
 	if _features & TRAFFIC and _passes == null:

@@ -34,5 +34,15 @@ func _initialize() -> void:
 	view.publish(Vector3(NAN, 0, 0), Vector2.ZERO, 0.0, 0.0, 1.0, 0, 1)
 	assert(not view.visible)
 	view.free()
+	# A tier only retains the meshes its native director can request.
+	for limit in [1, 2]:
+		var capped := Balloon.new(limit)
+		capped.configure(Layers.PRIMARY)
+		assert(capped._meshes.size() == limit)
+		capped.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 1.0, 0, limit)
+		assert(capped.visible)
+		capped.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 1.0, 0, limit + 1)
+		assert(not capped.visible)
+		capped.free()
 	print("SC-BAL installed corridor, imported LOD, skin and draw checks passed")
 	quit()

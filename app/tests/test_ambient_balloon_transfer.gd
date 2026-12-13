@@ -1,5 +1,6 @@
 ## SC-BAL-02 fixed Club study. Supply --transfer-out=<fresh dir> to capture
 ## the actual field before, during and after the concealed handoff at 1080p.
+## Add --transfer-sky-only for an independent lit-sky positive control.
 extends SceneTree
 
 const Balloon := preload("res://scenery/ambient/balloon.gd")
@@ -25,6 +26,7 @@ var _ticket := PackedInt64Array()
 var _view := PackedFloat64Array()
 var _tick := 0
 var _out := ""
+var _sky_only := false
 var _failed := false
 
 
@@ -41,10 +43,14 @@ func _require(ok: bool, label: String) -> bool:
 
 func _run() -> void:
 	var required := false
+	_sky_only = OS.get_cmdline_user_args().has("--transfer-sky-only")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--transfer-out="):
 			_out = arg.trim_prefix("--transfer-out=")
 		required = required or arg == "--require-transfer" or not _out.is_empty()
+	if _sky_only and not _require(not _out.is_empty(), "--transfer-sky-only requires --transfer-out"):
+		quit(1)
+		return
 	var status: Dictionary = load("res://sim/native_stage.gd").library_status(true)
 	if status.ok and ClassDB.class_exists(&"OpenRCNativeAmbient"):
 		_native = ClassDB.instantiate(&"OpenRCNativeAmbient")
@@ -71,7 +77,10 @@ func _run() -> void:
 	_viewport.add_child(scene)
 	if not _out.is_empty():
 		DisplayColor.configure(_viewport)
-		World.build(scene, loaded.field)
+		if _sky_only:
+			_light_sky_control(scene)
+		else:
+			World.build(scene, loaded.field)
 	_camera = Camera3D.new()
 	scene.add_child(_camera)
 	var ref: Dictionary = Postcard.VIEWS.pilot_north
@@ -82,7 +91,7 @@ func _run() -> void:
 	_camera.far = 25000.0
 	_camera.current = true
 	for i in 2:
-		var slot := Balloon.new()
+		var slot := Balloon.new(1)
 		scene.add_child(slot)
 		slot.configure(Layer)
 		_slots.append(slot)
@@ -136,8 +145,28 @@ func _run() -> void:
 	_slots.clear()
 	_viewport.free()
 	if not _failed:
-		print("SC-BAL-02 fixed Club transfer interface passed through tick ", _tick, " world ", world.world.identity)
+		var verdict := "sky-only positive control" if _sky_only else "fixed Club transfer interface"
+		print("SC-BAL-02 ", verdict, " passed through tick ", _tick, " world ", world.world.identity)
 	quit(1 if _failed else 0)
+
+
+## Leave the full stock collision survey active. This isolated viewport draws
+## only the two study subjects over a uniform daylight background.
+func _light_sky_control(scene: Node3D) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.51, 0.71, 0.90)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.84, 0.89, 0.98)
+	env.ambient_light_energy = 0.55
+	var lighting := WorldEnvironment.new()
+	lighting.environment = env
+	scene.add_child(lighting)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-35, 145, 0)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = false
+	scene.add_child(sun)
 
 
 func _read_view() -> void:
@@ -179,6 +208,8 @@ func _capture(label: String, packet: Array) -> void:
 	var pixels := DisplayColor.display_image(_viewport.get_texture().get_image(), _viewport.use_hdr_2d)
 	if not _require(pixels != null and pixels.get_size() == RASTER, "actual internal pixels"):
 		return
+	if _sky_only:
+		label = "sky-only-" + label
 	_require(pixels.save_png(_out.path_join(label+".png")) == OK, "write capture")
 	if packet[1] == 0:
 		return
@@ -195,6 +226,6 @@ func _capture(label: String, packet: Array) -> void:
 			var b := baseline.get_pixel(x, y)
 			if maxf(absf(a.r-b.r), maxf(absf(a.g-b.g), absf(a.b-b.b))) > 0.04:
 				changed += 1
-	_require(changed > 40, "visible hull against matched field")
+	_require(changed > 40, "visible hull against matched background")
 	print("SC-BAL-02 ", label, " projected center ", center, " changed pixels ", changed)
 	active.show()
