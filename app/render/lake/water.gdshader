@@ -11,6 +11,20 @@ render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley, specular_sc
 
 global uniform float sim_clock;
 
+#ifdef OPENRC_LAKE_CAPTURE
+// M3 diagnostics are compiled only by the landscape capture script.
+// 1 removes transmission, 2 body scatter, 3 direct lights, 4 fog, 5 separates radiance.
+uniform int lake_term = 0;
+
+float water_fresnel(float cosine) {
+	const float eta = 1.333;
+	float ct = sqrt(1.0 - (1.0 - cosine * cosine) / (eta * eta));
+	float rs = (cosine - eta * ct) / (cosine + eta * ct);
+	float rp = (eta * cosine - ct) / (eta * cosine + ct);
+	return 0.5 * (rs * rs + rp * rp);
+}
+#endif
+
 // SA-16: the ground's spatial cloud shade also removes the sun's direct light from the water. Same field, same
 // shared tile (render/cloud_shadow_map.gd) and the same uniforms the atmosphere already commits to the ground;
 // strength 0 (the default, Cloud shadows Off, or no clouds) skips it, leaving the transmission at 1.
@@ -190,6 +204,14 @@ void fragment() {
 		refracted_uv = SCREEN_UV;
 	}
 	vec3 scene_color = textureLod(screen_texture, refracted_uv, 0.0).rgb;
+#ifdef OPENRC_LAKE_CAPTURE
+	if (lake_term == 1) {
+		scene_color = vec3(0.0);
+	}
+	if (lake_term == 2) {
+		depth_tint = vec3(0.0);
+	}
+#endif
 	vec3 transmitted_color = mix(scene_color, depth_tint, absorption);
 
 	float fresnel = pow(1.0 - clamp(dot(normalize(wave_normal_view), normalize(VIEW)), 0.0, 1.0), 5.0);
@@ -211,6 +233,18 @@ void fragment() {
 	float shore_band = 1.0 - smoothstep(shore_foam_start_m, shore_foam_end_m, max(shore_distance_m, 0.0));
 	float crest_weight = smoothstep(-0.015, 0.045, raw_height * shore_fade.x);
 	float foam_amount = shore_band * (0.025 + 0.055 * crest_weight);
+#ifdef OPENRC_LAKE_CAPTURE
+	if (lake_term == 5) {
+		// Screen colour already contains lighting. Approximate path length
+		// along the sampled view ray and light only the scattered body colour.
+		float path = max(view_depth_at(refracted_uv, INV_PROJECTION_MATRIX) - surface_depth_view, 0.0);
+		path = min(path / max(normalize(VIEW).z, 0.001), 12.0);
+		float transmittance = exp(-path * absorption_per_m);
+		float transmitted = 1.0 - water_fresnel(clamp(dot(wave_normal_view, normalize(VIEW)), 0.0, 1.0));
+		EMISSION = scene_color * (transmitted * transmittance * (1.0 - foam_amount));
+		ALBEDO = depth_tint * (transmitted * (1.0 - transmittance));
+	}
+#endif
 	ALBEDO = mix(ALBEDO, foam_color.rgb, foam_amount);
 
 	vec3 to_fragment = world_position - CAMERA_POSITION_WORLD;
@@ -220,6 +254,11 @@ void fragment() {
 		+ lobe_term(view_ray);
 	FOG = vec4(haze, 1.0 - exp(-beta * camera_distance));
 
+#ifdef OPENRC_LAKE_CAPTURE
+	if (lake_term == 4) {
+		FOG.a = 0.0;
+	}
+#endif
 	// SA-16: the ground's cloud transmission (render/ground.gdshader), evaluated at the water surface.
 	cloud_transmission = 1.0;
 	if (cloud_shadow_strength > 0.0 && cloud_coverage > 0.0 && sun_dir.y > 0.01) {
@@ -249,6 +288,11 @@ float water_schlick(float u) {
 
 void light() {
 	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
+#ifdef OPENRC_LAKE_CAPTURE
+	if (lake_term == 3) {
+		transmission = 0.0;
+	}
+#endif
 	float n_dot_l = min(dot(NORMAL, LIGHT), 1.0);
 	float c_n_dot_l = max(n_dot_l, 0.0);
 	float c_n_dot_v = max(dot(NORMAL, VIEW), 1e-4);
