@@ -13,3 +13,15 @@ The pinned contact effect on the Linux 0018 research lane also darkened distant 
 Count pixels with any RGB difference over one code from Off. The two north morning Off PNGs across binaries matched exactly. Five pixels changed by more than one code on the repeated ground trial, maximum 14. All 12 captures used the RTX 3060 Ti, 1920×1080, 4× MSAA and Khronos synchronization validation. No validation failures.
 
 The ground mask includes consolidated field surfaces. The screen term can also pick up a nearby fence and cannot classify missing grass casters. The patch restricts composition, leaving full-screen compute cost intact. Keep the setting experimental until camera motion, fringe contrast and timing pass.
+
+## Camera pan
+
+[Per-draw results](pan.json) cover 25 draws per mode on Uranio. At 09:00 the camera turned 6° in half-degree steps and returned. The Stik and world stayed fixed at 1.5 s. All 75 draws matched their camera, sun and 564-instance controls at 1920×1080, 4× MSAA. Vulkan synchronization validation reported no errors.
+
+| Contacts | Changed against Off | Top 380 rows | Outer 64 pixels | Changed on return at equal pose | Peak return error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 0 | 0 | 0 | 0 | 0 |
+| Stock | 26,972–29,651 | 21,502–24,802 | 1,861–3,371 | 40–80 | 62 |
+| Ground | 2,889–3,320 | 0 | 0 | 1–6 | 30 |
+
+Counts use the same one-code threshold as the stills. The ground restriction kept changes away from the measured border throughout this sweep. Equal camera poses with contacts still differed in the foreground. Keep contacts experimental. The pan cannot establish stability on moving foliage or aircraft, or the cost of the underlying screen pass.

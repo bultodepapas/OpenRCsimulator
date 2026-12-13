@@ -261,7 +261,7 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [N3 line visibility](../research/ray-tracing/VQ-RTL-N3/README.md) passed 21 checks including RGB pulses, occlusion and reflected highlights. The [stock night pose](../research/ray-tracing/VQ-RTL-N1/README.md#club-at-night) still needs a visibility review.
 
-[S2 ground contacts](../research/ray-tracing/VQ-RTL-S2/README.md) removed distant tree changes in all three still views. Check moving edges before promotion.
+[S2 ground contacts](../research/ray-tracing/VQ-RTL-S2/README.md) removed distant tree changes in all three still views. The [camera sweep](../research/ray-tracing/VQ-RTL-S2/README.md#camera-pan) kept the outer 64 pixels clean. Up to six foreground pixels differed by more than one code on return. Keep the effect experimental.
 
 ## 10. Phase 6: top tier
 
