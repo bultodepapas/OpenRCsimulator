@@ -183,6 +183,9 @@ var _language_status: Label
 var _language_retry: Button
 var _language_save_error: int = OK
 var _language_save_protected := false
+var _gpu_review_button: Button
+var _gpu_review_preview := false
+var _gpu_review_undo := false
 var _keep_button: Button
 var _revert_button: Button
 var _update_auto_toggle: CheckButton
@@ -527,6 +530,9 @@ func _build() -> void:
 	graphics_page.add_child(graphics_actions)
 	graphics_actions.add_child(_shadow_group_button)
 	graphics_actions.add_child(defaults_button)
+	_gpu_review_button = _button("Preview new GPU settings", "QuietButton", "GpuReview")
+	_gpu_review_button.pressed.connect(preview_gpu_review)
+	graphics_actions.add_child(_gpu_review_button)
 	_graphics_restart_button = _button("Restart in Standard" if HighGraphics.active() else "Enable High (restart)", "QuietButton", "GraphicsRestart")
 	_graphics_restart_button.disabled = true
 	_graphics_restart_button.pressed.connect(func() -> void:
@@ -1189,7 +1195,25 @@ func _trial_preview_ready() -> bool:
 	return _trial_receipt_ready(_trial_reconstruction, _trial_viewport_rid, _trial_viewport_mode, _trial_viewport_scale, policy, scope, status, failure)
 
 
+## Adapter migration uses the same presentation preview, Keep, Revert and display timeout as manual settings.
+func preview_gpu_review() -> void:
+	if _has_pending_changes():
+		return
+	var changes := display_preferences.adapter_review_changes()
+	_gpu_review_undo = changes.is_empty()
+	if _gpu_review_undo:
+		changes = display_preferences.adapter_review_changes(true)
+	if changes.is_empty():
+		return
+	_show_category(3)
+	_draft.merge(changes, true)
+	_gpu_review_preview = true
+	_on_graphics_option_changed()
+	_grab_settings_focus(_keep_button)
+
+
 func _restore_graphics_defaults() -> void:
+	_gpu_review_preview = false
 	var recommended := DisplayPreferences.recommended_defaults() # VQ-07h: this GPU's first-launch values
 	for key: String in DisplayPreferences.graphics_default_keys(): # the set telemetry's graphics_profile compares
 		_draft[key] = recommended[key]
@@ -1533,12 +1557,15 @@ func keep_changes() -> void:
 	if not _calibration_reset_display_committed or _draft != _saved:
 		if _calibration_reset_pending:
 			err = display_preferences.save_gpu_defaults(_draft)
+		elif _gpu_review_preview:
+			err = display_preferences.save_adapter_review(_draft, _gpu_review_undo)
 		else:
 			err = display_preferences.save(_draft)
 		if err != OK:
 			_set_status("save_error", err)
 			feedback_requested.emit(&"reject")
 			return
+		_gpu_review_preview = false
 		var ray_tracing_was := str(_saved.get("ray_tracing", "off"))
 		_saved = _draft.duplicate(true)
 		# VQ-RT-F4: keeping ray tracing Off clears a crash latch, so the player can try it again. Like the calibration
@@ -1574,6 +1601,7 @@ func keep_changes() -> void:
 
 
 func _revert() -> void:
+	_gpu_review_preview = false
 	_calibration_reset_pending = false
 	_calibration_reset_display_committed = false
 	_cancel_trial_draw_wait()
@@ -1591,6 +1619,13 @@ func _revert() -> void:
 
 
 func _expire_display_trial() -> void:
+	if _gpu_review_preview:
+		# Roll back the proposed detail changes as well. Keep unrelated edits in the draft.
+		var proposed := display_preferences.adapter_review_changes(_gpu_review_undo)
+		for key: String in proposed:
+			if _draft[key] == proposed[key]:
+				_draft[key] = _saved[key]
+		_gpu_review_preview = false
 	# The safety timer owns only display-test keys. Sound/accessibility edits
 	# remain in the draft until Keep, explicit Revert or Close resolves them.
 	for key: String in DISPLAY_TRIAL_KEYS:
@@ -1869,6 +1904,12 @@ func _has_pending_changes() -> bool:
 
 func _sync_action_buttons() -> void:
 	var dirty := _has_pending_changes()
+	if _gpu_review_button != null:
+		var review := not display_preferences.adapter_review_changes().is_empty()
+		var undo := not display_preferences.adapter_review_changes(true).is_empty()
+		_gpu_review_button.visible = review or undo
+		_gpu_review_button.disabled = dirty
+		_gpu_review_button.text = "Undo GPU settings change" if undo else "Preview new GPU settings"
 	var focus_was_on_action := false
 	var focus_was_on_keep := false
 	if is_inside_tree():

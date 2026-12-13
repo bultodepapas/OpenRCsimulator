@@ -315,7 +315,8 @@ public:
 	bool ready() const { return ready_; }
 	const HeliStageModel &model() const { return model_; }
 
-	godot::Dictionary prepare_helicopter(const godot::Dictionary &snapshot) {
+	template <class LakeDecoder>
+	godot::Dictionary prepare_helicopter(const godot::Dictionary &snapshot, LakeDecoder decode_lake) {
 		ready_ = false;
 		stage_ready_ = false;
 		tick_ready_ = false;
@@ -323,12 +324,18 @@ public:
 		WeatherSnapshotDecoder dec;
 		godot::String format;
 		godot::Dictionary context, skids;
-		if (!dec.keys(snapshot, "helicopter snapshot", {"format", "context", "skids", "surfaces"}) || snapshot.size() != 4 ||
-			!dec.string(snapshot, "format", format) || format != godot::String("openrc-nk3-helicopter-snapshot-v1") ||
-			!dec.dictionary(snapshot, "context", context) || !dec.dictionary(snapshot, "skids", skids)) return failure(dec.error.empty() ? "invalid helicopter snapshot" : dec.error);
+		const bool wet = snapshot.has("lake");
+		if (snapshot.size() != (wet ? 5 : 4) || !dec.string(snapshot, "format", format) ||
+			format != godot::String(wet ? "openrc-nk3-helicopter-lake-snapshot-v1" : "openrc-nk3-helicopter-snapshot-v1") ||
+			!dec.dictionary(snapshot, "context", context) || !dec.dictionary(snapshot, "skids", skids)) return failure("invalid helicopter snapshot");
 		if (!snapshot.has("surfaces") || snapshot["surfaces"].get_type() != godot::Variant::PACKED_FLOAT64_ARRAY) return failure("missing helicopter surface table");
 		const godot::PackedFloat64Array surfaces = snapshot["surfaces"];
 		HeliStageModel candidate;
+		if (wet) {
+			godot::Dictionary lake;
+			if (!dec.dictionary(snapshot, "lake", lake) || lake.is_empty() || !decode_lake(lake, candidate.lake))
+				return failure("invalid helicopter lake terrain");
+		}
 		if (!surfaces.is_empty()) candidate.surfaces.values.assign(surfaces.ptr(), surfaces.ptr() + surfaces.size());
 		candidate.surfaces.valid = surface_table_is_valid(candidate.surfaces.values);
 		if (!candidate.surfaces.valid || !heli_decode_context(dec, context, candidate) || !heli_decode_skids(dec, skids, candidate.skids)) {
@@ -344,8 +351,9 @@ public:
 	// Preparation and tick decoding are boundary operations. The resulting
 	// RK evaluator uses no Godot model or environment callback. Helicopter's
 	// current session admits only a uniform, steady/gust weather provider.
-	godot::Dictionary prepare_heli_stage(const godot::Dictionary &snapshot, const godot::Dictionary &weather) {
-		const godot::Dictionary helicopter = prepare_helicopter(snapshot);
+	template <class LakeDecoder>
+	godot::Dictionary prepare_heli_stage(const godot::Dictionary &snapshot, const godot::Dictionary &weather, LakeDecoder decode_lake) {
+		const godot::Dictionary helicopter = prepare_helicopter(snapshot, decode_lake);
 		if (!static_cast<bool>(helicopter["ok"])) return helicopter;
 		const godot::Dictionary prepared_weather = weather_.prepare_weather(weather);
 		if (!static_cast<bool>(prepared_weather["ok"])) {

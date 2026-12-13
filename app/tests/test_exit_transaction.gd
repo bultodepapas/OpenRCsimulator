@@ -25,6 +25,15 @@ class DiskRecorder extends "res://sim/recorder.gd":
 		return super.stop(output_path if path.is_empty() else path)
 
 
+## Keep the real header and row packets and fail only the final footer.
+class FooterFailure extends "res://sim/flight_log.gd":
+	func _write_packet(value: Dictionary) -> bool:
+		if value.get("kind") == "footer":
+			_failed("Flight log footer could not be written.", ERR_FILE_CANT_WRITE)
+			return false
+		return super._write_packet(value)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -54,6 +63,7 @@ func _run() -> void:
 	await _discard_cancel_and_retry()
 	await _retry_and_leave()
 	await _end_flight_transaction()
+	await _incomplete_log_departure()
 	await _workshop_recovery_transaction()
 	await _incumbent_statistics_modal()
 	_remove_fixture(directory)
@@ -257,6 +267,30 @@ func _end_flight_transaction() -> void:
 	check("successful End returns Home without quitting or closing the app session", app.flight == null
 		and app.home != null and app.quit_requests == 0 and not app._exit_request_active
 		and not bool(app.statistics_service.data.clean_exit))
+	await ui.close_app(app)
+
+
+func _incomplete_log_departure() -> void:
+	var app := await _make_app("incomplete-log")
+	var log_file := FooterFailure.new(app.flight.session)
+	app.flight.flight_log = log_file
+	var path := scratch.path_join("incomplete.orfl")
+	check("recording starts with a real file", log_file.start(path) == OK)
+	app.open_pause()
+	app.change_aircraft()
+	var dialog := app._incomplete_log_dialog
+	check("failed footer keeps Pause and offers the retained path", is_instance_valid(dialog)
+		and dialog.visible and dialog.dialog_text.contains(ProjectSettings.globalize_path(path))
+		and app.flight != null and not log_file.recording and FileAccess.file_exists(path))
+	if is_instance_valid(dialog):
+		dialog.confirmed.emit()
+		check("Stay cancels the catalog destination", app.screens.is_top("pause") and not app._exit_request_active)
+		app.change_aircraft()
+		var retry := app._incomplete_log_dialog
+		if is_instance_valid(retry):
+			retry.custom_action.emit("continue")
+		await ui.settle()
+		check("acknowledged incomplete file permits the requested Hangar", app.flight == null and app.home != null and app.home._pages[1].visible)
 	await ui.close_app(app)
 
 

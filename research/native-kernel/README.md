@@ -478,7 +478,10 @@ changes before stale coefficients can run; they do not serialize, hash or decode
 Native checkpoints use an outer `openrc-flight-checkpoint v14` envelope carrying the backend and library identity.
 Helicopter native checkpoints use `openrc-helicopter-checkpoint v9`, retaining the reference v8 physical fields,
 heading-memory law, contact law and lake identity, and adding the backend identity. Versions v1–v7 are explicitly
-refused after the composed-terrain and conservative rotor-disc contact correction.
+refused. The dry contact law retains its identity. Lake-enabled checkpoints also require the swept-water law.
+The helicopter stage oracle exercises the stock lake on Linux and Windows, including both starts, checkpoint
+continuation, bank and shore samples, low overflight and a water strike. Pass `--option time-lake=true` to
+the helicopter stage oracle for paired headless stage timings. Package and device results apply to their measured target.
 Fixed-wing reference checkpoint formats/hashes stay unchanged. Exact replay requires that identity; explicit candidate
 replay may use reference and reports `solver_changed`. A backend change during recording leaves an incomplete
 diagnostic prefix. See [flight logging](../../docs/FLIGHT-LOGGING.md).

@@ -11,6 +11,8 @@ extends Node
 
 const Detail := preload("res://render/aircraft_detail.gd")
 
+const Reconstruction := preload("res://render/reconstruction.gd")
+
 const NODE_NAME := &"FlightShell"
 ## Largest imported LOD error (mesh metres) batched into the shell.
 const BASE_ERROR_M := 0.002
@@ -514,12 +516,17 @@ func _process(_delta: float) -> void:
 ## the error Godot's own mesh LOD selection tolerates there at an LOD bias of one.
 func view_error(camera: Camera3D, viewport: Viewport) -> float:
 	var scale := maxf(_aircraft.global_basis.get_scale().x, 0.000001)
-	var height := float(viewport.get_visible_rect().size.y) * viewport.scaling_3d_scale
-	if height <= 0.0: return 0.0
-	var metres_per_pixel := camera.size / height
+	var pixels := Reconstruction.nominal_input_size(Reconstruction.viewport_output_size(viewport), viewport.scaling_3d_scale)
+	var extent := float(pixels.y if camera.keep_aspect == Camera3D.KEEP_HEIGHT else pixels.x)
+	if extent <= 0.0:
+		return 0.0 # Unknown embedder size: preserve the separate meshes.
+	var metres_per_pixel := camera.size / extent
 	if camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
 		var distance := maxf(camera.near, camera.global_position.distance_to(_aircraft.global_transform * _centre) - _radius * scale)
-		metres_per_pixel = 2.0 * distance * tan(deg_to_rad(camera.fov) * 0.5) / height
+		if camera.projection == Camera3D.PROJECTION_FRUSTUM:
+			metres_per_pixel *= distance / camera.near
+		else:
+			metres_per_pixel = 2.0 * distance * tan(deg_to_rad(camera.fov) * 0.5) / extent
 	return metres_per_pixel * viewport.mesh_lod_threshold / scale
 
 

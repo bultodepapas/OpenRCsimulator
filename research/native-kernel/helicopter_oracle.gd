@@ -63,10 +63,10 @@ func _checks() -> void:
 			session.free()
 
 
-func _make_session(field: Dictionary, start: String, weather_id: String) -> Node:
+func _make_session(field: Dictionary, start: String, weather_id: String, lake: Dictionary = {}) -> Node:
 	var session: Node = HelicopterSession.new()
 	session.input_enabled = false
-	if not session.setup(HELICOPTER_PATH, HELICOPTER_ID) or not session.set_field(field):
+	if not session.setup(HELICOPTER_PATH, HELICOPTER_ID) or not session.set_field(field) or not session.set_lake_context(lake):
 		_failures.append("helicopter setup %s/%s: %s" % [start, weather_id, str(session.start_error)])
 		session.free()
 		return null

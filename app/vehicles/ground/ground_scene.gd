@@ -43,6 +43,38 @@ const LensStack = preload("res://render/lens/lens_stack.gd")
 const LensSettings = preload("res://render/lens/lens_settings.gd")
 
 
+## Only this detached object is visible to the writer thread. The activity publishes the verified
+## temporary file on its owning thread, or removes it if the scene was cancelled during the write.
+class CheckpointWriter extends RefCounted:
+	var thread := Thread.new()
+	var temporary := ""
+	var destination := ""
+	var candidate := {}
+
+	func write(snapshot: Dictionary) -> Error:
+		candidate = Session.encode_checkpoint_snapshot(snapshot)
+		if candidate.is_empty(): return ERR_INVALID_DATA
+		var made := DirAccess.make_dir_recursive_absolute(temporary.get_base_dir())
+		if made != OK: return made
+		var contents := JSON.stringify(candidate, "\t", true, true).to_utf8_buffer()
+		var error := write_temp(contents)
+		if error != OK: return error
+		var verify := FileAccess.open(temporary, FileAccess.READ)
+		if verify == null: return ERR_FILE_CANT_READ
+		if verify.get_length() != contents.size(): return ERR_FILE_CORRUPT
+		for start in range(0, contents.size(), 64 * 1024):
+			var end := mini(start + 64 * 1024, contents.size())
+			if verify.get_buffer(end - start) != contents.slice(start, end): return ERR_FILE_CORRUPT
+		return verify.get_error()
+
+	func write_temp(contents: PackedByteArray) -> Error:
+		var file := FileAccess.open(temporary, FileAccess.WRITE)
+		if file == null: return FileAccess.get_open_error()
+		file.store_buffer(contents)
+		file.flush()
+		return file.get_error()
+
+
 ## Adapts the scene's stopped/export-pending recording to the application exit guard.
 class DepartureRecorder extends RefCounted:
 	var _owner_ref: WeakRef
@@ -145,6 +177,8 @@ var _sound: AudioStreamPlayer3D
 var _nitro_sound: NitroAudio
 var checkpoint_path := "user://rcv/checkpoint.json"
 var _checkpoint := {}
+var _checkpoint_writer: CheckpointWriter
+signal checkpoint_save_finished(saved: bool)
 var _checkpoint_backup_path := ""
 var _jump_time := -1.0
 var _jump_origin := Vector2.ZERO
@@ -1072,7 +1106,11 @@ func handle_action(action: String) -> void:
 			else:
 				_finish_recording()
 		"save":
-			if _save_checkpoint():
+			if _checkpoint_writer != null: return
+			dashboard.message("Saving the current run…", "Guardando el recorrido actual…")
+			var saved := await _save_checkpoint()
+			if not is_inside_tree(): return
+			if saved:
 				if dashboard.checkpoint_notice.visible:
 					dashboard.show_checkpoint_inspection(CheckpointReview.inspect(session, _checkpoint, checkpoint_path))
 				dashboard.message("State saved in " + checkpoint_path, "Estado guardado en " + checkpoint_path)
@@ -1081,9 +1119,11 @@ func handle_action(action: String) -> void:
 			else:
 				dashboard.message("Could not save state. Previous save kept.", "No se pudo guardar el estado. Se conservó el guardado anterior.")
 		"review_checkpoint":
+			if _checkpoint_writer != null: return
 			dashboard.show_checkpoint_inspection(CheckpointReview.inspect(session, _checkpoint, checkpoint_path), true)
 		"close_checkpoint_review": dashboard.close_checkpoint_review()
 		"restore":
+			if _checkpoint_writer != null: return
 			# Inspect again at the action boundary; review never changes the recorder or cache.
 			var info: Dictionary = CheckpointReview.inspect(session, _checkpoint, checkpoint_path)
 			dashboard.show_checkpoint_inspection(info)
@@ -1097,7 +1137,10 @@ func handle_action(action: String) -> void:
 			else:
 				dashboard.show_checkpoint_inspection({"status": "refused"})
 		"home":
-			if departure_managed or _finish_recording(): home_requested.emit()
+			if departure_managed:
+				home_requested.emit()
+			elif _finish_recording():
+				request_activity_departure(home_requested.emit, func() -> void: pass)
 
 func _restore_checkpoint_file() -> bool:
 	var info: Dictionary = CheckpointReview.inspect(session, {}, checkpoint_path)
@@ -1121,24 +1164,45 @@ func _commit_checkpoint(info: Dictionary) -> bool:
 ## Commit both disk and cache only after a complete, verified sibling-temp write.
 ## This handles reported I/O failure; it does not promise power-loss durability.
 func _save_checkpoint() -> bool:
-	var candidate: Dictionary = session.checkpoint()
-	if candidate.is_empty():
-		return false
+	if _checkpoint_writer != null: return false
+	var snapshot: Dictionary = session.checkpoint_snapshot()
+	if snapshot.is_empty(): return false
 	var destination := ProjectSettings.globalize_path(checkpoint_path)
-	if DirAccess.make_dir_recursive_absolute(destination.get_base_dir()) != OK:
-		return false
-	var temporary := destination + ".tmp-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
-	var contents := JSON.stringify(candidate, "\t", true, true)
-	var error := _write_checkpoint_temp(temporary, contents)
-	if error == OK:
-		var verify := FileAccess.open(temporary, FileAccess.READ)
-		if verify == null:
-			error = ERR_FILE_CANT_READ
-		else:
-			var bytes := contents.to_utf8_buffer()
-			if verify.get_length() != bytes.size() or verify.get_buffer(bytes.size()) != bytes or verify.get_error() != OK:
-				error = ERR_FILE_CORRUPT
-			verify.close()
+	var job := _new_checkpoint_writer()
+	job.destination = destination
+	job.temporary = destination + ".tmp-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	if job.thread.start(job.write.bind(snapshot)) != OK: return false
+	_checkpoint_writer = job
+	get_tree().process_frame.connect(_poll_checkpoint_writer)
+	return await checkpoint_save_finished
+
+
+func _poll_checkpoint_writer() -> void:
+	var job := _checkpoint_writer
+	if job == null or job.thread.is_alive(): return
+	get_tree().process_frame.disconnect(_poll_checkpoint_writer)
+	var destination := job.destination
+	var error: Error = job.thread.wait_to_finish()
+	_checkpoint_writer = null
+	if destination != ProjectSettings.globalize_path(checkpoint_path):
+		error = ERR_SKIP
+	var saved := _publish_checkpoint(job, destination, error)
+	checkpoint_save_finished.emit(saved)
+
+
+func _new_checkpoint_writer() -> CheckpointWriter:
+	return CheckpointWriter.new()
+
+
+func request_activity_departure(proceed: Callable, stay: Callable) -> void:
+	if _checkpoint_writer != null and not await checkpoint_save_finished:
+		stay.call()
+		return
+	proceed.call()
+
+
+func _publish_checkpoint(job: CheckpointWriter, destination: String, error: Error) -> bool:
+	var temporary := job.temporary
 	var backup := temporary + ".previous"
 	# Godot 4.7.2 on Windows deletes an existing rename destination before moving.
 	# Move the old save aside first, so even a failed commit cannot destroy it.
@@ -1156,21 +1220,11 @@ func _save_checkpoint() -> bool:
 	if not _checkpoint_backup_path.is_empty() and FileAccess.file_exists(_checkpoint_backup_path):
 		DirAccess.remove_absolute(_checkpoint_backup_path)
 	_checkpoint_backup_path = ""
-	_checkpoint = candidate
+	_checkpoint = job.candidate
 	return true
 
 func _move_checkpoint_file(from: String, to: String) -> Error:
 	return DirAccess.rename_absolute(from, to)
-
-func _write_checkpoint_temp(path: String, contents: String) -> Error:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(contents)
-	file.flush()
-	var error := file.get_error()
-	file.close()
-	return error
 
 func _finish_recording() -> bool:
 	if not is_instance_valid(session):
@@ -1299,7 +1353,8 @@ func _event(event: Dictionary) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if not departure_managed and (dashboard == null or _finish_recording()): get_tree().quit()
+		if not departure_managed and (dashboard == null or _finish_recording()):
+			request_activity_departure(get_tree().quit, func() -> void: pass)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_focused = false
 		_shortcut_buttons.clear()
@@ -1318,6 +1373,14 @@ func _start_ray_tracing() -> void:
 
 
 func _exit_tree() -> void:
+	if _checkpoint_writer != null:
+		# Managed navigation drains a requested save. A forced detach cancels publication and owns cleanup.
+		var job := _checkpoint_writer
+		get_tree().process_frame.disconnect(_poll_checkpoint_writer)
+		_checkpoint_writer = null
+		job.thread.wait_to_finish()
+		if FileAccess.file_exists(job.temporary): DirAccess.remove_absolute(job.temporary)
+		checkpoint_save_finished.emit(false)
 	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	if not _presentation_context.is_empty():
 		World.restore_presentation_context(_presentation_context)

@@ -14189,3 +14189,81 @@ msgstr "场地光源预算 · 聚光灯 %d/%d · 点光源 %d/%d"
 
 msgid "A receiving surface has reached its light limit."
 msgstr "一个受光面已达到光源数量上限。"
+
+msgid "Show first-flight hints again"
+msgstr "再次显示首次飞行提示"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "无法保存个人最佳成绩和奖牌（%s）。"
+
+msgid "Cyclic roll"
+msgstr "横滚周期变距"
+
+msgid "Cyclic pitch"
+msgstr "俯仰周期变距"
+
+msgid "Collective"
+msgstr "总距"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "遥控飞艇操作（模式 2）"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "油门（左摇杆向上 / W-S）：主推力"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "俯仰杆后拉（右摇杆向下 / 下箭头）：推力转向上方，机头抬起"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "俯仰杆前推：升降舵使机头下俯，尾部推力抬升机尾"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "偏航（左摇杆左右 / A-D）：尾部推进器和方向舵"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "横滚（右摇杆左右 / 左右箭头）：两侧推力差"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "摇杆拉到底时推力偏转超过垂直方向，可减速并悬停"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P 或 Esc：暂停菜单   R：重新开始   C / Shift+C：切换视角   H：此帮助"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10：开始/停止飞行日志（.orfl）   F11：添加标记"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "恢复前请降低油门并使偏航摇杆回中。"
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "飞艇会继续漂移。提前减小推力，并改变推力方向制动。"
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "与真实飞艇一样，其稳定性有限。请用小幅方向舵输入持续修正。"
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑：加速 · A/D / ←/→：转向 · 空格 / S / ↓：制动 · 无倒挡\nC：摄像机 · R：复位 · Esc：车库 · Enter：继续"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S 或 ↑/↓：前进 / 倒车 · A/D 或 ←/→：转向 · 空格：制动\nC：摄像机 · R：复位 · Esc：车库 · Enter：继续"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左摇杆：转向 · %s：加速 · %s：制动 · 按住 %s + %s：倒车\n%s：摄像机 · %s：复位 · %s：车库 / 继续"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左摇杆：转向 · %s：加速 · %s：制动 · 无倒挡\n%s：摄像机 · %s：复位 · %s：车库 / 继续"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s：重新开始 · %s：前照灯"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s：辅助灯"
+
+msgid "GPU changed · Preview new settings"
+msgstr "显卡已更换 · 预览新设置"
+
+msgid "Preview new GPU settings"
+msgstr "预览新显卡设置"
+
+msgid "Undo GPU settings change"
+msgstr "撤销显卡设置更改"

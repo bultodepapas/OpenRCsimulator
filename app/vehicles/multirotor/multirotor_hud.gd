@@ -711,43 +711,43 @@ func set_controls_help(bindings: Dictionary) -> void:
 
 ## Translated controls lines for `bindings` (see set_controls_help); the keyboard and an unknown source keep the
 ## Mode 2 keyboard layout. A switch-bound arm or mode names that switch only: its key and button toggles are off.
-func controls_help_lines(bindings: Dictionary) -> PackedStringArray:
+static func controls_help_lines(bindings: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var source := str(bindings.get("source", "keyboard"))
 	match source:
 		"gamepad":
 			var axes: Dictionary = bindings.get("axes", {}) if typeof(bindings.get("axes")) == TYPE_DICTIONARY else {}
-			lines.append(_tr("FPV QUAD CONTROLS (gamepad)"))
-			lines.append(_tr("Throttle: %s (keyboard W/S)") % _axis_text(axes.get("throttle", -1)))
-			lines.append(_tr("Yaw: %s (keyboard A/D)") % _axis_text(axes.get("yaw", -1)))
-			lines.append(_tr("Roll: %s (keyboard Left/Right arrows)") % _axis_text(axes.get("roll", -1)))
-			lines.append(_tr("Pitch: %s, forward = nose down (keyboard Up/Down arrows)") % _axis_text(axes.get("pitch", -1)))
+			lines.append(TranslationServer.translate("FPV QUAD CONTROLS (gamepad)"))
+			lines.append(TranslationServer.translate("Throttle: %s (keyboard W/S)") % _axis_text(axes.get("throttle", -1)))
+			lines.append(TranslationServer.translate("Yaw: %s (keyboard A/D)") % _axis_text(axes.get("yaw", -1)))
+			lines.append(TranslationServer.translate("Roll: %s (keyboard Left/Right arrows)") % _axis_text(axes.get("roll", -1)))
+			lines.append(TranslationServer.translate("Pitch: %s, forward = nose down (keyboard Up/Down arrows)") % _axis_text(axes.get("pitch", -1)))
 		"radio":
-			lines.append(_tr("FPV QUAD CONTROLS (radio)"))
-			lines.append(_tr("Sticks: throttle, yaw, roll and pitch as calibrated for your radio in Controls."))
+			lines.append(TranslationServer.translate("FPV QUAD CONTROLS (radio)"))
+			lines.append(TranslationServer.translate("Sticks: throttle, yaw, roll and pitch as calibrated for your radio in Controls."))
 		_:
 			for line: String in KEYBOARD_HELP:
-				lines.append(_tr(line))
+				lines.append(TranslationServer.translate(line))
 	var arm_aux := str(bindings.get("arm_aux", ""))
 	if arm_aux == "arm":
-		lines.append(_tr("Arm or disarm: the Arm switch (%s). Arm with the throttle low.") % str(bindings.get("arm_control", "")))
+		lines.append(TranslationServer.translate("Arm or disarm: the Arm switch (%s). Arm with the throttle low.") % str(bindings.get("arm_control", "")))
 	elif arm_aux == "gear":
-		lines.append(_tr("Arm or disarm: the radio switch set as Landing gear (%s). Arm with the throttle low.") \
+		lines.append(TranslationServer.translate("Arm or disarm: the radio switch set as Landing gear (%s). Arm with the throttle low.") \
 			% str(bindings.get("arm_control", "")))
 	elif not str(bindings.get("arm_button", "")).is_empty():
-		lines.append(_tr("Arm or disarm: E or gamepad LB. Arm with the throttle low."))
+		lines.append(TranslationServer.translate("Arm or disarm: E or gamepad LB. Arm with the throttle low."))
 	else:
-		lines.append(_tr("Arm or disarm: E. Arm with the throttle low."))
+		lines.append(TranslationServer.translate("Arm or disarm: E. Arm with the throttle low."))
 	if bindings.get("mode_switch") == true:
-		lines.append(_tr("Flight mode: the Flight mode switch (%s), OFF Angle, ON Acro.") % str(bindings.get("mode_control", "")))
+		lines.append(TranslationServer.translate("Flight mode: the Flight mode switch (%s), OFF Angle, ON Acro.") % str(bindings.get("mode_control", "")))
 	elif not str(bindings.get("mode_button", "")).is_empty():
-		lines.append(_tr("Flight mode Acro/Angle: M or gamepad RB. Acro on a radio, Angle on a gamepad or keyboard at start."))
+		lines.append(TranslationServer.translate("Flight mode Acro/Angle: M or gamepad RB. Acro on a radio, Angle on a gamepad or keyboard at start."))
 	else:
-		lines.append(_tr("Flight mode Acro/Angle: M. Acro on a radio, Angle on a gamepad or keyboard at start."))
+		lines.append(TranslationServer.translate("Flight mode Acro/Angle: M. Acro on a radio, Angle on a gamepad or keyboard at start."))
 	var restart := str(bindings.get("restart_control", "")) if bindings.get("restart_control") != null else ""
 	if not restart.is_empty():
-		lines.append(_tr("Restart on the pad: R or %s on the controller.") % restart)
-	lines.append(_tr("Turtle mode (flip over after a crash): %s while disarmed, arm and push the stick toward the side to flip to, then disarm to fly on.")
+		lines.append(TranslationServer.translate("Restart on the pad: R or %s on the controller.") % restart)
+	lines.append(TranslationServer.translate("Turtle mode (flip over after a crash): %s while disarmed, arm and push the stick toward the side to flip to, then disarm to fly on.")
 		% turtle_controls(bindings))
 	return lines
 
@@ -759,11 +759,11 @@ static func turtle_controls(bindings: Dictionary) -> String:
 	return key if button.is_empty() else "%s / %s" % [key, button]
 
 
-func _axis_text(axis: Variant) -> String:
+static func _axis_text(axis: Variant) -> String:
 	var index := int(axis) if typeof(axis) in [TYPE_INT, TYPE_FLOAT] else -1
 	if index >= 0 and index < GAMEPAD_AXIS_NAMES.size():
-		return _tr(str(GAMEPAD_AXIS_NAMES[index]))
-	return _tr("axis %d") % index if index >= 0 else _tr("Unbound")
+		return TranslationServer.translate(str(GAMEPAD_AXIS_NAMES[index]))
+	return TranslationServer.translate("axis %d") % index if index >= 0 else TranslationServer.translate("Unbound")
 
 
 func _update_texts() -> void:

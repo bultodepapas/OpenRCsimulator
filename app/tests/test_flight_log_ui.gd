@@ -35,6 +35,10 @@ func _run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../tmp/flight-log-ui.png"))
+	await ui.tap(KEY_T)
+	check("Pilot shows both recordings", main.recorder.recording and main._flight_log_label.text.contains("Trace REC") and main._flight_log_label.text.contains("F10"))
+	await ui.tap(KEY_T)
+	check("Pilot confirms the saved trace", main._flight_log_label.text.contains("trace saved"))
 	await ui.tap(KEY_F10)
 	check("F10 stops", not main.flight_log.recording)
 	var inspected: Dictionary = Reader.inspect(path)

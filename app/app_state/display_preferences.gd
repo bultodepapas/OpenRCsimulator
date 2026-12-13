@@ -16,6 +16,9 @@ const RECONSTRUCTION_AUTO_KEY := "reconstruction_auto"
 const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
 	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
+## These settings follow a different adapter only after the player previews and keeps its recommendation.
+const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "dynamic_resolution_fps",
+	"shadow_softness", "aircraft_lighting_show_vfx", "lens_effects", "lens_rain", "lens_grime", "impact_effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
 	"auto", "1280x720", "1280x800", "1600x900", "1920x1080", "1920x1200",
@@ -163,6 +166,8 @@ var config: Dictionary
 var writable := true
 var note := ""
 var _gpu_defaults: Dictionary = {}
+var _gpu_review := {} # persisted adapter key and values replaced in the most recent kept review
+var _running_adapter := ""
 
 
 func _init(file_path: String = DEFAULT_PATH) -> void:
@@ -171,7 +176,7 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 
 
 func reload() -> Dictionary:
-	var loaded := load_from(path, _gpu_defaults)
+	var loaded := load_from(path, _gpu_defaults, _gpu_review)
 	config = _config_only(loaded)
 	writable = bool(loaded.get("writable", true))
 	note = str(loaded.get("note", ""))
@@ -188,7 +193,7 @@ func save(candidate: Dictionary) -> Error:
 	var owned := _matching_gpu_defaults(checked.config, _gpu_defaults)
 	if config.get("aircraft_lighting_quality_source") != "inherited" and checked.config.aircraft_lighting_quality_source == "inherited":
 		owned.aircraft_lighting_quality = checked.config.aircraft_lighting_quality
-	var err := save_to(path, checked.config, owned)
+	var err := save_to(path, checked.config, owned, _gpu_review)
 	if err == OK:
 		config = checked.config.duplicate(true)
 		_gpu_defaults = owned
@@ -200,40 +205,95 @@ func save(candidate: Dictionary) -> Error:
 ## so a protected or unavailable profile can reject the whole display transaction.
 func save_gpu_defaults(candidate: Dictionary) -> Error:
 	var previous := _gpu_defaults
+	var previous_review := _gpu_review
+	_gpu_review = {"adapter": _running_adapter} if not _running_adapter.is_empty() else {}
 	_gpu_defaults = _matching_gpu_defaults(candidate, recommended_defaults())
 	var err := save(candidate)
 	if err != OK:
 		_gpu_defaults = previous
+		_gpu_review = previous_review
 	return err
 
 
 ## Called after renderer selection. The window uses its first-launch recommendation only on a fresh install.
 ## A changed recommendation is used this session even when the file cannot be updated.
-func apply_gpu_defaults(fresh_install: bool) -> Error:
+func apply_gpu_defaults(fresh_install: bool, adapter_key := "", refresh_existing := true) -> Error:
+	_running_adapter = adapter_key
+	var last_adapter := str(_gpu_review.get("adapter", ""))
+	if not fresh_install and not adapter_review_changes().is_empty():
+		return OK # Different hardware: the explicit preview owns the migration.
+	var record_adapter := not adapter_key.is_empty() and last_adapter != adapter_key and (fresh_install or not _gpu_defaults.is_empty())
+	if not fresh_install and not refresh_existing and not record_adapter:
+		return OK
 	var recommended := recommended_defaults()
 	var updated := recommended.duplicate() if fresh_install else config.duplicate()
 	var owned := _matching_gpu_defaults(config, _gpu_defaults)
 	if fresh_install:
 		owned = _matching_gpu_defaults(recommended, recommended)
-	else:
+	elif refresh_existing and (last_adapter.is_empty() or adapter_key.is_empty() or last_adapter == adapter_key):
 		var adaptive_ceiling := int(recommended.dynamic_resolution_fps) > 0 or int(config.dynamic_resolution_fps) > 0
-		for key: String in owned:
+		for key: String in GPU_MANAGED_KEYS:
+			if not owned.has(key):
+				continue
 			# Preserve the adaptive ceiling with its saved target, across renderer changes.
 			if key == "render_scale" and adaptive_ceiling:
 				continue
 			updated[key] = recommended[key]
 			owned[key] = recommended[key]
-	if not fresh_install and updated == config:
+	if not fresh_install and updated == config and not record_adapter:
 		return OK
+	if record_adapter:
+		_gpu_review = {"adapter": adapter_key}
 	config = updated
 	_gpu_defaults = owned
 	return save(config)
 
 
+## Only keys still owned by the previous recommendation can move. A manual Keep releases ownership.
+func adapter_review_changes(undo := false) -> Dictionary:
+	var previous := str(_gpu_review.get("adapter", ""))
+	if _running_adapter.is_empty() or previous.is_empty() or (previous == _running_adapter) != undo:
+		return {}
+	var target: Dictionary = _gpu_review.get("undo", {}) if undo else recommended_defaults()
+	var changes := {}
+	for key: String in _matching_gpu_defaults(config, _gpu_defaults):
+		if target.has(key) and target[key] != config[key]:
+			changes[key] = target[key]
+	return changes
+
+
+## Commit the preview and its reversible per-key history together. A failed Keep remains retryable.
+func save_adapter_review(candidate: Dictionary, undo: bool) -> Error:
+	var changes := adapter_review_changes(undo)
+	if changes.is_empty():
+		return ERR_INVALID_DATA
+	var previous_owned := _gpu_defaults
+	var previous_review := _gpu_review
+	var original_values := {}
+	_gpu_defaults = _gpu_defaults.duplicate()
+	for key: String in changes:
+		if candidate.get(key) == changes[key]:
+			original_values[key] = config[key]
+			if undo:
+				_gpu_defaults.erase(key) # A kept undo chooses the old setting on the new adapter.
+			else:
+				_gpu_defaults[key] = changes[key]
+		else:
+			_gpu_defaults.erase(key)
+	_gpu_review = {"adapter": _running_adapter}
+	if not undo and not original_values.is_empty():
+		_gpu_review.undo = original_values
+	var err := save(candidate)
+	if err != OK:
+		_gpu_defaults = previous_owned
+		_gpu_review = previous_review
+	return err
+
+
 static func _matching_gpu_defaults(candidate: Dictionary, previous: Variant) -> Dictionary:
 	var owned := {}
 	if previous is Dictionary:
-		for key: String in GPU_MANAGED_KEYS:
+		for key: String in GPU_MANAGED_KEYS + GPU_REVIEW_ONLY_KEYS:
 			if key == "aircraft_lighting_quality" and candidate.get("aircraft_lighting_quality_source") != "inherited":
 				continue
 			if candidate.has(key) and previous.has(key) and typeof(previous[key]) == typeof(candidate[key]) \
@@ -251,14 +311,15 @@ static func defaults() -> Dictionary:
 
 
 ## Return validated values plus file status. Invalid files are preserved as `.bad` for inspection.
-static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}) -> Dictionary:
+static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gpu_review: Dictionary = {}) -> Dictionary:
+	gpu_review.clear()
 	owned_gpu_defaults.clear()
 	var result := defaults()
 	result.writable = true
 	result.note = ""
 	if not FileAccess.file_exists(file_path):
 		return _with_first_run_defaults(result) if first_run_applies else result
-	return _load_existing(file_path, result, owned_gpu_defaults)
+	return _load_existing(file_path, result, owned_gpu_defaults, gpu_review)
 
 
 ## VQ-07h: per-GPU recommendations (render/gpu_capability.gd first_run_settings). They replace DEFAULTS when no
@@ -341,7 +402,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 	return result
 
 
-static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary) -> Dictionary:
+static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary, gpu_review: Dictionary) -> Dictionary:
 
 	var cfg := ConfigFile.new()
 	var load_error := cfg.load(file_path)
@@ -434,12 +495,24 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 				stored_owned = (stored_owned as Dictionary).duplicate()
 				stored_owned["render_scale"] = DEFAULTS.render_scale
 			owned_gpu_defaults.merge(_matching_gpu_defaults(checked.config, stored_owned))
+			var review: Variant = cfg.get_value("meta", "gpu_review", {})
+			if review is Dictionary and typeof(review.get("adapter")) == TYPE_STRING:
+				gpu_review.adapter = review.adapter
+				var undo: Variant = review.get("undo")
+				if undo is Dictionary:
+					var candidate: Dictionary = checked.config.duplicate()
+					for key: String in owned_gpu_defaults:
+						if undo.has(key):
+							candidate[key] = undo[key]
+					if validate(candidate).ok:
+						gpu_review.undo = _matching_gpu_defaults(candidate, undo)
+
 	else:
 		result.note = _append_note(result.note, "invalid display values were replaced with defaults")
 	return result
 
 
-static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults: Variant = null) -> Error:
+static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults: Variant = null, gpu_review: Variant = null) -> Error:
 	var checked := validate(candidate)
 	if not checked.ok:
 		return ERR_INVALID_DATA
@@ -452,10 +525,14 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
+			if gpu_review == null:
+				gpu_review = existing.get_value("meta", "gpu_review", {})
 
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "schema", SCHEMA)
 	cfg.set_value("meta", RECONSTRUCTION_AUTO_KEY, true)
+	if gpu_review is Dictionary and not gpu_review.is_empty():
+		cfg.set_value("meta", "gpu_review", gpu_review)
 	var owned := _matching_gpu_defaults(checked.config, owned_gpu_defaults)
 	if not owned.is_empty():
 		cfg.set_value("meta", GPU_DEFAULTS_KEY, owned)

@@ -24,7 +24,7 @@
 ## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
 ## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
-## `--rt_debug_flags=<n>` (lane engine debug bits for A/B captures: 1 bounds early-outs off, 2 quad-shared occlusion off).
+## `--rt_ambient_range=<m>` (reach of the ambient rays), `--rt_debug_flags=<n>` (lane engine debug bits for A/B captures: 1 bounds early-outs off, 2 quad-shared occlusion off).
 ## Activities whose command line takes no further options (`--vehicle=`, `--multirotor=`, `--airship=`) read the same
 ## arguments from the environment variable OPENRC_RT_ARGS, e.g. `OPENRC_RT_ARGS="--rt=full --rt_ambient=0"`.
 ## An aircraft drawn through the batched flight shell is admitted only with the engine caster scene; with the script
@@ -179,6 +179,8 @@ func start(request: Dictionary) -> Node:
 	tracer.trace_lights = str(args.rt_lights) != "off" if args.has("rt_lights") else bool(profile.trace_lights)
 	# VQ-RT-O1 ambient and VQ-RT-R0 specular rays, lane engine only.
 	tracer.ambient_samples = clampi(int(args.rt_ambient), 0, 16) if args.has("rt_ambient") else int(profile.ambient_samples)
+	if args.has("rt_ambient_range"): # developer comparison of the occlusion reach, metres
+		tracer.ambient_range_m = clampf(float(args.rt_ambient_range), 0.25, 16.0)
 	tracer.specular_samples = clampi(int(args.rt_specular), 0, 4) if args.has("rt_specular") else int(profile.specular_samples)
 	tracer.specular_hit_color = str(args.get("rt_specular_hit", "on")) != "off" # lane patch 0010 hit colour
 	tracer.world_casters = str(args.rt_world) == "on" if args.has("rt_world") else bool(profile.world_casters) # VQ-RT-S5

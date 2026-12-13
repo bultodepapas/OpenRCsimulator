@@ -30,6 +30,8 @@ const FORMAT := 4
 const LEVEL_ORDER: Array[String] = ["low", "medium", "high", "extreme"]
 const WARMUP_S := 10.0
 const SAMPLE_S := 20.0
+## Give slower active flights up to another sampling window to reach the evidence floor.
+const MAX_SAMPLE_S := 2.0 * SAMPLE_S
 const MIN_SAMPLES := 300
 const FRAME_BUDGET_MS := AutoGraphicsPolicy.CALIBRATION_FRAME_BUDGET_MS
 const DOWN_ABOVE := AutoGraphicsPolicy.CALIBRATION_DOWN_ABOVE # lower Automatic Scene detail one level
@@ -154,7 +156,7 @@ func _process(delta: float) -> void:
 				_interval_samples.append(interval_ms)
 	elif interval_ms > 0.0:
 		_interval_samples.append(interval_ms) # no timing read this frame (separate render thread)
-	if _active_s >= WARMUP_S + SAMPLE_S:
+	if sampling_finished(_active_s - WARMUP_S, _samples.size()):
 		var refresh := DisplayServer.screen_get_refresh_rate()
 		var vsync := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
 		var result := evaluate(_samples, not _subviewports_seen, RenderingServer.get_current_rendering_method(),
@@ -240,6 +242,10 @@ static func uses_separate_render_thread() -> bool:
 ## SEPARATE_READ_INTERVAL_USEC with a separate render thread.
 static func reads_timings(separate: bool, now_usec: int, last_read_usec: int) -> bool:
 	return not separate or last_read_usec == 0 or now_usec - last_read_usec >= SEPARATE_READ_INTERVAL_USEC
+
+
+static func sampling_finished(sample_time: float, samples: int) -> bool:
+	return sample_time >= MAX_SAMPLE_S or (sample_time >= SAMPLE_S and samples >= MIN_SAMPLES)
 
 
 func _track_views() -> void:

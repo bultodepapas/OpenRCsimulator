@@ -75,7 +75,8 @@ func run() -> void:
 	a._select_mode(2)
 	a._experiment(KNOBS)
 	check(a.dashboard.lab_result.text.contains("Gravity 0.5") and a.dashboard.lab_result.text.contains("Run restarted"), "accepted experiment reports effective settings and restart")
-	a.handle_action("save")
+	await a.handle_action("save")
+	await process_frame
 	var saved := FileAccess.get_file_as_bytes(path)
 	check(not saved.is_empty(), "saved actual gravity experiment")
 	var parsed: Dictionary = JSON.parse_string(saved.get_string_from_utf8())
@@ -107,7 +108,8 @@ func run() -> void:
 	different.gravity_scale = 0.75
 	b._experiment(different)
 	check(b.dashboard.checkpoint_notice.text.contains("different"), "open review refreshes when active setup changes")
-	b.handle_action("save")
+	await b.handle_action("save")
+	await process_frame
 	check(b.dashboard.checkpoint_notice.text.contains("matches") and b.dashboard.checkpoint_details.text.contains("Gravity 0.75") and b.dashboard.checkpoint_details.text.contains("memory"), "saving refreshes the visible review and source")
 	b.free()
 	var empty := make_activity(folder.path_join("missing/absent.json"))
@@ -230,7 +232,8 @@ func run() -> void:
 	var precise_knobs := KNOBS.duplicate(true)
 	precise_knobs.gravity_scale = 0.501234567890123
 	precise._experiment(precise_knobs)
-	precise.handle_action("save")
+	await precise.handle_action("save")
+	await process_frame
 	precise.free()
 	precise = make_activity(precise_path)
 	await settle()

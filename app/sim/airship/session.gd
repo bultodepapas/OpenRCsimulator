@@ -60,6 +60,7 @@ var _wind_ned := PackedFloat64Array([0.0, 0.0, 0.0])
 var _ground: Callable
 var _last_info: Dictionary = {}
 var _info_tick := -1
+var _checkpoint_origin := 0
 ## BL-11: immutable scenery obstacle inventory (scenery/collision_world.gd); empty = terrain only.
 var _collision_world: Dictionary = {}
 ## Broad-phase superset of nearby proxies and its query centre [north, east, down, reach].
@@ -239,7 +240,10 @@ func reset() -> bool:
 	sim.aux = PackedFloat64Array()
 	sim.modes = PackedInt64Array()
 	sim.continuous = continuous
+	var prior_origin := _checkpoint_origin
+	_checkpoint_origin = 0
 	if not sim.reset(body):
+		_checkpoint_origin = prior_origin
 		load_error = "airship reset refused: " + sim.fault_reason
 		return false
 	start_state = body
@@ -359,7 +363,7 @@ func _water_contact() -> bool:
 	if s[2] + float(model.bound_radius) < highest_surface:
 		return false
 	var q := PackedFloat64Array([s[6], s[7], s[8], s[9]])
-	var t: float = sim.time()
+	var t: float = flight_tick() * sim.dt()
 	var points := PackedFloat64Array()
 	points.append_array(model.contacts.hull_points)
 	points.append_array(Dynamics.prop_points(model, sim.continuous))
@@ -592,11 +596,18 @@ func collision_identity() -> String:
 	return str(_collision_world.get("identity", ""))
 
 
-## BL-08 replay: continue from a recorded accepted state (tick numbering restarts; the law is time-invariant in the
-## admitted calm/steady weather). Leaves the flight running, ready for the recorded sticks.
+## Absolute tick of the flight, including the clock of a restored recording.
+func flight_tick() -> int:
+	return _checkpoint_origin + int(sim.tick)
+
+
+## BL-08 replay: kernel indices restart, but a recorded checkpoint retains its wave clock.
 ## The kernel's side-effect-free reset preparation validates the replacement before any signal, live array,
 ## fault or pause changes, so a refused checkpoint leaves the flight and an active recorder untouched.
-func restore_checkpoint(state: PackedFloat64Array, continuous: PackedFloat64Array) -> bool:
+func restore_checkpoint(state: PackedFloat64Array, continuous: PackedFloat64Array, origin: Variant = 0) -> bool:
+	# Keep absolute ticks exactly representable when converted to seconds, with headroom for continuing the flight.
+	if typeof(origin) != TYPE_INT or origin < 0 or origin >= (1 << 52):
+		return false
 	if not prepared or continuous.size() != Data.CONTINUOUS_SIZE:
 		return false
 	var live_inputs: PackedFloat64Array = sim.inputs
@@ -614,7 +625,10 @@ func restore_checkpoint(state: PackedFloat64Array, continuous: PackedFloat64Arra
 	resetting.emit()
 	sim.inputs = zero_inputs
 	sim.continuous = continuous.duplicate()
+	var prior_origin := _checkpoint_origin
+	_checkpoint_origin = origin
 	if not sim.commit_prepared_reset(candidate):
+		_checkpoint_origin = prior_origin
 		sim.inputs = live_inputs
 		sim.continuous = live_continuous
 		return false

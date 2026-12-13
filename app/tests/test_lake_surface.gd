@@ -2,6 +2,8 @@
 ## Run: godot --headless --path app --script res://tests/test_lake_surface.gd
 extends SceneTree
 
+const Sweep := preload("res://physics/lake_shape_sweep.gd")
+const M := preload("res://physics/math3d.gd")
 const Loader := preload("res://data/lake_loader.gd")
 const Lake := preload("res://physics/lake_surface.gd")
 
@@ -22,8 +24,43 @@ func _initialize() -> void:
 	_test_terrain()
 	_test_water()
 	_test_sweeps()
+	_test_shape_sweeps()
 	print("all lake surface checks passed" if _failures == 0 else "%d lake surface checks failed" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_shape_sweeps() -> void:
+	var calm: Dictionary = _lake.duplicate(true)
+	calm.waves = []
+	var body := PackedFloat64Array([110.0, 125.0, 0.0, 0,0,0, 1,0,0,0, 0,0,0])
+	var reach := 0.5
+	var hub := M.v3(0,0,0)
+	var axis := M.v3(0,0,1)
+	var q := M.q_from_euler(0,0,PI * 0.5)
+	for i in 4: body[6+i] = q[i]
+	body[2] = calm.water_level_down_m - reach - 0.0001
+	_check("vertical disc clears a flat lake by 0.1 mm", Sweep.new(calm, body, body, 0, 0).disc(hub,axis,reach) == Sweep.Result.CLEAR)
+	body[2] += 0.0001
+	_check("tangent rotor tip is an actual water witness", Sweep.new(calm, body, body, 0, 0).disc(hub,axis,reach) == Sweep.Result.HIT)
+	q = M.q_from_euler(0,0,PI)
+	for i in 4: body[6+i] = q[i]
+	_check("inverted level disc at the banked contact altitude is clear", Sweep.new(calm, body, body, 0, 0).disc(hub,axis,reach) == Sweep.Result.CLEAR)
+	# A 180-degree roll has clear, horizontal endpoints and a vertical disc in the middle.
+	var level := body.duplicate()
+	level[6] = 1; level[7] = 0; level[8] = 0; level[9] = 0
+	body[2] += 0.005
+	level[2] = body[2]
+	_check("disc catches water inside a rotational sweep", Sweep.new(calm, level, body, 0, 1.0/240).disc(hub,axis,reach) == Sweep.Result.HIT)
+	# Both endpoint centres lie on dry land. Only the traversed portion inside the polygon can hit.
+	level[2] = 0.46; level[1] = 70.0
+	var across := level.duplicate(); across[1] = 180.0
+	_check("fast chord crossing two shores hits water", Sweep.new(calm, level, across, 0, 1.0/240).point(hub) == Sweep.Result.HIT)
+	_check("submerged height outside the shore stays clear", Sweep.new(calm, across, across, 0, 0).box(hub,M.v3(0.1,0.1,0.1)) == Sweep.Result.CLEAR)
+	# One prescribed 2 s, 3 cm wave at N110; crests occur between two equal endpoint heights.
+	var varying: Dictionary = _lake.duplicate(true)
+	varying.waves = [{amplitude_m=0.03, wavelength_m=10.0, period_s=2.0, heading_rad=0.0, phase_rad=0.0}]
+	level[1] = 125.0; level[2] = varying.water_level_down_m - 0.02
+	_check("crest during a stationary interval reaches the witness", Sweep.new(varying,level,level,0,2).point(hub) == Sweep.Result.HIT)
 
 
 func _test_definition() -> void:

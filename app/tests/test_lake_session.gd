@@ -339,6 +339,8 @@ func _test_quad_and_blimp_lake(lake: Dictionary) -> void:
 		_check(label + " the same start without a lake is accepted", wet.prepare(field, over_water))
 		var reset_ok: bool = wet.prepare(field, wet_options) and (wet.reset_to_pad() if label == "quad" else wet.reset())
 		_check(label + " reset keeps the lake", reset_ok and wet.lake_context().identity == lake.identity)
+		if label == "quad":
+			_quad_clearance_and_replay(wet, lake)
 		_water_entry(label, wet, interior_n, interior_e)
 		# Control: lake disabled at the same place has no water outcome.
 		_place(dry, interior_n, interior_e, 1.0)
@@ -365,6 +367,34 @@ func _neutral(session: Node) -> PackedFloat64Array:
 
 func _resume_and_tick(session: Node) -> bool:
 	return session.resume() and session.tick_once(_neutral(session))
+
+
+func _quad_clearance_and_replay(session: Node, lake: Dictionary) -> void:
+	var body: PackedFloat64Array = session.sim.state.duplicate()
+	body[0] = 110.0
+	body[1] = 125.0
+	body[2] = 0.274
+	var lowest := 0.0
+	for foot: PackedFloat64Array in session.data.contacts.feet_frd:
+		lowest = maxf(lowest, foot[2])
+	var clearance := float(lake.water_level_down_m) - float(lake.wave_bounds.max_amplitude_m) - body[2] - lowest
+	session.sim.state = body
+	_check("level quad accepts a pass with over 8 cm of clearance at maximum wave height",
+		clearance > 0.08 and _resume_and_tick(session) and session.crash.is_empty(), str(clearance))
+	# Continue a descending flight from the same accepted, nonzero tick.
+	var falling: PackedFloat64Array = session.sim.state.duplicate()
+	falling[5] = 15.0
+	session.sim.state = falling
+	var saved: Dictionary = session.checkpoint()
+	for i in 12:
+		if not session.tick_once(_neutral(session)) or not session.crash.is_empty(): break
+	var first: Dictionary = session.crash.duplicate(true)
+	_check("fast descent reaches the water after the checkpoint", first.get("reason") == "Water contact")
+	_check("restore descending quad above water", session.restore_checkpoint(saved))
+	for i in 12:
+		if not session.tick_once(_neutral(session)) or not session.crash.is_empty(): break
+	_check("restored quad reaches the same water event", not first.is_empty() and first == session.crash)
+	_check("quad returns to pad after the water test", session.reset_to_pad())
 
 
 func _water_entry(label: String, session: Node, north: float, east: float) -> void:

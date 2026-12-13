@@ -15028,3 +15028,81 @@ msgstr "Orçamento do campo · Holofotes %d/%d · Luzes pontuais %d/%d"
 
 msgid "A receiving surface has reached its light limit."
 msgstr "Uma superfície iluminada atingiu o limite de luzes."
+
+msgid "Show first-flight hints again"
+msgstr "Mostrar novamente as dicas do primeiro voo"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Não foi possível salvar os recordes pessoais e as medalhas (%s)."
+
+msgid "Cyclic roll"
+msgstr "Rolagem cíclica"
+
+msgid "Cyclic pitch"
+msgstr "Arfagem cíclica"
+
+msgid "Collective"
+msgstr "Passo coletivo"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "CONTROLES DO DIRIGÍVEL RC (Modo 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Acelerador (manche esquerdo para cima / W-S): empuxo principal"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Profundor para trás (manche direito para baixo / seta para baixo): direciona o empuxo para cima e levanta o nariz"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Manche de arfagem à frente: o profundor abaixa o nariz e o empuxo de popa levanta a cauda"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Guinada (manche esquerdo para os lados / A-D): propulsor de popa e lemes"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Rolagem (manche direito para os lados / esquerda-direita): empuxo lateral diferencial"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Puxar o manche até o fim leva a direção do empuxo além da vertical para frear e pairar"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P ou Esc: pausa   R: reiniciar   C / Shift+C: mudar de vista   H: esta ajuda"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10: iniciar/parar o registro de voo (.orfl)   F11: inserir marcador"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Para continuar, abaixe o acelerador e centralize o manche de guinada."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "O dirigível continua à deriva. Reduza o empuxo com antecedência e direcione-o para frear."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Como um dirigível real, ele tem pouca estabilidade. Faça pequenas correções de leme."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑: acelerar · A/D / ←/→: virar · Espaço / S / ↓: frear · Sem marcha à ré\nC: câmera · R: recuperar · Esc: garagem · Enter: continuar"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S ou ↑/↓: avançar / ré · A/D ou ←/→: virar · Espaço: frear\nC: câmera · R: recuperar · Esc: garagem · Enter: continuar"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Analógico esquerdo: virar · %s: acelerar · %s: frear · Segure %s + %s: ré\n%s: câmera · %s: recuperar · %s: garagem / continuar"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Analógico esquerdo: virar · %s: acelerar · %s: frear · Sem marcha à ré\n%s: câmera · %s: recuperar · %s: garagem / continuar"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s: reiniciar · %s: faróis"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s: luzes auxiliares"
+
+msgid "GPU changed · Preview new settings"
+msgstr "A GPU mudou · Testar novas configurações"
+
+msgid "Preview new GPU settings"
+msgstr "Testar novas configurações da GPU"
+
+msgid "Undo GPU settings change"
+msgstr "Desfazer alteração nas configurações da GPU"

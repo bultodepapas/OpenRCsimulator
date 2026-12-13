@@ -10,6 +10,18 @@ const Preferences := preload("res://app_state/preferences.gd")
 const App := preload("res://app_root.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 
+# Exercise a separation also used by temporary imported runways: the running field
+# and the landscape waiting on Home have different identities during attachment.
+class DifferentHomeField extends App:
+	var pause_identity_with_other_home := ""
+	func _attach_statistics(scene: Node) -> void:
+		var previous := landscape_id
+		landscape_id = "green_paradise"
+		super(scene)
+		pause_identity_with_other_home = _flight_identity(false)
+		landscape_id = previous
+
+
 var checks := 0
 var failures := 0
 var ui: RefCounted
@@ -65,6 +77,8 @@ func test_store_and_view() -> void:
 	practice.notify = false
 	practice.excluded_ids = ["roll_bias"]
 	var record := make_record(scenario, practice)
+	record.metadata.field_name = "Installed panorama"
+	record.metadata.field_id = "phoenix-example"
 	var store_root := "user://audit5_context_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var store := Store.new()
 	check("isolated real statistics store opens", store.open(store_root) and store.writable)
@@ -92,6 +106,7 @@ func test_store_and_view() -> void:
 	var title: String = row.get_child(0).text
 	row.get_child(0).button_pressed = true
 	var rendered := text_of(row)
+	check("expanded history retains the flown field after import removal", rendered.contains("Installed panorama"))
 	check("history title tags Natural Random and practice", title.contains("Natural Random") and title.contains("Failure practice enabled"))
 	check("expanded history includes launch seed, settings, exact seconds and observed event", rendered.contains("Scenario seed") and rendered.contains("42") and rendered.contains("314159") and rendered.contains("42.125") and rendered.contains("Ailerons jammed.") and rendered.contains("tick 1200") and rendered.contains("Practice settings at launch"), rendered)
 	row.free()
@@ -161,7 +176,7 @@ func launch_case(random: bool) -> void:
 	configured.probability_percent = 100
 	prefs.failure_config = configured
 	check("isolated preferences save", Preferences.save_to(path, prefs) == OK)
-	var app := App.new()
+	var app := App.new() if random else DifferentHomeField.new()
 	app.user_args = PackedStringArray()
 	app.preferences_path = path
 	app.random_seed_source = func() -> int: return 42
@@ -190,6 +205,10 @@ func launch_case(random: bool) -> void:
 		return
 	var flight: Node = app.flight
 	var metadata: Dictionary = app.statistics_service._metadata.duplicate(true)
+	if app is DifferentHomeField:
+		var installed_name := str(App.Landscapes.entry(flight.landscape_id).name)
+		check("statistics and Pause use the installed field even when Home points elsewhere",
+			metadata.get("field_id") == flight.landscape_id and metadata.get("field_name") == installed_name and app.pause_identity_with_other_home.contains(installed_name))
 	var expected: Dictionary = FailureCatalog.request_for_model(flight.failure_config, flight.session.aircraft.model)
 	check(("Random" if random else "Ordinary") + " launch captures accepted settings and resolved seed", metadata.get("launch_context_format", "") == RecordView.CONTEXT_FORMAT and metadata.get("failure_config", {}) == expected and metadata.get("failure_seed", -1) == flight.failure_seed)
 	check(("Random" if random else "Ordinary") + " uses actual route rather than saved preferences", int(metadata.get("failure_config", {}).get("probability_percent", -1)) == (0 if random else 100) and int(app.preferences.failure_config.probability_percent) == 100)

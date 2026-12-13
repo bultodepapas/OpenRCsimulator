@@ -29,6 +29,7 @@ const NativeStage = preload("res://sim/native_stage.gd")
 const NativeWeather = preload("res://sim/native/native_weather.gd")
 const GroundSurfaces = preload("res://physics/ground_surfaces.gd")
 const Terrain = preload("res://physics/ground_terrain.gd")
+const WaterSweep = preload("res://physics/lake_shape_sweep.gd")
 const LakeSurface = preload("res://physics/lake_surface.gd")
 const LakeLoader = preload("res://data/lake_loader.gd")
 signal resetting
@@ -102,7 +103,8 @@ var _fault_domain_diagnostics: Dictionary = {}
 ## The stopped-rotor tracking policy changes accepted controller state; older
 ## checkpoints cannot claim exact continuation under this law.
 const HEADING_MEMORY_LAW: String = "stopped-rotor-loaded-skid-tracking-v1"
-const CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v1"
+const DRY_CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v1"
+const CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v2"
 const CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v8"
 const NATIVE_CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v9"
 var _stage_backend_requested: String = NativeStage.BACKEND_REFERENCE
@@ -131,7 +133,8 @@ func stage_backend_identity() -> Dictionary:
 
 
 func stage_backend_status() -> Dictionary:
- return {requested=_stage_backend_requested,identity=stage_backend_identity(),reason=stage_backend_error}
+ var calls: int=int(_native_stage.stage_stats().get("stage_calls",0)) if _native_stage!=null and _native_stage.has_method("stage_stats") else 0
+ return {requested=_stage_backend_requested,identity=stage_backend_identity(),reason=stage_backend_error,native_stage_calls=calls}
 
 
 func _detach_stage_backend() -> void:
@@ -220,9 +223,6 @@ func _prepare_stage_backend(time_now: float) -> void:
  _detach_stage_backend()
  stage_backend_error=""
  if _stage_backend_requested!=NativeStage.BACKEND_NATIVE or not _ready_to_fly: return
- if not environment.lake.is_empty():
-  stage_backend_error="native helicopter terrain does not support lakes; using gdscript_reference"
-  return
  var previous: Callable=sim.model.pre_tick
  _native_previous_pre_tick=previous
  sim.model.pre_tick=Callable(self,"_kernel_pre_step")
@@ -246,7 +246,7 @@ func _prepare_stage_backend(time_now: float) -> void:
 ## Tick controls and lifecycle are sampled once; native RK stages query only
 ## their prepared weather and the immutable state handed over at this boundary.
 func _kernel_pre_step(aux: PackedFloat64Array,inputs: PackedFloat64Array,dt: float) -> PackedFloat64Array:
- if _native_stage==null or not environment.lake.is_empty() or not _native_stage.configuration_matches(self):
+ if _native_stage==null or not _native_stage.configuration_matches(self):
   stage_backend_error="native prepared configuration changed; reset required"
   return PackedFloat64Array()
  var next: Variant=_native_previous_pre_tick.call(aux,inputs,dt) if _native_previous_pre_tick.is_valid() else aux
@@ -265,7 +265,7 @@ func _init() -> void:
  vehicle.input_size=4
  vehicle.aux_size=1
  vehicle.continuous_size=Flight.STATE_SIZE-13 # hover layout; reset() redeclares a ground start
- vehicle.identity={"vehicle":"rotorcraft","state_layout":Flight.STATE_LAYOUT,"heading_memory_law":HEADING_MEMORY_LAW,"contact_law":CONTACT_LAW}
+ vehicle.identity={"vehicle":"rotorcraft","state_layout":Flight.STATE_LAYOUT,"heading_memory_law":HEADING_MEMORY_LAW,"contact_law":DRY_CONTACT_LAW}
  vehicle.stage=_stage
  vehicle.step_policy=_step_with_heading_tracking
  vehicle.block_aux=func(c: PackedFloat64Array,_a: PackedFloat64Array) -> PackedFloat64Array: return PackedFloat64Array([c[0]*60.0/(2.0*PI)])
@@ -304,7 +304,7 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
  # must not replace that earlier refusal with a later contact diagnostic.
  if not _stage_failure.is_empty(): return result
  if result is Dictionary and result.get("state") is PackedFloat64Array \
- and _water_contact_possible(state,result.state):
+ and _water_contact_possible(state,result.state,t,t+dt,result.state.slice(13,19)):
   _stage_failure="Helicopter water contact is unsupported; the candidate tick was refused."
   return PackedFloat64Array()
  if not result is Dictionary or state.size() not in [19,27]: return result
@@ -447,7 +447,7 @@ func set_lake_context(normalized_lake: Dictionary) -> bool:
  if _transition_reentry(): return false
  var next: Dictionary={}
  if not normalized_lake.is_empty():
-  if not LakeSurface.is_valid_definition(normalized_lake): return false
+  if not LakeSurface.is_valid_definition(normalized_lake) or not LakeSurface.has_valid_waves(normalized_lake): return false
   var identity: String=LakeLoader.identity(normalized_lake)
   if identity.is_empty() or identity!=str(normalized_lake.get("identity","")): return false
   next=normalized_lake.duplicate(true)
@@ -455,6 +455,7 @@ func set_lake_context(normalized_lake: Dictionary) -> bool:
  if sim.tick>0 and changed: return false
  if changed: _stage_backend_pending()
  environment.lake=next
+ sim.model.identity.contact_law=DRY_CONTACT_LAW if next.is_empty() else CONTACT_LAW
  if changed and _ready_to_fly:
   _ready_to_fly=false
   sim.set_paused(true)
@@ -464,95 +465,27 @@ func set_lake_context(normalized_lake: Dictionary) -> bool:
 func lake_context() -> Dictionary:
  return environment.lake.duplicate(true)
 
-## Contact with water is unsupported. Bound each hull part and rotor by a swept
-## sphere and compare with the actual shoreline, including the maximum wave.
-## Bounding spheres may refuse nearby dry points; they never produce flotation.
-func _water_contact_possible(previous: PackedFloat64Array,current: PackedFloat64Array) -> bool:
+## Refuse an actual water witness or an unresolved sweep. Geometry matches the solid
+## hull probes and rotor discs, with the same end-of-interval flap angles.
+func _water_contact_possible(previous: PackedFloat64Array,current: PackedFloat64Array,start_time:=0.0,
+ end_time:=0.0,continuous:=PackedFloat64Array()) -> bool:
  if environment.lake.is_empty(): return false
  if previous.size()<13 or current.size()<13 or not _impact_geometry.get("ok",false) \
  or not LakeSurface.is_valid_definition(environment.lake): return true
  var lake: Dictionary=environment.lake
- var overall_reach: float=float(_impact_geometry.max_reach_m)+0.5*maxf(0.0, \
-  maxf(float(aircraft.context.main_model.get("blade_chord_m",0.0)),float(aircraft.context.tail_model.get("blade_chord_m",0.0))))
- overall_reach+=1.0e-6 # include polygon edge tolerance and rounding in this clear-only gate
- if maxf(previous[2],current[2])+overall_reach<float(lake.water_level_down_m)-float(lake.wave_bounds.max_amplitude_m): return false
- var polygon: PackedFloat64Array=lake.shoreline_ne_m
- var bounds:=PackedFloat64Array([INF,-INF,INF,-INF])
- for index: int in range(0,polygon.size(),2):
-  bounds[0]=minf(bounds[0],polygon[index]); bounds[1]=maxf(bounds[1],polygon[index])
-  bounds[2]=minf(bounds[2],polygon[index+1]); bounds[3]=maxf(bounds[3],polygon[index+1])
- if maxf(previous[0],current[0])+overall_reach<bounds[0] or minf(previous[0],current[0])-overall_reach>bounds[1] \
- or maxf(previous[1],current[1])+overall_reach<bounds[2] or minf(previous[1],current[1])-overall_reach>bounds[3]: return false
- var q0: PackedFloat64Array=M.q_normalized(previous.slice(6,10))
- var q1: PackedFloat64Array=M.q_normalized(current.slice(6,10))
- var dot: float=absf(q0[0]*q1[0]+q0[1]*q1[1]+q0[2]*q1[2]+q0[3]*q1[3])
- var angle: float=2.0*M.acos_(clampf(dot,-1.0,1.0))
- var groups: Dictionary={}
+ if WaterSweep.clear_of_lake(lake,previous,current,float(_impact_geometry.max_reach_m)): return false
+ var sweep:=WaterSweep.new(lake,previous,current,start_time,end_time)
  for probe: Dictionary in _impact_geometry.probes:
-  var part: String=str(probe.part)
-  if not groups.has(part): groups[part]=[]
-  groups[part].append(probe.point)
- for points: Array in groups.values():
-  var low:=PackedFloat64Array([INF,INF,INF])
-  var high:=PackedFloat64Array([-INF,-INF,-INF])
-  for point: PackedFloat64Array in points:
-   for axis: int in 3:
-    low[axis]=minf(low[axis],point[axis]); high[axis]=maxf(high[axis],point[axis])
-  var center: PackedFloat64Array=M.scale(M.add(low,high),0.5)
-  var radius: float=M.norm(M.sub(high,low))*0.5
-  if _water_group_possible(previous,current,q0,q1,center,radius,angle,lake): return true
+  if sweep.point(probe.point)!=WaterSweep.Result.CLEAR: return true
+ var rotor_state: PackedFloat64Array=continuous if continuous.size()>=3 else sim.continuous
+ var flap_a: float=rotor_state[1] if rotor_state.size()>=3 else 0.0
+ var flap_b: float=rotor_state[2] if rotor_state.size()>=3 else 0.0
  var main: Dictionary=aircraft.context.main_model
+ var main_axis:=M.v3(-M.sin_(flap_a),M.sin_(flap_b),-M.cos_(flap_a)*M.cos_(flap_b))
+ if sweep.disc(M.v3(main.hub_x_m,main.hub_y_m,main.hub_z_m),main_axis,main.rotor_radius_m)!=WaterSweep.Result.CLEAR:
+  return true
  var tail: Dictionary=aircraft.context.tail_model
- var main_center: PackedFloat64Array=M.v3(main.hub_x_m,main.hub_y_m,main.hub_z_m)
- var tail_center: PackedFloat64Array=M.v3(-tail.hub_distance_aft_m,0.0,-tail.hub_height_above_cg_m)
- var main_radius: float=float(main.rotor_radius_m)+0.5*maxf(0.0,float(main.get("blade_chord_m",0.0)))
- var tail_radius: float=float(tail.tail_rotor_radius_m)+0.5*maxf(0.0,float(tail.get("blade_chord_m",0.0)))
- return _water_group_possible(previous,current,q0,q1,main_center,main_radius,angle,lake) \
- or _water_group_possible(previous,current,q0,q1,tail_center,tail_radius,angle,lake)
-
-func _water_group_possible(previous: PackedFloat64Array,current: PackedFloat64Array,q0: PackedFloat64Array,
- q1: PackedFloat64Array,arm: PackedFloat64Array,radius: float,angle: float,lake: Dictionary) -> bool:
- var a: PackedFloat64Array=M.add(previous.slice(0,3),M.q_rotate(q0,arm))
- var b: PackedFloat64Array=M.add(current.slice(0,3),M.q_rotate(q1,arm))
- # The entire rotated center path stays within this margin of its endpoint chord.
- var margin: float=radius+2.0*M.norm(arm)*M.sin_(angle*0.5)+1.0e-6
- if maxf(a[2],b[2])+margin<float(lake.water_level_down_m)-float(lake.wave_bounds.max_amplitude_m): return false
- return _water_near_segment(lake.shoreline_ne_m,a,b,margin)
-
-func _water_near_segment(polygon: PackedFloat64Array,a: PackedFloat64Array,b: PackedFloat64Array,margin: float) -> bool:
- if LakeSurface.shore_distance_validated(environment.lake,a[0],a[1])>=0.0 \
- or LakeSurface.shore_distance_validated(environment.lake,b[0],b[1])>=0.0: return true
- var limit: float=margin*margin
- for index: int in range(0,polygon.size(),2):
-  var next: int=(index+2)%polygon.size()
-  var cn: float=polygon[index]
-  var ce: float=polygon[index+1]
-  var dn: float=polygon[next]
-  var de: float=polygon[next+1]
-  if _segments_intersect_ne(a[0],a[1],b[0],b[1],cn,ce,dn,de): return true
-  var distance: float=minf(minf(_point_segment_distance_sq(a[0],a[1],cn,ce,dn,de),_point_segment_distance_sq(b[0],b[1],cn,ce,dn,de)), \
-   minf(_point_segment_distance_sq(cn,ce,a[0],a[1],b[0],b[1]),_point_segment_distance_sq(dn,de,a[0],a[1],b[0],b[1])))
-  if not is_finite(distance) or distance<=limit: return true
- return false
-
-static func _point_segment_distance_sq(n: float,e: float,an: float,ae: float,bn: float,be: float) -> float:
- var dn: float=bn-an
- var de: float=be-ae
- var length: float=dn*dn+de*de
- if not is_finite(length): return NAN
- var t: float=clampf(((n-an)*dn+(e-ae)*de)/length,0.0,1.0) if length>0.0 else 0.0
- return (n-an-t*dn)*(n-an-t*dn)+(e-ae-t*de)*(e-ae-t*de)
-
-static func _segments_intersect_ne(an: float,ae: float,bn: float,be: float,cn: float,ce: float,dn: float,de: float) -> bool:
- var ab_c: float=(bn-an)*(ce-ae)-(be-ae)*(cn-an)
- var ab_d: float=(bn-an)*(de-ae)-(be-ae)*(dn-an)
- var cd_a: float=(dn-cn)*(ae-ce)-(de-ce)*(an-cn)
- var cd_b: float=(dn-cn)*(be-ce)-(de-ce)*(bn-cn)
- if not is_finite(ab_c) or not is_finite(ab_d) or not is_finite(cd_a) or not is_finite(cd_b): return true
- return ((ab_c<=0.0 and ab_d>=0.0) or (ab_c>=0.0 and ab_d<=0.0)) \
- and ((cd_a<=0.0 and cd_b>=0.0) or (cd_a>=0.0 and cd_b<=0.0)) \
- and maxf(minf(an,bn),minf(cn,dn))<=minf(maxf(an,bn),maxf(cn,dn)) \
- and maxf(minf(ae,be),minf(ce,de))<=minf(maxf(ae,be),maxf(ce,de))
+ return sweep.disc(M.v3(-tail.hub_distance_aft_m,0.0,-tail.hub_height_above_cg_m),M.v3(0,1,0),tail.tail_rotor_radius_m)!=WaterSweep.Result.CLEAR
 
 ## GroundStart solves only the dry horizontal pad. Refuse a changed support
 ## before reset publishes anything; ordinary pads outside the bank stay exact.
@@ -560,16 +493,11 @@ func _lake_pad_supported() -> bool:
  if environment.lake.is_empty(): return true
  if not _lake_identity_valid(): return false
  if not aircraft.get("ok",false): return true
- if start_choice!="ground":
-  var reach: float=float(_impact_geometry.max_reach_m)+0.5*maxf(0.0, \
-   maxf(float(aircraft.context.main_model.get("blade_chord_m",0.0)),float(aircraft.context.tail_model.get("blade_chord_m",0.0))))
-  if _start[2]+reach>=float(environment.lake.water_level_down_m)-float(environment.lake.wave_bounds.max_amplitude_m) \
-  and _water_near_segment(environment.lake.shoreline_ne_m,_start,_start,reach): return false
-  return true
+ # The solved airborne pose is checked at time zero by the reset preparation stage.
+ if start_choice!="ground": return true
  var candidate: Dictionary=GroundStart.resolve(_field,aircraft)
  if not candidate.get("ok",false): return true # let the ordinary start error report this
  var state: PackedFloat64Array=candidate.state
- if _water_contact_possible(state,state): return false
  var q: PackedFloat64Array=state.slice(6,10)
  var points: PackedFloat64Array=aircraft.skids.points_body_frd_m
  for index: int in range(0,12,3):
@@ -771,12 +699,19 @@ func _reset_impl() -> bool:
   pause_reason="Restart ready. Release controls and review collective before continuing."
  return _ready_to_fly
 
+func _stage_water_clear(body: PackedFloat64Array,continuous: PackedFloat64Array,t: float) -> bool:
+ if not _water_contact_possible(body,body,t,t,continuous): return true
+ _stage_failure="Helicopter water contact is unsupported; the candidate stage was refused."
+ return false
+
+func _native_stage_with_water(body: PackedFloat64Array,continuous: PackedFloat64Array,t: float,native: Object) -> Dictionary:
+ if not _stage_water_clear(body,continuous,t): return {}
+ return native.stage(body,continuous,t)
+
 func _stage(body: PackedFloat64Array,continuous: PackedFloat64Array,t: float) -> Dictionary:
+ if not environment.lake.is_empty() and not _stage_water_clear(body,continuous,t): return {}
  var state: PackedFloat64Array=body.duplicate()
  state.append_array(continuous.slice(0,6))
- if _water_contact_possible(body,body):
-  _stage_failure="Helicopter water contact is unsupported; the candidate stage was refused."
-  return {}
  var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,false,continuous.slice(6) if continuous.size()==14 else PackedFloat64Array(),environment.lake)
  if not contact.ok: return {}
  var sticks: PackedFloat64Array=PackedFloat64Array([-sim.inputs[1],sim.inputs[0],sim.inputs[2],2.0*sim.inputs[3]-1.0])
@@ -1237,7 +1172,7 @@ func telemetry() -> Dictionary:
  return out
 func trace_meta() -> Dictionary:
  var metadata: Dictionary={aircraft_id=aircraft.id,aircraft_sha256=aircraft.input_identity.sha256,vehicle="rotorcraft",law="experimental-rotorcraft-v2",heading_memory_law=HEADING_MEMORY_LAW,lifecycle_law=Lifecycle.LAW,power_at_record_start=power.duplicate(),control_reference=_trim.duplicate(),start_choice=start_choice,pad=_field.get("rotorcraft_pad",{}),continuous_layout="Omega,a1,b1,vi,heading_reference,yaw_integrator"+(",skid0_z_n,skid0_z_e,skid1_z_n,skid1_z_e,skid2_z_n,skid2_z_e,skid3_z_n,skid3_z_e" if start_choice=="ground" else ""),qualification=aircraft.qualification,weather=weather_configuration()}
- metadata.contact_law=CONTACT_LAW
+ metadata.contact_law=sim.model.identity.contact_law
  metadata.lake_identity=str(environment.lake.get("identity",""))
  var backend: Dictionary=stage_backend_identity()
  if backend.backend==NativeStage.BACKEND_NATIVE: metadata.stage_backend=backend
@@ -1252,7 +1187,7 @@ func checkpoint() -> Dictionary:
  var saved_simulation: Dictionary=sim.checkpoint()
  if saved_simulation.is_empty() or not Lifecycle.valid(power,sim.time()) or (not power.armed and not zero_drive_hold) or not _simulation_configuration_matches(saved_simulation) \
  or not _checkpoint_flight_state_is_valid(saved_simulation,commands,flight_mode,trainer_enabled,zero_drive_hold,power): return {}
- var result: Dictionary={format=CHECKPOINT_FORMAT,contact_law=CONTACT_LAW,lake_identity=str(environment.lake.get("identity","")),heading_memory_law=HEADING_MEMORY_LAW,aircraft_sha256=aircraft.input_identity.sha256,weather=weather_configuration(),simulation=saved_simulation,commands=commands.duplicate(),trim=_trim.duplicate(),ground_surfaces=ground_surfaces.duplicate(),start_position=_start.duplicate(),flight_mode=flight_mode,trainer_enabled=trainer_enabled,zero_drive_hold=zero_drive_hold,power=power.duplicate(),start_choice=start_choice,pad=_field.get("rotorcraft_pad",{}).duplicate(true),shaft_phase=shaft_phase.duplicate(),collision_world_identity=str(_collision_world.get("identity",""))}
+ var result: Dictionary={format=CHECKPOINT_FORMAT,contact_law=sim.model.identity.contact_law,lake_identity=str(environment.lake.get("identity","")),heading_memory_law=HEADING_MEMORY_LAW,aircraft_sha256=aircraft.input_identity.sha256,weather=weather_configuration(),simulation=saved_simulation,commands=commands.duplicate(),trim=_trim.duplicate(),ground_surfaces=ground_surfaces.duplicate(),start_position=_start.duplicate(),flight_mode=flight_mode,trainer_enabled=trainer_enabled,zero_drive_hold=zero_drive_hold,power=power.duplicate(),start_choice=start_choice,pad=_field.get("rotorcraft_pad",{}).duplicate(true),shaft_phase=shaft_phase.duplicate(),collision_world_identity=str(_collision_world.get("identity",""))}
  var backend: Dictionary=stage_backend_identity()
  if backend.backend==NativeStage.BACKEND_NATIVE:
   result.format=NATIVE_CHECKPOINT_FORMAT
@@ -1261,7 +1196,7 @@ func checkpoint() -> Dictionary:
 
 func _lake_identity_valid() -> bool:
  return environment.lake.is_empty() or (LakeSurface.is_valid_definition(environment.lake) \
-  and LakeLoader.identity(environment.lake)==str(environment.lake.get("identity","")))
+  and LakeSurface.has_valid_waves(environment.lake) and LakeLoader.identity(environment.lake)==str(environment.lake.get("identity","")))
 
 func _simulation_configuration_matches(saved: Dictionary) -> bool:
  if not aircraft.get("ok",false) or not saved.has_all(["mass","gravity","inertia","aux","continuous"]): return false
@@ -1325,7 +1260,7 @@ func _restore_checkpoint_impl(candidate: Variant,transactional: bool) -> Diction
   return {ok=false,errors=["helicopter checkpoint stage backend differs from this session"]}
  if candidate.get("format")!=CHECKPOINT_FORMAT or candidate.size()!=19 or not candidate.has_all(["format","contact_law","lake_identity","heading_memory_law","aircraft_sha256","weather","simulation","commands","trim","ground_surfaces","start_position","flight_mode","trainer_enabled","zero_drive_hold","power","start_choice","pad","shaft_phase","collision_world_identity"]):
   return {ok=false,errors=["malformed or unsupported helicopter checkpoint"]}
- if candidate.contact_law!=CONTACT_LAW or typeof(candidate.lake_identity)!=TYPE_STRING \
+ if candidate.contact_law!=sim.model.identity.contact_law or typeof(candidate.lake_identity)!=TYPE_STRING \
  or not _lake_identity_valid() or candidate.lake_identity!=str(environment.lake.get("identity","")):
   return {ok=false,errors=["helicopter checkpoint terrain or contact law mismatch"]}
  if candidate.heading_memory_law!=HEADING_MEMORY_LAW:
@@ -1351,7 +1286,7 @@ func _restore_checkpoint_impl(candidate: Variant,transactional: bool) -> Diction
  if not candidate.simulation is Dictionary or not sim.can_restore_checkpoint(candidate.simulation,1,0) or not _simulation_configuration_matches(candidate.simulation):
   return {ok=false,errors=["invalid saved simulation"]}
  var saved: Dictionary=candidate.simulation
- if _water_contact_possible(saved.state,saved.state):
+ if _water_contact_possible(saved.state,saved.state,saved.tick*saved.dt,saved.tick*saved.dt,saved.continuous):
   return {ok=false,errors=["helicopter checkpoint is in unsupported water contact"]}
  if not Lifecycle.valid(candidate.power,saved.tick*saved.dt) or candidate.start_choice!=start_choice or candidate.pad!=_field.get("rotorcraft_pad",{}):
   return {ok=false,errors=["helicopter start or power lifecycle mismatch"]}

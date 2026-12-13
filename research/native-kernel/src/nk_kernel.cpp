@@ -580,6 +580,11 @@ bool decode_lake(Decoder &dec, const Dictionary &lake, nk::LakeTerrain &out) {
 	return true;
 }
 
+bool decode_helicopter_lake(const Dictionary &lake, nk::LakeTerrain &out) {
+	Decoder dec;
+	return decode_lake(dec, lake, out);
+}
+
 bool decode_prop(Decoder &dec, const Dictionary &prop, nk::PropModel &out) {
 	out = nk::PropModel();
 	// Geometry-only decoder. Source, wake and shaft admission belongs to the complete stage decoder.
@@ -1902,7 +1907,7 @@ public:
 		heli_stage_ready_ = false;
 		stage_ready_ = false;
 		tick_.ready = false;
-		const Dictionary result = helicopter_.prepare_heli_stage(snapshot, weather);
+		const Dictionary result = helicopter_.prepare_heli_stage(snapshot, weather, decode_helicopter_lake);
 		heli_stage_ready_ = helicopter_.stage_ready();
 		return result;
 	}
@@ -1969,7 +1974,7 @@ public:
 		return live_hull_.live_hull_component(body, properties);
 	}
 
-	Dictionary prepare_helicopter(const Dictionary &snapshot) { return helicopter_.prepare_helicopter(snapshot); }
+	Dictionary prepare_helicopter(const Dictionary &snapshot) { return helicopter_.prepare_helicopter(snapshot, decode_helicopter_lake); }
 	Dictionary heli_component(const PackedFloat64Array &body, const PackedFloat64Array &continuous, double time,
 			const Dictionary &tick, const PackedFloat64Array &wind) const {
 		return helicopter_.heli_component(body, continuous, time, tick, wind);

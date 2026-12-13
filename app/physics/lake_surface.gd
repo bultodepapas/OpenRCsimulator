@@ -452,6 +452,13 @@ static func _bed_depth(profile: Array, inset: float) -> float:
 	return float(profile[profile.size() - 1].depth_m)
 
 
+## Height for bounded shape contact. Outside the polygon, extend the mean datum
+## continuously for clearance bounds; only an in-shore sample can be a witness.
+static func contact_height_down_validated(lake: Dictionary, point: PackedFloat64Array, time_s: float, shore: float) -> float:
+	var fade := _smoothstep(shore / float(lake.wave_bounds.shore_fade_m))
+	return _water_height_down_validated(lake, point[0], point[1], time_s, lake.waves, fade)
+
+
 static func _water_height_down_validated(lake: Dictionary, north: float, east: float, time_s: float,
 	waves: Array, shore_fade_override: float = -1.0) -> float:
 	var shoreline: PackedFloat64Array = lake.shoreline_ne_m
@@ -468,6 +475,11 @@ static func _water_height_down_validated(lake: Dictionary, north: float, east: f
 			- TAU * time_s / float(wave.period_s) + float(wave.phase_rad)
 		displacement_up += float(wave.amplitude_m) * fade * M.sin_(phase)
 	return float(lake.water_level_down_m) - displacement_up
+
+
+## Check wave parameters once before installing a validated contact definition.
+static func has_valid_waves(lake: Dictionary) -> bool:
+	return bool(_normalize_waves(lake, []).ok)
 
 
 static func _normalize_waves(lake: Dictionary, waves: Array) -> Dictionary:

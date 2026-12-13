@@ -573,13 +573,13 @@ func _refresh_pause_bindings() -> void:
 			profile = input.radio.profile
 		elif controller_profile_for.is_valid():
 			profile = controller_profile_for.call(id)
-		if profile.is_empty() or not bool(profile.get("configured", false)):
+		var binding := PilotInput.pause_binding(profile)
+		if binding.is_empty():
 			continue
-		var actions: Dictionary = profile.get("actions", {})
-		if profile.get("kind", "") != "gamepad" and not actions.has("pause"):
-			continue
-		var binding: Dictionary = ControllerActions.effective_bindings(profile, {}).get("pause", {})
 		_pause_bindings[role] = {id = id, generation = generation, kind = str(profile.get("kind", "")), binding = binding}
+	if hud != null:
+		hud.set_help_controls(input.radio.profile if input.radio.connected else {}, {name = input.radio.device_name})
+
 
 
 ## Observe the actual selected role and its saved Pause binding, including release

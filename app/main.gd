@@ -113,6 +113,9 @@ signal latency_marker_changed(enabled: bool)
 signal scenario_changed(scenario: Dictionary)
 
 ## Data path is injectable before entering the tree; normal routes use the packaged default.
+var landing_direction := ""
+var landing_attempt: RefCounted
+var _landing_camera: Dictionary = {}
 var field_path: String = FieldLoader.DEFAULT_PATH
 var landscape_id: String = Landscapes.DEFAULT_ID
 var _phoenix_calibration := {}
@@ -1259,8 +1262,9 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	if args.has("approach"):
-		var approach_failure: String = RunwayApproach.configure(session, field, args.approach == "east")
+	if args.has("approach") or not landing_direction.is_empty():
+		var eastbound: bool = args.get("approach", landing_direction) == "east"
+		var approach_failure: String = RunwayApproach.configure(session, field, eastbound)
 		if not approach_failure.is_empty():
 			startup_error = "Approach start refused: " + approach_failure
 			printerr(startup_error)
@@ -1270,6 +1274,12 @@ func _prepare_flight() -> void:
 			set_process_unhandled_input(false)
 			if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
 			return
+		if not landing_direction.is_empty():
+			for surface: Dictionary in field.surfaces:
+				if surface.id == field.runway:
+					landing_attempt = preload("res://scenarios/landing_attempt.gd").new(surface, eastbound)
+					_landing_camera = camera_preferences.duplicate(true)
+					break
 	session.name = "FlightSession" # a stable path for tools and reports
 	add_child(session)
 	var fg_owner: Variant = get_viewport().get_meta(&"openrc_frame_generation_owner") if get_viewport().has_meta(&"openrc_frame_generation_owner") else null
@@ -2475,6 +2485,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					recorder.stop()
 				elif not _scripted:
 					recorder.start(_trace_meta(), true)
+				if flight_log != null:
+					_update_flight_log_label()
 			KEY_C:
 				_rig.cycle(-1 if event.shift_pressed else 1)
 			KEY_1:
@@ -3230,6 +3242,16 @@ func _update_flight_log_label() -> void:
 		_flight_log_label.add_theme_constant_override("shadow_offset_x", 1)
 		_flight_log_label.add_theme_constant_override("shadow_offset_y", 1)
 		_flight_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trace_status := ""
+	if recorder != null:
+		trace_status = "Trace REC %.1f s · T stop" % recorder.seconds() if recorder.recording else str(recorder.note)
+	_update_log_status()
+	if not trace_status.is_empty():
+		_flight_log_label.text = trace_status if _flight_log_label.text.is_empty() else _flight_log_label.text + "\n" + trace_status
+		_flight_log_label.tooltip_text = _flight_log_label.text + "\n" + _flight_log_label.tooltip_text
+
+
+func _update_log_status() -> void:
 	if companions != null and companions.recording_status().active:
 		var capture: Dictionary = companions.recording_status()
 		_flight_log_label.text = "FLEET REC %.1f s · F10 stop · F11 mark" % (float(capture.last_tick) / 240.0)
@@ -3445,6 +3467,8 @@ func _on_resetting() -> void:
 		if _rig.can_drag_fpv():
 			CameraRig.hold_cursor(false)
 		_rig.reset()
+	if landing_attempt != null:
+		CameraSettings.apply_at_start(_rig, _landing_camera)
 	if recorder.recording:
 		recorder.stop()
 	if _engine_audio != null and _soundscape_audio == null and _engine_audio.playing:

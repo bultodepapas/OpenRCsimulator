@@ -24,6 +24,7 @@ var persistent := false
 var _session: Node
 var _aircraft_id := ""
 var _aircraft_name := ""
+var landing_attempt: RefCounted
 var _metadata: Dictionary = {}
 var _active_record: Dictionary = {}
 var _generation := ""
@@ -130,6 +131,7 @@ func begin_activity(session: Node, aircraft_id: String, aircraft_name: String, m
 	_session = session
 	_aircraft_id = aircraft_id
 	_aircraft_name = aircraft_name
+	landing_attempt = null
 	_metadata = metadata.duplicate(true)
 	_generation = _uuid()
 	_clear_failure_observation()
@@ -226,10 +228,50 @@ func invalidate_launch_context(scenario_only: bool = false) -> void:
 			_metadata.erase(key)
 
 
+func interrupt_landing_practice() -> void:
+	if landing_attempt == null or not is_instance_valid(_session) or not landing_attempt.result.is_empty():
+		return
+	landing_attempt.interrupt(int(_session.sim.tick))
+	_store_landing_result(landing_attempt.result)
+	_update_active()
+	_mark_dirty()
+
+
+## Keep an interruption before air-start classification on the session, without
+## inventing a flight or changing counters. The last two such attempts are retained.
+func _store_landing_result(result: Dictionary) -> void:
+	if not _active_record.is_empty():
+		_active_record.metadata.landing_result = result.duplicate(true)
+		return
+	for index in range(data.sessions.size() - 1, -1, -1):
+		if data.sessions[index].id != data.current_session:
+			continue
+		var entry: Dictionary = data.sessions[index].duplicate(true)
+		var meta: Dictionary = entry.get("metadata", {})
+		var attempts: Array = meta.get("early_landing_attempts", [])
+		if attempts.size() >= 2:
+			attempts.pop_front()
+		attempts.append({config_hash = _metadata.config_hash, field_id = _metadata.field_id,
+			aircraft_id = _aircraft_id, setup = _metadata.landing_practice.duplicate(true), result = result.duplicate(true)})
+		meta.early_landing_attempts = attempts
+		entry.metadata = meta
+		data.sessions[index] = entry
+		break
+
+
 func _observe(sample: Dictionary) -> void:
 	if not _may_observe():
 		return
-	_ingest(detector.observe(sample))
+	var events: Array = detector.observe(sample)
+	if landing_attempt != null and landing_attempt.result.is_empty():
+		if detector.continuity_lost():
+			landing_attempt.interrupt(int(_session.sim.tick))
+		else:
+			landing_attempt.observe(_session, adapter.profile, sample, events)
+		if not landing_attempt.result.is_empty():
+			_store_landing_result(landing_attempt.result)
+			_mark_dirty()
+	_ingest(events)
 	if not _pending_failure.is_empty() and str(detector.get("_phase")) == "terminal":
 		_pending_failure = {}
 	var bucket: int = int(sample.get("tick", 0)) / 24
@@ -419,6 +461,9 @@ func _lifecycle(receipt: Dictionary) -> void:
 	if operation <= _last_operation or not receipt.get("success", false):
 		return
 	_last_operation = operation
+	if landing_attempt != null:
+		interrupt_landing_practice()
+		landing_attempt.reset()
 	var cause: String = str(receipt.get("cause", "restart"))
 	if cause == "checkpoint_restore":
 		_ingest(detector.end("interrupted"))
@@ -509,6 +554,8 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 	var previous_detector: Dictionary = detector.snapshot()
 	var previous_failure := {seen = _failure_seen_generation, pending = _pending_failure.duplicate(true),
 		closed_generation = _last_closed_generation, closed_id = _last_closed_record_id, closed_tick = _last_closed_tick}
+	if landing_attempt != null and landing_attempt.result.is_empty():
+		_store_landing_result(landing_attempt.interrupted_result(int(_session.sim.tick)))
 	if detector != null:
 		_ingest(detector.end(reason))
 	data.active_context = {}
@@ -535,6 +582,7 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 		if _session.sim.paused_changed.is_connected(_paused):
 			_session.sim.paused_changed.disconnect(_paused)
 	_session = null
+	landing_attempt = null
 	adapter = null
 	detector = null
 	_active_record = {}

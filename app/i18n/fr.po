@@ -15161,3 +15161,81 @@ msgstr "Budget du terrain · Spots %d/%d · Lumières ponctuelles %d/%d"
 
 msgid "A receiving surface has reached its light limit."
 msgstr "Une surface éclairée a atteint sa limite de lumières."
+
+msgid "Show first-flight hints again"
+msgstr "Réafficher les conseils du premier vol"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Impossible d’enregistrer les records personnels et les médailles (%s)."
+
+msgid "Cyclic roll"
+msgstr "Roulis cyclique"
+
+msgid "Cyclic pitch"
+msgstr "Tangage cyclique"
+
+msgid "Collective"
+msgstr "Pas collectif"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "COMMANDES DU DIRIGEABLE RC (Mode 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Gaz (manche gauche vers le haut / W-S) : poussée principale"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Manche de profondeur en arrière (manche droit vers le bas / flèche bas) : poussée vers le haut, nez en l’air"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Manche de profondeur en avant : la gouverne abaisse le nez, la poussée arrière soulève la queue"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Lacet (manche gauche latéral / A-D) : propulseur arrière et gouvernes de direction"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Roulis (manche droit latéral / gauche-droite) : poussée latérale différentielle"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Manche à fond en arrière : la poussée dépasse la verticale pour freiner et faire du surplace"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P ou Esc : pause   R : recommencer   C / Shift+C : changer de vue   H : cette aide"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10 : démarrer/arrêter le journal de vol (.orfl)   F11 : ajouter un repère"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Pour reprendre, baissez les gaz et centrez le manche de lacet."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "Le dirigeable continue sur sa lancée. Réduisez la poussée à l’avance et orientez-la pour freiner."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Comme un vrai dirigeable, il est peu stable. Corrigez régulièrement avec de petits débattements de gouverne."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑ : accélérer · A/D / ←/→ : diriger · Espace / S / ↓ : freiner · Pas de marche arrière\nC : caméra · R : remettre sur roues · Esc : garage · Entrée : continuer"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S ou ↑/↓ : avancer / reculer · A/D ou ←/→ : diriger · Espace : freiner\nC : caméra · R : remettre sur roues · Esc : garage · Entrée : continuer"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Stick gauche : diriger · %s : accélérer · %s : freiner · Maintenir %s + %s : reculer\n%s : caméra · %s : remettre sur roues · %s : garage / continuer"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Stick gauche : diriger · %s : accélérer · %s : freiner · Pas de marche arrière\n%s : caméra · %s : remettre sur roues · %s : garage / continuer"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s : recommencer · %s : phares"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s : feux auxiliaires"
+
+msgid "GPU changed · Preview new settings"
+msgstr "GPU changé · Essayer les nouveaux réglages"
+
+msgid "Preview new GPU settings"
+msgstr "Essayer les nouveaux réglages GPU"
+
+msgid "Undo GPU settings change"
+msgstr "Annuler les changements de réglages GPU"

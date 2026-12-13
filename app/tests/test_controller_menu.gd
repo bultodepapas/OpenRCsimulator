@@ -88,7 +88,7 @@ func _run() -> void:
 	check("Pause continue displays selected controller glyph", app.pause_menu.continue_button.icon != null)
 	var session: Node = app.flight.session
 	var hint: Node = app.flight.get_node_or_null("FirstFlightHint")
-	check("controller flight hides the inapplicable keyboard flight hint", hint == null or not hint.visible)
+	check("the first-flight gamepad card waits for active flying", hint != null and hint.input_kind == "gamepad" and not hint.visible)
 	check("paused initial flight shows declared resume power", app.pause_menu.controller_value_label.visible and app.pause_menu.controller_value_label.text.contains("%.0f%%" % (session._pending_controller_start * 100.0)))
 	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
 		await ui.joy_axis(axis, 0.0)
@@ -97,6 +97,9 @@ func _run() -> void:
 	app.pause_menu.continue_button.grab_focus()
 	await button(JOY_BUTTON_A)
 	check("A Continue resumes only after arming", app.pause_menu == null and not session.sim.paused)
+	check("gamepad hint shows the installed mappings", hint.visible and hint.find_children("*", "Label", true, false).size() == 3)
+	hint.finish()
+	check("dismissing the gamepad card leaves the keyboard tutorial available", app.preferences.first_flight_hints == {"airplane/gamepad": true})
 	observe_flight_switches_off() # aircraft capabilities make its rate binding live at flight admission
 	var old_view: String = app.flight._rig.view
 	await button(JOY_BUTTON_Y, 14)

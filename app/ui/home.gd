@@ -52,6 +52,7 @@ signal multirotor_requested
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
+signal landing_practice_requested(direction: String)
 signal natural_random_requested(from: Control)
 signal failures_requested(from: Control)
 ## D6-TRIM-01: open the out-of-trim (trim practice) settings for the next flight.
@@ -66,6 +67,7 @@ signal help_requested(from: Control)
 signal controls_requested(from: Control)
 ## The player asked to open Settings (the owner restores focus to `from` when it closes).
 signal settings_requested(from: Control)
+signal gpu_review_requested(from: Control)
 signal statistics_requested(from: Control, aircraft_id: String)
 var statistics_service: Node
 var _statistics_card_revision := -1
@@ -147,6 +149,7 @@ var airship_skin_id := AirshipCatalog.DEFAULT_SKIN
 ## Stock paint per RC car id ([vehicle_skins] preferences); a missing entry is the delivered paint.
 var ground_skins := {}
 var workshop_button: Button
+var landing_practice_button: Button
 var natural_random_button: Button
 var failures_button: Button
 var failure_summary_label: Label
@@ -173,6 +176,7 @@ var controller_prompt_label: Label
 var keys_legend: GridContainer
 var note_label: Label
 var basic_graphics_notice: Label
+var gpu_review_button: Button
 var stock_selection_notice: Label
 var _retained_stock_id := ""
 var launch_warning: Label
@@ -730,6 +734,12 @@ func _init() -> void:
 	practice_row.name = "PracticeActions"
 	practice_row.add_theme_constant_override("separation", 6)
 	practice_page.add_child(practice_row)
+	landing_practice_button = _button("Landing practice", "HomeChoice")
+	landing_practice_button.name = "LandingPractice"
+	landing_practice_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Widgets.mark_row(landing_practice_button, "open")
+	landing_practice_button.pressed.connect(show_landing_briefing)
+	practice_row.add_child(landing_practice_button)
 	natural_random_button = _button("Natural Random", "HomeChoice")
 	natural_random_button.name = "NaturalRandom"
 	natural_random_button.alignment = HORIZONTAL_ALIGNMENT_LEFT # UI-33 (UI-30 HN-6): a row that opens a screen
@@ -784,6 +794,12 @@ func _init() -> void:
 	basic_graphics_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basic_graphics_notice.hide()
 	_launch_notices.add_child(basic_graphics_notice)
+	gpu_review_button = _button("GPU changed · Preview new settings", "QuietButton")
+	gpu_review_button.name = "GpuReview"
+	gpu_review_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gpu_review_button.hide()
+	gpu_review_button.pressed.connect(func() -> void: gpu_review_requested.emit(gpu_review_button))
+	_launch_notices.add_child(gpu_review_button)
 	_launch_notices.add_child(stock_selection_notice)
 	launch_warning = _label("", "SecondaryLabel", false)
 	launch_warning.name = "LaunchConditionsNotice"
@@ -1267,7 +1283,7 @@ func _ready() -> void:
 	wind_button.focus_neighbor_top = wind_button.get_path_to(landscape_button)
 	# Practice can scroll at compact heights. Keep its controls in visual order
 	# so keyboard and the selected UI controller reveal every action.
-	var practice_actions: Array[Button] = [statistics_button, natural_random_button, failures_button, trim_practice_button]
+	var practice_actions: Array[Button] = [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]
 	for index in practice_actions.size():
 		var action: Button = practice_actions[index]
 		if index > 0: action.focus_neighbor_top = action.get_path_to(practice_actions[index - 1])
@@ -1431,9 +1447,9 @@ func _apply_responsive_layout() -> void:
 	# Long concurrent notices can otherwise force the pinned actions below the viewport. Put the whole
 	# notice group at the start of the existing scroll body; the corrective action and Fly stay pinned.
 	# An empty visible container still reserves the parent's separation and can overflow Practice.
-	_launch_notices.visible = basic_graphics_notice.visible or stock_selection_notice.visible or note_label.visible \
+	_launch_notices.visible = basic_graphics_notice.visible or gpu_review_button.visible or stock_selection_notice.visible or note_label.visible \
 		or launch_warning.visible or failure_launch_notice.visible
-	var notices_in_scroll := basic_graphics_notice.visible or stock_selection_notice.visible or note_label.visible
+	var notices_in_scroll := basic_graphics_notice.visible or gpu_review_button.visible or stock_selection_notice.visible or note_label.visible
 	var notices_parent: Node = _page_host if notices_in_scroll else _primary_actions
 	var restore_notice_focus := _scroll.has_focus() and not notices_in_scroll
 	if _launch_notices.get_parent() != notices_parent:
@@ -1524,7 +1540,7 @@ func _apply_responsive_layout() -> void:
 	for action: Button in [start_button, landscape_button, _landscape_import_button, wind_button, weather_button,
 		time_button, _details_button]:
 		_set_compact_action_density(action, compact_action_density)
-	for action: Button in [statistics_button, natural_random_button, failures_button, trim_practice_button]:
+	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]:
 		_set_compact_action_density(action, practice_compact)
 	for button in _nav_buttons:
 		if button.get_parent() != _navigation:
@@ -1649,9 +1665,12 @@ func _update_notice_focus_links() -> void:
 	if previous == action:
 		previous = _page_buttons[selected - 1] if selected > 0 else language_button
 	if _launch_notices.get_parent() == _page_host:
-		action.focus_neighbor_top = action.get_path_to(_scroll)
+		var notice_focus: Control = gpu_review_button if gpu_review_button.visible else _scroll
+		action.focus_neighbor_top = action.get_path_to(notice_focus)
+		notice_focus.focus_neighbor_top = notice_focus.get_path_to(_scroll if gpu_review_button.visible else previous)
+		notice_focus.focus_neighbor_bottom = notice_focus.get_path_to(action)
 		_scroll.focus_neighbor_top = _scroll.get_path_to(previous)
-		_scroll.focus_neighbor_bottom = _scroll.get_path_to(action)
+		_scroll.focus_neighbor_bottom = _scroll.get_path_to(gpu_review_button if gpu_review_button.visible else action)
 		_scroll.focus_next = _scroll.get_path_to(action) if _scroll.has_focus() and _notice_scroll_from_action else NodePath()
 	else:
 		action.focus_neighbor_top = action.get_path_to(previous)
@@ -2008,6 +2027,10 @@ func _show_start_choice(choice: String) -> void:
 		launch_setup_changed.emit()
 
 
+func supports_imported_runway() -> bool:
+	return _airplane_selected() and Catalog.runway_supported(selected_id())
+
+
 func _open_landscape_import() -> void:
 	if _landscape_import == null:
 		_landscape_import = LandscapeImport.new()
@@ -2017,6 +2040,7 @@ func _open_landscape_import() -> void:
 		_landscape_import.visibility_changed.connect(func() -> void:
 			if not _landscape_import.visible and _landscape_import_button.is_visible_in_tree():
 				_landscape_import_button.grab_focus())
+	_landscape_import.runway_airplane_selected = supports_imported_runway()
 	_landscape_import.open_browser()
 
 
@@ -2322,9 +2346,10 @@ func set_note(text: String) -> void:
 		_queue_responsive_layout()
 
 
-func set_basic_graphics_notice(active: bool) -> void:
-	if active != basic_graphics_notice.visible:
+func set_basic_graphics_notice(active: bool, review_gpu := false) -> void:
+	if active != basic_graphics_notice.visible or review_gpu != gpu_review_button.visible:
 		basic_graphics_notice.visible = active
+		gpu_review_button.visible = review_gpu
 		_queue_responsive_layout()
 
 
@@ -2678,6 +2703,33 @@ func _update_control() -> void:
 		controller_prompt_label.text = tr("Menu input: %s") % _menu_device_name
 		controller_prompt_label.tooltip_text = tr("Menu controller: %s") % _menu_device_name
 	controller_prompt_label.visible = _controller_state_received
+
+
+func show_landing_briefing(error := "") -> void:
+	if has_node("LandingBriefing"):
+		return
+	var briefing := ConfirmationDialog.new()
+	briefing.name = "LandingBriefing"
+	briefing.title = tr("Landing practice")
+	var device := _flight_device_name if not _flight_device_name.is_empty() else tr("Keyboard")
+	briefing.dialog_text = tr("Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high.") + "\n" + tr("Flight input: %s") % device
+	if not error.is_empty():
+		briefing.dialog_text += "\n" + error
+	briefing.exclusive = true
+	briefing.get_ok_button().text = tr("Fly eastbound")
+	briefing.add_button(tr("Fly westbound"), true, "west")
+	add_child(briefing)
+	var launch := func(direction: String) -> void:
+		if briefing.is_queued_for_deletion(): return
+		briefing.hide()
+		remove_child(briefing)
+		briefing.queue_free()
+		landing_practice_requested.emit(direction)
+	briefing.confirmed.connect(launch.bind("east"))
+	briefing.custom_action.connect(func(action: StringName) -> void:
+		if action == &"west": launch.call("west"))
+	briefing.canceled.connect(briefing.queue_free)
+	briefing.popup_centered_clamped(Vector2i(540, 180))
 
 
 func _on_fly() -> void:

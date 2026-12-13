@@ -14240,3 +14240,81 @@ msgstr "飛行場のライト枠 · スポット %d/%d · 全方向 %d/%d"
 
 msgid "A receiving surface has reached its light limit."
 msgstr "照らされる面のライト数が上限に達しました。"
+
+msgid "Show first-flight hints again"
+msgstr "初飛行のヒントをもう一度表示"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "自己ベストとメダルを保存できませんでした（%s）。"
+
+msgid "Cyclic roll"
+msgstr "サイクリックのロール"
+
+msgid "Cyclic pitch"
+msgstr "サイクリックのピッチ"
+
+msgid "Collective"
+msgstr "コレクティブ"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "RC飛行船の操作（モード2）"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "スロットル（左スティック上 / W-S）：主推力"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "ピッチを手前に引く（右スティック下 / ↓）：推力が上向きになり、機首が上がります"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "ピッチを前に倒す：昇降舵が機首を下げ、船尾の推力が尾部を持ち上げます"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "ヨー（左スティック左右 / A-D）：船尾スラスターと方向舵"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "ロール（右スティック左右 / ←→）：左右の推力差"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "スティックを手前いっぱいに引くと推力が垂直を越えて傾き、減速してホバリングできます"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P または Esc：一時停止   R：やり直し   C / Shift+C：視点切替   H：このヘルプ"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10：飛行ログ（.orfl）の記録開始・停止   F11：マーカーを追加"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "再開にはスロットルを下げ、ヨースティックを中央に戻します。"
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "飛行船は惰性で流れます。早めに推力を落とし、推力の向きを変えて減速します。"
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "実際の飛行船と同様、安定性は高くありません。方向舵を小さく操作して修正を続けます。"
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑：加速 · A/D / ←/→：ステアリング · スペース / S / ↓：ブレーキ · 後退不可\nC：カメラ · R：復帰 · Esc：ガレージ · Enter：続行"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S または ↑/↓：前進 / 後退 · A/D または ←/→：ステアリング · スペース：ブレーキ\nC：カメラ · R：復帰 · Esc：ガレージ · Enter：続行"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左スティック：ステアリング · %s：加速 · %s：ブレーキ · %s + %s 長押し：後退\n%s：カメラ · %s：復帰 · %s：ガレージ / 続行"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左スティック：ステアリング · %s：加速 · %s：ブレーキ · 後退不可\n%s：カメラ · %s：復帰 · %s：ガレージ / 続行"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s：再スタート · %s：ヘッドライト"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s：補助灯"
+
+msgid "GPU changed · Preview new settings"
+msgstr "GPUが変更されました · 新設定を試す"
+
+msgid "Preview new GPU settings"
+msgstr "新しいGPU設定を試す"
+
+msgid "Undo GPU settings change"
+msgstr "GPU設定の変更を元に戻す"

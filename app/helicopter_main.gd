@@ -628,19 +628,18 @@ func controller_capabilities() -> Dictionary:
 
 ## Show the saved bindings, including raw radio channels, instead of keyboard-only instructions.
 func controller_controls_text() -> String:
- var profile: Dictionary=session.radio.profile
- var bindings: Dictionary=ControllerActions.effective_bindings(profile,controller_capabilities())
+ return controller_help(session.radio.profile, {"name": session.radio.device_name})
+
+static func controller_help(profile: Dictionary, info: Dictionary) -> String:
+ var bindings: Dictionary=ControllerActions.effective_bindings(profile,ControllerActions.HELICOPTER_CAPABILITIES)
  var family: String=str(profile.get("presentation",{}).get("glyph_family","auto"))
- var info: Dictionary={"name":session.radio.device_name}
  var lines: PackedStringArray=[]
  for group: Array in [["helicopter_arm","helicopter_hold"],["helicopter_mode","helicopter_trainer"],["camera_cycle","throttle_cut"],["restart_flight","pause"]]:
   var parts: PackedStringArray=[]
   for action: String in group:
    var binding: Dictionary=bindings.get(action,{"type":"unbound"})
-   var prompt: String=Prompts.prompt(binding,family,info).text
-   if profile.get("kind","")!="gamepad" and binding.get("type","")=="button":
-    prompt=tr("Button %d")%int(binding.button)
-   parts.append(prompt+": "+tr(str(ControllerActions.action_definition(action).label)))
+   var prompt: String=Prompts.prompt(binding,family,info,profile).text
+   parts.append(prompt+": "+TranslationServer.translate(str(ControllerActions.action_definition(action).label)))
   lines.append(" · ".join(parts))
  return "\n".join(lines)
 

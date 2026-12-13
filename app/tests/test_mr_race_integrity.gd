@@ -21,6 +21,23 @@ const TRACK := "res://data/race/tracks/openrc-practice-oval-1.json"
 const DIR := "user://test_mr_race_integrity"
 const DT := 1.0 / 240.0
 
+## Exercise AppRoot's actual Home/WM transaction up to the commit, leaving the test tree alive.
+class DepartureProbe extends "res://app_root.gd":
+	var home_commits := 0
+	var quit_commits := 0
+	func _ready() -> void:
+		has_home = true
+		preferences_path = "user://test_mr_race_integrity/settings.cfg"
+		set_process(false)
+		set_physics_process(false)
+	func _commit_end_ground_vehicle() -> void:
+		home_commits += 1
+		_complete_exit_request()
+	func _commit_app_quit() -> void:
+		quit_commits += 1
+		_complete_exit_request()
+
+
 var _count := 0
 var _failures := 0
 var _field: Dictionary = {}
@@ -280,7 +297,7 @@ func _course_identity() -> void:
 
 
 ## A11: eight unsaved results; once the storage is repaired the activity saves them without another race and starts;
-## leaving with unsaved results takes a second, informed Home.
+## Home and window close require an explicit decision for either unsaved artifact.
 func _outbox_recovery() -> void:
 	var blocked := DIR + "/activity-results"
 	var file := FileAccess.open(blocked, FileAccess.WRITE)
@@ -291,8 +308,12 @@ func _outbox_recovery() -> void:
 	activity.enable_audio = false
 	activity.departure_managed = true
 	activity.results_directory = blocked
-	root.add_child(activity)
-	_nodes.append(activity)
+	var app := DepartureProbe.new()
+	root.add_child(app)
+	_nodes.append(app)
+	app.add_child(activity)
+	app.ground_vehicle = activity
+	activity.home_requested.connect(app.end_ground_vehicle)
 	activity.set_physics_process(false)
 	var s: Node = activity.session
 	for i in Session.MAX_PENDING_RESULTS:
@@ -304,22 +325,69 @@ func _outbox_recovery() -> void:
 	DirAccess.remove_absolute(blocked)
 	activity.request_race()
 	_check("A11 after the storage is repaired the activity saves all eight without another race and stages the start",
-		s.results.is_empty() and DirAccess.get_files_at(blocked).size() == Session.MAX_PENDING_RESULTS
+		s.results.is_empty() and DirAccess.get_files_at(blocked).size() == Session.MAX_PENDING_RESULTS + 1
 		and activity._race_action == Director.ACTION_START, "%d pending" % s.results.size())
 	activity.restart_on_pad()
-	var gone := DIR + "/activity-results-2"
-	file = FileAccess.open(gone, FileAccess.WRITE)
-	file.store_string("blocked again")
-	file.close()
-	activity.results_directory = gone
-	_abort(s, 2)
-	var homes := [0]
-	activity.home_requested.connect(func() -> void: homes[0] += 1)
+	var book_path: String = activity.records_path()
+	var identity: String = s.records_identity()
+	# With only the record book busy the attempt file succeeds. A second close cannot bypass the decision.
+	DirAccess.make_dir_absolute(book_path + ".lock")
+	s._publish_result(_result(60.0, [20.0, 20.0, 20.0]))
+	var publication: Dictionary = s.results.back().duplicate(true)
+	await process_frame
+	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	var dialog: ConfirmationDialog = activity._race_departure_dialog
+	_check("the book alone blocks window close after the attempt lands", dialog != null and s.results.is_empty()
+		and app.quit_commits == 0 and dialog.dialog_text.contains("Personal bests and medals"))
+	if dialog == null: return
+	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await process_frame
+	_check("a second close keeps the same recovery choice", activity._race_departure_dialog == dialog and app.quit_commits == 0)
+	dialog.confirmed.emit()
+	_check("Stay preserves the result and the paused activity", app.quit_commits == 0 and not app._exit_request_active and s.paused)
 	activity.handle_action("home")
-	_check("A11 Home with an unsaved result stays and says how to discard it", homes[0] == 0 and s.results.size() == 1
-		and activity.hud.message.text.contains("not saved"), activity.hud.message.text)
+	dialog = activity._race_departure_dialog
+	_check("Home sees the same book-only failure", dialog != null and app.home_commits == 0)
+	if dialog == null: return
+	DirAccess.remove_absolute(book_path + ".lock")
+	dialog.custom_action.emit("retry")
+	var entry: Dictionary = RaceRecords.load_file(book_path).records[identity]
+	_check("retry saves one 60-second finish, its medal and best on a fresh read", app.home_commits == 1
+		and entry.finishes == 1 and entry.attempts == 1 and entry.best_total_s == 60.0
+		and entry.medal == RaceRecords.medal_for(60.0, RaceRecords.targets(s.course)))
+	s.race_result.emit(publication)
+	_check("a stale publication cannot apply an old finish twice", activity._retry_pending_saves()
+		and RaceRecords.load_file(book_path).records[identity].finishes == 1)
+
+	# A delayed callback must not lose a second finish, even when departure and publication share a frame.
+	var busy := book_path + ".lock"
+	DirAccess.make_dir_absolute(busy)
+	s.publication_id_source = func() -> String: return ""
+	s._publish_result(_result(54.0, [18.0, 18.0, 18.0]))
 	activity.handle_action("home")
-	_check("A11 a second Home is the informed discard and leaves", homes[0] == 1 and s.results.is_empty())
+	dialog = activity._race_departure_dialog
+	_check("both pending artifacts are named before deferred publication runs", dialog != null and app.home_commits == 1
+		and dialog.dialog_text.contains("1 pending") and dialog.dialog_text.contains("Personal bests and medals"))
+	if dialog == null: return
+	DirAccess.remove_absolute(busy)
+	dialog.custom_action.emit("retry")
+	dialog = activity._race_departure_dialog
+	_check("attempt-only retry leaves the already-saved book alone", dialog != null and app.home_commits == 1
+		and dialog.dialog_text.contains("1 pending") and not dialog.dialog_text.contains("Personal bests and medals")
+		and RaceRecords.load_file(book_path).records[identity].finishes == 2)
+	if dialog == null: return
+	# Inject a new publication across the decision; a stale Discard must not authorize it.
+	s._publish_result(_result(48.0, [16.0, 16.0, 16.0]))
+	dialog.custom_action.emit("discard")
+	var latest: ConfirmationDialog = activity._race_departure_dialog
+	_check("a stale discard cannot clear a newer publication", latest != null and latest != dialog
+		and app.home_commits == 1 and s.results.size() == 2)
+	if latest == null: return
+	latest.custom_action.emit("discard")
+	await process_frame
+	_check("explicit discard leaves once and keeps the committed best", app.home_commits == 2 and s.results.is_empty()
+		and RaceRecords.load_file(book_path).records[identity].best_total_s == 48.0)
 
 
 ## A17: a failed OSD save keeps the change and says so; once the storage works the next change is saved.

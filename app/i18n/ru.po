@@ -14990,3 +14990,81 @@ msgstr "Бюджет аэродрома · Прожекторы %d/%d · Точ�
 
 msgid "A receiving surface has reached its light limit."
 msgstr "Достигнут предел числа источников света для одной поверхности."
+
+msgid "Show first-flight hints again"
+msgstr "Снова показать подсказки для первого полёта"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Не удалось сохранить личные рекорды и медали (%s)."
+
+msgid "Cyclic roll"
+msgstr "Циклический шаг по крену"
+
+msgid "Cyclic pitch"
+msgstr "Циклический шаг по тангажу"
+
+msgid "Collective"
+msgstr "Общий шаг"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "УПРАВЛЕНИЕ ДИРИЖАБЛЕМ (Mode 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Газ (левый стик вверх / W-S): основная тяга"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Тангаж на себя (правый стик вниз / стрелка вниз): тяга вверх, нос поднимается"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Стик тангажа от себя: руль высоты опускает нос, кормовая тяга поднимает хвост"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Рыскание (левый стик вбок / A-D): кормовой двигатель и рули направления"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Крен (правый стик вбок / стрелки влево-вправо): разность тяги боковых двигателей"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Стик до конца на себя: тяга отклоняется за вертикаль для торможения и зависания"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P или Esc: пауза   R: перезапуск   C / Shift+C: смена вида   H: эта справка"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10: начать/остановить запись полёта (.orfl)   F11: поставить отметку"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Чтобы продолжить, уберите газ и верните стик рыскания в центр."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "Дирижабль движется по инерции. Заранее уменьшайте тягу и меняйте её направление для торможения."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Как и у настоящего дирижабля, устойчивость невелика. Постоянно слегка корректируйте курс рулём направления."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑: газ · A/D / ←/→: поворот · Пробел / S / ↓: тормоз · Без заднего хода\nC: камера · R: восстановить · Esc: гараж · Enter: продолжить"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S или ↑/↓: вперёд / назад · A/D или ←/→: поворот · Пробел: тормоз\nC: камера · R: восстановить · Esc: гараж · Enter: продолжить"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Левый стик: поворот · %s: газ · %s: тормоз · Удерживайте %s + %s: задний ход\n%s: камера · %s: восстановить · %s: гараж / продолжить"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Левый стик: поворот · %s: газ · %s: тормоз · Без заднего хода\n%s: камера · %s: восстановить · %s: гараж / продолжить"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s: перезапуск · %s: фары"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s: дополнительные фары"
+
+msgid "GPU changed · Preview new settings"
+msgstr "Видеокарта изменилась · Проверить новые настройки"
+
+msgid "Preview new GPU settings"
+msgstr "Проверить новые настройки видеокарты"
+
+msgid "Undo GPU settings change"
+msgstr "Отменить изменение настроек видеокарты"

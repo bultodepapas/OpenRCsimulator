@@ -589,12 +589,12 @@ func install(session: Node) -> Callable:
 			_reference_pre_tick = Callable()
 			reason = "cannot retain the native tick handoff owner"
 			return Callable()
-	if not _body_only: model.stage = Callable(_native, "stage")
+	_native_stage_callable = HelicopterAdapter.stage_callable(session, _native) if _family == "helicopter" else Callable(_native, "stage")
+	if not _body_only: model.stage = _native_stage_callable
 	if not _macos_domain_context.is_empty():
 		session._collision_world = _macos_domain_context.world
 		session._runway_field = _macos_domain_context.field
 	_installed_model = model
-	_native_stage_callable = Callable(_native, "stage")
 	_native_body_loads = Callable(_native, "body_loads")
 	_native_body_rotor = Callable(_native, "body_rotor")
 	_wing_wake_bound = _native.has_method("stage_wing_wake")

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_gpu_defaults()
 	_test_independent_field_details()
 	_test_dynamic_resolution_gpu_defaults()
+	_test_adapter_review()
 	_reset()
 	print("display preferences checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -594,6 +595,49 @@ func _test_independent_field_details() -> void:
 	manual.ground_detail = "invalid"
 	_check("invalid ground detail is rejected without losing tree choice",
 		store.save(manual) == ERR_INVALID_DATA and DisplayPreferences.new(PREFS).config.tree_detail == "off")
+	DisplayPreferences.first_run_defaults = previous
+
+
+func _test_adapter_review() -> void:
+	_reset()
+	var previous := DisplayPreferences.first_run_defaults
+	var integrated := AutoGraphicsPolicy.first_run("Intel(R) UHD Graphics 630", "Windows", 1.0, 60.0,
+		{compatibility_adaptation_supported = true})
+	DisplayPreferences.first_run_defaults = integrated
+	var store := DisplayPreferences.new(PREFS)
+	_check("first GPU identity and automatic ownership are saved together", store.apply_gpu_defaults(true, "uhd 630") == OK)
+	var manual := store.config.duplicate()
+	manual.max_fps = 60
+	manual.tree_detail = "off"
+	_check("manual cap and trees release ownership", store.save(manual) == OK)
+	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("NVIDIA GeForce RTX 3090", "Windows")
+	var original := FileAccess.get_file_as_string(PREFS)
+	store = DisplayPreferences.new(PREFS)
+	_check("different GPU keeps disk and running choices until review", store.apply_gpu_defaults(false, "rtx 3090") == OK
+		and store.config == manual and FileAccess.get_file_as_string(PREFS) == original)
+	var changes := store.adapter_review_changes()
+	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
+		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"
+		and changes.get("ground_detail") == "full" and not changes.has("max_fps") and not changes.has("tree_detail"))
+	var accepted := manual.merged(changes, true)
+	store.writable = false
+	_check("failed Keep preserves the complete pending review", store.save_adapter_review(accepted, false) == ERR_FILE_NO_PERMISSION
+		and store.config == manual and store.adapter_review_changes() == changes)
+	store.writable = true
+	_check("kept review stores only permitted changes", store.save_adapter_review(accepted, false) == OK and store.config == accepted)
+	store = DisplayPreferences.new(PREFS)
+	store.apply_gpu_defaults(false, "rtx 3090")
+	_check("accepted review survives restart and offers undo", store.config == accepted and store.adapter_review_changes().is_empty()
+		and store.adapter_review_changes(true).get("render_scale") == 75)
+	var edited := accepted.duplicate()
+	edited.ground_detail = "simple"
+	store.save(edited)
+	var undo := store.adapter_review_changes(true)
+	_check("undo respects a later manual edit", not undo.has("ground_detail") and not undo.has("tree_detail"))
+	_check("undo survives another restart on the same GPU", store.save_adapter_review(edited.merged(undo, true), true) == OK)
+	store = DisplayPreferences.new(PREFS)
+	store.apply_gpu_defaults(false, "rtx 3090")
+	_check("reverted values stay chosen", store.config == manual and store.adapter_review_changes(true).is_empty())
 	DisplayPreferences.first_run_defaults = previous
 
 

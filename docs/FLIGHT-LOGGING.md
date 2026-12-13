@@ -2,6 +2,8 @@
 
 Use this workflow to record fixed-wing `.orfl` files for handling investigations. [Physics/simulation](TRACKS.md#simulation-measurement-and-input) owns FL-01…05. **T** records a separate CSV trace. The [helicopter recorder](HELICOPTER.md#data-recording-and-replay), [truck garage recorder](../research/rc-monster-truck/README.md#drive-and-experiment) and [RC blimp logs](#rc-blimp-logs) have their own formats.
 
+The Pilot overlay can show the T trace and F10 log at the same time. If a fixed-wing log fails to finish during restart, return Home or quit, the shell shows its path and lets you stay or continue. Keep the file for inspection. Recovery depends on which packets reached disk.
+
 ## Quick start
 
 1. Launch the simulator normally and fly any fixed-wing aircraft.
@@ -406,7 +408,7 @@ necessary for physical accuracy and flight feel.
 
 ## RC blimp logs
 
-The blimp activity records with the same keys: **F10** starts or stops, **F11** adds a marker. A reset or configuration change closes the file. The [recorder](../app/sim/airship/flight_log.gd) uses the `.orfl` container described above under its own `openrc-airship-flight-log v1` format, so the fixed-wing exporter refuses these files. Each row is one accepted tick: the clean sticks that drove it, then the end state and the actuator/battery block. The header keeps the session identity, options, field path, obstacle identity and a checkpoint, so a recording may start mid-flight.
+The blimp activity records with the same keys: **F10** starts or stops, **F11** adds a marker. A reset or configuration change closes the file. The [recorder](../app/sim/airship/flight_log.gd) uses the `.orfl` container described above under its own `openrc-airship-flight-log v1` format, so the fixed-wing exporter refuses these files. Each row is one accepted tick: the clean sticks that drove it, then the end state and the actuator/battery block. The header keeps the session identity, options, field path, obstacle identity and starting checkpoint. Replay uses its absolute tick to sample the lake waves, including when recording starts from a previously restored flight.
 
 ```powershell
 & $env:GODOT --headless --path app --audio-driver Dummy --script res://tools/airship_flight_log_cli.gd -- `

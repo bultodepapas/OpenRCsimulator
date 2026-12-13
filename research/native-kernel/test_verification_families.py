@@ -145,12 +145,15 @@ def make_helicopter(stage):
         comparisons(data, ("helicopter_stage_bytes",), 14 * 715)
         comparisons(data, ("helicopter_weather_refusal",), 8)
         names = {s + "/" + w for s in starts for w in weather - {"hot-high"}} | {"airborne/crosswind/rotor-stop"}
+        names.update(s + "/calm/lake" for s in starts)
+        comparisons(data, tuple("helicopter_lake_" + case for case in
+                    ("dry_pad", "outer_bank", "shore", "low_pass", "water")), 1)
         trajectories = [tape(name, changed_mode=True, changed_trainer=True, held_drive=True,
             stop_expected=name.endswith("rotor-stop"), stop_observed=name.endswith("rotor-stop")) for name in sorted(names)]
-        replays = [dict(tape(start, ticks=32), start=start, checkpoint_tick=32) for start in starts]
+        replays = [dict(tape(start, ticks=32), start=start, checkpoint_tick=32) for start in starts | {s + "/lake" for s in starts}]
         data[key] = {"cases": cases, "trajectories": trajectories, "replays": replays}
         comparisons(data, ("helicopter_trajectory_tick",), 65 * len(names))
-        comparisons(data, ("helicopter_replay_tick",), 33 * len(starts))
+        comparisons(data, ("helicopter_replay_tick",), 33 * len(replays))
     return finish(data)
 
 

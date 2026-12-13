@@ -13,7 +13,7 @@ const Preferences := preload("res://app_state/preferences.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const UiInput := preload("res://ui/ui_input.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
-const PREFS := "user://test_ui_help_settings.cfg"
+var _prefs := "user://test_ui_help_settings_%d.cfg" % OS.get_process_id()
 
 var _failures := 0
 var ui: RefCounted
@@ -141,10 +141,10 @@ func _run() -> void:
 	await _check_gamepad_scrolling()
 
 	# Help from Home.
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_prefs))
 	var app: Node = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
-	app.preferences_path = PREFS
+	app.preferences_path = _prefs
 	root.add_child(app)
 	await ui.settle()
 	await ui.tap(KEY_DOWN) # Workshop
@@ -268,6 +268,27 @@ func _run() -> void:
 		and rotorcraft_help.radio_help_label.text.contains("Assign Helicopter arm, hold and flight mode")
 		and not rotorcraft_help.radio_help_label.text.contains("engine starts"))
 	app.close_help()
+	# The shell retains the helicopter for the next flight, while Home selects another activity.
+	for choice: Array in [["openrc-fpv5-x1", "multirotor", "Arm or disarm: E"], ["mt8-bisonte", "ground", "forward / reverse"],
+			["monster-car-2", "ground", "No reverse"], ["rc-blimp-5m", "airship", "vector thrust"]]:
+		app.home.set_activity(choice[0])
+		app.open_help(null)
+		_check("Help describes the selected " + choice[0], app.home.aircraft_id == "xcell-60-research"
+			and app.help._vehicle_type == choice[1] and str(app.help._controls_label.text).contains(choice[2])
+			and not app.help._page_ids.has("aircraft") and not app.help._page_ids.has("radio"))
+		app.close_help()
+		_check("Imported runway refuses " + choice[0], not app.home.supports_imported_runway())
+	app.home._open_landscape_import()
+	var importer: Window = app.home._landscape_import
+	importer._selection = {installed = true}
+	importer._preview = {id = "fixture", calibration = {version = 1}}
+	importer._set_busy(false)
+	var attempts := [0]
+	importer.flight_requested.connect(func(_id: String) -> void: attempts[0] += 1)
+	importer._fly_selected()
+	_check("calibrated preview explains the activity restriction and retains the dialog", importer.visible and importer._fly.disabled
+		and importer._status.text.contains("Choose an airplane") and attempts[0] == 0)
+	importer.hide()
 	app.set_aircraft(Catalog.DEFAULT_ID)
 	await ui.settle()
 
@@ -295,10 +316,10 @@ func _run() -> void:
 	await ui.close_app(app)
 
 	# First-flight hint: once, three items, no keyboard focus, only flown time counts, remembered.
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_prefs))
 	app = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
-	app.preferences_path = PREFS
+	app.preferences_path = _prefs
 	root.add_child(app)
 	await ui.settle()
 	await ui.tap(KEY_ENTER) # Fly
@@ -325,15 +346,33 @@ func _run() -> void:
 	app.continue_flight()
 	await create_timer(0.8).timeout
 	_check("after 0.5 s flown it goes and is remembered", not hint.visible and app.preferences.first_flight_hint_seen)
-	_check("the flag is not written during the flight", not Preferences.load_from(PREFS).first_flight_hint_seen)
+	_check("the flag is not written during the flight", not Preferences.load_from(_prefs).first_flight_hint_seen)
 	app.open_pause()
-	_check("the next Pause saves the flag", Preferences.load_from(PREFS).first_flight_hint_seen)
+	_check("the next Pause saves the flag", Preferences.load_from(_prefs).first_flight_hint_seen)
 	await ui.settle()
 	app.end_flight()
 	await ui.settle()
 	await ui.tap(KEY_ENTER) # Fly again
 	await ui.settle()
 	_check("next flight: no hint", app.flight.find_children("FirstFlightHint", "", true, false).is_empty())
+	app.open_pause()
+	app.open_help()
+	app.help.find_child("ShowHintAgain", true, false).pressed.emit()
+	_check("Show again restores this keyboard tutorial", app.flight.get_node_or_null("FirstFlightHint") != null
+		and Preferences.load_from(_prefs).first_flight_hints == {"airplane/keyboard": false})
+	app.close_help()
+	app.end_flight()
+	await ui.settle()
+	app.set_aircraft("xcell-60-research")
+	app.start_flight()
+	await ui.settle()
+	var helicopter_hint: Node = app.flight.get_node_or_null("FirstFlightHint")
+	_check("the helicopter keeps separate tutorial progress", helicopter_hint != null)
+	if helicopter_hint != null:
+		helicopter_hint.finish()
+	app.open_pause()
+	_check("dismissal persists only for the flown family and source", Preferences.load_from(_prefs).first_flight_hints == {
+		"airplane/keyboard": false, "rotorcraft/keyboard": true})
 	await ui.close_app(app)
 	var direct: Node = load("res://app_root.tscn").instantiate()
 	direct.user_args = PackedStringArray(["--quick-flight"])
@@ -343,6 +382,6 @@ func _run() -> void:
 	_check("direct route: no hint, no settings", direct.flight.find_children("FirstFlightHint", "", true, false).is_empty()
 		and not FileAccess.file_exists("user://test_ui_help_never_written.cfg"))
 	await ui.close_app(direct)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_prefs))
 	print("all UI help checks passed" if _failures == 0 else "%d failed" % _failures)
 	quit(1 if _failures > 0 else 0)

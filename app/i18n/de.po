@@ -15134,3 +15134,81 @@ msgstr "Lichtbudget des Flugplatzes · Spots %d/%d · Punktlichter %d/%d"
 
 msgid "A receiving surface has reached its light limit."
 msgstr "Eine beleuchtete Oberfläche hat ihr Lichtlimit erreicht."
+
+msgid "Show first-flight hints again"
+msgstr "Hinweise für den ersten Flug erneut anzeigen"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Persönliche Bestzeiten und Medaillen konnten nicht gespeichert werden (%s)."
+
+msgid "Cyclic roll"
+msgstr "Zyklisches Rollen"
+
+msgid "Cyclic pitch"
+msgstr "Zyklisches Nicken"
+
+msgid "Collective"
+msgstr "Kollektiver Blattwinkel"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "RC-LUFTSCHIFFSTEUERUNG (Mode 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Gas (linker Knüppel nach oben / W-S): Hauptschub"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Nickknüppel zurück (rechter Knüppel nach unten / Pfeil ab): Schub nach oben, Nase hoch"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Nickknüppel vor: Höhenruder senkt die Nase, Heckschub hebt das Heck"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Gieren (linker Knüppel seitlich / A-D): Heckantrieb und Seitenruder"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Rollen (rechter Knüppel seitlich / Pfeil links-rechts): unterschiedlicher Seitenschub"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Knüppel ganz zurück: Der Schub schwenkt über die Senkrechte hinaus, zum Bremsen und Schweben"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P oder Esc: Pause   R: Neustart   C / Shift+C: Ansicht wechseln   H: diese Hilfe"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10: Flugprotokoll (.orfl) starten/stoppen   F11: Markierung setzen"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Zum Fortsetzen Gas zurücknehmen und Gierknüppel zentrieren."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "Das Luftschiff treibt weiter. Schub früh zurücknehmen und mit der Schubrichtung bremsen."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Wie ein echtes Luftschiff ist es nur schwach stabil. Mit kleinen Ruderausschlägen laufend korrigieren."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑: Gas · A/D / ←/→: lenken · Leertaste / S / ↓: bremsen · Kein Rückwärtsgang\nC: Kamera · R: bergen · Esc: Garage · Enter: weiter"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S oder ↑/↓: vorwärts / rückwärts · A/D oder ←/→: lenken · Leertaste: bremsen\nC: Kamera · R: bergen · Esc: Garage · Enter: weiter"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Linker Stick: lenken · %s: Gas · %s: bremsen · %s + %s halten: rückwärts\n%s: Kamera · %s: bergen · %s: Garage / weiter"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Linker Stick: lenken · %s: Gas · %s: bremsen · Kein Rückwärtsgang\n%s: Kamera · %s: bergen · %s: Garage / weiter"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s: Neustart · %s: Scheinwerfer"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s: Zusatzleuchten"
+
+msgid "GPU changed · Preview new settings"
+msgstr "GPU gewechselt · Neue Einstellungen testen"
+
+msgid "Preview new GPU settings"
+msgstr "Neue GPU-Einstellungen testen"
+
+msgid "Undo GPU settings change"
+msgstr "Geänderte GPU-Einstellungen zurücknehmen"

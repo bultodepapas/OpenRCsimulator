@@ -2,6 +2,7 @@ extends SceneTree
 
 const NEUTRAL := {"throttle":0.0,"steering":0.0,"brake":0.0,"reverse":false,"armed":true}
 class AuditedActivity extends "res://vehicles/ground/ground_scene.gd":
+	var writer_gate: Semaphore
 	var write_fault := 0
 	var move_fault := 0
 	func _move_checkpoint_file(from: String, to: String) -> Error:
@@ -9,15 +10,20 @@ class AuditedActivity extends "res://vehicles/ground/ground_scene.gd":
 			if not from.ends_with(".previous") or move_fault == 2:
 				return ERR_FILE_CANT_WRITE
 		return super._move_checkpoint_file(from, to)
-	func _write_checkpoint_temp(path: String, contents: String) -> Error:
-		if write_fault == 0:
-			return super._write_checkpoint_temp(path, contents)
-		var file := FileAccess.open(path, FileAccess.WRITE)
-		if file == null: return FileAccess.get_open_error()
-		file.store_string(contents.substr(0, 12))
-		file.close()
-		# Both a reported failure and an undetected short write must keep the old save.
-		return ERR_FILE_CANT_WRITE if write_fault == 1 else OK
+	class FaultWriter extends CheckpointWriter:
+		var gate: Semaphore
+		var fault := 0
+		func write_temp(contents: PackedByteArray) -> Error:
+			if gate != null: gate.wait()
+			if fault == 0: return super.write_temp(contents)
+			var written := super.write_temp(contents.slice(0, 12))
+			if written != OK: return written
+			return ERR_FILE_CANT_WRITE if fault == 1 else OK
+	func _new_checkpoint_writer() -> CheckpointWriter:
+		var writer := FaultWriter.new()
+		writer.fault = write_fault
+		writer.gate = writer_gate
+		return writer
 
 var checks := 0
 var failures := 0
@@ -50,7 +56,7 @@ func _run() -> void:
 	scene.checkpoint_path = folder.get_current_dir().path_join("missing/checkpoint.json")
 	check(not scene._restore_checkpoint_file(), "first launch with no save directory refuses restore quietly")
 	scene.checkpoint_path = folder.get_current_dir().path_join("checkpoint.json")
-	check(scene._save_checkpoint(), "first checkpoint saves")
+	check((await scene._save_checkpoint()), "first checkpoint saves")
 	var original := FileAccess.get_file_as_bytes(scene.checkpoint_path)
 	var original_cache: Dictionary = scene._checkpoint.duplicate(true)
 	check(not original.is_empty() and scene.session.can_restore_checkpoint(JSON.parse_string(original.get_string_from_utf8())),
@@ -58,19 +64,19 @@ func _run() -> void:
 	check(scene.session.manual_recovery(), "test creates a different valid assisted checkpoint")
 	for fault in [1, 2]:
 		scene.write_fault = fault
-		check(not scene._save_checkpoint(), "partial write is rejected (mode %d)" % fault)
+		check(not (await scene._save_checkpoint()), "partial write is rejected (mode %d)" % fault)
 		check(FileAccess.get_file_as_bytes(scene.checkpoint_path) == original and scene._checkpoint == original_cache,
 			"partial write preserves previous file and cache (mode %d)" % fault)
 		check(DirAccess.get_files_at(folder.get_current_dir()).size() == 1, "failed temp write is cleaned (mode %d)" % fault)
 	scene.write_fault = 0
-	check(scene._save_checkpoint(), "existing checkpoint is replaced after successful verification")
+	check((await scene._save_checkpoint()), "existing checkpoint is replaced after successful verification")
 	check(FileAccess.get_file_as_bytes(scene.checkpoint_path) != original and not scene._checkpoint.run_valid,
 		"replacement commits the new assisted state to file and cache")
 	var committed := FileAccess.get_file_as_bytes(scene.checkpoint_path)
 	var committed_cache: Dictionary = scene._checkpoint.duplicate(true)
 	var normal_path := scene.checkpoint_path
 	scene.checkpoint_path = normal_path.path_join("impossible.json")
-	check(not scene._save_checkpoint() and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
+	check(not (await scene._save_checkpoint()) and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
 		"directory creation failure preserves the previous file and cache")
 	var blocked_path := folder.get_current_dir().path_join("blocked")
 	DirAccess.make_dir_absolute(blocked_path)
@@ -78,18 +84,19 @@ func _run() -> void:
 	blocker.store_string("keep")
 	blocker.close()
 	scene.checkpoint_path = blocked_path
-	check(not scene._save_checkpoint() and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
+	check(not (await scene._save_checkpoint()) and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
 		"rename failure preserves the previous file and cache")
 	check(FileAccess.get_file_as_string(blocked_path.path_join("keep.txt")) == "keep", "rename failure preserves destination directory")
 	DirAccess.remove_absolute(blocked_path.path_join("keep.txt"))
 	DirAccess.remove_absolute(blocked_path)
 	scene.checkpoint_path = normal_path
 	scene.move_fault = 1
-	check(not scene._save_checkpoint() and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
+	check(not (await scene._save_checkpoint()) and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
 		"failed commit after old-file move rolls back file and keeps cache")
 	check(DirAccess.get_files_at(folder.get_current_dir()).size() == 1, "successful rollback leaves no temporary files")
 	scene.move_fault = 2
-	scene.handle_action("save")
+	await scene.handle_action("save")
+	await process_frame
 	check(not FileAccess.file_exists(normal_path) and scene._checkpoint == committed_cache
 		and FileAccess.get_file_as_bytes(scene._checkpoint_backup_path) == committed,
 		"failed commit and rollback retain the exact old bytes in a named backup")
@@ -109,18 +116,47 @@ func _run() -> void:
 	# A rejected checkpoint must never erase a prior good cache/file.
 	var tape: PackedFloat64Array = scene.session._control_tape.duplicate()
 	scene.session._control_tape.append(1.0)
-	check(not scene._save_checkpoint() and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
+	check(not (await scene._save_checkpoint()) and FileAccess.get_file_as_bytes(normal_path) == committed and scene._checkpoint == committed_cache,
 		"invalid candidate cannot replace previous checkpoint")
 	scene.session._control_tape = tape
 	scene._checkpoint = {}
 	scene.handle_action("restore")
 	check(not scene.session.run_valid and scene.session.paused, "restore loads committed disk state when cache is empty")
 	check(scene.session.reset("start"), "new run resets assisted state")
-	check(scene.session.start_recording() and scene._save_checkpoint() and scene.session.recording,
+	check(scene.session.start_recording() and (await scene._save_checkpoint()) and scene.session.recording,
 		"saving during recording succeeds without interrupting recording")
 	scene.session.stop_recording()
+	await process_frame
 	scene.free()
 	scene = _new_activity()
+	var retained := FileAccess.get_file_as_bytes(normal_path)
+	scene.checkpoint_path = normal_path
+	scene.writer_gate = Semaphore.new()
+	scene.handle_action("save")
+	var pending := scene._checkpoint_writer
+	check(pending != null, "long save yields while the detached writer owns its revision")
+	scene.handle_action("save")
+	check(scene._checkpoint_writer == pending, "a duplicate save cannot replace the in-flight revision")
+	scene.writer_gate.post()
+	root.remove_child(scene)
+	await process_frame
+	check(FileAccess.get_file_as_bytes(normal_path) == retained and not FileAccess.file_exists(pending.temporary),
+		"forced detach cancels publication and removes only its own temporary file")
+	scene.free()
+	scene = _new_activity()
+	scene.checkpoint_path = normal_path
+	scene.writer_gate = Semaphore.new()
+	scene.handle_action("save")
+	var departed := [false]
+	scene.request_activity_departure(func() -> void: departed[0] = true, func() -> void: pass)
+	check(not departed[0], "requested departure waits for the save")
+	scene.session.manual_recovery()
+	scene.writer_gate.post()
+	await scene.checkpoint_save_finished
+	await process_frame
+	check(departed[0] and scene._checkpoint.run_valid and not scene.session.run_valid,
+		"departure commits exactly the captured revision after later session changes")
+	check(scene.session.reset("start"), "recording and landing fixtures begin an unassisted run")
 	# UI must reflect a rejected start, not claim it is recording.
 	var telemetry: Dictionary = scene.session._last_telemetry.duplicate(true)
 	scene.session._last_telemetry = {}

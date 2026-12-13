@@ -17,6 +17,9 @@ class TestHud extends CanvasLayer:
 	var menu_visible := true
 	var menu_reason := ""
 	var last_flash := ""
+	var controls := ""
+	func set_help_controls(profile: Dictionary, info: Dictionary) -> void:
+		controls = preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, info)
 	func show_menu(reason: String, _can_resume: bool) -> void:
 		menu_visible = true
 		menu_reason = reason
@@ -161,6 +164,11 @@ func _ownership() -> void:
 	check("remapped gamepad fixture is a valid V2 profile", Profile.validate(pad).ok)
 	var radio := Profile.defaults("radio", "radio_custom")
 	radio.actions["pause"] = {"type": "button", "button": 20}
+	var en := preload("res://vehicles/airship/airship_hud.gd").controls_help(radio, devices[2])
+	TranslationServer.set_locale("es")
+	var es := preload("res://vehicles/airship/airship_hud.gd").controls_help(radio, devices[2])
+	check("translated airship help retains the actual remapped radio button", en.contains("Button 20") and es.contains("20") and en != es)
+	TranslationServer.set_locale("en")
 	var profiles := {7: pad, 9: radio}
 	activity.controller_registry = registry
 	activity.controller_profile_for = func(id: int) -> Dictionary: return profiles.get(id, {}).duplicate(true)
@@ -201,6 +209,7 @@ func _ownership() -> void:
 	profiles[7] = changed
 	check("saved profile is adopted and flight is held", activity.apply_controller_selection(7) \
 		and activity.session.paused and is_equal_approx(float(activity.input.radio.profile.roll.deadzone), 0.3))
+	check("the help uses the accepted remapped Pause key", activity.hud.controls.contains("Pause · K"))
 	activity.handle_action("resume")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_K
