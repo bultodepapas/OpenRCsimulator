@@ -199,7 +199,7 @@ func _test_complete_scenery_budget() -> void:
 				counts[kind] += 1
 	_check("imported trees and shrubs stay out of the procedural motion tree; people use their population batch",
 		int(stats.motion) == 5 and motion.get_child_count() == 5 and counts.crown == 0 and counts.bush_tips == 0
-		and int(stats.moving_people) == 5,
+		and int(stats.moving_people) == 6,
 		"motion=%s nodes=%s moving_people=%s counts=%s" % [stats.motion, motion.get_child_count(), stats.moving_people, counts])
 	var static_cells := 0
 	for child: Node in built.get_children():
@@ -240,14 +240,14 @@ func _test_complete_scenery_budget() -> void:
 			var prefab := str(placement.get("prefab", ""))
 			if prefab not in ["shade_tree", "sapling"]:
 				continue
-			var tree: Dictionary = VegetationPlacement.spec(prefab, int(placement.get("seed", 0)))
+			var tree: Dictionary = VegetationPlacement.spec(prefab, int(placement.get("seed", 0)), str(group.id), str(group.get("tree_variant", "")))
 			var asset_id := str(tree.get("asset_id", ""))
 			source_tree_counts[asset_id] = int(source_tree_counts.get(asset_id, 0)) + 1
 			source_tree_triangles += int(tree.get("triangles", 0))
-	_check("complete scene uses realistic sources at the same 17 trees and preserves four maples",
+	_check("complete scene includes the three hedge landmarks and preserves four maples",
 		source_tree_counts == {landscapelab_quercus = 2, landscapelab_fagus = 4, landscapelab_pine = 5,
-			landscapelab_quercus2 = 2, maple_tree = 4}
-		and source_tree_triangles == 116962,
+			landscapelab_quercus2 = 2, maple_tree = 4, landscapelab_fraxinus = 1, landscapelab_betula = 2}
+		and source_tree_triangles == 127498,
 		"sources=%s triangles=%d" % [source_tree_counts, source_tree_triangles])
 	var source_failures := SourceBudget.failures(field_only) + SourceBudget.failures(built)
 	_check("every scenery subsystem stays within its LU-34 source allowance, with and without lake context",

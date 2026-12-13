@@ -74,6 +74,7 @@ func _initialize() -> void:
 
 	# The day through the presets.
 	var noon := _preset("noon")
+	var winter := _preset("winter_noon")
 	var morning := _preset("morning")
 	var golden := _preset("golden_hour")
 	var sunset := _preset("sunset")
@@ -83,6 +84,9 @@ func _initialize() -> void:
 	var dark := _preset("night_dark")
 	_check("noon is solar noon (~14:16 CEST at 3.7° W)", absf(noon.conditions.when.hour - 14.27) < 0.1, str(noon.conditions.when.hour))
 	_check("noon sun ~73.4° high", absf(noon.sky.sun.elevation_deg - 73.4) < 0.2, str(noon.sky.sun.elevation_deg))
+	_check("Northern winter noon lights both sides of the Club mountain view",
+		Conditions.HOME_CHOICES.has("winter_noon") and absf(winter.sky.sun.azimuth_deg - 180.0) < 1.0
+		and absf(winter.sky.sun.elevation_deg - 15.5) < 0.2)
 	_check("golden hour solved to 6°", absf(golden.sky.sun.elevation_deg - 6.0) < 0.02, str(golden.sky.sun.elevation_deg))
 	_check("blue hour solved to −4°", absf(blue.sky.sun.elevation_deg + 4.0) < 0.02, str(blue.sky.sun.elevation_deg))
 	_check("dawn is in the morning, blue hour in the evening", dawn.conditions.when.hour < 7.0 and blue.conditions.when.hour > 21.0)

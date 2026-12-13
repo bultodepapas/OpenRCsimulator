@@ -60,6 +60,14 @@ func _initialize() -> void:
 	_check("one pilot-station Omni with the pilot_station role, no shadow, range 4.5 m", pilot_omnis.size() == 1
 		and pilot_omnis[0].name == FieldLights.PILOT_LAMP_NODE and str(pilot_omnis[0].get_meta("role")) == "pilot_station"
 		and not pilot_omnis[0].shadow_enabled and is_equal_approx(pilot_omnis[0].omni_range, 4.5))
+	var pilot_fixture: Dictionary = loaded.lights.fixtures.filter(func(f: Dictionary) -> bool: return f.role == "pilot_station")[0]
+	var pilot_point: Array = pilot_fixture.points[0]
+	var expected_pilot_color := Color(pilot_fixture.color).lerp(Color.WHITE, 0.25)
+	_check("pilot-station light takes the fixture colour mixed 25 percent toward white",
+		pilot_omnis[0].light_color.is_equal_approx(expected_pilot_color), pilot_omnis[0].light_color.to_html(false))
+	_check("pilot-station light sits 0.35 m above the stake top, same x/z",
+		pilot_omnis[0].position.distance_to(FieldLights._render(float(pilot_point[0]), float(pilot_point[1]),
+			float(pilot_fixture.height) + FieldLights.PILOT_LAMP_LIFT_M)) < 1e-5, str(pilot_omnis[0].position))
 	_check("one mast shaft serves four independently named lamps", node.get_node_or_null("field_mast_pole") != null
 		and node.get_node_or_null("flood_west_pole") == null
 		and ["flood_west", "flood_inner_west", "flood_inner_east", "flood_east"].all(

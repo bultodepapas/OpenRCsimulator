@@ -129,6 +129,8 @@ func _test_real_world_admission() -> void:
 			and result.report.geometry_sha256 != str(_world.identity))
 		_check("launch report records one nominal corridor", result.report.corridors.size() == 1
 			and is_equal_approx(float(result.report.corridors[0].center_height_m), 35.0 - _pilot_down))
+	var two: Dictionary = _validate(_world, _field, _field_profile, _surfaces, _lake, _model, 2)
+	_check("two companions clear the occupied flight line", two.get("ok", false), str(two.get("errors", [])))
 	var three: Dictionary = _validate(_world, _field, _field_profile, _surfaces, _lake, _model, 3)
 	_check("all three qualified altitude slots pass the default static world", three.get("ok", false), str(three.get("errors", [])))
 	if three.get("ok", false):

@@ -42,7 +42,14 @@ func _run() -> void:
 	await _check_session_adoption()
 	await _check_final_validation_rejection()
 	await _check_destroyed_consumer()
-	print("Menu trim preparation: %d checks, %d failed" % [_checks, _failures])
+	# A direct quit stops frame polling immediately, even when Home still owns a real solve.
+	var pending: Dictionary = Flight.prepare_menu_trim(PATH, ID)
+	_check("Home starts a private worker before quitting", pending.kind == "pending")
+	var job: RefCounted = Flight._launch_trim_cache._managed_job
+	root.tree_exiting.connect(func() -> void:
+		_check("engine shutdown joins the final trim worker", job != null and job.joined and not job.thread.is_started())
+		print("Menu trim preparation: %d checks, %d failed" % [_checks, _failures])
+		if _failures > 0: quit(1))
 	_finish()
 
 

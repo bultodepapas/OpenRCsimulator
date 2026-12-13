@@ -126,6 +126,7 @@ func _resource_request_lifecycle() -> void:
 	TranslationServer.set_locale("de")
 	var removed: MeshInstance3D = _new_flag()
 	var survivor: MeshInstance3D = _new_flag()
+	var retiring: Node
 	var simultaneous := false
 	for attempt: int in 200:
 		await process_frame
@@ -135,6 +136,8 @@ func _resource_request_lifecycle() -> void:
 				var owner: Variant = candidate.target.get_ref()
 				if owner == removed or owner == survivor:
 					owners.append(owner)
+				if owner == removed:
+					retiring = candidate
 		if owners.has(removed) and owners.has(survivor):
 			simultaneous = true
 			break
@@ -142,12 +145,21 @@ func _resource_request_lifecycle() -> void:
 		and removed.diagnostics().pending_country == "DE" and survivor.diagnostics().pending_country == "DE")
 	var removed_ref: WeakRef = weakref(removed)
 	removed.free()
+	_check("field removal leaves the outstanding request polling at the root",
+		is_instance_valid(retiring) and retiring.get_parent() == root and retiring.requested)
+	if is_instance_valid(retiring):
+		root.remove_child(retiring) # Exercise the same exit notification as SceneTree shutdown.
+		_check("exiting collector relinquishes its own request", not retiring.requested)
+		retiring.free()
 	var survivor_loaded := await _wait_country(survivor, "DE")
 	var survivor_texture: Texture2D = survivor._material.get_shader_parameter("country_texture")
 	_check("freeing one overlapping requester does not cancel the survivor", removed_ref.get_ref() == null
 		and survivor_loaded and survivor_texture != null
 		and survivor_texture.resource_path == survivor._identity.descriptor("DE").front_path)
 	_check("both overlapping request collectors retire", await _wait_no_requests())
+	_check("no threaded request remains after both owners retire",
+		ResourceLoader.load_threaded_get_status(survivor._identity.descriptor("DE").front_path)
+		== ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
 	survivor.free()
 
 

@@ -41,6 +41,8 @@ are recorded below. Earlier workspace inventories remain dated observations.
 
 ## Select the Mac first
 
+Prefer Ángela (`ssh openrc-m1-angela`) for simulator runs, graphics profiling and performance campaigns. Ángel is the owner's workstation. Use it for these tasks only when the owner explicitly requests it. The legacy `openrc-m1` alias connects to Ángel.
+
 These are separate machines, accounts and SSH identities. Sections 1–6 below
 describe **ANGELA_AIR**, the original remote Mac; do not run their hard-coded
 `/Users/gius` paths on ANGEL.
@@ -63,19 +65,13 @@ and bounded keepalives. A dated sibling backup preserves the preceding config.
 Windows stores credentials and trust entries in the user's `.ssh` directory.
 
 ```powershell
-# Default connection selects ANGEL. Explicit aliases identify both machines.
-ssh openrc-m1
+# Preferred simulator host.
 ssh openrc-m1-angela
-
-# Bounded readiness checks can also run in two separate terminals.
-ssh -T openrc-m1 'id -un; hostname; uname -sm; pmset -g batt'
 ssh -T openrc-m1-angela 'id -un; hostname; uname -sm; pmset -g batt'
 ```
 
 Both are MacBookAir10,1 / M1 / 8 GiB and were on AC. ANGEL had about
-124 GiB free and ANGELA_AIR about 6 GiB. ANGEL is the default connection for
-new large snapshots because of this headroom. Recheck storage and occupancy
-before each task.
+124 GiB free and ANGELA_AIR about 6 GiB. Recheck storage and occupancy on the selected host before preparing a snapshot.
 
 | Resource checked on November 14 | ANGEL | ANGELA_AIR |
 | --- | --- | --- |
@@ -101,9 +97,9 @@ Adapting those commands for ANGEL requires its SSH destination/key and account
 paths together. Compare a performance baseline and candidate
 on the same physical Mac, with no competing workload during measurement.
 
-For fallback, choose the other available Mac before dispatch. After a connection
-loss, reconnect and establish the original task's state and teardown before
-retrying elsewhere. Independent headless checks now have
+If Ángela is unavailable, keep the run assigned to her unless the owner requests Ángel.
+After a connection loss, reconnect and establish the original task's state and teardown
+before retrying. Independent headless checks now have
 [automatic pool placement](../../tools/testqueue/README.md#automatic-multi-host-checked-tests)
 with durable SSH execution and verified artifact collection. Automatic migration
 after an uncertain dispatch and graphical/composite presets remain under

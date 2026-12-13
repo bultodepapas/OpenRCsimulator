@@ -4,6 +4,7 @@
 extends SceneTree
 
 const Session := preload("res://sim/airship/session.gd")
+const Lake := preload("res://data/lake_loader.gd")
 const AirshipLog := preload("res://sim/airship/flight_log.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
@@ -123,6 +124,7 @@ func _initialize() -> void:
 	probe.free()
 	_check("a replay whose terminal outcome differs is refused", not outcome.ok, str(outcome.error))
 	_check_refused_restore(s)
+	_check_wave_clock(field)
 	_clean()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -185,6 +187,48 @@ func _check_refused_restore(s: Node) -> void:
 		"%d resets, %s" % [resets[0], str(kept.get("error", kept.get("ticks", []).size()))])
 	s.resetting.disconnect(on_reset)
 	s.faulted.disconnect(on_fault)
+
+
+func _check_wave_clock(field: Dictionary) -> void:
+	var lake: Dictionary = Lake.load_from().lake
+	var zero := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var impact_tick := -1
+	for start: int in [0, 60, 120, 960]:
+		var s := Session.new()
+		root.add_child(s)
+		_check("lake flight prepares", s.prepare(field, {lake = lake}))
+		var body: PackedFloat64Array = s.state_snapshot()
+		body[0] = 110.0
+		body[1] = 125.0
+		body[2] = -1.4
+		body[5] = 1.5
+		# Both stock wave periods divide four seconds (960 ticks).
+		var origin := 960 if start == 960 else 0
+		_check("restore above the lake", s.restore_checkpoint(body, s.continuous_snapshot(), origin))
+		for i in start - origin:
+			s.tick_once(zero)
+		if start == 120:
+			_check("nested restore uses the absolute flight clock",
+				s.restore_checkpoint(s.state_snapshot(), s.continuous_snapshot(), s.flight_tick()))
+			for invalid: Variant in [-1, 1.5, "120", 1 << 52]:
+				_check("invalid clock preserves the restored flight", not s.restore_checkpoint(
+					s.state_snapshot(), s.continuous_snapshot(), invalid) and s.flight_tick() == start)
+		var log_path := DIR + "/lake-%d.orfl" % start
+		var log := AirshipLog.new(s)
+		_check("recording starts at absolute tick %d" % start,
+			log.start({field_path = FieldLoader.DEFAULT_PATH}, log_path) == OK and log.header.checkpoint.tick == start)
+		for i in 480:
+			if not s.tick_once(zero) or not s.crash.is_empty():
+				break
+		if start == 0:
+			impact_tick = s.flight_tick()
+		_check("wave entry has the same absolute tick at offset %d" % start,
+			s.crash.get("reason") == Session.WATER_CRASH and s.flight_tick() == impact_tick + origin)
+		_check("lake recording closes", log.stop() == OK)
+		var replay := AirshipLog.verify(log_path)
+		_check("exact water impact from offset %d" % start, replay.ok and replay.exact, str(replay))
+		_check("ordinary reset clears the restored clock", s.reset() and s.flight_tick() == 0)
+		s.free()
 
 
 func _write(file_path: String, bytes: PackedByteArray) -> void:

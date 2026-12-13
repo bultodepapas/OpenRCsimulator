@@ -18,8 +18,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = "8b4a981f5bfa1b91ed3f0af0afbdbbc7cf0ec023"
-PRIOR_FIXTURE_SHA256 = "e64cc1a0125842f18678be7d175f84c7dac522ba3701f72ebdfd6377265fdabb"
+BASELINE = "71fc8c8168ab300c339672968cec25ffa26a9b53"
+PRIOR_FIXTURE_SHA256 = "6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3"
 PIN_FILE = ROOT / "app/tests/fixtures/publication_fixture_bridge.json"
 PRIOR_RECEIPT = ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-11.json"
 CAPTURE_SCRIPTS = {"shaft": "audit_fixture_shaft_capture.gd", "weather": "audit_fixture_weather_capture.gd"}
@@ -178,6 +178,108 @@ def checked(project: Path, engine: Path, out: Path, label: str, script: Path | N
     if not log.is_file() or sha256(log) != report.get("log_sha256"):
         raise ValueError(f"Checked log is missing or changed: {label}")
     return reports[0], log
+
+
+def retain_collection(out: Path, destination: Path, candidate: str, engine: Path) -> dict:
+    """Collect the immutable evidence; disposable imported projects stay outside the job artifacts."""
+    manifest_path = out / "manifest.json"
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = json.loads(manifest_bytes)
+    expected = {role + "-" + family for role in ("baseline", "candidate") for family in CAPTURE_SCRIPTS}
+    if (manifest.get("format") != "openrc-publication-rebind-capture-v1"
+            or manifest.get("platform", "").lower() != out.name or set(manifest.get("runs", {})) != expected):
+        raise ValueError("Incomplete or foreign publication manifest")
+    files = {manifest_path: hashlib.sha256(manifest_bytes).hexdigest()}
+    for role, commit in (("baseline", BASELINE), ("candidate", candidate)):
+        for family in ("import", *CAPTURE_SCRIPTS):
+            label = role + "-" + family
+            reports = list(out.glob(label + "-checked/*/report.json"))
+            if len(reports) != 1:
+                raise ValueError(f"Expected one checked report for {label}")
+            report_path = reports[0]
+            report_bytes = report_path.read_bytes()
+            report = json.loads(report_bytes)
+            log = report_path.with_name("engine.log")
+            project = out / role / "app"
+            command = report["command"]
+            if (report.get("complete") is not True or report.get("ok") is not True or report.get("label") != label
+                    or report.get("exit_code") != 0 or report.get("process_exit") != 0
+                    or report.get("counts", {}).get("error") != 0 or report.get("missing_required_text") != []
+                    or Path(report["log"]) != log or sha256(log) != report["log_sha256"]
+                    or Path(command[0]) != engine or command.count("--path") != 1
+                    or Path(command[command.index("--path") + 1]) != project or "--headless" not in command):
+                raise ValueError(f"Failed or foreign publication check: {label}")
+            files[report_path] = hashlib.sha256(report_bytes).hexdigest()
+            files[log] = report["log_sha256"]
+            if family == "import":
+                if "--import" not in command:
+                    raise ValueError(f"Missing import command: {label}")
+                continue
+            run = manifest["runs"][label]
+            if (run["commit"] != commit or Path(run["project_path"]) != project
+                    or run["before"] != run["after"] or not report["warnings_as_errors"]
+                    or report["counts"]["warning"] or command.count("--script") != 1
+                    or Path(command[command.index("--script") + 1]) != ROOT / "tools/godot" / CAPTURE_SCRIPTS[family]):
+                raise ValueError(f"Publication capture inputs differ: {label}")
+            capture = out / (label + ".json")
+            before = out / (label + "-inventory-before.json")
+            after = out / (label + "-inventory-after.json")
+            paths = {"report": report_path, "log": log, "capture": capture,
+                     "inventory_before": before, "inventory_after": after}
+            for field, path in paths.items():
+                checksum = run["before"]["source_inventory_sha256"] if field.startswith("inventory_") else run[field + "_sha256"]
+                if path.relative_to(out.parent).as_posix() != run[field] or sha256(path) != checksum:
+                    raise ValueError(f"Publication evidence differs: {label} {field}")
+                files[path] = checksum
+    # Only fixed paths from this fresh invocation are exported. Refuse links or Windows junctions.
+    destination.mkdir(parents=True, exist_ok=False)
+    for path, expected_digest in sorted(files.items()):
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"Linked or missing publication artifact: {path}")
+        retained = destination / path.relative_to(out)
+        retained.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, retained)
+        if sha256(retained) != expected_digest:
+            raise ValueError(f"Publication artifact changed during collection: {path}")
+    return {"candidate": candidate, "platform": manifest["platform"], "files": len(files),
+            "manifest": str(destination / "manifest.json"), "manifest_sha256": files[manifest_path]}
+
+
+def run_admitted_collection(attempt: Path, candidate: str) -> dict:
+    """Run the two imports and four captures under the same exclusive, owned suite attempt."""
+    from tools.testqueue.common import inherited
+    if not inherited("headless") or not inherited("performance"):
+        raise ValueError("Publication capture requires an exclusive headless grant")
+    granted_dir = os.environ.get("OPENRC_TESTQUEUE_ATTEMPT_DIR")
+    if (not granted_dir or Path(granted_dir).resolve() != attempt.resolve()
+            or os.environ.get("OPENRC_TESTQUEUE_CONTEXT", "").partition(":")[0] != attempt.name):
+        raise ValueError("Publication directory differs from the granted attempt")
+    if (ROOT != attempt.resolve() / "source" or not re.fullmatch(r"[0-9a-f]{40}", candidate)
+            or git(["rev-parse", "HEAD"]).decode().strip() != candidate):
+        raise ValueError("Publication capture requires the exact admitted source commit")
+    platform = {"win32": "windows", "linux": "linux"}.get(sys.platform)
+    if platform is None:
+        raise ValueError("Publication collection supports Windows and Linux")
+    out = ROOT / "tmp/publication-rebind" / platform
+    engine = Path(os.environ["OPENRC_GODOT"]).resolve()
+    command = [sys.executable, str(Path(__file__).resolve()), "--candidate", candidate, "--godot", str(engine),
+               "--out", str(out)]
+    # The collector retains partial diagnostics. Make checked logs visible outside disposable source on failure.
+    if out.exists() or out.is_symlink():
+        raise ValueError("Publication capture requires a fresh output directory")
+    try:
+        subprocess.run(command, cwd=ROOT, check=True)
+    except subprocess.CalledProcessError:
+        for role in ("baseline", "candidate"):
+            for family in ("import", *CAPTURE_SCRIPTS):
+                for report in out.glob(f"{role}-{family}-checked/*/report.json"):
+                    for path in (report, report.with_name("engine.log")):
+                        if path.is_file() and path.resolve() == path:
+                            retained = attempt / "publication-diagnostics" / path.relative_to(out)
+                            retained.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copyfile(path, retained)
+        raise
+    return retain_collection(out, attempt / "publication-rebind" / platform, candidate, engine)
 
 
 def main() -> int:

@@ -77,6 +77,25 @@ copies matched by glTF material name, before lights, rotor blur and damage copy
 the materials. Saved choices: `[liveries]` for the helicopter, `[vehicle_skins]`
 for the cars. The agent workflow is the `openrc-skins` skill.
 
+### HX-700 factory and Nácar Abisal
+
+Home offers **Original** (cobalt and coral) and **Nácar Abisal** (ivory, petrol
+and copper) for the X-Cell helicopter. Run `build_hx700_canopies.py` and
+`build_hx700_blades.py` in the pinned visual venv, then repeat both with
+`--check`. The visor uses the canopy albedo alpha with a depth prepass.
+The blades use their radial UVs for the paint and weave. Their `blur_albedo`
+sets the analytic rotor disc colour independently of the texture multiplier.
+
+**Prisma Iónico** exposes the drivetrain through a clear shell. The boom and
+landing gear reuse the shared carbon twill. A mesh-local shader separates
+joined control components on the flight model. Run `build_hx700_prisma.py`
+and then `--check` for the shell and both fluorescent blade finishes.
+The radial blur uses the glass core's lower opacity and each rotor's tip colour.
+
+**Escualo Negro** pairs a great white shark face on the canopy with polished
+chrome hardware, bronze bearings and black twill rotors. See the
+[master artwork and bake instructions](sources/escualo-negro/README.md).
+
 ### RC blimp: Open Horizon (BL-09)
 
 `build_airship_open_horizon.py` generates a 4096 × 2048 envelope, 2048-square

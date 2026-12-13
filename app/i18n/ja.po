@@ -953,6 +953,18 @@ msgstr "時間：%s"
 msgid "Day"
 msgstr "昼間"
 
+msgid "Mountain rainbow"
+msgstr "山にかかる虹"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "次のフライトで、クラブの山並みに時折虹がかかります。晴れた空で「北国の冬の正午」をお試しください。"
+
+msgid "Northern winter noon"
+msgstr "北国の冬の正午"
+
+msgid "Winter noon"
+msgstr "冬の正午"
+
 msgid "Golden hour"
 msgstr "ゴールデンアワー"
 
@@ -14082,8 +14094,11 @@ msgstr "レイトレーシング品質"
 msgid "Aircraft shadows"
 msgstr "機体の影"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "実験的機能です。レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "実験的機能です。「機体の影」は、レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。「すべて」は、飛行場、植生、夜間の照明、環境光の陰影、反射も計算します。レイトレーシング対応ビルドが必要で、それ以外では機体の影だけを計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "このビルドにはレイトレーシングエンジンが含まれていません。レイトレーシングで計算されるのは機体の影だけです。"
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "品質を上げるとより多くの光線を追跡し、影の輪郭が滑らかになりますが、GPU 時間も増えます。"
@@ -14168,3 +14183,249 @@ msgstr "%s の送信機パネルを読み込めませんでした。"
 
 msgid "Aircraft pack voltage"
 msgstr "機体バッテリー電圧"
+
+msgid "Removable LED kit"
+msgstr "着脱式LEDキット"
+
+msgid "Use previous build behavior"
+msgstr "従来の動作を使用"
+
+msgid "Fit automatically"
+msgstr "自動取り付け"
+
+msgid "Light switch for this preview"
+msgstr "プレビューのライトスイッチ"
+
+msgid "Auto lights"
+msgstr "自動点灯"
+
+msgid "Lights off"
+msgstr "消灯"
+
+msgid "Navigation lights"
+msgstr "航法灯"
+
+msgid "All lights"
+msgstr "全灯"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "着脱式キットを取り付けるとLEDを使用できます。"
+
+msgid "Scene lights"
+msgstr "シーンの照明"
+
+msgid "Current lighting"
+msgstr "現在の照明"
+
+msgid "1 Essential"
+msgstr "1 必須"
+
+msgid "2 Nearby"
+msgstr "2 近距離"
+
+msgid "3 Balanced"
+msgstr "3 バランス"
+
+msgid "4 Decorative"
+msgstr "4 装飾"
+
+msgid "5 Maximum"
+msgstr "5 最大"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "自動では、機体が周囲に照らす光をシーンの照明設定で調整します。低を選ぶと LED と着陸灯だけが残ります。"
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "シーンの照明：設定 %s → 適用 %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "このセッションでは従来のシーン照明を使用します。"
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "機体の照明は低に設定されています。照明ページで自動を選ぶと、機体が周囲を照らせるようになります。"
+
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "既存のライトが上限を超えています。飛行場では元の照明を使用します。"
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "飛行場のライト枠 · スポット %d/%d · 全方向 %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "照らされる面のライト数が上限に達しました。"
+
+msgid "Show first-flight hints again"
+msgstr "初飛行のヒントをもう一度表示"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "自己ベストとメダルを保存できませんでした（%s）。"
+
+msgid "Cyclic roll"
+msgstr "サイクリックのロール"
+
+msgid "Cyclic pitch"
+msgstr "サイクリックのピッチ"
+
+msgid "Collective"
+msgstr "コレクティブ"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "RC飛行船の操作（モード2）"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "スロットル（左スティック上 / W-S）：主推力"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "ピッチを手前に引く（右スティック下 / ↓）：推力が上向きになり、機首が上がります"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "ピッチを前に倒す：昇降舵が機首を下げ、船尾の推力が尾部を持ち上げます"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "ヨー（左スティック左右 / A-D）：船尾スラスターと方向舵"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "ロール（右スティック左右 / ←→）：左右の推力差"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "スティックを手前いっぱいに引くと推力が垂直を越えて傾き、減速してホバリングできます"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P または Esc：一時停止   R：やり直し   C / Shift+C：視点切替   H：このヘルプ"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10：飛行ログ（.orfl）の記録開始・停止   F11：マーカーを追加"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "再開にはスロットルを下げ、ヨースティックを中央に戻します。"
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "飛行船は惰性で流れます。早めに推力を落とし、推力の向きを変えて減速します。"
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "実際の飛行船と同様、安定性は高くありません。方向舵を小さく操作して修正を続けます。"
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑：加速 · A/D / ←/→：ステアリング · スペース / S / ↓：ブレーキ · 後退不可\nC：カメラ · R：復帰 · Esc：ガレージ · Enter：続行"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S または ↑/↓：前進 / 後退 · A/D または ←/→：ステアリング · スペース：ブレーキ\nC：カメラ · R：復帰 · Esc：ガレージ · Enter：続行"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左スティック：ステアリング · %s：加速 · %s：ブレーキ · %s + %s 長押し：後退\n%s：カメラ · %s：復帰 · %s：ガレージ / 続行"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左スティック：ステアリング · %s：加速 · %s：ブレーキ · 後退不可\n%s：カメラ · %s：復帰 · %s：ガレージ / 続行"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s：再スタート · %s：ヘッドライト"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s：補助灯"
+
+msgid "GPU changed · Preview new settings"
+msgstr "GPUが変更されました · 新設定を試す"
+
+msgid "Preview new GPU settings"
+msgstr "新しいGPU設定を試す"
+
+msgid "Undo GPU settings change"
+msgstr "GPU設定の変更を元に戻す"
+
+msgid "Landing practice"
+msgstr "着陸練習"
+
+msgid "Fly eastbound"
+msgstr "東向きに飛行"
+
+msgid "Fly westbound"
+msgstr "西向きに飛行"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Ugly Stik をクラブ飛行場の滑走路に着陸させて停止します。無風、速度 12 m/s、高度 6 m。"
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "最終進入の準備ができました。「再開」を選んで操縦してください。"
+
+msgid "Retry same conditions"
+msgstr "同じ条件で再挑戦"
+
+msgid "Free flight"
+msgstr "自由飛行"
+
+msgid "Full stop. You held the runway."
+msgstr "完全停止。滑走路内で停止できました。"
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "タッチアンドゴー。着陸滑走を続けてみましょう。"
+
+msgid "The model left the runway again."
+msgstr "機体が滑走路から再び浮き上がりました。"
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "完全停止しましたが、車輪が滑走路外に出ました。中心線を狙いましょう。"
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "機体は停止しましたが、安定した接地を確認できませんでした。"
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "機体が墜落しました。事故の内容を確認してから再挑戦してください。"
+
+msgid "An incident interrupted the landing."
+msgstr "事故により着陸を中断しました。"
+
+msgid "Attempt interrupted."
+msgstr "試行が中断されました。"
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "接地点は滑走路端から %.1f m、中心線から右へ %+.1f m。"
+
+msgid "Landing practice needs writable local flight history."
+msgstr "着陸練習にはローカルの飛行履歴への書き込みが必要です。"
+
+msgid "Flight log incomplete"
+msgstr "飛行ログが不完全です"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "記録を停止しました。ファイルはディスクに残っています。完全なパケットは復元できる場合があります。"
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "飛行ログが不完全です。ファイルは %s に残ります。続けるにはもう一度テスト飛行を選択してください。"
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "トレース記録 %.1f 秒 · T で停止"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "起動オプションにより、プレビューと飛行時の照明が固定されています。"
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "コントローラーの入力が無効です。デバイスを確認し、操作設定で選び直してください。"
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "コントローラーの入力が無効です。再開前に操作設定で選び直してください。"
+
+msgid "Configure the selected controller before flying."
+msgstr "飛行前に、選択したコントローラーを設定してください。"
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "ヘリコプターのコレクティブには、スティックで増減するプロファイルか、校正済みの送信機プロファイルを選んでください。"
+
+msgid "Invalid controller profile."
+msgstr "コントローラーのプロファイルが無効です。"
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "再開前にスティックを中央に戻し、トリガーを離してください。"
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "新しいサイズに合わせて推定値と搭載品の一覧を再計算します。実測値と手入力した項目は保持されます。"
+
+msgid "Hot air balloon"
+msgstr "熱気球"
+
+msgid "Lightweight"
+msgstr "軽量モデル"
+
+msgid "Detailed 3D"
+msgstr "詳細3Dモデル"
+
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "クラブ飛行場ではRCサーキットをオフにして、無風または風速5 m/s以下の一定の水平風で飛行機を操縦してください。自動ではシーンの詳細度が「低」のときは熱気球を表示せず、「中」では軽量モデル、「高」と「最高」では詳細3Dモデルを使用します。熱気球にはネイティブの飛行物理エンジンが必要です。"

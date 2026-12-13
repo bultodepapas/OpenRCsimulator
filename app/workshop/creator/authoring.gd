@@ -115,6 +115,8 @@ var _uuid := ""
 var _source: InspectedSource
 var _placement := Placement.unresolved()
 var _units := ""
+var _wingspan_text := ""
+var _datum_texts: Array[String] = []
 var _raw := {}
 var _values := {}
 var _invalid := {}
@@ -217,6 +219,8 @@ func set_source(admitted: InspectedSource, observations: Observations.CheckedRep
 	_installation_proposal = Installation.make(_source,_review_observations,_airframe_package,_power_package)
 	_placement = Placement.unresolved()
 	_units = ""
+	_wingspan_text = ""
+	_datum_texts.clear()
 	_bindings = {}
 	_touch()
 
@@ -279,6 +283,11 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 	var unit_name := str(setup.get("units", ""))
 	if not proposed is Dictionary or not Placement.resolve(proposed).ok or (not unit_name.is_empty() and not Placement.UNITS.has(unit_name)):
 		return R.fail(R.DATUM_UNRESOLVED, "The automatic setup is incomplete. Set the orientation, units and datum in Orient and size.", "placement/datum", Placement.STEP)
+	if not wingspan_problem().is_empty() or (not _datum_texts.is_empty() and (_placement.datum as Array).is_empty()):
+		return R.fail(R.FIELD_INVALID, "Correct the highlighted values first.", "placement/datum", Placement.STEP)
+	var rebuilding := phoenix_size_changed()
+	if rebuilding and not _item_invalid.is_empty():
+		return R.fail_all([_item_issue(_sorted_item_slots()[0])])
 	var placed := _placement.duplicate(true)
 	for which: String in ["nose_axis", "up_axis"]:
 		if str(placed.get(which, "")).is_empty():
@@ -287,7 +296,7 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 	# A Phoenix setup may resize a model whose metres were pre-filled at import (`owns_scale`); a player
 	# who changed the scale or units since import keeps them.
 	var owns_scale := float(placed.get("unit_scale", 0.0)) <= 0.0 \
-		or (bool(setup.get("owns_scale", false)) and _units == "m" and is_equal_approx(float(placed.unit_scale), 1.0))
+		or (not rebuilding and bool(setup.get("owns_scale", false)) and _units == "m" and is_equal_approx(float(placed.unit_scale), 1.0))
 	if owns_scale:
 		placed["unit_scale"] = float(proposed.unit_scale)
 		units_value = unit_name
@@ -305,19 +314,24 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 		return R.fail(R.DEPENDENCY_MISSING, "Package %s is not installed.", "source_installation", "import", [PARKFLYER_AIRFRAME])
 	# A setup proposed without size classes (index -1) keeps the trainer class.
 	var class_index := int(setup.get("range_index", -1))
+	var flown_span := float(setup.get("flown_span_m", 0.0))
+	if rebuilding:
+		flown_span = float(setup.get("source_span_m", 0.0)) * float(placed.unit_scale)
+		class_index = PhoenixSetup.size_class(span_domain(), flown_span)
 	var size_class: Dictionary = classes[class_index if class_index >= 0 and class_index < classes.size() else classes.size() - 1]
-	if needs_source_installation():
+	var choose_packages := needs_source_installation() or rebuilding
+	if choose_packages:
 		_airframe_package = size_class.airframe
 		_power_package = size_class.tractor
 		if not bool(setup.get("propeller_found", true)) or bool(setup.get("pusher", false)):
 			_power_package = size_class.pusher
-			if size_class.has("large_pusher") and float(setup.get("flown_span_m", 0.0)) >= LARGE_JET_SPAN_M:
+			if size_class.has("large_pusher") and flown_span >= LARGE_JET_SPAN_M:
 				_power_package = size_class.large_pusher
 		_installation_proposal = Installation.make(_source,_review_observations,_airframe_package,_power_package)
 	# A source physics block (decoded Phoenix data) replaces the size class's borrowed values with the
 	# model's own; the derived packages depend on the flown size, so they are made per attempt below.
 	var physics: Variant = setup.get("physics")
-	var source_physics: bool = physics is Dictionary and not (physics as Dictionary).is_empty() and needs_source_installation()
+	var source_physics: bool = physics is Dictionary and not (physics as Dictionary).is_empty() and choose_packages
 	var base_airframe := _airframe_package
 	var base_power := _power_package
 	# When this setup chose the size, a model too heavy for its wing (or overpowered) at that size is
@@ -326,6 +340,16 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 	var before := {placement = _placement.duplicate(true), units = _units, values = _values.duplicate(),
 		raw = _raw.duplicate(), origin = _origin.duplicate(), inventory = _inventory.duplicate(true),
 		gear = _landing_gear.duplicate(true), gear_estimated = _landing_gear_estimated}
+	if rebuilding:
+		for path: String in _origin:
+			_values.erase(path)
+			_raw.erase(path)
+		_origin.clear()
+		_inventory = _inventory.filter(func(item: Dictionary) -> bool: return item.kind != "estimated")
+	var initial_values: Dictionary = _values.duplicate() if rebuilding else before.values
+	var initial_raw: Dictionary = _raw.duplicate() if rebuilding else before.raw
+	var initial_origin: Dictionary = _origin.duplicate() if rebuilding else before.origin
+	var initial_inventory: Array = _inventory.duplicate(true) if rebuilding else before.inventory
 	var source_span := float(setup.get("source_span_m", 0.0))
 	var domain: Array = size_class.range if _airframe_package == size_class.airframe else []
 	for attempt: int in SETUP_SIZE_ATTEMPTS:
@@ -364,7 +388,7 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 						layout["mass/total_kg"] = float(physics.mass_kg) * pow(flown_scale, 3)
 					if is_finite(float(physics.get("cg_aft_m", NAN))):
 						layout["balance/cg_aft_m"] = float(physics.cg_aft_m) * flown_scale
-			_fill_estimates(layout)
+			_fill_estimates(layout, rebuilding)
 			_set_source_gear(setup.get("gear", {}), float(placed.unit_scale))
 			if not source_physics or mass_pass == 1 or not layout.has("mass/total_kg"):
 				break
@@ -373,10 +397,10 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 					or absf(fitted / float(layout["mass/total_kg"]) - 1.0) <= FLYING_MASS_TOLERANCE:
 				break
 			flying_mass = fitted
-			_values = before.values.duplicate()
-			_raw = before.raw.duplicate()
-			_origin = before.origin.duplicate()
-			_inventory = before.inventory.duplicate(true)
+			_values = initial_values.duplicate()
+			_raw = initial_raw.duplicate()
+			_origin = initial_origin.duplicate()
+			_inventory = initial_inventory.duplicate(true)
 		var summary: Dictionary = Compiler.summarize(definition())
 		var excess := _size_excess(summary)
 		if not owns_scale or source_span <= 0.0 or domain.size() != 2:
@@ -397,14 +421,16 @@ func apply_clearview_setup(setup: Dictionary, expected_revision: int) -> Diction
 		units_value = ""
 		_placement = before.placement.duplicate(true)
 		_units = before.units
-		_values = before.values.duplicate()
-		_raw = before.raw.duplicate()
-		_origin = before.origin.duplicate()
-		_inventory = before.inventory.duplicate(true)
+		_values = initial_values.duplicate()
+		_raw = initial_raw.duplicate()
+		_origin = initial_origin.duplicate()
+		_inventory = initial_inventory.duplicate(true)
 	_touch()
 	if source_physics:
 		_installation_proposal = Installation.make(_source,_review_observations,_airframe_package,_power_package)
-	var chosen := choose_source_installation(_installation_proposal, revision, true)
+	var chosen := R.fail(R.UNSUPPORTED_CAPABILITY, PHOENIX_RESIZED, "source_installation", "import") \
+		if rebuilding and not PhoenixPhysics.is_derived(_power_package) \
+		else choose_source_installation(_installation_proposal, revision, true)
 	if not chosen.ok:
 		# Nothing of a refused setup stays in the draft.
 		_placement = before.placement
@@ -432,7 +458,7 @@ const PUSHER_GAP_M := 0.04
 const PUSHER_TAIL_CLEARANCE_M := 0.08
 
 ## Fills empty fields with starting estimates, proposes the inventory and fits the estimates.
-func _fill_estimates(overrides: Dictionary = {}) -> void:
+func _fill_estimates(overrides: Dictionary = {}, rebuild_inventory := false) -> void:
 	var starting: Dictionary = starting_values()
 	# Source-derived dimensions (a decoded Phoenix layout) replace the scaled template values; they are
 	# still estimates, so the fit below may adjust them exactly as it adjusts the template's.
@@ -459,9 +485,9 @@ func _fill_estimates(overrides: Dictionary = {}) -> void:
 			_set_estimate("equipment/hub_position/2", float(_values["fuselage/center_z"]))
 		if filled.has("equipment/esc_position/0"):
 			_set_estimate("equipment/esc_position/0", hub_x - 0.12)
-	if _inventory.is_empty():
+	if _inventory.is_empty() or rebuild_inventory:
 		for item: Variant in Definition.propose_airframe_inventory(definition()):
-			if item is Dictionary and _inventory.size() < Limits.INVENTORY_ITEMS:
+			if item is Dictionary and not _has_item(str(item.id)) and _inventory.size() < Limits.INVENTORY_ITEMS:
 				_inventory.append((item as Dictionary).duplicate(true))
 	_setup_margin = SETUP_STATIC_MARGIN
 	_fit_source_mass_and_balance(overrides)
@@ -720,33 +746,89 @@ func units() -> String:
 func set_axis(which: String, axis: String) -> void:
 	if which in ["nose_axis", "up_axis"] and (axis.is_empty() or Placement.AXES.has(axis)):
 		_placement[which] = axis
+		if not _wingspan_text.is_empty():
+			_apply_wingspan_text(_wingspan_text)
 		_touch()
 
 
 ## Chooses the unit the file was drawn in. An empty name returns the scale to unresolved.
 func set_units(unit: String) -> void:
+	_wingspan_text = ""
 	_units = unit if Placement.UNITS.has(unit) else ""
 	_placement["unit_scale"] = float(Placement.UNITS[unit]) if Placement.UNITS.has(unit) else 0.0
 	_touch()
 
 
-## Sets the scale from a known real wingspan instead of a unit. False when it cannot be derived.
-func set_scale_from_wingspan(wingspan_m: float) -> bool:
-	if _source == null:
-		return false
-	var scale := Placement.scale_for_wingspan(_placement, _source.bounds_min(), _source.bounds_max(), wingspan_m)
-	if scale <= 0.0:
-		return false
+## A nonempty wingspan is an explicit choice to preserve width when the axes change.
+## Drafts predating this field keep their stored unit scale.
+func wingspan_text() -> String:
+	return _wingspan_text
+
+
+func _apply_wingspan_text(text: String) -> void:
+	_wingspan_text = text
 	_units = ""
-	_placement["unit_scale"] = scale
-	_touch()
+	_placement.unit_scale = Placement.scale_for_wingspan(_placement, _source.bounds_min(), _source.bounds_max(),
+		parse_number(text)) if _source != null else 0.0
+
+
+func set_wingspan_text(text: String) -> void:
+	if text != _wingspan_text:
+		_apply_wingspan_text(text)
+		_touch()
+
+
+func wingspan_problem() -> String:
+	if _wingspan_text.is_empty() or float(_placement.unit_scale) > 0.0:
+		return ""
+	if is_nan(parse_number(_wingspan_text)):
+		return "\"%s\" is not a number."
+	return "Choose the nose and up axes first, then enter a wingspan above zero."
+
+
+func set_scale_from_wingspan(wingspan_m: float) -> bool:
+	if _source == null or Placement.scale_for_wingspan(_placement, _source.bounds_min(), _source.bounds_max(), wingspan_m) <= 0.0:
+		return false
+	set_wingspan_text(JSON.stringify(wingspan_m, "", true, true))
 	return true
 
 
-## Datum in source coordinates: the wing leading edge on the centreline, picked or typed.
+## A picked or imported point supersedes any unfinished coordinate edits.
 func set_datum(point: Array) -> void:
+	_datum_texts.clear()
 	_placement["datum"] = point.duplicate()
 	_touch()
+
+
+func datum_texts() -> Array[String]:
+	if not _datum_texts.is_empty():
+		return _datum_texts.duplicate()
+	var texts: Array[String] = ["", "", ""]
+	var point: Array = _placement.datum
+	if point.size() == 3:
+		for i: int in 3:
+			texts[i] = JSON.stringify(float(point[i]), "", true, true)
+	return texts
+
+
+func _apply_datum_texts(texts: Array) -> void:
+	_datum_texts.assign(texts)
+	var point: Array = []
+	for text: String in texts:
+		var number := parse_number(text)
+		if is_nan(number):
+			point.clear()
+			break
+		point.append(number)
+	_placement.datum = point
+	if texts == ["", "", ""]:
+		_datum_texts.clear()
+
+
+func set_datum_texts(texts: Array[String]) -> void:
+	if texts.size() == 3 and texts != datum_texts():
+		_apply_datum_texts(texts)
+		_touch()
 
 
 func placement_result() -> Dictionary:
@@ -1051,6 +1133,10 @@ func snapshot(step := "") -> Dictionary:
 		"bindings": _bindings.duplicate(true), "appearance": _appearance.duplicate(true),
 		"published_revision": published_revision,
 	}
+	if not _wingspan_text.is_empty():
+		saved.wingspan_text = _wingspan_text
+	if not _datum_texts.is_empty():
+		saved.datum_texts = _datum_texts.duplicate()
 	if not _source_observations.is_empty():
 		saved.format = SOURCE_SNAPSHOT_FORMAT
 		saved.source_observations = _source_observations.duplicate(true)
@@ -1201,6 +1287,11 @@ func restore(saved: Dictionary, admitted: InspectedSource, observations: Observa
 		var datum: Array = _from_exact_point(stored_placement.get("datum"))
 		if datum.size() == 3:
 			placed["datum"] = datum
+	var span_text: Variant = saved.get("wingspan_text", "")
+	var texts: Variant = saved.get("datum_texts", [])
+	if not _valid_orient_text(span_text) or not texts is Array or (texts.size() != 3 and saved.has("datum_texts")) \
+			or not (texts as Array).all(_valid_orient_text):
+		return R.fail(R.RECORD_INVALID, "This draft was saved by an incompatible version.")
 	_uuid = uuid
 	name = clean_text(str(saved.get("name", ""))).substr(0, Limits.NAME_CHARACTERS)
 	_source = admitted
@@ -1217,6 +1308,12 @@ func restore(saved: Dictionary, admitted: InspectedSource, observations: Observa
 		R.SEVERITY_WARNING)] if reset_derivation else []
 	_placement = placed
 	_units = str(saved.get("units", "")) if Placement.UNITS.has(str(saved.get("units", ""))) else ""
+	_wingspan_text = ""
+	if saved.has("wingspan_text"):
+		_apply_wingspan_text(span_text)
+	_datum_texts.clear()
+	if saved.has("datum_texts"):
+		_apply_datum_texts(texts)
 	_values = values
 	_raw = raw_text
 	_invalid = invalid
@@ -1231,6 +1328,10 @@ func restore(saved: Dictionary, admitted: InspectedSource, observations: Observa
 		and float(revision_saved) >= 0.0 else 0
 	_touch()
 	return R.ok(str(saved.get("step", "")))
+
+
+static func _valid_orient_text(value: Variant) -> bool:
+	return value is String and value.length() <= Limits.RAW_NUMBER_CHARACTERS and clean_text(value) == value
 
 
 ## Marks the current content as saved under `record_sha256` (the next save's compare-and-swap token).
@@ -1474,6 +1575,13 @@ func summary() -> Dictionary:
 ## Everything that blocks a test flight, as routed diagnostics.
 func issues() -> Array:
 	var found: Array = []
+	var span_problem := wingspan_problem()
+	if not span_problem.is_empty():
+		found.append(R.diagnostic(R.FIELD_INVALID, span_problem, "local/wingspan", Placement.STEP, ["Known wingspan (m)"]))
+	for axis: int in _datum_texts.size():
+		if not _datum_texts[axis].strip_edges().is_empty() and is_nan(parse_number(_datum_texts[axis])):
+			found.append(R.diagnostic(R.FIELD_INVALID, "\"%s\" is not a number.", "local/datum/%d" % axis,
+				Placement.STEP, [["Datum X", "Datum Y", "Datum Z"][axis]]))
 	if needs_source_installation():
 		found.append(R.diagnostic(R.UNSUPPORTED_CAPABILITY,Installation.blocked(_source),"source_installation","import"))
 	# A confirmed ClearView installation compiles to the same physical bytes as any other source
@@ -1553,7 +1661,7 @@ func compile() -> Dictionary:
 		_compiled = R.fail(R.UNSUPPORTED_CAPABILITY,Installation.blocked(_source),"source_installation","import")
 	elif phoenix_size_changed():
 		_compiled = R.fail(R.UNSUPPORTED_CAPABILITY, PHOENIX_RESIZED, "source_installation", "import")
-	elif not _invalid.is_empty():
+	elif not _invalid.is_empty() or not wingspan_problem().is_empty():
 		_compiled = R.fail(R.FIELD_INVALID, "Correct the highlighted values first.")
 	elif not _item_invalid.is_empty():
 		# Rejected inventory text: the last accepted number is a stale preview, never a flight input.
@@ -1561,6 +1669,8 @@ func compile() -> Dictionary:
 		for slot: String in _sorted_item_slots():
 			named.append(_item_issue(slot))
 		_compiled = R.fail_all(named)
+	elif not _datum_texts.is_empty() and (_placement.datum as Array).is_empty():
+		_compiled = placement_result()
 	else:
 		_compiled = Compiler.compile_candidate(definition())
 	_compiled_revision = revision

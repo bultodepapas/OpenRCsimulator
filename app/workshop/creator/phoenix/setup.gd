@@ -49,16 +49,7 @@ static func propose(source: InspectedSource, span_range: Array = []) -> Dictiona
 	var half_span := float(data.half_span_m)
 	var span := 2.0 * half_span
 	var ranges: Array = span_range if not span_range.is_empty() and span_range[0] is Array else [span_range]
-	var range_index := -1
-	var distance := INF
-	for index: int in ranges.size():
-		var candidate: Array = ranges[index]
-		if candidate.size() != 2 or not float(candidate[0]) > 0.0 or not float(candidate[1]) > float(candidate[0]):
-			continue
-		var off := maxf(float(candidate[0]) - span, span - float(candidate[1]))
-		if off < distance:
-			distance = off
-			range_index = index
+	var range_index := size_class(ranges, span)
 	var chosen: Array = ranges[range_index] if range_index >= 0 else []
 	var flown := span
 	if not chosen.is_empty() and (span < float(chosen[0]) or span > float(chosen[1])):
@@ -86,6 +77,21 @@ static func propose(source: InspectedSource, span_range: Array = []) -> Dictiona
 		planform_fitted = fitted.changed, source_taper = fitted.taper, source_aspect = fitted.aspect,
 		throws_fitted = throws_fitted, biplane = bool(data.biplane), layout = layout, physics = data.physics,
 		gear = data.gear})
+
+
+## Closest supported size class to the span being flown.
+static func size_class(ranges: Array, span: float) -> int:
+	var range_index := -1
+	var distance := INF
+	for index: int in ranges.size():
+		var candidate: Array = ranges[index]
+		if candidate.size() != 2 or not float(candidate[0]) > 0.0 or not float(candidate[1]) > float(candidate[0]):
+			continue
+		var off := maxf(float(candidate[0]) - span, span - float(candidate[1]))
+		if off < distance:
+			distance = off
+			range_index = index
+	return range_index
 
 
 ## Chords (metres, source size) inside the package's taper and aspect-ratio ranges at the same span.

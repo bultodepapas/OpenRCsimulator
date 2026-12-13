@@ -26,7 +26,7 @@ const TAIL_MOUNT_BASIS_GLTF := Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, -1.0, 
 
 ## Build result follows the established {root, propeller, hinges, gear} ABI and
 ## adds helicopter rotor handles and four CG-relative skid support corners.
-static func build() -> Dictionary:
+static func build(stock_paint := "") -> Dictionary:
 	var scene := load(SCENE_PATH) as PackedScene
 	if scene == null:
 		push_error("HX-700 GLB is not imported as a PackedScene: " + SCENE_PATH)
@@ -81,9 +81,8 @@ static func build() -> Dictionary:
 	tail_mount.set_meta("reference_radius_m", null)
 	tail_mount.set_meta("runtime_radius_ratio", 1.0)
 
-	# Render-only: restore the carbon fibre the Blender export left as an unbaked procedural (white). The rotor
-	# blur reads the blade colour later, so this must precede it. Stock skins are applied by AirplaneBuilder.
-	VehiclePaint.apply(root, "hx-700")
+	# Install the selected finish once, before the rotor blur reads its blade materials.
+	VehiclePaint.apply(root, "hx-700", stock_paint)
 	var skids := _skid_contacts_cg()
 	return {
 		"root": root,

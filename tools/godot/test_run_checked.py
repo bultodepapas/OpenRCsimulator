@@ -23,6 +23,10 @@ class RunnerFixture(unittest.TestCase):
 
 
 class CheckedRunnerTests(RunnerFixture):
+    def test_child_can_run_generators_with_the_checked_interpreter(self):
+        report = self.run_code("import os, sys; assert os.environ['OPENRC_CHECK_PYTHON'] == sys.executable")
+        self.assertTrue(report["ok"], report)
+
     def test_clean_run_and_report_identity(self):
         report = self.run_code("print('42 checks passed')", required=["42 checks passed"])
         self.assertTrue(report["ok"])

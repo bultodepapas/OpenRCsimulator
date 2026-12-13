@@ -337,19 +337,14 @@ func current_entry() -> Dictionary:
 		pulse_period_s = 0.0, pulse_duty = 0.0, palette = [], step_s = 0.0}, true)
 	return defaults
 
-func sync_fields(notify := true) -> void:
+func sync_fields(notify := true, palette_step := -1) -> void:
 	if not is_instance_valid(_custom_color): return
 	var entry := current_entry()
 	if entry.is_empty(): return
 	var display_entry := _display_smoke_entry(entry) if page_kind == "smoke" else entry
 	_syncing = true
-	var color := selected_color(entry)
-	_custom_color.text = color
 	if page_kind == "smoke":
-		_picker.color = Color.from_string(color, Color.WHITE) if not color.is_empty() else Color.WHITE
-	_color.select(COLORS.size() + 1 if color.is_empty() else (COLORS.values().find(color) if color in COLORS.values() else COLORS.size()))
-	if page_kind == "smoke":
-		var selected_index := maxi(_palette_selector.selected, 0)
+		var selected_index := palette_step if palette_step >= 0 else maxi(_palette_selector.selected, 0)
 		_palette_selector.clear()
 		if entry.palette.is_empty(): _palette_selector.add_item(tr("Single color"))
 		else:
@@ -378,6 +373,11 @@ func sync_fields(notify := true) -> void:
 			_fields[key].editable = relevant
 			_field_rows[key].visible = relevant
 		_sync_copy_targets(str(entry.slot))
+	var color := selected_color(entry)
+	_custom_color.text = color
+	if page_kind == "smoke":
+		_picker.color = Color.from_string(color, Color.WHITE) if not color.is_empty() else Color.WHITE
+	_color.select(COLORS.size() + 1 if color.is_empty() else (COLORS.values().find(color) if color in COLORS.values() else COLORS.size()))
 	_syncing = false
 	_shown_slot = _slot.selected
 	if page_kind == "smoke": _shown_palette = _palette_selector.selected
@@ -462,14 +462,14 @@ func restore_editor_state(state: Dictionary) -> bool:
 		if int(state.palette_step) >= maxi(1, palette_size): return false
 	elif state.palette_step != 0: return false
 	if slot_index >= 0: _slot.select(slot_index)
-	if page_kind == "smoke": _palette_selector.select(int(state.palette_step))
-	sync_fields(false)
+	sync_fields(false, int(state.palette_step))
 	if page_kind == "appearance":
 		if marking_index >= 0: _marking_slot.select(marking_index)
 		sync_markings(false, false)
 		_marking_text.text = state.marking_text
 		_marking_color.select(int(state.marking_color))
 	_custom_color.text = state.color_text
+	_sync_picker_from_hex(state.color_text)
 	validity_changed.emit(page_kind, has_pending_color() or has_pending_marking())
 	return true
 
@@ -493,9 +493,10 @@ func change(key: String, value: Variant) -> void:
 	if _syncing: return
 	var entry := current_entry()
 	if entry.is_empty(): return
-	entry[key] = value
 	if key == "color" and page_kind == "smoke" and not entry.palette.is_empty():
 		entry.palette[clampi(_palette_selector.selected, 0, entry.palette.size() - 1)] = value
+	else:
+		entry[key] = value
 	commit_entry(entry)
 
 func selected_color(entry: Dictionary) -> String:
@@ -747,6 +748,7 @@ func apply_preset(index: int) -> void:
 		_error.text = tr("This preset needs registered emitters that this model does not provide.")
 		return
 	var palette := ["#E54646FF", "#FFFFFFFF", "#327DE8FF"]
+	var tip_palette := ["#F7B735FF", "#5EA6F7FF"]
 	var pastel_palette := ["#F7B7CFEE", "#B8E5D6EE", "#BAD7F7EE", "#F8E4A8EE"]
 	for i in selected.size():
 		var slot: Dictionary = selected[i]
@@ -766,7 +768,8 @@ func apply_preset(index: int) -> void:
 			entry.merge({color = pastel_palette[i % pastel_palette.size()], density = 0.8,
 				shape = "cloud", palette = pastel_palette, palette_mode = "smooth", step_s = 1.1}, true)
 		if index == 8:
-			entry.merge({color = "#F7B735FF" if i == 0 else "#5EA6F7FF", phase_offset_s = 0.0 if i == 0 else 0.5}, true)
+			entry.merge({color = tip_palette[i % 2], palette = tip_palette.duplicate(), step_s = 0.5,
+				phase_offset_s = 0.5 * (i % 2)}, true)
 		if index == 9:
 			entry.merge({color = "#30343AFF", density = 1.15, emission_rate_hz = 36.0, shape = "cloud"}, true)
 		next.smoke.append(entry)

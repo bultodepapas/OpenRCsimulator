@@ -16,6 +16,9 @@ const RECONSTRUCTION_AUTO_KEY := "reconstruction_auto"
 const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
 	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
+## These settings follow a different adapter only after the player previews and keeps its recommendation.
+const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "mountain_rainbow", "dynamic_resolution_fps",
+	"shadow_softness", "aircraft_lighting_show_vfx", "lens_effects", "lens_rain", "lens_grime", "impact_effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
 	"auto", "1280x720", "1280x800", "1600x900", "1920x1080", "1920x1200",
@@ -39,12 +42,14 @@ const RECONSTRUCTION_MODES: Array[String] = [
 	"metalfx_temporal_native", "metalfx_temporal_85", "metalfx_temporal_quality",
 ]
 # VQ-06b: mirrors render/scene_detail.gd LEVELS (test_scene_detail.gd keeps them equal).
+const SCENE_LIGHT_LEVELS: Array[String] = ["auto", "1", "2", "3", "4", "5"]
 const SCENE_DETAILS: Array[String] = ["auto", "low", "medium", "high", "extreme"]
 const AIRCRAFT_DETAILS: Array[String] = ["low", "balanced", "full"]
 # L15c-F07: mirrors render/flag_quality.gd PREFERENCES.
 const FLAG_ANIMATIONS: Array[String] = ["auto", "static", "basic", "detailed"]
 # SC-BIRD (birds-sky-life plan D2): mirrors scenery/birds/bird_director.gd PREFERENCES (test_birds.gd keeps them equal).
 const BIRD_LEVELS: Array[String] = ["off", "few", "normal", "many"]
+const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
 const GROUND_DETAILS: Array[String] = ["simple", "full"]
 const LIGHTING_QUALITY_LEVELS: Array[String] = ["low", "standard", "high"]
@@ -64,11 +69,14 @@ const DEFAULTS := {
 	"nvidia_reflex": "on",
 	"fsr2_sharpness": 0.9,
 	"scene_detail": "auto",
+	"scene_lights": "auto",
 	"aircraft_detail": "balanced",
 	"tree_detail": "full",
 	"ground_detail": "full",
 	"flag_animation": "auto",
 	"birds": "normal",
+	"balloon_model": "auto",
+	"mountain_rainbow": true,
 	"runway_meadow": "on",
 	"rc_track": "auto",
 	"shadow_quality": ShadowSettings.DEFAULTS.shadow_quality,
@@ -77,7 +85,8 @@ const DEFAULTS := {
 	"shadow_distance": ShadowSettings.DEFAULTS.shadow_distance,
 	"shadow_softness": ShadowSettings.DEFAULTS.shadow_softness,
 	"shadow_cloud": ShadowSettings.DEFAULTS.shadow_cloud,
-	# VQ-RT-F4: experimental ray tracing ([graphics] in display.cfg); never chosen by Automatic graphics.
+	# VQ-RT-F4: experimental ray tracing ([graphics] in display.cfg); never chosen by Automatic graphics. These are
+	# the official engine's values; `defaults()` gives the running engine's (the ray-tracing lane starts on "full").
 	"ray_tracing": RayTracingSettings.DEFAULTS.ray_tracing,
 	"ray_tracing_quality": RayTracingSettings.DEFAULTS.ray_tracing_quality,
 	"ui_scale": 1.0,
@@ -87,6 +96,7 @@ const DEFAULTS := {
 	"master_volume": 1.0, # AUD-12b: whole-game level on the Master bus (flight, scenery, crash, menu)
 	# FW-RGB-13: global aircraft-lighting controls ([aircraft_lighting] in display.cfg).
 	"aircraft_lighting_quality": "standard",
+	"aircraft_lighting_quality_source": "inherited",
 	"aircraft_lighting_reduced_flashes": false,
 	"aircraft_lighting_show_vfx": true,
 	# CAM-17: camera preferences ([camera] section), validated by render/camera/camera_settings.gd.
@@ -110,11 +120,11 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
-	"aircraft_lighting_quality", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
+	"aircraft_lighting_quality", "aircraft_lighting_quality_source", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
 	"shadow_quality", "shadow_technique", "shadow_aircraft_cue", "shadow_distance", "shadow_softness", "shadow_cloud",
 	"lens_effects", "impact_effects", "impact_colour", "lens_rain", "lens_glasses", "lens_grime", "lens_clear_centre",
 	"ray_tracing", "ray_tracing_quality",
@@ -129,6 +139,7 @@ const CAMERA_FILE_KEYS := {
 ## FW-RGB-13: display.cfg [aircraft_lighting] key for each global aircraft-lighting preference.
 const AIRCRAFT_LIGHTING_FILE_KEYS := {
 	"aircraft_lighting_quality": "quality",
+	"aircraft_lighting_quality_source": "quality_source",
 	"aircraft_lighting_reduced_flashes": "reduced_flashes",
 	"aircraft_lighting_show_vfx": "show_vfx",
 }
@@ -158,6 +169,8 @@ var config: Dictionary
 var writable := true
 var note := ""
 var _gpu_defaults: Dictionary = {}
+var _gpu_review := {} # persisted adapter key and values replaced in the most recent kept review
+var _running_adapter := ""
 
 
 func _init(file_path: String = DEFAULT_PATH) -> void:
@@ -166,7 +179,7 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 
 
 func reload() -> Dictionary:
-	var loaded := load_from(path, _gpu_defaults)
+	var loaded := load_from(path, _gpu_defaults, _gpu_review)
 	config = _config_only(loaded)
 	writable = bool(loaded.get("writable", true))
 	note = str(loaded.get("note", ""))
@@ -181,7 +194,9 @@ func save(candidate: Dictionary) -> Error:
 		return ERR_INVALID_DATA
 	# A kept manual edit releases ownership permanently, even if a later recommendation happens to match it.
 	var owned := _matching_gpu_defaults(checked.config, _gpu_defaults)
-	var err := save_to(path, checked.config, owned)
+	if config.get("aircraft_lighting_quality_source") != "inherited" and checked.config.aircraft_lighting_quality_source == "inherited":
+		owned.aircraft_lighting_quality = checked.config.aircraft_lighting_quality
+	var err := save_to(path, checked.config, owned, _gpu_review)
 	if err == OK:
 		config = checked.config.duplicate(true)
 		_gpu_defaults = owned
@@ -193,55 +208,125 @@ func save(candidate: Dictionary) -> Error:
 ## so a protected or unavailable profile can reject the whole display transaction.
 func save_gpu_defaults(candidate: Dictionary) -> Error:
 	var previous := _gpu_defaults
+	var previous_review := _gpu_review
+	_gpu_review = {"adapter": _running_adapter} if not _running_adapter.is_empty() else {}
 	_gpu_defaults = _matching_gpu_defaults(candidate, recommended_defaults())
 	var err := save(candidate)
 	if err != OK:
 		_gpu_defaults = previous
+		_gpu_review = previous_review
 	return err
 
 
 ## Called after renderer selection. The window uses its first-launch recommendation only on a fresh install.
 ## A changed recommendation is used this session even when the file cannot be updated.
-func apply_gpu_defaults(fresh_install: bool) -> Error:
+func apply_gpu_defaults(fresh_install: bool, adapter_key := "", refresh_existing := true) -> Error:
+	_running_adapter = adapter_key
+	var last_adapter := str(_gpu_review.get("adapter", ""))
+	if not fresh_install and not adapter_review_changes().is_empty():
+		return OK # Different hardware: the explicit preview owns the migration.
+	var record_adapter := not adapter_key.is_empty() and last_adapter != adapter_key and (fresh_install or not _gpu_defaults.is_empty())
+	if not fresh_install and not refresh_existing and not record_adapter:
+		return OK
 	var recommended := recommended_defaults()
 	var updated := recommended.duplicate() if fresh_install else config.duplicate()
 	var owned := _matching_gpu_defaults(config, _gpu_defaults)
 	if fresh_install:
 		owned = _matching_gpu_defaults(recommended, recommended)
-	else:
+	elif refresh_existing and (last_adapter.is_empty() or adapter_key.is_empty() or last_adapter == adapter_key):
 		var adaptive_ceiling := int(recommended.dynamic_resolution_fps) > 0 or int(config.dynamic_resolution_fps) > 0
-		for key: String in owned:
+		for key: String in GPU_MANAGED_KEYS:
+			if not owned.has(key):
+				continue
 			# Preserve the adaptive ceiling with its saved target, across renderer changes.
 			if key == "render_scale" and adaptive_ceiling:
 				continue
 			updated[key] = recommended[key]
 			owned[key] = recommended[key]
-	if not fresh_install and updated == config:
+	if not fresh_install and updated == config and not record_adapter:
 		return OK
+	if record_adapter:
+		_gpu_review = {"adapter": adapter_key}
 	config = updated
 	_gpu_defaults = owned
 	return save(config)
 
 
+## Only keys still owned by the previous recommendation can move. A manual Keep releases ownership.
+func adapter_review_changes(undo := false) -> Dictionary:
+	var previous := str(_gpu_review.get("adapter", ""))
+	if _running_adapter.is_empty() or previous.is_empty() or (previous == _running_adapter) != undo:
+		return {}
+	var target: Dictionary = _gpu_review.get("undo", {}) if undo else recommended_defaults()
+	var changes := {}
+	for key: String in _matching_gpu_defaults(config, _gpu_defaults):
+		if target.has(key) and target[key] != config[key]:
+			changes[key] = target[key]
+	return changes
+
+
+## Commit the preview and its reversible per-key history together. A failed Keep remains retryable.
+func save_adapter_review(candidate: Dictionary, undo: bool) -> Error:
+	var changes := adapter_review_changes(undo)
+	if changes.is_empty():
+		return ERR_INVALID_DATA
+	var previous_owned := _gpu_defaults
+	var previous_review := _gpu_review
+	var original_values := {}
+	_gpu_defaults = _gpu_defaults.duplicate()
+	for key: String in changes:
+		if candidate.get(key) == changes[key]:
+			original_values[key] = config[key]
+			if undo:
+				_gpu_defaults.erase(key) # A kept undo chooses the old setting on the new adapter.
+			else:
+				_gpu_defaults[key] = changes[key]
+		else:
+			_gpu_defaults.erase(key)
+	_gpu_review = {"adapter": _running_adapter}
+	if not undo and not original_values.is_empty():
+		_gpu_review.undo = original_values
+	var err := save(candidate)
+	if err != OK:
+		_gpu_defaults = previous_owned
+		_gpu_review = previous_review
+	return err
+
+
 static func _matching_gpu_defaults(candidate: Dictionary, previous: Variant) -> Dictionary:
 	var owned := {}
 	if previous is Dictionary:
-		for key: String in GPU_MANAGED_KEYS:
+		for key: String in GPU_MANAGED_KEYS + GPU_REVIEW_ONLY_KEYS:
+			if key == "aircraft_lighting_quality" and candidate.get("aircraft_lighting_quality_source") != "inherited":
+				continue
 			if candidate.has(key) and previous.has(key) and typeof(previous[key]) == typeof(candidate[key]) \
 					and previous[key] == candidate[key]:
 				owned[key] = candidate[key]
 	return owned
 
 
-## Return validated values plus file status. Invalid files are preserved as `.bad` for inspection.
-static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}) -> Dictionary:
-	owned_gpu_defaults.clear()
+## DEFAULTS for the running engine: the ray-tracing keys follow RayTracingSettings.default_request(), which is
+## "full" on the ray-tracing engine lane and DEFAULTS' "off" on the official engine.
+static func defaults() -> Dictionary:
 	var result := DEFAULTS.duplicate(true)
+	result.merge(RayTracingSettings.default_request(), true)
+	return result
+
+
+## Return validated values plus file status. Invalid files are preserved as `.bad` for inspection.
+static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gpu_review: Dictionary = {}) -> Dictionary:
+	gpu_review.clear()
+	owned_gpu_defaults.clear()
+	var result := defaults()
+	# A profile predating the checkbox takes the hardware default when no value was saved.
+	var rainbow: Variant = first_run_defaults.get("mountain_rainbow")
+	if rainbow is bool:
+		result.mountain_rainbow = rainbow
 	result.writable = true
 	result.note = ""
 	if not FileAccess.file_exists(file_path):
 		return _with_first_run_defaults(result) if first_run_applies else result
-	return _load_existing(file_path, result, owned_gpu_defaults)
+	return _load_existing(file_path, result, owned_gpu_defaults, gpu_review)
 
 
 ## VQ-07h: per-GPU recommendations (render/gpu_capability.gd first_run_settings). They replace DEFAULTS when no
@@ -252,18 +337,18 @@ static var first_run_applies := false
 
 
 static func recommended_defaults() -> Dictionary:
-	return _with_first_run_defaults(DEFAULTS.duplicate(true))
+	return _with_first_run_defaults(defaults())
 
 
 ## The graphics choices Settings → "Restore graphics defaults" resets. TELEM-04 telemetry reports whether they all
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The physical RC circuit
 ## belongs to the flight scenario; restoring graphics must preserve its terrain and collision choice.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds",
-		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality"]
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow",
+		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
-	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to Off
+	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to defaults()
 	keys.append_array(["lens_effects", "lens_rain", "lens_grime", "impact_effects", "aircraft_lighting_show_vfx"])
 	return keys
 
@@ -307,7 +392,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 			result[key] = value
 		elif key in LENS_FILE_KEYS and _valid_lens_value(key, value):
 			result[key] = value
-		elif key == "aircraft_lighting_show_vfx" and value is bool:
+		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow"] and value is bool:
 			result[key] = value
 		elif key == "birds" and value in BIRD_LEVELS:
 			result[key] = value
@@ -324,7 +409,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 	return result
 
 
-static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary) -> Dictionary:
+static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary, gpu_review: Dictionary) -> Dictionary:
 
 	var cfg := ConfigFile.new()
 	var load_error := cfg.load(file_path)
@@ -337,7 +422,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.writable = false
 		result.note = "display settings use a newer version and will not be overwritten"
 
-	var raw := DEFAULTS.duplicate(true)
+	var raw := defaults()
 	raw.window_mode = cfg.get_value("display", "window_mode", DEFAULTS.window_mode)
 	raw.window_resolution = cfg.get_value("display", "window_resolution", DEFAULTS.window_resolution)
 	raw.ui_scale = cfg.get_value("display", "ui_scale", DEFAULTS.ui_scale)
@@ -351,16 +436,19 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.dynamic_resolution_fps = cfg.get_value("graphics", "dynamic_resolution_fps", DEFAULTS.dynamic_resolution_fps)
 	raw.nvidia_reflex = cfg.get_value("graphics", "nvidia_reflex", DEFAULTS.nvidia_reflex)
 	raw.fsr2_sharpness = cfg.get_value("graphics", "fsr2_sharpness", DEFAULTS.fsr2_sharpness)
+	raw.scene_lights = cfg.get_value("graphics", "scene_lights", DEFAULTS.scene_lights)
 	raw.scene_detail = cfg.get_value("graphics", "scene_detail", DEFAULTS.scene_detail)
 	raw.aircraft_detail = cfg.get_value("graphics", "aircraft_detail", DEFAULTS.aircraft_detail)
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
+	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
+	raw.balloon_model = cfg.get_value("graphics", "balloon_model", DEFAULTS.balloon_model)
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
 	raw.rc_track = cfg.get_value("graphics", "rc_track", DEFAULTS.rc_track)
-	raw.ray_tracing = cfg.get_value("graphics", "ray_tracing", DEFAULTS.ray_tracing)
-	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", DEFAULTS.ray_tracing_quality)
+	raw.ray_tracing = cfg.get_value("graphics", "ray_tracing", raw.ray_tracing) # a missing key keeps defaults()
+	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", raw.ray_tracing_quality)
 	raw.opaque_panels = cfg.get_value("accessibility", "opaque_panels", DEFAULTS.opaque_panels)
 	raw.reduced_motion = cfg.get_value("accessibility", "reduced_motion", DEFAULTS.reduced_motion)
 	raw.menu_volume = cfg.get_value("audio", "menu_volume", DEFAULTS.menu_volume)
@@ -372,10 +460,13 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 			raw[key] = DEFAULTS[key]
 			result.note = _append_note(result.note, "invalid camera %s replaced with its default" % CAMERA_FILE_KEYS[key])
 	for key: String in AIRCRAFT_LIGHTING_FILE_KEYS:
-		raw[key] = cfg.get_value("aircraft_lighting", AIRCRAFT_LIGHTING_FILE_KEYS[key], DEFAULTS[key])
+		var fallback: Variant = DEFAULTS[key]
+		if key == "aircraft_lighting_quality_source" and cfg.has_section_key("aircraft_lighting", "quality"):
+			fallback = "legacy"
+		raw[key] = cfg.get_value("aircraft_lighting", AIRCRAFT_LIGHTING_FILE_KEYS[key], fallback)
 		# Treat each additive preference independently, so malformed values do not reset sibling choices.
 		if not _valid_aircraft_lighting_value(key, raw[key]):
-			raw[key] = DEFAULTS[key]
+			raw[key] = fallback
 			result.note = _append_note(result.note, "invalid aircraft lighting %s replaced with its default" % AIRCRAFT_LIGHTING_FILE_KEYS[key])
 	for key: String in SHADOW_FILE_KEYS:
 		raw[key] = cfg.get_value("shadows", SHADOW_FILE_KEYS[key], DEFAULTS[key])
@@ -397,7 +488,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		var single := DEFAULTS.duplicate(true)
 		single[key] = raw[key]
 		if not validate(single).ok:
-			raw[key] = DEFAULTS[key]
+			raw[key] = result[key]
 			recovered_base = true
 	if recovered_base:
 		result.note = _append_note(result.note, "invalid display values were replaced with defaults")
@@ -413,12 +504,24 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 				stored_owned = (stored_owned as Dictionary).duplicate()
 				stored_owned["render_scale"] = DEFAULTS.render_scale
 			owned_gpu_defaults.merge(_matching_gpu_defaults(checked.config, stored_owned))
+			var review: Variant = cfg.get_value("meta", "gpu_review", {})
+			if review is Dictionary and typeof(review.get("adapter")) == TYPE_STRING:
+				gpu_review.adapter = review.adapter
+				var undo: Variant = review.get("undo")
+				if undo is Dictionary:
+					var candidate: Dictionary = checked.config.duplicate()
+					for key: String in owned_gpu_defaults:
+						if undo.has(key):
+							candidate[key] = undo[key]
+					if validate(candidate).ok:
+						gpu_review.undo = _matching_gpu_defaults(candidate, undo)
+
 	else:
 		result.note = _append_note(result.note, "invalid display values were replaced with defaults")
 	return result
 
 
-static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults: Variant = null) -> Error:
+static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults: Variant = null, gpu_review: Variant = null) -> Error:
 	var checked := validate(candidate)
 	if not checked.ok:
 		return ERR_INVALID_DATA
@@ -431,10 +534,14 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
+			if gpu_review == null:
+				gpu_review = existing.get_value("meta", "gpu_review", {})
 
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "schema", SCHEMA)
 	cfg.set_value("meta", RECONSTRUCTION_AUTO_KEY, true)
+	if gpu_review is Dictionary and not gpu_review.is_empty():
+		cfg.set_value("meta", "gpu_review", gpu_review)
 	var owned := _matching_gpu_defaults(checked.config, owned_gpu_defaults)
 	if not owned.is_empty():
 		cfg.set_value("meta", GPU_DEFAULTS_KEY, owned)
@@ -449,16 +556,24 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "dynamic_resolution_fps", checked.config.dynamic_resolution_fps)
 	cfg.set_value("graphics", "nvidia_reflex", checked.config.nvidia_reflex)
 	cfg.set_value("graphics", "fsr2_sharpness", checked.config.fsr2_sharpness)
+	cfg.set_value("graphics", "scene_lights", checked.config.scene_lights)
 	cfg.set_value("graphics", "scene_detail", checked.config.scene_detail)
 	cfg.set_value("graphics", "aircraft_detail", checked.config.aircraft_detail)
 	cfg.set_value("graphics", "tree_detail", checked.config.tree_detail)
 	cfg.set_value("graphics", "ground_detail", checked.config.ground_detail)
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
+	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
+	cfg.set_value("graphics", "balloon_model", checked.config.balloon_model)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
-	cfg.set_value("graphics", "ray_tracing", checked.config.ray_tracing)
-	cfg.set_value("graphics", "ray_tracing_quality", checked.config.ray_tracing_quality)
+	# VQ-RT-S7: a ray-tracing value equal to the running engine's default is not written, so a missing key keeps
+	# following the engine that reads the file (load_from): a profile saved on the ray-tracing lane, whose default is
+	# "full", must not switch an official build, whose default is Off, into the experimental mode.
+	var ray_tracing_defaults := RayTracingSettings.default_request()
+	for key: String in ["ray_tracing", "ray_tracing_quality"]:
+		if checked.config[key] != ray_tracing_defaults[key]:
+			cfg.set_value("graphics", key, checked.config[key])
 	cfg.set_value("accessibility", "opaque_panels", checked.config.opaque_panels)
 	cfg.set_value("accessibility", "reduced_motion", checked.config.reduced_motion)
 	cfg.set_value("audio", "menu_volume", checked.config.menu_volume)
@@ -496,6 +611,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var msaa_3d: Variant = raw.get("msaa_3d", DEFAULTS.msaa_3d)
 	if typeof(msaa_3d) != TYPE_INT or msaa_3d not in MSAA_3D_VALUES:
 		errors.append("msaa_3d must be an integer from 0 through 3")
+	var scene_lights: Variant = raw.get("scene_lights", DEFAULTS.scene_lights)
+	if typeof(scene_lights) != TYPE_STRING or scene_lights not in SCENE_LIGHT_LEVELS:
+		errors.append("scene_lights must be auto or a level from 1 to 5")
 	var scene_detail: Variant = raw.get("scene_detail", DEFAULTS.scene_detail)
 	var aircraft_detail: Variant = raw.get("aircraft_detail", DEFAULTS.aircraft_detail)
 	var reconstruction: Variant = raw.get("reconstruction", DEFAULTS.reconstruction)
@@ -527,6 +645,12 @@ static func validate(raw: Variant) -> Dictionary:
 	var flag_animation: Variant = raw.get("flag_animation", DEFAULTS.flag_animation)
 	if typeof(flag_animation) != TYPE_STRING or flag_animation not in FLAG_ANIMATIONS:
 		errors.append("flag_animation must be auto, static, basic or detailed")
+	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
+	if typeof(mountain_rainbow) != TYPE_BOOL:
+		errors.append("mountain_rainbow must be boolean")
+	var balloon_model: Variant = raw.get("balloon_model", DEFAULTS.balloon_model)
+	if typeof(balloon_model) != TYPE_STRING or balloon_model not in BALLOON_MODELS:
+		errors.append("balloon_model must be off, auto, classic or detailed")
 	var birds: Variant = raw.get("birds", DEFAULTS.birds)
 	if typeof(birds) != TYPE_STRING or birds not in BIRD_LEVELS:
 		errors.append("birds must be off, few, normal or many")
@@ -536,8 +660,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var rc_track: Variant = raw.get("rc_track", DEFAULTS.rc_track)
 	if typeof(rc_track) != TYPE_STRING or rc_track not in RC_TRACK_LEVELS:
 		errors.append("rc_track must be auto, on or off")
+	var ray_tracing_defaults := RayTracingSettings.default_request()
 	for key: String in RayTracingSettings.DEFAULTS:
-		if not _valid_ray_tracing_value(key, raw.get(key, DEFAULTS[key])):
+		if not _valid_ray_tracing_value(key, raw.get(key, ray_tracing_defaults[key])):
 			errors.append("%s must be one of %s" % [key, ", ".join(RayTracingSettings.CHOICES[key])])
 	for key: String in AIRCRAFT_LIGHTING_FILE_KEYS:
 		if not _valid_aircraft_lighting_value(key, raw.get(key, DEFAULTS[key])):
@@ -576,11 +701,14 @@ static func validate(raw: Variant) -> Dictionary:
 		"nvidia_reflex": reflex,
 		"fsr2_sharpness": float(sharpness),
 		"scene_detail": scene_detail,
+		"scene_lights": scene_lights,
 		"aircraft_detail": aircraft_detail,
 		"tree_detail": tree_detail,
 		"ground_detail": ground_detail,
 		"flag_animation": flag_animation,
 		"birds": birds,
+		"balloon_model": balloon_model,
+		"mountain_rainbow": mountain_rainbow,
 		"runway_meadow": runway_meadow,
 		"rc_track": rc_track,
 		"ui_scale": float(raw.ui_scale),
@@ -588,6 +716,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"reduced_motion": raw.reduced_motion,
 		"menu_volume": float(raw.get("menu_volume", DEFAULTS.menu_volume)),
 		"master_volume": float(raw.get("master_volume", DEFAULTS.master_volume)),
+		"aircraft_lighting_quality_source": raw.get("aircraft_lighting_quality_source", DEFAULTS.aircraft_lighting_quality_source),
 		"aircraft_lighting_quality": raw.get("aircraft_lighting_quality", DEFAULTS.aircraft_lighting_quality),
 		"aircraft_lighting_reduced_flashes": raw.get("aircraft_lighting_reduced_flashes", DEFAULTS.aircraft_lighting_reduced_flashes),
 		"aircraft_lighting_show_vfx": raw.get("aircraft_lighting_show_vfx", DEFAULTS.aircraft_lighting_show_vfx),
@@ -597,7 +726,7 @@ static func validate(raw: Variant) -> Dictionary:
 	for key: String in LENS_FILE_KEYS:
 		normalized[key] = raw.get(key, DEFAULTS[key])
 	for key: String in RayTracingSettings.DEFAULTS:
-		normalized[key] = raw.get(key, DEFAULTS[key])
+		normalized[key] = raw.get(key, ray_tracing_defaults[key])
 	normalized.merge(CameraSettings.normalized(raw))
 	return {"ok": true, "config": normalized, "errors": errors}
 
@@ -618,6 +747,8 @@ static func _append_note(existing: String, addition: String) -> String:
 
 static func _valid_aircraft_lighting_value(key: String, value: Variant) -> bool:
 	match key:
+		"aircraft_lighting_quality_source":
+			return value is String and value in ["inherited", "explicit", "legacy"]
 		"aircraft_lighting_quality":
 			return typeof(value) == TYPE_STRING and LIGHTING_QUALITY_LEVELS.has(value)
 		"aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx":

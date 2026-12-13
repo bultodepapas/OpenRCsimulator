@@ -65,7 +65,7 @@ func start(context: Dictionary = {}, destination := "") -> Error:
 	_stopping = false
 	_chain.clear()
 	_clear_buffers()
-	_start_tick = _session.sim.tick
+	_start_tick = _session.flight_tick()
 	_last_tick = _start_tick
 	var solver := FlightLog.replay_identity()
 	header = {
@@ -123,9 +123,10 @@ func stop(reason := "stopped") -> Error:
 	return OK if failure.is_empty() else ERR_FILE_CANT_WRITE
 
 
-func _ticked(tick: int, _time_s: float) -> void:
+func _ticked(_local_tick: int, _time_s: float) -> void:
 	if not recording:
 		return
+	var tick: int = _session.flight_tick()
 	if tick != _last_tick + 1:
 		_failed("Flight log stopped: nonconsecutive simulation ticks; file is incomplete.", ERR_INVALID_DATA)
 		return
@@ -162,7 +163,7 @@ func _event(kind: String, detail: String) -> void:
 	if not recording:
 		return
 	# The session tick: an event raised inside an accepted tick (crash, its pause) carries that tick.
-	_events.append({tick = int(_session.sim.tick), kind = kind, detail = detail})
+	_events.append({tick = int(_session.flight_tick()), kind = kind, detail = detail})
 	if _events.size() >= CHUNK_TICKS:
 		_flush()
 
@@ -304,7 +305,9 @@ static func _replay(session: Node, field: Dictionary, head: Dictionary, read: Di
 	if not report.identity_match:
 		report.error = "Session identity (law, mixer, data, layout, weather or field) differs from the recording."
 		return report
-	if not session.restore_checkpoint(head.checkpoint.state, head.checkpoint.continuous):
+	if not head.get("checkpoint") is Dictionary or not head.checkpoint.get("state") is PackedFloat64Array \
+			or not head.checkpoint.get("continuous") is PackedFloat64Array \
+			or not session.restore_checkpoint(head.checkpoint.state, head.checkpoint.continuous, head.checkpoint.get("tick")):
 		report.error = "Recorded checkpoint is refused."
 		return report
 	var layout: Dictionary = head.layout
@@ -313,6 +316,9 @@ static func _replay(session: Node, field: Dictionary, head: Dictionary, read: Di
 	var states: PackedFloat64Array = read.states
 	var conts: PackedFloat64Array = read.continuous
 	for i in read.ticks.size():
+		if int(read.ticks[i]) != session.flight_tick() + 1:
+			report.error = "Recorded tick does not follow its checkpoint."
+			return report
 		if not session.tick_once(sticks.slice(STICKS * i, STICKS * i + STICKS)):
 			report.first_mismatch_tick = int(read.ticks[i])
 			report.error = "Replay refused a recorded tick: " + str(session.pause_reason)

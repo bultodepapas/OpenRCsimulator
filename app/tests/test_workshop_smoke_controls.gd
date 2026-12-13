@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CustomizationPage := preload("res://ui/workshop_customization.gd")
+const Schedule := preload("res://render/smoke/profile_smoke_schedule.gd")
 const Presentation := preload("res://workshop/presentation.gd")
 const Sources := preload("res://render/presentation_sources.gd")
 
@@ -151,6 +152,21 @@ func _run() -> void:
 	var accepted_before_invalid: Dictionary = page.get("_profile").duplicate(true)
 	page.call("change", "emission_rate_hz", 241.0)
 	_check("strict validation refuses rates above the v2 limit", page.get("_profile") == accepted_before_invalid)
+
+	page.apply_preset(8)
+	var tips: Array[Dictionary] = []
+	tips.assign(page.get("_profile").smoke)
+	var schedule := Schedule.new()
+	var alternating := tips.size() == 2 and schedule.configure(tips, {"left_tip": "show", "right_tip": "show"})
+	if alternating:
+		var colors := [Color("#F7B735FF"), Color("#5EA6F7FF")]
+		for tick in range(0, 480, 24):
+			var frame := schedule.advance(tick, tick + 24, {"left_tip": 1.0, "right_tip": 1.0}, {})
+			for side in 2:
+				var first: Dictionary = frame.events[tips[side].slot][0]
+				var phase := floori(float(tick) / 120.0)
+				alternating = alternating and first.level > 0.0 and first.color == colors[(side + phase) % 2]
+	_check("Alternating Tips schedules opposite gold and blue births every half second", alternating)
 
 	# Construct the actual historical envelope; current defaults also contain RGB/audio.
 	var legacy: Dictionary = Presentation.defaults(bindings, Presentation.LEGACY_VERSION)

@@ -271,12 +271,14 @@
    "placements": {
     "value": [
      [0.0, -13.0, 5],
-     [-0.5, 16.0, 350]
+     [-0.5, 16.0, 350],
+     [0.0, 7.5, 358]
     ],
     "unit": "m, m, deg",
     "kind": "estimated",
-    "source": "Other pilots on the flight line"
-   }
+    "source": "Other pilots on the flight line, in companion roster order"
+   },
+   "pilot_bays": true
   },
   {
    "id": "pits-people",
@@ -337,8 +339,7 @@
    "placements": {
     "value": [
      [-17.5, -2.5, 10],
-     [-17.75, 1.5, 350],
-     [-16.5, 4.25, 30]
+     [-17.75, 1.5, 350]
     ],
     "unit": "m, m, deg",
     "kind": "estimated",
@@ -785,19 +786,20 @@
   {
    "id": "hedge-north-w",
    "type": "hedge",
+   "planting": "club_hedge",
    "zone": "countryside",
    "collides": false,
    "height": {
-    "value": 1.8,
+    "value": 2.3,
     "unit": "m",
     "kind": "estimated",
-    "source": "Field hedgerow"
+    "source": "Maximum woody hedge height"
    },
    "width": {
-    "value": 1.6,
+    "value": 3.0,
     "unit": "m",
     "kind": "estimated",
-    "source": "Field hedgerow"
+    "source": "Maximum woody hedge width"
    },
    "points": {
     "value": [
@@ -814,19 +816,20 @@
   {
    "id": "hedge-north-e",
    "type": "hedge",
+   "planting": "club_hedge",
    "zone": "countryside",
    "collides": false,
    "height": {
-    "value": 1.8,
+    "value": 2.3,
     "unit": "m",
     "kind": "estimated",
-    "source": "Field hedgerow"
+    "source": "Maximum woody hedge height"
    },
    "width": {
-    "value": 1.6,
+    "value": 3.0,
     "unit": "m",
     "kind": "estimated",
-    "source": "Field hedgerow"
+    "source": "Maximum woody hedge width"
    },
    "points": {
     "value": [
@@ -837,6 +840,54 @@
     "unit": "m",
     "kind": "estimated",
     "source": "Just beyond the AMA flight box (229 m past the safety line)"
+   }
+  },
+  {
+   "id": "hedge-ash",
+   "type": "instances",
+   "zone": "countryside",
+   "collides": false,
+   "prefab": "shade_tree",
+   "tree_variant": "mature_ash",
+   "placements": {
+    "value": [
+     [250.0, -78.0, 25]
+    ],
+    "unit": "m, m, deg",
+    "kind": "estimated",
+    "source": "Club Field planting plan, intentional north hedge landmark"
+   }
+  },
+  {
+   "id": "hedge-birch-small",
+   "type": "instances",
+   "zone": "countryside",
+   "collides": false,
+   "prefab": "shade_tree",
+   "tree_variant": "young_birch",
+   "placements": {
+    "value": [
+     [249.0, 219.0, 96]
+    ],
+    "unit": "m, m, deg",
+    "kind": "estimated",
+    "source": "Club Field planting plan, intentional north hedge landmark"
+   }
+  },
+  {
+   "id": "hedge-birch-tall",
+   "type": "instances",
+   "zone": "countryside",
+   "collides": false,
+   "prefab": "shade_tree",
+   "tree_variant": "mature_birch",
+   "placements": {
+    "value": [
+     [251.0, 239.0, 218]
+    ],
+    "unit": "m, m, deg",
+    "kind": "estimated",
+    "source": "Club Field planting plan, intentional north hedge landmark"
    }
   },
   {

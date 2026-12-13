@@ -48,6 +48,8 @@ func flight(field: Dictionary, condition: String, eastbound: bool, backend: Stri
 	session.crash_auto_restart = false
 	var result := Driver.fly(session, field, eastbound, 0.0, 0.0, 0.0, duration, HEIGHT, card)
 	result.aircraft_path = session.aircraft_path
+	result.aircraft_sha256 = session.aircraft.input_identity.sha256
+	result.prescribed_fuel_kg = session.aircraft.model.fuel_system.tanks[0].liquid_mass_kg
 	result.field_id = field.id
 	result.runway_id = field.runway
 	result.terminal_impact = not session.crash.is_empty() and session.sim.fault_reason.is_empty()
@@ -161,11 +163,14 @@ func _initialize() -> void:
 	var backend := "gdscript_reference"
 	var report := ""
 	var recording := ""
+	var west_recording := ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--backend="):
 			backend = arg.trim_prefix("--backend=")
 		if arg.begins_with("--report="):
 			report = arg.trim_prefix("--report=")
+		if arg.begins_with("--record-west="):
+			west_recording = arg.trim_prefix("--record-west=")
 		if arg.begins_with("--record="):
 			recording = arg.trim_prefix("--record=")
 	check("default runway loads", loaded.ok)
@@ -181,7 +186,7 @@ func _initialize() -> void:
 					and absf(a.beta_rad - b.beta_rad) < 1e-7 and absf(a.sink_mps - b.sink_mps) < 1e-7)
 				for i in 6:
 					check("uniform wind preserves body load %d" % i, absf(a.body_loads_n_nm[i] - b.body_loads_n_nm[i]) < 1e-6)
-			var spatial := flight(loaded.field, "spatial", eastbound, backend, recording if eastbound else "")
+			var spatial := flight(loaded.field, "spatial", eastbound, backend, recording if eastbound else west_recording)
 			var fixed := flight(loaded.field, "fixed-spatial", eastbound, backend)
 			flights.append_array([calm, uniform, spatial, fixed])
 	for f: Dictionary in flights:

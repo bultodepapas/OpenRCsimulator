@@ -9,7 +9,7 @@ const HeliWeatherField := preload("res://physics/wind_field.gd")
 
 
 func _extra_option_names() -> PackedStringArray:
-	return PackedStringArray(["ticks"])
+	return PackedStringArray(["ticks", "time-lake"])
 
 
 func _source_hashes() -> Dictionary:
@@ -53,13 +53,17 @@ func _checks() -> void:
 			if weather_id != "hot-high":
 				_check_trajectory(loaded_field.field, start, weather_id, ticks)
 	_check_trajectory(loaded_field.field, "airborne", "crosswind", ticks, true)
+	var lake: Dictionary = LakeLoader.load_from().lake
 	for start: String in ["airborne", "ground"]:
 		_check_checkpoint_replay(loaded_field.field, start, ticks)
+		_check_trajectory(loaded_field.field, start, "calm", ticks, false, lake)
+		_check_checkpoint_replay(loaded_field.field, start, ticks, lake)
+	_check_lake_stages(loaded_field.field, lake)
 	if _report.helicopter_stage.cases.size() != 14:
 		_failures.append("helicopter stage start/weather matrix incomplete")
-	if _report.helicopter_stage.trajectories.size() != 13:
+	if _report.helicopter_stage.trajectories.size() != 15:
 		_failures.append("helicopter supported start/weather and stop trajectories incomplete")
-	if _report.helicopter_stage.replays.size() != 2:
+	if _report.helicopter_stage.replays.size() != 4:
 		_failures.append("helicopter checkpoint replay matrix incomplete")
 	if _report.reference_start_refusals.size() != 2:
 		_failures.append("hot-high source start refusals were not both recorded")
@@ -128,10 +132,11 @@ static func _tape(session: Node) -> PackedByteArray:
 		session.flight_mode, session.trainer_enabled, session.zero_drive_hold, session.commands])
 
 
-func _check_trajectory(field: Dictionary, start: String, weather_id: String, ticks: int, stop := false) -> void:
+func _check_trajectory(field: Dictionary, start: String, weather_id: String, ticks: int, stop := false, lake: Dictionary = {}) -> void:
 	var label := "%s/%s%s" % [start, weather_id, "/rotor-stop" if stop else ""]
-	var reference := _make_session(field, start, weather_id)
-	var native := _make_session(field, start, weather_id)
+	if not lake.is_empty(): label += "/lake"
+	var reference := _make_session(field, start, weather_id, lake)
+	var native := _make_session(field, start, weather_id, lake)
 	if reference == null or native == null:
 		if reference != null: reference.free()
 		if native != null: native.free()
@@ -185,7 +190,7 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 		var healthy: bool = reference.sim.tick == i + 1 and native.sim.tick == i + 1 and bool(installed.context.ok) \
 			and not reference.sim.paused and not native.sim.paused and reference.sim.fault_reason.is_empty() \
 			and native.sim.fault_reason.is_empty() and reference.crash.is_empty() and native.crash.is_empty()
-		var covered: bool = native.sim.model.stage == Callable(_native, "stage") and native.sim.model.pre_tick == installed.wrapped \
+		var covered: bool = native.sim.model.stage == installed.stage and native.sim.model.pre_tick == installed.wrapped \
 			and int(stats.get("stage_calls", 0)) - int(previous.get("stage_calls", 0)) >= 4 \
 			and int(stats.get("context_calls", 0)) - int(previous.get("context_calls", 0)) >= 1
 		if not healthy or not covered:
@@ -215,8 +220,8 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 	native.free()
 
 
-func _check_checkpoint_replay(field: Dictionary, start: String, ticks: int) -> void:
-	var reference := _make_session(field, start, "calm")
+func _check_checkpoint_replay(field: Dictionary, start: String, ticks: int, lake: Dictionary = {}) -> void:
+	var reference := _make_session(field, start, "calm", lake)
 	if reference == null: return
 	var total: int = maxi(4, ticks)
 	var midpoint: int = total / 2
@@ -243,7 +248,7 @@ func _check_checkpoint_replay(field: Dictionary, start: String, ticks: int) -> v
 				return
 		elif i + 1 > midpoint:
 			continuation.append({inputs = inputs.duplicate(), tape = _tape(reference)})
-	var native := _make_session(field, start, "calm")
+	var native := _make_session(field, start, "calm", lake)
 	if native == null:
 		reference.free()
 		return
@@ -273,7 +278,7 @@ func _check_checkpoint_replay(field: Dictionary, start: String, ticks: int) -> v
 		native.sim.inputs = inputs.duplicate()
 		native.sim.step()
 		var stats: Dictionary = _native.stage_stats()
-		var covered: bool = native.sim.model.stage == Callable(_native, "stage") and native.sim.model.pre_tick == installed.wrapped \
+		var covered: bool = native.sim.model.stage == installed.stage and native.sim.model.pre_tick == installed.wrapped \
 			and int(stats.get("stage_calls", 0)) - int(previous.get("stage_calls", 0)) >= 4 \
 			and int(stats.get("context_calls", 0)) - int(previous.get("context_calls", 0)) >= 1
 		if native.sim.tick != midpoint + ran + 1 or native.sim.paused or not native.sim.fault_reason.is_empty() \
@@ -285,9 +290,61 @@ func _check_checkpoint_replay(field: Dictionary, start: String, ticks: int) -> v
 		ran += 1
 		if not _compare("helicopter_replay_tick", sample.tape, _tape(native), [start, midpoint + ran]) and first_divergence < 0:
 			first_divergence = midpoint + ran
-	_report.helicopter_stage.replays.append({start = start, checkpoint_tick = midpoint, requested_ticks = continuation.size(),
+	_report.helicopter_stage.replays.append({start = start + ("/lake" if not lake.is_empty() else ""), checkpoint_tick = midpoint, requested_ticks = continuation.size(),
 		ticks_run = ran, complete = complete and ran == continuation.size(), first_divergence = first_divergence,
 		native_stage_calls = int(previous.get("stage_calls", 0)), native_context_calls = int(previous.get("context_calls", 0))})
 	if first_divergence >= 0: _failures.append("helicopter checkpoint replay diverged: %s tick %d" % [start, first_divergence])
 	reference.free()
 	native.free()
+
+## Exercise both sides of the shore and the true water refusal in the installed
+## stage. Component comparisons on the distant pad alone cannot exercise the lake.
+func _check_lake_stages(field: Dictionary, lake: Dictionary) -> void:
+	var session := _make_session(field, "ground", "calm", lake)
+	if session == null: return
+	var installed := HeliStageAdapter.install(session, _native)
+	if not installed.ok:
+		_failures.append("helicopter lake stage installation refused: " + str(installed.error))
+		session.free()
+		return
+	var continuous: PackedFloat64Array = session.sim.continuous
+	var cases := {"dry_pad": PackedFloat64Array([6,0,-0.085]), "outer_bank": PackedFloat64Array([110,173,-0.085]),
+		"shore": PackedFloat64Array([110,170,-0.085]), "low_pass": PackedFloat64Array([110,125,-0.15]),
+		"water": PackedFloat64Array([110,125,0.6])}
+	for key: String in cases:
+		var body: PackedFloat64Array = session.sim.state.duplicate()
+		for i in 3: body[i] = cases[key][i]
+		var reference: Dictionary = session._stage(body, continuous, 0)
+		var before: int = _native.stage_stats().stage_calls
+		var candidate: Dictionary = installed.stage.call(body, continuous, 0)
+		_compare("helicopter_lake_" + key, reference, candidate)
+		var expected_calls := 0 if key == "water" else 1
+		if reference.is_empty() != (key == "water") or int(_native.stage_stats().stage_calls)-before != expected_calls:
+			_failures.append("helicopter lake stage coverage missing: " + key)
+		if str(_options.get("time-lake", "false")) == "true" and expected_calls > 0 and not candidate.is_empty():
+			_time_lake_stage(key, Callable(session, "_stage").bind(body, continuous, 0.0),
+				installed.stage.bind(body, continuous, 0.0))
+	installed.restore.call()
+	session.free()
+
+## Optional per-stage timings. Verification already compared the complete return values.
+func _time_lake_stage(label: String, reference: Callable, native: Callable) -> void:
+	var reference_us := PackedFloat64Array()
+	var native_us := PackedFloat64Array()
+	for warmup in 4:
+		reference.call()
+		native.call()
+	for round_index in _timing_rounds:
+		for order in 2:
+			var use_reference := (round_index + order) % 2 == 0
+			var evaluate := reference if use_reference else native
+			var started := Time.get_ticks_usec()
+			for i in 40: evaluate.call()
+			var elapsed := float(Time.get_ticks_usec() - started) / 40.0
+			if use_reference: reference_us.append(elapsed)
+			else: native_us.append(elapsed)
+	var ref_median := _median(reference_us)
+	var native_median := _median(native_us)
+	_report.timing["helicopter_lake_" + label] = {reference_us=ref_median,
+		native_binding_us=native_median, native_kernel_us=null, speedup_binding=ref_median/native_median,
+		speedup_kernel=null, calls_per_round=40, rounds=_timing_rounds}

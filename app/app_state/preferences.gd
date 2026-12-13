@@ -12,6 +12,7 @@ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Conditions := preload("res://render/world/conditions.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
 const OverlaySettings := preload("res://render/overlays/overlay_settings.gd")
@@ -40,6 +41,7 @@ const LANGUAGES := Languages.NAMES
 const DEFAULTS := {
 	language = "en",
 	first_flight_hint_seen = false,
+	first_flight_hints = {},
 	# UI-16: Home may ask GitHub once a day whether a newer release is published ([updates] check in the file).
 	check_updates = true,
 	# DT-UPD-04a: additive [updates] channel: "stable", "preview" or "" (follow the running build). An older build
@@ -60,8 +62,7 @@ const DEFAULTS := {
 	fuel_fill = 1.0,
 	# The FW Home preset remains an additive schema-1 field; selecting astronomical lighting clears it to "day".
 	time_of_day = "evening",
-	# UI-06d: only fresh interactive preferences use gentle moving air; technical routes remain calm by default.
-	weather_config = WeatherSettings.GENTLE_PRACTICE,
+	weather_config = WeatherPresets.NORMAL,
 	latency_marker = false,
 	# A separate, visual-only selection. Its default preserves the original fixed daylight image.
 	lighting_config = TimeOfDay.DEFAULTS,
@@ -135,6 +136,16 @@ static func _load_locked(path: String) -> Dictionary:
 	var hint_seen: Variant = cfg.get_value("ui", "first_flight_hint_seen", DEFAULTS.first_flight_hint_seen)
 	if typeof(hint_seen) == TYPE_BOOL:
 		prefs.first_flight_hint_seen = hint_seen
+	var seen: Variant = cfg.get_value("ui", "first_flight_hints", {})
+	if seen is Dictionary:
+		for family: String in ["airplane", "rotorcraft"]:
+			for source: String in ["keyboard", "gamepad", "radio"]:
+				var key := family + "/" + source
+				if typeof(seen.get(key)) == TYPE_BOOL:
+					prefs.first_flight_hints[key] = seen[key]
+	# The old card only appeared for keyboard flight. Preserve its dismissal for both families.
+	if prefs.first_flight_hint_seen and prefs.first_flight_hints.is_empty():
+		prefs.first_flight_hints = {"airplane/keyboard": true, "rotorcraft/keyboard": true}
 	var check_updates: Variant = cfg.get_value("updates", "check", DEFAULTS.check_updates)
 	if typeof(check_updates) == TYPE_BOOL:
 		prefs.check_updates = check_updates
@@ -355,6 +366,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("meta", "schema", schema)
 	cfg.set_value("ui", "language", prefs.language)
 	cfg.set_value("ui", "first_flight_hint_seen", prefs.get("first_flight_hint_seen", false))
+	cfg.set_value("ui", "first_flight_hints", prefs.get("first_flight_hints", {}))
 	cfg.set_value("updates", "check", prefs.get("check_updates", DEFAULTS.check_updates))
 	var update_channel := str(prefs.get("update_channel", DEFAULTS.update_channel))
 	cfg.set_value("updates", "channel", update_channel if update_channel in ["stable", "preview"] else "")

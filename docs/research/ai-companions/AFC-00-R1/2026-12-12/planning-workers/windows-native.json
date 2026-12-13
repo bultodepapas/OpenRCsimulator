@@ -1,0 +1,1434 @@
+[
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 80.055728385645,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9994606023908499,
+      "frame_ms": {
+        "p50": 10.881,
+        "p95": 26.027,
+        "p99": 37.857,
+        "max": 64.734
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9563947212333933,
+        "max": 1.0313731580888776
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "f34778a728a8d0846c890792ef1776995ef09753357a5b6bd5a0f7c056291d1c",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4152,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 5032,
+          "p50_us": 2505,
+          "p95_us": 3676,
+          "p99_us": 4308,
+          "ticks": 10795
+        },
+        "prepare": {
+          "max_us": 91,
+          "p50_us": 33,
+          "p95_us": 53,
+          "p99_us": 61,
+          "ticks": 10795
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 6981,
+          "p50_us": 3315,
+          "p95_us": 4755,
+          "p99_us": 5679,
+          "ticks": 3599
+        },
+        "prepare": {
+          "max_us": 1576,
+          "p50_us": 760,
+          "p95_us": 1178,
+          "p99_us": 1341,
+          "ticks": 3599
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "ab1eaa997e72e9bf3b198ed937b33f4d2890be3c9866acb248189a2635712549",
+      "fixture.json": "91771c1715d7b6a052fef4bd4918d23a9de650490340da84a2efc181442e498e",
+      "report.json": "f34778a728a8d0846c890792ef1776995ef09753357a5b6bd5a0f7c056291d1c"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0081979999999,
+    "warmup_s": 10.009046,
+    "frames": 4804,
+    "measured_sim_ticks": 14392,
+    "frame_misses_60hz": 672,
+    "longest_miss_streak_60hz": 24,
+    "slowest_one_percent_fps": 22.461,
+    "image_sha256": "3bbfc5b677327e8e72d6c6ace929bc97350f47a72031021c45c3c640c2d1c0d3"
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 87.8438260430927,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999980554242967,
+      "frame_ms": {
+        "p50": 9.011,
+        "p95": 23.772,
+        "p99": 34.137,
+        "max": 47.947
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9706838480207381,
+        "max": 1.0235482124225737
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "08f890363ee1b98db7ba1e5ebf7f018bea3176a7d7c1269a07cf7542905722f4",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4153,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4302,
+          "p50_us": 2488,
+          "p95_us": 3414,
+          "p99_us": 4142,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 162,
+          "p50_us": 33,
+          "p95_us": 52,
+          "p99_us": 59,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5128,
+          "p50_us": 3050,
+          "p95_us": 4114,
+          "p99_us": 4801,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 1017,
+          "p50_us": 508,
+          "p95_us": 620,
+          "p99_us": 725,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "34237adbf7a1e228bd5b18ad87986b64552b82a64f528ec05440f4146ab16a8a",
+      "fixture.json": "b7c357dffb90c0669c5907e8fe99fd2e9c825a7588783b99b6a19b43f38d5a5d",
+      "report.json": "08f890363ee1b98db7ba1e5ebf7f018bea3176a7d7c1269a07cf7542905722f4"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0042170000002,
+    "warmup_s": 10.001183,
+    "frames": 5271,
+    "measured_sim_ticks": 14399,
+    "frame_misses_60hz": 532,
+    "longest_miss_streak_60hz": 19,
+    "slowest_one_percent_fps": 26.467,
+    "image_sha256": "4a9e06f780e5f955eb2fba27fa278fb056f1048fa58fec372e7651a8f7e68383"
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 86.4492810301462,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999353240415539,
+      "frame_ms": {
+        "p50": 9.11,
+        "p95": 24.25,
+        "p99": 36.189,
+        "max": 53.968
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9649289331911368,
+        "max": 1.0288295872594928
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "af17040963580e818bbbf115295243d98d3bc556189bd18d5b67c96b824be284",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4155,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4651,
+          "p50_us": 2490,
+          "p95_us": 3444,
+          "p99_us": 4164,
+          "ticks": 10799
+        },
+        "prepare": {
+          "max_us": 101,
+          "p50_us": 33,
+          "p95_us": 52,
+          "p99_us": 59,
+          "ticks": 10799
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5122,
+          "p50_us": 3048,
+          "p95_us": 4118,
+          "p99_us": 4825,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 996,
+          "p50_us": 508,
+          "p95_us": 621,
+          "p99_us": 725,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "0e03d973fb2c8f3018906fb7c5a643ef6b3839b83a4b51cecfef203e267346e3",
+      "fixture.json": "a0557b97297c4c200359e82e27445ee5b4f6cd3214cc0dba1fae7f0912b23d8d",
+      "report.json": "af17040963580e818bbbf115295243d98d3bc556189bd18d5b67c96b824be284"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.000499,
+    "warmup_s": 10.012509,
+    "frames": 5187,
+    "measured_sim_ticks": 14397,
+    "frame_misses_60hz": 538,
+    "longest_miss_streak_60hz": 11,
+    "slowest_one_percent_fps": 24.767,
+    "image_sha256": "b3051d247253440613865158d61d824c51ffb02296111d35e2a39966036693df"
+  },
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 101.135286501402,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000108167836683,
+      "frame_ms": {
+        "p50": 9.12,
+        "p95": 12.597,
+        "p99": 15.276,
+        "max": 32.101
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9804739238616078,
+        "max": 1.0209620949146128
+      },
+      "render_budget_pass": true,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "d322c68a833ee088d6048ef2f81a6403ce41600be8db78dc6ddbef6c2e42015d",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4157,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3936,
+          "p50_us": 2460,
+          "p95_us": 2608,
+          "p99_us": 2951,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 74,
+          "p50_us": 32,
+          "p95_us": 39,
+          "p99_us": 51,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 4601,
+          "p50_us": 3263,
+          "p95_us": 3458,
+          "p99_us": 3789,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1339,
+          "p50_us": 754,
+          "p95_us": 806,
+          "p99_us": 941,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "d3f7d12a282e114b3e35a9388cffba5f770fa372631243fcfb47efcbfca64d43",
+      "fixture.json": "2fb41861667aac96e03598c5214b4539b3f64e69556c75f975f51b4c294e6c4e",
+      "report.json": "d322c68a833ee088d6048ef2f81a6403ce41600be8db78dc6ddbef6c2e42015d"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0087290000001,
+    "warmup_s": 10.000041,
+    "frames": 6069,
+    "measured_sim_ticks": 14400,
+    "frame_misses_60hz": 45,
+    "longest_miss_streak_60hz": 14,
+    "slowest_one_percent_fps": 49.655,
+    "image_sha256": "00880f483c1bda563eb8b908a9e2a24efe6414d7718f616b10a6d296229b1b31"
+  },
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 80.7493405470521,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000094625148752,
+      "frame_ms": {
+        "p50": 11.348,
+        "p95": 25.096,
+        "p99": 33.901,
+        "max": 55.193
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9658024682760832,
+        "max": 1.029038917691301
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "e15eed394066431f18427dcc8b6102493ed9a04b383be073c31f27da4e1b2968",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4146,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4567,
+          "p50_us": 2480,
+          "p95_us": 3290,
+          "p99_us": 4058,
+          "ticks": 10800
+        },
+        "prepare": {
+          "max_us": 116,
+          "p50_us": 33,
+          "p95_us": 50,
+          "p99_us": 58,
+          "ticks": 10800
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5579,
+          "p50_us": 3292,
+          "p95_us": 4380,
+          "p99_us": 5244,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 1378,
+          "p50_us": 758,
+          "p95_us": 1096,
+          "p99_us": 1270,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "9003ab6a9183e2cea9fd5f295853a5a7dabc70cb32ce7f99d5bf374bae29eefa",
+      "fixture.json": "8d7eba2a4894974ff2c54a77001083073eaad7664ecd8dbe2a30f4ef8165ad84",
+      "report.json": "e15eed394066431f18427dcc8b6102493ed9a04b383be073c31f27da4e1b2968"
+    },
+    "pair": 3,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0004900000001,
+    "warmup_s": 10.009358,
+    "frames": 4845,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 558,
+    "longest_miss_streak_60hz": 18,
+    "slowest_one_percent_fps": 24.753,
+    "image_sha256": "15bfed447e008b5273eda4e34b9992aee04f72bdaccf149187cdbd5a935f8e56",
+    "host_sampler": {
+      "attempt": "A-57520bdd47a04420ba33976514b6edab",
+      "samples": 60,
+      "max_sample_gap_s": 1.234704,
+      "sample_window_unix_usec": [
+        1797105895314193,
+        1797105955314848
+      ],
+      "observed_job_ids": [
+        "T-b8e9abcc01c1460f9564e0eeaad568f7"
+      ],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.207319031001529,
+          "p95": 7.761385503527903,
+          "min": 5.2992518703241895,
+          "max": 10.636942675159236
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 38.0,
+          "p95": 41.0,
+          "min": 12.0,
+          "max": 73.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.625,
+          "p95": 34.28,
+          "min": 32.91,
+          "max": 34.34
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 36.925,
+          "p95": 39.21,
+          "min": 33.32,
+          "max": 39.55
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 652.5,
+          "p95": 810.0,
+          "min": 405.0,
+          "max": 840.0
+        }
+      },
+      "bound_job_id": "T-b8e9abcc01c1460f9564e0eeaad568f7",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 83.8673747697041,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000016166692802,
+      "frame_ms": {
+        "p50": 9.472,
+        "p95": 25.109,
+        "p99": 36.925,
+        "max": 51.99
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9693419510318271,
+        "max": 1.0276642376714145
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "674c31c27751980cc2d03a6c2fe30426cfae208f4786ee80f6470fa53243b32d",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4153,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4702,
+          "p50_us": 2480,
+          "p95_us": 3550,
+          "p99_us": 4135,
+          "ticks": 10802
+        },
+        "prepare": {
+          "max_us": 89,
+          "p50_us": 33,
+          "p95_us": 54,
+          "p99_us": 59,
+          "ticks": 10802
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5181,
+          "p50_us": 3039,
+          "p95_us": 4156,
+          "p99_us": 4791,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1025,
+          "p50_us": 511,
+          "p95_us": 633,
+          "p99_us": 735,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "c85351187b20fda30c7f5fed7e55bfe406089bd8fa5bf545b106f4ea33797833",
+      "fixture.json": "4e847aec35d06796aacc5c32d80d68bc48a3ec82aaec932afe57cc81f8591d5e",
+      "report.json": "674c31c27751980cc2d03a6c2fe30426cfae208f4786ee80f6470fa53243b32d"
+    },
+    "pair": 3,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0114170000001,
+    "warmup_s": 10.000155,
+    "frames": 5033,
+    "measured_sim_ticks": 14400,
+    "frame_misses_60hz": 569,
+    "longest_miss_streak_60hz": 12,
+    "slowest_one_percent_fps": 24.437,
+    "image_sha256": "7c48a31eee2722d4da2a3ceba22c9ee71ec0b0ab210542e420c18bbb02dea2c3",
+    "host_sampler": {
+      "attempt": "A-bc3d6ada043a45dd8b23eb214441a459",
+      "samples": 59,
+      "max_sample_gap_s": 1.26391,
+      "sample_window_unix_usec": [
+        1797106278464362,
+        1797106338476826
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 59,
+          "median": 6.303348653972423,
+          "p95": 7.894736842105263,
+          "min": 5.5286800276434,
+          "max": 10.534509600415154
+        },
+        "gpu_utilization_pct": {
+          "samples": 59,
+          "median": 40.0,
+          "p95": 46.0,
+          "min": 11.0,
+          "max": 65.0
+        },
+        "temperature_c": {
+          "samples": 59,
+          "median": 33.69,
+          "p95": 34.78,
+          "min": 33.09,
+          "max": 35.47
+        },
+        "power_w": {
+          "samples": 59,
+          "median": 37.69,
+          "p95": 50.0,
+          "min": 34.04,
+          "max": 79.47
+        },
+        "graphics_clock_mhz": {
+          "samples": 59,
+          "median": 735.0,
+          "p95": 1020.0,
+          "min": 420.0,
+          "max": 1065.0
+        }
+      },
+      "bound_job_id": "T-bbc9d2bb4c324abc88349223e56920f8",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 82.9646372523283,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9998990920641252,
+      "frame_ms": {
+        "p50": 11.007,
+        "p95": 24.377,
+        "p99": 36.25,
+        "max": 51.044
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9647065807830449,
+        "max": 1.0271029269782832
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "ed02d91463fffff2b69718349416780a3ec7043fa7508568247fe17c8524478f",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4155,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4408,
+          "p50_us": 2499,
+          "p95_us": 3448,
+          "p99_us": 4149,
+          "ticks": 10802
+        },
+        "prepare": {
+          "max_us": 120,
+          "p50_us": 33,
+          "p95_us": 54,
+          "p99_us": 60,
+          "ticks": 10802
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5311,
+          "p50_us": 3059,
+          "p95_us": 4185,
+          "p99_us": 4810,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 865,
+          "p50_us": 509,
+          "p95_us": 631,
+          "p99_us": 745,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "ab4d8af8cf728f14816ccb9ef24899345445256bb0e5274a77b3854496a7232a",
+      "fixture.json": "48f8c8e85e3ed6e99db353b4d60876e094d91df03b3565c352a0d3ffbcb40225",
+      "report.json": "ed02d91463fffff2b69718349416780a3ec7043fa7508568247fe17c8524478f"
+    },
+    "pair": 4,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0135210000002,
+    "warmup_s": 10.004892,
+    "frames": 4979,
+    "measured_sim_ticks": 14399,
+    "frame_misses_60hz": 564,
+    "longest_miss_streak_60hz": 16,
+    "slowest_one_percent_fps": 24.647,
+    "image_sha256": "ad70f8e26fcb3768c346f52eb3afda2faaa774614ed87a12f0d934f8a244f536",
+    "host_sampler": {
+      "attempt": "A-211cd8cd943b4c5f91914c9f3631078c",
+      "samples": 60,
+      "max_sample_gap_s": 1.252885,
+      "sample_window_unix_usec": [
+        1797106664591607,
+        1797106724605721
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.384358852955102,
+          "p95": 8.229066410009624,
+          "min": 5.414012738853503,
+          "max": 8.603667136812412
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 37.5,
+          "p95": 43.0,
+          "min": 10.0,
+          "max": 57.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.69,
+          "p95": 34.66,
+          "min": 33.0,
+          "max": 35.56
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 38.055,
+          "p95": 41.38,
+          "min": 32.71,
+          "max": 78.92
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 742.5,
+          "p95": 1005.0,
+          "min": 435.0,
+          "max": 1035.0
+        }
+      },
+      "bound_job_id": "T-ab01bb1c67394a09af7f13053df4569d",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 80.0606594485193,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000074288647445,
+      "frame_ms": {
+        "p50": 11.465,
+        "p95": 24.978,
+        "p99": 34.092,
+        "max": 52.749
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9681795531780721,
+        "max": 1.0341311057407707
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "0049512828da33fcd1e91fbf3b98890a99bdcbf1dc9fdab32ea16da73c709180",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4156,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4268,
+          "p50_us": 2487,
+          "p95_us": 3291,
+          "p99_us": 4112,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 88,
+          "p50_us": 33,
+          "p95_us": 50,
+          "p99_us": 58,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5764,
+          "p50_us": 3306,
+          "p95_us": 4396,
+          "p99_us": 5451,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 1376,
+          "p50_us": 766,
+          "p95_us": 1096,
+          "p99_us": 1291,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "c32c355bec71e584cf938b6c9ff21fcc56e2764bf34c7d2bc7dcd9e7d1c206bf",
+      "fixture.json": "4cfb5d92206afb927e71ce40a6988a6f9b8d154a527b379aa51c2d3340b64f3a",
+      "report.json": "0049512828da33fcd1e91fbf3b98890a99bdcbf1dc9fdab32ea16da73c709180"
+    },
+    "pair": 4,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.004502,
+    "warmup_s": 10.010284,
+    "frames": 4804,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 594,
+    "longest_miss_streak_60hz": 17,
+    "slowest_one_percent_fps": 24.429,
+    "image_sha256": "774609aa816d8a04742102290b2d5a5b6dffee5fca8bcea2efa22155f96ca3ac",
+    "host_sampler": {
+      "attempt": "A-33cee1435c8044c5b173e00c9f9afae0",
+      "samples": 59,
+      "max_sample_gap_s": 1.167302,
+      "sample_window_unix_usec": [
+        1797107048459443,
+        1797107108463843
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 59,
+          "median": 6.066945606694561,
+          "p95": 7.564575645756458,
+          "min": 5.119047619047619,
+          "max": 10.095238095238095
+        },
+        "gpu_utilization_pct": {
+          "samples": 59,
+          "median": 37.0,
+          "p95": 42.0,
+          "min": 9.0,
+          "max": 66.0
+        },
+        "temperature_c": {
+          "samples": 59,
+          "median": 33.75,
+          "p95": 34.41,
+          "min": 32.97,
+          "max": 34.47
+        },
+        "power_w": {
+          "samples": 59,
+          "median": 36.9,
+          "p95": 39.87,
+          "min": 31.79,
+          "max": 39.96
+        },
+        "graphics_clock_mhz": {
+          "samples": 59,
+          "median": 630.0,
+          "p95": 840.0,
+          "min": 420.0,
+          "max": 840.0
+        }
+      },
+      "bound_job_id": "T-9456953b7b0d4fd286cad409abb47e45",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 82.3599227616579,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000005889301335,
+      "frame_ms": {
+        "p50": 11.019,
+        "p95": 24.404,
+        "p99": 32.738,
+        "max": 50.055
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9670575562901886,
+        "max": 1.026843134914898
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "4c480f64e22c32b969824cda6893b269deeb913c618af2fafa4db43b263d4f13",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4142,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4246,
+          "p50_us": 2483,
+          "p95_us": 3293,
+          "p99_us": 4085,
+          "ticks": 10800
+        },
+        "prepare": {
+          "max_us": 74,
+          "p50_us": 33,
+          "p95_us": 50,
+          "p99_us": 57,
+          "ticks": 10800
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 6158,
+          "p50_us": 3292,
+          "p95_us": 4366,
+          "p99_us": 5423,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1371,
+          "p50_us": 756,
+          "p95_us": 1082,
+          "p99_us": 1280,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "cf79357fc8b90285994b74a17ffbdaf7b5cfa6f11e420487c7024e6a9cbb8a5d",
+      "fixture.json": "ce65ce0a1958a319e220f9675c4cda4e9bf6f377045912ec1889e74cf3bb7e6f",
+      "report.json": "4c480f64e22c32b969824cda6893b269deeb913c618af2fafa4db43b263d4f13"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0049129999999,
+    "warmup_s": 10.006155,
+    "frames": 4942,
+    "measured_sim_ticks": 14399,
+    "frame_misses_60hz": 575,
+    "longest_miss_streak_60hz": 18,
+    "slowest_one_percent_fps": 25.428,
+    "image_sha256": "37f1364c090bb8a0116081e0f18d531d54ed96aa8fc4b0f9adbc0b4189c5ffad",
+    "host_sampler": {
+      "attempt": "A-e84fc7c5da594710bbf9bf9bd010fcbb",
+      "samples": 60,
+      "max_sample_gap_s": 1.241512,
+      "sample_window_unix_usec": [
+        1797107431501209,
+        1797107491504845
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.13699273987406,
+          "p95": 7.224334600760456,
+          "min": 5.080385852090032,
+          "max": 10.29311520109066
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 39.0,
+          "p95": 44.0,
+          "min": 13.0,
+          "max": 66.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.795,
+          "p95": 34.47,
+          "min": 33.09,
+          "max": 35.59
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 37.435,
+          "p95": 40.14,
+          "min": 34.42,
+          "max": 77.25
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 660.0,
+          "p95": 945.0,
+          "min": 420.0,
+          "max": 1050.0
+        }
+      },
+      "bound_job_id": "T-3fdb455d6fa14f5dbad720ffce959d37",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 102.043467517354,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999793920068624,
+      "frame_ms": {
+        "p50": 8.712,
+        "p95": 13.108,
+        "p99": 26.479,
+        "max": 47.211
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.96712344778762,
+        "max": 1.0340864805277779
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "99802e9c4b4f1a0fbf58452e61e8eab831647a550254e5d32001dd18bb2fd860",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4153,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4498,
+          "p50_us": 2475,
+          "p95_us": 2857,
+          "p99_us": 3897,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 95,
+          "p50_us": 33,
+          "p95_us": 43,
+          "p99_us": 56,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5020,
+          "p50_us": 3046,
+          "p95_us": 3476,
+          "p99_us": 4475,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 766,
+          "p50_us": 509,
+          "p95_us": 579,
+          "p99_us": 645,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "f4897ea4bb2ed9f8f0dc266a7d85df59ccf623575c129c5102e68a815a735934",
+      "fixture.json": "3c6181c7d3a6b3109cd49cdc3f25b4a36543e8e2be894920ed570fa940a78604",
+      "report.json": "99802e9c4b4f1a0fbf58452e61e8eab831647a550254e5d32001dd18bb2fd860"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0038410000002,
+    "warmup_s": 10.002008,
+    "frames": 6123,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 174,
+    "longest_miss_streak_60hz": 16,
+    "slowest_one_percent_fps": 30.375,
+    "image_sha256": "1e61563502ac39938f3e92edaf129abc13b7bff1fa609f8a85ebd0d5bc01cb51",
+    "host_sampler": {
+      "attempt": "A-058e9ae1881f4d7cb4df771f58d1662b",
+      "samples": 60,
+      "max_sample_gap_s": 1.257856,
+      "sample_window_unix_usec": [
+        1797107796697573,
+        1797107856701822
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 5.743178079908036,
+          "p95": 7.215007215007215,
+          "min": 4.130434782608695,
+          "max": 9.228039041703639
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 39.0,
+          "p95": 45.0,
+          "min": 6.0,
+          "max": 50.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 34.655,
+          "p95": 36.5,
+          "min": 33.47,
+          "max": 36.84
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 45.225,
+          "p95": 78.06,
+          "min": 38.62,
+          "max": 80.71
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 780.0,
+          "p95": 1095.0,
+          "min": 585.0,
+          "max": 1125.0
+        }
+      },
+      "bound_job_id": "T-dfdcdc28adad46f8aac284cdec206258",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  }
+]

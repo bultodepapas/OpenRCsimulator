@@ -54,15 +54,16 @@ const BACKEND_GDSCRIPT_REFERENCE := "gdscript_reference"
 const BACKEND_NATIVE := "native"
 const BACKEND_ABI_VERSION := 1
 const BACKEND_NATIVE_VERSION := "openrc-ground-vehicle-native-evaluate-v3"
-const NATIVE_EXTENSION_PATH := "res://native/ground_vehicle/openrc_ground_vehicle.gdextension"
-const NATIVE_RECEIPT_PATH := "res://native/ground_vehicle/build-receipt.json"
+const NATIVE_DIRECTORY := "res://native/ground_vehicle"
+const MAC_NATIVE_DIRECTORY := NATIVE_DIRECTORY + "/macos"
+const MAC_NATIVE_LIBRARY := MAC_NATIVE_DIRECTORY + "/libopenrc_ground_vehicle.dylib"
 
 ## Content-keyed digest reuse: files are reopened and fully read on every lookup.
 ## Bound retained bytes to 2 * 256 KiB; larger artifacts use streaming SHA-256.
 const MAX_CACHED_ARTIFACT_BYTES := 262144
 const MAX_CACHED_ARTIFACTS := 2
 static var _artifact_content_cache: Dictionary = {}
-static var _backend_identity_cache: Dictionary = {}
+static var _native_backend_identity: Dictionary = {}
 static var _reference_backend_identity_cache: Dictionary = {}
 static var _native_backend_instance: Object
 static var _native_extension_checked := false
@@ -88,17 +89,9 @@ const DEFAULT_CONTROLS := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reve
 ## backend has no native artifact or toolchain receipt; native builds replace this
 ## through the app loader and provide their receipt hashes here.
 static func backend_identity() -> Dictionary:
-	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
+	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE or _load_native_backend() == null:
 		return _reference_backend_identity()
-	if _backend_identity_cache.is_empty():
-		var native := _load_native_backend()
-		if native != null:
-			var candidate: Variant = native.call("backend_identity")
-			if _native_identity_is_compatible(candidate):
-				_backend_identity_cache = candidate.duplicate(true)
-		if _backend_identity_cache.is_empty():
-			_backend_identity_cache = _reference_backend_identity()
-	return _backend_identity_cache.duplicate(true)
+	return _native_backend_identity.duplicate(true)
 
 
 ## Explicit process-local test switch. It is disabled in release builds and
@@ -113,7 +106,6 @@ static func set_backend_override_for_tests(backend: String) -> bool:
 	if backend == BACKEND_NATIVE and _load_native_backend() == null:
 		return false
 	_backend_override_for_tests = backend
-	_backend_identity_cache.clear()
 	return true
 
 
@@ -199,20 +191,34 @@ static func _load_native_backend() -> Object:
 	if _native_extension_checked:
 		return _native_backend_instance
 	_native_extension_checked = true
-	var binary_paths := _native_binary_candidate_paths()
-	if binary_paths.is_empty() or not FileAccess.file_exists(NATIVE_EXTENSION_PATH) \
-			or not FileAccess.file_exists(NATIVE_RECEIPT_PATH):
+	var platform := _native_platform_for(OS.get_name(), Engine.get_architecture_name(), OS.has_feature("editor"))
+	if platform.is_empty():
 		return null
-	var receipt_file := FileAccess.open(NATIVE_RECEIPT_PATH, FileAccess.READ)
+	var directory := MAC_NATIVE_DIRECTORY if platform == "macos" else NATIVE_DIRECTORY
+	var extension_path := directory.path_join("openrc_ground_vehicle.gdextension")
+	var receipt_path := directory.path_join("build-receipt.json")
+	if not FileAccess.file_exists(extension_path) or not FileAccess.file_exists(receipt_path):
+		return null
+	var receipt_file := FileAccess.open(receipt_path, FileAccess.READ)
 	if receipt_file == null:
 		return null
 	var receipt_value: Variant = JSON.parse_string(receipt_file.get_as_text())
 	receipt_file.close()
-	var receipt := _native_platform_receipt(receipt_value)
-	if receipt.is_empty() or not _native_binary_matches_receipt(binary_paths, str(receipt.binary_sha256)):
+	var receipt := _native_platform_receipt(receipt_value, platform)
+	if receipt.is_empty() or not _native_binary_matches_receipt(_native_binary_candidate_paths(platform), str(receipt.binary_sha256)):
 		return null
-	if not GDExtensionManager.is_extension_loaded(NATIVE_EXTENSION_PATH):
-		var load_status: int = GDExtensionManager.load_extension(NATIVE_EXTENSION_PATH)
+	if platform == "macos":
+		if FileAccess.get_sha256(OS.get_executable_path()) != receipt.engine_sha256:
+			return null
+		# The source install is ignored by the editor scanner. Bind the checked
+		# bytes to a fresh load rather than a previously registered class.
+		if GDExtensionManager.is_extension_loaded(extension_path) or ClassDB.class_exists("OpenRCGroundVehicleNative"):
+			return null
+		var descriptor := ConfigFile.new()
+		if descriptor.load(extension_path) != OK or not _mac_native_descriptor_matches(descriptor):
+			return null
+	if not GDExtensionManager.is_extension_loaded(extension_path):
+		var load_status: int = GDExtensionManager.load_extension(extension_path)
 		if load_status != 0 and load_status != 2:
 			return null
 	if not ClassDB.class_exists("OpenRCGroundVehicleNative"):
@@ -223,6 +229,7 @@ static func _load_native_backend() -> Object:
 	var identity: Variant = candidate.call("backend_identity")
 	if not _native_identity_is_compatible(identity) or not _native_identities_match(identity, receipt):
 		return null
+	_native_backend_identity = identity.duplicate(true)
 	_native_backend_instance = candidate
 	return _native_backend_instance
 
@@ -268,11 +275,28 @@ static func sample_airfield_geometry(prepared: Object, north: float, east: float
 
 
 
-static func _native_binary_candidate_paths() -> PackedStringArray:
+static func _native_platform_for(os_name: String, architecture: String, editor: bool) -> String:
+	match os_name:
+		"Windows": return "windows"
+		"Linux": return "linux"
+		"macOS": return "macos" if architecture == "arm64" and editor else ""
+	return ""
+
+
+static func _mac_native_descriptor_matches(descriptor: ConfigFile) -> bool:
+	return descriptor.has_section("libraries") and not descriptor.has_section("dependencies") \
+		and descriptor.get_section_keys("libraries") == PackedStringArray(["macos.arm64"]) \
+		and descriptor.get_value("libraries", "macos.arm64") == MAC_NATIVE_LIBRARY \
+		and descriptor.get_value("configuration", "entry_symbol", "") == "openrc_ground_vehicle_library_init" \
+		and descriptor.get_value("configuration", "reloadable", false) == false
+
+
+static func _native_binary_candidate_paths(platform: String) -> PackedStringArray:
 	var binary_name := ""
-	match OS.get_name():
-		"Windows": binary_name = "openrc_ground_vehicle.dll"
-		"Linux": binary_name = "libopenrc_ground_vehicle.so"
+	match platform:
+		"windows": binary_name = "openrc_ground_vehicle.dll"
+		"linux": binary_name = "libopenrc_ground_vehicle.so"
+		"macos": return PackedStringArray([MAC_NATIVE_LIBRARY])
 		_: return PackedStringArray()
 	var paths := PackedStringArray([
 		"res://native/ground_vehicle/" + binary_name,
@@ -296,13 +320,12 @@ static func _native_binary_matches_receipt(paths: PackedStringArray, expected_sh
 	return false
 
 
-static func _native_platform_receipt(value: Variant) -> Dictionary:
+static func _native_platform_receipt(value: Variant, platform: String) -> Dictionary:
 	if typeof(value) != TYPE_DICTIONARY or value.get("format") != "openrc-ground-vehicle-native-receipt" \
 			or value.get("backend") != BACKEND_NATIVE or value.get("backend_version") != BACKEND_NATIVE_VERSION \
 			or int(value.get("abi_version", 0)) != BACKEND_ABI_VERSION \
 			or value.get("solver_version") != SOLVER_VERSION:
 		return {}
-	var platform := "windows" if OS.get_name() == "Windows" else "linux" if OS.get_name() == "Linux" else ""
 	var platforms: Variant = value.get("platforms")
 	if platform.is_empty() or typeof(platforms) != TYPE_DICTIONARY:
 		return {}
@@ -311,6 +334,10 @@ static func _native_platform_receipt(value: Variant) -> Dictionary:
 			or record.get("backend_version") != BACKEND_NATIVE_VERSION \
 			or int(record.get("abi_version", 0)) != BACKEND_ABI_VERSION \
 			or record.get("solver_version") != SOLVER_VERSION:
+		return {}
+	if platform == "macos" and (value.get("development_host_only") != true or platforms.size() != 1 \
+			or record.get("platform") != "macos" or record.get("architecture") != "arm64" \
+			or not _sha256_is_valid(record.get("engine_sha256"))):
 		return {}
 	for key in ["source_sha256", "toolchain_sha256", "binary_sha256"]:
 		if not _sha256_is_valid(record.get(key)):

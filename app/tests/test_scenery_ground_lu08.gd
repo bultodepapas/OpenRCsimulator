@@ -3,6 +3,8 @@ extends SceneTree
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 const GroundFeatures = preload("res://scenery/ground_features.gd")
 const Prefabs = preload("res://scenery/prefabs.gd")
+const ParkedAircraft = preload("res://scenery/parked_aircraft.gd")
+const Verge = preload("res://scenery/pit_shelter_verge.gd")
 
 var failures := 0
 
@@ -10,6 +12,8 @@ var failures := 0
 func _initialize() -> void:
 	_test_apron()
 	_test_service_details()
+	_test_foam_contact()
+	_test_shelter_verge()
 	print("LU08 scenery ground checks passed" if failures == 0 else "%d LU08 scenery ground checks failed" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -45,6 +49,68 @@ func _test_service_details() -> void:
 	_check("pit shelter adds no animated parts", motion.is_empty())
 	_check("service details remain within the existing shelter bounds", _within_prefab_bounds(shelter, Prefabs.CATALOG["pit_shelter"].size))
 	_check("service detail mesh arrays are complete", shelter.verts.size() % 3 == 0 and shelter.norms.size() == shelter.verts.size() and shelter.cols.size() == shelter.verts.size())
+
+
+func _test_foam_contact() -> void:
+	var model := ParkedAircraft.mesh("jensen-das-ugly-stik-60", "service")
+	var placement := ParkedAircraft.transform_for({north = 0.0, east = 0.0, elevation = 1.12, heading = 90.0, scale = 1.0})
+	var faces := placement * model.get_faces()
+	for x: float in [-0.5, 0.5]:
+		var support := MeshKit.new()
+		Prefabs._pit_cradle(support, Vector3(x, 0.90, 0))
+		var point := Vector3(x, 0.0, 0)
+		var foam_top := _first_hit(point + Vector3.UP * 2, point, support.verts)
+		var belly := _first_hit(point, point + Vector3.UP * 2, faces)
+		_check("service fuselage bears on the padded saddle at x = %.1f" % x, absf(foam_top - belly) < 0.004)
+
+
+func _test_shelter_verge() -> void:
+	var field := {surfaces = [{type = "rough", center_north = 0.0, center_east = 0.0,
+		width_north_south = 300.0, length_east_west = 300.0}]}
+	var west := Transform3D(Basis.IDENTITY, Vector3(-31.0, 0, 18.5))
+	var east := Transform3D(Basis(Vector3.UP, 0.7), Vector3(31.0, 0, 18.5))
+	var shelters := {0: {xf = west, seed = 556310523, footprint_id = "pit-shelters:0:pit_shelter"},
+		1: {xf = east, seed = 556318442, footprint_id = "pit-shelters:1:pit_shelter"}}
+	var high := {}
+	var medium := {}
+	var low := {}
+	var high_tris := Verge.append(high, shelters, field, {}, {}, "high")
+	var medium_tris := Verge.append(medium, shelters, field, {}, {}, "balanced")
+	_check("shelter verge density scales with scene detail and skips Low",
+		Verge.append(low, shelters, field, {}, {}, "low") == 0 and low.is_empty()
+		and high_tris > medium_tris and medium_tris > 0)
+	var rows := [0, 0, 0, 0]
+	var outside := true
+	for batch: Array in high.values():
+		for plant: Dictionary in batch:
+			var pos: Vector3 = plant.transform.origin
+			var side := 0 if pos.x < 0.0 else 1
+			var local := (west if side == 0 else east).affine_inverse() * pos
+			outside = outside and absf(local.z) > 2.8 and absf(local.z) < 3.2
+			rows[2 * side + int(local.z > 0.0)] += 1
+	_check("both edges of both slabs have clumps outside the concrete, including rotated placements",
+		outside and rows.min() > 0)
+	var clear_zone := {north_min = -60.0, north_max = 0.0, east_min = -60.0, east_max = 60.0,
+		points = PackedVector2Array([Vector2(-60,-60), Vector2(0,-60), Vector2(0,60), Vector2(-60,60)])}
+	var reserved := {}
+	_check("field-supplied footprints also exclude hand-placed verge grass",
+		Verge.append(reserved, shelters, field, {}, {}, "high", [clear_zone]) == 0 and reserved.is_empty())
+	field.surfaces.append({type = "paved", center_north = 0.0, center_east = 0.0,
+		width_north_south = 300.0, length_east_west = 300.0})
+	var paved := {}
+	_check("turf respects the supporting field surface",
+		Verge.append(paved, shelters, field, {}, {}, "high") == 0 and paved.is_empty())
+
+
+func _first_hit(start: Vector3, end: Vector3, vertices: PackedVector3Array) -> float:
+	var nearest := INF
+	var y := NAN
+	for i in range(0, vertices.size(), 3):
+		var hit: Variant = Geometry3D.segment_intersects_triangle(start, end, vertices[i], vertices[i + 1], vertices[i + 2])
+		if hit != null and start.distance_squared_to(hit) < nearest:
+			nearest = start.distance_squared_to(hit)
+			y = hit.y
+	return y
 
 
 func _has_only_lifts(kit: MeshKit, lifts: Array[float]) -> bool:

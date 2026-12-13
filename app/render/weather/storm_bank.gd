@@ -3,7 +3,8 @@
 extends Node3D
 
 const StormCell := preload("res://render/weather/storm_cell.gd")
-const TEXTURES := ["res://assets/sky/weather/clouds/FX_CloudAlpha03.png", "res://assets/sky/weather/clouds/FX_CloudAlpha06.png"]
+const RAIN_TEXTURE := "res://assets/sky/weather/clouds/FX_CloudAlpha06.png"
+const TEXTURES := ["res://assets/sky/weather/clouds/FX_CloudAlpha03.png", RAIN_TEXTURE]
 const SHADER_PATH := "res://render/weather/storm_bank.gdshader"
 const RAIN_SHADER_PATH := "res://render/weather/rain_curtain.gdshader"
 const MAX_PUFFS := 30
@@ -78,7 +79,7 @@ func configure(profile: Dictionary, visual_seed: int) -> void:
 				Vector2(float(_spec.width_m) * 0.43, height * 0.32), 1, random_source)
 	_rain_material = ShaderMaterial.new()
 	_rain_material.shader = load(RAIN_SHADER_PATH)
-	_rain_material.set_shader_parameter("cloud_texture", load(TEXTURES[1]))
+	_rain_material.set_shader_parameter("cloud_texture", load(RAIN_TEXTURE))
 	_rain_material.set_shader_parameter("opacity", float(_spec.rain_opacity))
 	# Three crossed sheets keep the distant rain volume visible around the cell.
 	for index in 3:

@@ -205,9 +205,13 @@ static func observed_devices() -> Array:
 
 func attach_session(target: Node, initial_start := true) -> void:
 	var is_new_session := session != target
+	if is_new_session and is_instance_valid(session) and session.has_signal("controller_input_failed"):
+		session.disconnect("controller_input_failed", continuity_lost.emit)
 	session = target
 	if not is_instance_valid(session): return
 	if is_new_session:
+		if session.has_signal("controller_input_failed"):
+			session.connect("controller_input_failed", continuity_lost.emit)
 		# A fresh flight may be built after a long menu/setup operation. Start the
 		# suspension watchdog at this explicit session boundary, then monitor normally.
 		_last_process_ms = int(clock_msec.call())

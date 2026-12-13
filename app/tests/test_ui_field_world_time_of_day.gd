@@ -124,6 +124,11 @@ func _home_and_flight() -> void:
 		and app.home_scene.get_index() < home.get_index())
 	_check("Home keeps the keyboard focus", button.has_focus())
 
+	app.set_time_of_day("winter_noon")
+	await ui.settle()
+	_check("Home remembers winter noon at the Club",
+		Preferences.load_from(PREFS).time_of_day == "winter_noon"
+		and Conditions.resolve(PackedStringArray()).get("preset") == "winter_noon")
 	app.set_time_of_day("sunset")
 	await ui.settle()
 	_check("choice saved at once", Preferences.load_from(PREFS).time_of_day == "sunset")

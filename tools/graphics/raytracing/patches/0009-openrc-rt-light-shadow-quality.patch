@@ -1,0 +1,201 @@
+OpenRC ray-tracing lane, patch 0009: positional-light shadow quality (VQ-RT-N2)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0007 (0005 touches only thirdparty/re-spirv).
+It changes only the Forward+ scene shader and one description; 0008 does not touch either hunk.
+
+Cause (research/performance/raytracing/n2_lamp_grain_probe.gd, docs/research/night-flight-lighting): the grain was the
+penumbra of real geometry, not self-intersection. The pilot-station lamp hangs 5 cm above and 8.5 cm in front of the
+station's slatted front barrier, so the barrier shadows most of the station's floor and inner boards and lets light
+through its gaps. An occluder that close to a 5 cm jitter disc makes almost every lit receiver a wide penumbra, which
+1-4 independently rotated rays per pixel turned into single-pixel grain. Thin rails with nothing between them and the
+lamp trace exactly like the plain render (script and engine scene, 4x MSAA and none), and the centre ray agrees with
+a float64 CPU ray cast on 98-100 % of the sampled station pixels.
+
+openrc_rt_light_visibility() keeps its rays per pixel (light_samples, 1-8), its origin offset, stop distance, jitter
+disc radius min(skip, 0.05) and bounding-sphere early-out. With more than one sample it now:
+- traces one Vogel spiral of 4 x light_samples targets per 2x2 pixel quad, one rotation per quad (the PCG hash of the
+  quad coordinates and frame_index); each pixel takes every fourth target, so the quad covers the whole spiral. The
+  former extra ray to the disc centre is gone.
+- replaces each pixel's visibility by the mean over its quad (subgroupQuadSwapHorizontal/Vertical) when all four
+  invocations of the quad reach the call, helper invocations excluded from the mean; otherwise (quad split by a light's
+  range, a cluster or an edge) the pixel keeps its own estimate. No temporal accumulation, no extra rays.
+One sample (no jitter) is unchanged: a hard, pixel-exact shadow. The sun, ambient and specular terms are unchanged.
+Requires GL_KHR_shader_subgroup_quad in fragment shaders, which every ray-query device we target has. The shader uses
+no OpVectorExtractDynamic, so re-spirv still specializes the scene pipelines (patch 0005).
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the code is behind OPENRC_RT_QUERY.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 024a2e2..fc705d1 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3088,7 +3088,7 @@
+ 			<param index="1" name="samples" type="int" />
+ 			<description>
+ 				Chooses positional lights ([OmniLight3D] and [SpotLight3D]) whose shadow is ray traced against the scene set with [method openrc_rt_set_scene]. Each entry holds a light's world-space position in [code]xyz[/code] and, in [code]w[/code], the distance in meters by which each ray stops short of the light, so the lamp's own housing does not occlude it. At most eight entries are used; an empty array disables positional lights. A light is selected when its rendered position lies within 0.02 meters of an entry, so pass the interpolated position the renderer draws.
+-				[param samples] (clamped to [code]1..8[/code]) rays are traced per fragment: the first toward the light's centre, the others toward a disc of radius [code]min(w, 0.05)[/code] around it. The result is combined with the light's shadow map, if any, and applied at the light's shadow opacity, or at full opacity when the light has no shadow map. Only fragments whose segment toward the light can touch one of the caster spheres are traced.
++				[param samples] (clamped to [code]1..8[/code]) rays are traced per fragment. One sample targets the light's centre and gives a hard shadow. With more, the rays target a disc of radius [code]min(w, 0.05)[/code] around the light: the four pixels of each 2×2 quad trace interleaved points of one spiral of [code]4 * samples[/code] targets and share their mean, so a soft shadow shows a fine 2×2 texture instead of single-pixel grain. The result is combined with the light's shadow map, if any, and applied at the light's shadow opacity, or at full opacity when the light has no shadow map. Only fragments whose segment toward the light can touch one of the caster spheres are traced.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+ 		</method>
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 28ca9d8..36b273a 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -882,6 +882,7 @@ void main() {
+ // OpenRC (experimental): ray-traced sun visibility. Declared in every variant that shares the
+ // render pass uniform set (set 1) so that the set layout stays identical; only colour passes trace.
+ #extension GL_EXT_ray_query : require
++#extension GL_KHR_shader_subgroup_quad : require // OpenRC: positional-light visibility shares samples within a 2x2 quad.
+ 
+ layout(set = 1, binding = 39) uniform accelerationStructureEXT openrc_rt_tlas;
+ 
+@@ -1158,6 +1159,38 @@ vec3 openrc_rt_receiver_position = vec3(0.0);
+ vec3 openrc_rt_receiver_normal = vec3(0.0, 1.0, 0.0);
+ float openrc_rt_receiver_distance = 0.0;
+ 
++// One shadow ray from `origin` toward `target` that stops `skip` metres short of it; true when nothing is hit.
++bool openrc_rt_light_ray(vec3 origin, vec3 target, float skip) {
++	vec3 to_target = target - origin;
++	float to_target_length = length(to_target);
++	float ray_t_max = to_target_length - skip;
++	if (ray_t_max <= 0.0) {
++		return true;
++	}
++	rayQueryEXT ray_query;
++	rayQueryInitializeEXT(ray_query, openrc_rt_tlas, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0x01u, origin, 0.0, to_target / to_target_length, ray_t_max);
++	while (rayQueryProceedEXT(ray_query)) {
++	}
++	return rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT;
++}
++
++// Mean of `value` over the covered pixels of this 2x2 pixel quad, when all four of its invocations reach this call
++// (otherwise `value`). Helper invocations take part in the exchange but not in the mean.
++float openrc_rt_quad_mean(float value) {
++	uvec4 present = subgroupBallot(true);
++	uint quad_base = gl_SubgroupInvocationID & ~3u;
++	// Bit extracts, not a dynamic uvec4 index: re-spirv cannot specialize OpVectorExtractDynamic.
++	if (!(subgroupBallotBitExtract(present, quad_base) && subgroupBallotBitExtract(present, quad_base + 1u) &&
++				subgroupBallotBitExtract(present, quad_base + 2u) && subgroupBallotBitExtract(present, quad_base + 3u))) {
++		return value;
++	}
++	float weight = gl_HelperInvocation ? 0.0 : 1.0;
++	vec2 sum = vec2(value * weight, weight);
++	sum += subgroupQuadSwapHorizontal(sum);
++	sum += subgroupQuadSwapVertical(sum);
++	return sum.y > 0.0 ? sum.x / sum.y : value;
++}
++
+ // Fraction of a positional light visible from a receiver, traced against the application's TLAS.
+ // The segment toward the light stops `skip` metres short of it, so the lamp's own housing does not occlude it.
+ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 light_world_position, float skip) {
+@@ -1166,66 +1199,59 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 	vec3 to_light = light_world_position - origin;
+ 	float to_light_length = length(to_light);
+ 	float t_max = to_light_length - 0.002 - skip;
+-	if (t_max <= 0.01) {
+-		return 1.0;
+-	}
+ 	vec3 light_dir = to_light / to_light_length;
+ 	origin += light_dir * 0.002;
+ 	float jitter_radius = min(skip, 0.05);
++	uint sample_count = jitter_radius > 0.0 ? clamp(openrc_rt.light_samples, 1u, 8u) : 1u;
+ 
+ 	// Exact early-out: trace only when the segment (widened by the jitter disc) can touch a caster's bounding sphere.
+-	bool reachable = false;
+-	uint sphere_count = min(openrc_rt.sphere_count, 16u);
+-	for (uint i = 0u; i < sphere_count; i++) {
+-		vec4 sphere = openrc_rt.caster_spheres[i];
+-		vec3 to_center = sphere.xyz - origin;
+-		float along = clamp(dot(to_center, light_dir), 0.0, t_max);
+-		if (length(to_center - light_dir * along) <= sphere.w + jitter_radius) {
+-			reachable = true;
+-			break;
++	bool trace = t_max > 0.01;
++	if (trace) {
++		bool reachable = false;
++		uint sphere_count = min(openrc_rt.sphere_count, 16u);
++		for (uint i = 0u; i < sphere_count; i++) {
++			vec4 sphere = openrc_rt.caster_spheres[i];
++			vec3 to_center = sphere.xyz - origin;
++			float along = clamp(dot(to_center, light_dir), 0.0, t_max);
++			if (length(to_center - light_dir * along) <= sphere.w + jitter_radius) {
++				reachable = true;
++				break;
++			}
+ 		}
+-	}
+-	if (!reachable) {
+-		return 1.0;
++		trace = reachable;
+ 	}
+ 
+-	// Sample 0 targets the light centre; further samples jitter the target on a disc around the light,
+-	// perpendicular to the segment (Vogel spiral, per-pixel rotation with a different salt from the sun).
+-	uint sample_count = jitter_radius > 0.0 ? clamp(openrc_rt.light_samples, 1u, 8u) : 1u;
+-	float rotation = 0.0;
+-	vec3 disc_x = vec3(0.0);
+-	vec3 disc_y = vec3(0.0);
+-	if (sample_count > 1u) {
++	float visibility = 1.0;
++	if (trace && sample_count == 1u) {
++		visibility = openrc_rt_light_ray(origin, light_world_position, skip) ? 1.0 : 0.0;
++	} else if (trace) {
++		// OpenRC (VQ-RT-N2): one Vogel spiral of 4 x sample_count targets on a disc around the light, perpendicular to
++		// the segment, per 2x2 pixel quad with one rotation per quad; each pixel traces every fourth target, so the
++		// quad together covers the whole spiral and the quad mean below is a stratified 4 x sample_count estimate.
+ 		uvec2 pixel = uvec2(gl_FragCoord.xy);
+-		uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x9E3779B9u)));
+-		rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+-		disc_x = normalize(cross(abs(light_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), light_dir));
+-		disc_y = cross(light_dir, disc_x);
+-	}
+-
+-	float lit = 0.0;
+-	for (uint i = 0u; i < sample_count; i++) {
+-		vec3 ray_dir = light_dir;
+-		float ray_t_max = t_max;
+-		if (i > 0u) {
+-			float disc_radius = sqrt((float(i - 1u) + 0.5) / float(sample_count - 1u)) * jitter_radius;
+-			float disc_angle = float(i - 1u) * 2.3999632 + rotation;
+-			vec3 to_target = light_world_position + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius - origin;
+-			float to_target_length = length(to_target);
+-			ray_dir = to_target / to_target_length;
+-			ray_t_max = to_target_length - skip;
+-		}
+-
+-		rayQueryEXT ray_query;
+-		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0x01u, origin, 0.0, ray_dir, ray_t_max);
+-		while (rayQueryProceedEXT(ray_query)) {
+-		}
+-		if (rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
+-			lit += 1.0;
+-		}
++		uvec2 quad = pixel >> 1u;
++		uint seed = openrc_rt_hash(quad.x ^ openrc_rt_hash(quad.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x9E3779B9u)));
++		float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++		uint lane = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
++		float total = float(sample_count * 4u);
++		vec3 disc_x = normalize(cross(abs(light_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), light_dir));
++		vec3 disc_y = cross(light_dir, disc_x);
++		float lit = 0.0;
++		for (uint k = 0u; k < sample_count; k++) {
++			float i = float(k * 4u + lane);
++			float disc_radius = sqrt((i + 0.5) / total) * jitter_radius;
++			float disc_angle = i * 2.3999632 + rotation;
++			vec3 target = light_world_position + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius;
++			lit += openrc_rt_light_ray(origin, target, skip) ? 1.0 : 0.0;
++		}
++		visibility = lit / float(sample_count);
++	}
++	// Every pixel of a quad that reaches this point takes part, traced or not: without temporal accumulation this
++	// spatial mean is the only filter, and it keeps a wide penumbra from turning into single-pixel grain.
++	if (sample_count > 1u) {
++		visibility = openrc_rt_quad_mean(visibility);
+ 	}
+-
+-	return lit / float(sample_count);
++	return visibility;
+ }
+ 
+ // Ray-traced visibility of a positional light from the current receiver, or 1.0 when the light is not listed.

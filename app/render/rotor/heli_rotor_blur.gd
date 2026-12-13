@@ -257,13 +257,20 @@ func _build_disc() -> void:
 			last += 1
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var body_tint := _color(source_material)
+		var tip_tint := body_tint
+		var tip_start := 1.0
+		if source_material != null and source_material.has_meta("blur_tip_albedo"):
+			tip_tint = source_material.get_meta("blur_tip_albedo") as Color
+			tip_start = float(source_material.get_meta("blur_tip_start", 1.0))
 		for band in range(ring, last + 1):
 			var alpha_inner := _boundary_alpha(coverage, band)
 			var alpha_outer := _boundary_alpha(coverage, band + 1)
 			if alpha_inner <= 0.0 and alpha_outer <= 0.0:
 				continue
+			var tint := tip_tint if (float(band) + 0.5) / RINGS >= tip_start else body_tint
 			_annulus_band(tool, band * ring_width, (band + 1) * ring_width,
-				alpha_inner, alpha_outer, float(measured.plane_z), _color(source_material))
+				alpha_inner * tint.a, alpha_outer * tint.a, float(measured.plane_z), tint)
 		tool.generate_normals()
 		var band_mesh := tool.commit()
 		if band_mesh.get_surface_count() > 0:
@@ -281,6 +288,8 @@ func _build_disc() -> void:
 
 
 static func _color(source: Material) -> Color:
+	if source != null and source.has_meta("blur_albedo"):
+		return source.get_meta("blur_albedo") as Color
 	if source is BaseMaterial3D:
 		var base := (source as BaseMaterial3D).albedo_color
 		return Color(base.r, base.g, base.b, 1.0)
@@ -289,7 +298,9 @@ static func _color(source: Material) -> Color:
 
 static func _disc_material(source: Material) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(_color(source).r, _color(source).g, _color(source).b, 0.0)
+	# A two-tone ring carries both colours on its vertices.
+	var tint := Color.WHITE if source != null and source.has_meta("blur_tip_albedo") else _color(source)
+	material.albedo_color = Color(tint.r, tint.g, tint.b, 0.0)
 	material.vertex_color_use_as_albedo = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -49,6 +49,7 @@ func _initialize() -> void:
 	session.free()
 	if failures == 0:
 		_test_checkpoint_json_serialization()
+		_test_long_checkpoint_tape()
 	if failures == 0:
 		_test_native_backend_switch_guards()
 	print("RCV session: %d checks, %d failed" % [checks, failures])
@@ -99,7 +100,7 @@ func _test_prepare_and_transaction(session) -> void:
 	var initial_json: Variant = JSON.parse_string(JSON.stringify(initial_checkpoint, "", true, true))
 	_check("tick-zero checkpoint represents its empty control tape without invalid base64 calls",
 		not initial_checkpoint.is_empty() and int(initial_checkpoint.get("tick", -1)) == 0
-		and str(initial_checkpoint.get("control_tape_f64_base64", "missing")) == ""
+		and initial_checkpoint.get("control_tape_f64_chunks") == []
 		and str(initial_checkpoint.get("control_tape_sha256", "")) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 		and session.can_restore_checkpoint(initial_checkpoint))
 	_check("JSON roundtrip preserves a restorable initial checkpoint",
@@ -247,7 +248,7 @@ func _test_garage_reverse_checkpoint_replay(session) -> void:
 
 	var checkpoint_before_recovery: Dictionary = session.checkpoint()
 	_check("checkpoint contains matching model/course identities and complete tape",
-		not checkpoint_before_recovery.is_empty() and checkpoint_before_recovery.control_tape.size() == session.tick * 4)
+		not checkpoint_before_recovery.is_empty() and Marshalls.base64_to_raw(checkpoint_before_recovery.control_tape_f64_chunks[0]) == tape.to_byte_array())
 	_check("checkpoint pins the prepared solver backend receipt",
 		session._backend_identities_equal(
 			checkpoint_before_recovery.get("solver_identity", {}).get("backend_identity", {}),
@@ -778,6 +779,13 @@ func _test_checkpoint_json_serialization() -> void:
 	_check("two checkpoint JSON disk roundtrips preserve byte-exact steering", roundtrip_ok)
 
 	var large_mirror_edit: Dictionary = checkpoint.duplicate(true)
+	large_mirror_edit.format = Session.LEGACY_FORMAT
+	large_mirror_edit.control_tape = Array(expected_tape)
+	large_mirror_edit.control_tape_f64_base64 = large_mirror_edit.control_tape_f64_chunks[0]
+	large_mirror_edit.erase("control_tape_f64_chunks")
+	large_mirror_edit.checkpoint_sha256 = fork._checkpoint_hash(large_mirror_edit)
+	_check("legacy v3 mirrored checkpoint restores exact authority", fork.restore_checkpoint(large_mirror_edit)
+		and _arrays_equal(fork.control_tape_snapshot(), expected_tape))
 	large_mirror_edit.control_tape[1] = float(large_mirror_edit.control_tape[1]) + 0.01
 	large_mirror_edit.checkpoint_sha256 = fork._checkpoint_hash(large_mirror_edit)
 	_check("large control mirror edit is rejected even with outer checkpoint hash recomputed",
@@ -804,6 +812,37 @@ func _test_checkpoint_json_serialization() -> void:
 	_check("malformed last-controls mirror is rejected after outer hash recomputation",
 		not fork.can_restore_checkpoint(malformed_controls_mirror))
 	fork.free()
+	source.free()
+
+
+## A synthetic hour isolates checkpoint storage/validation from driving cost.
+func _test_long_checkpoint_tape() -> void:
+	var source := Session.new()
+	if not source.prepare_default():
+		_check("one-hour checkpoint fixture prepares", false)
+		source.free()
+		return
+	var ticks := 3600 * Session.FIXED_HZ
+	source.sim.tick = ticks
+	source._control_tape.resize(4 * ticks)
+	var marked := 4 * Session.CHECKPOINT_CHUNK_TICKS
+	source._control_tape[marked] = 0.75
+	var started := Time.get_ticks_usec()
+	var snapshot := source.checkpoint_snapshot()
+	var capture_usec := Time.get_ticks_usec() - started
+	source._control_tape[marked] = 0.5
+	var candidate := Session.encode_checkpoint_snapshot(snapshot)
+	snapshot.clear()
+	var encoded_usec := Time.get_ticks_usec()
+	var restored := source.restore_checkpoint(candidate)
+	print("RCV synthetic hour: snapshot %d us, restore %d us, engine peak %d bytes" %
+		[capture_usec, Time.get_ticks_usec() - encoded_usec, OS.get_static_memory_peak_usage()])
+	_check("one-hour packed snapshot restores its detached tape at the captured tick",
+		restored and source.tick == ticks and source._control_tape.size() == 4 * ticks and source._control_tape[marked] == 0.75)
+	var damaged := candidate.duplicate(true)
+	damaged.control_tape_f64_chunks[1] = damaged.control_tape_f64_chunks[0]
+	_check("replacing one interior chunk is rejected without changing the accepted state",
+		not source.restore_checkpoint(damaged) and source._control_tape[marked] == 0.75 and source.tick == ticks)
 	source.free()
 
 

@@ -1,0 +1,223 @@
+{
+  "mode": "headless",
+  "cases": {
+    "steady": {
+      "adapter": "",
+      "aircraft_start": "runway",
+      "fov_y_deg": 64.0,
+      "heading_deg_true": 90.0,
+      "live_match_tick": 252,
+      "model": "detailed",
+      "pilot_xyz": [
+        0.0,
+        1.70000004768372,
+        0.0
+      ],
+      "renderer": "gl_compatibility",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "sampled_altitude_range_m": [
+        103.377998352051,
+        109.883178710938
+      ],
+      "samples": [
+        {
+          "draws": 0,
+          "elapsed_s": 0.0,
+          "tick": 0
+        },
+        {
+          "coverage": 0.0196759259259259,
+          "draws": 1,
+          "east_m": -492.0,
+          "elapsed_s": 1.0,
+          "north_m": 520.0,
+          "pixel": [
+            158.023284912109,
+            540.00048828125
+          ],
+          "tick": 252,
+          "up_m": 104.999686358458
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": -247.500000000036,
+          "elapsed_s": 82.5,
+          "north_m": 520.0,
+          "pixel": [
+            557.136779785156,
+            533.852661132812
+          ],
+          "tick": 19812,
+          "up_m": 108.85043886295
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": -2.93726154509955e-11,
+          "elapsed_s": 165.0,
+          "north_m": 520.0,
+          "pixel": [
+            960.0,
+            538.024719238281
+          ],
+          "tick": 39612,
+          "up_m": 106.236061161409
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": 247.499999999977,
+          "elapsed_s": 247.5,
+          "north_m": 520.0,
+          "pixel": [
+            1363.67395019531,
+            542.594787597656
+          ],
+          "tick": 59412,
+          "up_m": 103.377995687885
+        },
+        {
+          "coverage": 0.18528125,
+          "draws": 1,
+          "east_m": 485.099999999943,
+          "elapsed_s": 326.7,
+          "north_m": 520.0,
+          "pixel": [
+            1749.31274414062,
+            532.206787109375
+          ],
+          "tick": 78420,
+          "up_m": 109.883180855928
+        },
+        {
+          "draws": 0,
+          "elapsed_s": 330.0,
+          "tick": 79212
+        }
+      ],
+      "scene": "Club; aircraft and sky held after live match; native balloon advanced at 240 Hz",
+      "session_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "51dbb6e67efbb74f24eca7222c21dd878614f59044a5b311e686761006da5ff2",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "5ee52b87c2ea5567072ab7bc4c1b639a8163777dcaf08602b0f5b6913c9fd964"
+      },
+      "weather": "steady"
+    },
+    "crosswind": {
+      "adapter": "",
+      "aircraft_start": "airborne",
+      "fov_y_deg": 26.0,
+      "heading_deg_true": 180.0,
+      "live_match_tick": 252,
+      "model": "classic",
+      "pilot_xyz": [
+        0.0,
+        1.70000004768372,
+        0.0
+      ],
+      "renderer": "gl_compatibility",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "sampled_altitude_range_m": [
+        104.063591003418,
+        105.572059631348
+      ],
+      "samples": [
+        {
+          "draws": 0,
+          "elapsed_s": 0.0,
+          "tick": 0
+        },
+        {
+          "coverage": 0.0302915219907407,
+          "draws": 1,
+          "east_m": 0.0,
+          "elapsed_s": 1.0,
+          "north_m": 650.0,
+          "pixel": [
+            960.0,
+            630.087158203125
+          ],
+          "tick": 252,
+          "up_m": 104.999686358458
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": 0.0,
+          "elapsed_s": 13.5,
+          "north_m": 587.5,
+          "pixel": [
+            960.0,
+            594.485107421875
+          ],
+          "tick": 3252,
+          "up_m": 104.249246211324
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": 0.0,
+          "elapsed_s": 27.0,
+          "north_m": 520.0,
+          "pixel": [
+            960.0,
+            544.053527832031
+          ],
+          "tick": 6492,
+          "up_m": 104.063590142666
+        },
+        {
+          "coverage": 1.0,
+          "draws": 1,
+          "east_m": 0.0,
+          "elapsed_s": 40.5,
+          "north_m": 452.5,
+          "pixel": [
+            960.0,
+            471.797485351562
+          ],
+          "tick": 9732,
+          "up_m": 105.38585666549
+        },
+        {
+          "coverage": 0.0091916085597746,
+          "draws": 1,
+          "east_m": 0.0,
+          "elapsed_s": 53.4583333333333,
+          "north_m": 387.708333333333,
+          "pixel": [
+            960.0,
+            386.189422607422
+          ],
+          "tick": 12842,
+          "up_m": 105.572057375523
+        },
+        {
+          "draws": 0,
+          "elapsed_s": 54.0,
+          "tick": 12972
+        }
+      ],
+      "scene": "Club; aircraft and sky held after live match; native balloon advanced at 240 Hz",
+      "session_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "51dbb6e67efbb74f24eca7222c21dd878614f59044a5b311e686761006da5ff2",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "5ee52b87c2ea5567072ab7bc4c1b639a8163777dcaf08602b0f5b6913c9fd964"
+      },
+      "weather": "crosswind"
+    }
+  }
+}

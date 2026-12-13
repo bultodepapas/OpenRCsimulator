@@ -92,7 +92,6 @@ func configure(scene: Node3D) -> void:
 		add_child(site_audio)
 		site_audio.bind_field(field_node, soundscape, audio_seed)
 	_connect_mechanical_observer()
-	silence_legacy_ambience(flight)
 
 
 func _connect_mechanical_observer() -> void:
@@ -267,13 +266,6 @@ func accepted_mechanical_snapshot() -> Dictionary:
 		gear = _mechanical_session.gear_state()
 	return {tick = _mechanical_sim.tick, tick_rate = 1.0 / _mechanical_sim.dt(),
 		paused = _mechanical_sim.paused or not active, channels = channels, gear = gear}
-
-
-static func silence_legacy_ambience(scene: Node) -> void:
-	# The old scenery bed is explicitly superseded for this flight, without editing its owner's code.
-	for legacy: Node in scene.find_children("Ambience", "AudioStreamPlayer", true, false):
-		legacy.process_mode = Node.PROCESS_MODE_DISABLED
-		(legacy as AudioStreamPlayer).stop()
 
 
 ## Current speed of sound from the accepted flight atmosphere, without building full audio telemetry.

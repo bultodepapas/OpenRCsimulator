@@ -67,7 +67,7 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 
 ## Animate only from the accepted environment/wheel snapshot and motion telemetry.
 ## `wheel_water_height_m` is an absolute render-world UP elevation, as in the physics contract.
-func update_render(dt: float, telemetry: Dictionary, paused: bool, night_weight: float = 0.0) -> void:
+func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight: float = 0.0) -> void:
 	if not _prepared:
 		return
 	_paused = paused
@@ -96,7 +96,6 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, night_weight:
 	var body_submersion := float(environment.body_submersion)
 	var water_depth := float(environment.water_depth_m)
 	var motion := clampf((speed - 0.25) / 3.8, 0.0, 1.0) * 0.58
-	var safe_night_weight := clampf(night_weight, 0.0, 1.0) if is_finite(night_weight) else 0.0
 	_update_pool_bounds()
 	var audio_activity := 0.0
 	_water_active_wheels = 0
@@ -139,7 +138,7 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, night_weight:
 		if _mud_activity[wheel_index] > 0.035:
 			_mud_active_wheels += 1
 		_sync_wheel_pool(wheel_index, wheel_position, radius, surface_y, water_depth,
-			_water_activity[wheel_index], _mud_activity[wheel_index], safe_night_weight)
+			_water_activity[wheel_index], _mud_activity[wheel_index])
 	_water_multimesh.visible_instance_count = _water_instance_cursor
 	_mud_multimesh.visible_instance_count = _mud_instance_cursor
 
@@ -189,7 +188,7 @@ func _build_pools() -> void:
 	_water_droplets = MultiMeshInstance3D.new()
 	_water_droplets.name = "WaterDropPool"
 	_water_droplets.multimesh = _water_multimesh
-	_water_droplets.material_override = _drop_material(Color(0.66, 0.86, 0.9, 0.68))
+	_water_droplets.material_override = _drop_material(Color(0.66, 0.86, 0.9, 0.68), 0.12)
 	_water_droplets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_droplets.custom_aabb = AABB(Vector3(-8.0, -2.0, -8.0), Vector3(16.0, 6.0, 16.0))
 	_water_droplets.top_level = true
@@ -199,7 +198,7 @@ func _build_pools() -> void:
 	_mud_droplets = MultiMeshInstance3D.new()
 	_mud_droplets.name = "MudClodPool"
 	_mud_droplets.multimesh = _mud_multimesh
-	_mud_droplets.material_override = _drop_material(Color(0.27, 0.16, 0.075, 0.86))
+	_mud_droplets.material_override = _drop_material(Color(0.27, 0.16, 0.075, 0.86), 0.75)
 	_mud_droplets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mud_droplets.custom_aabb = AABB(Vector3(-8.0, -2.0, -8.0), Vector3(16.0, 6.0, 16.0))
 	_mud_droplets.top_level = true
@@ -214,7 +213,7 @@ func _build_pools() -> void:
 			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ring.top_level = true
 			var material := StandardMaterial3D.new()
-			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.roughness = 0.18
 			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 			material.albedo_color = Color(0.35, 0.68, 0.72, 0.0)
@@ -249,9 +248,9 @@ func _new_droplet_pool(mesh: Mesh) -> MultiMesh:
 	return pool
 
 
-func _drop_material(tint: Color) -> StandardMaterial3D:
+func _drop_material(tint: Color, roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.roughness = roughness
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	material.vertex_color_use_as_albedo = true
@@ -294,11 +293,10 @@ func _make_ring_mesh() -> ArrayMesh:
 
 func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 		surface_y: float, total_water_depth: float, water_activity: float,
-		mud_activity: float, night_weight: float) -> void:
+		mud_activity: float) -> void:
 	var vehicle_basis := _vehicle_root.global_basis.orthonormalized()
 	var side_axis := _outward_side_vector(wheel_index, 1.0)
 	var rear_axis := vehicle_basis * Vector3(0.0, 0.0, 1.0)
-	var water_tint := Color(0.72, 0.9, 0.94).lerp(Color(0.4, 0.57, 0.68), clampf(night_weight, 0.0, 1.0))
 	var wheel_depth_factor := clampf(total_water_depth / maxf(radius * 5.0, 0.1), 0.0, 1.0)
 	for drop_index: int in DROPS_PER_WHEEL:
 		var water_slot_visible := drop_index < ceili(water_activity * float(DROPS_PER_WHEEL))
@@ -313,7 +311,7 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 			var water_radius := 0.006 + 0.009 * water_activity
 			var water_transform := Transform3D(Basis.IDENTITY.scaled(Vector3(water_radius, water_radius * 1.5, water_radius)), water_position)
 			_water_multimesh.set_instance_transform(_water_instance_cursor, water_transform)
-			_water_multimesh.set_instance_color(_water_instance_cursor, Color(water_tint.r, water_tint.g, water_tint.b,
+			_water_multimesh.set_instance_color(_water_instance_cursor, Color(1.0, 1.0, 1.0,
 				(1.0 - water_age / DROP_LIFETIME_S) * water_activity))
 			_water_instance_cursor += 1
 

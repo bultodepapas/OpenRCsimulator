@@ -13,6 +13,7 @@ var failures := 0
 func _initialize() -> void:
 	_test_tree_canopy_bounds_and_contacts()
 	_test_pavilion_parts_and_open_bays()
+	_test_club_hedge_opening()
 	print("landscape collision coverage: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -342,3 +343,34 @@ func _check(label: String, condition: bool) -> void:
 	else:
 		failures += 1
 		printerr("FAIL ", label)
+
+
+func _test_club_hedge_opening() -> void:
+	var field := preload("res://data/field_loader.gd").load_from()
+	var result := preload("res://scenery/scenery_loader.gd").load_from(
+		"res://data/scenery/default.json", field.field)
+	_check("stock scenery loads for north hedge contacts", result.ok)
+	if not result.ok:
+		return
+	var reaches := 0
+	for group: Dictionary in result.scenery.groups:
+		if group.get("planting", "") != "club_hedge":
+			continue
+		reaches += 1
+		var proxies: Array[Dictionary] = []
+		CollisionWorld._add_line_obstacles(proxies, group)
+		var covered := 0.0
+		var lowest := INF
+		var highest := 0.0
+		var clear := true
+		for box: Dictionary in proxies:
+			var h := 2.0 * float(box.half_down)
+			lowest = minf(lowest, h)
+			highest = maxf(highest, h)
+			covered += 2.0 * float(box.half_z)
+			clear = clear and box.response_class == "soft_foliage_impulse" and is_zero_approx(box.bounds_down_max)
+			clear = clear and box.bounds_north_min > 239.5 and (box.bounds_east_max < 58.001 or box.bounds_east_min > 71.999)
+		var expected := 358.0 if group.id == "hedge-north-w" else 228.0
+		_check("continuous low and tall soft spans clear the wire and foliage gap in " + str(group.id),
+			clear and absf(covered - expected) < 0.1 and lowest < 1.7 and highest > 1.9)
+	_check("both north reaches use the Club Field planting", reaches == 2)

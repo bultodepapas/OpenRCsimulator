@@ -40,7 +40,7 @@ NAME = "openrc_native_kernel"
 # the oracle, not this hash, establishes bit identity against whatever app/ holds at run time).
 REFERENCE_SOURCES = [
     "app/physics/math3d.gd", "app/physics/ground_terrain.gd", "app/physics/lake_surface.gd",
-    "app/physics/ground_wheels.gd", "app/physics/ground_contact.gd", "app/physics/air_data.gd",
+    "app/physics/lake_shape_sweep.gd", "app/physics/ground_wheels.gd", "app/physics/ground_contact.gd", "app/physics/air_data.gd",
     "app/physics/ground_effect.gd", "app/physics/aero.gd", "app/physics/propulsion.gd", "app/physics/dynamics.gd",
     "app/physics/hull_contact.gd", "app/physics/wind_field.gd", "app/sim/environment.gd", "app/sim/flight_session.gd",
     "app/sim/simulation.gd", "app/sim/native_stage.gd", "app/app_state/native_package.gd",
@@ -627,6 +627,9 @@ def _helicopter_verification(key: str, data: dict, components: dict) -> None:
                  and row["continuous_size"] == (14 if row["start"] == "ground" else 6)
                  and row["seeded_only"] is (row["weather"] == "hot-high"), "invalid helicopter case layout")
     names = {s + "/" + w for s in starts for w in weather - {"hot-high"}} | {"airborne/crosswind/rotor-stop"}
+    names.update(s + "/calm/lake" for s in starts)
+    _counts(components, tuple("helicopter_lake_" + case for case in
+            ("dry_pad", "outer_bank", "shore", "low_pass", "water")), 1)
     tapes = _named(evidence["trajectories"], names)
     for name, row in tapes.items():
         stop = name.endswith("/rotor-stop")
@@ -636,8 +639,9 @@ def _helicopter_verification(key: str, data: dict, components: dict) -> None:
                      "missing helicopter control events")
     _complete_tapes(tapes, "helicopter_trajectory_tick", components)
     replay_rows = evidence["replays"]
-    _require(isinstance(replay_rows, list) and len(replay_rows) == 2
-             and {row["start"] for row in replay_rows} == starts, "missing helicopter checkpoint replay")
+    expected_replays = starts | {s + "/lake" for s in starts}
+    _require(isinstance(replay_rows, list) and len(replay_rows) == len(expected_replays)
+             and {row["start"] for row in replay_rows} == expected_replays, "missing helicopter checkpoint replay")
     replays = {row["start"]: row for row in replay_rows}
     _require(all(_positive(row["checkpoint_tick"]) for row in replay_rows), "missing helicopter checkpoint")
     _complete_tapes(replays, "helicopter_replay_tick", components, MIN_FAMILY_TICKS // 2)

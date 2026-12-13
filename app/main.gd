@@ -11,14 +11,17 @@ var frametimes_route: String = ""
 
 const Spec := preload("res://spec.gd")
 const Scripted := preload("res://sim/scripted.gd")
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Frames := preload("res://render/frames.gd")
+const QuitTrace := preload("res://render/quit_trace.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const AircraftLightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
 const LampWash := preload("res://render/lighting/lamp_wash.gd")
+const LightingVfx := preload("res://render/lighting/lighting_vfx.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const TimberVisualMotion := preload("res://aircraft/timber_visual_motion.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
@@ -74,8 +77,7 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyCheckpoint := preload("res://app_state/sky_checkpoint.gd")
 const Lightning := preload("res://render/weather/lightning.gd")
-const RayTracingController := preload("res://render/ray_tracing/controller.gd")
-const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
+const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Shadow := preload("res://render/shadow.gd")
 const Ground := preload("res://render/ground.gd") # legacy atmosphere fixture only
@@ -112,6 +114,9 @@ signal latency_marker_changed(enabled: bool)
 signal scenario_changed(scenario: Dictionary)
 
 ## Data path is injectable before entering the tree; normal routes use the packaged default.
+var landing_direction := ""
+var landing_attempt: RefCounted
+var _landing_camera: Dictionary = {}
 var field_path: String = FieldLoader.DEFAULT_PATH
 var landscape_id: String = Landscapes.DEFAULT_ID
 var _phoenix_calibration := {}
@@ -191,6 +196,9 @@ var _visual_context_status: String = "present"
 var _field_world_lighting: bool = false
 var _world_environment: WorldEnvironment
 var _sun: DirectionalLight3D
+var _mountain_shower: Node3D
+var _fireflies: Node3D # SC-FIREFLY-RT
+var _ambient_sky: Node3D
 var _field_node: Node3D
 
 
@@ -280,7 +288,7 @@ func _weather_options(options: Dictionary) -> Dictionary:
 	if options.has("weather"):
 		if typeof(options.weather) != TYPE_STRING:
 			return {ok = false, config = {}, errors = PackedStringArray(["--weather needs a preset ID"])}
-		raw = FlightSession.WeatherConfig.preset(options.weather)
+		raw = preload("res://environment/weather_presets.gd").preset(options.weather)
 		if raw.is_empty():
 			return {ok = false, config = {}, errors = PackedStringArray(["unknown weather preset '%s'" % options.weather])}
 	if options.has("weather-file"):
@@ -429,10 +437,23 @@ var _camera: Camera3D
 var _rig: CameraRig
 ## CAM-18: the magnifier inset (off unless the player chose it).
 var _magnifier: Magnifier
-## VQ-RT-S1: per-flight ray-traced aircraft shadow; null unless requested (Settings or the developer argument --rt).
-var _ray_tracing: Node = null
+## VQ-RT-S1/F4: this flight's ray tracing: request routes, admission, crash latch, controller and status
+## (render/ray_tracing/flight_session.gd, shared by every vehicle family). The three names below are its state.
+var _ray_tracing_session := RayTracingSession.new()
+## VQ-RT-S1: per-flight ray-tracing controller; null unless requested (Settings or the developer argument --rt).
+var _ray_tracing: Variant:
+	get: return _ray_tracing_session.controller
+	set(value): _ray_tracing_session.controller = value
 ## VQ-RT-F4: true while a controller started from the saved request holds the crash latch open.
-var _ray_tracing_latched := false
+var _ray_tracing_latched: bool:
+	get: return _ray_tracing_session.latched
+	set(value): _ray_tracing_session.latched = value
+## VQ-RT-S3: the player route's admission outcome for the capture status line; empty on the developer route and Off.
+var _ray_tracing_admission: Dictionary:
+	get: return _ray_tracing_session.admission
+	set(value): _ray_tracing_session.admission = value
+## VQ-RT-S3: the controller the magnifier inset holds in yield (weak); null while the inset is closed.
+var _magnifier_ray_tracing_hold: WeakRef = null
 ## CAM-09: the scenery collision world the cameras keep clear of (a reference, built once with the session's).
 var _camera_obstacles: Dictionary = {}
 ## RC-TRACK: this flight's RC car circuit, decided once; it feeds the field build, the wheels and the obstacles.
@@ -457,6 +478,7 @@ var _prop_angle := 0.0
 ## --scripted: the Stage 0/1 scripted circle instead of the physics simulation.
 var _scripted := false
 var _engine_audio: AudioStreamPlayer3D
+var _standalone_ambience := true
 var _soundscape_audio: FlightAudio
 var _lake_ambience: AudioStreamPlayer3D
 ## Technical fixtures can retain the original diagnostic freeze route.
@@ -511,7 +533,8 @@ var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
 var _night_kit: Node3D # FW-35c: lazy presentation kit; state belongs to this flight.
-var _stock_wash := LampWash.new() # FW-RGB-18C: the stock kit's one lamp-wash light (a rig's VFX owns its own).
+var _stock_wash := LampWash.new() # Stock carried-light representation understood by the RT selector.
+var _stock_navigation: LightingVfx
 var _rgb_lighting: Node3D
 var _rgb_applied_rig_id := 0
 var _rgb_applied_mode := ""
@@ -620,6 +643,8 @@ func _ready() -> void:
 			add_child(log_host)
 			log_host.start(user_args)
 			return
+	if _user_args().has("quit_trace"):
+		QuitTrace.enable(get_tree())
 	if startup_checkpoint.is_valid():
 		process_mode = Node.PROCESS_MODE_DISABLED
 	await _prepare_flight()
@@ -639,6 +664,7 @@ func _ready() -> void:
 		# Loading and quick-flight may draw before our first _process. Present the validated
 		# tick-zero model and camera without advancing simulation, clocks or input.
 		_render_pose(_current_pose(), session.surfaces(), _prop_angle)
+		_present_ambient()
 	startup_complete = true
 	startup_finished.emit()
 
@@ -889,6 +915,9 @@ func _prepare_flight() -> void:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
 	_scripted = args.has("scripted")
+	var soundscape_mode := str(args.get("soundscape", "on"))
+	var use_soundscape := not _scripted and not args.has("capture") and not args.has("trace") and soundscape_mode == "on"
+	_standalone_ambience = not use_soundscape and soundscape_mode != "off"
 	# RC-TRACK: one decision per flight for the rendered circuit, the wheels' terrain and the collision world.
 	_rc_track = {} if _scripted or landscape_id != Landscapes.DEFAULT_ID or _capture_scene_id() != "field" \
 		else RcTrackOption.resolve(field, interactive_start)
@@ -944,10 +973,12 @@ func _prepare_flight() -> void:
 		battery_mode = "ideal" if not _electric_demo.is_empty() or not workshop_trial.is_empty() else Catalog.default_battery_mode(aircraft_id)
 	# A Creator trial carries its own finite energy source in the frozen record; the catalog mode label does not apply.
 	if not _creator_trial() and (not Catalog.has_battery_mode(aircraft_id, battery_mode) or (battery_mode != "ideal" and not _electric_demo.is_empty())):
-		printerr("battery mode '%s' refused for '%s': use ideal, or pack where the catalog declares battery_data" % [battery_mode, aircraft_id])
+		startup_error = "battery mode '%s' refused for '%s': use ideal, or pack where the catalog declares battery_data" % [battery_mode, aircraft_id]
 		set_process(false)
 		set_process_unhandled_input(false)
-		get_tree().quit(ERR_INVALID_PARAMETER)
+		if not interactive_start:
+			printerr(startup_error)
+			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	var experimental_input_sha256 := ""
 	if args.has("experimental-aircraft-data"):
@@ -1242,8 +1273,9 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	if args.has("approach"):
-		var approach_failure: String = RunwayApproach.configure(session, field, args.approach == "east")
+	if args.has("approach") or not landing_direction.is_empty():
+		var eastbound: bool = args.get("approach", landing_direction) == "east"
+		var approach_failure: String = RunwayApproach.configure(session, field, eastbound)
 		if not approach_failure.is_empty():
 			startup_error = "Approach start refused: " + approach_failure
 			printerr(startup_error)
@@ -1253,6 +1285,12 @@ func _prepare_flight() -> void:
 			set_process_unhandled_input(false)
 			if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
 			return
+		if not landing_direction.is_empty():
+			for surface: Dictionary in field.surfaces:
+				if surface.id == field.runway:
+					landing_attempt = preload("res://scenarios/landing_attempt.gd").new(surface, eastbound)
+					_landing_camera = camera_preferences.duplicate(true)
+					break
 	session.name = "FlightSession" # a stable path for tools and reports
 	add_child(session)
 	var fg_owner: Variant = get_viewport().get_meta(&"openrc_frame_generation_owner") if get_viewport().has_meta(&"openrc_frame_generation_owner") else null
@@ -1352,6 +1390,28 @@ func _prepare_flight() -> void:
 			Engine.get_architecture_name(), OS.has_feature("template_release"))
 		if not fallback_warning.is_empty() and not args.has("trace") and not args.has("capture"):
 			push_warning(fallback_warning)
+	# SC-FIREFLY-RT: sparse fireflies over the field's habitat at dusk and night; their nearest flashes lend real
+	# lights the ray-tracing lane traces. Presentation only; `--fireflies=off` disables them.
+	if workshop_trial.is_empty() and donor_visual.is_empty() and not args.has("trace") \
+			and str(args.get("fireflies", "auto")) != "off" and is_instance_valid(_field_node):
+		var firefly_script := preload("res://scenery/ambient/fireflies.gd")
+		if firefly_script.supported():
+			_fireflies = firefly_script.install(self, _field_node, field, int(args.get("fireflies-seed", 2063)))
+	if not _scripted and landscape_id == "club_field" and workshop_trial.is_empty() and donor_visual.is_empty() \
+			and (not interactive_start or FieldDetail.mountain_rainbow) \
+			and str(args.get("mountain-rainbow", "auto")) != "off" and not args.has("ambient-study") \
+			and is_instance_valid(_field_node) and _field_node.has_node("DistantRidges"):
+		var shower_script := preload("res://render/weather/mountain_shower.gd")
+		if shower_script.supported():
+			_mountain_shower = shower_script.new()
+			_mountain_shower.name = "MountainShower"
+			_field_node.add_child(_mountain_shower)
+	var ambient_study := args.has("ambient-study")
+	if ambient_study or (interactive_start and FieldDetail.balloon_requested()):
+		var scenery_options := preload("res://scenery/scenery.gd").options()
+		var balloon_model := FieldDetail.balloon_model(scenery_options.quality)
+		if ambient_study or balloon_model != "off":
+			_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args, scenery_options, balloon_model)
 	if args.has("trace"):
 		if not session.aircraft.ok or not session.surface_error.is_empty():
 			# Never record a "flight" on invalid data (it would be a ballistic throw): fail the run instead.
@@ -1364,25 +1424,16 @@ func _prepare_flight() -> void:
 	if not await _startup_stage("Preparing sound"):
 		return
 	_mark_sound_preparation(&"flight_audio")
-	if not _scripted and not args.has("capture") and str(args.get("soundscape", "on")) == "on":
+	if use_soundscape:
 		_soundscape_audio = FlightAudio.new()
 		_soundscape_audio.name = "FlightAudio"
 		add_child(_soundscape_audio)
 		_soundscape_audio.configure(self)
 		if session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
-	elif str(args.get("soundscape", "on")) == "off":
-		FlightAudio.silence_legacy_ambience(self)
 	_mark_sound_preparation(&"lake_ambience")
 	_lake_ambience = LakeWorld.ambience_player(_field_node)
 	if _lake_ambience != null:
-		if _soundscape_audio != null:
-			# The field soundscape now supplies shoreline recordings at the active listener.
-			_lake_ambience.stop()
-			_soundscape_audio.soundscape.buses_releasing.connect(_lake_ambience.stop)
-			var soundscape_buses: Variant = _soundscape_audio.soundscape.get("_bus_names")
-			if soundscape_buses is Array and soundscape_buses.size() >= 3:
-				LakeWorld.set_ambience_bus(_field_node, StringName(soundscape_buses[2]))
 		_lake_ambience.stream_paused = not session.holds.is_empty()
 	_mark_sound_preparation(&"scenery_damage")
 	if not _scripted and _field_node != null and _capture_scene_id() == "field":
@@ -1611,7 +1662,7 @@ func _process(delta: float) -> void:
 	var visual_clock_s: float = session.sim.time()
 	if _frametimes_scripted_fixed:
 		visual_clock_s = _frametimes_elapsed
-	World.update(_env, visual_clock_s, _render_wind(visual_clock_s), _last_render_pose.get("pos"), _camera) # deterministic wind and field-world adaptation
+	World.update(_env, visual_clock_s, _render_wind(visual_clock_s), _last_render_pose.get("pos"), _camera, not _trace_carried_lights()) # deterministic wind and field-world adaptation
 	_update_aircraft_lights(visual_clock_s, false)
 	_frame_times.append(delta)
 	if _frame_times.size() > Hud.FRAMES:
@@ -1663,6 +1714,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_rgb_lighting):
 		var lighting_airspeed := float(_observer_air(sim.state, sim.time()).get("V", 0.0)) if _lighting_reacts_to_airspeed else 0.0
 		_rgb_lighting.advance(lighting_clock_s, {
+			"raster_navigation": not _trace_carried_lights(),
 			"lighting_priority": 100, # Preserve the player's decorative grant before companion shows.
 			"throttle": session.propulsion_throttle(),
 			"speed_mps": (_last_render_pose.get("vel", Vector3.ZERO) as Vector3).length(),
@@ -1697,7 +1749,10 @@ func _process(delta: float) -> void:
 	# Crash focus can place the camera again after _render_pose(). Submit only
 	# after its final pose, before this frame is drawn.
 	if not _rig.pending_history_reset.is_empty():
+		if _ambient_sky != null:
+			_ambient_sky.invalidate_view()
 		_rig.commit_history_reset()
+	_present_ambient()
 	if _lens != null:
 		_lens.advance(delta, visual_clock_s, not session.holds.is_empty())
 	var performance_visible: bool = _overlays == null or (_overlays.visible and _overlays.frames.performance.visible)
@@ -2457,6 +2512,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					recorder.stop()
 				elif not _scripted:
 					recorder.start(_trace_meta(), true)
+				if flight_log != null:
+					_update_flight_log_label()
 			KEY_C:
 				_rig.cycle(-1 if event.shift_pressed else 1)
 			KEY_1:
@@ -2516,6 +2573,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_refresh_fpv_mount()
 					session.release(INSTALLATION_GEOMETRY_HOLD)
 				_update_cg_model()
+				if session.external_controller_selection and session.sim.paused and (session._controller_lost or session.radio.connected):
+					pause_requested.emit()
 				print(_note)
 
 
@@ -2551,9 +2610,16 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 	if _aircraft_lights.update(World.aircraft_local_seconds(lighting_config, clock_s),
 			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
 		_aircraft_lights_hud_dirty = true
+	var distance := _camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0
 	if is_instance_valid(_rgb_lighting):
-		_stock_wash.release()
+		_release_stock_navigation()
 		_apply_rgb_lighting_mode(force_rgb)
+		# The integrated lane recognizes the established carried omni. Keep that single owner
+		# while it handles local lamps. Compositor-only and fallback sessions use raster spill.
+		if _trace_carried_lights() and is_instance_valid(_rgb_lighting.kit) and _rgb_lighting.kit.get_meta("installation", "legacy") != "legacy":
+			_stock_wash.drive(_airplane.root, _rgb_lighting.kit, clock_s, World.Exposure.last, distance)
+		else:
+			_stock_wash.release()
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
 		_night_kit = World.AircraftLights.attach(_airplane.root)
@@ -2563,10 +2629,27 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 		World.AircraftLights.set_mode(_night_kit, _aircraft_lights.active_mode)
 	World.AircraftLights.set_emission_mode(World.AircraftLights.prepare_emission(_airplane.root),
 		_aircraft_lights.active_mode, _aircraft_lights.gain)
-	# FW-RGB-18C: once per frame on clock_s, the simulation time the bulbs' strobes read as sim_clock. A hidden kit
-	# (OFF, AUTO daylight, crash hand-over) or Low returns at once.
-	_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last,
-		_camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0)
+	if _trace_carried_lights() or (not workshop_trial.is_empty() and not _creator_trial()):
+		_release_stock_navigation()
+		_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last, distance)
+	else:
+		_stock_wash.release()
+		if _stock_navigation == null and is_instance_valid(_night_kit) and _night_kit.visible and LampWash.distance_fade(distance) > 0.0:
+			_stock_navigation = LightingVfx.new()
+		if _stock_navigation != null:
+			_stock_navigation.drive_stock(_airplane.root, _night_kit, clock_s, World.Exposure.last, distance, _aircraft_lights.gain, 100)
+
+
+## VQ-RT-N2: the ray-traced mode shadows the same per-lamp lights the normal renderer draws; the controller
+## classifies them by role (render/ray_tracing/light_selection.gd). No separate carried-light set is selected for it.
+func _trace_carried_lights() -> bool:
+	return false
+
+
+func _release_stock_navigation() -> void:
+	if _stock_navigation != null:
+		_stock_navigation.dispose()
+		_stock_navigation = null
 
 
 ## Explicit calls remain synchronous reconciliation points. The frame loop can
@@ -2913,6 +2996,9 @@ func restore_checkpoint(candidate: Variant) -> Dictionary:
 		_crash_director.reset()
 	if _lens != null:
 		_lens.reset(session.sim.tick)
+	if _ambient_sky != null:
+		_ambient_sky.visual_restore_finished()
+	_present_ambient()
 	_note = "Checkpoint restored; visual context: " + _visual_context_status
 	return {ok = true, context_status = _visual_context_status, economics_restored = not prepared_economics.is_empty(), errors = []}
 
@@ -2973,9 +3059,12 @@ func restore_sky_presentation(transport: Dictionary) -> void:
 	Atmosphere.configure_appearance(sky_config, SkyConfig.mean_wind_ned(session.weather_configuration()))
 	Atmosphere.restore_cloud_transport(transport)
 	_refresh_sky(retained_exposure)
+	_present_ambient()
 
 
 func _refresh_sky(retained_exposure: float = -1.0) -> void:
+	if _ambient_sky != null:
+		_ambient_sky.invalidate_view()
 	# Appearance-only changes retain the eye's current adaptation, including while paused.
 	# A combined lighting edit has already installed its newly selected exposure.
 	var exposure: float = retained_exposure if retained_exposure > 0.0 else _env.tonemap_exposure
@@ -3088,6 +3177,8 @@ func _prepare_lighting_edit(raw: Variant) -> Dictionary:
 
 
 func _publish_lighting_edit(prepared: Dictionary) -> void:
+	if _ambient_sky != null:
+		_ambient_sky.invalidate_view()
 	if recorder.recording and not recorder.trace.meta.has("visual_context"):
 		recorder.trace.meta.visual_context = prepared.initial_context
 	_visual_timeline = prepared.timeline
@@ -3176,6 +3267,7 @@ func _update_flight_log_label() -> void:
 		_flight_log_label.offset_left = -520
 		_flight_log_label.offset_right = -16
 		_flight_log_label.offset_top = -54
+		_flight_log_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_flight_log_label.offset_bottom = -16
 		_flight_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_flight_log_label.clip_text = true
@@ -3188,6 +3280,16 @@ func _update_flight_log_label() -> void:
 		_flight_log_label.add_theme_constant_override("shadow_offset_x", 1)
 		_flight_log_label.add_theme_constant_override("shadow_offset_y", 1)
 		_flight_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trace_status := ""
+	if recorder != null:
+		trace_status = tr("Trace REC %.1f s · T stop") % recorder.seconds() if recorder.recording else str(recorder.note)
+	_update_log_status()
+	if not trace_status.is_empty():
+		_flight_log_label.text = trace_status if _flight_log_label.text.is_empty() else _flight_log_label.text + "\n" + trace_status
+		_flight_log_label.tooltip_text = _flight_log_label.text + "\n" + _flight_log_label.tooltip_text
+
+
+func _update_log_status() -> void:
 	if companions != null and companions.recording_status().active:
 		var capture: Dictionary = companions.recording_status()
 		_flight_log_label.text = "FLEET REC %.1f s · F10 stop · F11 mark" % (float(capture.last_tick) / 240.0)
@@ -3308,6 +3410,8 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 
 func _exit_tree() -> void:
+	QuitTrace.mark("main", "exit_tree begin")
+	_release_stock_navigation()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
 		var interrupted: Dictionary = _frametime_samples.report()
@@ -3332,6 +3436,7 @@ func _exit_tree() -> void:
 		session = null
 	if not _tentative_detach:
 		close_recorders()
+	QuitTrace.mark("main", "exit_tree end")
 
 
 ## Set by the host only around a detach that may be rolled back (AppRoot workshop trials). While
@@ -3400,6 +3505,8 @@ func _on_resetting() -> void:
 		if _rig.can_drag_fpv():
 			CameraRig.hold_cursor(false)
 		_rig.reset()
+	if landing_attempt != null:
+		CameraSettings.apply_at_start(_rig, _landing_camera)
 	if recorder.recording:
 		recorder.stop()
 	if _engine_audio != null and _soundscape_audio == null and _engine_audio.playing:
@@ -3571,9 +3678,9 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
-## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off;
-## VQ-RT-E4 --rt_scene=engine uses the lane engine's own caster scene (patch 0006) when it offers it, default script),
+## --rt=off|aircraft_shadows|full|settings [--rt_quality=low|medium|high] [--rt_samples=16] [--rt_lights=on|off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_specular_hit=on|off] [--rt_world=on|off] [--rt_scene=script|engine] [--rt_vegetation=on|off|<metres>]
+## (VQ-RT ray tracing, see _start_ray_tracing: aircraft_shadows and full are developer requests, settings is the saved player request; without --rt a direct route
+## follows the engine's default request, Off on the official engine and full on the ray-tracing lane; the other arguments override single values of the mode's profile),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3585,7 +3692,8 @@ func _cycle_shadow_mode() -> void:
 ## hand_launch only for airplanes without landing gear, X8-07),
 ## --rates=normal|sport|full (D6e-R5: low rates, full roll with normal pitch/yaw, or all maximum throws),
 ## --field-lighting=club|airfield|off, --field-activation=auto|on|off, --campfire=on|off (FW-71 visual options; direct routes ignore saved preferences),
-## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate)
+## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate),
+## --quit_trace (developer: timestamped exit teardown lines, render/quit_trace.gd)
 func _user_args() -> Dictionary:
 	var args := {}
 	for a in user_args:
@@ -3730,7 +3838,12 @@ func _build_world() -> bool:
 		_bind_aircraft_shadow()
 	# Legacy profiles keep the established lazy kit and imported-material behavior.
 	var lighting_profile: Dictionary = workshop_trial.get("presentation_profile", {}).get("lighting", LightingProfile.defaults())
-	if lighting_profile.get("selection", "inherit") != "inherit":
+	if _creator_trial() or not donor_visual.is_empty():
+		var look: Dictionary = workshop_trial.creator.appearance if _creator_trial() else donor_visual.get("appearance", {})
+		if look.has("led_kit"):
+			lighting_profile.version = LightingProfile.INSTALLATION_VERSION
+			lighting_profile["installation"] = "fitted" if look.led_kit == "fitted_v1" else "none"
+	if not LightingProfile.uses_stock_kit(lighting_profile):
 		for zone: Dictionary in lighting_profile.get("zones", []):
 			_lighting_reacts_to_airspeed = _lighting_reacts_to_airspeed or zone.get("reactive", {}).get("source", "none") == "airspeed"
 		_rgb_lighting = AircraftLightingRig.new()
@@ -3740,6 +3853,10 @@ func _build_world() -> bool:
 		if not bool(lighting_result.get("ok", false)):
 			startup_error = "; ".join(PackedStringArray(lighting_result.get("errors", [])))
 			return false
+		if _creator_trial() and lighting_profile.get("installation") == "fitted":
+			if CreatorVisual.kit_layout_sha256(_rgb_lighting.kit) != workshop_trial.identity.led_layout_sha256:
+				startup_error = "The fitted LED layout differs from the frozen trial."
+				return false
 		for luminous: VisualInstance3D in _rgb_lighting.luminous_nodes():
 			luminous.layers |= Magnifier.LAYER
 	_update_aircraft_lights(0.0) # after the extent is measured; fixed TOD and field-world clocks share the policy
@@ -3787,7 +3904,7 @@ func set_night_options(profile: String, campfire: bool, activation: String = "au
 ## Production field seam. The atmosphere fixture overrides only these ground meshes.
 func _build_field() -> void:
 	_field_node = Landscapes.build(landscape_id, field, _lighting if lighting_config.get("mode", "legacy") != "legacy" else {},
-		_rc_track)
+		_rc_track, _standalone_ambience)
 	if _field_node != null:
 		add_child(_field_node)
 	elif not _phoenix_calibration.is_empty():
@@ -3796,7 +3913,7 @@ func _build_field() -> void:
 
 func _build_field_staged() -> Dictionary:
 	_field_node = await Landscapes.build_staged(landscape_id, field,
-		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, _startup_stage, _rc_track)
+		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, _startup_stage, _rc_track, _standalone_ambience)
 	if _field_node == null:
 		if not _phoenix_calibration.is_empty() and not _startup_cancel_requested():
 			startup_error = "The installed scenery could not be verified for flight."
@@ -3867,71 +3984,44 @@ func _sky_ambient_linear() -> Vector3:
 	return Atmosphere.sky_ambient_linear(lighting)
 
 
-## VQ-RT-S1/F4 (docs/plans/optional-ray-tracing.md §4.6): a menu-launched flight follows the saved Settings request
-## through render/ray_tracing/admission.gd; Off (the default) returns here without any query, file or node. A request
-## changed during a flight applies at the next one. The developer argument `--rt=aircraft_shadows`
-## [`--rt_samples=<1..32>`] overrides the saved request for captures and bypasses admission, the crash latch and the
-## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
-## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
-## `--rt_lights=off` keeps them untraced for comparison captures. VQ-RT-S5: `--rt_world=on` adds the field's static
-## opaque objects, collected once here at flight load; off by default until the tier is measured. VQ-RT-E4:
-## `--rt_scene=engine` lets the lane engine build the caster scene itself (patch 0006); the controller falls back to the
-## script registry, the default and reference, when the engine does not offer it.
+## VQ-RT-S1/F4 (docs/plans/optional-ray-tracing.md §4.6): starts this flight's optional ray tracing through the
+## routine every vehicle family shares, render/ray_tracing/flight_session.gd, which documents the routes (`--rt`),
+## the profile, the developer arguments (`--rt_*`), admission, the crash latch and the flight-shell rule. A
+## menu-launched flight follows the saved Settings request; Off returns without any query, file or node. A request
+## changed during a flight applies at the next one.
 func _start_ray_tracing() -> void:
-	var args: Dictionary = _user_args()
-	var developer := str(args.get("rt", "")) == "aircraft_shadows"
-	if not developer and (not interactive_start or str(RayTracingAdmission.preference().ray_tracing) == "off"):
-		return
-	if AirplaneBuilder.AircraftFlightShell.of(_airplane.root) != null:
-		return
-	var samples := int(args.get("rt_samples", 16))
-	if not developer:
-		var resolved := RayTracingAdmission.resolve(RayTracingAdmission.preference(), "fixed_wing",
-			Atmosphere.ShadowSettings.native_enabled())
-		if not RayTracingAdmission.may_start(resolved):
-			print("Ray tracing not started: ", str(resolved.reasons))
-			return
-		samples = RayTracingAdmission.samples(resolved)
-	_ray_tracing = RayTracingController.new()
-	_ray_tracing.name = "RayTracingController"
-	add_child(_ray_tracing)
-	_ray_tracing.sky_ambient = _sky_ambient_linear
-	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
-	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
-	_ray_tracing.specular_samples = clampi(int(args.get("rt_specular", 0)), 0, 4) # VQ-RT-R0, lane engine only
-	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
-	_ray_tracing.world_root = _field_node
-	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only
-	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
-	if balance.size() == 3:
-		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
-	if not developer:
-		# The latch is durable before the self-test or any trace runs; only a clean end closes it.
-		_ray_tracing_latched = RayTracingAdmission.open_latch({"aircraft": aircraft_id, "samples": samples}) == OK
-		_ray_tracing.bind_finished.connect(_record_ray_tracing_self_test)
-	if not _ray_tracing.configure(_airplane, _camera, _sun, _env, samples):
-		push_warning("Ray tracing unavailable: " + str(_ray_tracing.reason))
-		_retire_ray_tracing()
-		_ray_tracing.queue_free()
-		_ray_tracing = null
+	_ray_tracing_session.start({"host": self, "args": _user_args(), "interactive": interactive_start,
+		"activity": "fixed_wing", "vehicle": _airplane, "camera": _camera, "sun": _sun, "environment": _env,
+		"world_root": _field_node, "sky_ambient": _sky_ambient_linear, "display_path": _saved_display_path(),
+		"label": aircraft_id})
 
 
-## VQ-RT-F4: the controller ran the runtime self-test while binding; remember its verdict for this GPU, driver and
-## build so Settings and later flights know it. Other bind failures say nothing about the self-test.
+## VQ-RT-S3: the production profile's display file, the one AppRoot applies to menu flights. Tests override it.
+func _saved_display_path() -> String:
+	return Preferences.DEFAULT_PATH + ".display"
+
+
+## VQ-RT-S3: what the player route decided, for the capture status line (`_ray_tracing_status`). Data only; the
+## record lives in the session (render/ray_tracing/flight_session.gd `note_admission`).
+func _note_ray_tracing_admission(preference: Dictionary, reasons: Array, may_start: bool, samples: int,
+		tested_hardware := false, effective_mode := "off", notes: Array = []) -> void:
+	_ray_tracing_session.route = "menu" if interactive_start else "settings" if str(_user_args().get("rt", "")) == "settings" else "default"
+	_ray_tracing_session.note_admission(preference, reasons, may_start, samples, tested_hardware, effective_mode, notes)
+
+
+## VQ-RT-S3: the capture status line: the controller's receipt, with the player route's admission when it ran.
+func _ray_tracing_status() -> Dictionary:
+	return _ray_tracing_session.status()
+
+
+## VQ-RT-F4: the controller ran the runtime self-test while binding; the session records its verdict.
 func _record_ray_tracing_self_test(error: String) -> void:
-	if error == "self_test_failed":
-		RayTracingAdmission.record_self_test(false)
-	elif error.is_empty():
-		RayTracingAdmission.record_self_test(true)
+	_ray_tracing_session.record_self_test(error)
 
 
 ## VQ-RT-F4: ends this flight's ray tracing (crash or exit) and closes the crash latch it opened. Idempotent.
 func _retire_ray_tracing() -> void:
-	if is_instance_valid(_ray_tracing):
-		_ray_tracing.retire()
-	if _ray_tracing_latched:
-		_ray_tracing_latched = false
-		RayTracingAdmission.close_latch()
+	_ray_tracing_session.retire()
 
 
 ## SA-20: the celestial direct-shadow strength the aircraft cue uses, for the wreck's planar shadows. Read-only.
@@ -4018,6 +4108,22 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 		_magnifier.mode = _rig.magnifier
 		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.view == "pilot" and is_nan(_look.x)
 			and _airplane.root.visible and (session == null or session.crash.is_empty()))
+		_hold_ray_tracing_for_magnifier(_magnifier.shown)
+
+
+## VQ-RT-S3: the inset draws the aircraft in its own viewport, which has no composite, so while it is on screen the
+## ray-traced mode yields and the aircraft casts into the shadow maps for both views. One yield per opening, released
+## when the inset closes; a controller replaced or retired meanwhile is released harmlessly.
+func _hold_ray_tracing_for_magnifier(shown: bool) -> void:
+	var holder: Object = _magnifier_ray_tracing_hold.get_ref() if _magnifier_ray_tracing_hold != null else null
+	var wanted: Node = _ray_tracing if shown and is_instance_valid(_ray_tracing) else null
+	if holder == wanted:
+		return
+	if is_instance_valid(holder):
+		holder.resume()
+	_magnifier_ray_tracing_hold = weakref(wanted) if wanted != null else null
+	if wanted != null:
+		wanted.yield_ownership()
 
 
 func _write_trace_and_quit(ticks: int, path: String) -> void:
@@ -4030,6 +4136,8 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 	recorder.start(_trace_meta())
 	for i in ticks:
 		session.sim.step()
+		if _ambient_sky != null and (i+1) % 12 == 0:
+			_ambient_sky.flush()
 		if not session.sim.fault_reason.is_empty() or session.sim.tick != i + 1:
 			recorder.recording = false
 			push_error("--trace aborted at tick %d: %s" % [session.sim.tick, session.sim.fault_reason])
@@ -4041,6 +4149,15 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 		get_tree().quit(1)
 		return
 	get_tree().quit(recorder.stop(path))
+
+
+func _present_ambient(capture := false) -> void:
+	if is_instance_valid(_mountain_shower):
+		_mountain_shower.present(_env, _camera, sky_config, session.sim.time())
+	if is_instance_valid(_fireflies):
+		_fireflies.present(_camera, session.sim.time(), _lighting, sky_config)
+	if _ambient_sky != null:
+		_ambient_sky.present(_camera, _lighting, sky_config, _env, capture)
 
 
 func _capture(t: float, c: Dictionary, out: String) -> void:
@@ -4059,9 +4176,14 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	var pose := _current_pose() if _scripted else _pose_of(sim.state)
 	_render_pose(pose, surfaces, TAU * Commands.prop_rev_per_sec(c) * t)
 	var clock_s: float = t if _scripted else sim.time()
-	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera)
+	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, not _trace_carried_lights())
 	_update_aircraft_lights(clock_s)
+	if is_instance_valid(_rgb_lighting): # the per-frame update returns early while capturing: light the rig here
+		_rgb_lighting.advance(clock_s, {"raster_navigation": true, "lighting_priority": 100, "exposure": World.Exposure.last,
+			"distance_m": _camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0,
+			"effects_allowed": false})
 	_update_storm(clock_s, false) # deterministic capture includes the selected event phase
+	_present_ambient(true)
 	_update_hud()
 	# VQ-RT-S1: let a requested ray-traced shadow bind and take over before the frame is captured.
 	if is_instance_valid(_ray_tracing):
@@ -4070,8 +4192,20 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
 				break
 			await RenderingServer.frame_post_draw
+		# Static batches build after the aircraft: wait for the engine's queue so the capture shows the whole scene.
+		for _frame: int in 600:
+			if not _ray_tracing.engine_builds_pending():
+				break
+			await RenderingServer.frame_post_draw
+		# VQ-RT-S7: then the field cues' hand-over, bounded by the controller's confirmation burst.
+		for _frame: int in 300:
+			if not is_instance_valid(_ray_tracing) or _ray_tracing.cues_settled():
+				break
+			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
-		print("ray_tracing ", JSON.stringify(_ray_tracing.describe()))
+		print("ray_tracing ", JSON.stringify(_ray_tracing_status()))
+	elif not _ray_tracing_admission.is_empty():
+		print("ray_tracing ", JSON.stringify(_ray_tracing_status())) # VQ-RT-S3: the player route refused it
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
 	for _frame: int in _capture_settle_frames:
 		await RenderingServer.frame_post_draw
@@ -4097,6 +4231,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		("%.1f,%.1f" % [sun_px.x, sun_px.y]) if sun_visible else "behind", str(ShaderClock.last_clock),
 		("%.1f,%.1f" % [shadow_px.x, shadow_px.y]) if shadow_seen else "behind", "%.1f,%.1f" % [below_px.x, below_px.y]])
+	QuitTrace.mark("main", "capture quit requested")
 	get_tree().quit(err if err != OK else manifest_err)
 
 
@@ -4420,6 +4555,7 @@ func capture_evidence() -> Dictionary:
 		sky = _sky_context(),
 		night_options = night_options.duplicate(true), provenance = VisualEvidence.provenance(),
 		case_id = str(args.get("case", "unspecified")), aircraft = aircraft_id,
+		scene_lights = VisualEvidence.scene_lights(self), physics_backend = session.stage_backend_status(),
 		field_data = {id = field.id, path = field_path, sha256 = FileAccess.get_sha256(field_path)},
 		visual_pose = str(args.get("visual_pose", "")), visual_distance_m = float(args.get("visual_distance", 0.0)),
 		visual_elevation_deg = float(args.get("visual_elevation", VisualEvidence.DEFAULT_ELEVATION_DEG)),

@@ -22,6 +22,7 @@
 ## shaded, not modelled.
 extends RefCounted
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Frames = preload("res://render/frames.gd")
 const Track = preload("res://sim/race/track.gd")
 const GateShader = preload("res://vehicles/multirotor/race_gate.gdshader")
@@ -80,7 +81,7 @@ const PATH_MAX_DOTS := 160
 const CHEVRON_SIZE := Vector2(0.75, 0.55)
 const CHEVRON_LIFT_M := 0.8
 const GATE_LIGHT_RANGE_M := 7.0
-const GATE_LIGHT_STANDOFF_M := 2.2
+const GATE_LIGHT_STANDOFF_M := 0.06 # optical face on the top rail
 const GATE_LIGHT_ENERGY := 0.05
 ## Seconds a passed gate flashes white.
 const FLASH_S := 0.45
@@ -112,6 +113,8 @@ var lamps: MultiMeshInstance3D
 var pad: MeshInstance3D
 var chevron: MeshInstance3D
 var gate_light: OmniLight3D
+var _start_spots: Array[SpotLight3D] = []
+var _visual_clock := 0.0
 var path: MultiMeshInstance3D
 var next_gate := -1
 ## 0 by day … 1 at night (from the scene's exposure); scales the light-only elements.
@@ -129,6 +132,7 @@ var _flash: Array[float] = []
 var _lamp_lit := -1
 var _lamp_colour := Color()
 var _lamp_comp := -1.0
+var _start_spill_allowed := false
 var _energy_night := -1.0
 ## Lamp k -> its instance indices in the lamp MultiMesh, and the colour it shows (kept here: the rendering server
 ## owns the instance buffer, and a headless one keeps none).
@@ -492,6 +496,22 @@ func _build_lamps(transforms: Array[Transform3D]) -> void:
 	lamps = _multimesh("StartLamps", mesh, transforms, true)
 	for i in transforms.size():
 		lamps.multimesh.set_instance_color(i, LAMP_OFF)
+	# Each housing starts at column zero. Both faces and both banks have distinct outward lobes.
+	for i: int in _lamp_instances[0]:
+		var lens: Transform3D = transforms[i]
+		var spot := SpotLight3D.new()
+		spot.name = "StartLampSpill"
+		ScenePolicy.bind_fixture(spot, "%s/start/%d" % [course_identity, i])
+		spot.position = lens.origin + lens.basis.z * LAMP_RADIUS_M
+		spot.basis = Basis.looking_at(lens.basis.z, lens.basis.y)
+		spot.spot_angle = 68.0
+		spot.spot_range = 3.5
+		spot.distance_fade_enabled = true
+		spot.distance_fade_begin = 15.0
+		spot.distance_fade_length = 10.0
+		spot.visible = false
+		lamps.add_child(spot, true)
+		_start_spots.append(spot)
 
 
 ## Colour of start lamp k (the same on both sides and faces); for tests and diagnostics.
@@ -654,6 +674,7 @@ func _apply_light() -> void:
 ## pad for the first gate of a lap) to it, on a Hermite curve leaving and entering along the gates' pass directions.
 func _place_guidance(next: int) -> void:
 	var racing: bool = next >= 0 and next < gate_frames.size()
+	ScenePolicy.bind_fixture(gate_light, "%s/gate/%d" % [course_identity, next] if racing else "inactive")
 	chevron.visible = racing
 	path.visible = racing
 	_apply_light()
@@ -662,7 +683,7 @@ func _place_guidance(next: int) -> void:
 		return
 	var target: Dictionary = gate_frames[next]
 	chevron.position = (target.top as Vector3) + (target.up as Vector3) * CHEVRON_LIFT_M
-	gate_light.position = (target.centre as Vector3) - (target.normal as Vector3) * GATE_LIGHT_STANDOFF_M
+	gate_light.position = (target.top as Vector3) - (target.normal as Vector3) * GATE_LIGHT_STANDOFF_M
 	var start: Vector3
 	var start_dir: Vector3
 	if next == 0:
@@ -711,12 +732,24 @@ func gate_passed(index: int) -> void:
 		halo_nodes[index].visible = true
 
 
-## Per frame (presentation time, never simulation time): flash decay and the start light bar.
-func update(delta: float, race: Dictionary = {}) -> void:
+## Flight supplies the accepted simulation clock. Isolated previews can advance with an explicit delta.
+func update(delta: float, race: Dictionary = {}, clock_s := NAN) -> void:
+	var elapsed := maxf(delta, 0.0)
+	if is_finite(clock_s):
+		if clock_s < _visual_clock:
+			_flash.fill(0.0)
+			for index in gate_materials.size():
+				(gate_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", 0.0)
+				(halo_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", 0.0)
+			_apply_energies()
+		elapsed = maxf(0.0, clock_s - _visual_clock)
+		_visual_clock = clock_s
+	else:
+		_visual_clock += elapsed
 	for index in _flash.size():
 		if _flash[index] <= 0.0:
 			continue
-		_flash[index] = maxf(0.0, _flash[index] - maxf(delta, 0.0))
+		_flash[index] = maxf(0.0, _flash[index] - elapsed)
 		var level: float = _flash[index] / FLASH_S
 		(gate_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", level)
 		(halo_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", level)
@@ -746,14 +779,20 @@ func _update_lamps(race: Dictionary) -> void:
 				lit = LAMPS_PER_SIDE
 				colour = LAMP_YELLOW
 		"FINISHED":
-			lit = LAMPS_PER_SIDE if int(Time.get_ticks_msec() / 250) % 2 == 0 else 0
+			lit = LAMPS_PER_SIDE if floori(_visual_clock * 4.0) % 2 == 0 else 0
 			colour = Color(1, 1, 1)
-	if lit == _lamp_lit and colour == _lamp_colour and _lamp_comp == exposure_comp:
+	var allow_spill := ScenePolicy.admits_detail(3)
+	if lit == _lamp_lit and colour == _lamp_colour and _lamp_comp == exposure_comp and _start_spill_allowed == allow_spill:
 		return
+	_start_spill_allowed = allow_spill
 	_lamp_lit = lit
 	_lamp_colour = colour
 	_lamp_comp = exposure_comp
 	var level := exposure_comp * (1.0 + 2.0 * night)
+	for spot: SpotLight3D in _start_spots:
+		spot.visible = lit > 0 and allow_spill
+		spot.light_color = colour
+		spot.light_energy = 0.18 * exposure_comp * float(lit) / LAMPS_PER_SIDE if spot.visible else 0.0
 	_lamp_shown.resize(_lamp_instances.size())
 	for k in _lamp_instances.size():
 		# An unlit lens is a dark surface: compensated twice (exposure ^ -1 at the default gamma 0.5), so it stays dark.

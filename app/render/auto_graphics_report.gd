@@ -61,6 +61,8 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	var dynamic_resolution_supported := tree != null and FlightDynamicResolution.supports(tree.root)
 	var compatibility_supported := tree != null and not dynamic_resolution_supported and FlightDynamicResolution.supports_compatibility(tree.root)
+	var spatial_available := tree != null and OS.get_name() == "macOS" and bool(FlightDynamicResolution.Reconstruction.capabilities_for_viewport(
+		tree.root, MetalFX.runtime_capabilities()).metalfx_spatial)
 	var inputs := {adapter = adapter, os = OS.get_name(), arm64 = OS.has_feature("arm64"), screen = screen,
 		usable = Vector2i.ZERO if headless else DisplayServer.screen_get_usable_rect(index).size,
 		scale = 1.0 if headless else DisplayServer.screen_get_scale(index),
@@ -68,7 +70,7 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 		forward_plus = RenderingServer.get_current_rendering_method() == "forward_plus",
 		dynamic_resolution_supported = dynamic_resolution_supported,
 		compatibility_adaptation_supported = compatibility_supported,
-		metalfx_spatial_available = OS.get_name() == "macOS" and MetalFX.runtime_capabilities().metalfx_spatial}
+		metalfx_spatial_available = spatial_available}
 	if AutoGraphicsPolicy.startup_output_pixels > 0:
 		inputs["output_pixels"] = AutoGraphicsPolicy.startup_output_pixels
 	var memory := OS.get_memory_info()
@@ -85,6 +87,7 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 			"rendering_method": method, "rendering_driver": RenderingServer.get_current_rendering_driver_name(),
 			"dynamic_resolution_supported": dynamic_resolution_supported,
 			"compatibility_adaptation_supported": compatibility_supported,
+			"metalfx_spatial_available": spatial_available,
 			"screen": [screen.x, screen.y], "screen_scale": inputs.scale, "refresh_hz": inputs.refresh,
 			"window": [] if headless else [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
 			"ram_physical_bytes": int(memory.get("physical", -1)),

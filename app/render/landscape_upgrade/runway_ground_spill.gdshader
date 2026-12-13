@@ -12,10 +12,18 @@ uniform float radiance = 0.02;
 uniform float display_cap = 0.05;
 uniform float night_factor = 0.0;
 
+uniform int direct_index = -1;
+uniform float direct_mix = 0.0;
+varying float pool_weight;
+
+void vertex() {
+	pool_weight = INSTANCE_ID == direct_index ? 1.0 - direct_mix : 1.0;
+}
+
 void fragment() {
 	float radius = length(UV * 2.0 - 1.0);
 	float falloff = pow(max(1.0 - radius, 0.0), 2.0);
 	float emission = min(radiance, display_cap / max(world_exposure, 0.001)) * night_factor;
 	ALBEDO = encode_for_engine(tint * emission);
-	ALPHA = falloff * 0.35;
+	ALPHA = falloff * 0.35 * pool_weight;
 }

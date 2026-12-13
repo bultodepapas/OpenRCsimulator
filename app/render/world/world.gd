@@ -561,7 +561,14 @@ static func _build_airfield_stage(context: Dictionary) -> void:
 			and SceneryLayer.layout_file_applies(field, scenery_options)
 		airfield_lighting = AirfieldLighting.build(field, lights, scenery, regional)
 		parent.add_child(airfield_lighting)
+		environment.set_meta("runway_markers", weakref(airfield_lighting))
 		airfield_lighting.bind_environment(environment, lights_node, SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0)
+		var field_ref: WeakRef = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
+		var host := field_ref.get_ref() as Node3D if field_ref != null else null
+		var placed := host.get_node_or_null("Scenery") as Node3D if host != null else null
+		var fixtures: Node3D = airfield_lighting.bind_club_fixtures(placed)
+		if fixtures != null:
+			environment.set_meta("club_fixture_clock", weakref(fixtures))
 		airfield_lighting.set_profile(_night_profile)
 		airfield_lighting.set_activation(str(_night_options.field_activation))
 		_night_helper = weakref(airfield_lighting)
@@ -1007,16 +1014,20 @@ static func view_exposure(target: Vector3, ground_share := 0.0) -> float:
 	if Atmosphere.state.is_empty():
 		return float(Spec.ATMOSPHERE.exposure)
 	var extra := 0.0
-	if not _lights.is_empty() and _night_profile != "off":
+	var activation: String = _night_options.field_activation
+	if not _lights.is_empty() and _night_profile != "off" and activation != "off":
 		var light_gain := 1.0
-		var upgraded_lights := LandscapeOptions.enabled()
-		if upgraded_lights:
-			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = float(Atmosphere.state.sun_elevation_deg)})
-		# Daylight disables both artificial-light terms; avoid the per-frame fixture scan.
+		if activation == "auto":
+			var elevation := float(Atmosphere.state.sun_elevation_deg)
+			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = elevation}) if LandscapeOptions.enabled() else float(_legacy_lights_enabled(elevation))
+		# Extinguished fixtures contribute neither target light nor runway light.
 		if light_gain != 0.0 or not is_finite(ground_share) or not target.is_finite():
-			extra = FieldLights.illuminance_point(_lights, target) + clampf(ground_share, 0.0, 1.0) * ADAPT_GROUND_WEIGHT * _ground_light
-			if upgraded_lights:
-				extra *= light_gain
+			var ground_weight := clampf(ground_share, 0.0, 1.0) * ADAPT_GROUND_WEIGHT
+			var field_helper := _night_helper.get_ref() as AirfieldLighting if _night_helper != null else null
+			if is_instance_valid(field_helper) and field_helper.manages_direct_lights:
+				extra = light_gain * field_helper.metered_light(target, ground_weight)
+			else:
+				extra = light_gain * (FieldLights.illuminance_point(_lights, target) + ground_weight * _ground_light)
 	return float(SkyState.adapt(visual_state(), extra).exposure) # FW-MOON-06d: the eye follows the frame's sky
 
 
@@ -1036,8 +1047,16 @@ static func ground_share(camera: Camera3D) -> float:
 ## flowing, the sky steps (flow_to) and the moon and stars move every frame between steps (flow_frame).
 ## Returns true when the sky was re-rendered.
 static func update(environment: Environment, clock_s: float, wind := Vector3.ZERO, view_target: Variant = null,
-		camera: Camera3D = null) -> bool:
+		camera: Camera3D = null, raster_markers := true) -> bool:
+	if environment.has_meta("runway_markers"):
+		var markers := (environment.get_meta("runway_markers") as WeakRef).get_ref() as AirfieldLighting
+		if is_instance_valid(markers):
+			markers.update_marker_target(view_target if raster_markers else null)
 	ShaderClock.update(clock_s, wind)
+	if environment.has_meta("club_fixture_clock"):
+		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()
+		if is_instance_valid(fixtures):
+			fixtures.set_clock(clock_s)
 	var field_ref: Variant = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
 	if field_ref is WeakRef:
 		var wind_field: Node3D = field_ref.get_ref() as Node3D
@@ -1132,6 +1151,9 @@ static func adapt(environment: Environment, target: Vector3, clock_s: float, sha
 ## copies and the near grass. Time flow re-applies the haze, lobe and sun uniforms to them.
 static func haze_materials(root: Node) -> Array:
 	var found := []
+	# Many field instances share a shader. Querying its uniforms can wait on the
+	# render thread. Keep the result only for this walk so edits take effect on the next.
+	var shader_uses_haze: Dictionary[Shader, bool] = {}
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
@@ -1148,11 +1170,17 @@ static func haze_materials(root: Node) -> Array:
 			for i in mesh.get_surface_count():
 				candidates.append(mesh.surface_get_material(i))
 		for m: Variant in candidates:
-			if m is ShaderMaterial and not found.has(m) and (m as ShaderMaterial).shader != null:
-				for u: Dictionary in (m as ShaderMaterial).shader.get_shader_uniform_list():
+			if not m is ShaderMaterial or m.shader == null or found.has(m):
+				continue
+			var shader: Shader = m.shader
+			if not shader_uses_haze.has(shader):
+				shader_uses_haze[shader] = false
+				for u: Dictionary in shader.get_shader_uniform_list():
 					if u.name == "haze_lin":
-						found.append(m)
+						shader_uses_haze[shader] = true
 						break
+			if shader_uses_haze[shader]:
+				found.append(m)
 	return found
 
 

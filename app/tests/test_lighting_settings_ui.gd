@@ -29,6 +29,12 @@ class QuietAppRoot extends AppRootScript:
 		pass
 
 
+class ParkedHome extends "res://ui/home_scene.gd":
+	var refreshes := 0
+	func _ready() -> void: pass
+	func refresh_aircraft_lighting() -> void: refreshes += 1
+
+
 func _initialize() -> void:
 	await _run()
 	await _cleanup()
@@ -58,6 +64,10 @@ func _run() -> void:
 	_settings_viewport.add_child(_app)
 	await process_frame
 	_app.call("_apply_presentation", initial)
+	var parked := ParkedHome.new("jensen-das-ugly-stik-60", ParkedHome.FieldLoader.DEFAULT_PATH,
+		{}, {}, {}, ParkedHome.Landscapes.DEFAULT_ID, "", true)
+	_app.add_child(parked)
+	_app.home_scene = parked
 	var store := DisplayPreferences.new(DISPLAY_PREFS)
 	_check("display preferences load the 200% focused-view fixture", store.config.ui_scale == 2.0)
 	_check("AppRoot applies the Standard lighting defaults",
@@ -82,25 +92,32 @@ func _run() -> void:
 	await process_frame
 
 	var selected: int = _settings._lighting_quality_picker.selected
-	_check("quality opens at Standard with the default value",
+	_check("Automatic aircraft quality uses the Standard default",
 		_settings._draft.aircraft_lighting_quality == "standard"
 		and selected >= 0
-		and _settings._lighting_quality_picker.get_item_metadata(selected) == "standard"
-		and _settings._lighting_quality_picker.get_item_text(selected) == "Standard")
+		and _settings._lighting_quality_picker.get_item_metadata(selected) == "auto"
+		and _settings._lighting_quality_picker.get_item_text(selected) == "Automatic")
 	_check("aircraft lights controls are on the selected category page",
 		_settings._pages[_lighting_category].visible
 		and _settings._lighting_quality_picker.get_parent().get_parent() == _settings._pages[_lighting_category]
 		and _settings._lighting_vfx_toggle.get_parent().get_parent() == _settings._pages[_lighting_category]
 		and _settings._lighting_flashes_toggle.get_parent().get_parent() == _settings._pages[_lighting_category])
 
+	_choose_metadata(_settings._lighting_quality_picker, "standard")
+	_check("selecting the recommended value records explicit intent", _settings._draft.aircraft_lighting_quality_source == "explicit")
+	_settings._revert()
+	_check("Revert restores inherited aircraft quality", _settings._draft.aircraft_lighting_quality_source == "inherited")
 	await _focus_in_scroll(_settings, _settings._lighting_quality_picker, "quality picker")
 	await _focus_in_scroll(_settings, _settings._lighting_vfx_toggle, "show effects toggle")
 	await _focus_in_scroll(_settings, _settings._lighting_flashes_toggle, "reduced flashes toggle")
 
+	var refreshes_before_controls := parked.refreshes
 	_choose_metadata(_settings._lighting_quality_picker, "high")
 	_settings._lighting_vfx_toggle.button_pressed = false
 	_settings._lighting_flashes_toggle.button_pressed = true
 	await process_frame
+	_check("Home refreshes its held aircraft when quality and reduced flashes change",
+		parked.refreshes == refreshes_before_controls + 2)
 	_check("control changes update the draft and emit full presentation configs",
 		_settings._draft.aircraft_lighting_quality == "high"
 		and not _settings._draft.aircraft_lighting_show_vfx
@@ -119,7 +136,7 @@ func _run() -> void:
 	_settings._keep_button.pressed.emit()
 	var reloaded := DisplayPreferences.new(DISPLAY_PREFS)
 	_check("Keep saves and a new store reloads show-VFX and reduced-flashes choices",
-		reloaded.config.aircraft_lighting_quality == "high"
+		reloaded.config.aircraft_lighting_quality == "high" and reloaded.config.aircraft_lighting_quality_source == "explicit"
 		and reloaded.config.aircraft_lighting_show_vfx == false
 		and reloaded.config.aircraft_lighting_reduced_flashes == true)
 

@@ -1,6 +1,7 @@
 # VQ-01b evidence only. No simulation mutation and no provenance guessed from a filename.
 extends RefCounted
 
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const BuildInfo = preload("res://app_state/build_info.gd")
 const Frames = preload("res://render/frames.gd")
 const POSES: Dictionary = {
@@ -93,3 +94,40 @@ static func _hash_directory(path: String, hashes: Dictionary) -> void:
 	for child in directory.get_directories():
 		if not child.begins_with("."):
 			_hash_directory(path.path_join(child), hashes)
+
+
+## On-demand capture only. Count native bindings in the flight's scenario, including internal
+## aircraft lamps and scenery fixtures parented outside the field's lighting coordinator.
+static func scene_lights(flight: Node3D) -> Dictionary:
+	var visible := {"spot": 0, "omni": 0}
+	var lit := {"spot": 0, "omni": 0}
+	var fields: Array[Dictionary] = []
+	var bindings: Array[Dictionary] = []
+	var world := flight.get_world_3d()
+	var pending: Array[Node] = [flight.get_tree().root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		pending.append_array(node.get_children(true))
+		if not node is Node3D or (node as Node3D).get_world_3d() != world:
+			continue
+		if node.has_meta("scene_light_budget"):
+			var receipt: Dictionary = node.get_meta("scene_light_budget").duplicate(true)
+			var external: Vector2i = receipt.get("external_spot_omni", Vector2i.ZERO)
+			receipt.external_spot_omni = [external.x, external.y]
+			receipt.owner = str(flight.get_path_to(node))
+			fields.append(receipt)
+		if not (node is SpotLight3D or node is OmniLight3D):
+			continue
+		var light := node as Light3D
+		if not light.is_visible_in_tree():
+			continue
+		var kind := "spot" if light is SpotLight3D else "omni"
+		visible[kind] += 1
+		if light.light_energy <= 0.0:
+			continue
+		lit[kind] += 1
+		var path := str(flight.get_path_to(light))
+		bindings.append({"node": path, "kind": kind, "fixture_id": str(light.get_meta("scene_light_fixture_id", path)),
+			"revision": int(light.get_meta("scene_light_binding_revision", 0)), "shadow_enabled": light.shadow_enabled})
+	return {"effective_level": SceneLightPolicy.level, "native_visible": visible, "native_lit": lit,
+		"field_receipts": fields, "bindings": bindings}

@@ -13,6 +13,7 @@ const FAILURE_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v10"
 const SPATIAL_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v12"
 const SPATIAL_RECEIPT_FORMAT := "openrc-spatial-weather-receipt v1"
 const WindFlow := preload("res://physics/wind_aircraft_flow.gd")
+signal controller_input_failed
 signal failure_changed
 ## UI-FS-04: observational receipt after a reset transaction succeeds; never part of solver state.
 signal statistics_lifecycle(receipt: Dictionary)
@@ -1264,7 +1265,8 @@ func _commit_start_candidate(candidate: Dictionary, transaction: Dictionary) -> 
 		_last_scenery_event = null
 		_last_lake_event = null
 		_shaft_pending_reset = false
-		pause_reason = ""
+		if not _controller_lost:
+			pause_reason = ""
 		start_error = ""
 		_reset_closing_context = {}
 		_reset_publication_active = false)
@@ -1276,7 +1278,7 @@ func _commit_start_candidate(candidate: Dictionary, transaction: Dictionary) -> 
 		pause_reason = "simulation fault: " + start_error
 		return {ok = true, committed = true, ready = false, status = "observer_fault",
 			observer_fault = start_error, message = start_error}
-	sim.set_paused(not holds.is_empty())
+	sim.set_paused(not holds.is_empty() or calibration != null or not _controller_ready() or radio.recovery_center_required)
 	return {ok = true, committed = true, ready = true, status = "converged", message = ""}
 
 
@@ -2008,12 +2010,16 @@ func apply_controller_selection(device: int, info: Dictionary, profile: Dictiona
 		var normalized := ControllerProfile.upgrade_legacy(profile)
 		var rejection := controller_profile_rejection(normalized) if not normalized.is_empty() else "Invalid controller profile."
 		if not rejection.is_empty():
+			if not radio.connected:
+				_controller_lost = true
+				sim.set_paused(true)
 			pause_reason = rejection
 			return false
 	controller_cut_held = false
 	pending_controller_calibration.clear()
 	var staged_throttle: float = float(commands.throttle) if initial_start else 0.0
 	calibration = null
+	radio.recovery_center_required = device >= 0 and (_controller_lost or radio.recovery_center_required)
 	radio.disconnect_device()
 	_controller_lost = false
 	_pending_controller_start = -1.0
@@ -2339,10 +2345,13 @@ func is_flyable() -> bool:
 	return _flight_ready()
 
 
+func _controller_ready() -> bool:
+	return not _controller_lost and (not external_controller_selection or not radio.connected or radio.armed)
+
+
 ## Whether resume() would fly now: a valid flight with no calibration, menu hold, or crash.
 func can_resume() -> bool:
-	return calibration == null and holds.is_empty() and crash.is_empty() and _flight_ready() and not _controller_lost \
-		and (not external_controller_selection or not radio.connected or radio.armed)
+	return calibration == null and holds.is_empty() and crash.is_empty() and _flight_ready() and _controller_ready()
 
 
 ## The pilot's explicit "continue" (never automatic). Refused during calibration, menu holds, or a crash
@@ -2351,7 +2360,7 @@ func resume() -> void:
 	if _reject_reset_publication_reentry(): return
 	if calibration != null or not holds.is_empty() or not crash.is_empty():
 		return
-	if _controller_lost or (external_controller_selection and radio.connected and not radio.armed):
+	if not _controller_ready():
 		return
 	if not _has_valid_start():
 		sim.set_paused(true)
@@ -2369,6 +2378,7 @@ func resume() -> void:
 		commands = radio.sticks()
 		raw = commands.duplicate()
 		sim.inputs = _inputs()
+	radio.recovery_center_required = false
 	pause_reason = ""
 	sim.set_paused(false)
 
@@ -3237,6 +3247,7 @@ func _poll_controller(integrate := true) -> bool:
 	if external_controller_selection and (not radio.input_error.is_empty() or not radio.profile_error.is_empty()):
 		controller_disconnected()
 		pause_reason = "Invalid controller input. Review the device and select it again in Controls."
+		controller_input_failed.emit()
 		return false
 	return true
 

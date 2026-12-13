@@ -39,9 +39,20 @@ Later the same day the flight controller was extended to collect the game's own 
 - Lights are chosen in the order landing lights, LED spill lights, field lights within 60 m, nearest first, eight at most. The candidate list is rescanned every 120 frames; only the candidates are read each frame.
 - Headless tests: `test_rt_lights.gd`, 77 checks.
 
+## RGB strips (VQ-RT-N2, 12 December)
+
+![Neon RGB kit at dark night: normal renderer left, traced right](rgb-strip-shadows-2026-12-12.jpg)
+
+The Ugly Stik with the Neon RGB lighting kit on the runway at dark night, RTX 3060 Ti, 1920×1080; official engine left, lane with patches 0001 to 0017 right (`--rt=aircraft_shadows --rt_scene=engine --rt_world=on --rt_specular=1`). The crop is brightened for reading.
+
+- The strips' light on the grass is the same in both. Traced, the gear legs, wheels, fuselage and tail block it and leave their shadows on the ground and on the fin; in the normal renderer it passes through them.
+- The controller listed the landing light and both wing strip lights by role (`landing`, `strip`), with stops of 0.37 m and 0.02 m, beside four field floods: 7 lights of 16, all matched by the engine.
+- With specular rays the five strips, three navigation lamps, two strobes and the landing lamp are emission-only casters (11 marked, 9 emitting, none dropped). In this view the reflections change 14 pixels: the red port lamp on the wingtip. No strip reflection is visible from here.
+- The kit comes from a fixture bundle written by [`n2_rgb_variant.gd`](../../../../research/performance/raytracing/n2_rgb_variant.gd) and loaded with `--aircraft-variant=`; nothing in the game changed for it.
+
 ## Not done
 
-- LED spill lights were not lit in the capture, so their stop distance and their light on the airframe itself are unchecked.
+- LED spill lights: seen on 12 December, section above. The rig lit two strip lights there (`strip_left`, `strip_right`); the top and belly strips and the navigation lamps had no light of their own to trace.
 - No cost measurement. A light inside the aircraft's bounding sphere makes every fragment it lights trace.
 - Receivers are a flat ground with a standard material. Aircraft surfaces lit by their own LEDs, the game's ground and grass shaders, and transparent surfaces are unchecked.
 - No motion, and one aircraft.

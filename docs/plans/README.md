@@ -6,6 +6,7 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
+| A change shared by vehicles or desktop targets | [Consolidated work order, completed ports and next steps](one-engine.md#consolidated-work-order) |
 | Propulsion and stored energy | [Glow engines](RC_NITRO_ENGINE_REALISM_PLAN.md) · [Jet turbines](turbine-realism.md) · [Battery behavior](battery-realism.md) · [Fuel mass and balance](fuel-mass-balance.md) |
 | Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
 | Wind and light-aircraft handling | [Airfield wind, gusts, thermals and crosswind landing experiments](rc-airfield-wind.md) |
@@ -35,10 +36,10 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Standalone C++ proposal](native-shadows/README.md) · [Proposed optional ray tracing](optional-ray-tracing.md) |
+| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Standalone C++ proposal](native-shadows/README.md) · [Proposed optional ray tracing](optional-ray-tracing.md) · [Proposed ray-traced realism](ray-traced-realism.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
-| Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
-| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
+| Sky and night lighting | [Ambient delivery order](../SCENERY-PLAN.md#native-sky-passes) · [Clouds and storms](sky-clouds-weather.md) · [Rainbows](solar-rainbows.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) · [Ambient sky at night](ambient-night-lighting.md) |
+| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Club Field hedge and verges](club-field-hedgerow/README.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Fireflies at dusk](fireflies.md) · [Ambient balloon](ambient-balloon.md) · [Distant airliner](ambient-airliner.md) · [Rare crossing](ambient-flyby.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
 | Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](smoke-system-overhaul.md) |
 | Sound | [Engine audio and mix qualification](audio-realism.md) · [Field ambience](field-ambience.md) |
 
@@ -47,8 +48,9 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [GOD TEST robustness and agent reporting](god-test-robustness.md) · [Stutter diagnostics](stutter-diagnostics.md) |
+| Multicore performance | [Worker scheduling, render overlap and simulation ownership](multicore-performance.md) |
 | Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
-| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) · [One vehicle runtime](one-engine.md) |
+| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) |
 | CI, packaging and updates | [Release and CI efficiency](release-ci-efficiency.md) · [Linux distribution](linux-support-distribution.md) · [GitHub update discovery and updater design](github-updates.md) |
 
 ## Shared tests and project services

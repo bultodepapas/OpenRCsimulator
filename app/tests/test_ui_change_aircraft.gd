@@ -21,17 +21,20 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _initialize() -> void:
 	ui = UiDriver.new(self)
-	await _run()
+	for staged: bool in [false, true]:
+		await _run(staged)
 	print("UI change aircraft: %d failed" % _failures)
 	quit(1 if _failures else 0)
 
 
-func _run() -> void:
+func _run(staged: bool) -> void:
 	TranslationServer.set_locale("en")
 	for suffix in ["", ".display", ".controllers", ".controllers.rollback", ".legacy_rc"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS + suffix))
 	var app: Node = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
+	app.flight_loading_enabled = false
+	app.home_flight_prefetch_mode = "off"
 	app.preferences_path = PREFS
 	root.add_child(app)
 	await ui.settle()
@@ -47,14 +50,25 @@ func _run() -> void:
 		and pause.change_aircraft_button.get_parent() == pause.essentials_container
 		and pause.change_aircraft_button.is_visible_in_tree())
 
+	app.flight_loading_enabled = staged
 	# Three activations from Pause: Change aircraft, the next catalog entry, Fly.
 	for i in 12: # Restart, then the This-flight rows down to Change aircraft
 		if ui.focus_name() == "ChangeAircraft":
 			break
 		await ui.tap(KEY_DOWN)
 	_check("keyboard reaches Change aircraft", ui.focus_name() == "ChangeAircraft", ui.focus_name())
-	await ui.tap(KEY_ENTER)
+	if staged:
+		preload("res://ui/ui_input.gd").set_gamepad(UiDriver.FAKE_DEVICE)
+		await ui.joy_button(JOY_BUTTON_A)
+	else:
+		await ui.tap(KEY_ENTER)
+	var ready: bool = await ui.wait_until(func() -> bool:
+		return app.home != null and not app.home_build_pending)
 	await ui.settle()
+	_check("Home finishes construction", ready)
+	if not ready:
+		await ui.close_app(app)
+		return
 	_check("Change aircraft ends the flight and opens the catalog", app.flight == null and app.screens.is_top("home")
 		and app.home._pages[1].visible)
 	var current: int = app.home._catalog_ids.find(Catalog.DEFAULT_ID)
@@ -64,6 +78,7 @@ func _run() -> void:
 	await ui.settle()
 	var next_id: String = app.home._catalog_ids[current + 1]
 	_check("Enter selects the next aircraft without launching", app.home.aircraft_id == next_id and app.flight == null)
+	app.flight_loading_enabled = false
 	app.home.fly_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	await create_timer(0.3).timeout
@@ -72,6 +87,7 @@ func _run() -> void:
 	# A Workshop trial keeps its own return route; the direct route has no Home to return to.
 	app.end_flight()
 	await ui.settle()
+	_check("ordinary End flight focuses Fly", app.home.fly_button.has_focus())
 	app.open_workshop()
 	await ui.settle()
 	var source: PackedByteArray = FileAccess.get_file_as_bytes(Catalog.entry(Catalog.DEFAULT_ID).data)

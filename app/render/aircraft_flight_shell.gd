@@ -11,6 +11,8 @@ extends Node
 
 const Detail := preload("res://render/aircraft_detail.gd")
 
+const Reconstruction := preload("res://render/reconstruction.gd")
+
 const NODE_NAME := &"FlightShell"
 ## Largest imported LOD error (mesh metres) batched into the shell.
 const BASE_ERROR_M := 0.002
@@ -514,12 +516,17 @@ func _process(_delta: float) -> void:
 ## the error Godot's own mesh LOD selection tolerates there at an LOD bias of one.
 func view_error(camera: Camera3D, viewport: Viewport) -> float:
 	var scale := maxf(_aircraft.global_basis.get_scale().x, 0.000001)
-	var height := float(viewport.get_visible_rect().size.y) * viewport.scaling_3d_scale
-	if height <= 0.0: return 0.0
-	var metres_per_pixel := camera.size / height
+	var pixels := Reconstruction.nominal_input_size(Reconstruction.viewport_output_size(viewport), viewport.scaling_3d_scale)
+	var extent := float(pixels.y if camera.keep_aspect == Camera3D.KEEP_HEIGHT else pixels.x)
+	if extent <= 0.0:
+		return 0.0 # Unknown embedder size: preserve the separate meshes.
+	var metres_per_pixel := camera.size / extent
 	if camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
 		var distance := maxf(camera.near, camera.global_position.distance_to(_aircraft.global_transform * _centre) - _radius * scale)
-		metres_per_pixel = 2.0 * distance * tan(deg_to_rad(camera.fov) * 0.5) / height
+		if camera.projection == Camera3D.PROJECTION_FRUSTUM:
+			metres_per_pixel *= distance / camera.near
+		else:
+			metres_per_pixel = 2.0 * distance * tan(deg_to_rad(camera.fov) * 0.5) / extent
 	return metres_per_pixel * viewport.mesh_lod_threshold / scale
 
 
@@ -580,6 +587,27 @@ func _materials_current() -> bool:
 
 
 ## A covered part was hidden, freed or repainted by other code: its batch is stale.
+## VQ-RT-E4: the shell's shadow-only silhouettes for the ray-traced caster scene (render/ray_tracing/engine_scene.gd):
+## one record per silhouette batch with its server instance, mesh, carrier and the source meshes of that carrier's
+## drawn batches. Read-only; empty while the shell is not built.
+func casting_batches() -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	if not _valid:
+		return records
+	for batch: Dictionary in _batches:
+		if int(batch.kind) != KIND_SHADOW:
+			continue
+		var members: Array[MeshInstance3D] = []
+		for other: Dictionary in _batches:
+			if other.carrier != batch.carrier or int(other.kind) == KIND_SHADOW:
+				continue
+			for member: MeshInstance3D in other.members:
+				if not members.has(member):
+					members.append(member)
+		records.append({"instance": batch.instance, "mesh": batch.mesh, "carrier": batch.carrier, "members": members})
+	return records
+
+
 func _retire() -> void:
 	if _retired: return
 	_retired = true

@@ -532,7 +532,7 @@ class ManualLoadingInstallation(unittest.TestCase):
 
 KERNEL = builder.locked.SOURCES / "nk_kernel.cpp"
 # Command lines as SCons emits them with godot-cpp 10.0.0-stable flags (tools/common_compiler_flags.py, linux.py,
-# windows.py) followed by the builders' appended policy; only the kernel translation unit is checked.
+# windows.py) followed by the builders' appended policy; the kernel translation units share the pinned compile policy.
 LINUX_COMPILE = ("g++ -o lib/obj/nk_kernel.cpp.linux.template_release.x86_64.os -c -std=c++17 -fno-exceptions "
                  "-fno-fast-math -ffp-contract=off -fexceptions --param=inline-unit-growth=1000 -std=c++17 -fPIC -Wwrite-strings "
                  "-m64 -march=x86-64 "
@@ -567,12 +567,18 @@ class EffectiveBuildFlags(unittest.TestCase):
         self.root = Path(directory.name)
         self.lock = builder.locked.load_lock()
 
+    @staticmethod
+    def kernel_rows(command):
+        return [{"directory": str(KERNEL.parent), "file": unit.name,
+                 "command": command.replace(KERNEL.name, unit.name)}
+                for unit in sorted(KERNEL.parent.glob("*.cpp"))]
+
     def observed(self, compile_command, link_command, is_windows=False):
         database = self.root / "compile_commands.json"
         database.write_text(json.dumps([
             {"directory": str(self.root), "file": str(self.root / "godot-cpp/src/variant/variant.cpp"),
              "command": "g++ -O0 -c variant.cpp"},  # bindings are scanned for refusals but not compared
-            {"directory": str(KERNEL.parent), "file": KERNEL.name, "command": compile_command}]))
+            *self.kernel_rows(compile_command)]))
         commands = builder.kernel_compile_commands(database, windows=is_windows)
         library = self.root / ("openrc_native_kernel.dll" if is_windows else "libopenrc_native_kernel.so")
         library.write_bytes(b"library")
@@ -658,7 +664,11 @@ class EffectiveBuildFlags(unittest.TestCase):
                 database = self.root / "compile_commands.json"
                 database.write_text(json.dumps([
                     {"directory": str(self.root), "file": "godot-cpp/src/variant/variant.cpp", "command": bindings},
-                    {"directory": str(KERNEL.parent), "file": KERNEL.name, "command": compile_command}]))
+                    *self.kernel_rows(LINUX_COMPILE)]))
+                if place == "kernel":
+                    entries = json.loads(database.read_text())
+                    next(row for row in entries if row["file"] == KERNEL.name)["command"] = compile_command
+                    database.write_text(json.dumps(entries))
                 library = self.root / "libopenrc_native_kernel.so"
                 library.write_bytes(b"library")
                 log = self.root / "build.log"

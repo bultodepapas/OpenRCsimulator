@@ -32,17 +32,15 @@ const SCALES := {
 	"fsr3_balanced": 1.0 / 1.7, "fsr3_performance": 0.5,
 	"dlss_native": 1.0, "dlss_quality": 2.0 / 3.0, "dlss_balanced": 1.0 / 1.7,
 	"dlss_performance": 0.5,
-	"metalfx_spatial_85": 0.85, "metalfx_spatial_quality": 2.0 / 3.0,
+	"metalfx_spatial_85": MetalFX.SPATIAL_85_SCALE, "metalfx_spatial_quality": MetalFX.SPATIAL_QUALITY_SCALE,
 	"metalfx_temporal_native": 1.0, "metalfx_temporal_85": 0.85, "metalfx_temporal_quality": 2.0 / 3.0,
 }
 ## Mirrors DisplayPreferences.RENDER_SCALES (test_reconstruction.gd keeps them equal).
 const RENDER_SCALE_PERCENTS: Array[int] = [100, 85, 75, 67, 50]
 ## DT-MAC-07b: "auto" picks MetalFX Spatial only when its 3D input stays at least 1080p-class
-## (AUTO_MIN_INPUT_HEIGHT rows, e.g. Quality on a 2560 × 1600 Retina panel), else Native. Other
+## (1000 rows, e.g. Quality on a 2560 × 1600 Retina panel), else Native. Other
 ## providers are never chosen automatically. The output size is the viewport's pixel size at apply.
 const AUTO := "auto"
-const AUTO_MIN_INPUT_HEIGHT := 1000
-const AUTO_METALFX_ORDER: Array[String] = ["metalfx_spatial_quality", "metalfx_spatial_85"]
 static var auto_output_size := Vector2i.ZERO
 const DEFAULT_SHARPNESS := 0.9 # User strength; matches Godot's default fsr_sharpness=0.2.
 const ENVIRONMENT_KEY := "OPENRC_RECONSTRUCTION"
@@ -162,11 +160,11 @@ static func resolve(requested: String, high_available_or_capabilities: Variant =
 
 ## The concrete mode "auto" selects for these capabilities and output pixels.
 static func auto_mode(capabilities: Dictionary, output_size: Vector2i) -> String:
-	for mode: String in AUTO_METALFX_ORDER:
-		if float(output_size.y) * float(SCALES[mode]) >= AUTO_MIN_INPUT_HEIGHT \
-				and bool(option_status(mode, capabilities).available):
-			return mode
-	return "native"
+	var scale := MetalFX.automatic_spatial_scale(output_size.y)
+	if scale == 1.0:
+		return "native"
+	var mode := "metalfx_spatial_quality" if scale == MetalFX.SPATIAL_QUALITY_SCALE else "metalfx_spatial_85"
+	return mode if bool(option_status(mode, capabilities).available) else "native"
 
 
 ## Explain why a menu entry is disabled without discarding its saved request.

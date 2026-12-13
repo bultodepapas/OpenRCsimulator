@@ -4,7 +4,7 @@ Guide: tools/debug/README.md (the "I want to..." table). Task index for every ot
 
 Session
   launch [--headless] [--resolution WxH] [--port N] [--app DIR | --exported] [--script-profile] [--verbose]
-         [--rendering-method METHOD] [--rendering-driver DRIVER] [--fullscreen]
+         [--rendering-method METHOD] [--rendering-driver DRIVER] [--render-thread safe|separate] [--fullscreen]
          [--profile DIR | --real-profile] [--import] [-- <app args>]
                                                             start the app; prints its port (isolated user:// profile);
                                                             --import first refreshes the import cache (new assets)
@@ -371,11 +371,12 @@ def _launch_local(argv: list[str]) -> int:
             raise ValueError(f"exported executable does not exist: {exported_exe}")
     # Rendered sessions open at 1920x1080, the primary display target (AGENTS.md); --resolution 1280x720 is faster.
     options = {"--out": None, "--timeout": "180", "--port": None, "--profile": None, "--resolution": "1920x1080",
-               "--app": str(REPO / "app"), "--rendering-method": None, "--rendering-driver": None}
+               "--app": str(REPO / "app"), "--rendering-method": None, "--rendering-driver": None, "--render-thread": None}
     for i, arg in enumerate(argv):
         if arg in options and i + 1 < len(argv):
             options[arg] = argv[i + 1]
     for name, choices in (
+            ("--render-thread", {"safe", "separate"}),
             ("--rendering-method", {"gl_compatibility", "mobile", "forward_plus"}),
             ("--rendering-driver", {"metal", "vulkan", "d3d12", "opengl3", "opengl3_es", "opengl3_angle"})):
         if name in argv:
@@ -397,7 +398,7 @@ def _launch_local(argv: list[str]) -> int:
     # Exported templates can forbid --path; their executable locates its packaged resources itself.
     # --app runs a source copy (it needs the import cache and sibling folders, as app/ has them).
     command = [str(exported_exe)] if exported else [godot(), "--path", str(Path(options["--app"]).resolve())]
-    for name in ("--rendering-method", "--rendering-driver"):
+    for name in ("--rendering-method", "--rendering-driver", "--render-thread"):
         if options[name] is not None:
             command += [name, options[name]]
     if "--fullscreen" in argv:

@@ -60,9 +60,34 @@ func _initialize() -> void:
 	synthetic[1].half_x = 3.0
 	_check(detached.solids[0].tags[0] == "before" and detached.foliage[0].half_x == 0.5,
 		"installed solids and unprofiled crowns remain detached from the input")
+	_test_hedge_seams()
 	_test_source_limbs()
 	print("FPV tree profile failures: %d" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _test_hedge_seams() -> void:
+	var source: Array[Dictionary] = []
+	World._add_line_obstacles(source, {id = "hedge-north-w", type = "hedge", planting = "club_hedge",
+		points = [Vector2(242, 34), Vector2(242, 58)]})
+	var world := Forest.project({identity = "hedge fixture", proxies = source})
+	_check(world.foliage.size() == 3, "three 8 m spans form one continuous hedge")
+	if world.foliage.size() != 3:
+		return
+	# Probe the seam itself and both sides, including off the centreline.
+	for offset in [-0.01, 0.0, 0.01]:
+		var density := 0.0
+		for span: Dictionary in world.foliage:
+			density = maxf(density, Forest.density_at(span, 242.3, 42.0 + offset, -0.7))
+		_check(density > 0.8, "joined foliage carries drag through the interior seam")
+	for outer in [34.0, 58.0, 65.0]:
+		for span: Dictionary in world.foliage:
+			_check(Forest.density_at(span, 242.0, outer, -0.7) < 0.00001, "open tips and gap remain clear")
+	var base := float(Forest.density_at(world.foliage[0], 242.0, 34.1, -0.7))
+	_check(base > 0.0 and base < 0.2, "leaf density tapers at the true end")
+	source[0].erase("hedge_open_ends")
+	_check(Forest.project({identity = "hedge fixture", proxies = source}).identity != world.identity,
+		"FPV projection identifies the installed end treatment")
 
 
 func _test_source_limbs() -> void:

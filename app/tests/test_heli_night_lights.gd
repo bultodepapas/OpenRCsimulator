@@ -1,5 +1,7 @@
 # HELI-30: real-model kit, daylight isolation, modes, phase and lighting bounds.
 extends SceneTree
+const ScenePolicy=preload("res://render/lighting/scene_light_policy.gd")
+const AircraftPolicy=preload("res://render/lighting/lighting_policy.gd")
 const Model=preload("res://aircraft/hx700_model.gd")
 const Lights=preload("res://render/rotor/heli_night_lights.gd")
 const Rotor=preload("res://render/rotor/heli_night_rotor.gd")
@@ -34,8 +36,30 @@ func run() -> void:
  check("night exposes both rotors, body and ground lamp",kit.visible and kit._rotors.size()==2 and kit._landing.visible and kit._beacon.visible)
  check("navigation follows aircraft coordinates",kit.get_node("nav_port").position.x<0 and kit.get_node("nav_starboard").position.x>0 and kit.get_node("nav_tail").position.z>0)
  check("landing cone aims forward and down",(-kit._landing.basis.z).y<-.5 and (-kit._landing.basis.z).z<-.5 and not kit._landing.shadow_enabled)
- check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._frame_fill.light_energy*2000<=.18001)
+ check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy*2000<=.09001))
  check("canopy strip follows multiple surface stations",kit.get_node("canopy_port").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()>=72)
+ var saved_level:=ScenePolicy.level
+ var saved_inherited:=ScenePolicy.inherited_aircraft_quality
+ var saved_quality:=AircraftPolicy.quality
+ AircraftPolicy.quality="low"
+ ScenePolicy.inherited_aircraft_quality=true
+ ScenePolicy.level=1
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("Essential reserves the landing spot and preserves the navigation and electronics optics",
+  kit._landing.visible and kit.get_node("nav_port").visible and kit._indicator._material.emission_enabled and not kit._indicator._lights[0].visible
+  and kit._nav_spots.all(func(s: SpotLight3D)->bool:return not s.visible and s.light_energy==0.0))
+ ScenePolicy.level=2
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("inherited Low permits both nav spills at Nearby",kit._nav_spots.all(func(s: SpotLight3D)->bool:return s.visible and s.light_energy>0))
+ ScenePolicy.level=5
+ ScenePolicy.inherited_aircraft_quality=false
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("explicit Low suppresses navigation and electronics spills at Maximum with the beam still lit",kit._landing.visible
+  and kit._nav_spots.all(func(s: SpotLight3D)->bool:return not s.visible) and not kit._indicator._lights[0].visible)
+ ScenePolicy.level=saved_level
+ ScenePolicy.inherited_aircraft_quality=saved_inherited
+ AircraftPolicy.quality=saved_quality
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
  var main: Node3D=kit.get_node("MainBladeLeds")
  var main_upper: PackedVector3Array=main._top_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
  var main_lower: PackedVector3Array=main._bottom_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -68,9 +92,13 @@ func run() -> void:
  flight._unhandled_input(event)
  kit.update_visual(-20,2000,state)
  check("keyboard L reaches navigation-only mode",kit.mode=="nav" and kit.get_node("nav_port").visible and not kit.get_node("canopy_port").visible and not main.visible and not kit._landing.visible)
+ check("NAV lights both outward apertures",kit._nav_spots.size()==2 and kit._nav_spots.all(func(s: SpotLight3D) -> bool:
+  return s.is_visible_in_tree() and s.light_energy>0.0 and (-s.basis.z).x*s.get_parent_node_3d().position.x>0.0)
+  and kit._nav_spots[0].light_color==Lights.PORT and kit._nav_spots[1].light_color==Lights.STARBOARD)
+ check("installed electronics LED projects from its case in ALL and goes dark in NAV",kit._indicator!=null and kit._indicator._lights.size()==1 and not kit._indicator._lights[0].visible and not kit._indicator._material.emission_enabled)
  check("disarmed beacon stays off",not kit._beacon.visible)
  kit.cycle_mode(); kit.update_visual(-20,2000,state)
- check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and not kit._frame_fill.visible)
+ check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and s.light_energy==0.0))
  kit.cycle_mode(); kit.update_visual(45,.6,state)
  check("mode cycle returns to automatic daylight off",kit.mode=="auto" and not kit.visible)
  var other_model: Dictionary=Model.build()

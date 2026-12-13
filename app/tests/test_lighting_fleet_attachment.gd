@@ -97,7 +97,26 @@ func _run() -> void:
 			all_strips_visible and nav_hides_strips and not kit.visible)
 		var fit_warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
 		_check("%s has no unresolved automatic fitting diagnostics" % family, fit_warnings.is_empty())
-		print("Fleet %s (%s): %s" % [family, id, str(fit_warnings)])
+		var removable := Lights.attach(model, {}, "fitted")
+		var anchors: Dictionary = model.get_meta("light_anchors", {})
+		var supported: Array = removable.get_meta("supported_light_groups", [])
+		for role: String in ["nav_left", "nav_right"]:
+			var lens := removable.get_node_or_null(NodePath(role)) as MeshInstance3D
+			if supported.has("navigation") and anchors.get(role, {}).get("enabled", true):
+				_check("%s fits the %s optic on an actual mount" % [family, role], lens != null and lens.has_meta("follow"))
+		var landing := removable.get_node_or_null("landing_light") as SpotLight3D
+		if family in [Airplane.STIK_ID, Airplane.EXTRA_ID]:
+			_check(family + " has its removable landing socket", landing != null)
+		if landing != null and not anchors.has("landing"):
+			var lens := removable.get_node("landing_lamp") as MeshInstance3D
+			var apex := lens.position + lens.basis.y * float(lens.get_meta("lamp_aperture_offset_m"))
+			var axis := Vector3.FORWARD.rotated(Vector3.RIGHT, deg_to_rad(-6.0))
+			_check(family + " aims through the physical lens toward approach",
+				-landing.basis.z.normalized().dot(axis) > 0.9999 and apex.distance_to(landing.position) < 0.00001
+				and lens.basis.y.normalized().dot(axis) > 0.9999 and lens.get_meta("follow") == landing.get_meta("follow"))
+			if family in [Airplane.STIK_ID, Airplane.EXTRA_ID]:
+				_check(family + " supports all ten landing socket feet on the owning skin", _landing_socket_touches(model, lens))
+		print("Fleet %s (%s): %s" % [family, id, str(removable.get_meta("layout_warnings", []))])
 		model.free()
 		await process_frame
 	_check("fleet covers every current fixed-wing family", _built == families.size())
@@ -288,6 +307,24 @@ func _path_is_finite(node: MeshInstance3D) -> bool:
 		if not point.is_finite():
 			return false
 	return int(node.get_meta("lighting_led_count", 0)) >= 2
+
+
+func _landing_socket_touches(model: Node3D, lens: MeshInstance3D) -> bool:
+	var host := model.get_node(lens.get_meta("follow")) as MeshInstance3D
+	var shell := (lens.get_meta("passive_shell") as WeakRef).get_ref() as MeshInstance3D
+	if host == null or shell == null or shell.mesh.get_surface_count() != 3: return false
+	var bvh := Lights._surface_bvh(host.mesh.get_faces())
+	var shell_to_host := host.global_transform.affine_inverse() * shell.global_transform
+	var normal: Vector3 = lens.get_meta("lighting_mount_normal")
+	var world_normal := (model.global_basis.inverse().transposed() * normal).normalized()
+	var probe := host.global_basis.inverse() * world_normal * 0.00055
+	var vertices: PackedVector3Array = shell.mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+	if bvh == null or vertices.size() != 40: return false
+	for index in range(0, vertices.size(), 4):
+		var foot := shell_to_host * vertices[index]
+		if bvh.intersect_segment((foot + probe) * Lights.SURFACE_QUERY_SCALE, (foot - probe) * Lights.SURFACE_QUERY_SCALE).is_empty():
+			return false
+	return true
 
 
 func _follows_host(model: Node3D, kit: Node3D, node: Node3D) -> bool:

@@ -199,3 +199,10 @@ are retained in the repository's `assets/landscape/power-lines/` directory.
 ## Building roofs (LU-33, 2026-10-20)
 
 The pavilion and church use [Roof Slates 03 by Rob Tuytel / Poly Haven](https://polyhaven.com/a/roof_slates_03); farmhouses and selected village homes use [Clay Roof Tiles by Amal Kumar / Poly Haven](https://polyhaven.com/a/clay_roof_tiles). Both are CC0. Their downloaded 1K color, OpenGL normal and ARM maps are retained without alteration. The veranda, shed and barns reuse the existing CC0 Corrugated Iron 02 set. Physical texture widths, file hashes and license links are in [building-roofs/LICENSES.md](building-roofs/LICENSES.md).
+
+The clubhouse walls use a packed 512 px tile from [White Plaster 02 by Rob Tuytel / Poly Haven](https://polyhaven.com/a/white_plaster_02). [Source maps, packing and CC0 license](clubhouse/LICENSE.md)
+
+
+## North hedge and runway verges (L6–8, L11)
+
+The north hedge combines tevy’s hazel with LandscapeLab holly and Prunus. LandscapeLab also supplied the ash and birches. The hedge-foot nettles use Poly Haven’s photographed plant. The notices include source links, modifications and licence terms. [Shrub clumps](vegetation/LICENSE_CLUB_HEDGE.txt) · [Ash and birches](vegetation/LICENSE_HEDGE_TREES.txt) · [Nettles](vegetation/LICENSE_NETTLE.txt)

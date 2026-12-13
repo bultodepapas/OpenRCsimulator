@@ -1,0 +1,115 @@
+{
+  "format": "openrc-vq-rt-x1-windows-row-v1",
+  "date_utc": "2026-12-12",
+  "status": "BUILD_AND_IMPORT_ONLY: GPU evidence a-e not run (no admitted rendered route from the SSH session for a custom engine)",
+  "host": {
+    "os": "Windows 11 26H2, NT 10.0.26300, UBR 10251",
+    "cpu": "AMD Ryzen 9 5900X (12 cores / 24 threads)",
+    "ram_gb": 64,
+    "gpu": "NVIDIA GeForce RTX 3090, 24576 MiB",
+    "driver": "621.40 (Windows 32.0.16.2140)",
+    "display_observed": "3840x2160 at 30 Hz (Win32_VideoController)",
+    "vulkan_validation_layers": "none registered (HKLM/HKCU Khronos ExplicitLayers empty, no VULKAN_SDK)",
+    "scratch": "D:\\OpenRC\\scratch\\rt-lane"
+  },
+  "engine": {
+    "source": "godotengine/godot cafc17a192acf67903910a68aeb3c076c0907a4b, shallow fetch, core.autocrlf=false, core.longpaths=true",
+    "version_string": "4.8.beta.custom_build.cafc17a19",
+    "official_reference": {
+      "version_string": "4.8.beta2.official.cafc17a19",
+      "Godot_v4.8-beta2_win64.exe_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "Godot_v4.8-beta2_win64_console.exe_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "verification": "GUI exe matches its .sha512; console wrapper has no .sha512 file and matches the authority's pinned SHA-512 dd05e00f...545962ea"
+    }
+  },
+  "toolchain": {
+    "compiler": "GCC 15.2.0, x86_64-w64-mingw32, thread model posix, GNU binutils 2.45.1 (nuwen-style MinGW distro 'components-20.0')",
+    "location": "D:\\OpenRC\\nk-toolchain\\mingw\\components-20.0 (another track's install, used in place read-only)",
+    "archive_sha256": {"components-20.0.7z": "561d873b7f95dbb39a34b7ab00050dc6028808310a847721a8aea5e5b0bff1c9"},
+    "binary_sha256": {
+      "g++.exe": "1a4172e6f7ba2da643db96cc9e2873f4cfcebd068e94309e33de374333b96169",
+      "gcc.exe": "392275f490a5ca975a8337d7dcd18747fcaad05fe7c76bd09a3a244a230a6f4d",
+      "ld.exe": "a6f4f3af33714e2cebd59d4aff69769c22c74cc91ae336a8e3cbf3e60b8cb105"
+    },
+    "python": "3.12.10 (D:\\OpenRC\\tools\\python312, sha256 4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a), private venv D:\\OpenRC\\scratch\\rt-lane\\venv",
+    "python_packages": {
+      "scons-4.10.1-py3-none-any.whl": "bd9d1c52f908d874eba92a8c0c0a8dcf2ed9f3b88ab956d0fce1da479c4e7126",
+      "zstandard-0.26.0-cp312-cp312-win_amd64.whl": "9e8bab3f46895deceff6f1476d06023c691ba4915d3b40f593a93af30621212a"
+    },
+    "python_packages_note": "hashes match PyPI's published digests; installed with pip --require-hashes --no-index",
+    "scons_command": "python -m SCons platform=windows target=editor arch=x86_64 use_mingw=yes mingw_prefix=D:\\OpenRC\\nk-toolchain\\mingw\\components-20.0 d3d12=no angle=no accesskit=no winrt=no debug_symbols=no -j12",
+    "process_environment": "toolchain bin prepended to PATH; MINGW_PREFIX, C_INCLUDE_PATH, CPLUS_INCLUDE_PATH cleared; TEMP/TMP/PYTHONPYCACHEPREFIX inside scratch; below-normal priority",
+    "use_llvm": false
+  },
+  "builds": [
+    {
+      "patches": {
+        "0001-openrc-rt-sun-visibility.patch": "61c35f2b44b2d3745d507cb7c77ac7bc345d94bf0379c9dc3fcb3ed93c7d3645",
+        "0002-openrc-rt-light-visibility.patch": "9439df9f88b0803334230977c14b25f7d12032bda58a8e03e973908eebeee62d",
+        "0003-openrc-rt-lean-idle.patch": "9b46c61963db1fac6fa8f0924ba5f128f81def29ccbf45d2f7f88ba6e2f022d4",
+        "0004-openrc-rt-ambient-visibility.patch": "01eaec12e9ffc80969263885ffce985bc4cf6df9a9ea8cb6de25604d2b8aba3a",
+        "0005-openrc-rt-idle-cost.patch": "de26d2108352ec226daa4aac941b5dbd98fb090ce92c86fcc303b26baa87105c",
+        "0006-openrc-rt-engine-caster-scene.patch": "b06967858ecf32cfc3e6df47f015a89922d4e1a363c98c0eaa3e07d046861b2a",
+        "0007-openrc-rt-specular-occlusion.patch": "30aac5732d6906cff7cbd6e8d6e01466a56d3732a1b99cc85e3ef707f5e7cdd3"
+      },
+      "apply": "git apply --check then git apply, name order, all clean",
+      "kind": "full build",
+      "elapsed": "16 min 14 s (SCons), 12 jobs",
+      "exit": 0,
+      "compiler_warnings": 0,
+      "outputs_sha256": {
+        "godot.windows.editor.x86_64.exe": "bd1014223e00fe4b72408d63d5a6faf8c1c6009ffefb7f9d7129b27cc5de439f",
+        "godot.windows.editor.x86_64.console.exe": "4b1b3e97de33195de0630e4428df32c7c26385872ff0c5ee602a0b93778a6c11"
+      },
+      "kept_at": "D:\\OpenRC\\scratch\\rt-lane\\bin-0001-0007",
+      "first_attempt_failure": "ERROR: Python versions earlier than 3.14 require the `zstandard` module (core/extension/gdextension_interface_dump.gen.h); fixed by the private venv"
+    },
+    {
+      "patches_added_on_top": {
+        "0008-openrc-rt-engine-scene-multimesh.patch": "f1c1e1caf56b88067b0c4d6c50897ae40af7577e6edcab76ac5d16bb37d1dfe0",
+        "0009-openrc-rt-light-shadow-quality.patch": "36cfce32f84e1169cde6b7d016d5e60ea0739e69557dc24c7cee823cc3527b2c",
+        "0010-openrc-rt-reflection-hit-color.patch": "dd143ac33a8e069c0b2852a264ba8dad18cee42add1ecabb5b24a756613e2a98",
+        "0011-openrc-rt-engine-shadow-ownership.patch": "4b4ce30dc453e45ea2a396ebde666b1e7b90a36a44b1a0b30255eeb49576f713"
+      },
+      "apply": "git apply --check then git apply, name order, on the 0001-0007 tree, all clean",
+      "kind": "incremental build",
+      "elapsed": "3 min 35 s (SCons), 12 jobs",
+      "exit": 0,
+      "compiler_warnings": 1,
+      "warning": "servers/rendering/renderer_scene_cull.cpp:3603:83: warning: enumerated and non-enumerated type in conditional expression [-Wenum-conversion] (cull.shadows[i].openrc_rt_exclude_flags = openrc_rt_owned ? InstanceData::FLAG_OPENRC_RT_TRACED : 0;), from 0011",
+      "outputs_sha256": {
+        "godot.windows.editor.x86_64.exe": "4679d0d383326359616af4b925ac4dd042ad278b9e04bd7652ddcdd9c9614dc9",
+        "godot.windows.editor.x86_64.console.exe": "04537fd44271682ef6497a0179f33159f309f8a9647920386772c9b2cc1fe3f6"
+      },
+      "kept_at": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin"
+    }
+  ],
+  "application_copy": {
+    "source": "dev VM working tree at HEAD 4e90f07c1 plus uncommitted edits, frozen 2026-12-12 12:27 UTC (tree was being edited by other sessions during the copy)",
+    "scope": "git ls-files + untracked-not-ignored of app/ (without app/.godot) and assets/aircraft/",
+    "files": 7066,
+    "manifest_sha256": "8906ed32a5cbdfa1cf59ec3b8123089b6b68a0bbed3f3d0f2f0f6bb44d5e8309",
+    "manifest_format": "sha256sum lines sorted by path (sort -k2)",
+    "transfer": "seeded from the Windows checkout (read-only robocopy, 1.16 GB in 14 s), then 5,320 differing files (118 MB) sent over SSH in 71 s; 6 stale Windows native-kernel files removed; full-tree hash comparison matched",
+    "not_copied": "assets/ outside assets/aircraft (2.0 GB of source deliveries/landscape sources; the app reads only assets/aircraft at runtime)"
+  },
+  "import": {
+    "engine": "lane 0001-0007 console editor",
+    "command": "--headless --path <app copy> --audio-driver Dummy --import",
+    "profile": "APPDATA, LOCALAPPDATA, TEMP inside scratch",
+    "admission": "testctl reserve --owner vq-rt-x1-rt-lane before launch; released after",
+    "elapsed": "3 min 43 s",
+    "exit": 0,
+    "script_or_parse_errors": 0,
+    "warnings": "7 OBJ importer notices (ambient light ignored in PBR)"
+  },
+  "evidence": {
+    "a_known_answer": "NOT RUN",
+    "b_feature_off_identity": "NOT RUN",
+    "c_lane_on_probes": "NOT RUN",
+    "d_traced_game_capture": "NOT RUN",
+    "e_paired_cost": "NOT RUN",
+    "blocker": "SSH processes run in session 0; tools.testqueue.worker.desktop_ready() returns False there. The authority (session 1) launches rendered work only for its registered official engine (debug-session, capture, aircraft-screenshot presets); a custom engine has no admitted rendered route, and tools/graphics/dynamic_resolution/windows_probe.py must itself run inside the desktop session.",
+    "linux_reference": "RTX 3060 Ti: F2 90/0; feature-off capture SHA-256 7f0cec87...b8dc7154 on official and lane; paired frame p50 off 2.69 / idle 2.69 / aircraft shadow 2.85 / aircraft+world+AO4 3.09 ms"
+  }
+}

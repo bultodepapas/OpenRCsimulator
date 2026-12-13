@@ -58,7 +58,7 @@ AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", 
 FAMILIES = {"plane": tuple(AIRCRAFT), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,)}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night", "night_dark"}
-WEATHER = {"calm", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
+WEATHER = {"calm", "normal", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
 SKIES = {"classic", "clear", "cirrus", "fair_cumulus", "broken", "overcast", "prestorm", "distant_storm", "electrical_storm"}
 RESOLUTIONS = {(1920, 1080), (1920, 1200), (2560, 1440), (2560, 1600), (2560, 1664),
                (2880, 1800), (2880, 1864), (3024, 1964), (3456, 2234), (3440, 1440),
@@ -86,7 +86,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value, dict):
         raise ValueError("manifest must be an object")
     allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
-                           "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
+                           "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps"}
     if resolved:
         allowed |= {"isolated_user_dir", "isolated_project_name"}
@@ -111,6 +111,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     for key, choices in {
         "rendering_method": {"auto", "forward_plus", "mobile", "gl_compatibility"},
         "rendering_driver": {"auto", "vulkan", "metal", "d3d12", "opengl3"},
+        "render_thread": {"safe", "separate"},
         "window_mode": {"windowed", "borderless"}, "vsync_mode": {"disabled", "enabled"},
         # GFX-IGPU-01: "automatic" adds the product's first-run graphics recommendation for the actual GPU.
         "graphics": {"fixed", "automatic"},

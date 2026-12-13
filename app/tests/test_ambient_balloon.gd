@@ -1,0 +1,66 @@
+extends SceneTree
+
+const Balloon := preload("res://scenery/ambient/balloon.gd")
+const AmbientSky := preload("res://scenery/ambient_sky.gd")
+const Route := preload("res://scenery/ambient/balloon_route.gd")
+const Layers := preload("res://scenery/ambient/layers.gd")
+const FieldLoader := preload("res://data/field_loader.gd")
+const CollisionSetup := preload("res://scenery/collision_setup.gd")
+
+
+func _initialize() -> void:
+	assert(AmbientSky._sun_elevation({solar = {elevation_deg = -18.0}}, {sun_dir = Vector3.UP}) == -18.0)
+	var flowing_sun := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
+	assert(is_equal_approx(AmbientSky._sun_elevation({}, {sun_dir = flowing_sun, sun_elevation_deg = 0.0}), -2.0))
+	var field := FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
+	var result := CollisionSetup.build(field.field)
+	assert(result.ok and Route.clear(result.world), "Stock Club corridor obstructed")
+	assert(not Route.clear({}))
+	# An obstacle crossing only the swept side margin blocks the entire pass.
+	assert(not Route.clear({identity = "fixture", proxies = [{bounds_north_min = 664,
+		bounds_north_max = 666, bounds_east_min = -506, bounds_east_max = -498, bounds_down_min = -25.1}]}))
+	var view := Balloon.new()
+	view.configure(Layers.PRIMARY)
+	assert(view.get_child_count() == 1 and not view.visible)
+	var draw := view.get_child(0) as MeshInstance3D
+	var material := draw.material_override as ShaderMaterial
+	assert(draw.layers == Layers.PRIMARY and draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert(draw.gi_mode == GeometryInstance3D.GI_MODE_DISABLED)
+	for level in range(1, 4):
+		for skin in 6:
+			view.publish(Vector3(245, 105, -520), Vector2.ZERO, 0.5, 1.0, 1.0, skin, level)
+			assert(view.visible and draw.mesh.get_surface_count() == 1 and view.get_child_count() == 1)
+			assert(material.get_shader_parameter("panels") is Texture2D)
+		var bounds := draw.mesh.get_aabb()
+		assert(absf(bounds.size.y - 21.34) < 0.02 and bounds.size.x >= 16.18 and bounds.size.x <= 16.31)
+	view.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 0.0, 0, 1)
+	assert(not view.visible)
+	view.publish(Vector3(NAN, 0, 0), Vector2.ZERO, 0.0, 0.0, 1.0, 0, 1)
+	assert(not view.visible)
+	view.free()
+	# A tier only retains the meshes its native director can request.
+	for limit in [1, 2]:
+		var capped := Balloon.new(limit)
+		capped.configure(Layers.PRIMARY)
+		assert(capped._meshes.size() == limit)
+		capped.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 1.0, 0, limit)
+		assert(capped.visible)
+		capped.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 1.0, 0, limit + 1)
+		assert(not capped.visible)
+		capped.free()
+	var detailed := Balloon.new(3, true)
+	detailed.configure(Layers.PRIMARY)
+	var detailed_draw := detailed.get_child(0) as MeshInstance3D
+	for level in range(1, 4):
+		for skin in 6:
+			detailed.publish(Vector3.ZERO, Vector2.ZERO, .7, 1.0, 1.0, skin, level)
+			assert(detailed.visible and detailed_draw.mesh.get_surface_count() == 1)
+			var panels: Texture2D = detailed_draw.material_override.get_shader_parameter("panels")
+			assert(panels.resource_path.ends_with("detailed_" + Balloon.SKINS[skin] + ".png"))
+		var indices := (detailed_draw.mesh as ArrayMesh).surface_get_array_index_len(0)
+		assert(indices > 540 * 3 and indices <= 3 * [1800, 6000, 14000][level-1])
+		var bounds := detailed_draw.mesh.get_aabb()
+		assert(bounds.size.x > 16.0 and bounds.size.x <= 16.31 and absf(bounds.size.y - 21.34) < .02)
+	detailed.free()
+	print("SC-BAL installed corridor, imported LOD, skin and draw checks passed")
+	quit()

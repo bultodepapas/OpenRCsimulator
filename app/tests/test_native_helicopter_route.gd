@@ -36,13 +36,26 @@ func _activity(args: PackedStringArray, requested: String) -> void:
 		if requested == NativeStage.BACKEND_REFERENCE:
 			_check("explicit reference is owned", status.identity == NativeStage.reference_identity() \
 				and status.reason.is_empty() and session.is_flyable(), str(status))
-		elif not session.lake_context().is_empty():
-			_check("published lake explicitly falls back to reference", status.identity == NativeStage.reference_identity() \
-				and "does not support lakes" in status.reason and session.is_flyable(), str(status))
 		elif NativeStage.library_status().ok and NativeStage._mirrored_source_error().is_empty():
 			_check("verified native stage is owned", status.identity.get("backend") == NativeStage.BACKEND_NATIVE \
 				and session._native_stage != null and session._native_stage.owns_stage(session) \
 				and session.is_flyable(), str(status))
+			var before_tick: int = session.sim.tick
+			session.sim.step()
+			var after: Dictionary = session.stage_backend_status()
+			_check("activity commits a tick through the native helicopter stage",
+				session.sim.tick == before_tick + 1 and session.sim.fault_reason.is_empty() \
+				and int(after.native_stage_calls) >= int(status.native_stage_calls) + 4, str(after))
+			if not session.lake_context().is_empty():
+				var changed: Dictionary = session.lake_context()
+				changed.water_level_down_m += 0.01
+				session.environment.lake = changed
+				var accepted: PackedByteArray = session.sim.state.to_byte_array()
+				session.sim.step()
+				_check("changed lake refuses before advancing native dynamics",
+					session.sim.tick == before_tick + 1 and accepted == session.sim.state.to_byte_array() \
+					and session.stage_backend_status().native_stage_calls == after.native_stage_calls \
+					and not session.sim.fault_reason.is_empty())
 		else:
 			_check("unavailable native stage has explicit fallback", status.identity == NativeStage.reference_identity() \
 				and not status.reason.is_empty() and session.is_flyable(), str(status))
@@ -65,7 +78,7 @@ func _root_activity(args: PackedStringArray, requested: String) -> void:
 	if session != null:
 		var status: Dictionary = session.stage_backend_status()
 		var expected := NativeStage.BACKEND_NATIVE if requested == NativeStage.BACKEND_NATIVE \
-			and session.lake_context().is_empty() and NativeStage.library_status().ok \
+			and NativeStage.library_status().ok \
 			and NativeStage._mirrored_source_error().is_empty() else NativeStage.BACKEND_REFERENCE
 		_check("app root reports the actual " + requested + " backend", status.identity.backend == expected \
 			and session.is_flyable(), str(status))

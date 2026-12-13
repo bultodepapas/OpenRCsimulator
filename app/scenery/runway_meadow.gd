@@ -345,6 +345,8 @@ static func _area(field: Dictionary) -> Dictionary:
 static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictionary,
 		exclusions: Array, grid: Dictionary, keep_root: float) -> void:
 	var accents: Array[Dictionary] = []
+	var club_verges: bool = str(field.get("id", "")) == "default" and area.rn == 15.0 and area.re == 0.0 \
+		and area.half_e == 50.0 and area.half_n == 6.0
 	var first_n := floori(float(area.min_n) / COLONY_CELL_M)
 	var first_e := floori(float(area.min_e) / COLONY_CELL_M)
 	var last_n := floori(float(area.max_n) / COLONY_CELL_M)
@@ -358,9 +360,18 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 			if edge < MOWN_CLEAR_M:
 				continue
 			var richness := _richness(area, north, east, edge)
+			# Two soft-edged strips inside the existing rough use the same colony seeds and masks.
+			var verge_strength := 0.0
+			if club_verges and north > 28.5 and north < 33.5:
+				var centre := Vector2(30.0, -33.0) if east < 0.0 else Vector2(32.0, 35.0)
+				var radial := ((Vector2(north, east) - centre) / Vector2(1.5, 4.5)).length()
+				verge_strength = 1.0 - smoothstep(0.65, 1.0, radial)
+				richness = lerpf(richness, 1.0, verge_strength)
 			if Palette.hash01(SEED, cell_id, 3) >= richness:
 				continue
 			var kind := _colony_kind(north, east, edge, Palette.hash01(SEED, cell_id, 6))
+			if verge_strength > 0.0:
+				kind = "clover" if east > 0.0 else "lip"
 			var recipe: Dictionary = COLONIES[kind]
 			var members_range: Vector2i = recipe.members
 			var radius_range: Vector2 = recipe.radius_m
@@ -392,6 +403,8 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 				var r := 0.0 if index == 0 else clampf(pow(spiral_r, 1.2) + (Palette.hash01(SEED, seed, 11) - 0.5) * 0.18, 0.0, 1.0)
 				var mix: Dictionary = recipe.centre if r < 0.45 else recipe.edge
 				var asset_id := _pick(mix, Palette.hash01(SEED, seed, 13))
+				if verge_strength > 0.0:
+					asset_id = "clover_1" if east > 0.0 and r < 0.8 else "grass_lolipop_small"
 				var capped := SPECIES_CAPS.has(asset_id)
 				var keep := keep_group and (keep_root == 1.0 or index == 0 \
 					or Palette.hash01(SEED, seed, 18) < keep_root)
@@ -409,7 +422,7 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 				# A visible accent shares this record so capping can replace its asset in place.
 				var plant := {"asset_id": asset_id}
 				if capped:
-					plant["rank"] = Palette.hash01(SEED, seed, 17)
+					plant["rank"] = Palette.hash01(SEED, seed, 17) - verge_strength
 					accents.append(plant)
 				if not keep:
 					continue
@@ -420,7 +433,7 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 				plant["colony"] = kind
 				plant["north"] = plant_n
 				plant["east"] = plant_e
-				plant["size_u"] = size_u
+				plant["size_u"] = minf(size_u, 0.62) if verge_strength > 0.0 else size_u
 				plant["yaw_rad"] = clump_facing + (Palette.hash01(SEED, seed, 16) - 0.5) * 2.0 * facing_spread
 				plant["tint"] = _tint(clump_dry, size_u)
 				plant["seed"] = SEED + seed

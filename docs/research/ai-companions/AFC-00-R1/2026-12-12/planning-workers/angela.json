@@ -1,0 +1,1172 @@
+[
+  {
+    "arm": "serial",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.0507,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 32.52720795800269,
+        "cpu_user_seconds": 48.483889152,
+        "cpu_system_seconds": 2.650062336
+      },
+      "last": {
+        "elapsed_seconds": 91.47167137499491,
+        "cpu_user_seconds": 108.032540672,
+        "cpu_system_seconds": 5.034907136
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797101640010680,
+        1797101699942455
+      ],
+      "cpu_seconds_per_wall_second": 1.0507
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 69.619176273838,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000082228608644,
+      "frame_ms": {
+        "p50": 13.603,
+        "p95": 17.982,
+        "p99": 19.075,
+        "max": 23.734
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.995984583634178,
+        "max": 1.0041975457411982
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4151,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 2614,
+          "p50_us": 1877,
+          "p95_us": 1974,
+          "p99_us": 2000,
+          "ticks": 10802
+        },
+        "prepare": {
+          "max_us": 50,
+          "p50_us": 26,
+          "p95_us": 31,
+          "p99_us": 33,
+          "ticks": 10802
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 3705,
+          "p50_us": 2532,
+          "p95_us": 2631,
+          "p99_us": 2706,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 683,
+          "p50_us": 591,
+          "p95_us": 608,
+          "p99_us": 625,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "d6cf263bf5b74fe8e51b6b5c2dc7307ab28a40a44e7c529517be95f136318c6c",
+      "fixture.json": "63be54318f51b794b3ce4476d9ccb39b6f3d7a76867aec44b57139d6313f14bb",
+      "report.json": "17bf6ce1461f15ea1282aa28c99d79bf93fffba77a7e2324c2af3f7c4f2b6b8c",
+      "resources.json": "2c13137c17c88e357ae98aafab2fcf303291dcd92cf79592d3301f1e76583088"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.012201,
+    "warmup_s": 10.004422,
+    "frames": 4178,
+    "measured_sim_ticks": 14399,
+    "frame_misses_60hz": 712,
+    "longest_miss_streak_60hz": 3,
+    "slowest_one_percent_fps": 49.261
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.07,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.405445500000496,
+        "cpu_user_seconds": 22.094231552,
+        "cpu_system_seconds": 1.902308352
+      },
+      "last": {
+        "elapsed_seconds": 83.23526820799452,
+        "cpu_user_seconds": 82.548875264,
+        "cpu_system_seconds": 4.398134784
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797101725859214,
+        1797101785782184
+      ],
+      "cpu_seconds_per_wall_second": 1.07
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 70.2460240750375,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000119962544793,
+      "frame_ms": {
+        "p50": 13.348,
+        "p95": 17.926,
+        "p99": 18.994,
+        "max": 23.239
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9943775645787901,
+        "max": 1.0038431429548962
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4194,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3173,
+          "p50_us": 1881,
+          "p95_us": 1971,
+          "p99_us": 1991,
+          "ticks": 10800
+        },
+        "prepare": {
+          "max_us": 69,
+          "p50_us": 26,
+          "p95_us": 32,
+          "p99_us": 34,
+          "ticks": 10800
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 2877,
+          "p50_us": 2346,
+          "p95_us": 2425,
+          "p99_us": 2450,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 451,
+          "p50_us": 344,
+          "p95_us": 353,
+          "p99_us": 360,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "4e63927a925cd7fa9e1ad0b3ff8eb38c33ab838ca699d4da65b12076f8a73d40",
+      "fixture.json": "f38f69df0dc01ce74b68aa2aec2f6b5acc8f5c9101c5026f64e0de70bda956ad",
+      "report.json": "2397b081a19bfce497bb42554edca328c5bbd923a3ac785ff82bd7700b891b5d",
+      "resources.json": "1f6439652c20b7a643051f37ada3a9d6c1cc019b423b71538f9e71af33b12481"
+    },
+    "pair": 1,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0033959999999,
+    "warmup_s": 10.003339,
+    "frames": 4215,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 698,
+    "longest_miss_streak_60hz": 3,
+    "slowest_one_percent_fps": 50.296
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.0731,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 27.504000917004305,
+        "cpu_user_seconds": 47.88006912,
+        "cpu_system_seconds": 2.183901184
+      },
+      "last": {
+        "elapsed_seconds": 86.23493116699683,
+        "cpu_user_seconds": 108.457017344,
+        "cpu_system_seconds": 4.633289728
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797101962062944,
+        1797102021985269
+      ],
+      "cpu_seconds_per_wall_second": 1.0731
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 69.7301350444727,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.999993065270012,
+      "frame_ms": {
+        "p50": 13.564,
+        "p95": 17.969,
+        "p99": 19.103,
+        "max": 24.999
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9964329347930992,
+        "max": 1.0041610441947044
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4181,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 2808,
+          "p50_us": 1893,
+          "p95_us": 1987,
+          "p99_us": 2006,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 52,
+          "p50_us": 26,
+          "p95_us": 32,
+          "p99_us": 34,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 2929,
+          "p50_us": 2354,
+          "p95_us": 2432,
+          "p99_us": 2457,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 750,
+          "p50_us": 344,
+          "p95_us": 354,
+          "p99_us": 362,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "62076c540bad8e7d1afb0e06f98f372a1c9627e5ae5b724be742db38affdceff",
+      "fixture.json": "3e1bb541ebf59d7c4c157f95cb02e04f1ab0041e9811415437b1fbfe59aacb73",
+      "report.json": "d401fb620dc867e3c630fa4a0479cd7001437c231e6d54d1d034ff301febcfc4",
+      "resources.json": "9232cadb66850973b5d239d1d148639a1595227469cd15910d7d3c26a4a93d53"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0027519999999,
+    "warmup_s": 10.012308,
+    "frames": 4184,
+    "measured_sim_ticks": 14397,
+    "frame_misses_60hz": 725,
+    "longest_miss_streak_60hz": 2,
+    "slowest_one_percent_fps": 49.982
+  },
+  {
+    "arm": "serial",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.0647,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 27.38049912499264,
+        "cpu_user_seconds": 47.734992896,
+        "cpu_system_seconds": 2.084673152
+      },
+      "last": {
+        "elapsed_seconds": 87.18132466598763,
+        "cpu_user_seconds": 109.034119168,
+        "cpu_system_seconds": 4.453840384
+      },
+      "sample_count": 60,
+      "inside_window_unix_usec": [
+        1797102051267943,
+        1797102111204124
+      ],
+      "cpu_seconds_per_wall_second": 1.0647
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 68.3810743979758,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000064440384702,
+      "frame_ms": {
+        "p50": 14.984,
+        "p95": 17.986,
+        "p99": 18.966,
+        "max": 23.493
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9961041992777128,
+        "max": 1.0040532086540888
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4192,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3027,
+          "p50_us": 1897,
+          "p95_us": 2138,
+          "p99_us": 2239,
+          "ticks": 10803
+        },
+        "prepare": {
+          "max_us": 50,
+          "p50_us": 26,
+          "p95_us": 33,
+          "p99_us": 35,
+          "ticks": 10803
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 3543,
+          "p50_us": 2568,
+          "p95_us": 2878,
+          "p99_us": 2951,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1473,
+          "p50_us": 595,
+          "p95_us": 670,
+          "p99_us": 686,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "2714921c05437cacbfe9768c7bda0d447e58af416fc6b27a949e0852932f3742",
+      "fixture.json": "cd5664478192772187b4b849a79c3049d741a979ec175afcbf401245dddc75b5",
+      "report.json": "82020c99f634df71cb64c997866a7c683e2b3d094d6c65b616b1bed4502e2c69",
+      "resources.json": "f440fd878334895d75fb55efe94999d3e6f414aa553b0addd572deb15aa69894"
+    },
+    "pair": 2,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.016606,
+    "warmup_s": 10.002219,
+    "frames": 4104,
+    "measured_sim_ticks": 14401,
+    "frame_misses_60hz": 790,
+    "longest_miss_streak_60hz": 3,
+    "slowest_one_percent_fps": 49.348
+  },
+  {
+    "arm": "serial",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.0575,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.38764012500178,
+        "cpu_user_seconds": 22.085298176,
+        "cpu_system_seconds": 1.792110208
+      },
+      "last": {
+        "elapsed_seconds": 83.17670533299679,
+        "cpu_user_seconds": 81.954103296,
+        "cpu_system_seconds": 4.095502848
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102232433772,
+        1797102292356099
+      ],
+      "cpu_seconds_per_wall_second": 1.0575
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 69.1968284786947,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000247151545103,
+      "frame_ms": {
+        "p50": 13.764,
+        "p95": 18.049,
+        "p99": 19.029,
+        "max": 24.621
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9955213828160718,
+        "max": 1.0044882511102065
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4192,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3233,
+          "p50_us": 1904,
+          "p95_us": 2002,
+          "p99_us": 2041,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 68,
+          "p50_us": 26,
+          "p95_us": 32,
+          "p99_us": 33,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 3013,
+          "p50_us": 2562,
+          "p95_us": 2664,
+          "p99_us": 2732,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 704,
+          "p50_us": 595,
+          "p95_us": 608,
+          "p99_us": 628,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "9eb3c564f92d1459c26bc5d2c2d53a1a06987a417d859bf614eaa691c4eca91f",
+      "fixture.json": "d48cc8bf96dc6378d10ea06c401e4ebfbba005a55db5f3646821d2a798781b01",
+      "report.json": "721ce1e3cd4ddabc60a1840b2e94a0dff85f91de77c8806b037985da41b6ef77",
+      "resources.json": "cc9604b42172faf0c4c4ebfe20f9abdfc97d4d4ea86705d5d350024cc7144ccf"
+    },
+    "pair": 3,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.00275,
+    "warmup_s": 10.008104,
+    "frames": 4152,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 714,
+    "longest_miss_streak_60hz": 3,
+    "slowest_one_percent_fps": 49.154
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.0918,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.370411791998777,
+        "cpu_user_seconds": 22.328285184,
+        "cpu_system_seconds": 1.77974848
+      },
+      "last": {
+        "elapsed_seconds": 83.2463459999999,
+        "cpu_user_seconds": 84.1889792,
+        "cpu_system_seconds": 4.197606912
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102317836522,
+        1797102377761112
+      ],
+      "cpu_seconds_per_wall_second": 1.0918
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 68.0443114955591,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999865427564575,
+      "frame_ms": {
+        "p50": 15.069,
+        "p95": 17.887,
+        "p99": 19.152,
+        "max": 23.359
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9962736904043838,
+        "max": 1.0045607056034396
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4192,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3044,
+          "p50_us": 1932,
+          "p95_us": 2206,
+          "p99_us": 2278,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 51,
+          "p50_us": 26,
+          "p95_us": 34,
+          "p99_us": 36,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 2879,
+          "p50_us": 2383,
+          "p95_us": 2680,
+          "p99_us": 2791,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 534,
+          "p50_us": 345,
+          "p95_us": 362,
+          "p99_us": 378,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "5339e5195954ebf1861cd873d2eed7311c3a5ad6b01c27b058588556d8519665",
+      "fixture.json": "b118bbc46d12370e089b6cdfa8271c81c8e155f9cc0c2a8272da743b3a1441d9",
+      "report.json": "35f6e44b32f4dfd3f2682567f44c6b362040306b82e0ba407607f19d9c7cabe8",
+      "resources.json": "8f4d32783b3bef14fb9224d5c8c8856b013dbb7e2efc78be0faa173d75f04818"
+    },
+    "pair": 3,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0050159999999,
+    "warmup_s": 10.006769,
+    "frames": 4083,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 901,
+    "longest_miss_streak_60hz": 2,
+    "slowest_one_percent_fps": 50.121
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.1212,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.36949066600937,
+        "cpu_user_seconds": 22.1668864,
+        "cpu_system_seconds": 1.858933504
+      },
+      "last": {
+        "elapsed_seconds": 83.21694733299955,
+        "cpu_user_seconds": 85.892726784,
+        "cpu_system_seconds": 4.11005696
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102403381916,
+        1797102463304576
+      ],
+      "cpu_seconds_per_wall_second": 1.1212
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 63.9633778829872,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999609795721114,
+      "frame_ms": {
+        "p50": 16.168,
+        "p95": 17.849,
+        "p99": 19.164,
+        "max": 22.999
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9949823042397192,
+        "max": 1.0051729632989286
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4192,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3154,
+          "p50_us": 2131,
+          "p95_us": 2307,
+          "p99_us": 2386,
+          "ticks": 10800
+        },
+        "prepare": {
+          "max_us": 215,
+          "p50_us": 29,
+          "p95_us": 35,
+          "p99_us": 37,
+          "ticks": 10800
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 3695,
+          "p50_us": 2628,
+          "p95_us": 2837,
+          "p99_us": 2884,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 1254,
+          "p50_us": 354,
+          "p95_us": 383,
+          "p99_us": 394,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "9d63c7017bd7638e044a776214c031a5f8f14910d014fedd2ca7daf293aa8d0e",
+      "fixture.json": "4b75b3d90e452cff144b6cb3075e9ef1b22a7ff59df1e70e98bf013af9e59825",
+      "report.json": "a02ce25f798b92666c0d8d66030a1e0b16194b8d89db14acea71992d4813d830",
+      "resources.json": "abc68fff5c65c7b0d6eea4b1954d73787cfe50c222f9f273706d3222b1e037e6"
+    },
+    "pair": 4,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0030849999999,
+    "warmup_s": 10.002828,
+    "frames": 3838,
+    "measured_sim_ticks": 14396,
+    "frame_misses_60hz": 1069,
+    "longest_miss_streak_60hz": 12,
+    "slowest_one_percent_fps": 48.657
+  },
+  {
+    "arm": "serial",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.1051,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.422518416002276,
+        "cpu_user_seconds": 22.11562496,
+        "cpu_system_seconds": 1.795294592
+      },
+      "last": {
+        "elapsed_seconds": 83.14461666600255,
+        "cpu_user_seconds": 85.016076288,
+        "cpu_system_seconds": 3.788942336
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102489327354,
+        1797102549261324
+      ],
+      "cpu_seconds_per_wall_second": 1.1051
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 59.5190547121079,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999737673548365,
+      "frame_ms": {
+        "p50": 16.669,
+        "p95": 20.087,
+        "p99": 23.154,
+        "max": 31.002
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9882004728808019,
+        "max": 1.0100951095819326
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4190,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3358,
+          "p50_us": 2178,
+          "p95_us": 2378,
+          "p99_us": 2414,
+          "ticks": 10803
+        },
+        "prepare": {
+          "max_us": 114,
+          "p50_us": 30,
+          "p95_us": 37,
+          "p99_us": 42,
+          "ticks": 10803
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 4910,
+          "p50_us": 2908,
+          "p95_us": 3154,
+          "p99_us": 3203,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 1859,
+          "p50_us": 672,
+          "p95_us": 735,
+          "p99_us": 753,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "26a1b5e304acd1d6b1cffbf4c9710968e2ee475a44becdfcf359a4c5007b1045",
+      "fixture.json": "d858c44a847d197fc50272c237ff904fc3a358970e03e317d18c0ae57c345e61",
+      "report.json": "8bd5abcf78a880e189d1ec7dc586a3aea10828e2b24e3d54d2a1eac065e338c8",
+      "resources.json": "1e8ab276d2e26dff42f8be16ba157d8de3931601ec857b9f24f9e94fa3562440"
+    },
+    "pair": 4,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.014394,
+    "warmup_s": 10.013223,
+    "frames": 3572,
+    "measured_sim_ticks": 14400,
+    "frame_misses_60hz": 1792,
+    "longest_miss_streak_60hz": 54,
+    "slowest_one_percent_fps": 38.113
+  },
+  {
+    "arm": "serial",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.1069,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.474861625014455,
+        "cpu_user_seconds": 22.36918784,
+        "cpu_system_seconds": 1.802984832
+      },
+      "last": {
+        "elapsed_seconds": 83.3110384580068,
+        "cpu_user_seconds": 85.524865024,
+        "cpu_system_seconds": 3.77536768
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102575132279,
+        1797102635064771
+      ],
+      "cpu_seconds_per_wall_second": 1.1069
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 59.0872814626652,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999398230408482,
+      "frame_ms": {
+        "p50": 16.724,
+        "p95": 20.215,
+        "p99": 21.27,
+        "max": 29.499
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.987516469626142,
+        "max": 1.0121645587095267
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4196,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4412,
+          "p50_us": 2182,
+          "p95_us": 2383,
+          "p99_us": 2416,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 64,
+          "p50_us": 29,
+          "p95_us": 37,
+          "p99_us": 45,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 4053,
+          "p50_us": 2929,
+          "p95_us": 3172,
+          "p99_us": 3203,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1293,
+          "p50_us": 678,
+          "p95_us": 739,
+          "p99_us": 752,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "3e9eab2991d07a043200cffaee5a8672e0062d1624dfb96426cf7d1696b26af1",
+      "fixture.json": "a447b16cf8eb2505ea1402c01ef81feefc8032e63c4538c7668a9adf90d1c7c7",
+      "report.json": "762de1c58607905d3a3cf39b7760715d0f7758a4410de746727b769dab05f99a",
+      "resources.json": "8a03f90abd32f3be886e38b1fa9c997b6c5b4ced39cc14b0cc992d6b4e856570"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.012915,
+    "warmup_s": 10.012538,
+    "frames": 3546,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 1951,
+    "longest_miss_streak_60hz": 35,
+    "slowest_one_percent_fps": 41.611
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "Apple M1 (Apple7)",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "driver": "metal",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "balanced",
+    "scene_world": "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715",
+    "cpu_seconds_per_wall_second": 1.1405,
+    "cpu_endpoints": {
+      "first": {
+        "elapsed_seconds": 24.36788858300133,
+        "cpu_user_seconds": 22.823360512,
+        "cpu_system_seconds": 1.709091712
+      },
+      "last": {
+        "elapsed_seconds": 83.0860491249914,
+        "cpu_user_seconds": 87.687487488,
+        "cpu_system_seconds": 3.811692032
+      },
+      "sample_count": 59,
+      "inside_window_unix_usec": [
+        1797102660622622,
+        1797102720549417
+      ],
+      "cpu_seconds_per_wall_second": 1.1405
+    },
+    "player": {
+      "backend": "gdscript_reference"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "CoreAudio",
+    "fps": 60.1260991615026,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999578403662025,
+      "frame_ms": {
+        "p50": 16.641,
+        "p95": 19.776,
+        "p99": 20.703,
+        "max": 23.724
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9941752058478954,
+        "max": 1.0049697615765072
+      },
+      "render_budget_pass": false
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4195,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 3081,
+          "p50_us": 2218,
+          "p95_us": 2365,
+          "p99_us": 2425,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 64,
+          "p50_us": 30,
+          "p95_us": 36,
+          "p99_us": 41,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 3186,
+          "p50_us": 2755,
+          "p95_us": 2875,
+          "p99_us": 2999,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 524,
+          "p50_us": 368,
+          "p95_us": 390,
+          "p99_us": 410,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "9e09756975e3931d7d63aeaa5c3a3a17ade87079b9c2c42e04fd6caf6f7a747e",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "f2a6249a84d85bd7c97416f6f3098d86e066a87b6ba2863051c495fdc7ac56b8",
+      "fixture.json": "92237d7e678843234f189ceb85e28ce319c8535f7b75d705d5979f9821a3e0d1",
+      "report.json": "17c75e22c1678ac451111e6265efb35737f5a4cd05c8c6bbc002ce72aa6c802d",
+      "resources.json": "92198ad4af63c16e633cc98b366d1d6edee3a148e853b617607fb95c33bdc6be"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.007219,
+    "warmup_s": 10.008663,
+    "frames": 3608,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 1724,
+    "longest_miss_streak_60hz": 27,
+    "slowest_one_percent_fps": 47.514
+  }
+]

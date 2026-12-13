@@ -116,6 +116,11 @@ func _firmware() -> void:
 		and w.call({arm_requested = true, not_ready = true}) == "RXLOSS")
 	_check("a crash outranks the pack; an empty pack outranks LAND NOW", w.call({crashed = true, cell_v = 3.0}) == "CRASH"
 		and w.call({depleted = true, cell_v = 3.0}) == "BATT EMPTY" and w.call({cell_v = 3.3}) == "LAND NOW")
+	for requested: bool in [false, true]:
+		var terminal := {arm_requested = requested, depleted = true, block = FC.BLOCK_TERMINAL, cell_v = 3.0}
+		_check("pack depletion with arm request %s" % requested, w.call(terminal) == "BATT EMPTY")
+		terminal.crashed = true
+		_check("impact outranks depletion with arm request %s" % requested, w.call(terminal) == "CRASH")
 	var low: Dictionary = Osd.warning({cell_v = 3.5, armed = true, armed_notice = true})
 	_check("LOW BATTERY is a blinking warning and outranks ARMED", low.text == "LOW BATTERY" and low.severity == Osd.WARNING
 		and bool(low.blink))
@@ -187,6 +192,29 @@ func _telemetry(armed: bool, volts := 16.4) -> Dictionary:
 	return {armed = armed, crashed = false, depleted = false, arm_block = 0, flight_mode = 0, collective = 0.4,
 		altitude_agl_m = 8.0, speed_mps = 10.0, has_battery = true, bus_voltage_v = volts, pack_current_a = 18.0,
 		consumed_mah = 220.0, soc = 0.7, commands = PackedFloat64Array([0.4, 0.5, 0.45, 0.42]), time_s = 0.0}
+
+
+func _battery_layouts(hud: CanvasLayer) -> void:
+	var ids := ["battery", "battery_detail", "power", "efficiency"]
+	var readings := ["70%  13.2 V  3.30 V/cell", "18.0 A  220 mAh", "238 W", "500 MAH/KM"]
+	var body := _body(0, 0, -5, 0, PackedFloat64Array([1, 0, 0, 0]))
+	body[3] = 10.0
+	var pack := _telemetry(false, 13.2)
+	for mask in 16:
+		for i in ids.size():
+			var check: CheckBox = hud.settings_panel.checks[ids[i]]
+			check.button_pressed = bool(mask & (1 << i))
+		hud.update(pack, {body = body})
+		var line: String = hud.battery_label.text
+		var matches: bool = hud.battery_label.visible == (mask != 0)
+		for i in readings.size():
+			matches = matches and ((readings[i] in line) == bool(mask & (1 << i)))
+		_check("battery mask %d shows each selected reading and retains LAND NOW" % mask,
+			matches and hud.warning_label.text == "LAND NOW", line)
+	pack.has_battery = false
+	hud.update(pack, {body = body})
+	_check("all four selected on a model without a pack produces no readings",
+		not hud.battery_label.visible and hud.battery_label.text.is_empty() and hud.warning_label.text.is_empty())
 
 
 ## DR-31c HUD behaviour: the settings panel, the analog style, arming warnings, the timer alarm, G and the mode name.
@@ -356,5 +384,8 @@ func _hud() -> void:
 	hud.update(t, {}) # no optional keys: still updates
 	await process_frame
 	_check("a state without body or attitude draws no flight elements", (hud._draw_state.flight as Dictionary).is_empty())
+	hud.reset_flight()
+	hud._apply_config(Osd.DEFAULTS, false)
+	_battery_layouts(hud)
 	hud.queue_free()
 	await process_frame

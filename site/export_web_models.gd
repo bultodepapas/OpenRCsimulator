@@ -27,6 +27,7 @@ const SOURCE_FILES: Array[String] = [
 	"app/aircraft/ugly_stik_fracture.gd",
 	"app/aircraft/ugly_stik_gear_flex.gd",
 	"app/aircraft/ugly_stik_grain.res",
+	"app/aircraft/ugly_stik_film_normals.res",
 	"app/aircraft/extra_300s_model.gd",
 	"app/aircraft/extra_300s_geometry.gd",
 	"app/aircraft/extra_300s_finish.gd",

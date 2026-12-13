@@ -28,9 +28,15 @@ func _run() -> void:
 	var dwell_msec := 0
 	var prefetch_mode := "off"
 	var prefetch_delay_msec := 350
+	var trace_sound := false
+	var observe_collision_cache := false
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--observe-camera":
 			_observe_camera = true
+		elif arg == "--trace-sound":
+			trace_sound = true
+		elif arg == "--observe-collision-cache":
+			observe_collision_cache = true
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
 		elif arg.begins_with("--aircraft="):
@@ -70,6 +76,12 @@ func _run() -> void:
 	var preferences_script: Script = load("res://app_state/preferences.gd")
 	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
 	var flight_session: Script = load("res://sim/flight_session.gd")
+	var collision_world: Script = null
+	if observe_collision_cache:
+		collision_world = load("res://scenery/collision_world.gd")
+		if collision_world == null or not collision_world.has_method("cache_diagnostics"):
+			_fail("This app does not expose collision world cache diagnostics")
+			return
 	if not catalog.can_fly(aircraft) or catalog.is_rotorcraft(aircraft):
 		_fail("Probe requires a flyable fixed-wing catalog ID")
 		return
@@ -88,6 +100,9 @@ func _run() -> void:
 	_app = app
 	app.set("user_args", PackedStringArray())
 	app.set("preferences_path", prefs_path)
+	if not _configure_sound_trace(app, trace_sound):
+		_fail("This app does not expose flight sound preparation tracing")
+		return
 	if "home_flight_prefetch_mode" in app:
 		app.set("home_flight_prefetch_mode", prefetch_mode)
 		app.set("home_flight_prefetch_delay_msec", prefetch_delay_msec)
@@ -120,6 +135,7 @@ func _run() -> void:
 		if fly.disabled:
 			_fail("Home Fly is disabled")
 			return
+		var collision_cache_before: Dictionary = collision_world.cache_diagnostics() if observe_collision_cache else {}
 		var begin := Time.get_ticks_usec()
 		if _observe_camera:
 			_camera_frames.clear()
@@ -146,6 +162,7 @@ func _run() -> void:
 		var ready: int = handoff.ready_usec
 		var flight: Node = handoff.flight
 		var session: Node = flight.get("session")
+		var collision_cache_after: Dictionary = collision_world.cache_diagnostics() if observe_collision_cache else {}
 		# Keep real callbacks and focus safety. No manual pose/physics substitution.
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -164,15 +181,23 @@ func _run() -> void:
 			"fly_ready_usec": ready - begin,
 			"fly_first_draw_usec": drawn - begin,
 			"tick_at_first_draw": sim.get("tick"), "paused_at_first_draw": sim.get("paused"),
+			"stage_backend_at_first_draw": _stage_backend_snapshot(session),
 			"pause_reason_at_first_draw": str(session.get("pause_reason")),
 			"holds_at_first_draw": session.get("holds").duplicate(),
 			"nodes_in_flight": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			"handoff_frames_usec": handoff.frames_usec,
 		}
+		if observe_collision_cache:
+			sample["collision_cache"] = _collision_cache_delta(collision_cache_before, collision_cache_after)
+		if trace_sound:
+			sample["sound_preparation_trace_captured"] = false
 		if "startup_preparation_metrics" in flight:
 			sample["startup_preparation"] = flight.startup_preparation_metrics.duplicate(true)
 		if "last_flight_loading" in app:
 			sample["loading"] = app.last_flight_loading.duplicate(true)
+			if trace_sound:
+				var stamps: Variant = app.last_flight_loading.get("sound_preparation_stamps")
+				sample["sound_preparation_trace_captured"] = typeof(stamps) == TYPE_DICTIONARY and not stamps.is_empty()
 			if app.last_flight_loading.has("feedback_usec"):
 				sample["loading_first_draw_usec"] = app.last_flight_loading.accepted_usec + app.last_flight_loading.feedback_usec - begin
 		if not sim.paused:
@@ -221,6 +246,8 @@ func _run() -> void:
 		"home_first_draw_engine_elapsed_usec": home_drawn,
 		"cache_state": "fresh process; OS/import/shader cache state uncontrolled",
 		"prefetch_mode": prefetch_mode, "prefetch_delay_msec": prefetch_delay_msec,
+		"sound_preparation_trace_enabled": trace_sound,
+		"collision_cache_observation_enabled": observe_collision_cache,
 		"home_dwell_requested_msec": dwell_msec,
 		"fly_timing_semantics": "fly_sync_usec is pressed.emit dispatch only; fly_ready_usec includes deferred handoff and validated scene readiness; fly_first_draw_usec additionally waits for post-draw",
 		"scope": "real Home Fly signal through first post-draw; callbacks and focus safety unchanged; no pilot input or package qualification",
@@ -298,6 +325,52 @@ func _preparation_snapshot(app: Node) -> Dictionary:
 	if "home_flight_preparation" in app:
 		return app.get("home_flight_preparation").duplicate(true)
 	return {}
+
+
+## The app owns the existing opt-in hook and copies its timestamps into loading evidence.
+func _configure_sound_trace(app: Node, enabled: bool) -> bool:
+	if not enabled:
+		return true
+	if not "trace_flight_sound_preparation" in app:
+		return false
+	app.set("trace_flight_sound_preparation", true)
+	return app.get("trace_flight_sound_preparation") == true
+
+
+## Capture the installed session identity, not the requested backend or an assumed default.
+func _stage_backend_snapshot(session: Node) -> Dictionary:
+	if not is_instance_valid(session) or not session.has_method("stage_backend_status"):
+		return {available = false, reason = "session stage backend status unavailable"}
+	var status: Variant = session.call("stage_backend_status")
+	var observed_usec := Time.get_ticks_usec()
+	if typeof(status) != TYPE_DICTIONARY:
+		return {available = false, observed_usec = observed_usec, reason = "invalid stage backend status"}
+	var copy: Dictionary = status.duplicate(true)
+	if typeof(copy.get("identity")) != TYPE_DICTIONARY:
+		return {available = false, observed_usec = observed_usec, reason = "stage backend identity unavailable", status = copy}
+	var identity: Dictionary = copy.identity
+	if typeof(identity.get("backend")) not in [TYPE_STRING, TYPE_STRING_NAME] or str(identity.backend).is_empty() \
+			or typeof(copy.get("requested")) not in [TYPE_STRING, TYPE_STRING_NAME] or str(copy.requested).is_empty() \
+			or typeof(copy.get("reason")) not in [TYPE_STRING, TYPE_STRING_NAME]:
+		return {available = false, observed_usec = observed_usec, reason = "invalid stage backend status or identity", status = copy}
+	return {available = true, observed_usec = observed_usec, status = copy}
+
+
+## Counters describe all main-thread cache activity in the interval, not one attributed build.
+func _collision_cache_delta(before: Dictionary, after: Dictionary) -> Dictionary:
+	var observation := {before = before.duplicate(true), after = after.duplicate(true), delta = null}
+	if before.get("main_thread") != true or after.get("main_thread") != true:
+		observation["reason"] = "main-thread diagnostics unavailable"
+		return observation
+	var delta := {}
+	for key: String in ["hits", "misses", "bypasses"]:
+		if typeof(before.get(key)) != TYPE_INT or typeof(after.get(key)) != TYPE_INT \
+				or int(before[key]) < 0 or int(after[key]) < int(before[key]):
+			observation["reason"] = "cache counters missing or reset"
+			return observation
+		delta[key] = int(after[key]) - int(before[key])
+	observation["delta"] = delta
+	return observation
 
 
 ## Staged Home preparation can cross many frames; tolerate bounded scheduling, not an unbounded wait.

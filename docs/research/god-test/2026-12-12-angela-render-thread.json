@@ -1,0 +1,415 @@
+{
+  "experiment": "Multicore 2.1 / controlled native Ugly Stik circuit on Angela",
+  "source": "38d6b41ce1a3b3fe0c9a7bf8f8107fee45928d46",
+  "environment": "MacBookAir10,1; Apple M1 with 7 GPU cores and 8 GiB; macOS 27.0.1; AC power; internal Retina panel 2560x1600. Each run used a private project and profile under an exclusive host lock.",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "command": "python3 tools/godtest/godtest.py run soak --start airborne --aircraft jensen-das-ugly-stik-60 --sample-s 35 --timeout-s 260 --phase-timeout-s 160 --resolution 2560x1600 --window-mode MODE --render-scale 100 --rendering-method mobile --rendering-driver metal --scene-detail medium --sky classic --max-fps 0 --vsync-mode disabled --resources --render-thread THREAD --snapshot FROZEN --godot ENGINE --out NEW_DIR",
+  "measurement": "Complete right_circuit phase. FPS is Godot loop throughput over wall time. Native drawable pixels and physical presentation were unobserved. Do not pool window modes.",
+  "runs": [
+    {
+      "run": "safe-1",
+      "desktop": "locked",
+      "actual_separate_thread": false,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "not_run",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "driver",
+        "text": "flight became ready paused: the app window is not focused; unlock the desktop and keep the app in front",
+        "where": "runtime.json failure_snapshot, events.jsonl"
+      },
+      "engine_error_count": 0,
+      "engine_warning_count": 0,
+      "finalize_thread_error": false,
+      "leaked_objects": 0,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "d102898ea60b2ba5f52300328d2c98d5e7dab56627a0abc1f86d783dc6fac3a6",
+        "runtime.json": "bd3e0c56a90cd1021e06ef72e4c47d349ca505929d0038a604c9708fd0880e33",
+        "execution.json": "090c3c25978615bc0640665ea0e707e0eb989355af1161824c626a664e391d05",
+        "bridge/engine.log": "f927ee1decd230a91849c2d3b3e17b02f1f1112371772f0217d8e454c4d954ac"
+      }
+    },
+    {
+      "run": "separate-1",
+      "desktop": "locked",
+      "actual_separate_thread": true,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "not_run",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "driver",
+        "text": "flight became ready paused: the app window is not focused; unlock the desktop and keep the app in front",
+        "where": "runtime.json failure_snapshot, events.jsonl"
+      },
+      "engine_error_count": 1,
+      "engine_warning_count": 39,
+      "finalize_thread_error": true,
+      "leaked_objects": 2,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "05db3e64a46052ffe297e159171957c8e809494071dd1c248637138962b158f2",
+        "runtime.json": "67a0a2950c56378c92ce2e58dd6a878a29ae1984eda7b168f82663ce814b997c",
+        "execution.json": "a36e3a45d11a29796da228645ba6e5a59cb81429c36b317dcab82a75c8cfbb88",
+        "bridge/engine.log": "9e9cfbad0f6c0e4613161d66817d86706396b162ec7dec790083ba13fe08904b"
+      }
+    },
+    {
+      "run": "safe-2",
+      "desktop": "unlocked",
+      "actual_separate_thread": false,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "issue",
+        "text": "actual window dimensions differ from requested workload",
+        "where": "report.json issues"
+      },
+      "engine_error_count": 0,
+      "engine_warning_count": 0,
+      "finalize_thread_error": false,
+      "leaked_objects": 0,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "09c5a5430a99325d1e20ed6d4a2cc69f1abe3a4f470824c05b7b107eb0f82a2a",
+        "runtime.json": "307790d032f5a0a40512b712f54b02dbe64f65637f86fa72ce3cf40341cf8597",
+        "execution.json": "efb69a4a47070f81911618033c0e6dcebd4a24ea4e077ad1e0530f7ed45e7744",
+        "bridge/engine.log": "819100a425c03002d335c426023e4cc693aaa50a9f00bb91e3ff7485f29838ae",
+        "frame_stream": "b4bc66379225fc8f50b7cfb561bd68696b670fc2c15f1fe9424676ad35a40a74"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.020776,
+        "sim_wall": 1.0000016371234415,
+        "frames": 1390,
+        "p50_ms": 25.772,
+        "p95_ms": 32.765,
+        "p99_ms": 34.289,
+        "max_ms": 35.489,
+        "fps": 39.69732134756013,
+        "fps_1pct_low": 28.699472371238713,
+        "over_33ms": 36,
+        "window_size": [
+          2880,
+          1800
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 9,
+        "end_tick": 8414,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    },
+    {
+      "run": "separate-2",
+      "desktop": "unlocked",
+      "actual_separate_thread": true,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "issue",
+        "text": "engine errors recorded",
+        "where": "report.json issues"
+      },
+      "engine_error_count": 1,
+      "engine_warning_count": 25,
+      "finalize_thread_error": true,
+      "leaked_objects": 2,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "5183958502b838b0ea66ebb28adf36c23f328527d2e02582889d4bef7692318e",
+        "runtime.json": "a1d7dbcd7f8d6d038541cf8ad1d48a0ad11ba96a67bc36d1f4db67e8a7cf872b",
+        "execution.json": "92466eb4413dd7ffdf6daa407d299b7f1abb069a8c9b69f5f6fed39429581cd0",
+        "bridge/engine.log": "456223caa477e441a7d917c6e2d8e7631718423923744c127e97d737bfddf54a",
+        "frame_stream": "cbb3e9539cdef01394d1ec60b9bd2931bbba0afb01c91deb01022777f7712261"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.023456,
+        "sim_wall": 0.9999251168512134,
+        "frames": 1394,
+        "p50_ms": 25.75,
+        "p95_ms": 33.312,
+        "p99_ms": 34.994,
+        "max_ms": 55.83,
+        "fps": 39.821793759273596,
+        "fps_1pct_low": 24.60378444056672,
+        "over_33ms": 68,
+        "window_size": [
+          2880,
+          1800
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 14,
+        "end_tick": 8419,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    },
+    {
+      "run": "separate-3",
+      "desktop": "unlocked",
+      "actual_separate_thread": true,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "issue",
+        "text": "engine errors recorded",
+        "where": "report.json issues"
+      },
+      "engine_error_count": 1,
+      "engine_warning_count": 64,
+      "finalize_thread_error": true,
+      "leaked_objects": 2,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "7de8826081f44946ce05fa0d2e7dd67217a65698679599c7e59510a291e8f555",
+        "runtime.json": "9532ca0aa70172ecd7b38590f0b6207e0d951308001f857a8c2925ab6125ec38",
+        "execution.json": "f756e1249c56bbedbc467560c3dae249a31754bd00396303858f14b216e2a4a6",
+        "bridge/engine.log": "eb3b71a4065d2aad1fac397f3a4ffeb2be89e6c5de075d20daf988291a95c047",
+        "frame_stream": "40d67b9fa31d7edd61d584769d4f3804eb0eaae916ce06b74ed22c228bbd1b54"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.039805,
+        "sim_wall": 0.9999342176704465,
+        "frames": 1392,
+        "p50_ms": 25.729,
+        "p95_ms": 33.709,
+        "p99_ms": 36.512,
+        "max_ms": 58.979,
+        "fps": 39.74682188181328,
+        "fps_1pct_low": 23.000178693696004,
+        "over_33ms": 90,
+        "window_size": [
+          2880,
+          1800
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 14,
+        "end_tick": 8423,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    },
+    {
+      "run": "safe-3",
+      "desktop": "unlocked",
+      "actual_separate_thread": false,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "issue",
+        "text": "actual window dimensions differ from requested workload",
+        "where": "report.json issues"
+      },
+      "engine_error_count": 0,
+      "engine_warning_count": 0,
+      "finalize_thread_error": false,
+      "leaked_objects": 0,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "484ba0a569e579b7b077076b84a38b57f7fb348209cf00f81732849bb78449d0",
+        "runtime.json": "e5da73fbcf84e1459a3a4cae0be0a22efc8cb8b578162f52b0f080af3e555504",
+        "execution.json": "b0484693e6b37b3afcb0b4bd9dc840c7d61e5913a787c681ca26aec555fb48f3",
+        "bridge/engine.log": "65c266fc19db4a0841fba9a0207fec896cb519f358a0e2d53ab0cad5c1db1a50",
+        "frame_stream": "7419a0c6621abfd15a22b38b088ac3725637a75cea75074c7c590665e745fc04"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.044183,
+        "sim_wall": 0.9999281954059729,
+        "frames": 1393,
+        "p50_ms": 25.797,
+        "p95_ms": 33.005,
+        "p99_ms": 34.222,
+        "max_ms": 37.825,
+        "fps": 39.75647234228125,
+        "fps_1pct_low": 28.369103863653724,
+        "over_33ms": 42,
+        "window_size": [
+          2880,
+          1800
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 10,
+        "end_tick": 8420,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    },
+    {
+      "run": "separate-window",
+      "desktop": "unlocked",
+      "actual_separate_thread": true,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "ineligible",
+      "performance_verdict": "not_qualified",
+      "harness_root_cause": {
+        "kind": "issue",
+        "text": "engine errors recorded",
+        "where": "report.json issues"
+      },
+      "engine_error_count": 1,
+      "engine_warning_count": 82,
+      "finalize_thread_error": true,
+      "leaked_objects": 2,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "3290460ddf06ef9b0a3a06d3ba1bdaf0490423ea01a9499e1f192d92fdd52aed",
+        "runtime.json": "17704c4a91f14326f070096e6c26cbf9e81e2df40446d9567d0098f0d1239652",
+        "execution.json": "9d22b6ea74447a70eafbfe96037482177bfc80db971e6dcd8be0f8788de26f51",
+        "bridge/engine.log": "3a5a916ea19d61a2eee3887f44cae6a1edd829a59d46bd6f1426c7833bd33faf",
+        "frame_stream": "7181939988246c748ac8703a37afc5482cc9929b38e34b7610e4a8499154a720"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.022833,
+        "sim_wall": 0.9999429039145217,
+        "frames": 1634,
+        "p50_ms": 21.726,
+        "p95_ms": 29.067,
+        "p99_ms": 32.143,
+        "max_ms": 49.874,
+        "fps": 46.675816345459545,
+        "fps_1pct_low": 27.443500692948394,
+        "over_33ms": 7,
+        "window_size": [
+          2560,
+          1600
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 12,
+        "end_tick": 8417,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    },
+    {
+      "run": "safe-window",
+      "desktop": "unlocked",
+      "actual_separate_thread": false,
+      "viewport_gpu_polls": 0,
+      "flight_verdict": "completed",
+      "data_verdict": "valid",
+      "performance_verdict": "single_run_screen",
+      "harness_root_cause": null,
+      "engine_error_count": 0,
+      "engine_warning_count": 0,
+      "finalize_thread_error": false,
+      "leaked_objects": 0,
+      "supervisor_stopped_process": true,
+      "forced_shutdown": false,
+      "source_or_engine_changed": false,
+      "artifacts_sha256": {
+        "summary.json": "d63b14a8deb2b4265019db3b244841adc785d56fb286beac3f927aca08cd9b30",
+        "runtime.json": "9c943e1321e15f2a7983f6c4c02b717ecfb8a81cd373b8d3a6b2af56cb877cb9",
+        "execution.json": "692620c879f54324a96a8fa8687e935f1e0b49ba82a5039214745ad96f25da50",
+        "bridge/engine.log": "149569cd87d984d8846676150a5eecc72fcc1c64b508b3b01f327da3e74c6233",
+        "frame_stream": "d0643ba417d53adf572a9cf6354191b4292b718831ffd2e4a384d807266f0a1d"
+      },
+      "circuit": {
+        "id": "0-4-right_circuit",
+        "status": "complete",
+        "reason": "",
+        "wall_s": 35.02723,
+        "sim_wall": 0.9999363352454647,
+        "frames": 1636,
+        "p50_ms": 21.891,
+        "p95_ms": 27.988,
+        "p99_ms": 29.43,
+        "max_ms": 33.481,
+        "fps": 46.719145174432036,
+        "fps_1pct_low": 33.05245631394876,
+        "over_33ms": 1,
+        "window_size": [
+          2560,
+          1600
+        ],
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync": "disabled",
+        "max_fps": 0,
+        "scale_3d": 1.0,
+        "start_tick": 9,
+        "end_tick": 8415,
+        "focus_losses": 0,
+        "backend": "native"
+      },
+      "home_returned": true
+    }
+  ]
+}

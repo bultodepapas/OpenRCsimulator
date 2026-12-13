@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_gpu_defaults()
 	_test_independent_field_details()
 	_test_dynamic_resolution_gpu_defaults()
+	_test_adapter_review()
 	_reset()
 	print("display preferences checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -53,6 +54,7 @@ func _run() -> void:
 	_check("legacy file preserves existing display and accessibility choices", migrated.window_mode == "borderless"
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
+		and migrated.scene_lights == "auto" and migrated.balloon_model == "auto" and migrated.mountain_rainbow
 		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
 	_check("legacy schema stays writable without a warning", migrated.writable and migrated.note.is_empty())
 	_check("legacy settings rewrite succeeds with additive defaults", DisplayPreferences.save_to(PREFS, migrated) == OK)
@@ -69,6 +71,11 @@ func _run() -> void:
 		and rewritten_load.window_resolution == "auto" and rewritten_load.max_fps == 0
 		and rewritten_load.vsync_mode == "enabled" and rewritten_load.msaa_3d == 2)
 
+	for level: String in DisplayPreferences.SCENE_LIGHT_LEVELS:
+		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.scene_lights = level
+		_check("scene lighting request %s persists" % level, DisplayPreferences.save_to(PREFS, candidate) == OK
+			and DisplayPreferences.load_from(PREFS).scene_lights == level)
 	for window_mode: String in DisplayPreferences.WINDOW_MODES:
 		var candidate: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 		candidate.window_mode = window_mode
@@ -396,7 +403,7 @@ func _independent_recovery() -> void:
 	var chosen: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	chosen.merge({"window_mode": "borderless", "window_resolution": "1920x1080", "ui_scale": 1.5,
 		"max_fps": 120, "vsync_mode": "disabled", "msaa_3d": 1, "reconstruction": "fsr2_quality",
-		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "opaque_panels": true,
+		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "opaque_panels": true,
 		"reduced_motion": true, "menu_volume": 0.2, "master_volume": 0.3,
 		"aircraft_lighting_quality": "high", "camera_fov": 60}, true)
 	var cases := [
@@ -404,7 +411,7 @@ func _independent_recovery() -> void:
 		["display", "ui_scale", 1.13], ["graphics", "max_fps", 75],
 		["graphics", "vsync_mode", "adaptive"], ["graphics", "msaa_3d", 4],
 		["graphics", "reconstruction", "unknown"], ["graphics", "fsr2_sharpness", 2.0],
-		["graphics", "scene_detail", "unknown"], ["graphics", "birds", "unknown"],
+		["graphics", "mountain_rainbow", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],
 	]
@@ -582,13 +589,69 @@ func _test_independent_field_details() -> void:
 	_check("a legacy field defaults to full detail", store.config.tree_detail == "full" and store.config.ground_detail == "full")
 	_check("fresh profile persists independent simple choices",
 		store.apply_gpu_defaults(true) == OK and store.config.tree_detail == "simple" and store.config.ground_detail == "simple")
+	_check("the lightweight GPU starts with the mountain rainbow unchecked", not store.config.mountain_rainbow)
 	var manual := store.config.duplicate()
 	manual.tree_detail = "off"
-	_check("tree visibility persists independently of ground detail",
+	manual.mountain_rainbow = true
+	_check("manual tree and rainbow choices persist independently of ground detail",
 		store.save(manual) == OK and DisplayPreferences.new(PREFS).config == manual)
 	manual.ground_detail = "invalid"
 	_check("invalid ground detail is rejected without losing tree choice",
 		store.save(manual) == ERR_INVALID_DATA and DisplayPreferences.new(PREFS).config.tree_detail == "off")
+	var older := ConfigFile.new()
+	older.load(PREFS)
+	older.erase_section_key("graphics", "mountain_rainbow")
+	older.save(PREFS)
+	for adapter: String in ["Intel(R) UHD Graphics 630", "Apple M1 (Apple7)", "NVIDIA GeForce RTX 3090"]:
+		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter)
+		var expected := adapter != "Intel(R) UHD Graphics 630"
+		_check("missing rainbow option and Restore use the hardware default for " + adapter,
+			DisplayPreferences.new(PREFS).config.mountain_rainbow == expected
+			and DisplayPreferences.recommended_defaults().mountain_rainbow == expected)
+	DisplayPreferences.first_run_defaults = previous
+
+
+func _test_adapter_review() -> void:
+	_reset()
+	var previous := DisplayPreferences.first_run_defaults
+	var integrated := AutoGraphicsPolicy.first_run("Intel(R) UHD Graphics 630", "Windows", 1.0, 60.0,
+		{compatibility_adaptation_supported = true})
+	DisplayPreferences.first_run_defaults = integrated
+	var store := DisplayPreferences.new(PREFS)
+	_check("first GPU identity and automatic ownership are saved together", store.apply_gpu_defaults(true, "uhd 630") == OK)
+	var manual := store.config.duplicate()
+	manual.max_fps = 60
+	manual.tree_detail = "off"
+	_check("manual cap and trees release ownership", store.save(manual) == OK)
+	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("NVIDIA GeForce RTX 3090", "Windows")
+	var original := FileAccess.get_file_as_string(PREFS)
+	store = DisplayPreferences.new(PREFS)
+	_check("different GPU keeps disk and running choices until review", store.apply_gpu_defaults(false, "rtx 3090") == OK
+		and store.config == manual and FileAccess.get_file_as_string(PREFS) == original)
+	var changes := store.adapter_review_changes()
+	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
+		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"
+		and changes.get("ground_detail") == "full" and changes.get("mountain_rainbow") == true
+		and not changes.has("max_fps") and not changes.has("tree_detail"))
+	var accepted := manual.merged(changes, true)
+	store.writable = false
+	_check("failed Keep preserves the complete pending review", store.save_adapter_review(accepted, false) == ERR_FILE_NO_PERMISSION
+		and store.config == manual and store.adapter_review_changes() == changes)
+	store.writable = true
+	_check("kept review stores only permitted changes", store.save_adapter_review(accepted, false) == OK and store.config == accepted)
+	store = DisplayPreferences.new(PREFS)
+	store.apply_gpu_defaults(false, "rtx 3090")
+	_check("accepted review survives restart and offers undo", store.config == accepted and store.adapter_review_changes().is_empty()
+		and store.adapter_review_changes(true).get("render_scale") == 75)
+	var edited := accepted.duplicate()
+	edited.ground_detail = "simple"
+	store.save(edited)
+	var undo := store.adapter_review_changes(true)
+	_check("undo respects a later manual edit", not undo.has("ground_detail") and not undo.has("tree_detail"))
+	_check("undo survives another restart on the same GPU", store.save_adapter_review(edited.merged(undo, true), true) == OK)
+	store = DisplayPreferences.new(PREFS)
+	store.apply_gpu_defaults(false, "rtx 3090")
+	_check("reverted values stay chosen", store.config == manual and store.adapter_review_changes(true).is_empty())
 	DisplayPreferences.first_run_defaults = previous
 
 

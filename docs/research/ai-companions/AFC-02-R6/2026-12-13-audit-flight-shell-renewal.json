@@ -1,0 +1,175 @@
+{
+  "source_commit": "8b2868d444acb918cb9e235530281df710e5469c",
+  "application_commit": "b83d9d69256496c33618d89ee086a41f67089383",
+  "application_tree": "3e7303201da5093aa70d96126fe70ccf7a70d1ef",
+  "previous_behavior_qualification": "2026-12-13-round4-behavior-renewal.json",
+  "environment": {
+    "platform": "Linux x86_64, headless, Dummy audio",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "source_scope": "The solver replay used the full application tree at source_commit. The consumer checks used the listed behavior and solver pins. Later shared-checkout changes to flag rendering and the Help screen fall outside those pins.",
+  "changes": "Main and AppRoot add landing practice, protect failed interactive starts, and coordinate Home, pause and flight-exit operations. Landing lessons exclude the saved Club companion roster.",
+  "behavior_manifest": {
+    "sources": 16,
+    "changed": {
+      "res://app_root.gd": {
+        "before": "6946696913fc97fc22188aaa0dcef273f26f1fa82462e78569464c460e7c30ed",
+        "after": "3be510b0dcd4be623cfd64d013702fc8f6ef1cdd7b5d4a1ee82d6aa5947a4f2e"
+      },
+      "res://main.gd": {
+        "before": "5d9baaa930de8fb4b7446c239cf3a27011884ba5235209170e492aee8ba945ce",
+        "after": "078fa56441430cb4be32f56190bae128acf70645afd2f5b5af93cf48f45714d1"
+      }
+    },
+    "before_manifest": "37aff314f86ccde2c55e5db95365a3e0fffa3156143c6d7be9cfd33812584fe6",
+    "new_manifest": "89edb72033e7af0d7f3afa9b8be7159a673f0356f69c2116419776b21c182ead",
+    "new_profile": "6b4534b14c5c1c7fc1de03ae00b880491a214e67679b906daa33eb737bcea421"
+  },
+  "solver_rebind": {
+    "receipt": "../AFC-02/rebinds/2026-12-13-5d690127-to-5d4146e0.json",
+    "baseline": "full",
+    "tapes": 9,
+    "rows_per_tape": 2881,
+    "solver_sha256": "5d4146e03804414691320382eff3c90da8353809e70d0a62ece5726b5ffc807c"
+  },
+  "commands": {
+    "solver": "python3 tools/companions/rebind.py --baseline full --jobs 1 --accept",
+    "tool_tests": "python3 tools/companions/test_rebind.py",
+    "checks": "tools/godot/run_checked.py with the pinned editor, --headless --path app --audio-driver Dummy --script SCRIPT",
+    "production_args": [
+      "--out=<new file>",
+      "--expect-world=f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664"
+    ]
+  },
+  "tool_tests": {
+    "passed": 49
+  },
+  "negative_controls": "Before renewal the candidate refused the accepted solver and stale Main/AppRoot pins. With only the solver renewed, OPENRC_BEHAVIOR_EXPECT_REFUSAL=1 required source-specific rejection from production admission. The manifest suite mutated each of the sixteen source buffers independently and checked invalid manifest structures.",
+  "strict_shell_and_restore": "Scratch copies of test_companions_shell.gd and test_companions_restore.gd omit the single editor-only accept_current_solver_for_tests() invocation. All other test code is identical.",
+  "lesson_check": "Scratch copy of test_landing_practice.gd sets the saved config to three companions before opening the briefing. Both directions verify that the lesson disables companions while the saved request stays enabled.",
+  "scratch_probes_sha256": {
+    "strict-shell.gd": "f68a0272b4c4d03842d333966de953c735022b7dc5fa4fbcdf98ae33412a2598",
+    "strict-restore.gd": "7b9908fdddd2b33558643044b0a02c5cf1160460555d5128642557cd9e23b4d1",
+    "lesson.gd": "281b8cc5a930cf09507106a3e3747ea5cb33b84f5663fce20b84bdf7b490b21c",
+    "manual-approach.gd": "7970fb013962014eca28a25d453fe7689623f523faf5a0d5a29be3b7d494b492"
+  },
+  "checks": {
+    "before-behavior_manifest": {
+      "result": "refused",
+      "engine_log_sha256": "1855d948d708b2e8245f36d65253f705cd37fd764feddfe43b861b9e9f1fc701",
+      "completion": "companion behavior manifest: 7 checks, 2 failed",
+      "refusals": [
+        "FAIL current source set matches the expected admission outcome [\"behavior source \\'res://app_root.gd\\': current source does not match the qualified manifest\", \"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"]",
+        "FAIL actual profile admission enforces the manifest [\"behavior source \\'res://app_root.gd\\': current source does not match the qualified manifest\", \"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\", \"solver.sha256: current normalized physics and simulation sources do not match this profile; run python3 tools/companions/rebind.py\"]"
+      ]
+    },
+    "before-profiles": {
+      "result": "refused",
+      "engine_log_sha256": "d8bd85b3dfde871e4c27426f021eb2f240106fc226f4d1b4d582d3daa5bec106",
+      "refusals": [
+        "FAIL companion qualification pins the current physics/sim/failures identity",
+        "FAIL current Stik and Club profiles validate"
+      ]
+    },
+    "behavior_manifest": {
+      "result": "passed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "completion": "companion behavior manifest: 39 checks, 0 failed"
+    },
+    "draft_refresh": {
+      "result": "passed",
+      "engine_log_sha256": "55412fcc9880e45f51ecd4f607e3a6ec2d9075ddf98fe43a7857b4d78fbb699f",
+      "engine_warning_count": 3,
+      "completion": "companions draft refresh: 60 checks, 0 failed"
+    },
+    "landing-roster-exclusion": {
+      "result": "passed",
+      "engine_log_sha256": "47a7ffb541a4aadde393d91d625653cba373c6970dd3f39e8d4457db30e81dc6",
+      "engine_warning_count": 3,
+      "completion": "Landing practice: 0 failed"
+    },
+    "lifecycle": {
+      "result": "passed",
+      "engine_log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f",
+      "completion": "companions lifecycle: 653 checks, 0 failed; 50 headless cycles, 10 visual/audio cycles"
+    },
+    "manager": {
+      "result": "passed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "completion": "companions manager: 53 checks, 0 failed"
+    },
+    "manual-approach": {
+      "result": "passed",
+      "engine_log_sha256": "9cf5b2a10218ce2a277ef2aa6cd6771b1ce1ffdd85742a947b5dbdab70284c29",
+      "engine_warning_count": 3
+    },
+    "production": {
+      "result": "passed",
+      "engine_log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e",
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE"
+    },
+    "profiles": {
+      "result": "passed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed"
+    },
+    "record": {
+      "result": "passed",
+      "engine_log_sha256": "b3de422deb220c15267cad176d65426a26e088140296c18e4ea2bb464f4b3be3",
+      "completion": "companions record: 156 checks, 0 failed"
+    },
+    "stale-source-refusal": {
+      "result": "passed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd",
+      "completion": "companion behavior manifest: 8 checks, 0 failed"
+    },
+    "strict-restore": {
+      "result": "passed",
+      "engine_log_sha256": "cd9cdf90777a94b260a61602614246b2bca4dbc7e6c8dfbcbc0c3597e01f56c2",
+      "engine_warning_count": 3,
+      "completion": "companion restore lifecycle: 36 checks, 0 failed"
+    },
+    "strict-shell": {
+      "result": "passed",
+      "engine_log_sha256": "88cdbee8c52b2b0ed4af064a7502319ec1b7f116da9ce77ddd6c01d3f7085e29",
+      "engine_warning_count": 3,
+      "completion": "Companions shell: 0 failed"
+    }
+  },
+  "engine_warnings": [
+    "'res://assets/scenery/population/crossover.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+    "'res://assets/scenery/population/hatch.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'.",
+    "'res://assets/scenery/population/sedan.glb': In external resource #4, invalid UID: 'uid://bgl5g80penoyf' - using text path instead: 'res://assets/scenery/population/textures/3c43b0952b394597e91e5b54b82138e04748502e451e33c12d1d72ba0024b8a0.png'."
+  ],
+  "production": {
+    "reference": "docs/research/native-kernel/NK-3/fleet-collision-world-2026-12-12-hedge/verification.json#live_companions",
+    "all_fields_equal": true,
+    "report_sha256": "f877288fd57dfd55222afba5f7cb388a069e52539b9181b81ffc033844c1605d",
+    "count": 3,
+    "ticks": 28800,
+    "min_clearance_m": 34.5677852280569
+  },
+  "scope": "Stock Ugly Stik airborne Club circuits on the pinned Linux editor, including Home launch, pause, restart and restore. The paired candidate replays compare the retained command tapes. Display, physical controls and other aircraft require separate evidence.",
+  "manual_approach": {
+    "arguments": [
+      "--approach=west",
+      "--weather=calm",
+      "--companions=3",
+      "--physics-backend=native"
+    ],
+    "player_backend": "native",
+    "companion_backends": [
+      "gdscript_reference",
+      "gdscript_reference",
+      "gdscript_reference"
+    ],
+    "initial_position_ned_m": [
+      15.0,
+      144.0,
+      -6.0
+    ],
+    "accepted_ticks_per_actor": 48,
+    "native_library_sha256": "bdce9dd8642788930c529c1a05da4b79f5410e5c87e2a1fcff383dcabc5dfb65"
+  }
+}

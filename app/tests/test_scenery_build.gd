@@ -368,6 +368,14 @@ func _test_tiers() -> void:
 	for q: String in ["low", "balanced", "high"]:
 		var r := Scenery.build(_field, _scenery, {audio = false, birds = false, theme = "", quality = q})
 		counts[q] = r.get_meta("stats")
+		var finishes := r.get_node("BuildingRoofs").find_children("PavilionFinishes", "MeshInstance3D", true, false)
+		_check("%s pavilion finish follows scene detail" % q, finishes.size() == (0 if q == "low" else 1))
+		if not finishes.is_empty():
+			var skin := finishes[0] as MeshInstance3D
+			var material := skin.mesh.surface_get_material(0) as ShaderMaterial
+			_check("pavilion has one fitted opaque finish with its plaster map", skin.mesh.get_surface_count() == 1
+				and material != null and material.get_shader_parameter("plaster") is Texture2D
+				and skin.get_parent().get_meta("damage_motion_id") == "prop:pavilion:00")
 		motion_counts[q] = {rotor = 0, flag = 0, crown = 0, bush_tips = 0}
 		for part: Node in r.get_node("Motion").get_children():
 			for kind: String in motion_counts[q]:

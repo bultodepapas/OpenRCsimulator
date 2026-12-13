@@ -7,9 +7,9 @@ func _initialize() -> void:
 		"res://assets/landscape/pit-shelter/corrugated_iron_02_diff_2k.jpg",
 		"res://assets/landscape/pit-shelter/corrugated_iron_02_nor_gl_2k.png",
 		"res://assets/landscape/pit-shelter/corrugated_iron_02_arm_2k.jpg",
-		"res://assets/landscape/flightline/Wood049_1K-JPG_Color.jpg",
-		"res://assets/landscape/flightline/Wood049_1K-JPG_NormalGL.jpg",
-		"res://assets/landscape/flightline/Wood049_1K-JPG_Roughness.jpg",
+		"res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg",
+		"res://assets/landscape/pilot-station/Wood050_1K-JPG_NormalGL.jpg",
+		"res://assets/landscape/pilot-station/Wood050_1K-JPG_Roughness.jpg",
 	]
 	var resources: Array[Resource] = []
 	for file: String in files:

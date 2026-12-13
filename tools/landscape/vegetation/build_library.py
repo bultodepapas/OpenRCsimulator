@@ -13,6 +13,8 @@ import struct
 import sys
 from zipfile import BadZipFile, ZipFile
 
+import hedge_trees
+
 
 ROOT = Path(__file__).resolve().parents[3]
 ARCHIVE = ROOT / "assets/landscape/vegetation/source/quaternius_stylized_nature_megakit_standard.zip"
@@ -1018,6 +1020,9 @@ def catalog_for(
     add_converted_plant_pack(catalog, pending_files, "dasy_forest_2026",
         {"forest_leafy_shrub": 144}, "LICENSE_FOREST.txt", "shrub", "dasy444",
         "A forest (3) with a road at night for game — selected shrub")
+    hedge_trees.install(catalog, pending_files)
+    add_converted_plant_pack(catalog, pending_files, "nettle_plant", {"polyhaven_nettle_cards": 4},
+        "LICENSE_NETTLE.txt", "grass", "Rico Cilliers and Rob Tuytel", "Poly Haven Nettle Plant")
     return catalog, pending_files
 
 
@@ -1454,8 +1459,8 @@ def add_converted_plant_pack(catalog: dict, library_files: dict[str, bytes], sou
     catalog["files"].append({"path": notice.name, "source_entry": notice.relative_to(ROOT).as_posix(),
                              "bytes": len(notice_bytes), "sha256": sha256_bytes(notice_bytes)})
     catalog["sources"].append({"id": source_id, "title": title,
-        "author": author, "url": manifest["source"]["url"], "license": "CC BY 4.0",
-        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "author": author, "url": manifest["source"]["url"], "license": manifest["source"].get("license", "CC BY 4.0"),
+        "license_url": manifest["source"].get("license_url", "https://creativecommons.org/licenses/by/4.0/"),
         "license_evidence": notice.relative_to(ROOT).as_posix(), "license_sha256": sha256_bytes(notice_bytes),
         "conversion_proof": proof.relative_to(ROOT).as_posix(), "conversion_proof_sha256": sha256_bytes(proof_bytes),
         "source": manifest["source"]})

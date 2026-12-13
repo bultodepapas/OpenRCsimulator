@@ -145,7 +145,8 @@ func start(root: Node) -> bool:
 	if _started or root == null or not root.is_inside_tree():
 		return false
 	_tree = root.get_tree()
-	_separate_render_thread = int(ProjectSettings.get_setting("rendering/driver/threads/thread_model", 1)) == 2
+	# start runs on the main thread, even when the render thread was selected on the command line.
+	_separate_render_thread = not RenderingServer.is_on_render_thread()
 	_low = LowBracket.new(self, MIN_PRIORITY)
 	_high = HighBracket.new(self, MAX_PRIORITY)
 	_attach.call_deferred(root)
@@ -203,6 +204,8 @@ func metadata() -> Dictionary:
 	var result: Dictionary = METADATA.duplicate(true)
 	result.started = _started
 	result.separate_render_thread = _separate_render_thread
+	if _started:
+		result.render_thread_source = "rendering_server_main_thread"
 	return result
 
 

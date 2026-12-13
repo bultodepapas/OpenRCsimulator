@@ -2,6 +2,7 @@
 extends SceneTree
 
 const UiDriver := preload("res://tests/ui_driver.gd")
+const UiScale := preload("res://ui/ui_scale.gd")
 var _checks := 0
 var _failures := 0
 
@@ -52,9 +53,31 @@ func _run() -> void:
 		_check("%s runway choice is restored" % lang, home.start_choice == "runway")
 		_check_layout(home, lang + " airplane runway")
 	home.free()
+	await _check_return_hangar(script)
 	TranslationServer.set_locale(locale)
 	print("Home launch layout: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+## A staged return from Pause opens the Hangar on the same frame that Home enters the tree.
+func _check_return_hangar(script: Script) -> void:
+	root.size = Vector2i(1920, 1080)
+	UiScale.apply(root)
+	var home: Control = script.new()
+	home.set_aircraft("jensen-das-ugly-stik-60")
+	root.add_child(home)
+	home.open_aircraft_catalog("jensen-das-ugly-stik-60")
+	for pixels: Vector2i in [Vector2i(1920, 1080), Vector2i(3840, 2160)]:
+		if root.size != pixels:
+			root.size = pixels
+			UiScale.apply(root)
+		for frame in range(6): await process_frame
+		var bottom: float = home._hangar_panel.get_global_rect().end.y
+		var paint_top: float = home._livery_row.get_global_rect().position.y
+		_check("%s Hangar fills the space above the paint selector" % pixels,
+			home.is_hangar_shown() and is_equal_approx(paint_top - bottom, 16.0))
+		_check("%s Hangar shows multiple complete vehicle rows" % pixels,
+			home._hangar_scroll.size.y >= 2.0 * home._catalog_buttons[0].size.y)
+	home.free()
 
 func _check_layout(home: Control, label: String) -> void:
 	var sidebar: Control = home.get_node("HomeRail")

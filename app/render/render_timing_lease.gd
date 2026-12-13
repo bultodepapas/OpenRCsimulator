@@ -21,6 +21,11 @@ static var _next_token: int = 1
 static var _setter: Callable = Callable()
 
 
+## Explicit GOD TEST render-thread comparisons use the same observer in both arms.
+static func render_thread_experiment() -> bool:
+	return OS.get_environment("OPENRC_GODTEST_RENDER_THREAD_TRIAL") == "1"
+
+
 ## Takes a lease on the viewport's render-time measurement. Returns a positive token, or 0 when the viewport is not
 ## valid or has no render RID. The flag is written only when this is the viewport's first live lease.
 static func acquire(viewport: Viewport, owner: String = "") -> int:

@@ -1,6 +1,7 @@
 ## DR-29/30: parked preview parity and independently driven rotor observers.
 extends SceneTree
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const Data = preload("res://physics/multirotor_data.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
@@ -55,16 +56,39 @@ func _run() -> void:
 func compare(data: Dictionary, path: String) -> void:
 	var parked := Visual.new()
 	var flight := Visual.new()
-	check("parked visual builds", parked.build(data, path, false))
+	check("parked visual builds", parked.build(data, path, false, false))
 	check("default flight visual builds", flight.build(data, path))
 	root.add_child(parked.root)
 	root.add_child(flight.root)
 	await process_frame
+	if flight.complete_rotors:
+		check("two front and two rear diode banks project from the flown ION enclosure",
+			flight._indicators.size() == 2 and flight._indicators.all(func(indicator) -> bool:
+				return indicator._lights.size() == 2 and indicator._lights.all(func(light: Light3D) -> bool:
+					return light.is_visible_in_tree() and light.light_color == indicator._material.emission)))
+		check("parked electronics keep their original lenses and darken their own emitters",
+			parked._indicators.all(func(indicator) -> bool:
+				return not indicator._material.emission_enabled and indicator._lights.is_empty()))
 	check("preview retains Home shadow extent before any flight pose", Shadow.model_extent(parked.root).is_equal_approx(Shadow.model_extent(flight.root)))
 	var body := PackedFloat64Array([2.0, 4.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var stopped := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 	parked.pose(body, stopped, 0.0)
 	flight.pose(body, stopped, 0.0)
+	if flight.complete_rotors:
+		var saved_level := ScenePolicy.level
+		ScenePolicy.level = 1
+		flight.pose(body, stopped, 0.0)
+		check("Essential preserves powered diode lenses without local lights on a held pose",
+			flight._indicators.all(func(indicator) -> bool:
+				return indicator._material.emission_enabled and indicator._lights.all(func(light: Light3D) -> bool:
+					return not light.visible and light.light_energy == 0.0)))
+		ScenePolicy.level = 4
+		flight.pose(body, stopped, 0.0)
+		check("Decorative restores the four powered diode spills on the same pose",
+			flight._indicators.all(func(indicator) -> bool: return indicator._lights.all(func(light: Light3D) -> bool:
+				return light.is_visible_in_tree() and light.light_energy > 0.0)))
+		ScenePolicy.level = saved_level
+		flight.pose(body, stopped, 0.0)
 	var before := visible_geometry(parked.root)
 	check("preview retains exact visible geometry, transforms and materials", before == visible_geometry(flight.root))
 	check("preview retains Home bounds", Presentation.mesh_bounds(parked.root, parked.root) == Presentation.mesh_bounds(flight.root, flight.root))

@@ -1,0 +1,107 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3090",
+	"driver": "vulkan",
+	"engine": "4.8-beta2 (official)",
+	"max_fps": 0,
+	"msaa": 2,
+	"os": "Windows",
+	"passes": [
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 0.0890000015497208,
+			"wall_median_ms": 0.241,
+			"wall_p95_ms": 0.377
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "detailed",
+			"triangles": 1524,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 0.0900000035762787,
+			"wall_median_ms": 0.234,
+			"wall_p95_ms": 0.291
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "detailed",
+			"triangles": 1524,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 0.0900000035762787,
+			"wall_median_ms": 0.234,
+			"wall_p95_ms": 0.329
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 0.0890000015497208,
+			"wall_median_ms": 0.231,
+			"wall_p95_ms": 0.27
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.120999999344349,
+			"wall_median_ms": 0.237,
+			"wall_p95_ms": 0.307
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.150999993085861,
+			"wall_median_ms": 0.237,
+			"wall_p95_ms": 0.381
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.150999993085861,
+			"wall_median_ms": 0.235,
+			"wall_p95_ms": 0.322
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.119999997317791,
+			"wall_median_ms": 0.233,
+			"wall_p95_ms": 0.373
+		}
+	],
+	"renderer": "forward_plus",
+	"samples_per_pass": 90,
+	"scale_3d": 1.0,
+	"viewport_px": [
+		1920,
+		1080
+	],
+	"vsync": 0,
+	"warmup_per_pass": 30
+}

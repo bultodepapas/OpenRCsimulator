@@ -1,0 +1,97 @@
+## Rendered SUN-02/03 coverage regression. Compare the production quad with the
+## same fragment shader drawn across the whole viewport. Run with a real GPU.
+extends SceneTree
+
+const Glare := preload("res://render/landscape_upgrade/sun_glare.gd")
+const Clock := preload("res://render/shader_clock.gd")
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Glare coverage needs a rendered viewport.")
+		quit(1)
+		return
+	Clock.register()
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(800, 500)
+	var camera := Camera3D.new()
+	camera.far = 500.0
+	root.add_child(camera)
+	camera.make_current()
+	var backdrop := MeshInstance3D.new()
+	var plane := QuadMesh.new()
+	plane.size = Vector2(2500, 2000)
+	backdrop.mesh = plane
+	backdrop.position.z = -310.0
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.12, 0.15, 0.18)
+	backdrop.material_override = material
+	root.add_child(backdrop)
+
+	var overlay := MeshInstance3D.new()
+	overlay.mesh = Glare._quad()
+	Glare._configure_overlay(overlay)
+	root.add_child(overlay)
+	var source: String = Glare.GLARE_SHADER.code
+	var vertex_start := source.find("void vertex() {")
+	var vertex_end := source.find("\n}", vertex_start)
+	if vertex_start < 0 or vertex_end < 0:
+		printerr("Cannot build the full-screen reference for the glare vertex shader.")
+		quit(1)
+		return
+	var full_screen := Shader.new()
+	# Keep every varying and depth lookup. Override only the final clip position.
+	full_screen.code = source.insert(vertex_end, "\n\tPOSITION = vec4(VERTEX.xy, 1.0, 1.0);")
+	var ok := true
+	for view: String in ["lens", "eye", "behind", "perpendicular", "frustum", "portrait_msaa", "scaled"]:
+		var lens := view in ["lens", "portrait_msaa"]
+		var dir := Vector3(-0.67, 0.33, -1.0)
+		if view == "behind":
+			camera.fov = 100.0
+			dir = Vector3(1.0, -0.4, 0.12)
+		elif view == "perpendicular":
+			dir = Vector3(1.0, -0.35, 0.0)
+		elif view == "frustum":
+			camera.set_frustum(0.2, Vector2(0.03, -0.04), 0.08, 500)
+		elif view == "portrait_msaa":
+			root.size = Vector2i(400, 640)
+			camera.set_perspective(68, 0.05, 500)
+			root.msaa_3d = Viewport.MSAA_4X
+			dir = Vector3(0.13, -0.32, -1.0)
+		elif view == "scaled":
+			root.scaling_3d_scale = 0.667
+		var actual := Glare._pass_material(1 if lens else 0)
+		actual.set_shader_parameter("optics", 1 if lens else 0)
+		actual.set_shader_parameter("far_distance", 200.0)
+		actual.set_shader_parameter("source_dir", dir.normalized())
+		actual.set_shader_parameter("source_scale", 20.0)
+		var reference := Glare._pass_material(1 if lens else 0)
+		reference.shader = full_screen
+		for uniform_info: Dictionary in actual.shader.get_shader_uniform_list():
+			var value: Variant = actual.get_shader_parameter(uniform_info.name)
+			if value != null:
+				reference.set_shader_parameter(uniform_info.name, value)
+		var expected := await _capture(overlay, reference)
+		var result := await _capture(overlay, actual)
+		var clear := await _capture(overlay, null)
+		var passed := not expected.is_empty() and expected == result and expected != clear
+		print("Glare coverage ", view, ": ", passed)
+		ok = ok and passed
+	quit(0 if ok else 1)
+
+
+func _capture(overlay: MeshInstance3D, material: ShaderMaterial) -> PackedByteArray:
+	overlay.material_override = material
+	overlay.visible = material != null
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image == null:
+		return PackedByteArray()
+	image.convert(Image.FORMAT_RGB8)
+	return image.get_data()

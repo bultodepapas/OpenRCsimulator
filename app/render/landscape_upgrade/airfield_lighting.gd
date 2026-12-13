@@ -7,6 +7,10 @@ extends Node3D
 const Frames := preload("res://render/frames.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
+const ClubFixtures := preload("res://render/landscape_upgrade/club_fixtures.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+const Occupancy := preload("res://render/lighting/scene_light_occupancy.gd")
+const Selector := preload("res://render/lighting/scene_light_selector.gd")
 const RegionalLighting := preload("res://render/landscape_upgrade/regional_lighting.gd")
 const WINDOW_SHADER: Shader = preload("res://render/landscape_upgrade/window_glow.gdshader")
 const HEAD_PATH := "res://assets/landscape/night-lighting/lamp-head.glb"
@@ -50,6 +54,8 @@ const RUNWAY_MARKER_FADE_END_M := 600.0 # fade the readability aid outside the f
 const RUNWAY_GROUND_SPILL_DIAMETER_M := 0.65 # small dry-turf scatter patch; no reflective streak.
 const RUNWAY_GROUND_SPILL_DISPLAY_CAP := 0.05 # bounded display contribution; no lux claim.
 const RUNWAY_GROUND_SPILL_RADIANCE := 0.02
+const MARKER_RANGE_M := 1.25
+const MARKER_FULL_M := 1.0
 const RUNWAY_EDGE_ROW := "runway_edge_stakes"
 const RUNWAY_THRESHOLD_ROW := "threshold_stakes"
 const FLOOD_HOUSING := Color("#41484a")
@@ -58,7 +64,6 @@ const METAL_DARK := Color("#373c3b")
 const STAKE_BODY := Color("#666a62")
 const WINDOW_WOOD := Color("#514133")
 const WINDOW_DARK := Color("#282522")
-const WINDOW_WARM := Color("#b18a58")
 
 const WINDOW_SPECS: Array[Dictionary] = [
 	# Prefabs._window receives the bottom-left elevation; these are the actual glass-centre heights.
@@ -86,9 +91,38 @@ var _pilot_lamp: OmniLight3D
 var _window_materials: Array[ShaderMaterial] = []
 var _ground_spill_material: ShaderMaterial
 var _ground_spill_node: MultiMeshInstance3D
+var _marker_centres := PackedVector3Array()
+var _marker_edge_indices := PackedInt32Array() # -1 for a bidirectional threshold marker
+var _marker_energies := PackedFloat32Array()
+var _marker_edge: OmniLight3D
+var _marker_inward: SpotLight3D
+var _marker_outward: SpotLight3D
+var _selected_marker := -1
+var _occupancy: Occupancy
+var _peer_revision := -1
+var _last_view_check := -1
+var _view_signature := 0
+var _budget_revision := -1
+var _budget_initialized := false
+var _capture_budget_details := OS.get_cmdline_user_args().has("--capture")
+var _budget_marker_index := -1
+var _budget_damage := -1
+var _budget_powered := false
+var manages_direct_lights := false
+var _grants: Dictionary = {}
+var _meter_source: Dictionary = {}
+var _meter_lights: Dictionary = {}
+var _meter_center := Vector3.ZERO
+var _meter_ground := 0.0
+var _target_cell := Vector3i.ZERO
+var _rank_cell := Vector3i.ZERO
+var _marker_has_direct := false
+var _marker_fade := 0.0
+var _marker_energy := -1.0
 var _last_night_factor := -1.0
 var _last_exposure := -1.0
 var _sdr_local_gain := 1.0
+var _club_fixtures: ClubFixtures
 var _regional: Node3D
 var _poll_valid := false
 var _polled_material: ShaderMaterial
@@ -98,7 +132,7 @@ var _polled_exposure := -1.0
 
 
 ## field_lights is FieldLights.load_from().lights; validated_scenery is the loader's normalized scenery result.
-## No light sources are created for runway markers here: their existing MultiMesh sprites remain authoritative.
+## Stake optics stay batched. Local light is allocated on approach to a powered marker.
 static func build(field: Dictionary, field_lights: Dictionary = {}, validated_scenery: Dictionary = {}, regional := false) -> Node3D:
 	Exposure.register() # the warm window shader shares the existing, live display-exposure global.
 	var fixture_data := field_lights
@@ -109,6 +143,11 @@ static func build(field: Dictionary, field_lights: Dictionary = {}, validated_sc
 	var helper_script: GDScript = load("res://render/landscape_upgrade/airfield_lighting.gd")
 	var node: Variant = helper_script.new()
 	node.name = "AirfieldLighting"
+	node._meter_source = fixture_data
+	for surface: Dictionary in field.get("surfaces", []):
+		if surface.get("id", "") == field.get("runway", ""):
+			node._meter_center = Frames.ned_to_render([float(surface.center_north), float(surface.center_east), -0.5])
+			break
 	node._build_fixture_hardware(fixture_data)
 	node._build_clubhouse(validated_scenery)
 	if regional:
@@ -119,6 +158,20 @@ static func build(field: Dictionary, field_lights: Dictionary = {}, validated_sc
 	# A direct snapshot may be supplied by a caller; a fixture configuration has no sun fields and starts in daylight.
 	node.apply_lighting(field_lights)
 	return node as Node3D
+
+
+func bind_club_fixtures(scenery: Node3D) -> ClubFixtures:
+	if scenery == null or not scenery.has_meta("source_definition"):
+		return null
+	if is_instance_valid(_club_fixtures):
+		return _club_fixtures
+	_club_fixtures = ClubFixtures.new()
+	_club_fixtures.build(scenery)
+	_budget_revision = -1
+	_budget_initialized = false
+	_last_night_factor = -1.0
+	apply_lighting(_last_snapshot)
+	return _club_fixtures
 
 
 ## Binds to the actual world sky and the existing FieldLights root. The sky's own uniforms are the shared
@@ -140,6 +193,245 @@ func bind_environment(environment: Environment, field_lights_node: Node3D = null
 	_update_from_environment()
 
 
+## Promote the closest stake around the vehicle. The physical beam fades out before a
+## slot changes sides along the 4 m threshold spacing. One edge omni or two threshold spots.
+func update_marker_target(target: Variant) -> void:
+	var nearest := -1
+	var best_squared := MARKER_RANGE_M * MARKER_RANGE_M
+	if _last_night_factor > 0.0 and target is Vector3 and (target as Vector3).is_finite():
+		var local: Vector3 = to_local(target) if is_inside_tree() else target as Vector3
+		if ScenePolicy.level > 0:
+			_target_cell = Vector3i((local / 4.0).floor())
+		for i in _marker_centres.size():
+			var d := _marker_centres[i].distance_squared_to(local)
+			if d < best_squared:
+				best_squared = d
+				nearest = i
+	if _refresh_budget(nearest, _last_night_factor > 0.0):
+		# Retire the previous marker before applying the newly admitted field subset.
+		_apply_marker(nearest, 0.0)
+		_last_night_factor = -1.0
+		apply_lighting(_last_snapshot)
+	if nearest < 0 and _selected_marker < 0: return
+	_apply_marker(nearest, 1.0 - smoothstep(MARKER_FULL_M, MARKER_RANGE_M, sqrt(best_squared)))
+
+
+func _marker_id(index: int) -> String:
+	if index < 0: return ""
+	return "marker/edge" if _marker_edge_indices[index] >= 0 else "marker/threshold"
+
+
+func owns_direct_light(light: Light3D) -> bool:
+	return is_ancestor_of(light) or (is_instance_valid(_field_lights_node) and _field_lights_node.is_ancestor_of(light)) \
+		or (is_instance_valid(_club_fixtures) and light.get_meta("scene_light_club_owner", 0) == _club_fixtures.get_instance_id())
+
+
+func _enter_tree() -> void:
+	add_to_group("scene_light_consumers")
+	if ScenePolicy.level > 0:
+		refresh_scene_lights.call_deferred()
+
+
+func refresh_scene_lights() -> void:
+	apply_lighting(_last_snapshot)
+
+
+func _exit_tree() -> void:
+	if _occupancy != null:
+		_occupancy.detach()
+		_occupancy = null
+	_budget_revision = -1
+
+
+func _refresh_budget(index: int, powered: bool) -> bool:
+	var requested := ScenePolicy.level > 0
+	if requested and _occupancy == null and is_inside_tree():
+		_occupancy = Occupancy.new()
+		_occupancy.attach(self)
+	elif not requested and _occupancy != null:
+		_occupancy.detach()
+		_occupancy = null
+	var view_changed := false
+	var frame := Engine.get_process_frames()
+	if _occupancy != null and powered and ScenePolicy.level >= 2 and (_last_view_check < 0 or frame - _last_view_check >= 12):
+		_last_view_check = frame
+		var facts := []
+		for camera in _occupancy.active_views():
+			facts.append([camera.get_instance_id(), camera.get_camera_transform(), camera.get_camera_projection(), camera.get_viewport().get_visible_rect()])
+		var signature := hash(facts)
+		view_changed = signature != _view_signature
+		_view_signature = signature
+	if _occupancy != null and _occupancy.exact_pairing and DisplayServer.get_name() == "headless":
+		_occupancy.poll_receiver_changes()
+	var peers := _occupancy.revision if _occupancy != null else -1
+	var marker := _marker_id(index)
+	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
+	if not view_changed and _budget_revision == ScenePolicy.revision and (not requested or (
+			_peer_revision == peers and _budget_marker_index == index and _budget_damage == damage
+			and _budget_powered == powered and _rank_cell == _target_cell)):
+		return false
+	var was_managed := manages_direct_lights
+	_budget_revision = ScenePolicy.revision
+	_budget_damage = damage
+	_peer_revision = peers
+	_budget_marker_index = index
+	_budget_powered = powered
+	_rank_cell = _target_cell
+	var next_grants := {}
+	manages_direct_lights = false
+	if requested and _occupancy != null:
+		var groups: Array = []
+		var point := (Vector3(_rank_cell) + Vector3.ONE * 0.5) * 4.0
+		var datum := 0.0
+		if is_inside_tree():
+			point = to_global(point)
+			datum = global_position.y
+		var views: Array[Camera3D] = []
+		if powered: views = _occupancy.active_views()
+		for binding: Dictionary in _spot_bindings:
+			groups.append({id = binding.id, importance = 2, minimum = 2, light = binding.node, costs = {"world/spot": 1}})
+		var marker_bounds := AABB()
+		if index >= 0:
+			var center := to_global(_marker_centres[index]) if is_inside_tree() else _marker_centres[index]
+			# Includes both rotated threshold AABBs before either native face exists.
+			var extent := MARKER_RANGE_M * sqrt(3.0) if marker == "marker/threshold" else MARKER_RANGE_M
+			marker_bounds = AABB(center, Vector3.ZERO).grow(extent + 0.001)
+		if marker == "marker/threshold":
+			groups.append({id = marker, bounds = marker_bounds, importance = 1, minimum = 2, reservation = 3, costs = {"world/spot": 2}})
+		elif marker == "marker/edge":
+			groups.append({id = marker, bounds = marker_bounds, importance = 2, minimum = 2, target = true, costs = {"world/omni": 1}})
+		if is_instance_valid(_pilot_lamp):
+			groups.append({id = "pilot", light = _pilot_lamp, importance = 2, minimum = 2, costs = {"world/omni": 1}})
+		for i in _omnis.size():
+			groups.append({id = "veranda/%d" % i, light = _omnis[i], importance = 3, minimum = 3, costs = {"world/omni": 1}})
+		if is_instance_valid(_club_fixtures):
+			_club_fixtures.append_budget_groups(groups)
+		for group: Dictionary in groups:
+			group.enabled = powered
+			group.incumbent = _grants.has(group.id)
+			if powered and group.has("light"):
+				_occupancy.rank_light(group, point, datum, views)
+		var envelope := ScenePolicy.field_limits(_occupancy.counts)
+		if envelope.paired > 0:
+			_occupancy.charge_receivers(groups, envelope)
+		# Each shared-world view is conservatively charged every admitted native source.
+		# A second view never allocates another world slot.
+		for camera in views:
+			var view_key := "view/" + str(camera.get_viewport().get_path()).sha256_text().left(16)
+			for kind: String in ["spot", "omni"]:
+				var scope := view_key + "/" + kind
+				var native_scope := "world/" + kind
+				envelope.limits[scope] = envelope.limits[native_scope]
+				envelope.fixed[scope] = envelope.fixed[native_scope]
+				for group: Dictionary in groups:
+					if group.costs.has(native_scope): group.costs[scope] = group.costs[native_scope]
+		var result := Selector.select(groups, ScenePolicy.level, envelope.limits, envelope.fixed, _capture_budget_details)
+		manages_direct_lights = result.ok
+		result["field_route"] = "managed" if manages_direct_lights else "legacy"
+		result["limits"] = envelope.limits
+		result["fixed"] = envelope.fixed
+		result["external_spot_omni"] = _occupancy.counts
+		if manages_direct_lights:
+			next_grants = result.grants
+		set_meta("scene_light_budget", result)
+	elif requested:
+		set_meta("scene_light_budget", {"ok": false, "field_route": "legacy", "reason": "awaiting_world",
+			"limits": {}, "fixed": {}, "grants": {}, "denied": {}, "used": {}})
+	elif has_meta("scene_light_budget"):
+		remove_meta("scene_light_budget")
+	if _budget_initialized and was_managed == manages_direct_lights and _grants == next_grants:
+		return false
+	_budget_initialized = true
+	_grants = next_grants
+	if is_instance_valid(_club_fixtures):
+		_club_fixtures.set_direct_grants(manages_direct_lights, _grants)
+	if manages_direct_lights:
+		for binding: Dictionary in _spot_bindings:
+			if not _grants.has(binding.id):
+				binding.node.visible = false
+		for i in _omnis.size():
+			if not _grants.has("veranda/%d" % i):
+				_omnis[i].visible = false
+		if is_instance_valid(_pilot_lamp) and not _grants.has("pilot"):
+			_pilot_lamp.visible = false
+		if is_instance_valid(_marker_edge) and not _grants.has("marker/edge"):
+			_marker_edge.visible = false
+		if is_instance_valid(_marker_inward) and not _grants.has("marker/threshold"):
+			_marker_inward.visible = false
+			_marker_outward.visible = false
+		var active: Array = []
+		for fx: Dictionary in _meter_source.get("fixtures", []):
+			if fx.type == "flood" and _grants.has("flood/" + str(fx.id)):
+				active.append(fx)
+		_meter_lights = {"fixtures": active, "conversion": _meter_source.get("conversion", 1.0)}
+	else:
+		_meter_lights = _meter_source
+	_meter_ground = FieldLights.illuminance_point(_meter_lights, _meter_center)
+	return true
+
+
+func metered_light(target: Vector3, ground_weight: float) -> float:
+	return FieldLights.illuminance_point(_meter_lights, target) + ground_weight * _meter_ground
+
+
+func _apply_marker(index: int, fade: float) -> void:
+	var energy := 0.0
+	if index >= 0:
+		energy = minf(_marker_energies[index] * _sdr_local_gain, 0.06 / maxf(_last_exposure, 0.001)) * _last_night_factor * fade
+	var admitted := index >= 0 and (not manages_direct_lights or _grants.has(_marker_id(index)))
+	var changed := index != _selected_marker or admitted != _marker_has_direct
+	_marker_has_direct = admitted
+	if changed or fade != _marker_fade:
+		if _ground_spill_material != null:
+			_ground_spill_material.set_shader_parameter("direct_index", _marker_edge_indices[index] if admitted else -1)
+			_ground_spill_material.set_shader_parameter("direct_mix", fade if admitted and _marker_edge_indices[index] >= 0 else 0.0)
+	_marker_fade = fade
+	_selected_marker = index
+	if not changed and energy == _marker_energy: return
+	_marker_energy = energy
+	var edge := admitted and _marker_edge_indices[index] >= 0
+	if edge and _marker_edge == null:
+		_marker_edge = OmniLight3D.new()
+		_marker_edge.name = "NearEdgeMarker"
+		_marker_edge.omni_range = MARKER_RANGE_M
+		_marker_edge.omni_attenuation = 2.0
+		add_child(_marker_edge, false, Node.INTERNAL_MODE_BACK)
+	if _marker_edge != null:
+		_marker_edge.visible = edge and energy > 0.0
+		if edge:
+			if changed:
+				ScenePolicy.bind_fixture(_marker_edge, "marker/%d/edge" % index)
+			_marker_edge.position = _marker_centres[index]
+			_marker_edge.light_color = Color("#fff5e6") if _profile == "airfield" else Color("#f4eee2")
+			_marker_edge.light_energy = energy
+	var threshold := admitted and not edge
+	if threshold and _marker_inward == null:
+		_marker_inward = _threshold_face("NearThresholdInside", Color("#ff453c"))
+		_marker_outward = _threshold_face("NearThresholdOutside", Color("#22e66d"))
+	if _marker_inward != null:
+		_marker_inward.visible = threshold and energy > 0.0
+		_marker_outward.visible = _marker_inward.visible
+		if threshold:
+			var outward := Vector3.RIGHT if _marker_centres[index].x >= 0.0 else Vector3.LEFT
+			for spot: SpotLight3D in [_marker_inward, _marker_outward]:
+				if changed:
+					ScenePolicy.bind_fixture(spot, "marker/%d/%s" % [index, spot.name])
+				spot.position = _marker_centres[index]
+				spot.basis = Basis.looking_at(outward if spot == _marker_outward else -outward)
+				spot.light_energy = energy
+
+
+func _threshold_face(label: String, tint: Color) -> SpotLight3D:
+	var spot := SpotLight3D.new()
+	spot.name = label
+	spot.spot_range = MARKER_RANGE_M
+	spot.spot_angle = 83.0
+	spot.spot_attenuation = 2.0
+	spot.light_color = tint
+	add_child(spot, false, Node.INTERNAL_MODE_BACK)
+	return spot
+
+
 ## Applies a snapshot with sun_elevation_deg, or with sun_dir/disc_dir and optional sun_disc.
 ## Interpolates continuously from 3° sun elevation to −4°; geometry stays visible throughout daylight.
 func apply_lighting(snapshot: Dictionary) -> void:
@@ -154,6 +446,8 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	if _profile != "off" and _activation != "off":
 		factor = 1.0 if _activation == "on" else night_factor
 	var exposure := _current_exposure()
+	if _refresh_budget(_selected_marker, factor > 0.0):
+		_last_night_factor = -1.0
 	# In full daylight, exposure and sun direction do not change any fixture output.
 	# Keep the snapshot current for later manual/profile changes, then avoid replaying the zero state.
 	if factor == 0.0 and _last_night_factor == 0.0:
@@ -164,11 +458,16 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	_last_night_factor = factor
 	_last_exposure = exposure
 	set_meta("night_factor", factor)
+	if _selected_marker >= 0:
+		_apply_marker(_selected_marker if factor > 0.0 else -1, _marker_fade if factor > 0.0 else 0.0)
+	if is_instance_valid(_club_fixtures):
+		_club_fixtures.set_power(factor, exposure, _sdr_local_gain)
 	for binding: Dictionary in _spot_bindings:
 		var spot: SpotLight3D = binding.node
 		if is_instance_valid(spot):
+			spot.visible = not manages_direct_lights or (_grants.has(binding.id) and factor > 0.0)
 			spot.light_energy = minf(float(binding.energy) * _sdr_local_gain,
-				float(binding.display_cap) / exposure) * factor
+				float(binding.display_cap) / exposure) * factor if spot.visible else 0.0
 	for binding: Dictionary in _sprite_bindings:
 		var material: ShaderMaterial = binding.material
 		if is_instance_valid(material):
@@ -180,16 +479,18 @@ func apply_lighting(snapshot: Dictionary) -> void:
 			else:
 				material.set_shader_parameter("radiance", minf(float(binding.radiance) * _sdr_local_gain,
 					float(binding.display_cap) / exposure) * factor)
-	for omni: OmniLight3D in _omnis:
+	for i in _omnis.size():
+		var omni := _omnis[i]
 		if is_instance_valid(omni):
+			omni.visible = not manages_direct_lights or (_grants.has("veranda/%d" % i) and factor > 0.0)
 			var base_energy := float(omni.get_meta("lu03_base_energy", 0.0))
 			# Scene exposure reaches ~10^4 at night. These two view lights are absent from the FW adaptation
 			# irradiance model, so cap their per-light displayed contribution to avoid clipped wall/pool patches.
-			omni.light_energy = minf(base_energy * _sdr_local_gain, VERANDA_OMNI_DISPLAY_CAP / exposure) * factor
+			omni.light_energy = minf(base_energy * _sdr_local_gain, VERANDA_OMNI_DISPLAY_CAP / exposure) * factor if omni.visible else 0.0
 	if is_instance_valid(_pilot_lamp):
 		_pilot_lamp.light_energy = minf(float(_pilot_lamp.get_meta("lu03_base_energy", 0.0)) * _sdr_local_gain,
 			PILOT_LAMP_DISPLAY_CAP / exposure) * factor
-		_pilot_lamp.visible = factor > 0.0
+		_pilot_lamp.visible = (not manages_direct_lights or _grants.has("pilot")) and factor > 0.0
 	for material: ShaderMaterial in _window_materials:
 		if is_instance_valid(material):
 			material.set_shader_parameter("night_glow", factor)
@@ -210,6 +511,7 @@ func set_profile(profile: String) -> bool:
 	if not profile in ["club", "airfield", "off"]:
 		return false
 	_profile = profile
+	_marker_energy = -1.0
 	set_meta("field_lighting", profile)
 	for binding: Dictionary in _spot_bindings:
 		var spot: SpotLight3D = binding.node
@@ -261,7 +563,8 @@ func _update_from_environment() -> void:
 		direction_value = material.get_shader_parameter("sun_dir")
 	var sun_disc: Variant = null if direction_value is Vector3 else material.get_shader_parameter("sun_disc")
 	var exposure := _current_exposure()
-	if _poll_valid and material == _polled_material and direction_value == _polled_direction \
+	var damage_changed := _occupancy != null and is_instance_valid(_club_fixtures) and _budget_damage != _club_fixtures.damage_revision
+	if not damage_changed and (_occupancy == null or not _occupancy.exact_pairing) and (_occupancy == null or _occupancy.revision == _peer_revision) and _budget_revision == ScenePolicy.revision and _poll_valid and material == _polled_material and direction_value == _polled_direction \
 			and sun_disc == _polled_disc and exposure == _polled_exposure:
 		return
 	if direction_value is Vector3:
@@ -277,9 +580,14 @@ func _update_from_environment() -> void:
 
 
 func _bind_field_lights(field_lights_node: Node3D) -> void:
+	if _occupancy != null:
+		_occupancy.detach()
+		_occupancy = null
 	_field_lights_node = field_lights_node
 	# Light hardware must remain visible in daylight; energy/radiance, not scene visibility, carries the dusk transition.
 	_field_lights_node.visible = true
+	_budget_revision = -1
+	_budget_initialized = false
 	_spot_bindings.clear()
 	_sprite_bindings.clear()
 	_pilot_lamp = null
@@ -290,7 +598,7 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 			var spot := candidate as SpotLight3D
 			if not spot.has_meta("lu03_base_energy"):
 				spot.set_meta("lu03_base_energy", spot.light_energy)
-			_spot_bindings.append({"node": spot, "energy": float(spot.get_meta("lu03_base_energy")),
+			_spot_bindings.append({"id": "flood/" + str(spot.name), "node": spot, "energy": float(spot.get_meta("lu03_base_energy")),
 				"display_cap": _spot_display_cap(spot), "color": spot.get_meta("fw_base_color", spot.light_color)})
 			spot.set_meta("fw_base_color", _spot_bindings.back().color)
 		elif candidate is GeometryInstance3D:
@@ -385,7 +693,7 @@ func _build_fixture_hardware(lights: Dictionary) -> void:
 				_add_flood_hardware(surface, fx)
 			floods += 1
 		elif str(fx.get("type", "")) == "stake_row":
-			posts += _add_marker_row(surface, fx)
+			posts += _add_marker_row(surface, fx, float(lights.get("conversion", 100000.0)))
 	if floods + posts == 0:
 		return
 	var mesh := surface.commit()
@@ -492,7 +800,7 @@ func _add_flood_hardware(surface: SurfaceTool, fx: Dictionary) -> void:
 		Vector3(0.09, 0.085, 0.48 if not small else 0.32), METAL_DARK)
 
 
-func _add_marker_row(surface: SurfaceTool, fx: Dictionary) -> int:
+func _add_marker_row(surface: SurfaceTool, fx: Dictionary, conversion: float) -> int:
 	var points: Array = fx.get("points", [])
 	var height := float(fx.get("height", 0.35))
 	var cap_height := minf(0.085, height * 0.26)
@@ -503,10 +811,15 @@ func _add_marker_row(surface: SurfaceTool, fx: Dictionary) -> int:
 	# Keep its small physical lens neutral so a fixed green cap does not contradict the directional cue.
 	var lens := Color("#5f5b52") if str(fx.get("id", "")) == RUNWAY_THRESHOLD_ROW else \
 		Color(lerpf(0.27, lamp.r, 0.52), lerpf(0.28, lamp.g, 0.52), lerpf(0.27, lamp.b, 0.52))
-	for point: Variant in points:
+	for i in points.size():
+		var point: Variant = points[i]
 		if not (point is Array) or (point as Array).size() < 2:
 			continue
 		var p := _render(float(point[0]), float(point[1]), 0.0)
+		if fx.id in [RUNWAY_EDGE_ROW, RUNWAY_THRESHOLD_ROW]:
+			_marker_centres.append(p + Vector3.UP * height)
+			_marker_edge_indices.append(i if fx.id == RUNWAY_EDGE_ROW else -1)
+			_marker_energies.append(float(fx.intensity) / conversion)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p), 0.055, 0.047, 0.045, METAL_DARK, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.045, 0.0)), 0.026, 0.019, shaft_height, STAKE_BODY, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, cap_bottom, 0.0)), 0.043, 0.039, cap_height, lens, 8)
@@ -564,47 +877,63 @@ func _build_clubhouse(scenery: Dictionary) -> void:
 
 
 func _add_window_insert(surface: SurfaceTool, spec: Dictionary) -> void:
-	var center: Vector3 = spec.center
 	var size: Vector2 = spec.size
-	var orientation := Basis(Vector3.UP, float(spec.yaw))
-	var outward := orientation * Vector3(0.0, 0.0, 1.0)
 	var width := size.x
 	var height := size.y
-	# The original prefab glazing is an opaque vertex-colour quad. This shallow box is placed just in front of it,
-	# so the insert reads through that surface without modifying the shared prefab/material path.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.035), Vector3(width - 0.10, height - 0.10, 0.025), WINDOW_DARK)
-	var recess_depth := 0.16
-	var mid_depth := recess_depth * 0.5
-	var side_x := width * 0.5 - 0.035
-	var side_y := height * 0.5 - 0.035
+	var frame := Transform3D(Basis(Vector3.UP, float(spec.yaw)), spec.center)
+	# The original opaque pane closes the wall. The sill and returns frame this 160 mm insert.
+	_add_face(surface, _local_transform(frame, Vector3(0, 0, 0.040)), size - Vector2(0.04, 0.04), WINDOW_DARK)
+	var recess := Color("#796f60")
 	for side: float in [-1.0, 1.0]:
-		_add_box(surface, Transform3D(orientation, center + outward * mid_depth + orientation * Vector3(side * side_x, 0.0, 0.0)),
-			Vector3(0.045, height - 0.10, recess_depth), WINDOW_WOOD)
-		_add_box(surface, Transform3D(orientation, center + outward * mid_depth + orientation * Vector3(0.0, side * side_y, 0.0)),
-			Vector3(width - 0.10, 0.04, recess_depth), WINDOW_WOOD)
-	# Interior furniture silhouettes and a warm back surface give oblique views real depth cues.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.053), Vector3(width - 0.15, height - 0.15, 0.012), WINDOW_WARM)
-	_add_box(surface, Transform3D(orientation, center + outward * 0.088 + orientation * Vector3(0.0, -height * 0.25, 0.0)),
-		Vector3(width * 0.58, 0.055, 0.055), Color("#6e5136"))
-	_add_box(surface, Transform3D(orientation, center + outward * 0.09 + orientation * Vector3(-width * 0.25, -height * 0.01, 0.0)),
-		Vector3(0.11, height * 0.30, 0.055), Color("#574636"))
-	_add_box(surface, Transform3D(orientation, center + outward * 0.09 + orientation * Vector3(width * 0.20, -height * 0.02, 0.0)),
-		Vector3(0.16, height * 0.20, 0.05), Color("#826445"))
-	# One narrow vertical bar per pane gives the broad glazing a readable split and masks the depth of the shallow insert.
-	# The combined PavilionShallowInteriors mesh keeps this detail within the existing single draw.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.12),
-		Vector3(0.05, height - 0.10, 0.08), WINDOW_WOOD)
+		_add_box(surface, _local_transform(frame, Vector3(side * (width * 0.5 - 0.035), 0, 0.08)),
+			Vector3(0.045, height - 0.05, 0.16), recess)
+		_add_box(surface, _local_transform(frame, Vector3(0, side * (height * 0.5 - 0.035), 0.08)),
+			Vector3(width - 0.10, 0.04, 0.16), recess)
+		# Rubber beading catches the glass on the outer lip of each return.
+		_add_face(surface, _local_transform(frame, Vector3(side * (width * 0.5 - 0.065), 0, 0.155)),
+			Vector2(0.022, height - 0.095), WINDOW_DARK)
+		_add_face(surface, _local_transform(frame, Vector3(0, side * (height * 0.5 - 0.065), 0.155)),
+			Vector2(width - 0.15, 0.022), WINDOW_DARK)
+	# At the porch, a shelf and books read through the glass. The back windows have short roller shades.
+	var on_porch := frame.basis.z.z < -0.5
+	var at_rear := frame.basis.z.z > 0.5
+	var lining := Color("#918576") if on_porch else Color("#6e7168")
+	_add_face(surface, _local_transform(frame, Vector3(0, 0, 0.053)), size - Vector2(0.15, 0.15), lining)
+	if at_rear:
+		_add_box(surface, _local_transform(frame, Vector3(0, height * 0.23, 0.080)),
+			Vector3(width - 0.16, height * 0.28, 0.026), Color("#b7b19a"))
+	else:
+		var handed := -1.0 if frame.origin.x < 0.0 else 1.0
+		_add_box(surface, _local_transform(frame, Vector3(0, -height * 0.23, 0.085)),
+			Vector3(width * 0.68, 0.035, 0.06), WINDOW_WOOD)
+		_add_box(surface, _local_transform(frame, Vector3(handed * width * 0.22, -height * 0.23 + 0.13, 0.080)),
+			Vector3(0.075, 0.23, 0.040), Color("#515e56"))
+		_add_box(surface, _local_transform(frame, Vector3(handed * width * 0.14, -height * 0.23 + 0.10, 0.080)),
+			Vector3(0.055, 0.17, 0.042), Color("#a28b69"))
+	# At z = 0.145 the glass sits behind this meeting rail, in line with the prefab transom.
+	var sash := Color("#b6b5a7")
+	_add_box(surface, _local_transform(frame, Vector3(0, height * 0.08, 0.146)),
+		Vector3(width - 0.11, 0.031, 0.018), sash)
+	_add_box(surface, _local_transform(frame, Vector3(0, 0, 0.147)),
+		Vector3(0.04, height - 0.10, 0.026), sash)
 
 
 func _add_sconce_hardware(surface: SurfaceTool) -> void:
 	var front := Basis(Vector3.UP, PI)
 	for side: float in [-1.0, 1.0]:
-		var center := Vector3(side * 4.18, 2.05, -3.02)
-		var xf := Transform3D(front, center + Vector3(0.0, 0.0, -0.04))
-		_add_box(surface, xf, Vector3(0.20, 0.36, 0.12), METAL_DARK)
-		_add_box(surface, _local_transform(xf, Vector3(0.0, 0.22, -0.015)), Vector3(0.30, 0.055, 0.24), FLOOD_SHADE)
-		_add_box(surface, _local_transform(xf, Vector3(-0.12, 0.0, -0.015)), Vector3(0.045, 0.30, 0.23), FLOOD_SHADE)
-		_add_box(surface, _local_transform(xf, Vector3(0.12, 0.0, -0.015)), Vector3(0.045, 0.30, 0.23), FLOOD_SHADE)
+		var mount := Transform3D(front, Vector3(side * 4.18, 2.05, -3.02))
+		# Shallow cast backplate, rubber lens seal and opal diffuser under the original warm quad.
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.012)), Vector3(0.21, 0.34, 0.055), METAL_DARK)
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.070)), Vector3(0.162, 0.274, 0.095), Color("#262b28"))
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.114)), Vector3(0.130, 0.246, 0.025), Color("#b9bdb4"))
+		# The folded hood falls towards the field. The two slim retaining clips leave the diffuser exposed.
+		var hood := _local_transform(mount, Vector3(0, 0.159, 0.080))
+		hood.basis = front * Basis(Vector3.RIGHT, deg_to_rad(12.0))
+		_add_box(surface, hood, Vector3(0.235, 0.029, 0.179), FLOOD_HOUSING)
+		_add_box(surface, _local_transform(mount, Vector3(0, -0.137, 0.084)), Vector3(0.174, 0.021, 0.105), FLOOD_SHADE)
+		for clip: float in [-1.0, 1.0]:
+			_add_box(surface, _local_transform(mount, Vector3(clip * 0.074, 0, 0.112)),
+				Vector3(0.014, 0.252, 0.034), FLOOD_HOUSING)
 
 
 func _window_and_lamp_glow(parent: Node3D) -> int:
@@ -743,6 +1072,17 @@ static func _placement_xf(north: float, east: float, heading_deg: float) -> Tran
 
 static func _local_transform(parent: Transform3D, local: Vector3) -> Transform3D:
 	return Transform3D(parent.basis, parent.origin + parent.basis * local)
+
+
+## Omit the hidden backs and sides of trim strips and window linings, sealed inside their jambs.
+static func _add_face(surface: SurfaceTool, frame: Transform3D, size: Vector2, color: Color) -> void:
+	var half_size := size * 0.5
+	var a := frame * Vector3(-half_size.x, -half_size.y, 0)
+	var b := frame * Vector3(-half_size.x, half_size.y, 0)
+	var c := frame * Vector3(half_size.x, half_size.y, 0)
+	var d := frame * Vector3(half_size.x, -half_size.y, 0)
+	_add_triangle(surface, a, b, c, color, frame.basis.z)
+	_add_triangle(surface, a, c, d, color, frame.basis.z)
 
 
 static func _add_box(surface: SurfaceTool, xf: Transform3D, size: Vector3, color: Color) -> void:

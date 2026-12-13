@@ -127,9 +127,9 @@ The car and airship scenarios require at least 0.5 m forward travel and
 continuous motion at 0.35 m/s or faster for `--sample-s` simulation seconds
 (2 to 8, default 4). The brief report includes measured travel and the final
 braking speed or minimum cruise height.
-On the dirt circuit the start straight includes a tabletop ramp. In the
-four-second reference run the nitro truck stalled on the approach, so its
-default braking test uses the flat runway.
+On the dirt circuit the Nitro pilot targets 3.3 m/s on the short approach to
+the tabletop ramp. Its default runway test targets 2.0 m/s. Both require the
+same continuous-motion interval and final braking speed.
 
 The following examples use the Python entry point from the repository root.
 Local launches use the pinned editor. Relative `--out`, `--manifest` and

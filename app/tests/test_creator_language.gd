@@ -176,6 +176,12 @@ func _crawl() -> void:
 	root.add_child(wizard)
 	for _frame: int in 3:
 		await process_frame
+	for control_name: String in ["CreatorLedKit", "CreatorLampPower"]:
+		var selector := wizard.find_child(control_name, true, false) as OptionButton
+		for index: int in selector.item_count:
+			var message := selector.get_item_text(index)
+			for locale: String in LOCALES:
+				check("%s option %d remains translatable in %s" % [control_name, index, locale], _translated(locale, message))
 	var untranslated := {}
 	for step: String in Authoring.STEPS:
 		wizard.go_to_step(step)

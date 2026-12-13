@@ -3,10 +3,21 @@ extends RefCounted
 
 const TRIAL_ENVIRONMENT := "OPENRC_METALFX_TRIAL"
 const PROVIDERS := ["metalfx_spatial", "metalfx_temporal"]
+const SPATIAL_QUALITY_SCALE := 2.0 / 3.0
+const SPATIAL_85_SCALE := 0.85
+const AUTO_MIN_INPUT_HEIGHT := 1000
 ## DT-MAC-07a: Spatial is a regular option on supported Metal; Temporal stays behind the trial
 ## until an engine-acknowledged history reset exists. A non-empty reason (set by the renderer guard
 ## after an unconfirmed MetalFX session of this build) blocks both providers for the process.
 static var blocked_reason := ""
+
+## Prefer the smallest Spatial input that retains at least 1000 rows.
+static func automatic_spatial_scale(height: int) -> float:
+	if float(height) * SPATIAL_QUALITY_SCALE >= AUTO_MIN_INPUT_HEIGHT:
+		return SPATIAL_QUALITY_SCALE
+	if float(height) * SPATIAL_85_SCALE >= AUTO_MIN_INPUT_HEIGHT:
+		return SPATIAL_85_SCALE
+	return 1.0
 
 static func runtime_capabilities() -> Dictionary:
 	var facts := {

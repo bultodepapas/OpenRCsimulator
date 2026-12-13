@@ -1,0 +1,21 @@
+diff --git a/app/ai/companions/agent.gd b/app/ai/companions/agent.gd
+index 566bbd9a3cde7ecd24030efa9e8cf85336e2df23..a1b5b23357d77abd07d8f682ecf944796886c35e 100644
+--- a/app/ai/companions/agent.gd
++++ b/app/ai/companions/agent.gd
+@@ -41,0 +42,2 @@
++	if not session.setup_stage_backend("native"):
++		return _refuse("Native trial unavailable.")
+diff --git a/app/data/ai/companions/behavior-manifest.json b/app/data/ai/companions/behavior-manifest.json
+index 719d02b59fdcbd646131b77dc53ec4ef85f11cb6..bd436b4cc6ca41fa839ab26654a7c6bea6999603 100644
+--- a/app/data/ai/companions/behavior-manifest.json
++++ b/app/data/ai/companions/behavior-manifest.json
+@@ -5 +5 @@
+-    "res://ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
++    "res://ai/companions/agent.gd": "04fad519b59e4a408c521d21664b6ea6a864f1c88ff2311b96fb0c71d7499b5f",
+diff --git a/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json b/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
+index 40d7634f4bc8762f5199b8619508903ecbbfcbbf..dfd1c4da499d3805b8c21a5218a06abd5596bbe7 100644
+--- a/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
++++ b/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json
+@@ -68 +68 @@
+-    "sha256": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
++    "sha256": "2dcf8f8be8672373001cfe544cf0672ea83ab7f6c7853b5fe7f9de6ccccff445"

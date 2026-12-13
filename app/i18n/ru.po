@@ -965,6 +965,18 @@ msgstr "Время: %s"
 msgid "Day"
 msgstr "День"
 
+msgid "Mountain rainbow"
+msgstr "Радуга над горами"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "Во время следующего полёта над горами клуба иногда может появляться радуга. Попробуйте режим «Северный зимний полдень» при ясном небе."
+
+msgid "Northern winter noon"
+msgstr "Северный зимний полдень"
+
+msgid "Winter noon"
+msgstr "Зимний полдень"
+
 msgid "Golden hour"
 msgstr "Золотой час"
 
@@ -14832,8 +14844,11 @@ msgstr "Качество трассировки лучей"
 msgid "Aircraft shadows"
 msgstr "Тени самолёта"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Экспериментально. Рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Экспериментально. «Тени самолёта» рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. «Полный» рассчитывает также поле, растительность, ночные огни, фоновое затенение и отражения; для него нужна сборка с трассировкой лучей, без неё рассчитывается только тень самолёта. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "В этой сборке нет движка трассировки лучей; трассируется только тень самолёта."
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Более высокое качество трассирует больше лучей для более мягких краёв тени и требует больше времени GPU."
@@ -14918,3 +14933,249 @@ msgstr "Не удалось загрузить панель передатчик
 
 msgid "Aircraft pack voltage"
 msgstr "Напряжение аккумулятора модели"
+
+msgid "Removable LED kit"
+msgstr "Съёмный комплект светодиодов"
+
+msgid "Use previous build behavior"
+msgstr "Сохранить прежнее поведение"
+
+msgid "Fit automatically"
+msgstr "Установить автоматически"
+
+msgid "Light switch for this preview"
+msgstr "Переключатель освещения для предпросмотра"
+
+msgid "Auto lights"
+msgstr "Автоматический свет"
+
+msgid "Lights off"
+msgstr "Свет выключен"
+
+msgid "Navigation lights"
+msgstr "Навигационные огни"
+
+msgid "All lights"
+msgstr "Все огни"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Установите съёмный комплект, чтобы использовать его светодиоды."
+
+msgid "Scene lights"
+msgstr "Освещение сцены"
+
+msgid "Current lighting"
+msgstr "Текущее освещение"
+
+msgid "1 Essential"
+msgstr "1 Основное"
+
+msgid "2 Nearby"
+msgstr "2 Ближнее"
+
+msgid "3 Balanced"
+msgstr "3 Сбалансированное"
+
+msgid "4 Decorative"
+msgstr "4 Декоративное"
+
+msgid "5 Maximum"
+msgstr "5 Максимальное"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "В автоматическом режиме освещение сцены управляет светом, который отбрасывает самолёт. Выберите низкое качество, чтобы оставить только светодиоды и посадочные фары."
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "Освещение сцены: выбрано %s → активно %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "В этом сеансе используется исходное освещение сцены."
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "Для освещения самолёта выбрано низкое качество. Выберите автоматический режим на странице освещения, чтобы разрешить самолёту освещать окружение."
+
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "Количество существующих источников света превышает лимит. На аэродроме используется исходное освещение."
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "Бюджет аэродрома · Прожекторы %d/%d · Точечные источники %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "Достигнут предел числа источников света для одной поверхности."
+
+msgid "Show first-flight hints again"
+msgstr "Снова показать подсказки для первого полёта"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Не удалось сохранить личные рекорды и медали (%s)."
+
+msgid "Cyclic roll"
+msgstr "Циклический шаг по крену"
+
+msgid "Cyclic pitch"
+msgstr "Циклический шаг по тангажу"
+
+msgid "Collective"
+msgstr "Общий шаг"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "УПРАВЛЕНИЕ ДИРИЖАБЛЕМ (Mode 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Газ (левый стик вверх / W-S): основная тяга"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Тангаж на себя (правый стик вниз / стрелка вниз): тяга вверх, нос поднимается"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Стик тангажа от себя: руль высоты опускает нос, кормовая тяга поднимает хвост"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Рыскание (левый стик вбок / A-D): кормовой двигатель и рули направления"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Крен (правый стик вбок / стрелки влево-вправо): разность тяги боковых двигателей"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Стик до конца на себя: тяга отклоняется за вертикаль для торможения и зависания"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P или Esc: пауза   R: перезапуск   C / Shift+C: смена вида   H: эта справка"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10: начать/остановить запись полёта (.orfl)   F11: поставить отметку"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Чтобы продолжить, уберите газ и верните стик рыскания в центр."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "Дирижабль движется по инерции. Заранее уменьшайте тягу и меняйте её направление для торможения."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Как и у настоящего дирижабля, устойчивость невелика. Постоянно слегка корректируйте курс рулём направления."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑: газ · A/D / ←/→: поворот · Пробел / S / ↓: тормоз · Без заднего хода\nC: камера · R: восстановить · Esc: гараж · Enter: продолжить"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S или ↑/↓: вперёд / назад · A/D или ←/→: поворот · Пробел: тормоз\nC: камера · R: восстановить · Esc: гараж · Enter: продолжить"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Левый стик: поворот · %s: газ · %s: тормоз · Удерживайте %s + %s: задний ход\n%s: камера · %s: восстановить · %s: гараж / продолжить"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Левый стик: поворот · %s: газ · %s: тормоз · Без заднего хода\n%s: камера · %s: восстановить · %s: гараж / продолжить"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s: перезапуск · %s: фары"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s: дополнительные фары"
+
+msgid "GPU changed · Preview new settings"
+msgstr "Видеокарта изменилась · Проверить новые настройки"
+
+msgid "Preview new GPU settings"
+msgstr "Проверить новые настройки видеокарты"
+
+msgid "Undo GPU settings change"
+msgstr "Отменить изменение настроек видеокарты"
+
+msgid "Landing practice"
+msgstr "Тренировка посадки"
+
+msgid "Fly eastbound"
+msgstr "Лететь на восток"
+
+msgid "Fly westbound"
+msgstr "Лететь на запад"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Посадите Ugly Stik и остановитесь на полосе клуба. Штиль, скорость 12 м/с, высота 6 м."
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "Всё готово к заходу на посадку. Нажмите «Продолжить», чтобы взять управление."
+
+msgid "Retry same conditions"
+msgstr "Повторить в тех же условиях"
+
+msgid "Free flight"
+msgstr "Свободный полёт"
+
+msgid "Full stop. You held the runway."
+msgstr "Полная остановка. Модель осталась на полосе."
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "Посадка с новым взлётом. Попробуйте продолжить пробег."
+
+msgid "The model left the runway again."
+msgstr "После касания модель снова оторвалась от полосы."
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "Полная остановка, но колёса вышли за границу полосы. Цельтесь в осевую линию."
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "Самолёт остановился, но контролируемая опора на шасси не подтверждена."
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "Самолёт разбился. Изучите происшествие перед новой попыткой."
+
+msgid "An incident interrupted the landing."
+msgstr "Происшествие прервало посадку."
+
+msgid "Attempt interrupted."
+msgstr "Попытка прервана."
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "Касание в %.1f м от порога, на %+.1f м правее осевой линии."
+
+msgid "Landing practice needs writable local flight history."
+msgstr "Для тренировки посадки нужна запись в локальную историю полётов."
+
+msgid "Flight log incomplete"
+msgstr "Журнал полёта неполон"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "Запись остановлена. Файл остался на диске. Полные пакеты могут поддаваться восстановлению."
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "Журнал полёта неполон. Файл остался в %s. Выберите испытательный полёт ещё раз, чтобы продолжить."
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "Запись трассы %.1f с · T — стоп"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "Параметр запуска задаёт освещение для предпросмотра и полёта."
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "Некорректный ввод с контроллера. Проверьте устройство и снова выберите его в настройках управления."
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "Некорректный ввод с контроллера. Выберите устройство управления заново перед продолжением."
+
+msgid "Configure the selected controller before flying."
+msgstr "Настройте выбранный контроллер перед полётом."
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "Для общего шага вертолёта выберите профиль с пошаговой регулировкой стиком или профиль откалиброванного передатчика."
+
+msgid "Invalid controller profile."
+msgstr "Некорректный профиль контроллера."
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "Перед продолжением верните стики в центр и отпустите курки."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "При настройке оценочные значения и состав оборудования пересчитываются для нового размера. Измеренные и введённые вручную данные сохраняются."
+
+msgid "Hot air balloon"
+msgstr "Воздушный шар"
+
+msgid "Lightweight"
+msgstr "Упрощённая модель"
+
+msgid "Detailed 3D"
+msgstr "Детальная 3D-модель"
+
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "На поле клуба отключите трассу RC и летайте на самолёте в штиль или при постоянном горизонтальном ветре до 5 м/с. В автоматическом режиме шар отключён при низкой детализации сцены, при средней используется облегчённая модель, а при высокой и максимальной — детальная 3D-модель. Для воздушного шара требуется нативный движок физики полёта."

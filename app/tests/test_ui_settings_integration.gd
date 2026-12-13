@@ -12,6 +12,13 @@ const Reconstruction := preload("res://render/reconstruction.gd")
 const PREFS := "user://test_ui_settings_integration.cfg"
 
 
+class FlagObserver extends Node:
+	var refreshes := 0
+
+	func apply_quality() -> void:
+		refreshes += 1
+
+
 class OwnedDisplayPreferences extends DisplayPreferences:
 	func _init() -> void:
 		super(PREFS + ".display")
@@ -86,6 +93,10 @@ func _run() -> void:
 	await ui.tap(KEY_ENTER)
 	var home_theme_before_volume: Theme = app.home.theme
 	var settings_theme_before_volume: Theme = settings._surface.theme
+	var flag := FlagObserver.new()
+	app.add_child(flag)
+	flag.add_to_group("landscape_flags")
+	var reconstruction_before: Dictionary = root.get_meta(Reconstruction.CONFIG_META)
 	settings._volume_slider.grab_focus()
 	await ui.tap(KEY_HOME)
 	await ui.settle()
@@ -93,6 +104,21 @@ func _run() -> void:
 		and DisplayPreferences.load_from(PREFS + ".display").menu_volume == DisplayPreferences.DEFAULTS.menu_volume)
 	_check("volume preview preserves both existing themes", app.home.theme == home_theme_before_volume
 		and settings._surface.theme == settings_theme_before_volume)
+	_check("keyboard volume preview skips viewport reconstruction and flag refresh", flag.refreshes == 0
+		and is_same(reconstruction_before, root.get_meta(Reconstruction.CONFIG_META)))
+	var mixed: Dictionary = settings._draft.duplicate(true)
+	mixed.max_fps = 30
+	mixed.menu_volume = 0.42
+	app._apply_presentation(mixed)
+	_check("mixed audio and graphics apply together", flag.refreshes == 1 and Engine.max_fps == 30
+		and is_equal_approx(app.menu_audio.get_volume(), 0.42))
+	app._apply_presentation(mixed)
+	_check("explicit reapply refreshes graphics", flag.refreshes == 2)
+	mixed.master_volume = 0.3
+	app._apply_presentation(mixed)
+	_check("master-only preview skips graphics after a mixed change", flag.refreshes == 2)
+	app._apply_presentation(settings._draft)
+	flag.free()
 	home_theme_before_volume = null
 	settings_theme_before_volume = null
 	settings._revert_button.grab_focus()
@@ -381,9 +407,46 @@ func _run() -> void:
 		and app.menu_audio.cue_count(&"back") == backs_before)
 
 	await ui.close_app(app)
+	await _review_new_gpu()
 	_clean_preferences()
 	print("all Settings integration checks passed" if _failures == 0 else "%d Settings integration checks failed" % _failures)
 	quit(0 if _failures == 0 else 1)
+
+
+func _review_new_gpu() -> void:
+	_clean_preferences()
+	app = load("res://app_root.tscn").instantiate()
+	app.user_args = PackedStringArray()
+	app.preferences_path = PREFS
+	root.add_child(app)
+	await ui.settle()
+	var previous := DisplayPreferences.first_run_defaults
+	DisplayPreferences.first_run_defaults = {scene_detail = "low", render_scale = 75}
+	app.display_preferences.apply_gpu_defaults(true, "uhd 630")
+	DisplayPreferences.first_run_defaults = {}
+	app.display_preferences.apply_gpu_defaults(false, "rtx 3090")
+	app._refresh_basic_graphics_notice(app.display_preferences.config)
+	await ui.settle()
+	var review: Button = app.home.gpu_review_button
+	_check("Home shows the GPU change before applying it", review.is_visible_in_tree() and app.display_preferences.config.render_scale == 75)
+	review.grab_focus()
+	await ui.tap(KEY_ENTER)
+	var settings: CanvasLayer = app.screens.get_screen("settings")
+	_check("Home action opens a reversible preview in Graphics", settings._pages[3].is_visible_in_tree() and settings._draft.render_scale == 100
+		and settings._draft.scene_detail == "auto" and DisplayPreferences.new(PREFS + ".display").config.scene_detail == "low")
+	settings._draft.menu_volume = 0.45
+	settings._expire_display_trial()
+	_check("trial expiry rolls back the entire recommendation and retains unrelated changes", settings._draft.render_scale == 75 and settings._draft.scene_detail == "low"
+		and settings._draft.menu_volume == 0.45)
+	settings._revert()
+	settings.preview_gpu_review()
+	settings.keep_changes()
+	_check("Keep updates the Home notice and enables Undo", not review.visible and settings._gpu_review_button.text == "Undo GPU settings change")
+	settings.preview_gpu_review()
+	settings.keep_changes()
+	_check("Undo restores saved detail", DisplayPreferences.new(PREFS + ".display").config.scene_detail == "low")
+	await ui.close_app(app)
+	DisplayPreferences.first_run_defaults = previous
 
 
 func _language_save_feedback(settings: CanvasLayer, held_tick: int) -> void:

@@ -26,6 +26,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
+	_test_shared_haze_shader()
 	# Resolution.
 	var c := Conditions.resolve(PackedStringArray(["--time_of_day=golden_hour", "--time_scale=20"]))
 	_check("time scale from arguments", is_equal_approx(float(c.time_scale), 20.0))
@@ -95,3 +96,21 @@ func _initialize() -> void:
 	Atmosphere.state = {}
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_shared_haze_shader() -> void:
+	var holder := Node.new()
+	var shader := Shader.new()
+	shader.code = "shader_type spatial; uniform vec3 ground_color;"
+	var a := ShaderMaterial.new()
+	var b := ShaderMaterial.new()
+	a.shader = shader
+	b.shader = shader
+	for material: ShaderMaterial in [a, a, b]:
+		var instance := MeshInstance3D.new()
+		instance.material_override = material
+		holder.add_child(instance)
+	_check("shared shader without haze is skipped", World.haze_materials(holder).is_empty())
+	shader.code = "shader_type spatial; uniform vec3 haze_lin;"
+	_check("after a shader edit each haze material appears once in traversal order", World.haze_materials(holder) == [b, a])
+	holder.free()

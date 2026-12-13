@@ -35,12 +35,30 @@ func _initialize() -> void:
 			{north = 80.0, east = -30.0, heading = 23.0, prefab = "sapling", seed = 12, source_index = 41},
 		]},
 	]}
+	var hedge_trees := {
+		"hedge-ash": ["landscapelab_fraxinus", 15.0, "mature_ash"],
+		"hedge-birch-small": ["landscapelab_betula", 8.5, "young_birch"],
+		"hedge-birch-tall": ["landscapelab_betula", 13.0, "mature_birch"],
+	}
+	for group_id: String in hedge_trees:
+		_check("%s alone preserves the seeded shade tree" % group_id,
+			VegetationPlacement.spec("shade_tree", 5, group_id) == VegetationPlacement.spec("shade_tree", 5))
+		scenery.groups.append({id = group_id, type = "instances", tree_variant = hedge_trees[group_id][2], placements = [
+			{north = 250.0, east = -78.0, heading = 25.0, prefab = "shade_tree", seed = 5},
+		]})
 	var built: Dictionary = CollisionWorld.build(field, scenery)
 	_check("imported vegetation proxy world builds", bool(built.get("ok", false)), str(built.get("errors", [])))
 	if not bool(built.get("ok", false)):
 		quit(1)
 		return
 	var world: Dictionary = built.world
+	for group_id: String in hedge_trees:
+		var hedge_crown := _proxy(world, "tree:shade-tree:%s:00:crown" % group_id)
+		var fpv: Array = hedge_crown.get("fpv_tree", [])
+		var expected: Array = hedge_trees[group_id]
+		_check("%s uses the fitted species and height for collisions and FPV" % group_id,
+			fpv.size() == 6 and fpv[0] == expected[0] and fpv[4] == expected[1]
+			and is_equal_approx(float(hedge_crown.bounds_down_min), -float(expected[1])))
 	var tree_spec: Dictionary = VegetationPlacement.spec("shade_tree", 31)
 	var bush_spec: Dictionary = VegetationPlacement.spec("bush", 5)
 	var sapling_spec: Dictionary = VegetationPlacement.spec("sapling", 12)

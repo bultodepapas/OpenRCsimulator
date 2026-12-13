@@ -4,6 +4,7 @@ extends RefCounted
 ## predicted High cost extrapolates the anchor's fixed + per-megapixel GPU time. Unknown GPUs return no match.
 
 const DATA_PATH := "res://data/gpu/capability.json"
+const MetalFX := preload("res://render/metalfx_policy.gd")
 const FORMAT := "openrc-gpu-capability v1"
 ## Names reported by Godot: GL_RENDERER (without "/PCIe/SSE2") or the Vulkan device name. Vendor/brand words,
 ## trademark marks and Mesa's "(radeonsi, navi23, LLVM …)" suffix are removed before matching.
@@ -12,11 +13,6 @@ const STRIP_TOKENS: Array[String] = ["/pcie/sse2", "(r)", "(tm)", "nvidia corpor
 
 const GENERIC_RADEON_ROW := "radeon_graphics_igpu"
 const REFERENCE_PIXELS := 1920 * 1080
-## Default for mac_render_pixels: render/reconstruction.gd's Automatic MetalFX Spatial Quality (2/3 per axis) when
-## its input keeps at least 1000 rows. Runtime callers pass the scale Reconstruction.auto_mode actually selects,
-## which is Native (1.0) without MetalFX (Intel/Rosetta Macs, Compatibility, a blocked or unsupported scaler).
-const MAC_AUTO_SCALE := 2.0 / 3.0
-const MAC_AUTO_MIN_INPUT_ROWS := 1000
 
 
 ## Pixels the GPU renders for a Mac panel of `screen` pixels; `scale` < 0 assumes Automatic MetalFX.
@@ -24,7 +20,7 @@ static func mac_render_pixels(screen: Vector2i, scale: float = -1.0) -> int:
 	if screen.x <= 0 or screen.y <= 0:
 		return 0
 	if scale < 0.0:
-		scale = MAC_AUTO_SCALE if float(screen.y) * MAC_AUTO_SCALE >= MAC_AUTO_MIN_INPUT_ROWS else 1.0
+		scale = MetalFX.automatic_spatial_scale(screen.y)
 	return int(float(screen.x) * scale) * int(float(screen.y) * scale)
 
 

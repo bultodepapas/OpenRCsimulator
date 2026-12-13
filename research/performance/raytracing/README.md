@@ -2,6 +2,8 @@
 
 GPU fixtures for the [optional ray-tracing plan](../../../docs/plans/optional-ray-tracing.md). They run on a real Vulkan device with ray-query support. A headless run has no RenderingDevice and reports one failed case.
 
+For VQ-RTL analytic lighting controls, memory estimates and offline matched GPU duration analysis, use the [realism checks](realism/README.md).
+
 ## Guarded runner
 
 [`run_gpu_fixture.sh`](run_gpu_fixture.sh) launches one short fixture on a shared Linux NVIDIA host (step VQ-RT-F1).
@@ -18,6 +20,8 @@ research/performance/raytracing/run_gpu_fixture.sh "$(app/get-godot.sh)" \
 - Extra arguments after the output directory go to the engine, for example `--gpu-validation`.
 
 Limits and timeouts are environment variables listed at the top of the script. On an enrolled host, obtain admission through the [test queue](../../../tools/testqueue/README.md) first.
+
+The runner never ends an engine that outlives its timeout: it leaves the process and its display running, writes `timeout_left_running` with both process IDs to the receipt and exits 6. It also refuses to start while any engine process, official or lane, is alive. This follows the [test host crashes of 2026-12-12](../../../docs/research/ray-tracing/2026-12-12-test-host-crashes.md). `RT_ON_TIMEOUT=kill` restores the old ending for a private machine.
 
 ## F2: known-answer ray queries
 
@@ -54,4 +58,7 @@ These run with the application as project on an engine other than the official p
 
 - [`n1_light_probe.gd`](n1_light_probe.gd): ray-traced shadows of a positional lamp and a landing light on the lane engine. [N1 record](../../../docs/research/ray-tracing/VQ-RT-N1/README.md).
 - [`o1_ambient_probe.gd`](o1_ambient_probe.gd): ray-traced ambient occlusion under a uniform sky on the lane engine. [O1 record](../../../docs/research/ray-tracing/VQ-RT-O1/README.md).
+- [`m1_foliage_probe.gd`](m1_foliage_probe.gd): partially covering casters of lane patch 0015 (VQ-RT-M1 stage 1), seen from above with the casters hidden from the camera. Shadow darkness of quads with coverage 0.5, 0.25, a MultiMesh at 0.5 and alpha-scissor quads (unmarked, coverage 1, coverage 0.5) against an opaque quad; bit-identical shadow regions 30 frames apart under a point sun; a removed mark equal to opaque; ambient and specular rays skipping foliage by default and meeting it when `openrc_rt_set_coverage_rays(15)` is set. Since lane patch 0017 it also checks foliage receivers on a second row seen at 0.5 m: a coverage-marked card and a coverage-marked MultiMesh under a leaf card are not darkened at `openrc_rt_set_coverage_self_shadow(0)` (the default), about a quarter and a half of an opaque caster's darkness at 0.5 and 1, while a coverage-marked card under an opaque slab, an opaque box and the floor under leaf cards keep their shadows at every strength, and a listed lamp follows the same rule. Last line `M1-RESULT`.
+- [`n3_emission_probe.gd`](n3_emission_probe.gd): sixteen traced lights and emissive casters of lane patch 0016 (VQ-RT-N2, engine side), at night with one constant frame index. A 4 × 4 grid of coloured omni and spot lamps, each over its own cube, with 0, 8, 12 and 16 lamps listed: a listed lamp's cell is in shadow, an unlisted one is not, and `lights_matched` follows. A glossy metal floor and ball reflect a blue and a red emissive box and a green emissive MultiMesh: dark without the emission mark, the emitter's colour with it. A cleared emission gives a byte-identical capture; emission on casters leaves sun, lamp and ambient results byte-identical; an emission-only caster is still reflected but casts no lamp or sun shadow and no ambient occlusion. One mesh with an opaque trunk surface and a `discard`-shader card surface, at coverage 0.5, shadows like an opaque quad on the trunk and about half on the card. Last line `N3-RESULT`.
+- [`n2_rgb_variant.gd`](n2_rgb_variant.gd): headless fixture writer for VQ-RT-N2. Writes a data-only aircraft variant bundle whose only change is a lighting preset (default Neon RGB on the Ugly Stik), so a capture can fly the RGB LED rig: `--script …/n2_rgb_variant.gd -- --out=<abs path>`, then `--aircraft-variant=<path>` on the capture. Write the bundle on the host that will load it. [Picture](../../../docs/research/ray-tracing/VQ-RT-N1/README.md#rgb-strips-vq-rt-n2-12-december).
 - [`p1_pathtrace_probe.gd`](p1_pathtrace_probe.gd): rasterized against path-traced captures on the NVIDIA fork. It sets the fork's `Environment` members by name, so it parses on any engine and reports when they are missing. [P1 record](../../../docs/research/ray-tracing/VQ-RT-P1/README.md).

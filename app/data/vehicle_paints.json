@@ -414,6 +414,533 @@
 							"albedo": "#8fd11a"
 						}
 					}
+				},
+				{
+					"id": "nacar_abisal",
+					"label": "Nácar Abisal",
+					"materials": {
+						"Pintura_Carenado": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_canopy.png",
+							"glazed_albedo": true,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_roughness.png",
+							"metallic": 0.0,
+							"clearcoat": 0.46,
+							"clearcoat_roughness": 0.14
+						},
+						"Pintura_Botalon": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_boom.png",
+							"roughness": 0.32,
+							"metallic": 0.13,
+							"clearcoat": 0.38,
+							"clearcoat_roughness": 0.18
+						},
+						"Aluminio_Anodizado_Azul": {
+							"albedo": "#ba8868",
+							"metallic": 0.58
+						},
+						"Aluminio_Anodizado_Amarillo": {
+							"albedo": "#96bebb",
+							"metallic": 0.48
+						}
+					},
+					"nodes": {
+						"Pala_Principal_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"blur_albedo": "#303438",
+								"triplanar_scale": 0,
+								"normal_scale": 0.5,
+								"roughness": 1.0,
+								"clearcoat": 0.52,
+								"clearcoat_roughness": 0.17,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_normal.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_roughness.png"
+							}
+						},
+						"Pala_Cola_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"blur_albedo": "#303438",
+								"triplanar_scale": 0,
+								"normal_scale": 0.5,
+								"roughness": 1.0,
+								"clearcoat": 0.52,
+								"clearcoat_roughness": 0.17,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_normal.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_roughness.png"
+							}
+						}
+					}
+				},
+				{
+					"id": "prisma_ionico",
+					"label": "Prisma Iónico",
+					"materials": {
+						"Pintura_Carenado": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_canopy.png",
+							"glazed_albedo": true,
+							"metallic": 0,
+							"roughness": 0.14,
+							"clearcoat": 0.23,
+							"clearcoat_roughness": 0.13
+						}
+					},
+					"nodes": {
+						"Pala_Principal_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_main_blade.png",
+								"glazed_albedo": true,
+								"normal_texture": null,
+								"roughness": 1.0,
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png",
+								"triplanar_scale": 0,
+								"clearcoat": 0.3,
+								"clearcoat_roughness": 0.12,
+								"blur_albedo": "#72d84d72",
+								"blur_tip_albedo": "#ff4e80",
+								"blur_tip_start": 0.9
+							}
+						},
+						"Pala_Cola_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_tail_blade.png",
+								"glazed_albedo": true,
+								"normal_texture": null,
+								"roughness": 1.0,
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png",
+								"triplanar_scale": 0,
+								"clearcoat": 0.3,
+								"clearcoat_roughness": 0.12,
+								"blur_albedo": "#72d84d72",
+								"blur_tip_albedo": "#ffb31e",
+								"blur_tip_start": 0.9
+							}
+						},
+						"Botalon_Carbono": {
+							"Pintura_Botalon": {
+								"albedo": "#f3f6f8",
+								"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+								"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+								"normal_scale": 0.42,
+								"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+								"roughness": 1.0,
+								"metallic": 0.0,
+								"clearcoat": 0.58,
+								"clearcoat_roughness": 0.14,
+								"triplanar_scale": 19.0
+							}
+						},
+						"Tren_de_Aterrizaje": {
+							"Plastico_Grafito": {
+								"albedo": "#f3f6f8",
+								"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+								"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+								"normal_scale": 0.42,
+								"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+								"roughness": 1.0,
+								"metallic": 0.0,
+								"clearcoat": 0.58,
+								"clearcoat_roughness": 0.14,
+								"triplanar_scale": 19.0
+							},
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#f3f6f8",
+								"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+								"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+								"normal_scale": 0.42,
+								"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+								"roughness": 1.0,
+								"metallic": 0.0,
+								"clearcoat": 0.58,
+								"clearcoat_roughness": 0.14,
+								"triplanar_scale": 19.0
+							},
+							"Conector_Amarillo": {
+								"albedo": "#e9a52d",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Acero_Pulido": {
+								"albedo": "#cadde1",
+								"metallic": 0.48,
+								"roughness": 0.76
+							}
+						},
+						"Plato_Ciclico_y_Varillas": {
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#ed573c",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#dce9ed",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Plastico_Negro": {
+								"spatial_shader": "res://assets/vehicle-paints/hx-700/prisma_ionico_mechanism.gdshader",
+								"shader_part": 3
+							}
+						},
+						"Rotor_Cabeza": {
+							"Aluminio_Grafito": {
+								"spatial_shader": "res://assets/vehicle-paints/hx-700/prisma_ionico_mechanism.gdshader",
+								"shader_part": 0
+							},
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#308ba9",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#d2dbe2",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Plastico_Negro": {
+								"albedo": "#cb7b48",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Rotor_Cola_Buje": {
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#fc9e36",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Aluminio_Grafito": {
+								"spatial_shader": "res://assets/vehicle-paints/hx-700/prisma_ionico_mechanism.gdshader",
+								"shader_part": 1
+							},
+							"Acero_Pulido": {
+								"albedo": "#d0e1ee",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Plastico_Negro": {
+								"albedo": "#dc5861",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Caja_Cola": {
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#286581",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Aluminio_Grafito": {
+								"albedo": "#ba8655",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#dae6ec",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Plastico_Negro": {
+								"albedo": "#3a3947",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Servos_Ciclicos": {
+							"Plastico_Negro": {
+								"albedo": "#293440",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Aluminio_Grafito": {
+								"spatial_shader": "res://assets/vehicle-paints/hx-700/prisma_ionico_mechanism.gdshader",
+								"shader_part": 2
+							},
+							"Acero_Pulido": {
+								"albedo": "#c5d6e3",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Etiqueta_Amarilla": {
+								"albedo": "#f2eacb",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Servo_Cola_y_Varilla": {
+							"Plastico_Negro": {
+								"albedo": "#344952",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Aluminio_Grafito": {
+								"albedo": "#b780dc",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#dae1ec",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Etiqueta_Amarilla": {
+								"albedo": "#bddccc",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Bateria_12S": {
+							"Envoltura_Bateria": {
+								"albedo": "#426676",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Etiqueta_Amarilla": {
+								"albedo": "#d7e4d5",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Conector_Amarillo": {
+								"albedo": "#fb8749",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Electronica": {
+							"Plastico_Negro": {
+								"albedo": "#254e46",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Etiqueta_Amarilla": {
+								"albedo": "#b3c6b7",
+								"metallic": 0.0,
+								"roughness": 0.48
+							},
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#94a9bc",
+								"metallic": 0.48,
+								"roughness": 0.76
+							}
+						},
+						"Motor_12S": {
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#db8455",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Aluminio_Anodizado_Amarillo": {
+								"albedo": "#59b1cc",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#cadadf",
+								"metallic": 0.48,
+								"roughness": 0.76
+							}
+						},
+						"Modulo_Transmision": {
+							"Aluminio_Grafito": {
+								"albedo": "#8a96af",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#4aa4a4",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Acero_Pulido": {
+								"albedo": "#c6ced8",
+								"metallic": 0.48,
+								"roughness": 0.76
+							},
+							"Plastico_Negro": {
+								"albedo": "#353e50",
+								"metallic": 0.0,
+								"roughness": 0.48
+							}
+						},
+						"Soportes_Botalon": {
+							"Aluminio_Grafito": {
+								"albedo": "#91aabb",
+								"metallic": 0.48,
+								"roughness": 0.76
+							}
+						}
+					}
+				},
+				{
+					"id": "escualo_negro",
+					"label": "Escualo Negro",
+					"materials": {
+						"Acero_Pulido": {
+							"albedo": "#d5dee3",
+							"metallic": 0.66,
+							"roughness": 0.32
+						},
+						"Aluminio_Anodizado_Azul": {
+							"albedo": "#d5dee3",
+							"metallic": 0.66,
+							"roughness": 0.32
+						},
+						"Aluminio_Grafito": {
+							"albedo": "#a7bac4",
+							"metallic": 0.53,
+							"roughness": 0.72
+						},
+						"Aluminio_Anodizado_Amarillo": {
+							"albedo": "#b3885b",
+							"metallic": 0.59,
+							"roughness": 0.58
+						},
+						"Pintura_Carenado": {
+							"albedo": "#ffffff",
+							"metallic": 1.0,
+							"roughness": 1.0,
+							"clearcoat": 0.36,
+							"clearcoat_roughness": 0.16,
+							"normal_scale": 0.75,
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_canopy_albedo.png",
+							"roughness_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_canopy_roughness.png",
+							"metallic_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_canopy_metallic.png",
+							"normal_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_canopy_normal.png"
+						}
+					},
+					"nodes": {
+						"Rotor_Cabeza": {
+							"Aluminio_Grafito": {
+								"albedo": "#b3885b",
+								"metallic": 0.59,
+								"roughness": 0.58
+							}
+						},
+						"Rotor_Cola_Buje": {
+							"Aluminio_Grafito": {
+								"albedo": "#b3885b",
+								"metallic": 0.59,
+								"roughness": 0.58
+							}
+						},
+						"Plato_Ciclico_y_Varillas": {
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#b3885b",
+								"metallic": 0.59,
+								"roughness": 0.58
+							}
+						},
+						"Modulo_Transmision": {
+							"Aluminio_Anodizado_Azul": {
+								"albedo": "#43505b",
+								"metallic": 0.55,
+								"roughness": 0.66
+							}
+						},
+						"Caja_Cola": {
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#43505b",
+								"metallic": 0.55,
+								"roughness": 0.66
+							}
+						},
+						"Soportes_Botalon": {
+							"Aluminio_Grafito": {
+								"albedo": "#d5dee3",
+								"metallic": 0.66,
+								"roughness": 0.32
+							}
+						},
+						"Motor_12S": {
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#a7bac4",
+								"metallic": 0.53,
+								"roughness": 0.72
+							}
+						},
+						"Botalon_Carbono": {
+							"Pintura_Botalon": {
+								"albedo": "#e1e4e7",
+								"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+								"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+								"normal_scale": 0.4,
+								"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+								"roughness": 1.0,
+								"metallic": 0,
+								"clearcoat": 0.53,
+								"clearcoat_roughness": 0.19,
+								"triplanar_scale": 22
+							}
+						},
+						"Tren_de_Aterrizaje": {
+							"Plastico_Grafito": {
+								"albedo": "#e1e4e7",
+								"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+								"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+								"normal_scale": 0.4,
+								"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+								"roughness": 1.0,
+								"metallic": 0,
+								"clearcoat": 0.53,
+								"clearcoat_roughness": 0.19,
+								"triplanar_scale": 22
+							},
+							"Aluminio_Anodizado_Negro": {
+								"albedo": "#d5dee3",
+								"metallic": 0.66,
+								"roughness": 0.32
+							},
+							"Conector_Amarillo": {
+								"albedo": "#424c53",
+								"roughness": 0.56,
+								"metallic": 0
+							}
+						},
+						"Pala_Principal_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"triplanar_scale": 0,
+								"metallic": 1.0,
+								"roughness": 1.0,
+								"normal_scale": 0.65,
+								"clearcoat": 0.33,
+								"clearcoat_roughness": 0.2,
+								"blur_albedo": "#333a40",
+								"blur_tip_albedo": "#e2e1d7",
+								"blur_tip_start": 0.9,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_normal.png",
+								"metallic_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_metallic.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_roughness.png"
+							}
+						},
+						"Pala_Cola_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"triplanar_scale": 0,
+								"metallic": 1.0,
+								"roughness": 1.0,
+								"normal_scale": 0.65,
+								"clearcoat": 0.33,
+								"clearcoat_roughness": 0.2,
+								"blur_albedo": "#333a40",
+								"blur_tip_albedo": "#e2e1d7",
+								"blur_tip_start": 0.88,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_normal.png",
+								"metallic_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_metallic.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_roughness.png"
+							}
+						}
+					}
 				}
 			],
 			"layers": {
@@ -552,6 +1079,64 @@
 								"roughness": 0.34
 							}
 						}
+					}
+				}
+			},
+			"default_nodes": {
+				"Carenado": {
+					"Pintura_Carenado": {
+						"albedo": "#ffffff",
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/original_canopy.png",
+						"glazed_albedo": true,
+						"roughness": 1.0,
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/original_roughness.png",
+						"metallic": 0.0,
+						"clearcoat": 0.46,
+						"clearcoat_roughness": 0.14
+					}
+				},
+				"Botalon_Carbono": {
+					"Pintura_Botalon": {
+						"albedo": "#ffffff",
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/original_boom.png",
+						"roughness": 0.32,
+						"metallic": 0.13,
+						"clearcoat": 0.38,
+						"clearcoat_roughness": 0.18
+					}
+				},
+				"Rotor_Cabeza": {
+					"Aluminio_Anodizado_Azul": {
+						"albedo": "#447ca7",
+						"metallic": 0.52
+					}
+				},
+				"Pala_Principal_?": {
+					"Pala_Carbono": {
+						"albedo": "#ffffff",
+						"blur_albedo": "#303438",
+						"triplanar_scale": 0,
+						"normal_scale": 0.5,
+						"roughness": 1.0,
+						"clearcoat": 0.52,
+						"clearcoat_roughness": 0.17,
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_albedo.png",
+						"normal_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_normal.png",
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_roughness.png"
+					}
+				},
+				"Pala_Cola_?": {
+					"Pala_Carbono": {
+						"albedo": "#ffffff",
+						"blur_albedo": "#303438",
+						"triplanar_scale": 0,
+						"normal_scale": 0.5,
+						"roughness": 1.0,
+						"clearcoat": 0.52,
+						"clearcoat_roughness": 0.17,
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_albedo.png",
+						"normal_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_normal.png",
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_roughness.png"
 					}
 				}
 			}
@@ -2689,6 +3274,15 @@
 		}
 	},
 	"detail_map_means": {
+		"res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_roughness.png": 0.29447406444674223,
+		"res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_roughness.png": 0.29330264820772056,
+		"res://assets/vehicle-paints/hx-700/escualo_negro_canopy_roughness.png": 0.33561376870847215,
+		"res://assets/vehicle-paints/hx-700/factory_main_blade_roughness.png": 0.3268800822737949,
+		"res://assets/vehicle-paints/hx-700/factory_tail_blade_roughness.png": 0.3254855685763889,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_roughness.png": 0.30380477406620204,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_roughness.png": 0.30167344037224264,
+		"res://assets/vehicle-paints/hx-700/original_roughness.png": 0.2734897258234959,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_roughness.png": 0.31430187412336763,
 		"res://assets/vehicle-paints/avanti-s-a200/elan_35_wing_roughness.png": 0.37166090666079055,
 		"res://assets/vehicle-paints/avanti-s-a200/elan_35_fuselage_roughness.png": 0.3595290885252111,
 		"res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_fuselage_roughness.png": 0.43056630527271944,
@@ -2722,6 +3316,8 @@
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_wing_roughness.jpg": 0.1172,
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_doors_roughness.jpg": 0.122,
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_stab_roughness.jpg": 0.1146,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.1048
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.1048,
+		"res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png": 0.19918073267718545,
+		"res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png": 0.19940033956290848
 	}
 }

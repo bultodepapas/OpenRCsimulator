@@ -59,6 +59,13 @@ func _service_with(records: Array) -> CountingService:
 	return service
 
 
+func _await_cards(home: Control, service: Node) -> void:
+	var deadline := Time.get_ticks_msec() + 5000
+	while service._home_worker != null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check("Home published the current history revision", home._statistics_card_revision == service.revision)
+
+
 func _run() -> void:
 	TranslationServer.set_locale("en")
 	# Default aircraft: 3 completed flights of 3600 s; another aircraft: 1 completed flight of 600 s.
@@ -76,8 +83,13 @@ func _run() -> void:
 	service.query_calls = 0
 
 	var home: Control = Home.new()
+	root.add_child(service)
 	home.statistics_service = service
 	home.set_aircraft(Catalog.DEFAULT_ID)
+	_check("Home can show the selection before the cold reduction finishes", home._statistics_pilot_summary.text == "Loading…"
+		and service.summary_requests.is_empty())
+	root.add_child(home)
+	await _await_cards(home, service)
 	var own_text: String = home._statistics_aircraft_summary.text
 	var pilot_text: String = home._statistics_pilot_summary.text
 	_check("aircraft card shows the selected aircraft's lifetime totals",
@@ -87,7 +99,6 @@ func _run() -> void:
 		pilot_text)
 	_check("aircraft selection reads no history-carrying query", service.query_calls == 0, str(service.query_calls))
 
-	root.add_child(home)
 	await process_frame
 	service.summary_requests.clear()
 	home.set_activity("monster-car-2")
@@ -111,6 +122,8 @@ func _run() -> void:
 	service.data.sequence = 2 * service.data.records.size() + 2
 	service._mark_dirty()
 	home._refresh_statistics_summary()
+	_check("last accepted totals remain visible during refresh", home._statistics_pilot_summary.text == pilot_text + " · Loading…")
+	await _await_cards(home, service)
 	_check("a recorded flight reaches both cards on the next refresh",
 		home._statistics_aircraft_summary.text.begins_with("Lifetime · 3 h 30 min airborne · 4 completed")
 		and home._statistics_pilot_summary.text.begins_with("Pilot total · 3 h 40 min airborne · 5 completed"),
@@ -124,8 +137,28 @@ func _run() -> void:
 	service.data.records.pop_back()
 	service._mark_dirty()
 	home.set_active(true)
+	await _await_cards(home, service)
 	_check("returning after a history change refreshes both cards", service.summary_requests == PackedStringArray([Catalog.DEFAULT_ID, ""])
 		and home._statistics_aircraft_summary.text == own_text and home._statistics_pilot_summary.text == pilot_text)
+
+	# The user can cover Home and switch activities while an old aircraft's job is pending.
+	service._mark_dirty()
+	home._refresh_statistics_summary()
+	home.set_active(false)
+	home.set_activity("monster-car-2")
+	service._mark_dirty()
+	service.summary_requests.clear()
+	var deadline := Time.get_ticks_msec() + 5000
+	while service._home_worker != null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check("a covered Home ignores the obsolete completion", service.summary_requests.is_empty()
+		and home._statistics_card_revision != service.revision)
+	home.set_active(true)
+	await _await_cards(home, service)
+	_check("return publishes the current activity without the previous airplane's totals",
+		home.aircraft_statistics_button.disabled and home._statistics_aircraft_summary.text == "Flight statistics are not available for this activity.")
+	home.set_aircraft(Catalog.DEFAULT_ID)
+	await _await_cards(home, service)
 
 	service._available = false
 	home._refresh_statistics_summary()
@@ -134,9 +167,14 @@ func _run() -> void:
 		and home._statistics_pilot_summary.text == "Statistics unavailable")
 	service._available = true
 
+	service._mark_dirty()
+	home._refresh_statistics_summary()
+	# Replace an entry just as the service does, while the previous revision is in flight.
+	service.data.records[0] = service.data.records[0].duplicate(true)
 	service.data.records[0].seq = -5 # an invalid ledger fails validation in summary() as it did in query()
 	service._mark_dirty()
 	home._refresh_statistics_summary()
+	await _await_cards(home, service)
 	_check("an invalid ledger shows Statistics unavailable",
 		home._statistics_aircraft_summary.text == "Statistics unavailable"
 		and home._statistics_pilot_summary.text == "Statistics unavailable")

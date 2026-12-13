@@ -12,6 +12,7 @@ const Hud = preload("res://vehicles/airship/airship_hud.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
 const World = preload("res://render/world/world.gd")
+const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
 const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
@@ -94,6 +95,10 @@ var wind_index := 0
 var start_index := 0
 var _lighting := {}
 var _environment: Environment
+var _sun: DirectionalLight3D
+var _field_node: Node3D
+## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
+var _ray_tracing := RayTracingSession.new()
 var _last_input := {}
 var _audio_side: AudioStreamPlayer3D
 var _audio_stern: AudioStreamPlayer3D
@@ -161,9 +166,13 @@ func prepare_activity() -> void:
 			if world.get("cancelled", false):
 				return
 			_environment = world.environment
+			_sun = world.get("sun") as DirectionalLight3D
 		else:
-			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
+			var built := World.build(self, field, _build_field, {}, _lighting, night_options)
+			_environment = built.environment
+			_sun = built.get("sun") as DirectionalLight3D
 	camera = PilotCamera.create(self, field.pilot)
+	_start_ray_tracing()
 	_rig = CameraRig.new(camera, float(session.data.envelope.length))
 	_rig.light_direction = Atmosphere.shadow_direction(_lighting)
 	_bind_fpv_mount()
@@ -351,7 +360,20 @@ func _notification(what: int) -> void:
 		_open_menu(Session.FOCUS_PAUSE)
 
 
+## VQ-RT: the blimp's optional ray tracing, by the routes and defaults of fixed-wing flight
+## (render/ray_tracing/flight_session.gd). This route takes no further command-line options: OPENRC_RT_ARGS carries
+## the developer arguments. Without a world (enable_world off) there is no sun and nothing starts.
+func _start_ray_tracing() -> void:
+	if _sun == null or _environment == null or camera == null:
+		return
+	_ray_tracing.start({"host": self, "interactive": departure_managed and not RayTracingSession.direct_route("--airship="),
+		"activity": "airship", "vehicle": {"root": visual.root}, "camera": camera, "sun": _sun,
+		"environment": _environment, "world_root": _field_node,
+		"sky_ambient": func() -> Vector3: return Atmosphere.sky_ambient_linear(_lighting), "label": "airship"})
+
+
 func _exit_tree() -> void:
+	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	if _rig != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		CameraRig.hold_cursor(false)
 	_stop_recording("left the blimp activity")
@@ -424,6 +446,7 @@ func _attach_field(field_node: Node3D) -> void:
 	if not lake_error.is_empty():
 		push_warning("Blimp field lake refused: " + lake_error)
 	add_child(field_node)
+	_field_node = field_node
 
 
 func _session_options() -> Dictionary:
@@ -550,13 +573,13 @@ func _refresh_pause_bindings() -> void:
 			profile = input.radio.profile
 		elif controller_profile_for.is_valid():
 			profile = controller_profile_for.call(id)
-		if profile.is_empty() or not bool(profile.get("configured", false)):
+		var binding := PilotInput.pause_binding(profile)
+		if binding.is_empty():
 			continue
-		var actions: Dictionary = profile.get("actions", {})
-		if profile.get("kind", "") != "gamepad" and not actions.has("pause"):
-			continue
-		var binding: Dictionary = ControllerActions.effective_bindings(profile, {}).get("pause", {})
 		_pause_bindings[role] = {id = id, generation = generation, kind = str(profile.get("kind", "")), binding = binding}
+	if hud != null:
+		hud.set_help_controls(input.radio.profile if input.radio.connected else {}, {name = input.radio.device_name})
+
 
 
 ## Observe the actual selected role and its saved Pause binding, including release
@@ -765,6 +788,7 @@ func _swap_skin(next_skin: String) -> void:
 	_configure_lights()
 	_refresh_fpv_mount()
 	_process(0.0)
+	_start_ray_tracing() # VQ-RT: the replaced visual is a new caster set; the previous controller is retired first
 	skin_changed.emit(skin_id)
 
 

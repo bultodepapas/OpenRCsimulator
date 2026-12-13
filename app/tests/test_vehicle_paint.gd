@@ -730,6 +730,26 @@ func _check_stik_cyberpunk() -> void:
 		painted.root.free()
 
 
+func _check_prisma_glazing(airframe: Node3D) -> void:
+	var shell := _node_material(airframe, "Carenado", "Pintura_Carenado")
+	check("Prisma fits a clear shell to the stock helicopter", shell != null and shell.albedo_texture != null
+		and shell.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS)
+	if shell != null and shell.albedo_texture != null:
+		var mask := shell.albedo_texture.get_image()
+		if mask.is_compressed(): mask.decompress()
+		var alpha := mask.get_pixel(mask.get_width() / 2, mask.get_height() / 2).a
+		check("mechanics remain visible through the shell centre", alpha > 0.0 and alpha < 0.15)
+	for blade_name in ["Pala_Principal_A", "Pala_Cola_A"]:
+		var blade := _node_material(airframe, blade_name, "Pala_Carbono")
+		check("smooth glazed blade with distinct tip: " + blade_name, blade != null and blade.albedo_texture != null
+			and blade.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			and not blade.normal_enabled and not blade.uv1_triplanar and blade.has_meta("blur_tip_albedo"))
+	for name in ["Plastico_Grafito", "Aluminio_Anodizado_Negro"]:
+		var skid := _node_material(airframe, "Tren_de_Aterrizaje", name)
+		check("carbon laminate on the skid assembly: " + name, skid != null and skid.albedo_texture != null
+			and skid.uv1_triplanar and skid.albedo_texture.resource_path.ends_with("carbon_twill_albedo.jpg"))
+
+
 func _check_helicopter() -> void:
 	var plain: Dictionary = HX700.build()
 	var carbon := _materials_named(plain.root, "Fibra_de_Carbono")
@@ -740,13 +760,28 @@ func _check_helicopter() -> void:
 		and carbon[0].normal_texture != null and carbon[0].roughness_texture != null
 		and carbon[0].texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
 	var blade := _materials_named(plain.root, "Pala_Carbono")
-	check("blades stay dark so the rotor blur keeps a carbon colour", blade.size() == 1
-		and blade[0].albedo_color.get_luminance() < 0.3 and blade[0].clearcoat_enabled)
+	check("main and tail blades have distinct mapped finishes", blade.size() == 2)
+	for material: StandardMaterial3D in blade:
+		check("mapped blades keep a dark analytic rotor disc",
+			preload("res://render/rotor/heli_rotor_blur.gd")._color(material).get_luminance() < 0.3
+			and material.albedo_texture != null and not material.uv1_triplanar and material.clearcoat_enabled)
 	check("the shared imported carbon material is untouched", shared != null and shared.albedo_texture == null
 		and shared.albedo_color.is_equal_approx(Color.WHITE))
 	var factory_canopy := _materials_named(plain.root, "Pintura_Carenado")
-	check("the Original canopy keeps the author's roughness mask", factory_canopy.size() == 1
-		and factory_canopy[0].roughness_texture != null and not factory_canopy[0].has_meta(VehiclePaint.ORIGIN_META))
+	check("Original combines a glazed visor with the factory shell finish", factory_canopy.size() == 1
+		and factory_canopy[0].roughness_texture != null and factory_canopy[0].albedo_texture != null
+		and factory_canopy[0].albedo_texture.resource_path.ends_with("/original_canopy.png")
+		and factory_canopy[0].transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS)
+	VehiclePaint.apply(plain.root, HELI, "nacar_abisal")
+	var pearl := _materials_named(plain.root, "Pintura_Carenado")
+	check("Nácar Abisal repaints the shell on the existing helicopter", pearl.size() == 1
+		and pearl[0].albedo_texture != null and pearl[0].albedo_texture.resource_path.ends_with("/nacar_abisal_canopy.png"))
+	VehiclePaint.apply(plain.root, HELI, "prisma_ionico")
+	_check_prisma_glazing(plain.root)
+	VehiclePaint.apply(plain.root, HELI, "negro_lima")
+	var lime := _materials_named(plain.root, "Pintura_Carenado")
+	check("returning to a legacy scheme restores an opaque shell", lime.size() == 1
+		and lime[0].transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
 	plain.root.free()
 	# --scene_detail / OPENRC_SCENE_DETAIL outrank the saved preference; only force Low when neither is set.
 	var forced: bool = OS.get_environment("OPENRC_SCENE_DETAIL") != ""
@@ -761,8 +796,13 @@ func _check_helicopter() -> void:
 		check("Low scene detail skips the detail maps but keeps the carbon colour", modest_carbon.size() == 1
 			and modest_carbon[0].normal_texture == null and modest_carbon[0].roughness_texture == null
 			and modest_carbon[0].albedo_texture != null)
-		check("Low keeps the sheen: blades use multiplier x map mean, without triplanar", modest_blade.size() == 1
-			and modest_blade[0].roughness < 0.3 and not modest_blade[0].uv1_triplanar, str(modest_blade[0].roughness if modest_blade.size() == 1 else -1.0))
+		check("Low keeps both blade patterns", modest_blade.size() == 2)
+		for material: StandardMaterial3D in modest_blade:
+			check("Low retains the mapped blade sheen without detail maps", material.albedo_texture != null
+				and material.roughness > 0.32 and material.roughness < 0.34
+				and material.roughness_texture == null and not material.uv1_triplanar)
+		VehiclePaint.apply(modest.root, HELI, "prisma_ionico")
+		_check_prisma_glazing(modest.root)
 		modest.root.free()
 		SceneDetail.set_preference(previous)
 	var choices: Array = VehiclePaint.choices(HELI)
@@ -874,6 +914,10 @@ func _check_cars() -> void:
 		var built: Dictionary = Mt8Model.build(str(skin.id))
 		check("MT8 builds with paint %s" % skin.id, built.ok and built.skin == str(skin.id))
 		if built.ok:
+			var shell := _materials_named(built.root, "MT8_Paint_Orange")
+			check("MT8 %s body paint receives light without self emission" % skin.id,
+				shell.size() == 1 and shell[0].shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
+				and not shell[0].emission_enabled and shell[0].roughness < 1.0)
 			built.root.free()
 	var green: Dictionary = MonsterCar2Model.build()
 	var blue_id := str(VehiclePaint.choices("monster-car-2")[1].id)

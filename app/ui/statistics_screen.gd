@@ -720,6 +720,9 @@ func _history_row(record: Dictionary, index: int) -> VBoxContainer:
 			takeoffs, _count(record.get("full_stops", 0)), _count(record.get("touch_and_go", 0))
 		]
 		_add_detail(detail, breakdown, "")
+		var field_name: Variant = metadata.get("field_name", metadata.get("field_id", ""))
+		if field_name is String and not field_name.is_empty():
+			_add_detail(detail, tr("Airfield"), tr(field_name))
 		_add_detail(detail, tr("Max valid airspeed (TAS)"), _speed(record.get("max_tas_mps", NAN)))
 		_add_detail(detail, tr("Coverage"), _coverage_text(record))
 		_add_flight_context(detail, record, context)

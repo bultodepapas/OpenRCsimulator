@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Selector := preload("res://render/lighting/scene_light_selector.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Budget := preload("res://render/lighting/lighting_scene_budget.gd")
 
 class Probe:
@@ -13,6 +15,7 @@ class Probe:
 	var over_cap_callbacks := 0
 	var reentrant_request: Dictionary = {}
 	var reenter_once := false
+	var on_next_grant := Callable()
 
 	func _init(id: String, event_log: Array = []) -> void:
 		stable_id = id
@@ -28,6 +31,10 @@ class Probe:
 			vfx_total += int(peer.grant.vfx_anchors)
 		if spill_total > cap or vfx_total > cap:
 			over_cap_callbacks += 1
+		if on_next_grant.is_valid():
+			var invoke := on_next_grant
+			on_next_grant = Callable()
+			invoke.call()
 		if reenter_once and budget != null:
 			reenter_once = false
 			budget.submit(self, reentrant_request)
@@ -42,10 +49,69 @@ func _initialize() -> void:
 	_test_ranking_and_revocation_order()
 	_test_stable_id_tie_break()
 	_test_quality_changes_and_bounds()
+	_test_fitted_tape_reservation()
 	_test_unregister_and_weak_cleanup()
 	_test_reentrant_submission()
+	_test_peer_removal(false)
+	_test_peer_removal(true)
+	_test_direct_groups()
+	_test_managed_aircraft_limits()
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		var setting := "rendering/limits/cluster_builder/max_clustered_elements"
+		var previous: Variant = ProjectSettings.get_setting(setting)
+		var previous_level := ScenePolicy.level
+		ScenePolicy.level = 5
+		ProjectSettings.set_setting(setting, 32)
+		var limits: Dictionary = ScenePolicy.field_limits(Vector2i.ZERO).limits
+		_check("Maximum respects a smaller packaged cluster capacity", limits["world/spot"] == 32 and limits["world/omni"] == 32)
+		ProjectSettings.set_setting(setting, 512)
+		limits = ScenePolicy.field_limits(Vector2i.ZERO).limits
+		_check("Maximum exposes the full packaged cluster capacity", limits["world/spot"] == 512 and limits["world/omni"] == 512)
+		ScenePolicy.level = 4
+		_check("Decorative keeps its lower budget on the same package", ScenePolicy.field_limits(Vector2i.ZERO).limits["world/spot"] == 32)
+		ProjectSettings.set_setting(setting, previous)
+		ScenePolicy.level = previous_level
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		var object_setting := "rendering/limits/opengl/max_lights_per_object"
+		var prior_object: Variant = ProjectSettings.get_setting(object_setting)
+		var prior_level := ScenePolicy.level
+		ScenePolicy.level = 5
+		ProjectSettings.set_setting(object_setting, 12)
+		var envelope := ScenePolicy.field_limits(Vector2i.ZERO)
+		_check("Compatibility Maximum uses packaged world and receiver capacities", envelope.paired == 12
+			and envelope.limits["world/spot"] == int(ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_renderable_lights")))
+		ProjectSettings.set_setting(object_setting, prior_object)
+		ScenePolicy.level = prior_level
 	print("lighting scene budget checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_fitted_tape_reservation() -> void:
+	var world := World3D.new()
+	var budget = Budget.for_world(world)
+	var fitted := Probe.new("fitted")
+	var stock := Probe.new("stock")
+	budget.register_owner(fitted, fitted.stable_id, Budget.PUBLISH_METHOD, true)
+	budget.register_owner(stock, stock.stable_id)
+	budget.submit(fitted, _request(0, 1.0, 20, 20))
+	budget.submit(stock, _request(0, 5.0, 20, 20))
+	_check("Standard fitted owner adds one tape, while VFX stays capped", fitted.grant.spill_lights == 3
+		and fitted.grant.vfx_anchors == 2 and stock.grant.spill_lights == 0 and budget.receipt().spill_limit == 3)
+	budget.submit(stock, _request(1, 5.0, 20, 20))
+	_check("a higher-ranked stock owner cannot spend the fitted slot", stock.grant.spill_lights == 2 and fitted.grant.spill_lights == 0 and budget.receipt().spill_limit == 2)
+	budget.set_quality("high")
+	budget.submit(fitted, _request(2, 1.0, 20, 20))
+	_check("High fitted owner can present both strips inside the existing world cap", fitted.grant.spill_lights == 4 and stock.grant.spill_lights == 0 and budget.receipt().spill_limit == 4)
+	var flash := _request(2, 1.0, 2, 0)
+	flash["strobe"] = true
+	budget.submit(fitted, flash)
+	flash.priority = 3
+	budget.submit(stock, flash)
+	_check("one world flash slot follows owner ranking", stock.grant.has("strobe") and not fitted.grant.has("strobe"))
+	budget.set_quality("low")
+	_check("Low withdraws fitted grants and the world flash slot", fitted.grant.spill_lights == 0 and not stock.grant.has("strobe") and budget.receipt().spill_limit == 0)
+	budget.unregister_owner(fitted)
+	budget.unregister_owner(stock)
 
 
 func _test_world_identity() -> void:
@@ -227,6 +293,115 @@ func _test_reentrant_submission() -> void:
 	budget.unregister_owner(owner)
 	budget = null
 	world = null
+
+
+func _test_peer_removal(replace_registration: bool) -> void:
+	var world := World3D.new()
+	var budget = Budget.for_world(world)
+	var events := []
+	var first := Probe.new("first", events)
+	var peer := Probe.new("peer", events)
+	budget.set_quality("high")
+	budget.register_owner(first, first.stable_id)
+	budget.register_owner(peer, peer.stable_id)
+	budget.submit(first, _request(1, 1.0, 2, 0))
+	budget.submit(peer, _request(0, 1.0, 2, 0))
+	first.on_next_grant = func() -> void:
+		budget.unregister_owner(peer)
+		if replace_registration:
+			budget.register_owner(peer, "replacement")
+			budget.submit(peer, _request(0, 1.0, 0, 1))
+	events.clear()
+	budget.set_quality("low")
+	_check("removed peer receives exactly one revoke", events.size() == 2)
+	budget.set_quality("high")
+	_check("retired peer cannot regain its old request", peer.grant.spill_lights == 0
+		and peer.grant.vfx_anchors == int(replace_registration))
+	var receipt: Dictionary = budget.receipt()
+	_check("receipt matches surviving registrations", receipt.registered_owners == 1 + int(replace_registration)
+		and receipt.grants.size() == receipt.registered_owners
+		and receipt.grants.all(func(row: Dictionary) -> bool: return row.stable_id != "peer"))
+	budget.unregister_owner(first)
+	budget.unregister_owner(peer)
+
+
+func _spot(id: String, count: int, minimum: int, reservation: int, receiver := "turf") -> Dictionary:
+	var costs := {"world/spot": count, "view/pilot/spot": count}
+	costs["receiver/%s/spot" % receiver] = count
+	return {"id": id, "importance": minimum, "minimum": minimum, "reservation": reservation, "costs": costs}
+
+
+func _test_direct_groups() -> void:
+	var limits := {"world/spot": 12, "receiver/turf/spot": 8, "receiver/shelter/spot": 8, "view/pilot/spot": 12}
+	var groups := [_spot("landing", 2, 1, 1), _spot("nav", 2, 2, 2), _spot("threshold", 2, 2, 3),
+		_spot("field-west", 1, 2, 0), _spot("field-east", 1, 2, 0), _spot("accent", 1, 5, 0, "shelter")]
+	var result := Selector.select(groups, 1, limits)
+	_check("essential activates just the installed landing pair", result.ok and result.grants.keys() == ["landing"])
+	result = Selector.select(groups, 5, limits)
+	_check("maximum serves nine spots across disjoint receivers", result.ok and result.grants.size() == 6
+		and result.used["world/spot"] == 9 and result.used["receiver/turf/spot"] == 8)
+	groups[-1] = _spot("accent", 1, 5, 0)
+	result = Selector.select(groups, 5, limits)
+	_check("full turf rejects the decorative light at its limiting scope",
+		result.grants.size() == 5 and result.denied == {"accent": "receiver/turf/spot"})
+	var explained := Selector.select(groups, 5, limits, {}, true)
+	_check("capture receipts explain the applied order and limiting resource", not result.has("fixtures")
+		and explained.grants == result.grants and explained.fixtures.landing.rank == 1
+		and explained.fixtures.accent.decision == "receiver/turf/spot"
+		and explained.fixtures.accent.costs["world/spot"] == 1)
+	groups.reverse()
+	_check("input order cannot change decisions", Selector.select(groups, 5, limits) == result)
+	limits["world/spot"] = 3
+	result = Selector.select(groups, 5, limits)
+	_check("one remaining slot skips both functional pairs and serves a single",
+		result.grants.size() == 2 and result.grants.has("landing") and result.grants.has("field-east"))
+	_check("unconverted usage over cap fails closed", not Selector.select(groups, 1, limits, {"world/spot": 4}).ok)
+	_check("duplicate fixture keys refuse the snapshot", not Selector.select([groups[0], groups[0]], 5, limits).ok)
+	groups[0].costs["unsupported"] = 1
+	_check("unknown scope refuses the snapshot", not Selector.select(groups, 5, limits).ok)
+	var a := _spot("a", 1, 3, 0)
+	var b := _spot("b", 1, 3, 0)
+	limits["world/spot"] = 1
+	a.coverage = 0.25
+	b.coverage = 0.5
+	a.incumbent = true
+	_check("coverage precedes incumbency", Selector.select([a, b], 3, limits).grants == {"b": true})
+	a.target = true
+	_check("target priority precedes coverage", Selector.select([a, b], 3, limits).grants == {"a": true})
+	b.target = true
+	a.coverage = 0.5
+	a.incumbent = false
+	b.incumbent = true
+	_check("incumbent breaks an equal bucket tie", Selector.select([a, b], 3, limits).grants == {"b": true})
+	b.enabled = false
+	_check("incumbency never keeps an inactive source", Selector.select([a, b], 3, limits).grants == {"a": true})
+
+
+func _test_managed_aircraft_limits() -> void:
+	var world := World3D.new()
+	var budget = Budget.for_world(world)
+	var owner := Probe.new("aircraft")
+	budget.register_owner(owner, owner.stable_id, Budget.PUBLISH_METHOD, true)
+	budget.set_quality("low")
+	var request := _request(0, 1.0, 4, 2)
+	request.strobe = true
+	ScenePolicy.level = 5
+	ScenePolicy.inherited_aircraft_quality = true
+	var actual: Dictionary = budget.submit(owner, request)
+	_check("managed maximum admits inherited-Low spill while effects remain off",
+		actual.spill_lights == 4 and actual.vfx_anchors == 0 and actual.has("strobe"))
+	ScenePolicy.inherited_aircraft_quality = false
+	actual = budget.submit(owner, request)
+	_check("explicit Low gates aircraft spill in managed mode", actual.spill_lights == 0 and not actual.has("strobe"))
+	ScenePolicy.level = 2
+	ScenePolicy.inherited_aircraft_quality = true
+	budget.set_quality("standard")
+	actual = budget.submit(owner, request)
+	_check("managed nearby spends just two slots without the legacy fitted supplement",
+		actual.spill_lights == 2 and actual.vfx_anchors == 2 and not actual.has("strobe"))
+	budget.unregister_owner(owner)
+	ScenePolicy.level = 0
+	ScenePolicy.inherited_aircraft_quality = false
 
 
 func _register_ephemeral(budget: Variant) -> WeakRef:

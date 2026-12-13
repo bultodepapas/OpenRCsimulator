@@ -131,13 +131,85 @@ func _run() -> void:
 	_check("the restored rebuild is applied and the flag is cleared", not app._home_rebuild_queued
 		and not app._loading_restore_home_rebuild and app.screens.is_top("home"))
 
+	app.set_vehicle("mt8-bisonte")
+	app._queue_home_scene_rebuild()
+	app.rebuild_queues = 0
+	original_home.fly_button.pressed.emit()
+	_check("the Drive loading surface preserves pending Home work", app._loading_active
+		and app._loading_restore_home_rebuild and not app._home_rebuild_queued)
+	app.cancel_flight_loading()
+	await _wait_until(func() -> bool: return not app._loading_active)
+	await _frames(4)
+	_check("early Drive cancellation finishes the pending Home rebuild", app.rebuild_queues == 1
+		and not app._home_rebuild_queued and app.home == original_home and app.screens.is_top("home"))
+
+	await _check_world_cancellation(app, original_home)
 	await _check_activity_handoffs(app, original_home)
+	if app.ground_vehicle != null:
+		_check("staged Drive commits at the paused garage", app.ground_vehicle.session.paused
+			and app.ground_vehicle.dashboard.menu_visible and app.ground_vehicle.session.tick == 0)
+		app.end_ground_vehicle()
+		await _wait_until(func() -> bool: return not app.home_build_pending and app.screens.is_top("home"))
+		await _check_staged_quad(app)
+		if app.ground_vehicle != null:
+			app.end_ground_vehicle()
+			await _wait_until(func() -> bool: return not app.home_build_pending and app.screens.is_top("home"))
+			_check("select helicopter for a completed staged start", app.set_vehicle(HELICOPTER))
+			app.home.fly_button.pressed.emit()
+			await _wait_until(func() -> bool: return app._loading_phase == "Finalizing world" or not app._loading_active)
+			app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+			await _wait_until(func() -> bool: return not app._loading_active)
+			_check("a completed helicopter start respects focus lost during loading", is_instance_valid(app.flight)
+				and app.flight.startup_complete and app.flight.session.is_flyable() and app.flight.session.sim.paused
+				and app.screens.is_top("pause") and app.last_flight_loading.get("status") == "ready")
 
 	app.queue_free()
 	await _frames(4)
 	_clear_test_files()
 	print("Flight loading cancel wait: %d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+func _check_world_cancellation(app: HeldHomeApp, surface: Control) -> void:
+	for vehicle: String in [HELICOPTER, "monster-car-2", "openrc-fpv5-x1"]:
+		_check("select staged vehicle " + vehicle, app.set_vehicle(vehicle))
+		surface.fly_button.pressed.emit()
+		var reached := await _wait_until(func() -> bool: return app._loading_phase == "Field trees" or not app._loading_active)
+		_check("world construction yields inside the field for " + vehicle, reached and app._loading_active
+			and app.screens.is_top("loading") and app._loading_phase == "Field trees")
+		var candidate: Node = app.flight if vehicle == HELICOPTER else app.get_node_or_null(
+			"GroundVehicleActivity" if vehicle == "monster-car-2" else "MultirotorActivity")
+		var partial: WeakRef = weakref(candidate) if is_instance_valid(candidate) else null
+		var session: WeakRef = weakref(candidate.session) if is_instance_valid(candidate) and is_instance_valid(candidate.session) else null
+		app.cancel_flight_loading()
+		var stopped := await _wait_until(func() -> bool: return not app._loading_active)
+		await _frames()
+		_check("cancelling the partial field restores Home for " + vehicle, stopped and app.home == surface
+			and app.flight == null and app.ground_vehicle == null and app.home_scene.camera.is_current()
+			and app.last_flight_loading.get("status") == "cancelled")
+		_check("partial vehicle and prepared session are released for " + vehicle, partial != null
+			and partial.get_ref() == null and (session == null or session.get_ref() == null))
+		if app.home != surface: return
+
+
+func _check_staged_quad(app: HeldHomeApp) -> void:
+	_check("select the FPV quad for a full staged start", app.set_vehicle("openrc-fpv5-x1"))
+	app.home.fly_button.pressed.emit()
+	await _wait_until(func() -> bool: return app._loading_phase == "Building landscape" or not app._loading_active)
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _wait_until(func() -> bool: return not app._loading_active)
+	var quad := app.ground_vehicle
+	_check("a focus loss during preparation leaves the drone on its Ready menu", is_instance_valid(quad)
+		and quad.session.paused and quad.hud.menu_visible and quad.session.sim.tick == 0)
+	if not is_instance_valid(quad): return
+	var built := quad.get_node_or_null("Field")
+	var local_forests := 0
+	if built != null:
+		for child in built.get_children():
+			if child.get_script() == preload("res://render/fpv_field_trees.gd"):
+				local_forests += 1
+	_check("the staged FPV world retains its camera-local trees",
+		local_forests > 0 and local_forests == quad.field.objects.size())
 
 
 func _check_activity_handoffs(app: HeldHomeApp, surface: Control) -> void:
@@ -194,6 +266,7 @@ func _check_activity_handoffs(app: HeldHomeApp, surface: Control) -> void:
 	_check("unchanged Drive waits for preparation", app._home_preparation_route_pending and app.ground_vehicle == null)
 	app.hold_activity_route = false
 	await _frames(3)
+	await _wait_until(func() -> bool: return not app._loading_active and not app._home_preparation_route_pending)
 	var activity := app.ground_vehicle
 	_check("unchanged Drive starts the approved car and paint", is_instance_valid(activity)
 		and activity.vehicle_id == CAR and activity.vehicle_skin == paint and not app._home_preparation_route_pending)

@@ -1,0 +1,23 @@
+--- a/research/ai-companions/native_performance_probe.gd
++++ b/research/ai-companions/native_performance_probe.gd
+@@ -24 +24,16 @@
+-	var args := OS.get_cmdline_user_args()
++	var attempt := OS.get_environment("OPENRC_TESTQUEUE_ATTEMPT_DIR")
++	if attempt.is_empty():
++		printerr("The owned testqueue attempt is required.")
++		quit(2)
++		return
++	var destination := attempt.path_join("afc")
++	if DirAccess.make_dir_recursive_absolute(destination) != OK:
++		printerr("Cannot create attempt evidence directory.")
++		quit(2)
++		return
++	var args := PackedStringArray(["--quick-flight", "--start=airborne",
++		"--companions=3", "--companions-seed=20261020", "--warmup=10", "--t=60",
++		"--scene_detail=medium", "--physics-backend=native",
++		"--planning-arm=serial", "--fixture-out=" + destination.path_join("fixture.json"),
++		"--frametimes=" + destination.path_join("frames.json"),
++		"--fixture-image=" + destination.path_join("flight.png")])
+@@ -61,0 +77,2 @@
++	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
++	Engine.max_fps = 0

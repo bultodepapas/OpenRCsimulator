@@ -17,6 +17,7 @@ const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
 const World = preload("res://render/world/world.gd")
+const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
 const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
@@ -59,10 +60,8 @@ const RECONNECTED_TEXT := "The controller connection changed: the motors are dis
 const PROFILE_REFUSED_TEXT := "The saved controller profile could not be used: open Controls to repair or reselect it."
 ## Audit A03: what resuming does to the motors when the hold could not keep the arm switch's ON.
 const RESUME_DISARMS_TEXT := "Resuming disarms the motors: arm again with the throttle low."
-## Audit A11: unsaved race results (the session outbox) and the informed discard on leaving.
+## Outstanding per-attempt publications in the session outbox.
 const OUTBOX_TEXT := "Race results are not saved (%d pending): check the storage, then try again."
-const DISCARD_TEXT := "%d race results are not saved. Choose Back to Home again within 8 s to discard them."
-const DISCARD_CONFIRM_MS := 8000
 ## DR-19c: prop names in the data's rotor order (multirotor_data.gd: 1 rear right, 2 front right, 3 rear left, 4 front left).
 const ROTOR_NAMES := ["rear right", "front right", "rear left", "front left"]
 
@@ -112,6 +111,10 @@ var field := {}
 var _lake := {}
 var _lighting := {}
 var _environment: Environment
+var _sun: DirectionalLight3D
+var _field_node: Node3D
+## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
+var _ray_tracing := RayTracingSession.new()
 var _last_input := {}
 var _flight_generation := 0
 ## Simulation time of the first accepted armed tick since the last reset; -1 before arming.
@@ -146,8 +149,15 @@ var _race_option := ""
 ## DR-40: the pilot's race record book (race_records.gd), read once from results_directory.
 var _records := {}
 var _records_loaded := false
-## False when an unreadable record book could not be kept aside: nothing may overwrite it this session.
-var _records_writable := true
+var _records_disk_revision := ""
+var _book_revision := 0
+var _saved_book_revision := 0
+var _book_error := OK
+## Only the session emits numbered publications, in order. Capture their originating course before a pad reset.
+var _published_results: Array[Dictionary] = []
+var _last_publication_sequence := 0
+var _race_departure_dialog: ConfirmationDialog
+var _departure_guard_active := false
 ## RC-TRACK: the club field's RC car circuit when the pilot shows it (Settings > Graphics), else {}; one decision per
 ## activity feeds the drawn circuit, the quad's terrain and its obstacle inventory together.
 var _rc_track := {}
@@ -182,8 +192,6 @@ var _direct_controllers_started := false
 ## The reason of the open menu, before any note on what resuming does to the motors (audit A03).
 var _menu_reason := ""
 var _resume_note := ""
-## Audit A11: until when (Time.get_ticks_msec) a second Home discards unsaved race results; 0 = not armed.
-var _discard_until_ms := 0
 ## DR-14d: edge state of the controller's Restart flight binding (a fresh OFF is needed after each source change).
 var _restart_active := false
 var _restart_off_seen := false
@@ -198,7 +206,14 @@ func _enter_tree() -> void:
 	Input.use_accumulated_input = false
 
 
+var startup_checkpoint := Callable()
+
 func _ready() -> void:
+	if not startup_checkpoint.is_valid():
+		prepare_activity()
+
+
+func prepare_activity() -> void:
 	name = "MultirotorActivity"
 	if not Catalog.contains(vehicle_id):
 		startup_error = "Unknown multirotor: " + vehicle_id
@@ -229,6 +244,8 @@ func _ready() -> void:
 		startup_error = "FPV quad could not be prepared: " + str(session.load_error)
 		_disable()
 		return
+	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing aircraft"):
+		return
 	visual = Visual.new()
 	if not visual.build(session.data, frame_model):
 		startup_error = str(visual.error) if not str(visual.error).is_empty() else "FPV quad visual could not be built"
@@ -245,13 +262,23 @@ func _ready() -> void:
 		_hover_speed = sqrt(float(session.data.mass_kg) * 9.80665 / (4.0 * float(session.data.rotor_law.thrust_coefficient_n_s2)))
 	if enable_world:
 		Atmosphere.configure_appearance(sky_config)
-		_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
+		if startup_checkpoint.is_valid():
+			var world := await World.build_staged(self, field, _build_field_staged, {}, _lighting, night_options, startup_checkpoint)
+			if world.get("cancelled", false):
+				return
+			_environment = world.environment
+			_sun = world.get("sun") as DirectionalLight3D
+		else:
+			var built := World.build(self, field, _build_field, {}, _lighting, night_options)
+			_environment = built.environment
+			_sun = built.get("sun") as DirectionalLight3D
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
 	view.hfov_deg = float(camera_data.hfov_deg)
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	camera = view.build(self, Spec.CAMERA.far)
+	_start_ray_tracing()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud = Hud.new()
 	add_child(hud)
@@ -270,7 +297,7 @@ func _ready() -> void:
 	session.depleted.connect(_on_depleted)
 	session.race_event.connect(_on_race_event)
 	# Capture the originating course before a restart can switch it. Disk I/O runs outside the finishing tick.
-	session.race_result.connect(func(record: Dictionary) -> void: _on_race_result.call_deferred(record, session.course))
+	session.race_result.connect(_queue_race_result)
 	session.resetting.connect(_invalidate_telemetry)
 	session.impact.connect(_on_impact)
 	_build_gates()
@@ -310,11 +337,25 @@ func _notification(what: int) -> void:
 		_hold(tr("Paused: the window lost focus."))
 
 
+## VQ-RT: the quad's optional ray tracing, by the routes and defaults of fixed-wing flight
+## (render/ray_tracing/flight_session.gd). The rotor pivots are tagged so spinning blades stay out, as for the planar
+## cue (SA-19). This route takes no further command-line options: OPENRC_RT_ARGS carries the developer arguments.
+## Without a world (enable_world off) there is no sun and nothing starts.
+func _start_ray_tracing() -> void:
+	if _sun == null or _environment == null:
+		return
+	_ray_tracing.start({"host": self, "interactive": departure_managed and not _command_line_launch(),
+		"activity": "multirotor", "vehicle": {"root": visual.root}, "camera": camera, "sun": _sun,
+		"environment": _environment, "world_root": _field_node,
+		"rotors": visual.rotors.map(func(rotor: Dictionary) -> Variant: return rotor.get("pivot")),
+		"sky_ambient": func() -> Vector3: return Atmosphere.sky_ambient_linear(_lighting), "label": vehicle_id})
+
+
 func _exit_tree() -> void:
+	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	_stop_recording("left the FPV quad activity")
-	if session != null and is_instance_valid(session) and session.race != null and not _retry_pending_saves():
-		# Audit A11: a departure that bypassed Home (application quit) gets one last bounded attempt; say what is lost.
-		push_warning("%d race results were not saved when the FPV activity closed" % session.results.size())
+	if is_instance_valid(session) and not _retry_pending_saves():
+		push_warning(_pending_race_message())
 	if Input.joy_connection_changed.is_connected(_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_joy_connection_changed)
 	if _has_registry() and controller_registry.has_signal("selection_changed") \
@@ -379,10 +420,25 @@ func cycle_course() -> void:
 
 func _build_field() -> void:
 	var field_node: Node3D = FieldBuilder.build(field, _lighting, _pad_grass_exclusions(), _rc_track, true)
+	_attach_field(field_node)
+
+
+func _build_field_staged() -> Dictionary:
+	var field_node := await FieldBuilder.build_staged(field, _lighting, _pad_grass_exclusions(), startup_checkpoint, _rc_track, true, true)
+	if field_node == null:
+		return {cancelled = true}
+	var build_ms := float(field_node.get_meta("field_build_ms", 0.0))
+	var attach_started := Time.get_ticks_usec()
+	_attach_field(field_node)
+	return {field_build_ms = build_ms + (Time.get_ticks_usec() - attach_started) / 1000.0}
+
+
+func _attach_field(field_node: Node3D) -> void:
 	var lake_error := str(field_node.get_meta("lake_error", ""))
 	if not lake_error.is_empty():
 		push_warning("FPV quad field lake refused: " + lake_error)
 	add_child(field_node)
+	_field_node = field_node
 
 
 ## True when the app was started straight into this activity from the command line (--multirotor=<id>).
@@ -735,6 +791,8 @@ func _route_restart(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _departure_guard_active:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_P, KEY_ESCAPE:
@@ -796,7 +854,7 @@ func _open_menu(reason: String) -> void:
 		input.begin_hold()
 	hud.set_throttle_limit(_session_limit(), input.throttle_limit())
 	hud.set_crash_model(str(session.options.get("crash_model", "strict")), crash_model)
-	if session.race != null and not session.results.is_empty():
+	if not _departure_guard_active and session.race != null and not _race_saves_complete():
 		_retry_pending_saves() # audit A11: storage may have been repaired since the last terminal result
 	_menu_reason = reason
 	_resume_note = _resume_disarm_note()
@@ -848,6 +906,8 @@ func _rate_reset_needed() -> bool:
 
 
 func handle_action(action: String) -> void:
+	if _departure_guard_active:
+		return
 	match action:
 		"resume":
 			if not session.crash.is_empty():
@@ -889,13 +949,13 @@ func handle_action(action: String) -> void:
 		"help":
 			hud.toggle_help()
 		"home":
-			if not _may_leave():
-				return
-			_stop_recording("left the FPV quad activity")
-			session.pause("Leaving")
-			home_requested.emit()
-			if not departure_managed:
-				get_tree().quit()
+			if departure_managed:
+				home_requested.emit() # AppRoot runs the same recovery decision for Home and window close.
+			else:
+				begin_exit_guard()
+				request_activity_departure(func() -> void:
+					home_requested.emit()
+					get_tree().quit(), end_exit_guard)
 
 
 ## DR-19c: switch between graded crashes and "every crash ends the flight". Untouched on the pad it applies at once
@@ -929,12 +989,13 @@ func restart_on_pad() -> bool:
 	if reconfigure:
 		# A fresh prepare publishes no race record: abort an attempt in progress through the pad reset first.
 		ok = true
-		if session.race != null and str(_race_phase()) in ["COUNTDOWN", "RACING"]:
+		var reset_race: bool = session.race != null and str(_race_phase()) in ["COUNTDOWN", "RACING"]
+		if reset_race:
 			ok = session.reset_to_pad()
 		if ok and not session.prepare(field, _session_options()):
-			# The pad reset already happened: keep the scene in step with it, then say the new settings did not apply.
 			var reason := str(session.load_error)
-			_after_pad_reset()
+			if reset_race:
+				_after_pad_reset()
 			hud.flash(tr("Restart refused: %s") % reason)
 			return false
 	else:
@@ -962,7 +1023,7 @@ func _after_pad_reset() -> void:
 	view.snap()
 	if crash_fx != null:
 		crash_fx.reset()
-	hud.dismiss_stats()
+	hud.reset_flight()
 	_open_menu(tr(READY_TEXT))
 	_process(0.0)
 
@@ -1479,21 +1540,29 @@ func race_refusal_text(reason: String) -> String:
 	return tr("Race start refused: return to the pad and stop")
 
 
-## A finished or aborted attempt: write the pending records at once (bounded, on request of this activity); a failed
-## write keeps them in the session outbox and says so. DR-40: the attempt also enters the record book (best total,
-## best lap, medal), and the results card shows it against the pilot's best. A pad reset during a race is no attempt
-## for the book (the pilot chose to leave it).
-func _on_race_result(result: Dictionary, raced_course: Dictionary) -> void:
-	var report: Dictionary = session.save_results(results_directory)
-	if int(report.failed) > 0:
-		hud.flash(tr(OUTBOX_TEXT) % session.results.size(), 5.0)
+func _queue_race_result(result: Dictionary) -> void:
+	var sequence := int(result.sequence)
+	if sequence <= _last_publication_sequence:
+		return
+	_last_publication_sequence = sequence
+	if _published_results.is_empty():
+		_flush_race_publications.call_deferred()
+	_published_results.append({result = result, course = session.course})
+
+
+func _flush_race_publications() -> void:
+	# Home or a repaired-storage retry may have already consumed the same publications.
+	if not _published_results.is_empty() and not _retry_pending_saves():
+		hud.flash(_pending_race_message(), 6.0)
+
+
+func _apply_race_result(result: Dictionary, raced_course: Dictionary) -> void:
 	_load_records()
 	# The pilot leaving an attempt (G cancel, a pad reset) is no attempt for the book; a lap already flown still counts.
 	var left: bool = str(result.get("reason", "")) in ["pad_reset", "cancelled"]
 	var summary: Dictionary = RaceRecords.apply(_records, raced_course, result, not left)
 	_records = summary.records
-	if not _records_writable or RaceRecords.save_file(_records, records_path()) != OK:
-		hud.flash(tr("Race record not saved"))
+	_book_revision = int(result.sequence)
 	if str(result.get("reason", "")) == "pad_reset" or result.records_identity != session.records_identity():
 		_push_race_info()
 		return
@@ -1505,14 +1574,34 @@ func _on_race_result(result: Dictionary, raced_course: Dictionary) -> void:
 	_push_race_info()
 
 
-## Audit A11: one bounded attempt to save every pending race result (at most MAX_PENDING_RESULTS small files). Only
-## attempt files are written: each result already entered the record book once, so a retry never counts it twice.
-## True when none remain.
+## Drain captured publications even when departure precedes their deferred handler. Only new publications
+## enter the book. All subsequent writes use the current snapshot, independently of the attempt-file outbox.
 func _retry_pending_saves() -> bool:
-	if session == null or session.results.is_empty():
-		return true
-	session.save_results(results_directory)
-	return session.results.is_empty()
+	for publication: Dictionary in _published_results:
+		_apply_race_result(publication.result, publication.course)
+	_published_results.clear()
+	if session != null and not session.results.is_empty():
+		session.save_results(results_directory)
+	if _saved_book_revision != _book_revision:
+		var saved := RaceRecords.save_snapshot(_records, records_path(), _records_disk_revision)
+		_book_error = saved.error
+		if _book_error == OK:
+			_records_disk_revision = saved.revision
+			_saved_book_revision = _book_revision
+	return _race_saves_complete()
+
+
+func _race_saves_complete() -> bool:
+	return _published_results.is_empty() and _saved_book_revision == _book_revision and (session == null or session.results.is_empty())
+
+
+func _pending_race_message() -> String:
+	var pending := PackedStringArray()
+	if not session.results.is_empty():
+		pending.append(tr(OUTBOX_TEXT) % session.results.size())
+	if _book_revision != _saved_book_revision:
+		pending.append(tr("Personal bests and medals could not be saved (%s).") % error_string(_book_error))
+	return "\n".join(pending)
 
 
 ## A full outbox refuses a start (the session would): retry first; if it stays full, name the storage problem and
@@ -1526,18 +1615,59 @@ func _outbox_blocks_start() -> bool:
 	return true
 
 
-## Leaving must not silently drop unsaved race results (the outbox lives with this session): retry; if any remain,
-## the first Home names the count and a second one within DISCARD_CONFIRM_MS is the pilot's informed discard.
-func _may_leave() -> bool:
-	if session == null or not session.prepared or _retry_pending_saves():
-		return true
-	if _discard_until_ms > 0 and Time.get_ticks_msec() <= _discard_until_ms:
-		_discard_until_ms = 0
-		session.discard_results()
-		return true
-	_discard_until_ms = Time.get_ticks_msec() + DISCARD_CONFIRM_MS
-	hud.flash(tr(DISCARD_TEXT) % session.results.size(), 8.0)
-	return false
+## AppRoot holds this activity throughout its exit transaction. Stay returns to the paused menu.
+func begin_exit_guard() -> void:
+	_departure_guard_active = true
+	if is_instance_valid(hud) and not hud.menu_visible:
+		_open_menu(tr("Flight paused"))
+
+
+func end_exit_guard() -> void:
+	_departure_guard_active = false
+	if is_inside_tree() and is_instance_valid(hud) and hud.menu_visible:
+		hud._focus_menu_action.call_deferred(hud.resume_button if hud.resume_button.visible and not hud.resume_button.disabled else hud.restart_button)
+
+
+func request_activity_departure(proceed: Callable, stay: Callable) -> void:
+	if is_instance_valid(_race_departure_dialog):
+		return
+	if _retry_pending_saves():
+		proceed.call()
+		return
+	var dialog := ConfirmationDialog.new()
+	_race_departure_dialog = dialog
+	dialog.exclusive = true
+	dialog.title = tr("Race record not saved")
+	dialog.dialog_text = _pending_race_message()
+	dialog.get_ok_button().text = tr("Stay")
+	dialog.get_cancel_button().hide()
+	dialog.add_button(tr("Retry save"), false, "retry")
+	dialog.add_button(tr("Leave without saving"), true, "discard")
+	var revision := _book_revision
+	var pending: Array = session.results.duplicate(true)
+	var answer := func(action: StringName) -> void:
+		if _race_departure_dialog != dialog:
+			return
+		_race_departure_dialog = null
+		dialog.hide()
+		dialog.queue_free()
+		if action == &"stay":
+			stay.call()
+			return
+		if action == &"discard" and revision == _last_publication_sequence and pending == session.results:
+			session.discard_results()
+			_saved_book_revision = _book_revision
+			# A later exit participant can still cancel. Reopen the committed book after a discard.
+			_records_loaded = false
+			_push_race_info()
+		request_activity_departure(proceed, stay)
+	dialog.confirmed.connect(answer.bind(&"stay"))
+	dialog.canceled.connect(answer.bind(&"stay"))
+	dialog.close_requested.connect(answer.bind(&"stay"))
+	dialog.custom_action.connect(answer)
+	add_child(dialog)
+	dialog.popup_centered()
+	dialog.get_ok_button().grab_focus()
 
 
 ## A prepared course that differs from the drawn one (a course change through a fresh prepare) is drawn anew.
@@ -1571,27 +1701,18 @@ func records_path() -> String:
 	return results_directory.path_join(RaceRecords.FILE_NAME)
 
 
-## Read the record book once; an unreadable book is set aside (kept, never overwritten) and a new one starts.
+## Load the current revision once. Publication preserves any unreadable original under its writer lock.
 func _load_records() -> void:
 	if _records_loaded:
 		return
 	_records_loaded = true
 	var loaded: Dictionary = RaceRecords.load_file(records_path())
 	_records = loaded.records
+	_records_disk_revision = loaded.revision
 	if bool(loaded.get("recovered", false)):
-		# Audit A13: the book was lost or unreadable and its previous copy is in use; keep a damaged file aside.
-		if FileAccess.file_exists(records_path()) and RaceRecords.set_aside(records_path()).is_empty():
-			_records_writable = false
 		hud.flash(tr("Race records restored from the previous copy."), 6.0)
-		return
-	if not loaded.ok or int(loaded.get("dropped", 0)) > 0:
-		# Keep the unreadable (or partly unreadable) book aside before any save could replace it; when it cannot be
-		# kept, this session saves no records at all.
-		if RaceRecords.set_aside(records_path()).is_empty():
-			_records_writable = false
-			hud.flash(tr("Race records unreadable and not kept aside: records are not saved this session."), 6.0)
-		else:
-			hud.flash(tr("Race records unreadable: a new record book starts (the old file is kept)."), 6.0)
+	elif not loaded.ok or int(loaded.get("dropped", 0)) > 0:
+		hud.flash(tr("Race record not saved"), 6.0)
 
 
 ## The prepared course's best total, best lap, best medal and medal targets for the OSD and the pause menu.
@@ -1654,7 +1775,7 @@ func _update_gates(race: Variant, delta := 0.0) -> void:
 	if course_visual == null or typeof(race) != TYPE_DICTIONARY:
 		return
 	course_visual.set_exposure(_environment.tonemap_exposure if _environment != null else 1.0)
-	course_visual.update(delta, race)
+	course_visual.update(delta, race, session.sim.time())
 	var next: int = int(race.get("next_gate", 0)) if str(race.get("phase", "")) in ["COUNTDOWN", "RACING"] else -1
 	if next == _gate_next:
 		return

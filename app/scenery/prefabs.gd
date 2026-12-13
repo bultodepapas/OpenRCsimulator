@@ -9,12 +9,17 @@ const Palette = preload("res://scenery/palette.gd")
 const Furniture = preload("res://scenery/club_furniture.gd")
 const ClubSign = preload("res://scenery/club_sign.gd")
 const ClubShed = preload("res://scenery/club_shed.gd")
+const PavilionRidge := preload("res://scenery/pavilion_ridge.gd")
 const PitChair = preload("res://scenery/pit_chair.gd")
 const People = preload("res://scenery/people.gd")
 const Vegetation = preload("res://scenery/vegetation.gd")
 const PIT_ROOF_FACE := Color(1.0, 0.0, 1.0)
 const PIT_ROOF_UNDER := Color(0.0, 1.0, 1.0)
 const PIT_SLAB_FACE := Color(1.0, 1.0, 0.0)
+const PIT_ZINC := Color(0.25, 0.0, 0.0)
+const PIT_PLY := Color(0.25, 0.25, 0.0)
+const PIT_RUBBER := Color(0.25, 0.0, 0.25)
+const PIT_FOAM := Color(0.30, 0.0, 0.25)
 
 ## id → size (w × h × l, m), tier (landmark | standard | ornament), shadow, evidence. `size` is the expected bounding box
 ## of the built mesh within ±10 % (test). Flight-box props must stay ≤ 1.5 m tall (loader rule).
@@ -53,10 +58,10 @@ const CATALOG := {
 
 
 ## Draws prefab `id` into `kit` (local frame). Returns moving parts: [{kind, kit, pivot (local), axis, rate}] (may be empty).
-static func build(id: String, kit: MeshKit, seed: int, theme: String) -> Array:
+static func build(id: String, kit: MeshKit, seed: int, theme: String, fitted_roofs := false) -> Array:
 	match id:
 		"pit_shelter": return _pit_shelter(kit, seed)
-		"pavilion": return _pavilion(kit, seed)
+		"pavilion": return _pavilion(kit, seed, fitted_roofs)
 		"shed": _shed(kit)
 		"picnic_table": _picnic_table(kit)
 		"bench": _bench(kit)
@@ -96,54 +101,51 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	var depth := 5.0
 	var front_h := 3.2
 	var back_h := 2.7
-	# The yellow top-face tag selects the existing CC0 concrete material. The
-	# exposed edge retains its quieter plain-concrete tone in the same mesh.
-	k.block(Vector3(length + 0.6, 0.1, depth + 0.6), Vector3(0, 0, 0), _c("concrete"), PIT_SLAB_FACE)
+	var slope := (back_h - front_h) / depth
+	var roof_mid := (front_h + back_h) * 0.5 + 0.20
+	var rafter_depth := 0.14
+	# The sheet underside is 50 mm below the roof datum. A 50 mm purlin rests on the rafter.
+	var rafter_mid := roof_mid - 0.05 - 0.05 - rafter_depth * 0.5
+	# The top and exposed edges share the concrete aggregate at physical scale.
+	k.block(Vector3(length + 0.6, 0.1, depth + 0.6), Vector3.ZERO, PIT_SLAB_FACE)
 	# Fine saw cuts divide the existing slab without adding a raised border.
 	for joint in 4:
 		var joint_x := -length * 0.5 + length * (joint + 1) / 5.0
-		k.block(Vector3(0.014, 0.004, depth + 0.5), Vector3(joint_x, 0.1, 0), _c("concrete_dark"))
+		var half_z := depth * 0.5 + 0.25
+		k.quad(Vector3(joint_x - 0.007, 0.101, -half_z), Vector3(joint_x - 0.007, 0.101, half_z),
+			Vector3(joint_x + 0.007, 0.101, half_z), Vector3(joint_x + 0.007, 0.101, -half_z), _c("concrete_dark"))
 	for i in 9:
 		var x := -length * 0.5 + i * length / 8.0
 		var brace_direction := 1.0 if i < 4 else -1.0
 		# Blue tags select lengthwise photographed timber only for these structural posts.
 		var timber := Color(0.0, 0.0, 0.90 + 0.10 * Palette.hash01(seed, i, 31))
 		for post_z: float in [-depth * 0.5 + 0.1, depth * 0.5 - 0.1]:
-			var post_height := (front_h if post_z < 0.0 else back_h) - 0.04
-			k.block(Vector3(0.16, post_height, 0.16),
-				Vector3(x, 0.14, post_z), timber, timber)
-			# A raised steel standoff keeps the timber clear of standing water on the slab.
-			k.box(Vector3(0.21, 0.015, 0.21), Vector3(x, 0.1075, post_z), _c("steel_dark"))
-			for face: float in [-1.0, 1.0]:
-				k.box(Vector3(0.16, 0.16, 0.008), Vector3(x, 0.195, post_z + face * 0.083), _c("steel"))
-				# Flush bolt heads read at close range without building hidden box faces.
-				var bolt_z := post_z + face * 0.088
-				if face > 0.0:
-					k.quad(Vector3(x - 0.009, 0.221, bolt_z), Vector3(x + 0.009, 0.221, bolt_z),
-						Vector3(x + 0.009, 0.239, bolt_z), Vector3(x - 0.009, 0.239, bolt_z), _c("steel_dark"))
-				else:
-					k.quad(Vector3(x + 0.009, 0.221, bolt_z), Vector3(x - 0.009, 0.221, bolt_z),
-						Vector3(x - 0.009, 0.239, bolt_z), Vector3(x + 0.009, 0.239, bolt_z), _c("steel_dark"))
-			# Both post rows transfer longitudinal loads into their rails. The lean
-			# changes at the centre rather than repeating one rake for 28 m.
 			var frame_h := front_h if post_z < 0.0 else back_h
-			var brace_timber := Color(1.0, 0.5, 0.0) if brace_direction > 0.0 else Color(0.0, 0.5, 1.0)
-			k.beam(Vector3(x, frame_h - 0.6, post_z),
-				Vector3(x + brace_direction * 0.5, frame_h + 0.05, post_z),
-				0.08, brace_timber)
-			_pit_roof_joint(k, x, frame_h + 0.05, post_z, brace_direction)
-		# A transverse rafter spans the two longitudinal rails at each frame.
-		# The rafter bears on the lengthwise rails and stays below the roof sheet.
-		k.beam(Vector3(x, front_h + 0.05, -depth * 0.5), Vector3(x, back_h + 0.05, depth * 0.5), 0.14, Color(0.0, 0.77, 0.0))
-	k.beam(Vector3(-length * 0.5, front_h + 0.05, -depth * 0.5 + 0.1), Vector3(length * 0.5, front_h + 0.05, -depth * 0.5 + 0.1), 0.2, Color(0.88, 0.0, 0.0))
-	k.beam(Vector3(-length * 0.5, back_h + 0.05, depth * 0.5 - 0.1), Vector3(length * 0.5, back_h + 0.05, depth * 0.5 - 0.1), 0.2, Color(0.85, 0.0, 0.0))
+			var rail_y := frame_h + 0.05
+			var post_height := rail_y - 0.10 - 0.14
+			_pit_shell(k, Vector3(x, 0.14, post_z), Vector2(0.16, 0.16), Vector2(0.16, 0.16), post_height, timber)
+			# A raised steel standoff keeps the timber clear of standing water on the slab.
+			k.box(Vector3(0.21, 0.015, 0.21), Vector3(x, 0.1075, post_z), PIT_ZINC)
+			for face: float in [-1.0, 1.0]:
+				_pit_post_shoe(k, x, post_z, face)
+			_pit_knee_brace(k, x, rail_y - 0.10, post_z, brace_direction)
+			var seat_y := rafter_mid + slope * post_z - rafter_depth * 0.5
+			_pit_roof_joint(k, x, rail_y, post_z, seat_y, slope, i == 2 or i == 4 or i == 6)
+		# The aisle-side hangers receive the rafter ends. The outboard tails carry the fascia and gutter.
+		var tail_z := depth * 0.5 + 0.37
+		var outer_z := depth * 0.5
+		var inner_z := outer_z - 0.20
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, -tail_z, -outer_z, true, false)
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, -inner_z, inner_z, false, false)
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, outer_z, tail_z, false, true)
+	_pit_spliced_rail(k, length, front_h + 0.05, -depth * 0.5 + 0.1, seed)
+	_pit_spliced_rail(k, length, back_h + 0.05, depth * 0.5 - 0.1, seed + 1)
 	# Folded standing-seam roof overhangs 0.4 m front/back and 0.3 m at the ends.
 	var y0 := front_h + 0.2
 	var y1 := back_h + 0.2
 	var hx := length * 0.5 + 0.3
 	var z0 := -depth * 0.5 - 0.4
 	var z1 := depth * 0.5 + 0.4
-	var slope := (y1 - y0) / (depth)
 	var yf := y0 - 0.4 * slope
 	var yb := y1 + 0.4 * slope
 	# Folded standing seams are part of the sheet, with sloping shoulders and a
@@ -153,9 +155,13 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	for panel in panels:
 		var x0 := -hx + panel * panel_width
 		var x1 := x0 + panel_width
-		var x_profile := [x0, x0 + 0.012, x0 + 0.030, x1 - 0.030, x1 - 0.012, x1]
-		var rise_profile := [0.028, 0.028, 0.0, 0.0, 0.028, 0.028]
-		for section in 5:
+		# One crest bridges adjacent panels. Each flat is emitted only once.
+		var x_profile := [x0 + 0.012, x0 + 0.030, x1 - 0.030, x1 - 0.012, minf(x1 + 0.012, hx)]
+		var rise_profile := [0.028, 0.0, 0.0, 0.028, 0.028]
+		if panel == 0:
+			x_profile.push_front(x0)
+			rise_profile.push_front(0.028)
+		for section in x_profile.size() - 1:
 			var left_x: float = x_profile[section]
 			var right_x: float = x_profile[section + 1]
 			var left_rise: float = rise_profile[section]
@@ -165,11 +171,18 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	k.quad(Vector3(-hx, yf - 0.05, z0), Vector3(hx, yf - 0.05, z0),
 		Vector3(hx, yb - 0.05, z1), Vector3(-hx, yb - 0.05, z1), PIT_ROOF_UNDER)
 	for purlin_z: float in [-1.55, 0.0, 1.55]:
-		var purlin_y := lerpf(yf, yb, (purlin_z - z0) / (z1 - z0)) - 0.10
-		k.beam(Vector3(-length * 0.5, purlin_y, purlin_z),
-			Vector3(length * 0.5, purlin_y, purlin_z), 0.10, Color(0.81, 0.0, 0.0))
-	k.quad(Vector3(-hx, yf - 0.22, z0), Vector3(hx, yf - 0.22, z0), Vector3(hx, yf, z0), Vector3(-hx, yf, z0), Color(0.90, 0.0, 0.0)) # fascia
-	var gutter_col := _c("roof_metal_dark").darkened(0.25)
+		var purlin_y := roof_mid + slope * purlin_z - 0.075
+		var saved := k.xf
+		k.xf = saved * Transform3D(Basis(Vector3.RIGHT, -atan(slope)), Vector3(0, purlin_y, purlin_z))
+		k.box(Vector3(length + 0.14, 0.05, 0.10), Vector3.ZERO, Color(0.81, 0.0, 0.0), true)
+		k.xf = saved
+	# Fascia butt joints land on the rafter tails. Both the exterior face and lower return are visible.
+	for bay in 8:
+		var left := -hx if bay == 0 else -length * 0.5 + bay * length / 8.0 + 0.002
+		var right := hx if bay == 7 else -length * 0.5 + (bay + 1) * length / 8.0 - 0.002
+		var timber := Color(0.72 + 0.22 * Palette.hash01(seed, bay, 81), 0.0, 0.0)
+		k.box(Vector3(right - left, 0.218, 0.036), Vector3((left + right) * 0.5, yf - 0.111, z0 + 0.018), timber, true)
+	var gutter_col := PIT_ZINC
 	# Folded front drip lip conceals the open sheet edge above the timber fascia.
 	k.quad(Vector3(hx, yf - 0.045, z0 - 0.003), Vector3(-hx, yf - 0.045, z0 - 0.003),
 		Vector3(-hx, yf + 0.018, z0 - 0.003), Vector3(hx, yf + 0.018, z0 - 0.003), gutter_col)
@@ -181,15 +194,17 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	for segment in 3:
 		var start_x: float = bottom_limits[segment * 2]
 		var stop_x: float = bottom_limits[segment * 2 + 1]
-		k.box(Vector3(stop_x - start_x, 0.012, 0.13),
-			Vector3((start_x + stop_x) * 0.5, yb - 0.135, gutter_z), gutter_col, true)
+		_pit_gutter_bottom(k, start_x, stop_x, yb - 0.135, gutter_z - 0.065, gutter_z + 0.065)
 	# Narrow bottom rails leave two 90 mm square outlet holes, one at each end.
 	for side: float in [-1.0, 1.0]:
 		for rail_z: float in [-0.055, 0.055]:
-			k.box(Vector3(0.09, 0.012, 0.02),
-				Vector3(side * outlet_x, yb - 0.135, gutter_z + rail_z), gutter_col, true)
-	k.box(Vector3(2.0 * hx, 0.105, 0.012), Vector3(0, yb - 0.083, z1 - 0.025), gutter_col, true)
-	k.box(Vector3(2.0 * hx, 0.105, 0.012), Vector3(0, yb - 0.083, z1 + 0.10), gutter_col, true)
+			_pit_gutter_bottom(k, side * outlet_x - 0.045, side * outlet_x + 0.045,
+				yb - 0.135, gutter_z + rail_z - 0.01, gutter_z + rail_z + 0.01)
+	for lip: float in [-0.065, 0.065]:
+		var z := gutter_z + lip
+		_pit_sheet(k, Vector3(-hx, yb - 0.135, z), Vector3(hx, yb - 0.135, z),
+			Vector3(hx, yb - 0.030, z), Vector3(-hx, yb - 0.030, z))
+		_pit_gutter_bottom(k, -hx, hx, yb - 0.030, minf(z, z - lip * 0.22), maxf(z, z - lip * 0.22))
 	# Rake caps fold over the sheet and down both exposed ends. The channels
 	# terminate at outlet/downpipe assemblies attached to the back corner posts.
 	for side: float in [-1.0, 1.0]:
@@ -205,21 +220,23 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 				Vector3(inner_x, yb + 0.035, z1), Vector3(inner_x, yf + 0.035, z0), gutter_col)
 			k.quad(Vector3(outer_x - 0.003, yb - 0.065, z1), Vector3(outer_x - 0.003, yb + 0.035, z1),
 				Vector3(outer_x - 0.003, yf + 0.035, z0), Vector3(outer_x - 0.003, yf - 0.065, z0), gutter_col)
-		k.box(Vector3(0.012, 0.105, 0.13), Vector3(side * (hx - 0.006), yb - 0.083, z1 + 0.04), gutter_col, true)
+		_pit_sheet(k, Vector3(outer_x, yb - 0.135, gutter_z - 0.065), Vector3(outer_x, yb - 0.135, gutter_z + 0.065),
+			Vector3(outer_x, yb - 0.030, gutter_z + 0.065), Vector3(outer_x, yb - 0.030, gutter_z - 0.065))
 		var pipe_x := side * outlet_x
 		var pipe_z := depth * 0.5 + 0.04
-		_pit_pipe_segment(k, Vector3(pipe_x, yb - 0.105, gutter_z),
-			Vector3(pipe_x, yb - 0.24, pipe_z), 0.034, gutter_col)
-		_pit_pipe_segment(k, Vector3(pipe_x, yb - 0.24, pipe_z),
-			Vector3(pipe_x, 0.20, pipe_z), 0.034, gutter_col)
-		# The outlet discharges beyond the slab edge rather than onto the pit floor.
-		_pit_pipe_segment(k, Vector3(pipe_x, 0.20, pipe_z),
-			Vector3(pipe_x, 0.17, pipe_z + 0.40), 0.034, gutter_col)
+		_square_downpipe(k, pipe_x, pipe_z, yb - 0.135, gutter_z, PIT_ZINC)
 		for band_y: float in [0.85, 2.15]:
-			k.cylinder(0.043, 0.043, 0.025, 8,
-				Vector3(pipe_x, band_y - 0.0125, pipe_z), _c("steel"), false)
-			k.beam(Vector3(pipe_x, band_y, pipe_z - 0.025),
-				Vector3(pipe_x, band_y, depth * 0.5 - 0.015), 0.025, _c("steel_dark"))
+			# A pressed clip wraps three faces of the downpipe and screws into the post.
+			var clip_z := pipe_z + 0.035
+			var post_face := depth * 0.5 - 0.019
+			_pit_face_quad(k, pipe_x, band_y, clip_z, 0.074, 0.032, 1.0, PIT_ZINC)
+			for edge: float in [-1.0, 1.0]:
+				var edge_x := pipe_x + edge * 0.037
+				var a := Vector3(edge_x, band_y - edge * 0.016, clip_z)
+				var b := Vector3(edge_x, band_y + edge * 0.016, clip_z)
+				var reach := Vector3.FORWARD * (clip_z - post_face)
+				k.quad(b, a, a + reach, b + reach, PIT_ZINC)
+				_pit_face_quad(k, edge_x + edge * 0.012, band_y, post_face, 0.024, 0.032, 1.0, PIT_ZINC)
 	# Furniture under the roof: tables along the back, stands, boxes, chairs, coolers. Seeded variety.
 	for i in 6:
 		var tx := -length * 0.5 + 2.4 + i * 4.6
@@ -231,31 +248,134 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 			_folding_chair(k, Vector3(cx, 0.1, -0.4 + Palette.hash01(seed, i, 5) * 0.8), Palette.hash01(seed, i, 9) * 1.2 - 0.6, seed + i)
 		if Palette.hash01(seed, i, 11) < 0.45:
 			var cool: Color = Palette.pick([_c("cooler_blue"), _c("cooler_red"), _c("cooler_white")], seed, i)
-			k.block(Vector3(0.6, 0.42, 0.38), Vector3(cx + 1.2, 0.1, 0.9), cool, _c("cooler_white"))
-	# a flight box and a model stand in the open front strip
+			var base := Vector3(cx + 1.2, 0.1, 0.9)
+			_pit_shell(k, base, Vector2(0.54, 0.32), Vector2(0.59, 0.37), 0.36, cool.darkened(0.12))
+			k.block(Vector3(0.60, 0.06, 0.38), base + Vector3.UP * 0.36, Color("#b4b1a3"), Color("#d3d0c1"))
+			_pit_face_quad(k, base.x, base.y + 0.33, base.z - 0.188, 0.095, 0.026, -1, _c("box_black"))
+	# Carry cases sit beside the aircraft; the fuel and charging equipment lives on the service benches.
 	for i in 3:
 		var bx := -length * 0.5 + 6.0 + i * 8.5
-		k.block(Vector3(0.75, 0.32, 0.32), Vector3(bx, 0.1, -1.4), Palette.pick([_c("box_black"), _c("box_orange"), _c("wood_light")], seed, i, 1))
-		k.block(Vector3(0.14, 0.3, 0.14), Vector3(bx + 0.55, 0.1, -1.35), Palette.pick([_c("fuel_red"), _c("fuel_green")], seed, i, 2))
+		var case_color: Color = Palette.pick([_c("box_black"), Color("#97623f"), Color("#5c6259")], seed, i, 1)
+		var saved := k.xf
+		var yaw := lerpf(-0.22, 0.22, Palette.hash01(seed, i, 6))
+		k.xf = saved * Transform3D(Basis(Vector3.UP, yaw), Vector3(bx, 0.1, -1.4))
+		_pit_field_case(k, Vector3.ZERO, Vector3(0.75, 0.32, 0.32), case_color)
+		k.xf = saved
 	return []
 
 
-## A folded seat plate and flush fasteners tie the rafter, rail, and post
-## together. The small strap marks the brace termination on the rail face.
-static func _pit_roof_joint(k: MeshKit, x: float, y: float, post_z: float, brace_direction: float) -> void:
+## Stamped cheeks carry the timber above the sole plate. The section under the end grain
+## shows through the gap from either side. The shallow domed through-bolt catches a glint.
+static func _pit_post_shoe(k: MeshKit, x: float, post_z: float, face: float) -> void:
+	var saved := k.xf
+	k.xf = saved * Transform3D(Basis(Vector3.RIGHT * face, Vector3.UP, Vector3.BACK * face), Vector3(x, 0, post_z))
+	var z := 0.084
+	k.poly(PackedVector3Array([
+		Vector3(-0.079, 0.115, z), Vector3(0.079, 0.115, z), Vector3(0.079, 0.23, z),
+		Vector3(0.047, 0.275, z), Vector3(-0.047, 0.275, z), Vector3(-0.079, 0.23, z),
+	]), PIT_ZINC)
+	k.quad(Vector3(0.079, 0.115, z), Vector3(0.079, 0.115, -z),
+		Vector3(0.079, 0.14, -z), Vector3(0.079, 0.14, z), PIT_ZINC)
+	var bolt := Vector3(0, 0.23, z)
+	for side in 6:
+		var a := TAU * float(side) / 6.0
+		var b := TAU * float(side + 1) / 6.0
+		k.tri(bolt + Vector3(cos(a), sin(a), 0) * 0.015,
+			bolt + Vector3(cos(b), sin(b), 0) * 0.015, bolt + Vector3.BACK * 0.007, PIT_ZINC)
+	k.xf = saved
+
+
+## Thin folded steel has a visible face on each side, including from below the eaves.
+static func _pit_sheet(k: MeshKit, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	k.quad(a, b, c, d, PIT_ZINC)
+	k.quad(d, c, b, a, PIT_ZINC)
+
+
+static func _pit_gutter_bottom(k: MeshKit, left: float, right: float, y: float, back: float, front: float) -> void:
+	_pit_sheet(k, Vector3(left, y, back), Vector3(left, y, front), Vector3(right, y, front), Vector3(right, y, back))
+
+
+## Mating bevels join four lengths of sawn timber above the alternate posts.
+static func _pit_spliced_rail(k: MeshKit, length: float, y: float, z: float, seed: int) -> void:
+	for member in 4:
+		var left := -length * 0.5 + member * length * 0.25
+		var right := left + length * 0.25
+		var left_bevel := 0.19 if member > 0 else 0.0
+		var right_bevel := 0.19 if member < 3 else 0.0
+		left += 0.0015 if member > 0 else -0.08
+		right -= 0.0015 if member < 3 else -0.08
+		var a := Vector3(left + left_bevel, y - 0.10, z - 0.10)
+		var b := Vector3(right + right_bevel, y - 0.10, z - 0.10)
+		var c := Vector3(right - right_bevel, y + 0.10, z - 0.10)
+		var d := Vector3(left - left_bevel, y + 0.10, z - 0.10)
+		var width := Vector3.BACK * 0.20
+		var timber := Color(0.73 + 0.24 * Palette.hash01(seed, member, 83), 0, 0)
+		k.quad(d, c, b, a, timber)
+		k.quad(a + width, b + width, c + width, d + width, timber)
+		k.quad(a, b, b + width, a + width, timber)
+		k.quad(d + width, c + width, c, d, timber)
+		k.quad(a + width, d + width, d, a, timber)
+		k.quad(b, c, c + width, b + width, timber)
+
+
+## Plumb-cut stock. The main span and the two tails terminate at the rail faces.
+static func _pit_rafter(k: MeshKit, x: float, mid_y: float, slope: float, depth: float,
+		z0: float, z1: float, cap_start: bool, cap_end: bool) -> void:
+	var half_width := Vector3.RIGHT * 0.07
+	var height := Vector3.UP * depth
+	var a := Vector3(x, mid_y + slope * z0 - depth * 0.5, z0) - half_width
+	var b := a + half_width * 2.0
+	var c := b + Vector3(0, slope, 1) * (z1 - z0)
+	var d := c - half_width * 2.0
+	var timber := Color(0.0, 0.77, 0.0)
+	k.quad(a, b, c, d, timber)
+	k.quad(d + height, c + height, b + height, a + height, timber)
+	k.quad(a, d, d + height, a + height, timber)
+	k.quad(c, b, b + height, c + height, timber)
+	if cap_start:
+		k.quad(b, a, a + height, b + height, timber)
+	if cap_end:
+		k.quad(d, c, c + height, d + height, timber)
+
+
+## The heel is plumb against the post and the toe is cut level to the rail soffit.
+static func _pit_knee_brace(k: MeshKit, x: float, soffit_y: float, z: float, direction: float) -> void:
+	var saved := k.xf
+	k.xf = saved * Transform3D(Basis.from_scale(Vector3(direction, 1, 1)), Vector3(x, soffit_y, z))
+	var a := Vector3(0.08, -0.70, 0.055)
+	var b := Vector3(0.62, 0.0, 0.055)
+	var c := Vector3(0.48, 0.0, 0.055)
+	var d := Vector3(0.08, -0.518, 0.055)
+	var width := Vector3.FORWARD * 0.11
+	var timber := Color(1.0, 0.5, 0.0) if direction > 0.0 else Color(0.0, 0.5, 1.0)
+	k.quad(a, b, c, d, timber)
+	k.quad(d + width, c + width, b + width, a + width, timber)
+	k.quad(a + width, b + width, b, a, timber)
+	k.quad(d, c, c + width, d + width, timber)
+	k.xf = saved
+
+
+static func _pit_roof_joint(k: MeshKit, x: float, y: float, post_z: float, seat_y: float, slope: float, spliced: bool) -> void:
 	var outward := -1.0 if post_z < 0.0 else 1.0
 	var plate_z := post_z + outward * 0.103
-	k.box(Vector3(0.15, 0.12, 0.006), Vector3(x, y, plate_z), _c("steel"))
-	var bolt_z := post_z + outward * 0.107
-	for bolt_x: float in [-0.043, 0.043]:
-		_pit_face_quad(k, x + bolt_x, y - 0.008, bolt_z,
-			0.018, 0.018, outward, _c("steel_dark"))
-	var brace_x := x + brace_direction * 0.5
-	var strap_z := post_z + outward * 0.105
-	_pit_face_quad(k, brace_x, y - 0.025, strap_z,
-		0.075, 0.11, outward, _c("steel"))
-	_pit_face_quad(k, brace_x, y - 0.03, strap_z + outward * 0.001,
-		0.016, 0.016, outward, _c("steel_dark"))
+	if spliced:
+		# The steel fishplate spans the splice with a fixing in each timber.
+		_pit_face_quad(k, x, y, plate_z, 0.42, 0.105, outward, PIT_ZINC)
+		for dx: float in [-0.155, 0.155]:
+			_pit_face_quad(k, x + dx, y, plate_z + outward * 0.002, 0.023, 0.023, outward, _c("steel_dark"))
+	else:
+		# A drawbore peg marks the housed post tenon on the exterior face.
+		var peg := Vector3(x, y - 0.045, post_z + outward * 0.101)
+		var side := Vector3.RIGHT * outward * 0.013
+		var up := Vector3.UP * 0.013
+		k.quad(peg - side, peg - up, peg + side, peg + up, _c("wood_dark"))
+	# A folded hanger wraps beneath the rafter and rises along its sides in the aisle.
+	var across := Vector3.RIGHT * -outward * 0.073
+	var near := Vector3(x, seat_y - outward * 0.101 * slope - 0.002, post_z - outward * 0.101)
+	var far := near + Vector3(0, slope, 1) * -outward * 0.13
+	k.quad(near - across, near + across, far + across, far - across, PIT_ZINC)
+	k.quad(near - across, far - across, far - across + Vector3.UP * 0.045, near - across + Vector3.UP * 0.12, PIT_ZINC)
+	k.quad(far + across, near + across, near + across + Vector3.UP * 0.12, far + across + Vector3.UP * 0.045, PIT_ZINC)
 
 
 static func _pit_face_quad(k: MeshKit, x: float, y: float, z: float,
@@ -272,36 +392,135 @@ static func _pit_face_quad(k: MeshKit, x: float, y: float, z: float,
 			Vector3(right, top, z), Vector3(left, top, z), color)
 
 
-static func _pit_pipe_segment(k: MeshKit, a: Vector3, b: Vector3, radius: float, color: Color) -> void:
-	var delta := b - a
-	var axis := delta.normalized()
-	var side := axis.cross(Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT).normalized()
-	var forward := side.cross(axis)
-	var saved := k.xf
-	k.xf = saved * Transform3D(Basis(side, axis, forward), a)
-	k.cylinder(radius, radius, delta.length(), 8, Vector3.ZERO, color, false)
-	k.xf = saved
+## A square throat feeds one folded rectangular leader. Each elbow shares a miter ring
+## with the adjacent run. The shoe opens beyond the slab.
+static func _square_downpipe(k: MeshKit, x: float, z: float, gutter_y: float, gutter_z: float, metal: Color) -> void:
+	var centres := PackedVector3Array([
+		Vector3(x, gutter_y, gutter_z), Vector3(x, gutter_y - 0.16, z),
+		Vector3(x, 0.20, z), Vector3(x, 0.17, z + 0.40)])
+	var previous := PackedVector3Array()
+	for i in centres.size():
+		var cross_z := Vector3.BACK * 0.045
+		var cross_x := Vector3.RIGHT * (0.045 if i == 0 else 0.034)
+		if i > 0:
+			var incoming := (centres[i] - centres[i - 1]).normalized().cross(Vector3.RIGHT)
+			var miter := incoming
+			if i < centres.size() - 1:
+				var outgoing := (centres[i + 1] - centres[i]).normalized().cross(Vector3.RIGHT)
+				miter = (incoming + outgoing).normalized()
+			cross_z = miter * (0.032 / miter.dot(incoming))
+		var ring := PackedVector3Array([centres[i] - cross_x - cross_z, centres[i] + cross_x - cross_z,
+			centres[i] + cross_x + cross_z, centres[i] - cross_x + cross_z])
+		if i > 0:
+			for face in 4:
+				var next := (face + 1) % 4
+				k.quad(previous[face], previous[next], ring[next], ring[face], metal)
+				if i == centres.size() - 1:
+					k.quad(ring[face], ring[next], previous[next], previous[face], _c("steel_dark"))
+		previous = ring
 
 
 static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:
-	var top := _c("wood_light") if Palette.hash01(seed, 1) < 0.6 else _c("tablecloth")
-	k.block(Vector3(2.4, 0.06, 0.8), at + Vector3(0, 0.74, 0), top)
+	# Extruded ply edge with a planed arris on the side where pilots lean over.
+	var profile := PackedVector2Array([
+		Vector2(-0.4, 0.768), Vector2(-0.4, 0.792), Vector2(-0.39, 0.8),
+		Vector2(0.4, 0.8), Vector2(0.4, 0.768)])
+	var left := PackedVector3Array()
+	var right := PackedVector3Array()
+	for p: Vector2 in profile:
+		left.append(at + Vector3(-1.2, p.y, p.x))
+		right.append(at + Vector3(1.2, p.y, p.x))
+	for i in profile.size():
+		var next := (i + 1) % profile.size()
+		k.quad(left[i], left[next], right[next], right[i], PIT_PLY)
+	k.poly(right, PIT_PLY)
+	left.reverse()
+	k.poly(left, PIT_PLY)
 	for sx: float in [-1.1, 1.1]:
 		for sz: float in [-0.32, 0.32]:
-			k.block(Vector3(0.06, 0.74, 0.06), at + Vector3(sx, 0, sz), _c("steel"))
-	# model stand (foam cradle) and a field box / transmitter on top
+			_pit_shell(k, at + Vector3(sx, 0, sz), Vector2(0.045, 0.049), Vector2(0.06, 0.06), 0.768, PIT_ZINC)
+	for side: float in [-1.0, 1.0]:
+		_pit_face_quad(k, at.x, at.y + 0.736, at.z + side * 0.344, 2.18, 0.062, side, PIT_ZINC)
+	var surface := at + Vector3.UP * 0.8
+	if service == "charger" or Palette.hash01(seed, 1) > 0.82:
+		# Cut mat leaves a border of exposed wood and leaves both ends free for tools.
+		_pit_bench_patch(k, surface + Vector3.UP * 0.001, 1.46, 0.62, PIT_RUBBER)
 	if Palette.hash01(seed, 2) < 0.7:
-		k.block(Vector3(0.3, 0.22, 0.5), at + Vector3(-0.5, 0.8, 0), _c("foam"))
-		k.block(Vector3(0.3, 0.22, 0.5), at + Vector3(0.5, 0.8, 0), _c("foam"))
+		_pit_cradle(k, surface + Vector3.LEFT * 0.5)
+		_pit_cradle(k, surface + Vector3.RIGHT * 0.5)
 	if Palette.hash01(seed, 3) < 0.6:
-		k.block(Vector3(0.24, 0.1, 0.18), at + Vector3(0.8, 0.8, 0.15), _c("box_black"))
-	if Palette.hash01(seed, 4) < 0.5:
-		k.block(Vector3(0.5, 0.25, 0.3), at + Vector3(-0.9, 0.8, 0.2), Palette.pick([_c("box_orange"), _c("box_black"), _c("cooler_blue")], seed, 5))
+		# A cork sanding block wrapped in a strip of ochre abrasive paper.
+		var block := surface + Vector3(0.8, 0, 0.15)
+		k.block(Vector3(0.145, 0.042, 0.073), block, _c("wood_light"), Color("#9b744d"))
+		_pit_bench_patch(k, block + Vector3.UP * 0.0425, 0.087, 0.073, Color("#754e37"))
+	elif Palette.hash01(seed, 4) < 0.5:
+		# A clipped preflight sheet occupies one free bench corner.
+		var saved := k.xf
+		k.xf = saved * Transform3D(Basis(Vector3.UP, -0.14), surface + Vector3(-0.88, 0, 0.16))
+		_pit_bench_patch(k, Vector3.UP * 0.003, 0.215, 0.30, Color("#74583d"))
+		_pit_bench_patch(k, Vector3.UP * 0.0038, 0.195, 0.278, Color("#d7d3bf"))
+		_pit_bench_patch(k, Vector3(0, 0.006, 0.126), 0.095, 0.024, PIT_ZINC)
+		for mark in 3:
+			_pit_bench_patch(k, Vector3(-0.018, 0.0044, 0.065 - mark * 0.036),
+				0.112 - 0.011 * mark, 0.003, Color("#6c7270"))
+		k.xf = saved
 	match service:
 		"charger":
-			_battery_charger(k, at + Vector3(0, 0.8, 0), seed)
+			_battery_charger(k, surface, seed)
 		"fuel":
-			_fuel_jug(k, at + Vector3(0, 0.8, 0), seed)
+			_fuel_jug(k, surface, seed)
+
+
+## Thin material lying on a worktop, measured across X and Z.
+static func _pit_bench_patch(k: MeshKit, at: Vector3, width: float, depth: float, color: Color) -> void:
+	var x := Vector3.RIGHT * width * 0.5
+	var z := Vector3.BACK * depth * 0.5
+	k.quad(at - x - z, at - x + z, at + x + z, at + x - z, color)
+
+
+## On the service bench the mesh datum is at 1.12 m, but the Stik belly meets the two pads at 1.161–1.163 m.
+static func _pit_cradle(k: MeshKit, at: Vector3) -> void:
+	var left := at + Vector3.LEFT * 0.15
+	var right := at + Vector3.RIGHT * 0.15
+	var shoulder := Vector3.RIGHT * 0.034
+	var z := [-0.25, -0.09, 0.09, 0.25]
+	var heights := [0.28, 0.262, 0.262, 0.28]
+	for i in 3:
+		var a := Vector3(0, heights[i], z[i] * 0.84)
+		var b := Vector3(0, heights[i + 1], z[i + 1] * 0.84)
+		k.quad(left + shoulder + a, left + shoulder + b, right - shoulder + b, right - shoulder + a, PIT_FOAM)
+		var foot_a := Vector3(0, 0, z[i])
+		var foot_b := Vector3(0, 0, z[i + 1])
+		k.quad(left + foot_a, left + foot_b, left + shoulder + b, left + shoulder + a, PIT_FOAM)
+		k.quad(right + foot_b, right + foot_a, right - shoulder + a, right - shoulder + b, PIT_FOAM)
+	for side: float in [-1.0, 1.0]:
+		var bottom := Vector3(0, 0, 0.25 * side)
+		var top := Vector3(0, 0.28, 0.21 * side)
+		var width := Vector3.RIGHT * side
+		k.quad(at + bottom - width * 0.15, at + bottom + width * 0.15,
+			at + top + width * 0.116, at + top - width * 0.116, PIT_FOAM)
+
+
+static func _pit_field_case(k: MeshKit, at: Vector3, size: Vector3, color: Color) -> void:
+	var split := size.y * 0.74
+	var rim := Vector2(size.x, size.z)
+	_pit_shell(k, at, rim - Vector2(0.035, 0.035), rim, split, color)
+	k.block(Vector3(size.x + 0.012, size.y - split, size.z + 0.012), at + Vector3.UP * split, color.darkened(0.18))
+	var front := at.z - size.z * 0.5 - 0.008
+	for side: float in [-1.0, 1.0]:
+		_pit_face_quad(k, at.x + side * size.x * 0.32, at.y + split, front, 0.032, 0.063, -1, PIT_ZINC)
+	_pit_face_quad(k, at.x, at.y + split * 0.75, front + 0.005, 0.18, 0.048, -1, _c("box_black"))
+	k.box(Vector3(0.16, 0.018, 0.022), Vector3(at.x, at.y + split * 0.75 + 0.013, front - 0.004), PIT_RUBBER)
+
+
+## Four outer faces. A lid or worktop closes the top; the floor closes the bottom.
+static func _pit_shell(k: MeshKit, base: Vector3, foot: Vector2, rim: Vector2, height: float, color: Color) -> void:
+	var corners := [Vector2(-0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, -0.5)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		k.quad(base + Vector3(a.x * foot.x, 0, a.y * foot.y), base + Vector3(b.x * foot.x, 0, b.y * foot.y),
+			base + Vector3(b.x * rim.x, height, b.y * rim.y), base + Vector3(a.x * rim.x, height, a.y * rim.y), color)
 
 
 ## Compact charger and LiPo pack, kept in the gap between the table's two foam cradles.
@@ -336,7 +555,7 @@ static func _folding_chair(k: MeshKit, at: Vector3, yaw: float, seed: int) -> vo
 
 
 ## The club pavilion: white walls with windows and a door, hip roof, veranda toward the field (−Z).
-static func _pavilion(k: MeshKit, seed: int) -> Array:
+static func _pavilion(k: MeshKit, seed: int, fitted_roofs: bool) -> Array:
 	var w := 9.0
 	var d := 6.0
 	var h := 2.7
@@ -355,9 +574,9 @@ static func _pavilion(k: MeshKit, seed: int) -> Array:
 	_door(k, Vector3(0, 0.15, f), 1.0, 2.1, _c("door_green"), false, true)
 	# Flush, slightly wider concrete threshold at the existing entry.
 	k.block(Vector3(1.14, 0.035, 0.16), Vector3(0, 0.15, f - 0.06), _c("concrete_dark"))
-	var b := d * 0.5 + 0.02
-	_window(k, Vector3(-2.2, 1.3, b), 1.0, 0.7, true, true)
-	_window(k, Vector3(2.2, 1.3, b), 1.0, 0.7, true, true)
+	var rear_z := d * 0.5 + 0.02
+	_window(k, Vector3(-2.2, 1.3, rear_z), 1.0, 0.7, true, true)
+	_window(k, Vector3(2.2, 1.3, rear_z), 1.0, 0.7, true, true)
 	var saved := k.xf
 	for side: float in [-1.0, 1.0]: # side windows: rotate the frame
 		k.xf = saved * Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3.ZERO)
@@ -365,43 +584,36 @@ static func _pavilion(k: MeshKit, seed: int) -> Array:
 	k.xf = saved
 	_pavilion_wall_course(k, w, d)
 	k.hip_roof(w, d, h + 0.15, 1.8, 0.5, _c("roof_slate"))
-	# Thin capped ridges give the slate a constructed termination above the roof skin.
-	var hip_ridge_half := 5.0 - 3.5 * 0.98
-	var ridge_left := Vector3(-hip_ridge_half, 4.70, 0)
-	var ridge_right := Vector3(hip_ridge_half, 4.70, 0)
-	var ridge_col := _c("roof_slate").lightened(0.18)
-	k.beam(ridge_left, ridge_right, 0.075, ridge_col)
-	for p: Vector3 in [Vector3(-5.0, 2.88, -3.5), Vector3(-5.0, 2.88, 3.5)]:
-		k.beam(p, ridge_left, 0.067, ridge_col)
-	for p: Vector3 in [Vector3(5.0, 2.88, -3.5), Vector3(5.0, 2.88, 3.5)]:
-		k.beam(p, ridge_right, 0.067, ridge_col)
-	# Eave boards follow the existing hip roof, staying inside its overhang.
-	var eave_x := w * 0.5 + 0.5 - 0.05
-	var eave_z := d * 0.5 + 0.5 - 0.05
-	var fascia_y := h + 0.15 - 0.05
-	var fascia_col := _c("roof_slate").darkened(0.14)
-	for side: float in [-1.0, 1.0]:
-		k.beam(Vector3(-eave_x, fascia_y, side * eave_z), Vector3(eave_x, fascia_y, side * eave_z), 0.1, fascia_col)
-		k.beam(Vector3(side * eave_x, fascia_y, -eave_z), Vector3(side * eave_x, fascia_y, eave_z), 0.1, fascia_col)
-	# Rear rain leaders sit on the wall beneath the existing eave and return to the gutter.
-	for side: float in [-1.0, 1.0]:
-		var pipe_x := side * 4.28
-		k.beam(Vector3(pipe_x, 0.16, d * 0.5 + 0.045), Vector3(pipe_x, h + 0.03, d * 0.5 + 0.045), 0.045, _c("steel_dark"))
-		k.beam(Vector3(pipe_x, h + 0.03, d * 0.5 + 0.045), Vector3(pipe_x, h + 0.03, d * 0.5 + 0.43), 0.045, _c("steel_dark"))
+	# A fitted roof owns the visible stone courses. Its bedding stays in the cell for shadows.
+	PavilionRidge.build(seed, func(a: Vector3, b: Vector3, c: Vector3, d_: Vector3, shade: float, _wing: int) -> void:
+		k.quad(a, b, c, d_, _c("roof_slate").lightened(0.115 + 0.055 * shade)), fitted_roofs)
+	_pavilion_eaves(k, w, d)
 	# veranda: mono-pitch roof on four posts in front
 	var vz0 := -d * 0.5
 	var vz1 := -d * 0.5 - 3.0
 	for x: float in [-4.2, -1.4, 1.4, 4.2]:
-		k.block(Vector3(0.14, 2.45, 0.14), Vector3(x, 0.15, vz1 + 0.15), _c("trim"))
+		var z := vz1 + 0.15
+		_pit_shell(k, Vector3(x, 0.15, z), Vector2(0.20, 0.20), Vector2(0.20, 0.20), 0.18, _c("trim").darkened(0.10))
+		_pit_shell(k, Vector3(x, 0.33, z), Vector2(0.20, 0.20), Vector2(0.14, 0.14), 0.028, _c("trim"))
+		_pit_shell(k, Vector3(x, 0.358, z), Vector2(0.14, 0.14), Vector2(0.14, 0.14), 2.03, _c("trim"))
+		_pit_shell(k, Vector3(x, 2.388, z), Vector2(0.14, 0.14), Vector2(0.21, 0.21), 0.06, _c("trim"))
+		k.box(Vector3(0.23, 0.04, 0.23), Vector3(x, 2.468, z), _c("trim"), true)
 	k.quad(Vector3(-w * 0.5 - 0.2, 2.62, vz1 - 0.2), Vector3(-w * 0.5 - 0.2, 2.95, vz0), Vector3(w * 0.5 + 0.2, 2.95, vz0),
 		Vector3(w * 0.5 + 0.2, 2.62, vz1 - 0.2), _c("roof_metal_dark"))
 	k.quad(Vector3(-w * 0.5 - 0.2, 2.58, vz1 - 0.2), Vector3(w * 0.5 + 0.2, 2.58, vz1 - 0.2), Vector3(w * 0.5 + 0.2, 2.91, vz0),
 		Vector3(-w * 0.5 - 0.2, 2.91, vz0), _c("wood_light"))
-	# Raised longitudinal seams at realistic sheet spacing on the lean-to roof.
+	# Folded laps meet the fitted corrugated metal skin, 18 mm above the carrier.
 	for i in 12:
-		var seam_x := -4.18 + float(i) * 0.76
-		k.beam(Vector3(seam_x, 2.655, vz1 - 0.18),
-			Vector3(seam_x, 2.985, vz0 - 0.02), 0.017, _c("roof_metal_dark").lightened(0.16))
+		var x := -4.18 + float(i) * 0.76
+		var toe := Vector3(x, 2.639, vz1 - 0.198)
+		var run := Vector3(0, 0.33, 3.198)
+		var a := toe - Vector3.RIGHT * 0.021
+		var b := toe + Vector3.UP * 0.019
+		var c := toe + Vector3.RIGHT * 0.021
+		var seam := _c("roof_metal_dark").lightened(0.12)
+		k.quad(a, a + run, b + run, b, seam)
+		k.quad(b, b + run, c + run, c, seam)
+		k.tri(a, b, c, seam)
 	# The veranda's front fascia and slim side barge trim close the exposed sheet edges.
 	k.beam(Vector3(-4.62, 2.64, vz1 - 0.16), Vector3(4.62, 2.64, vz1 - 0.16), 0.08, _c("wood_light"))
 	for side: float in [-1.0, 1.0]:
@@ -409,10 +621,11 @@ static func _pavilion(k: MeshKit, seed: int) -> Array:
 	k.beam(Vector3(-w * 0.5 - 0.2, 2.55, vz1 + 0.15), Vector3(w * 0.5 + 0.2, 2.55, vz1 + 0.15), 0.14, _c("trim"))
 	# railing between the posts, open at the steps in the middle
 	for seg: Array in [[-4.2, -1.4], [1.4, 4.2]]:
+		k.box(Vector3(seg[1] - seg[0] - 0.14, 0.08, 0.055), Vector3((seg[0] + seg[1]) * 0.5, 0.295, vz1 + 0.15), _c("trim"), true)
 		k.beam(Vector3(seg[0], 0.95, vz1 + 0.15), Vector3(seg[1], 0.95, vz1 + 0.15), 0.06, _c("trim"))
 		for i in 6:
 			var x: float = lerpf(seg[0], seg[1], (i + 0.5) / 6.0)
-			k.block(Vector3(0.04, 0.8, 0.04), Vector3(x, 0.15, vz1 + 0.15), _c("trim"))
+			_pit_shell(k, Vector3(x, 0.335, vz1 + 0.15), Vector2(0.04, 0.04), Vector2(0.04, 0.04), 0.585, _c("trim"))
 	# a bench against the front wall
 	var bs := k.xf
 	k.xf = bs * Transform3D(Basis.IDENTITY, Vector3(-2.8, 0.15, -d * 0.5 - 0.5))
@@ -421,8 +634,65 @@ static func _pavilion(k: MeshKit, seed: int) -> Array:
 	return []
 
 
-## A quiet plaster base course separates the pavilion wall from its concrete plinth.
-## It is part of the same prefab cell mesh and sits below the windows and door panels.
+static func _pavilion_eaves(k: MeshKit, w: float, d: float) -> void:
+	var fascia := _c("trim").darkened(0.18)
+	var soffit := _c("trim").darkened(0.09)
+	# Mitered fascia and boxed soffits run back to the wall from the slate drip edge.
+	var rim := [Vector3(-4.98, 2.73, -3.48), Vector3(4.98, 2.73, -3.48),
+		Vector3(4.98, 2.73, 3.444), Vector3(-4.98, 2.73, 3.444)]
+	for i in 4:
+		var a: Vector3 = rim[i]
+		var b: Vector3 = rim[(i + 1) % 4]
+		var wall_a := Vector3(signf(a.x) * w * 0.5, a.y, signf(a.z) * d * 0.5)
+		var wall_b := Vector3(signf(b.x) * w * 0.5, b.y, signf(b.z) * d * 0.5)
+		k.quad(b, a, a + Vector3.UP * 0.121, b + Vector3.UP * 0.121, fascia)
+		k.quad(a, b, wall_b, wall_a, soffit)
+	# Folded metal rear gutter, with open outlet slots directly above both rear leaders.
+	var metal := _c("steel")
+	var xl := -4.95
+	var xr := 4.95
+	var rear := 3.53
+	var front := 3.445
+	var bed := 2.744
+	for z: float in [front, rear]:
+		var top := 2.83 if z == rear else 2.856
+		var a := Vector3(xl, bed, z)
+		var b := Vector3(xr, bed, z)
+		k.quad(a, b, Vector3(xr, top, z), Vector3(xl, top, z), metal)
+		k.quad(b, a, Vector3(xl, top, z), Vector3(xr, top, z), metal)
+	for span: Vector2 in [Vector2(xl, -4.325), Vector2(-4.235, 4.235), Vector2(4.325, xr)]:
+		var a := Vector3(span.x, bed, rear)
+		var b := Vector3(span.y, bed, rear)
+		var c := Vector3(span.y, bed, front)
+		var e := Vector3(span.x, bed, front)
+		k.quad(a, b, c, e, metal)
+		k.quad(e, c, b, a, metal)
+	var saved := k.xf
+	for side: float in [-1.0, 1.0]:
+		var x := side * 4.28
+		var cap_x := side * xr
+		var a := Vector3(cap_x, bed, front)
+		var b := Vector3(cap_x, bed, rear)
+		var c := Vector3(cap_x, 2.83, rear)
+		var e := Vector3(cap_x, 2.856, front)
+		k.quad(a, b, c, e, metal)
+		k.quad(e, c, b, a, metal)
+		k.xf = saved.translated_local(Vector3.UP * 0.055)
+		_square_downpipe(k, x, 3.09, bed - 0.055, (front + rear) * 0.5, metal)
+		k.xf = saved
+		for height: float in [0.60, 2.10]:
+			# A U-shaped strap folds back to the wall at both ears.
+			var strap := _c("steel_dark")
+			var rise := Vector3(0, 0.03, 0)
+			var l := Vector3(x - 0.04, height, 3.127)
+			var r := Vector3(x + 0.04, height, 3.127)
+			var tail := Vector3.FORWARD * 0.126
+			k.quad(l, r, r + rise, l + rise, strap)
+			k.quad(l + tail, l, l + rise, l + tail + rise, strap)
+			k.quad(r, r + tail, r + tail + rise, r + rise, strap)
+
+
+## A binding course separates the pavilion wall from its concrete plinth.
 static func _pavilion_wall_course(k: MeshKit, w: float, d: float) -> void:
 	var y0 := 0.49
 	var y1 := 0.63
@@ -431,14 +701,14 @@ static func _pavilion_wall_course(k: MeshKit, w: float, d: float) -> void:
 	var x1 := w * 0.5 - 0.1
 	var z_front := -d * 0.5 - 0.006
 	var z_back := d * 0.5 + 0.006
-	k.quad(Vector3(x0, y0, z_front), Vector3(x1, y0, z_front), Vector3(x1, y1, z_front), Vector3(x0, y1, z_front), color)
-	k.quad(Vector3(x1, y0, z_back), Vector3(x0, y0, z_back), Vector3(x0, y1, z_back), Vector3(x1, y1, z_back), color)
+	k.quad(Vector3(x1, y0, z_front), Vector3(x0, y0, z_front), Vector3(x0, y1, z_front), Vector3(x1, y1, z_front), color)
+	k.quad(Vector3(x0, y0, z_back), Vector3(x1, y0, z_back), Vector3(x1, y1, z_back), Vector3(x0, y1, z_back), color)
 	var z0 := -d * 0.5 + 0.1
 	var z1 := d * 0.5 - 0.1
 	var x_left := -w * 0.5 - 0.006
 	var x_right := w * 0.5 + 0.006
-	k.quad(Vector3(x_right, y0, z0), Vector3(x_right, y0, z1), Vector3(x_right, y1, z1), Vector3(x_right, y1, z0), color)
-	k.quad(Vector3(x_left, y0, z1), Vector3(x_left, y0, z0), Vector3(x_left, y1, z0), Vector3(x_left, y1, z1), color)
+	k.quad(Vector3(x_right, y0, z1), Vector3(x_right, y0, z0), Vector3(x_right, y1, z0), Vector3(x_right, y1, z1), color)
+	k.quad(Vector3(x_left, y0, z0), Vector3(x_left, y0, z1), Vector3(x_left, y1, z1), Vector3(x_left, y1, z0), color)
 
 
 static func _window(k: MeshKit, c: Vector3, w: float, h: float, back: bool, detailed: bool = false) -> void:
@@ -446,6 +716,8 @@ static func _window(k: MeshKit, c: Vector3, w: float, h: float, back: bool, deta
 	var z := c.z
 	var g := _c("glass")
 	var p := [Vector3(c.x - w * 0.5, c.y, z), Vector3(c.x + w * 0.5, c.y, z), Vector3(c.x + w * 0.5, c.y + h, z), Vector3(c.x - w * 0.5, c.y + h, z)]
+	if detailed:
+		p.reverse() # Orient the pavilion fallback glazing towards its exterior reveal.
 	if back:
 		k.quad(p[1], p[0], p[3], p[2], g)
 	else:
@@ -457,8 +729,30 @@ static func _window(k: MeshKit, c: Vector3, w: float, h: float, back: bool, deta
 	k.box(Vector3(t, h, 0.06), Vector3(c.x - w * 0.5 - t * 0.5, c.y + h * 0.5, z + s * 0.02), trim, true)
 	k.box(Vector3(t, h, 0.06), Vector3(c.x + w * 0.5 + t * 0.5, c.y + h * 0.5, z + s * 0.02), trim, true)
 	k.box(Vector3(0.04, h, 0.04), Vector3(c.x, c.y + h * 0.5, z + s * 0.02), trim, true) # mullion
-	k.box(Vector3(w + 0.3, 0.06, 0.16), Vector3(c.x, c.y - 0.1, z + s * 0.08), trim, true) # sill
-	if detailed:
+	if not detailed:
+		k.box(Vector3(w + 0.3, 0.06, 0.16), Vector3(c.x, c.y - 0.1, z + s * 0.08), trim, true)
+	else:
+		# The sloped sill projects beyond the glazing rebate. Its underside has a cut-back drip nose.
+		var left := c + Vector3(-(w + 0.30) * 0.5, -0.07, 0)
+		var right := left + Vector3.RIGHT * (w + 0.30)
+		var nose := Vector3(0, -0.023, s * 0.19)
+		var lip := Vector3(0, -0.055, s * 0.19)
+		var lower := Vector3(0, -0.072, s * 0.165)
+		var bed := Vector3.DOWN * 0.072
+		var profile := PackedVector3Array([Vector3.ZERO, nose, lip, lower, bed])
+		if not back:
+			profile.reverse()
+		var cap := PackedVector3Array()
+		for i in profile.size():
+			var a := profile[i]
+			var b := profile[(i + 1) % profile.size()]
+			k.quad(right + a, left + a, left + b, right + b, trim)
+			cap.append(right + a)
+		k.poly(cap, trim)
+		cap.clear()
+		for i in range(profile.size() - 1, -1, -1):
+			cap.append(left + profile[i])
+		k.poly(cap, trim)
 		# A simple transom divides the glass into readable upper and lower sashes.
 		k.box(Vector3(w - 0.16, 0.035, 0.045), Vector3(c.x, c.y + h * 0.58, z + s * 0.035), trim.darkened(0.06), true)
 
@@ -469,30 +763,31 @@ static func _door(k: MeshKit, base: Vector3, w: float, h: float, col: Color, bac
 	k.box(Vector3(w + 0.16, 0.08, 0.07), base + Vector3(0, h + 0.04, s * 0.03), _c("trim"), true)
 	k.box(Vector3(0.08, h, 0.07), base + Vector3(-w * 0.5 - 0.04, h * 0.5, s * 0.03), _c("trim"), true)
 	k.box(Vector3(0.08, h, 0.07), base + Vector3(w * 0.5 + 0.04, h * 0.5, s * 0.03), _c("trim"), true)
-	k.box(Vector3(0.06, 0.06, 0.06), base + Vector3(w * 0.35, 1.0, s * 0.06), _c("steel"), true)
-	if detailed:
-		# Two shallow raised panels and slim edge moulding keep the entry legible at club scale.
-		var panel_w := w * 0.58
-		var panel_h := h * 0.26
-		var panel_z := base.z + s * 0.052
-		var frame_z := base.z + s * 0.056
-		for fraction: float in [0.30, 0.70]:
-			var cy := base.y + h * fraction
-			k.box(Vector3(panel_w, panel_h, 0.012), Vector3(base.x, cy, panel_z), col.darkened(0.12), true)
-			var half_w := panel_w * 0.5
-			var half_h := panel_h * 0.5
-			var left := base.x - half_w
-			var right := base.x + half_w
-			var bottom := cy - half_h
-			var top := cy + half_h
-			var frame_col := col.lightened(0.16)
-			k.beam(Vector3(left, bottom, frame_z), Vector3(left, top, frame_z), 0.018, frame_col)
-			k.beam(Vector3(right, bottom, frame_z), Vector3(right, top, frame_z), 0.018, frame_col)
-			k.beam(Vector3(left, bottom, frame_z), Vector3(right, bottom, frame_z), 0.018, frame_col)
-			k.beam(Vector3(left, top, frame_z), Vector3(right, top, frame_z), 0.018, frame_col)
-		# Three small hinge plates align on the latch edge opposite the handle.
-		for hinge_y: float in [0.42, 1.02, 1.72]:
-			k.box(Vector3(0.045, 0.12, 0.012), base + Vector3(-w * 0.42, hinge_y, s * 0.045), _c("steel"), true)
+	if not detailed:
+		k.box(Vector3(0.06, 0.06, 0.06), base + Vector3(w * 0.35, 1.0, s * 0.06), _c("steel"), true)
+		return
+	var latch := base + Vector3(w * 0.38, 1.0, s * 0.05)
+	k.box(Vector3(0.055, 0.16, 0.016), latch, _c("steel_dark"), true)
+	k.box(Vector3(0.030, 0.030, 0.058), latch + Vector3(0, 0.035, s * 0.035), _c("steel"), true)
+	k.box(Vector3(0.118, 0.025, 0.03), latch + Vector3(-0.045, 0.035, s * 0.067), _c("steel"), true)
+	for fraction: float in [0.30, 0.70]:
+		# Four mitered bevels per panel sit on the door leaf. Both fields stay clear of the lock stile.
+		var center := base + Vector3(0, h * fraction, s * 0.045)
+		var outside := Vector2(w * 0.33, h * 0.137)
+		var inset := outside - Vector2(0.036, 0.036)
+		var face := PackedVector3Array()
+		var corners := [Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]
+		for i in 4:
+			var a: Vector2 = corners[i]
+			var b: Vector2 = corners[(i + 1) % 4]
+			var inner_a := center + Vector3(a.x * inset.x, a.y * inset.y, s * 0.019)
+			var inner_b := center + Vector3(b.x * inset.x, b.y * inset.y, s * 0.019)
+			k.quad(center + Vector3(a.x * outside.x, a.y * outside.y, 0),
+				center + Vector3(b.x * outside.x, b.y * outside.y, 0), inner_b, inner_a, col.lightened(0.08))
+			face.append(inner_a)
+		k.poly(face, col.darkened(0.05))
+	for hinge_y: float in [0.42, 1.02, 1.72]:
+		k.box(Vector3(0.024, 0.108, 0.029), base + Vector3(-w * 0.49, hinge_y, s * 0.058), _c("steel"), true)
 
 
 static func _shed(k: MeshKit) -> void:

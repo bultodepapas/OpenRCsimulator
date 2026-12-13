@@ -18,6 +18,7 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 #include <array>
@@ -132,7 +133,10 @@ bool read_airfield_geometry(const godot::Variant &surfaces_value, const godot::V
 godot::Dictionary airfield_geometry_result(double north, double east, const double *values, std::size_t size,
 		const openrc::airfield_geometry::Track &track, const AirfieldIds &ids) {
 	using namespace openrc::airfield_geometry;
-	const auto base = sample_terrain(north, east, values, size);
+	// Use the same binary64 trigonometry as GroundTerrain. The Windows
+	// editor and the MSVC-built extension can use different C runtimes.
+	const auto base = sample_terrain(north, east, values, size,
+			godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
 	const Overlay overlay = sample_track(track, north, east);
 	if (!std::isfinite(base[0]) || !std::isfinite(base[1]) || !std::isfinite(base[2]) ||
 			!std::isfinite(overlay.height) || !std::isfinite(overlay.dn) || !std::isfinite(overlay.de) ||
@@ -783,16 +787,17 @@ public:
 		result["source_sha256"] = "";
 		result["toolchain_sha256"] = "";
 		result["binary_sha256"] = "";
-		godot::Ref<godot::FileAccess> receipt_file = godot::FileAccess::open(
-				"res://native/ground_vehicle/build-receipt.json", godot::FileAccess::READ);
+		const godot::String os_name = godot::OS::get_singleton()->get_name();
+		const char *receipt_path = os_name == "macOS" ? "res://native/ground_vehicle/macos/build-receipt.json"
+				: "res://native/ground_vehicle/build-receipt.json";
+		godot::Ref<godot::FileAccess> receipt_file = godot::FileAccess::open(receipt_path, godot::FileAccess::READ);
 		if (receipt_file.is_null() || !receipt_file->is_open()) return result;
 		const godot::Variant parsed = godot::JSON::parse_string(receipt_file->get_as_text());
 		if (parsed.get_type() != godot::Variant::DICTIONARY) return result;
 		const godot::Dictionary receipt = static_cast<godot::Dictionary>(parsed);
 		if (!matches_text(receipt, "backend", "native") || !matches_text(receipt, "backend_version", kBackendVersion) ||
 				!matches_number(receipt, "abi_version", kAbiVersion) || !matches_text(receipt, "solver_version", kSolverVersion)) return result;
-		const godot::String os_name = godot::OS::get_singleton()->get_name();
-		const char *platform_key = os_name == "Windows" ? "windows" : (os_name == "Linux" ? "linux" : "");
+		const char *platform_key = os_name == "Windows" ? "windows" : (os_name == "Linux" ? "linux" : (os_name == "macOS" ? "macos" : ""));
 		if (platform_key[0] == '\0') return result;
 		const godot::Variant platforms_variant = lookup(receipt, "platforms");
 		if (platforms_variant.get_type() != godot::Variant::DICTIONARY) return result;

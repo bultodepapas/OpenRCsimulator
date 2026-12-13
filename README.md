@@ -288,6 +288,7 @@ The production application is in `app/`. Godot runs the application and renderin
 
 - [Developer setup](docs/TOOLS.md#developer-setup) — pinned tools, imports and launch.
 - [Contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md) — change and verification workflow.
+- [Shared vehicle development](docs/plans/one-engine.md) — where to fix a behavior seen on one model and how to verify it across vehicles and desktops.
 - [Current roadmap](ROADMAP.md) — evidence-backed priorities, dependencies and remaining acceptance gates.
 - [Decisions](docs/DECISIONS.md) — consequential choices, rationale and trade-offs.
 

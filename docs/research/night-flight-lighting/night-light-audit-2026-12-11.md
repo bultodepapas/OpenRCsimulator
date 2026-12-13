@@ -24,7 +24,7 @@ Spill lights per world: none on Low, two on Standard, four on High. With two air
 | # | Defect a pilot can see | Standing |
 | --- | --- | --- |
 | A1 | Strobes and navigation lamps light nothing. A strobe never flashes on the wing, the fuselage or the ground. | Not owned. The lighting plan rules out one light per tape diode; it says nothing about a lamp. |
-| A2 | Spill light passes through the wing on Low and Standard. | The lighting plan's open item 17D.1. Its 5 % blocked-receiver gate is specified, with no fixture yet. |
+| A2 | Spill light passes through the wing on Low and Standard. | The lighting plan's open item 17D.1. Its 5 % blocked-receiver gate now has a fixture: [test_lighting_spill_receivers](../../../app/tests/test_lighting_spill_receivers.gd). |
 | A3 | The landing beam ignores the gear, propeller and nose in front of it. | A code choice, not discussed in a plan. |
 | A4 | No light reaches the ground below the aircraft at low height, except ahead in the landing beam. | Not owned. |
 | A5 | Halo brightness and lit-surface brightness are tuned separately. Whether they agree is unmeasured. | Open in the lighting plan (17E.1, 17F.1). |
@@ -80,5 +80,16 @@ Club field, dark night, Soft club lights with the fire on, RTX 3060 Ti at 1920×
 - The campfire is a small warm patch at that distance. Its new flicker cannot be judged from a still; a sequence from the side is still owed.
 - A1 and A4 after step 18C: [lamp wash capture](../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18).
 - The traced list was full: 8 lights with the landing light, the floods, the veranda, the fire and the new lamp competing.
+
+## Grain in traced lamp light
+
+Resolved on 2026-12-12 by a helper with six shader builds on the test host. From left: the station with its lamp untraced, the traced grain, and the result with engine patch 0009:
+
+![The pilot station untraced, traced before the patch and traced with the patch](lamp-grain-2026-12-12.jpg)
+
+- **Cause.** The shadow is real. The lamp added by FW-93 sat 5 cm above and 8.5 cm in front of the station's slatted front barrier, so most of the station is lit only through the gaps between slats, and an occluder that close to the lamp spreads every edge into a wide penumbra. One to four rays per pixel, each pixel with its own rotation, turn that into single-pixel dots. In the normal renderer the lit station was light passing through the barrier.
+- **Ruled out by a new probe** ([`n2_lamp_grain_probe.gd`](../../../research/performance/raytracing/n2_lamp_grain_probe.gd)): self-intersection on thin rails, a mismatch between traced and drawn geometry, and the caster scene's source. Rails with nothing between them and the lamp trace exactly as untraced, on the script and the engine scene alike.
+- **Engine fix.** [Patch 0009](../../../tools/graphics/raytracing/README.md#patches) lets the four pixels of each 2×2 quad share their rays. Measured grain between neighbouring pixels on the station floor falls from 0.082 to 0.014 with the same ray count. A faint 2×2 texture remains in wide penumbrae. The sun's shadow, the known-answer fixture and the feature-off capture are unchanged.
+- **Field fix.** The lamp moves 0.35 m above its stake to clear the barrier, takes its colour from the red marker fixture it belongs to, and gets a 5 cm ray stop because it has no housing. Done with headless checks; a capture is owed.
 
 Steps: [FW-RGB-18](../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18) for aircraft, [FW-91 to FW-96](../../FIELD-WORLD-PLAN.md#night-light-review-fw-9196) for the field, [VQ-RT-N2](../../plans/optional-ray-tracing.md#64-later-tiers) for the traced list.

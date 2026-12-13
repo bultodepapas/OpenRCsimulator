@@ -13,6 +13,7 @@ const Reference := preload("res://ui/controls_reference.gd")
 const BuildInfo := preload("res://app_state/build_info.gd")
 
 signal closed
+signal show_hint_again
 
 const LAYER := 11 # above the pause menu
 const REPOSITORY := "github.com/bultodepapas/OpenRCsimulator"
@@ -21,6 +22,8 @@ var close_button: Button
 var about_label: Label
 var field_conditions_label: Label
 var radio_help_label: Label
+var _controls_text := Callable()
+var _controls_label: Label
 var _vehicle_type := Reference.AIRPLANE
 var _help_panel: PanelContainer
 var _help_columns: BoxContainer
@@ -39,10 +42,12 @@ const AIRCRAFT_PAGE_KEYS := [KEY_BRACKETLEFT, KEY_PAGEUP, KEY_COMMA, KEY_G, KEY_
 const RADIO_PAGE_KEYS := [KEY_K, KEY_ENTER]
 
 
-func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLANE) -> void:
+func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLANE, controls_text := Callable()) -> void:
 	name = "Help"
 	layer = LAYER
-	_vehicle_type = Reference.ROTORCRAFT if vehicle_type == Reference.ROTORCRAFT else Reference.AIRPLANE
+	_vehicle_type = vehicle_type
+	_controls_text = controls_text
+	var aircraft := vehicle_type in [Reference.AIRPLANE, Reference.ROTORCRAFT]
 	var screen := Screen.mount(self)
 	screen.return_focus = return_focus
 	screen.close_requested.connect(close)
@@ -91,7 +96,7 @@ func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLA
 	shell.add_child(tab_row)
 	shell.move_child(tab_row, 1)
 	var tab_group := ButtonGroup.new()
-	var shortcuts: Array = Reference.shortcut_table(_vehicle_type)
+	var shortcuts: Array = Reference.shortcut_table(_vehicle_type) if aircraft else []
 	var developer_rows: Array = shortcuts.filter(_is_developer_row)
 	var aircraft_rows: Array = shortcuts.filter(func(row: Array) -> bool: return _row_on(row, AIRCRAFT_PAGE_KEYS))
 	var radio_rows: Array = shortcuts.filter(func(row: Array) -> bool: return _row_on(row, RADIO_PAGE_KEYS))
@@ -100,23 +105,26 @@ func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLA
 
 	# Flight: the sticks, recovery, camera and overlays, plus where to set up the next flight.
 	var flight_page := _add_page(page, tab_row, tab_group, "flight", "Flight")
-	flight_page.add_child(_text("Keys are shown as your keyboard layout prints them.", "SecondaryLabel", true))
-	var columns := BoxContainer.new()
-	_help_columns = columns
-	columns.add_theme_constant_override("separation", 48)
-	flight_page.add_child(columns)
-	var left := _column(columns)
-	left.add_child(_text("WHILE FLYING", "SectionLabel"))
-	left.add_child(_key_table(flight_rows))
-	var right := _column(columns)
-	right.add_theme_constant_override("separation", 5)
-	right.add_child(_text("STICKS", "SectionLabel")) # UI-36 (UI-30 SC-4): not to be confused with WHILE FLYING
-	right.add_child(_key_table(Reference.flight_table(_vehicle_type)))
-	right.add_child(_text("RIGHT NOW", "SectionLabel"))
-	field_conditions_label = _text("Choose a runway or airborne start on Home. Configure wind, gusts, turbulence and field air density before flying. Flight models are experimental.", "SecondaryLabel", true)
-	field_conditions_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_update_field_conditions_text()
-	right.add_child(field_conditions_label)
+	if aircraft:
+		flight_page.add_child(_text("Keys are shown as your keyboard layout prints them.", "SecondaryLabel", true))
+		var columns := BoxContainer.new()
+		_help_columns = columns
+		columns.add_theme_constant_override("separation", 48)
+		flight_page.add_child(columns)
+		var left := _column(columns)
+		left.add_child(_text("WHILE FLYING", "SectionLabel"))
+		left.add_child(_key_table(flight_rows))
+		var right := _column(columns)
+		right.add_theme_constant_override("separation", 5)
+		right.add_child(_text("STICKS", "SectionLabel")) # UI-36 (UI-30 SC-4): not to be confused with WHILE FLYING
+		right.add_child(_key_table(Reference.flight_table(_vehicle_type)))
+		right.add_child(_text("RIGHT NOW", "SectionLabel"))
+		field_conditions_label = _text("Choose a runway or airborne start on Home. Configure wind, gusts, turbulence and field air density before flying. Flight models are experimental.", "SecondaryLabel", true)
+		field_conditions_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_update_field_conditions_text()
+		right.add_child(field_conditions_label)
+	else:
+		_add_controls_text(flight_page)
 
 	# Aircraft: trims, gear, flaps, canopy, rates, smoke and engine controls; a helicopter's arm, hold and modes.
 	if not aircraft_rows.is_empty():
@@ -125,14 +133,24 @@ func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLA
 		aircraft_page.add_child(_key_table(aircraft_rows, 4, 300))
 
 	# Radio: calibration keys and the transmitter setup.
-	var radio_page := _add_page(page, tab_row, tab_group, "radio", "Radio")
-	radio_page.add_child(_text("RADIO", "SectionLabel"))
-	if not radio_rows.is_empty():
-		radio_page.add_child(_key_table(radio_rows))
-	radio_help_label = _text("", "SecondaryLabel", true)
-	radio_help_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_update_radio_help_text()
-	radio_page.add_child(radio_help_label)
+	if aircraft:
+		var radio_page := _add_page(page, tab_row, tab_group, "radio", "Radio")
+		radio_page.add_child(_text("RADIO", "SectionLabel"))
+		if not radio_rows.is_empty():
+			radio_page.add_child(_key_table(radio_rows))
+		radio_help_label = _text("", "SecondaryLabel", true)
+		radio_help_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_update_radio_help_text()
+		radio_page.add_child(radio_help_label)
+		_add_controls_text(radio_page)
+
+		var replay_hint := Widgets.button("Show first-flight hints again", "QuietButton", "ShowHintAgain")
+		replay_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		replay_hint.pressed.connect(func() -> void:
+			show_hint_again.emit()
+			replay_hint.disabled = true
+			close_button.grab_focus())
+		radio_page.add_child(replay_hint)
 
 	# About: version and licence, flight companions, then recording and developer tools.
 	var about_page := _add_page(page, tab_row, tab_group, "about", "About")
@@ -154,31 +172,54 @@ func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLA
 	screen.theme_changed.connect(_resize_help)
 
 
+func _add_controls_text(page: Control) -> void:
+	if not _controls_text.is_valid():
+		return
+	_controls_label = _text("", "SecondaryLabel", true)
+	_controls_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	page.add_child(_controls_label)
+	_refresh_controls_text()
+
+
+func _refresh_controls_text() -> void:
+	if _controls_label != null:
+		_controls_label.text = str(_controls_text.call())
+		_controls_label.visible = not _controls_label.text.is_empty()
+
+
 func _ready() -> void:
 	about_label.text = about_text(BuildInfo.current())
 	_resize_help()
-	close_button.grab_focus.call_deferred()
+	_focus_close.call_deferred()
+
+
+func _focus_close() -> void:
+	if close_button.is_visible_in_tree():
+		close_button.grab_focus()
 
 
 func _resize_help() -> void:
 	if not is_inside_tree(): return
 	var area: Vector2 = get_viewport().get_visible_rect().size
 	_help_panel.custom_minimum_size = Vector2(minf(1200, area.x - 48), area.y - 48)
-	_help_columns.vertical = preload("res://ui/ui_theme.gd").text_scale > 1.25 or area.x < 1180
+	var narrow := preload("res://ui/ui_theme.gd").text_scale > 1.25 or area.x < 1180
+	if _help_columns != null:
+		_help_columns.vertical = narrow
 	# UI-40h: the tabs wrap to two rows where the columns stack, so long translations never push Close offscreen.
-	_tab_grid.columns = 2 if _help_columns.vertical else _tabs.size()
+	_tab_grid.columns = 2 if narrow else _tabs.size()
 	# The scroll viewport receives the space left by the header; a fixed minimum can push Close offscreen.
 	for table in _key_tables:
-		table.columns = 2 if _help_columns.vertical else int(table.get_meta("wide_columns"))
+		table.columns = 2 if narrow else int(table.get_meta("wide_columns"))
 		for child in table.get_children():
 			if child is Label:
-				child.custom_minimum_size.x = 0 if _help_columns.vertical else float(table.get_meta("description_width"))
+				child.custom_minimum_size.x = 0 if narrow else float(table.get_meta("description_width"))
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_update_field_conditions_text()
 		_update_radio_help_text()
+		_refresh_controls_text()
 		about_label.text = about_text(BuildInfo.current())
 
 

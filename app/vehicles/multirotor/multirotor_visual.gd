@@ -11,6 +11,8 @@ extends RefCounted
 
 const Frames = preload("res://render/frames.gd")
 const PropellerBlur = preload("res://render/propeller_blur.gd")
+const Indicator := preload("res://render/lighting/equipment_indicator.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 const PropBreak = preload("res://render/crash/prop_break.gd")
 ## DR-19d: largest wobble (rad) of a damaged prop's disc, reached as its health falls to zero.
 const DAMAGE_WOBBLE_RAD := 0.12
@@ -32,6 +34,8 @@ var fallback_reason := ""
 var error := ""
 var model_path := ""
 var complete_rotors := false
+var _indicators: Array[Indicator] = []
+var _electronics_powered := true
 ## Onboard lens in FRD, metres from CG. Visual mount only: never changes session data/replay identity.
 var fpv_mount_frd := PackedFloat64Array()
 ## Per rotor: {spin (+1 counter-clockwise from above), pivot (propeller node, local +Z = spin axis), base (Basis),
@@ -42,7 +46,7 @@ var rotors: Array[Dictionary] = []
 ## data: the session's prepared multirotor document (rotors[].hub_frd/spin/diameter_m, camera.mount_frd).
 ## model: the frame scene to load (tests point it at a missing path to exercise the fixture).
 ## Home's parked preview disables rotor blur: retain the same solid geometry without measuring or building observers.
-func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur := true) -> bool:
+func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur := true, electronics_powered := true) -> bool:
 	var prepared_rotors: Variant = data.get("rotors")
 	if typeof(prepared_rotors) != TYPE_ARRAY or prepared_rotors.size() != 4:
 		error = "FPV quad visual: the prepared data has no four rotors"
@@ -56,6 +60,14 @@ func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur :
 		fixture = true
 		model = _build_fixture(prepared_rotors, data.get("camera", {}))
 	root.add_child(model)
+	_electronics_powered = electronics_powered
+	if complete_rotors:
+		var body := model.find_child("ION_R5_body", true, false) as MeshInstance3D
+		for id: String in ["ION_LED_19", "ION_LED_23"]:
+			var indicator := Indicator.new()
+			if indicator.bind(body, id, Vector3.FORWARD if id == "ION_LED_19" else Vector3.BACK, true, electronics_powered):
+				indicator.set_power(1.0 if _electronics_powered else 0.0, Exposure.last)
+				_indicators.append(indicator)
 	fpv_mount_frd = (data.camera.mount_frd as PackedFloat64Array).duplicate()
 	if complete_rotors:
 		var mount := model.find_child("camera_mount", true, false) as Node3D
@@ -266,6 +278,9 @@ static func _blade_mesh(radius: float, material: Material) -> ArrayMesh:
 func pose(body: PackedFloat64Array, rotor_speed: PackedFloat64Array, frame_dt: float) -> void:
 	if root == null:
 		return
+	if _electronics_powered:
+		for indicator: Indicator in _indicators:
+			indicator.set_power(1.0, Exposure.last)
 	root.transform = Transform3D(Frames.quat_to_render(body.slice(6, 10)), Frames.ned_to_render([body[0], body[1], body[2]]))
 	for i in rotors.size():
 		var rotor: Dictionary = rotors[i]

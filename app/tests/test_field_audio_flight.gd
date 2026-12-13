@@ -21,6 +21,9 @@ func _run() -> void:
 		ok = site != null and site._anchors.has("parking") and site._anchors.has("roof") and site._anchors.has("shore")
 		if ok:
 			ok = site._bus == flight._soundscape_audio.soundscape.environment_bus() and site._clips.size() == 55
+		if flight._field_node.has_node("Scenery/Ambience"):
+			printerr("The flight mixer owns ambience, but scenery also built a synthesis player")
+			ok = false
 		var rows := Recordings.rows()
 		ok = ok and rows.size() == 129
 		for row: Dictionary in rows:

@@ -256,3 +256,33 @@ After that, the eight checked companion suites passed on the official Linux Godo
 [Optimization review](../../optimization-roi-review-2026-12-04.md) row 8 changed `app_root.gd`. A staged launch that is cancelled while waiting for Home scene preparation no longer builds a candidate flight. An early cancel also queues again the Home rebuild that the launch had set aside. Only the `app_root.gd` pin and the profile's manifest pin were renewed; the solver identity is unchanged.
 
 On the official Linux Godot headless build, the eight companion suites and seven loading and Home suites passed. The 28,800-tick Club production probe reproduced the qualified report byte for byte. The [receipt](2026-12-10-row8-behavior-renewal.json) records the pins and log hashes.
+
+### December 12 multicore baseline
+
+The nine source-qualified fixed-wing tapes reproduced the same 2,881 CSV rows apiece after the ground-vehicle solver source changed. All 16 behavior sources were checked against the candidate. Main and AppRoot required new pins. Eight companion suites passed, including Home launch, pause, roster removal and restart with the production solver check enabled. A direct westbound approach with the native player and three reference companions also advanced successfully. The 28,800-tick Club report matched the previous receipt byte for byte. [Behavior checks and limits](2026-12-12-multicore-behavior-renewal.json) · [Paired solver replays](../AFC-02/rebinds/2026-12-12-8157b7f1-to-030cca40.json)
+
+The later Main presentation change required renewing the Main and manifest hashes for the serial default. Normal Home launch admitted companions on the committed source. The three-companion Club flight reproduced every field of the qualified 28,800-tick report. [Admission checks and production flight](2026-12-12-planning-default-renewal.json)
+
+### December 13 flight and Home renewal
+
+The previous Main pin refused Home flights with companions. With the renewed Main and AppRoot pins, Home launch, restart and checkpoint restore passed with production admission enabled. The three-companion Club probe reproduced every field of the qualified 28,800-tick report. [Source identities, refusal checks and flight evidence](2026-12-13-round4-behavior-renewal.json)
+
+### December 13 audit flight-shell renewal
+
+All nine retained tapes produced 2,881 identical CSV rows apiece when replayed against the previous and current solvers. The renewed Main and AppRoot pins admitted the saved roster for Home flights. Both landing lessons kept the saved roster out of the lesson and preserved the pilot's preferences. [Paired solver replays](../AFC-02/rebinds/2026-12-13-5d690127-to-5d4146e0.json)
+
+The Club flight with three companions reproduced the qualified 28,800-tick report byte for byte. A direct westbound approach advanced the native player and all three reference companions for 48 ticks. [Admission checks and flight evidence](2026-12-13-audit-flight-shell-renewal.json)
+
+### Round 2 controller recovery and flight audio
+
+The nine paired replays each reproduced 2,881 CSV rows. After renewing the shell and solver pins, the strict Home launch and restore checks passed and the three-companion Club flight reproduced the qualified 28,800-tick report. [Checks and production flight](2026-12-13-round2-control-recovery-renewal.json)
+
+### December 13 flight audio shutdown
+
+The three-companion Club flight reproduced the qualified 28,800-tick report. All three pilots were airborne before the window close request, and the audio mixer released the captured playbacks before the shutdown deadline. [Paired solver replays](../AFC-02/rebinds/2026-12-13-3c408a74-to-48f390ba.json) · [Admission and shutdown checks](2026-12-13-quit-audio-combined-renewal.json)
+
+### December 13 Normal wind
+
+A fresh Home flight started the native player and three companion pilots with Normal wind. The three-pilot Club circuit cleared 28,800 ticks in both Normal and Calm. Minimum terrain clearance was 34.46 m in Normal and 34.57 m in Calm. The Calm report matched the previous qualification byte for byte. [Admission and wind checks](2026-12-13-normal-wind-renewal.json)
+
+The Club shell with ambient fireflies and quality-dependent balloon detail also admitted the Normal roster through Home and resolved the direct weather option. [Shell admission checks](2026-12-13-ambient-shell-admission.json)

@@ -60,9 +60,12 @@ static func warning(status: Dictionary, os_name: String, architecture: String, r
 ## Compact form for the debug bridge and logs.
 static func summary(status: Dictionary) -> Dictionary:
 	var identity: Variant = status.get("identity", {})
-	return {
+	var result := {
 		backend = str((identity as Dictionary).get("backend", "")) if identity is Dictionary else "",
 		requested = str(status.get("requested", "")),
 		kind = classify(status),
 		reason = str(status.get("reason", "")),
 	}
+	if status.has("native_stage_calls"):
+		result.native_stage_calls = status.native_stage_calls
+	return result

@@ -50,6 +50,7 @@ enum _BuildPhase {
 	SCENERY_ATTACH,
 	LAKE_ATTACH,
 	RC_TRACK,
+	CUE_SHADOWS,
 	POPULATION,
 	NEAR_GRASS,
 	DISTANT_RIDGES,
@@ -65,6 +66,7 @@ class _BuildContext:
 	var field: Dictionary
 	var lighting: Dictionary
 	var extra_grass_exclusions: Array
+	var track_grass_exclusions: Array[Dictionary] = []
 	var result: Node3D
 	var phase: int = 0
 	var work_usec: int = 0
@@ -77,6 +79,8 @@ class _BuildContext:
 	var front_azimuth: float = 0.0
 	var tree_half_angle: float = 0.0
 	var flight_cues: Array
+	var player_station: Node3D
+	var standalone_ambience := true
 	var scenery_options: Dictionary
 	var scenery_build: Variant
 	var scenery_started: bool = false
@@ -113,10 +117,11 @@ class _BuildContext:
 ## Synchronous builder: drain the exact same ordered steps as build_staged without yielding or workers.
 ## `rc_track`: the airplane flight's RC-TRACK circuit (scenery/rc_track_option.gd), or {} for none.
 static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true) -> Node3D:
+		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
+	context.standalone_ambience = standalone_ambience
 	while context.phase != _BuildPhase.DONE:
 		var started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -130,9 +135,12 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true) -> Node3D:
+		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true,
+		camera_local_trees := false, standalone_ambience := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
+	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
+	context.standalone_ambience = standalone_ambience
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -182,7 +190,7 @@ static func _next_build_stage(context: _BuildContext) -> String:
 			_BuildPhase.FLIGHT_CUES:
 				if context.cue_index < context.flight_cues.size():
 					return "Flight cues"
-				return "Flight cue shadows"
+				return "Finishing flight cues"
 			_BuildPhase.SCENERY_RESOLVE:
 				return "Resolving field scenery"
 			_BuildPhase.SCENERY_ATTACH:
@@ -192,8 +200,10 @@ static func _next_build_stage(context: _BuildContext) -> String:
 			_BuildPhase.RC_TRACK:
 				if not context.rc_track.is_empty():
 					return "RC car circuit"
-				context.phase = _BuildPhase.POPULATION
+				context.phase = _BuildPhase.CUE_SHADOWS
 				continue
+			_BuildPhase.CUE_SHADOWS:
+				return "Flight cue shadows"
 			_BuildPhase.POPULATION:
 				return "Preparing field vegetation"
 			_BuildPhase.NEAR_GRASS:
@@ -260,7 +270,8 @@ static func _advance_build(context: _BuildContext) -> void:
 				var cue: Dictionary = context.flight_cues[context.cue_index]
 				context.cue_index += 1
 				if cue.type == "pilot_station":
-					context.result.add_child(PilotStation.build(cue))
+					context.player_station = PilotStation.build(cue)
+					context.result.add_child(context.player_station)
 				elif cue.type == "flightline_barrier":
 					context.result.add_child(FlightlineBarrier.build(cue))
 				else:
@@ -272,11 +283,13 @@ static func _advance_build(context: _BuildContext) -> void:
 					if cue.type == "windsock":
 						wind_cues.append(context.result.get_node(str(cue.id)) as Node3D)
 				context.result.set_meta("wind_cues", wind_cues)
-				if not context.flight_cues.is_empty():
-					context.result.add_child(FlightCueShadows.build(context.flight_cues, context.lighting.has("solar")))
 				context.phase = _BuildPhase.SCENERY_RESOLVE
 		_BuildPhase.SCENERY_RESOLVE:
 			context.scenery_options = Scenery.options()
+			context.scenery_options.audio = context.standalone_ambience and context.scenery_options.audio
+			context.track_grass_exclusions = RcTrackField.grass_exclusions(context.rc_track)
+			if str(context.field.get("id", "")) == "default":
+				context.field_light_exclusions = _default_field_light_exclusions()
 			var lake_resolution: Dictionary = LakeWorld.resolve(context.field, context.scenery_options)
 			if not lake_resolution.ok:
 				push_error("lake: " + "; ".join(lake_resolution.errors))
@@ -294,7 +307,9 @@ static func _advance_build(context: _BuildContext) -> void:
 			var started := Time.get_ticks_usec()
 			if not context.scenery_started:
 				context.scenery_started = true
-				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake)
+				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake,
+					context.extra_grass_exclusions + context.track_grass_exclusions + context.field_light_exclusions,
+					context.scenery_options)
 				if context.scenery_build == null:
 					context.phase = _BuildPhase.LAKE_ATTACH
 					return
@@ -330,10 +345,15 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.set_meta("rc_track_identity", circuit.get_meta("rc_track_identity"))
 				if circuit.has_meta("lighting_material"):
 					context.materials.append(circuit.get_meta("lighting_material") as ShaderMaterial)
-				context.extra_grass_exclusions.append_array(RcTrackField.grass_exclusions(context.rc_track))
+				context.extra_grass_exclusions.append_array(context.track_grass_exclusions)
+			context.phase = _BuildPhase.CUE_SHADOWS
+		_BuildPhase.CUE_SHADOWS:
+			context.scenery_node = context.result.get_node_or_null("Scenery") as Node3D
+			_attach_companion_stations(context)
+			if not context.flight_cues.is_empty():
+				context.result.add_child(FlightCueShadows.build(context.flight_cues, context.lighting.has("solar")))
 			context.phase = _BuildPhase.POPULATION
 		_BuildPhase.POPULATION:
-			context.scenery_node = context.result.get_node_or_null("Scenery") as Node3D
 			# SC-HUM-03: low scenery quality keeps the population static.
 			if context.scenery_node != null and str(context.scenery_options.quality) != "low":
 				var gaze: RefCounted = PeopleGaze.from_population(
@@ -344,8 +364,6 @@ static func _advance_build(context: _BuildContext) -> void:
 				if context.scenery_node != null else []
 			context.exclusions = context.exclusions.duplicate()
 			context.exclusions.append_array(context.extra_grass_exclusions)
-			if str(context.field.get("id", "")) == "default":
-				context.field_light_exclusions = _default_field_light_exclusions()
 			context.exclusions.append_array(context.field_light_exclusions)
 			context.phase = _BuildPhase.NEAR_GRASS
 		_BuildPhase.NEAR_GRASS:
@@ -419,6 +437,27 @@ static func _collect_skyline_meshes(node: Node, parent: Transform3D, context: _B
 			context.skyline_transforms.append(relative)
 	for child in node.get_children():
 		_collect_skyline_meshes(child, relative, context)
+
+
+static func _attach_companion_stations(context: _BuildContext) -> void:
+	if context.player_station == null or context.scenery_node == null:
+		return
+	var scenery: Dictionary = context.scenery_node.get_meta("source_definition")
+	var bays: Array = scenery.get("pilot_stations", [])
+	if bays.is_empty():
+		return
+	var line := Node3D.new()
+	line.name = "CompanionStations"
+	context.result.add_child(line, true)
+	for cue: Dictionary in bays:
+		var station := context.player_station.duplicate() as Node3D
+		station.name = str(cue.id).get_file()
+		station.position = Frames.ned_to_render([cue.north, cue.east, 0.0])
+		line.add_child(station)
+		# This detached field copy feeds both grass paths and the existing shadow policy.
+		var visual_cue := cue.duplicate()
+		visual_cue.id = str(context.result.get_path_to(station))
+		context.flight_cues.append(visual_cue)
 
 
 static func _countryside_layout_is_present(context: _BuildContext) -> bool:

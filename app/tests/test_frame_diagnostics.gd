@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FrameDiagnostics := preload("res://render/frame_diagnostics.gd")
+const RenderProbe := preload("res://debug/render_probe.gd")
 const SAMPLE_KEYS: Array[String] = [
 	"frame_setup_cpu_ms",
 	"invalid_value_count",
@@ -26,6 +27,7 @@ func _initialize() -> void:
 
 
 func _run_checks() -> void:
+	_test_render_thread_trial()
 	var headless: bool = DisplayServer.get_name() == "headless"
 	var expect_native: bool = "--native" in OS.get_cmdline_user_args()
 	_check("requested native run has a native display", not expect_native or not headless, DisplayServer.get_name())
@@ -106,6 +108,27 @@ func _run_checks() -> void:
 	_check("CPU and GPU readings stop after stop", stopped_sample.render_cpu_ms == 0.0 and stopped_sample.render_gpu_ms == 0.0 and stopped_sample.frame_setup_cpu_ms == 0.0, str(stopped_sample))
 	_check("stopped sample reports GPU not measured", stopped_sample.render_gpu_status == FrameDiagnostics.GPU_STATUS_NOT_MEASURED, str(stopped_sample))
 	await _test_viewport_is_not_retained(root_viewport)
+
+
+func _test_render_thread_trial() -> void:
+	var key := "OPENRC_GODTEST_RENDER_THREAD_TRIAL"
+	var was_set := OS.has_environment(key)
+	var previous := OS.get_environment(key)
+	OS.set_environment(key, "1")
+	var observer := FrameDiagnostics.new()
+	observer.start(root)
+	var bridge := RenderProbe.new(root)
+	bridge.set_measure(true)
+	var sample := observer.sample()
+	_check("render thread trial keeps viewport reads off in both observers",
+		not observer.metadata().render_timing_available and observer.metadata().gpu_polls_including_warmup == 0
+		and sample.render_gpu_status == FrameDiagnostics.GPU_STATUS_NOT_MEASURED
+		and not bridge.measuring and bridge.root_gpu_ms() < 0)
+	observer.stop()
+	if was_set:
+		OS.set_environment(key, previous)
+	else:
+		OS.unset_environment(key)
 
 
 func _test_viewport_is_not_retained(root_viewport: Viewport) -> void:

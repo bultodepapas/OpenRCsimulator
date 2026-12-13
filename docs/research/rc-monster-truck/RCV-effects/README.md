@@ -51,3 +51,5 @@ python -B research/rc-monster-truck/effects_runtime/compare_drive.py docs/resear
 ```
 
 Create the output parent directory first and choose fresh output paths. Native captures require the actual renderer, not `--headless`; use the capture script with `--output=<absolute-fresh.png>`, optionally `--night` or `--impact`. Verification is software evidence, not measured RC tire, damper, collision or durability validation.
+
+The [December 2026 damage-view measurements](damage-view-2026-12-12.md) cover preparation, impact geometry and drives with both cars on the M1.

@@ -44,6 +44,17 @@ python3 tools/godtest/godtest.py performance-tour --repeats 3 \
   --out tmp/performance-tour/baseline-01
 ```
 
+For a render-thread comparison, run the same command with `--render-thread safe` and
+`--render-thread separate`. Both arms suppress the bridge's viewport timers, GOD TEST's
+viewport timing reads and first-flight graphics calibration. Wall intervals, draw
+progress, resource counters and external samplers still run. Check
+`runtime.json → identity.frame_phases.separate_render_thread` against the requested
+mode and check `identity.diagnostics.gpu_polls_including_warmup` is zero. The report
+requires both receipts. Frame-phase time splits are unavailable in Separate mode.
+Use a fixed scale for a submission-cost trial and keep monitoring identical across arms.
+Read each arm's phase results for this deliberate mode change. The standard
+`godtest compare` command requires matching manifests and will flag the changed mode.
+
 `--graphics fixed` (the default) keeps the comparison workload: MSAA and other
 graphics options stay at the product defaults, and only scene detail, window and pacing come
 from the tour. `--graphics automatic` applies the complete first-run GPU recommendation,
@@ -129,6 +140,27 @@ Takeoff, aerobatics and landing are outside this three-aircraft workload. Those
 remain in the existing calibrated/experimental GOD TEST scenarios. Menu actions
 exercise real UI handlers; they do not qualify physical keyboard, mouse or radio
 input latency.
+
+### Inspect local controller and draw timing
+
+During an interactive flight with the debug bridge, start a local trace, fly the
+segment, then retrieve the latest draw rows. Each invocation uses the active bridge.
+
+```sh
+python3 tools/debug/debugctl.py input_timing action=start passive=true
+python3 tools/debug/debugctl.py input_timing action=read window=120 passive=true --json
+python3 tools/debug/debugctl.py input_timing action=stop window=512 passive=true --json
+```
+
+The trace uses monotonic microseconds for the controller poll, accepted physics
+tick and engine draw callbacks. Each draw row identifies the latest accepted tick
+before that draw, the number of accepted ticks since the previous pair and the
+engine process frame for comparison with bridge frame history. The 512-row ring
+reports evictions. Pause, reset, focus transitions and controller reconnects split
+the trace. Leaving the session stops it. Missing or ambiguous controller samples
+have an explicit reason and null latency. Headless and separate-render-thread
+runs report missing draw coverage. Compare device and physical display timing
+using the [camera latency protocol](../../docs/research/radio-input/F6a/README.md#owner-camera-protocol-f6-still-pending).
 
 ### Prepare a standalone benchmark container
 

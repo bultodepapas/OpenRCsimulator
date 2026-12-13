@@ -30,6 +30,8 @@ const FORMAT := 4
 const LEVEL_ORDER: Array[String] = ["low", "medium", "high", "extreme"]
 const WARMUP_S := 10.0
 const SAMPLE_S := 20.0
+## Give slower active flights up to another sampling window to reach the evidence floor.
+const MAX_SAMPLE_S := 2.0 * SAMPLE_S
 const MIN_SAMPLES := 300
 const FRAME_BUDGET_MS := AutoGraphicsPolicy.CALIBRATION_FRAME_BUDGET_MS
 const DOWN_ABOVE := AutoGraphicsPolicy.CALIBRATION_DOWN_ABOVE # lower Automatic Scene detail one level
@@ -40,7 +42,7 @@ const INTERVAL_MISS := AutoGraphicsPolicy.CALIBRATION_INTERVAL_MISS
 const INTERVAL_MARGIN_MS := AutoGraphicsPolicy.CALIBRATION_INTERVAL_MARGIN_MS
 const PIXEL_TOLERANCE := 1.5
 const HIGH_METHOD := "forward_plus"
-## Under a separate render thread (rendering/driver/threads/thread_model = 2) every RenderingServer timing read is
+## Under a separate render thread every RenderingServer timing read is
 ## a render-thread sync: reading each frame took a 4K RTX 3090 flight from ~320 to 19-73 fps (VQ-07h T5). There
 ## the GPU/CPU timings are read at most every 50 ms (about 400 samples in SAMPLE_S); frame intervals need no read
 ## and stay per frame. With the default model (Safe) every frame is read, as before.
@@ -154,7 +156,7 @@ func _process(delta: float) -> void:
 				_interval_samples.append(interval_ms)
 	elif interval_ms > 0.0:
 		_interval_samples.append(interval_ms) # no timing read this frame (separate render thread)
-	if _active_s >= WARMUP_S + SAMPLE_S:
+	if sampling_finished(_active_s - WARMUP_S, _samples.size()):
 		var refresh := DisplayServer.screen_get_refresh_rate()
 		var vsync := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
 		var result := evaluate(_samples, not _subviewports_seen, RenderingServer.get_current_rendering_method(),
@@ -231,14 +233,19 @@ func _flight_active() -> bool:
 	return sim is Node and is_instance_valid(sim) and not bool(sim.get("paused")) and int(sim.get("tick")) > 0
 
 
+## Called on the main thread. A launch override can differ from the project setting.
 static func uses_separate_render_thread() -> bool:
-	return int(ProjectSettings.get_setting("rendering/driver/threads/thread_model", 1)) == 2
+	return not RenderingServer.is_on_render_thread()
 
 
 ## Whether this frame reads the RenderingServer timings: always with the default thread model, at most every
 ## SEPARATE_READ_INTERVAL_USEC with a separate render thread.
 static func reads_timings(separate: bool, now_usec: int, last_read_usec: int) -> bool:
 	return not separate or last_read_usec == 0 or now_usec - last_read_usec >= SEPARATE_READ_INTERVAL_USEC
+
+
+static func sampling_finished(sample_time: float, samples: int) -> bool:
+	return sample_time >= MAX_SAMPLE_S or (sample_time >= SAMPLE_S and samples >= MIN_SAMPLES)
 
 
 func _track_views() -> void:

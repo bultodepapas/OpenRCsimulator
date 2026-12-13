@@ -5,6 +5,8 @@
 ## `collides` must be false: visual nodes stay passive; collision_world builds simulator contacts.
 extends RefCounted
 
+const ClubHedgeProfile := preload("res://scenery/club_hedge_profile.gd")
+const VegetationPlacement := preload("res://scenery/vegetation_placement.gd")
 const Prefabs = preload("res://scenery/prefabs.gd")
 const Models = preload("res://scenery/models.gd")
 const ParkedAircraft = preload("res://scenery/parked_aircraft.gd")
@@ -88,6 +90,11 @@ static func validate(raw: Variant, field: Dictionary) -> Dictionary:
 				errors.append(path + ".zone: expected one of %s" % [ZONES])
 				continue
 			var group := {id = id, type = gtype, zone = zone, seed = _seed(id)}
+			if gd.has("pilot_bays"):
+				if typeof(gd.pilot_bays) != TYPE_BOOL or gtype != "instances" or zone != "pilot_line":
+					errors.append(path + ".pilot_bays: expected a boolean on a pilot_line instances group")
+					continue
+				group.pilot_bays = gd.pilot_bays
 			match gtype:
 				"instances", "fleet":
 					_instances(errors, path, gd, group, geometry, profile, trees)
@@ -96,8 +103,60 @@ static func validate(raw: Variant, field: Dictionary) -> Dictionary:
 				"flowers":
 					_flowers(errors, path, gd, group, geometry)
 			groups.append(group)
-	var ok := errors.is_empty()
-	return {ok = ok, errors = errors, scenery = {theme = theme, profile = profile, groups = groups} if ok else {}}
+	if not errors.is_empty():
+		return {ok = false, errors = errors, scenery = {}}
+	var stations := _pilot_stations(field, groups, errors, float(geometry.runway_n0) - float(profile.runway_margin_m))
+	if not errors.is_empty():
+		return {ok = false, errors = errors, scenery = {}}
+	return {ok = true, errors = errors, scenery = {theme = theme, profile = profile, groups = groups, pilot_stations = stations}}
+
+
+## Assign slots before outfit batching can reorder the pilots. Each bay faces the runway like the player's.
+static func _pilot_stations(field: Dictionary, groups: Array, errors: PackedStringArray, front_limit: float) -> Array[Dictionary]:
+	var template := {}
+	for cue: Dictionary in field.get("flight_cues", []):
+		if cue.type == "pilot_station":
+			template = cue
+		elif cue.type == "flightline_barrier":
+			front_limit = minf(front_limit, float(cue.north) - 0.25)
+	var fitted: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for group: Dictionary in groups:
+		if group.type != "instances":
+			continue
+		for placement: Dictionary in group.placements:
+			if placement.prefab != "person_pilot" and not (group.zone == "pilot_line" and str(placement.prefab).begins_with("person_")):
+				continue
+			if group.get("pilot_bays", false):
+				fitted.append(placement)
+			else:
+				others.append(placement)
+	var stations: Array[Dictionary] = []
+	if fitted.size() > 3:
+		errors.append("pilot_bays: the club supports at most three companion stations")
+		return stations
+	for i in others.size():
+		others[i].companion_slot = fitted.size() + i
+	var occupied: Array[Rect2] = []
+	for i in fitted.size():
+		var placement := fitted[i]
+		placement.companion_slot = i
+		if template.is_empty():
+			continue
+		var size := Vector2(template.width, template.depth)
+		if occupied.is_empty():
+			occupied.append(Rect2(Vector2(template.east, template.north) - size * 0.5, size))
+		var pad := Rect2(Vector2(placement.east, placement.north) - size * 0.5, size)
+		if pad.end.y > front_limit or occupied.any(func(other: Rect2) -> bool: return pad.intersects(other, true)):
+			errors.append("pilot_bays: station %d needs a clear footprint behind the flight line" % (i + 1))
+			return stations
+		occupied.append(pad)
+		var bay := template.duplicate()
+		bay.id = "CompanionStations/Bay%d" % (i + 1)
+		bay.north = placement.north
+		bay.east = placement.east
+		stations.append(bay)
+	return stations
 
 
 ## A deterministic per-group seed from the id (FNV-1a, integers only).
@@ -325,6 +384,11 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		if not Prefabs.CATALOG.has(c) and not Models.CATALOG.has(c):
 			errors.append("%s: unknown prefab '%s'" % [path, c])
 			return
+	if gd.has("tree_variant"):
+		if choices != ["shade_tree"] or not VegetationPlacement.TREE_VARIANTS.has(gd.tree_variant):
+			errors.append(path + ".tree_variant: expected a supported shade_tree variant")
+			return
+		group.tree_variant = gd.tree_variant
 	group.prefab = choices[0]
 	group.choices = choices
 	var rows := _points(errors, path + ".placements", gd.get("placements"), 3, "m, m, deg")
@@ -333,8 +397,16 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		var chosen: String = choices[i % choices.size()] if choices.size() == 1 else choices[int(_seed("%s/%d" % [group.id, i]) % choices.size())]
 		var height := _prefab_height(chosen)
 		var radius := _prefab_radius(chosen)
+		if group.has("tree_variant"):
+			var plant := VegetationPlacement.spec(chosen, 0, "", group.tree_variant)
+			height = plant.height
+			var margin := float(plant.wind_margin)
+			radius = Vector2(absf(plant.crown_offset_x) + 0.5 * float(plant.width) + margin,
+				absf(plant.crown_offset_z) + 0.5 * float(plant.depth) + margin).length()
 		var err := _check_point(r[0], r[1], height, radius, group.zone, geo, profile)
-		if err.is_empty() and _tree_clash(r[0], r[1], radius, trees, profile.tree_clearance_m):
+		# Field trees are pilot-relative. Scenery placements use world north/east.
+		if err.is_empty() and _tree_clash(r[0] - geo.pilot_north, r[1] - geo.pilot_east,
+				radius, trees, profile.tree_clearance_m):
 			err = "within %.1f m of a treeline tree" % profile.tree_clearance_m
 		if not err.is_empty():
 			errors.append("%s[%d] %s at (%.1f, %.1f): %s" % [path, i, chosen, r[0], r[1], err])
@@ -354,6 +426,10 @@ static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group
 	var width := 0.0
 	match group.type:
 		"hedge":
+			if gd.has("planting"):
+				if typeof(gd.planting) != TYPE_STRING or gd.planting != "club_hedge":
+					errors.append(path + ".planting: unknown hedge profile")
+				group.planting = gd.planting
 			height = _quantity(errors, path + ".height", gd.get("height"), "m")
 			width = _quantity(errors, path + ".width", gd.get("width"), "m")
 		"fence":
@@ -380,6 +456,12 @@ static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group
 			errors.append("%s point (%.1f, %.1f): %s" % [path, r[0], r[1], err])
 			return
 		pts.append(Vector2(r[0], r[1]))
+	if group.get("planting", "") == "club_hedge":
+		var length := 0.0
+		for index in range(1, pts.size()):
+			length += (pts[index] as Vector2).distance_to(pts[index - 1])
+		if length > ClubHedgeProfile.MAX_LENGTH_M or height < ClubHedgeProfile.MAX_HEIGHT_M or width < ClubHedgeProfile.MAX_WIDTH_M:
+			errors.append(path + ": club hedge exceeds its supported length or declared envelope")
 	group.points = pts
 
 

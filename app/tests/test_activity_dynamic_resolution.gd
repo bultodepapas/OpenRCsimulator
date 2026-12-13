@@ -1,0 +1,119 @@
+## Exercise the activity/session boundary without requiring graphics timing samples.
+extends SceneTree
+
+const AppRoot := preload("res://app_root.gd")
+const DisplayPrefs := preload("res://app_state/display_preferences.gd")
+const PlaneRoute := preload("res://main.gd")
+const Helicopter := preload("res://helicopter_main.gd")
+const PlaneSession := preload("res://sim/flight_session.gd")
+const HelicopterSession := preload("res://sim/helicopter_flight_session.gd")
+const Simulation := preload("res://sim/simulation.gd")
+const Ground := preload("res://vehicles/ground/ground_scene.gd")
+const Airship := preload("res://vehicles/airship/airship_scene.gd")
+const Drone := preload("res://vehicles/multirotor/multirotor_scene.gd")
+
+
+class Shell extends AppRoot:
+	var drawable := true
+	func _ready() -> void:
+		set_process(false)
+	func _dynamic_resolution_window_ready() -> bool:
+		return drawable
+
+
+class TickRecorder extends RefCounted:
+	var session_id := -1
+	var active := false
+	func tick(_viewport: Viewport, identity: int, enabled: bool, _config: Dictionary) -> void:
+		session_id = identity
+		active = enabled
+
+
+class ActivityMenu extends CanvasLayer:
+	var menu_visible := false
+
+
+var shell := Shell.new()
+var recorder := TickRecorder.new()
+var failures := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	root.add_child(shell)
+	shell.has_home = true
+	shell.display_preferences = DisplayPrefs.new("user://dynamic-resolution-route-fixture.cfg")
+	shell._flight_dynamic_resolution = recorder
+
+	var plane := PlaneRoute.new()
+	var plane_session := PlaneSession.new()
+	plane_session.sim = Simulation.new()
+	plane_session.add_child(plane_session.sim)
+	test_flight(plane, plane_session, "fixed-wing")
+	test_flight(Helicopter.new(), HelicopterSession.new(), "helicopter")
+
+	test_activity(Ground.new(), Ground.Session.new(), "dashboard", "car")
+	test_activity(Airship.new(), Airship.Session.new(), "hud", "airship")
+	test_activity(Drone.new(), Drone.Session.new(), "hud", "drone")
+
+	shell._flight_dynamic_resolution = null
+	shell.free()
+	print("Activity dynamic resolution: %d failed" % failures)
+	quit(failures)
+
+
+func test_flight(route: Node, session: Node, label: String) -> void:
+	route.add_child(session)
+	route.session = session
+	shell.flight = route
+	session.sim.paused = false
+	expect(session, true, label + " running")
+	session.holds["menu"] = true
+	expect(session, false, label + " held")
+	session.holds.clear()
+	session.sim.paused = true
+	expect(session, false, label + " paused")
+	session.sim.paused = false
+	expect(session, true, label + " resumed")
+	shell.flight = null
+	expect(null, false, label + " exited")
+	route.free()
+
+
+func test_activity(route: Node3D, session: Node, menu_property: String, label: String) -> void:
+	var menu := ActivityMenu.new()
+	route.add_child(menu)
+	route.add_child(session)
+	route.session = session
+	route.set(menu_property, menu)
+	shell.ground_vehicle = route
+	session.paused = false
+	expect(session, false, label + " unprepared")
+	session.prepared = true
+	expect(session, true, label + " running")
+	menu.menu_visible = true
+	expect(session, false, label + " menu open")
+	menu.menu_visible = false
+	session.paused = true
+	expect(session, false, label + " simulation paused")
+	session.paused = false
+	shell.drawable = false
+	expect(session, false, label + " window unavailable")
+	shell.drawable = true
+	expect(session, true, label + " resumed")
+	shell.ground_vehicle = null
+	expect(null, false, label + " exited")
+	route.free()
+
+
+func expect(session: Node, active: bool, label: String) -> void:
+	recorder.session_id = -1
+	shell._tick_flight_dynamic_resolution()
+	var expected_id := session.get_instance_id() if session != null else 0
+	if recorder.session_id != expected_id or recorder.active != active:
+		failures += 1
+		printerr("FAIL %s: session=%d active=%s, expected %d/%s" % [
+			label, recorder.session_id, recorder.active, expected_id, active])

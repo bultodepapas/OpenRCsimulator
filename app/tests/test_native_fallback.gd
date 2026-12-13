@@ -41,8 +41,8 @@ func _test_kinds() -> void:
 	var native := {requested = "native", identity = {backend = "native", abi_version = 2}, reason = ""}
 	_check("installed native", NativeFallback.classify(native) == "native")
 	_check("explicit reference", NativeFallback.classify(_fallback("", "gdscript_reference")) == "selected")
-	_check("helicopter lake is domain", NativeFallback.classify(
-		_fallback("native helicopter terrain does not support lakes; using gdscript_reference")) == "domain")
+	_check("helicopter weather provider is outside the supported domain", NativeFallback.classify(
+		_fallback("helicopter weather provider differs from the supported session")) == "domain")
 	_check("Mac custom spawn is domain",
 		NativeFallback.classify(_fallback("custom spawn is outside the screened stock scope")) == "domain")
 	_check("RC circuit is domain",
@@ -64,7 +64,7 @@ func _test_kinds() -> void:
 func _test_warnings() -> void:
 	var stale := _fallback("mirrored source differs from the verified native build: app/sim/simulation.gd")
 	var missing := _fallback("native stage library not installed")
-	var lake := _fallback("native helicopter terrain does not support lakes; using gdscript_reference")
+	var weather := _fallback("helicopter weather provider differs from the supported session")
 	var package := _fallback("native package manifest is missing, malformed or for another engine")
 	_check("stale warns on Windows", NativeFallback.warning(stale, "Windows", "x86_64", false).contains("simulation.gd"))
 	_check("broken package warns in a Windows release", not NativeFallback.warning(package, "Windows", "x86_64", true).is_empty())
@@ -75,7 +75,7 @@ func _test_warnings() -> void:
 	_check("missing warns on Linux x86_64", not NativeFallback.warning(missing, "Linux", "x86_64", false).is_empty())
 	_check("missing stays quiet on a Mac source run", NativeFallback.warning(missing, "macOS", "arm64", false).is_empty())
 	_check("missing stays quiet on arm64 Linux", NativeFallback.warning(missing, "Linux", "arm64", false).is_empty())
-	_check("domain refusal stays quiet", NativeFallback.warning(lake, "Windows", "x86_64", true).is_empty())
+	_check("domain refusal stays quiet", NativeFallback.warning(weather, "Windows", "x86_64", true).is_empty())
 	_check("explicit reference stays quiet",
 		NativeFallback.warning(_fallback("", "gdscript_reference"), "Windows", "x86_64", false).is_empty())
 
@@ -85,6 +85,8 @@ func _test_summary() -> void:
 	_check("summary fields", summary == {backend = "gdscript_reference", requested = "native", kind = "missing",
 		reason = "native stage library not installed"}, summary)
 	_check("summary tolerates a missing identity", NativeFallback.summary({}).backend == "")
+	var status := {identity = {backend = "native"}, requested = "native", reason = "", native_stage_calls = 4}
+	_check("bridge exposes actual native execution", NativeFallback.summary(status).native_stage_calls == 4)
 
 
 ## Every refusal that names the native build, its receipt, package or loading must be classified stale or missing,

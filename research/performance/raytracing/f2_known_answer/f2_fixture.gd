@@ -6,7 +6,7 @@
 extends SceneTree
 
 const RAY_BYTES := 48
-const HIT_BYTES := 32
+const HIT_BYTES := 48
 const FLAG_OPAQUE := 1
 const FLAG_CULL_BACK := 16
 const FLAG_CULL_FRONT := 32
@@ -22,9 +22,9 @@ layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 layout(set = 0, binding = 0) uniform accelerationStructureEXT tlas;
 struct Ray { vec4 origin_tmin; vec4 dir_tmax; uvec4 mask_flags; };
 layout(set = 0, binding = 1, std430) readonly buffer Rays { Ray rays[]; };
-struct Hit { uint hit; float t; int custom; int prim; int inst; uint front; float bx; float by; };
+struct Hit { uint hit; float t; int custom; int prim; int inst; uint front; float bx; float by; int geom; int valid_uv; vec2 uv; };
 layout(set = 0, binding = 2, std430) buffer Hits { Hit hits[]; };
-layout(push_constant, std430) uniform Params { uint count; uint p0; uint p1; uint p2; } pc;
+layout(push_constant, std430) uniform Params { uint count; uint test_uv; uint p1; uint p2; } pc;
 void main() {
 	uint i = gl_GlobalInvocationID.x;
 	if (i >= pc.count) { return; }
@@ -38,6 +38,7 @@ void main() {
 	}
 	Hit h;
 	h.hit = 0u; h.t = -1.0; h.custom = -1; h.prim = -1; h.inst = -1; h.front = 0u; h.bx = 0.0; h.by = 0.0;
+	h.geom = -1; h.valid_uv = 0; h.uv = vec2(-1.0);
 	if (rayQueryGetIntersectionTypeEXT(rq, true) == gl_RayQueryCommittedIntersectionTriangleEXT) {
 		h.hit = 1u;
 		h.t = rayQueryGetIntersectionTEXT(rq, true);
@@ -47,6 +48,15 @@ void main() {
 		h.front = rayQueryGetIntersectionFrontFaceEXT(rq, true) ? 1u : 0u;
 		vec2 b = rayQueryGetIntersectionBarycentricsEXT(rq, true);
 		h.bx = b.x; h.by = b.y;
+		h.geom = rayQueryGetIntersectionGeometryIndexEXT(rq, true);
+		// Case 7 has one primitive per geometry, each with a distinct UV chart.
+		if (pc.test_uv != 0u && h.geom >= 0 && h.geom < 2 && h.prim == 0) {
+			const vec2 charts[6] = vec2[](vec2(0,0), vec2(1,0), vec2(0.5,1),
+					vec2(1,1), vec2(0,1), vec2(0.5,0));
+			int base = 3 * h.geom;
+			h.uv = (1.0 - b.x - b.y) * charts[base] + b.x * charts[base+1] + b.y * charts[base+2];
+			h.valid_uv = 1;
+		}
 	}
 	hits[i] = h;
 }
@@ -72,10 +82,12 @@ void main() {
 	rayQueryInitializeEXT(rq, tlas, gl_RayFlagsOpaqueEXT, 0xFFu, origin, 0.0, vec3(0.0, 0.0, -1.0), 100.0);
 	while (rayQueryProceedEXT(rq)) {}
 	float t = -1.0;
+	int custom = -1;
 	if (rayQueryGetIntersectionTypeEXT(rq, true) == gl_RayQueryCommittedIntersectionTriangleEXT) {
 		t = rayQueryGetIntersectionTEXT(rq, true);
+		custom = rayQueryGetIntersectionInstanceCustomIndexEXT(rq, true);
 	}
-	result = vec4(t, float(rayQueryGetIntersectionInstanceCustomIndexEXT(rq, true)), 0.0, 1.0);
+	result = vec4(t, float(custom), 0.0, 1.0);
 }
 """
 
@@ -98,7 +110,7 @@ void main() { payload = vec4(1.0); }
 var _rd: RenderingDevice
 var _out := "user://f2-result.json"
 var _frame := 0
-var _report := {"fixture": "VQ-RT-F2", "format": 1, "cases": [], "assumptions": {}, "negative": [], "notes": []}
+var _report := {"fixture": "VQ-RT-F2", "format": 2, "cases": [], "assumptions": {}, "negative": [], "notes": []}
 var _failed := 0
 var _passed := 0
 var _owned: Array[RID] = []
@@ -135,8 +147,7 @@ func _process(_delta: float) -> bool:
 		_stage = 7
 		RenderingServer.call_on_render_thread(_run_teardown)
 		return false
-	_finish()
-	return true
+	return false
 
 
 func _finish() -> void:
@@ -289,7 +300,7 @@ func _rounded_rays(bytes: PackedByteArray, count: int) -> Array:
 	return rays
 
 
-func _trace(tlas: RID, rays: Array) -> Array:
+func _trace(tlas: RID, rays: Array, test_uv: bool = false) -> Array:
 	var ray_bytes := _pack_rays(rays)
 	var ray_buffer := _rd.storage_buffer_create(ray_bytes.size(), ray_bytes)
 	var hit_bytes := PackedByteArray()
@@ -310,7 +321,7 @@ func _trace(tlas: RID, rays: Array) -> Array:
 	var uniform_set := _rd.uniform_set_create([u_tlas, u_rays, u_hits], _compute_shader, 0)
 	var push := StreamPeerBuffer.new()
 	push.put_u32(rays.size())
-	push.put_u32(0)
+	push.put_u32(int(test_uv))
 	push.put_u32(0)
 	push.put_u32(0)
 	var list := _rd.compute_list_begin()
@@ -325,7 +336,8 @@ func _trace(tlas: RID, rays: Array) -> Array:
 	var hits := []
 	for i in rays.size():
 		hits.append({"hit": peer.get_u32(), "t": peer.get_float(), "custom": peer.get_32(), "prim": peer.get_32(),
-				"inst": peer.get_32(), "front": peer.get_u32(), "bx": peer.get_float(), "by": peer.get_float()})
+				"inst": peer.get_32(), "front": peer.get_u32(), "bx": peer.get_float(), "by": peer.get_float(),
+				"geom": peer.get_32(), "valid_uv": peer.get_32(), "u": peer.get_float(), "v": peer.get_float()})
 	if uniform_set.is_valid():
 		_rd.free_rid(uniform_set)
 	_rd.free_rid(ray_buffer)
@@ -424,7 +436,7 @@ func _oracle(scene: Array, ray: Dictionary) -> Dictionary:
 			if t < best.t:
 				second = best.t
 				best = {"hit": 1, "t": t, "custom": inst.custom, "prim": prim, "inst": inst_index, "front": 1 if front else 0,
-						"boundary": near_edge or near_limit}
+						"bx": u, "by": v, "boundary": near_edge or near_limit}
 			elif t < second:
 				second = t
 			if near_edge or near_limit:
@@ -641,19 +653,7 @@ func _run_setup_and_static() -> void:
 	var blas_two := _build_blas([_geometry(tri_vb, 3), _geometry(far_vb, 3)], "two geometries")
 	inst = _instance(blas_two, identity, 50, 0xFF, 0, _sbt_range2)
 	var two_scene := [{"tris": [tri_tris[0], _tris(far_positions)[0]], "transform": identity, "mask": 0xFF, "flags": 0, "custom": 50}]
-	var two_hits := _trace(_build_tlas([inst], "two geometries"), _grid_rays())
-	var two_rounded := _rounded_rays(_pack_rays(_grid_rays()), _grid_rays().size())
-	var two_bad := 0
-	var two_compared := 0
-	for i in two_hits.size():
-		var expected := _oracle(two_scene, two_rounded[i])
-		if expected.boundary:
-			continue
-		two_compared += 1
-		# gl_PrimitiveID restarts per geometry, so compare hit and distance only.
-		if int(two_hits[i].hit) != int(expected.hit) or (expected.hit == 1 and absf(float(two_hits[i].t) - float(expected.t)) > 1e-3 * maxf(1.0, absf(expected.t))):
-			two_bad += 1
-	_check("BLAS with two geometries: hit and distance", two_bad == 0 and two_compared > 0, {"compared": two_compared, "mismatches": two_bad})
+	_compare_uv_charts(two_scene, _build_tlas([inst], "two geometries"))
 
 	# Case 8: empty scenes.
 	print("EXPECT-ERROR-BEGIN empty TLAS (errors here are recorded, not required)")
@@ -676,6 +676,49 @@ func _run_setup_and_static() -> void:
 	_run_negative_cases(tri_vb, quad_vb)
 
 	_lifetime_tlas = _own(_rd.tlas_create(4, RenderingDevice.ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT))
+
+
+func _compare_uv_charts(two_scene: Array, tlas: RID) -> void:
+	var two_rays := _grid_rays()
+	var two_hits := _trace(tlas, two_rays, true)
+	var two_rounded := _rounded_rays(_pack_rays(two_rays), two_rays.size())
+	var two_bad := 0
+	var two_compared := 0
+	var chart_hits := [0, 0]
+	var invalid_lookups := 0
+	var chart_bad := 0
+	var first_mismatch := {}
+	for i in two_hits.size():
+		var expected := _oracle(two_scene, two_rounded[i])
+		if expected.boundary:
+			continue
+		two_compared += 1
+		# Preserve the original hit/distance case as a separate result.
+		if int(two_hits[i].hit) != int(expected.hit) or (expected.hit == 1 and not (absf(float(two_hits[i].t) - float(expected.t)) <= 1e-3 * maxf(1.0, absf(expected.t)))):
+			two_bad += 1
+		if expected.hit == 0:
+			continue
+		# The CPU's flat triangle ordinal is the BLAS geometry index in this fixture.
+		var geometry := int(expected.prim)
+		chart_hits[geometry] += 1
+		var actual: Dictionary = two_hits[i]
+		if actual.valid_uv != 1:
+			invalid_lookups += 1
+		# Independent UV oracle from the world-space hit. The far chart is reversed on both axes.
+		var ray: Dictionary = two_rounded[i]
+		var scale := 0.5 if geometry == 0 else -1.0 / 3.0
+		var u: float = 0.5 + scale * (ray.o[0] + expected.t * ray.d[0])
+		var v: float = 0.5 + scale * (ray.o[1] + expected.t * ray.d[1])
+		if actual.hit != 1 or actual.geom != geometry or actual.prim != 0 or actual.custom != 50 or actual.inst != 0 \
+				or not (absf(actual.bx - expected.bx) <= 1e-4 and absf(actual.by - expected.by) <= 1e-4) \
+				or not (absf(actual.u - u) <= 1e-4 and absf(actual.v - v) <= 1e-4):
+			chart_bad += 1
+			if first_mismatch.is_empty():
+				first_mismatch = {"ray": i, "geometry": geometry, "expected_uv": [u, v], "actual": actual}
+	_check("V1e geometry, primitive, barycentrics and UV", chart_hits.min() > 0 and chart_bad == 0 and invalid_lookups == 0,
+			{"hits_per_geometry": chart_hits, "boundary_skipped": two_hits.size() - two_compared,
+			"invalid_lookups": invalid_lookups, "mismatches": chart_bad, "first_mismatch": first_mismatch})
+	_check("BLAS with two geometries: hit and distance", two_bad == 0 and two_compared > 0, {"compared": two_compared, "mismatches": two_bad})
 
 
 ## A2 (fragment half): ray query in a fragment shader through an RD draw list.
@@ -721,6 +764,8 @@ func _run_fragment_case(tri_tris: Array, quad_tris: Array) -> void:
 	var bad := []
 	var compared := 0
 	var hits := 0
+	var misses := 0
+	var bad_sentinels := 0
 	for y in SIZE:
 		for x in SIZE:
 			var ox := float(PackedFloat32Array([(x + 0.5) / SIZE * 4.0 - 2.0])[0])
@@ -736,10 +781,16 @@ func _run_fragment_case(tri_tris: Array, quad_tris: Array) -> void:
 			if same and is_hit:
 				same = absf(t - float(expected.t)) <= 1e-3 * maxf(1.0, absf(expected.t)) \
 						and int(round(pixels[(y * SIZE + x) * 4 + 1])) == int(expected.custom)
+			if expected.hit == 0:
+				misses += 1
+				if t != -1.0 or pixels[(y * SIZE + x) * 4 + 1] != -1.0:
+					bad_sentinels += 1
 			if not same and bad.size() < 6:
 				bad.append({"x": x, "y": y, "t": t, "expected": expected})
 	_check("A2 fragment-stage ray query matches the oracle", bad.is_empty() and compared > 0 and hits > 0,
 			{"pixels": SIZE * SIZE, "compared": compared, "gpu_hits": hits, "mismatches": bad})
+	_check("V1e fragment miss distance and custom index", misses > 0 and bad_sentinels == 0,
+			{"misses": misses, "bad_sentinels": bad_sentinels, "boundary_skipped": SIZE * SIZE - compared})
 	if uniform_set.is_valid():
 		_rd.free_rid(uniform_set)
 
@@ -795,6 +846,7 @@ func _run_lifetime_frame(step: int) -> void:
 
 func _run_teardown() -> void:
 	if _rd == null:
+		_finish.call_deferred()
 		return
 	var freed := 0
 	_owned.reverse()
@@ -804,3 +856,4 @@ func _run_teardown() -> void:
 			freed += 1
 	_owned.clear()
 	_check("teardown freed every owned resource without a device error", true, {"freed": freed})
+	_finish.call_deferred()

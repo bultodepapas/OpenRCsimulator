@@ -1,6 +1,5 @@
-# The first-flight hint (MENU-PLAN UI-04b, research 22): three things from the shared controls table, shown once
-# over the first flight, then remembered in the settings. It never takes the keyboard focus (the flight keys keep
-# flying) and counts only time actually flown: pauses do not use it up. A click dismisses it earlier.
+# First-flight hints show three keyboard actions or the selected controller axes for this vehicle family.
+# They leave input focus with the flight and count only flown time. A click dismisses the card early.
 extends CanvasLayer
 
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -20,14 +19,16 @@ var _flown := 0.0
 var _last_sim_time := 0.0
 var _exposed_last_frame := false
 var _finished := false
+var input_kind := "keyboard"
 var _vehicle_type := Reference.AIRPLANE
 var _card: PanelContainer
 var _report_action: Control
 
 
-func _init(session: Node, vehicle_type: String = Reference.AIRPLANE) -> void:
+func _init(session: Node, vehicle_type: String = Reference.AIRPLANE, source := "keyboard") -> void:
 	name = "FirstFlightHint"
 	layer = LAYER
+	input_kind = source
 	_session = session
 	_last_sim_time = float(_session.sim.time())
 	_vehicle_type = Reference.ROTORCRAFT if vehicle_type == Reference.ROTORCRAFT else Reference.AIRPLANE
@@ -50,6 +51,21 @@ func _init(session: Node, vehicle_type: String = Reference.AIRPLANE) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
 	_card.add_child(row)
+	if input_kind != "keyboard":
+		var profile: Dictionary = _session.radio.profile
+		var gamepad := input_kind == "gamepad"
+		var glyphs := str(profile.get("presentation", {}).get("glyph_family", "auto"))
+		var device := {name = _session.radio.device_name}
+		var axis_labels := {"roll": "Cyclic roll", "pitch": "Cyclic pitch", "throttle": "Collective"} if vehicle_type == Reference.ROTORCRAFT else {"roll": "Roll", "pitch": "Pitch", "throttle": "Throttle"}
+		for axis: String in ["roll", "pitch", "throttle"]:
+			var caption: String = axis_labels[axis]
+			var label := Label.new()
+			var channel: Dictionary = profile.get(axis, {})
+			var assignment := preload("res://render/overlays/controls_guide.gd").axis_text(channel, gamepad, glyphs, device) if int(channel.get("axis", -1)) >= 0 else tr("Unbound")
+			label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			label.text = "%s · %s" % [tr(caption), assignment]
+			row.add_child(label)
+		return
 	for item in Reference.first_flight_table(_vehicle_type):
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override("separation", 8)
@@ -94,9 +110,8 @@ func _layout_card() -> void:
 func _process(_delta: float) -> void:
 	if _finished:
 		return
-	# This card describes keyboard flight. A selected/lost controller owns those
-	# channels until keyboard recovery is explicitly chosen in Controls.
-	visible = not _session.radio.connected and not bool(_session.get("_controller_lost"))
+	var controller: bool = _session.radio.connected
+	visible = not bool(_session.get("_controller_lost")) and (not controller if input_kind == "keyboard" else controller and not _session.sim.paused)
 	var now := float(_session.sim.time())
 	var exposed: bool = visible and _card.is_visible_in_tree() and not _session.sim.paused
 	if exposed and _exposed_last_frame:

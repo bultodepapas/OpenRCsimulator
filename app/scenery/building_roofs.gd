@@ -2,6 +2,7 @@
 ## building keeps UV courses aligned to each eave, and follows scenery damage by id.
 extends RefCounted
 
+const PavilionRidge := preload("res://scenery/pavilion_ridge.gd")
 const Palette = preload("res://scenery/palette.gd")
 const ROOF_SHADER: Shader = preload("res://scenery/building_roofs.gdshader")
 const SLATE_DIFF: Texture2D = preload("res://assets/landscape/building-roofs/roof_slates_03_diff_1k.jpg")
@@ -17,11 +18,14 @@ const OFFSET_M := 0.018
 static var _materials: Dictionary = {}
 
 
-static func create(prefab: String, xf: Transform3D, seed: int, damage_id: String) -> Array[MeshInstance3D]:
+static func create(prefab: String, xf: Transform3D, seed: int, damage_id: String, quality: String = "high") -> Array[MeshInstance3D]:
 	var result: Array[MeshInstance3D] = []
 	match prefab:
 		"pavilion":
-			result.append(_pavilion(xf, damage_id))
+			var roof := _pavilion(xf, damage_id, seed)
+			if quality != "low":
+				roof.add_child(preload("res://scenery/pavilion_finish.gd").create())
+			result.append(roof)
 			result.append(_veranda(xf, damage_id))
 		"shed":
 			result.append(_gable(xf, damage_id, "shed_metal", 3.0, 2.4, 2.1, 0.75, 0.2))
@@ -129,7 +133,7 @@ static func _gable(xf: Transform3D, damage_id: String, kind: String,
 	return _node(tool, kind, xf, damage_id)
 
 
-static func _pavilion(xf: Transform3D, damage_id: String) -> MeshInstance3D:
+static func _pavilion(xf: Transform3D, damage_id: String, seed: int) -> MeshInstance3D:
 	var tool := _tool()
 	var hw := 5.0
 	var hl := 3.5
@@ -153,7 +157,22 @@ static func _pavilion(xf: Transform3D, damage_id: String) -> MeshInstance3D:
 		Vector2(hl / 3.0, end_slope / 3.0), Vector2(0, 0))
 	_tri(tool, a, d, r0, Vector2(-hl / 3.0, end_slope / 3.0),
 		Vector2(hl / 3.0, end_slope / 3.0), Vector2(0, 0))
+	PavilionRidge.build(seed, _slate_cap.bind(tool))
 	return _node(tool, "slate", xf, damage_id)
+
+
+## Cut each cap from one stone face in the roof photograph. The downhill end samples
+## the stone's dark lower edge. Both wings share the same cut across the fold.
+static func _slate_cap(a: Vector3, b: Vector3, c: Vector3, d: Vector3, variation: float, wing: int,
+		tool: SurfaceTool) -> void:
+	# Pixel bounds of individual uninterrupted slates in the original 1024 px tile.
+	const CUTS := [Rect2(607, 609, 38, 26), Rect2(407, 677, 38, 26), Rect2(687, 77, 38, 26)]
+	var cut: Rect2 = CUTS[mini(int(variation * CUTS.size()), CUTS.size() - 1)]
+	var u0 := (cut.position.x + cut.size.x * 0.5 * wing) / 1024.0
+	var u1 := u0 + cut.size.x * 0.5 / 1024.0
+	var top := cut.position.y / 1024.0
+	var lap := cut.end.y / 1024.0
+	_quad(tool, a, b, c, d, Vector2(u0, lap), Vector2(u0, top), Vector2(u1, top), Vector2(u1, lap))
 
 
 static func _veranda(xf: Transform3D, damage_id: String) -> MeshInstance3D:

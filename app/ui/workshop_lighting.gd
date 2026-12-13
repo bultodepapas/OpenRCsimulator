@@ -1,6 +1,7 @@
 extends VBoxContainer
 ## Progressive lighting editor. The Workshop owns validation and shared history.
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Profile := preload("res://render/lighting/lighting_profile.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const Crystal := preload("res://ui/crystal_surface.gd")
@@ -29,6 +30,8 @@ var _profile: Dictionary = {}
 var _syncing := false
 var _configuration_reusable := false
 var _preset: OptionButton
+var _kit_row: VBoxContainer
+var _installation: OptionButton
 var _enabled: CheckButton
 var _brightness: HSlider
 var _brightness_value: Label
@@ -95,6 +98,22 @@ func _build_ui() -> void:
 	note.theme_type_variation = "SecondaryLabel"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(note)
+	_kit_row = VBoxContainer.new()
+	add_child(_kit_row)
+	var kit_label := Label.new()
+	kit_label.text = tr("Removable LED kit")
+	kit_label.theme_type_variation = "SectionLabel"
+	_kit_row.add_child(kit_label)
+	_installation = OptionButton.new()
+	_installation.name = "LightingInstallation"
+	_installation.add_item(tr("Use previous build behavior"))
+	_installation.set_item_disabled(0, true)
+	_installation.add_item(tr("None"))
+	_installation.set_item_metadata(1, "none")
+	_installation.add_item(tr("Fit automatically"))
+	_installation.set_item_metadata(2, "fitted")
+	_installation.item_selected.connect(_on_installation_selected)
+	_kit_row.add_child(_installation)
 	var style_label := Label.new()
 	style_label.text = tr("Lighting style")
 	style_label.theme_type_variation = "SectionLabel"
@@ -592,11 +611,18 @@ func reset_lighting() -> void:
 	if has_pending_edit():
 		cancel_pending_edit()
 	var reset_profile: Dictionary = Profile.defaults()
+	if _profile.has("installation"):
+		reset_profile.version = Profile.INSTALLATION_VERSION
+		reset_profile["installation"] = "none"
 	_commit_lighting(reset_profile)
 
 
 func _sync_simple_controls() -> void:
 	var selection := str(_profile.get("selection", "inherit"))
+	_kit_row.visible = str(_bindings.get("visual_family", "")) in Catalog.airplane_visual_families()
+	_installation.select(_find_item_metadata(_installation, _profile.installation) if _profile.has("installation") else 0)
+	# Legacy master-disable clears the program. Explicit builds use the flight/preview power switches instead.
+	_enabled.visible = not _profile.has("installation") or selection == "disabled"
 	var target := "inherit" if selection == "inherit" else str(_profile.get("preset_id", ""))	
 	if selection == "custom":
 		target = "custom"
@@ -620,6 +646,19 @@ func _sync_simple_controls() -> void:
 	_brightness_value.modulate.a = 1.0 if _brightness.editable else 0.55
 
 
+func _on_installation_selected(index: int) -> void:
+	if _syncing or not _kit_row.visible or index < 1 or index >= _installation.item_count:
+		return
+	if has_pending_edit():
+		_sync_simple_controls()
+		_set_status(tr("Apply or cancel the current lighting edit first."))
+		return
+	var next := _profile.duplicate(true)
+	next.version = Profile.INSTALLATION_VERSION
+	next["installation"] = _installation.get_item_metadata(index)
+	_commit_lighting(next)
+
+
 func _on_preset_selected(index: int) -> void:
 	if _syncing or has_pending_edit():
 		_syncing = true
@@ -630,6 +669,9 @@ func _on_preset_selected(index: int) -> void:
 	var next := Profile.defaults() if selected == "inherit" else Profile.preset(selected)
 	if selected == "inherit":
 		_enabled.set_pressed_no_signal(true)
+	if _profile.has("installation"):
+		next.version = Profile.INSTALLATION_VERSION
+		next["installation"] = _profile.installation
 	var checked: Dictionary = Profile.validate(next)
 	if not bool(checked.get("ok", false)):
 		_set_status(_first_error(checked.get("errors", [])))
@@ -653,6 +695,9 @@ func _on_enabled_toggled(enabled: bool) -> void:
 		next = Profile.preset(str(_profile.get("preset_id", "classic_rc"))) if selected in ["preset", "custom"] else Profile.defaults()
 	else:
 		next.selection = "disabled"
+	if _profile.has("installation"):
+		next.version = Profile.INSTALLATION_VERSION
+		next["installation"] = _profile.installation
 	var checked: Dictionary = Profile.validate(next)
 	if bool(checked.get("ok", false)):
 		_commit_lighting(checked.profile)
@@ -1587,6 +1632,8 @@ func _sync_summary() -> void:
 	if selection in ["preset", "custom"]:
 		state += tr(" · %d effects enabled") % enabled_effect_count
 	_summary.text = tr("%s · %s") % [style, state]
+	if _profile.get("installation", "") == "none" and selection in ["preset", "custom"]:
+		_summary.text += "\n" + tr("Fit the removable kit to use its LEDs.")
 
 
 ## Feedback from the isolated preview only; never edits accepted or pending settings.
@@ -1620,9 +1667,13 @@ func _refresh_capability_feedback() -> void:
 			"disabled": _availability.text = tr("Lighting is disabled for this build.")
 			"original": _availability.text = tr("Showing original aircraft lighting. Select Draft to check your lighting choices.")
 			_: _availability.text = tr("Lighting availability cannot be checked in this preview.")
-	_availability_button.visible = configured
+	var warnings := PackedStringArray(_capability_report.get("warnings", []))
+	if not warnings.is_empty():
+		details.append_array(warnings)
+		_availability.text += "\n" + tr("Warnings") + " (%d)" % warnings.size()
+	_availability_button.visible = configured or not warnings.is_empty()
 	_availability_details.text = "\n".join(details)
-	_availability_details.visible = configured and _availability_button.button_pressed
+	_availability_details.visible = _availability_button.visible and _availability_button.button_pressed
 	if is_instance_valid(_zone_selector):
 		for index in _zone_selector.item_count:
 			var id := str(_zone_selector.get_item_metadata(index))

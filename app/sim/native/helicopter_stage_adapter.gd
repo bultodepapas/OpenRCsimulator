@@ -10,8 +10,12 @@ const SimEnvironment := preload("res://sim/environment.gd")
 
 
 static func snapshot(session: Node) -> Dictionary:
-	return {format = "openrc-nk3-helicopter-snapshot-v1", context = session.aircraft.context,
+	var out := {format = "openrc-nk3-helicopter-snapshot-v1", context = session.aircraft.context,
 		skids = session.aircraft.skids, surfaces = session.ground_surfaces.duplicate()}
+	if not session.environment.lake.is_empty():
+		out.format = "openrc-nk3-helicopter-lake-snapshot-v1"
+		out.lake = session.lake_context()
+	return out
 
 
 ## Helicopter currently supports only the built-in uniform provider, without
@@ -47,8 +51,9 @@ static func tick(session: Node, inputs: PackedFloat64Array) -> Dictionary:
 
 
 static func prepare(session: Node, native: Object) -> Dictionary:
-	if not is_instance_valid(session.environment) or not session.environment.lake.is_empty():
-		return {ok = false, error = "native helicopter terrain does not support lakes"}
+	if not is_instance_valid(session.environment) or not session._lake_identity_valid():
+		return {ok = false, error = "invalid helicopter lake identity"}
+	if native == null: return {ok = false, error = "native helicopter evaluator unavailable"}
 	var weather := weather_snapshot(session)
 	if weather.is_empty(): return {ok = false, error = "helicopter weather provider differs from the supported session"}
 	return native.prepare_heli_stage(snapshot(session), weather)
@@ -65,8 +70,9 @@ static func install(session: Node, native: Object) -> Dictionary:
 	if not previous_stage.is_valid() or previous_stage != Callable(session, "_stage"):
 		return {ok = false, error = "helicopter model stage is not the built-in session evaluator"}
 	var context_state := {ok = true}
+	var expected_lake: Dictionary = session.lake_context()
 	var wrapped := func(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: float) -> Variant:
-		if not is_instance_valid(session.environment) or not session.environment.lake.is_empty():
+		if not is_instance_valid(session.environment) or session.environment.lake != expected_lake:
 			context_state.ok = false
 			return PackedFloat64Array()
 		var next: Variant = previous_pre_tick.call(aux, inputs, dt) if previous_pre_tick.is_valid() else aux
@@ -77,8 +83,15 @@ static func install(session: Node, native: Object) -> Dictionary:
 	if not native.set_heli_tick_context(tick(session, session.sim.inputs)):
 		return {ok = false, error = str(native.heli_last_failure())}
 	model.pre_tick = wrapped
-	model.stage = Callable(native, "stage")
+	model.stage = stage_callable(session, native)
 	var restore := func() -> void:
 		model.stage = previous_stage
 		model.pre_tick = previous_pre_tick
-	return {ok = true, error = "", context = context_state, wrapped = wrapped, restore = restore}
+	return {ok = true, error = "", context = context_state, wrapped = wrapped, stage = model.stage, restore = restore}
+
+
+## Water adjudication stays with the session on both backends. Native handles
+## the expensive skid, terrain, hub and rotor dynamics at every cleared stage.
+static func stage_callable(session: Node, native: Object) -> Callable:
+	if session.environment.lake.is_empty(): return Callable(native, "stage")
+	return Callable(session, "_native_stage_with_water").bind(native)
