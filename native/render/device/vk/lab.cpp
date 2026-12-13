@@ -94,7 +94,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
         frag = shader(device, fragment);
         modules.emplace_back(PipelineShaderStageCreateFlags{}, ShaderStageFlagBits::eFragment, *frag, "main");
     }
-    const auto extent = pass == Pass::Actor ? actorTile : lightPass ? tile : screen;
+    const auto extent = pass == Pass::Actor && !indexed ? actorTile : lightPass ? tile : screen;
     Rect2D scissor({}, extent);
     Viewport viewport(0, 0, float(extent.width), float(extent.height), 0, 1);
     VertexInputBindingDescription binding(0, sizeof(stik::Vertex), VertexInputRate::eVertex);
@@ -188,13 +188,17 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     for (auto output : outputs)
         colours.emplace_back(output, ImageLayout::eColorAttachmentOptimal, ResolveModeFlagBits::eNone, ImageView{},
                              ImageLayout::eUndefined, AttachmentLoadOp::eClear, AttachmentStoreOp::eStore);
-    cmd.beginRendering({{}, {{}, pass == Pass::Actor ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
+    cmd.beginRendering({{}, {{}, pass == Pass::Actor && !batch ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
     cmd.bindPipeline(PipelineBindPoint::eGraphics, pipelineHandle);
     if (batch) {
+        if (pass==Pass::Actor) draw.light[2] = draw.inset[2];
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
+        unsigned issued = 0;
         for (auto range : batch->ranges) {
+            if (lightPass && !selected(range,draw,pass==Pass::Actor)) continue;
+            ++issued;
             cmd.setCullMode(range.twoSided ? CullModeFlagBits::eNone :
                 draw.flags[3]==(lightPass ? 4u : 3u) ? CullModeFlagBits::eFront : CullModeFlagBits::eBack);
             cmd.drawIndexed(range.count,1,range.first,0,0);
@@ -205,7 +209,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
             cmd.drawIndexed((lightPass ? batch->shadowIndices : batch->indices + 6)-first,1,first,0,0);
         }
         cmd.endRendering();
-        return batch->ranges.empty() ? 1 : uint32_t(batch->ranges.size())+!lightPass;
+        return batch->ranges.empty() ? 1 : issued+!lightPass;
     }
     uint32_t draws = 0;
     for (const auto &tri : frame.triangles) {
@@ -241,8 +245,9 @@ constexpr size_t tilePixels = tile.width * tile.height;
 constexpr size_t diagnosticCount = 2 * screen.width * screen.height;
 constexpr size_t sampleCount = tilePixels + 3 * diagnosticCount;
 
-void read_full(CommandBuffer cmd, Image map, Image diagnostics, Image record, Buffer buffer) {
-    transition(cmd, map, depthAspect, ImageLayout::eDepthStencilReadOnlyOptimal, ImageLayout::eTransferSrcOptimal,
+void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Image record, Buffer buffer) {
+    for (Image source : {map, actor}) if (source)
+        transition(cmd, source, depthAspect, ImageLayout::eDepthStencilReadOnlyOptimal, ImageLayout::eTransferSrcOptimal,
                PipelineStageFlagBits::eFragmentShader, AccessFlagBits::eShaderRead,
                PipelineStageFlagBits::eTransfer, AccessFlagBits::eTransferRead);
     for (Image source : {diagnostics, record})
@@ -252,6 +257,10 @@ void read_full(CommandBuffer cmd, Image map, Image diagnostics, Image record, Bu
     BufferImageCopy depthRegion(0, 0, 0, {depthAspect, 0, 0, 1}, {}, {tile.width, tile.height, 1});
     BufferImageCopy eyeRegion(tilePixels*sizeof(float), 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
     cmd.copyImageToBuffer(map, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
+    if (actor) {
+        depthRegion.bufferOffset = sampleCount*sizeof(float);
+        cmd.copyImageToBuffer(actor, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
+    }
     cmd.copyImageToBuffer(diagnostics, ImageLayout::eTransferSrcOptimal, buffer, eyeRegion);
     eyeRegion.bufferOffset += diagnosticCount*sizeof(float);
     cmd.copyImageToBuffer(record, ImageLayout::eTransferSrcOptimal, buffer, eyeRegion);
@@ -270,7 +279,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
-    const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
+    const bool paired = mode=="apron-split";
+    const bool split = paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     if (!glfwInit())
         throw Unavailable("no display");
     struct End {
@@ -370,7 +380,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         map.create(gpu, *device, depth, tile, usage);
         sampler = device->createSamplerUnique({});
         if (split)
-            actor.create(gpu, *device, depth, actorTile, ImageUsageFlagBits::eSampled);
+            actor.create(gpu, *device, depth, paired ? tile : actorTile, usage);
         const uint32_t n = split ? 2 : 1;
         constexpr auto type = DescriptorType::eCombinedImageSampler;
         std::vector<DescriptorSetLayoutBinding> bindings;
@@ -390,19 +400,19 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
-                        direct ? "stik_present" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
+                        direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit", model != nullptr, direct);
     UniquePipeline shadow, inset, worldOnly;
     if (!off)
         shadow = pipeline(*device, *layout, format.format, Pass::World, nullptr, model != nullptr);
     if (split) {
-        inset = pipeline(*device, *layout, format.format, Pass::Actor);
-        worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
+        inset = pipeline(*device, *layout, format.format, Pass::Actor, nullptr, paired);
+        if (!paired) worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
     }
     UniqueDeviceMemory memory;
     MeshBatch mesh;
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
-    const auto readBytes = model || sectors ? sampleCount*sizeof(float) : sizeof(Readback);
+    const auto readBytes = model || sectors ? (sampleCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
     UniqueBuffer buffer;
     if (!direct) {
         buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
@@ -416,9 +426,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto acquired = device->createSemaphoreUnique({});
     auto done = device->createFenceUnique({});
     Drain drain{*device};
-    std::vector<float> samples(!direct && (model || sectors) ? sampleCount : 0);
+    std::vector<float> samples(!direct && (model || sectors) ? readBytes/sizeof(float) : 0);
     SectorCheck sector;
     HorizonCheck lighting;
+    stik::FadePair fallback;
     uint32_t stamp = 0;
     const auto frames = model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
@@ -440,7 +451,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
@@ -470,9 +481,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                AccessFlagBits::eShaderRead);
                     return count;
                 };
-                worldDraws = writeDepth(map, *shadow, Pass::World);
+                worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, Pass::World);
                 if (actorPass) {
-                    actorDraws = writeDepth(actor, *inset, Pass::Actor);
+                    actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, Pass::Actor);
                     if (fault == "omit") trial.draw.inset[2] = 0;
                 }
                 cmd.bindDescriptorSets(PipelineBindPoint::eGraphics, *layout, 0, set, {});
@@ -484,7 +495,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             attachment(cmd, images[id], false);
             const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
-            if (actorDraws != (cascade ? required : actorPass ? 2u : 0u) ||
+            if (actorDraws != (paired ? required-1 : cascade ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != (cascade ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*views[id]};
@@ -493,7 +504,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 frame, trial.draw, *camera.view, targets, Pass::Eye, model ? &mesh : nullptr);
             if (!direct) {
                 if (model || sectors) {
-                    read_full(cmd, *map.image, *diagnostics.image, *record.image, *buffer);
+                    read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer);
                 } else {
                     copy(cmd, *record.image, *buffer, trial, 0);
                     copy(cmd, *diagnostics.image, *buffer, trial, 16);
@@ -529,9 +540,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     sector.compare(view,stamp,values.data()+tilePixels,values.data()+tilePixels+diagnosticCount);
                     continue;
                 }
+                if (paired) fallback.check(view,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(tilePixels), values.subspan(tilePixels, diagnosticCount),
-                              values.subspan(tilePixels + diagnosticCount), directory);
+                              values.subspan(tilePixels + diagnosticCount, 2*diagnosticCount), directory, values.subspan(sampleCount));
                 if (feed) feed->report(std::cout, stamp);
                 continue;
             }
@@ -572,8 +584,9 @@ int main(int argc, char **argv) try {
         run({}, mode, "", &model, directory, &feed, direct);
         return 0;
     }
-    const bool apron = mode == "apron";
-    const bool modelFault = apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
+    const bool paired = mode=="apron-split";
+    const bool apron = paired || mode == "apron";
+    const bool modelFault = paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
     const bool authored = apron || mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {

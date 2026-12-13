@@ -223,6 +223,7 @@ struct Host {
     static constexpr size_t pixels = width*height, mapPixels = side*side;
     static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
     static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
+    static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool sectors, bool horizon,
          std::string_view fault, bool direct) {
@@ -247,7 +248,7 @@ struct Host {
         if (!direct) {
             record = texture(device,MTLPixelFormatRGBA32Float,width,height);
             diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
-            const size_t bytes = model || sectors ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
+            const size_t bytes = model || sectors ? actorOffset+(model && split ? mapPixels*sizeof(float) : 0) : maxProbes*512;
             readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
             require(readback != nil,"missing readback buffer");
         }
@@ -255,7 +256,7 @@ struct Host {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
             shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
-            if (split) inset = texture(device,MTLPixelFormatDepth32Float,512,512,true);
+            if (split) inset = texture(device,MTLPixelFormatDepth32Float,model ? side : 512,model ? side : 512,true);
         }
         if (model) mesh.install(device,*model,fault == "wire");
     }
@@ -284,15 +285,17 @@ struct Host {
         [encoder setCullMode:MTLCullModeNone];
         if (display && map) {
             [encoder setFragmentTexture:map atIndex:0];
-            if (!mesh.vertices) [encoder setFragmentTexture:actor ? inset : map atIndex:1];
+            [encoder setFragmentTexture:actor ? inset : map atIndex:1];
         }
         unsigned draws = 0;
         if (mesh.vertices) {
+            if (!display && actor) params.light[2] = params.inset[2];
             [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:1];
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
             [encoder setFrontFacingWinding:MTLWindingClockwise];
             for (auto range : mesh.ranges) {
+                if (!display && !selected(range,params,actor)) continue;
                 [encoder setCullMode:range.twoSided ? MTLCullModeNone :
                     params.flags[3]==(display ? 3u : 4u) ? MTLCullModeFront : MTLCullModeBack];
                 [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:range.count
@@ -338,6 +341,7 @@ struct Host {
         };
         if (mesh.vertices || sectors) {
             region(map,0,0,side,side,0,side*4);
+            if (mesh.vertices && inset) region(inset,0,0,side,side,actorOffset,side*4);
             region(diagnostic,0,0,width,height,diagnosticOffset,width*8);
             region(record,0,0,width,height,recordOffset,width*16);
         } else {
@@ -359,8 +363,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
-    const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
-    const bool apron = mode == "apron";
+    const bool paired = mode=="apron-split";
+    const bool split = paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
+    const bool apron = paired || mode == "apron";
     const bool landing = mode == "landing";
     Tape tape;
     std::optional<stik::Fixture> model;
@@ -373,7 +378,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
     } else if (apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
-        require(fault.empty() || (apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+        require(fault.empty() || (paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
         model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
@@ -403,6 +408,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     if (visible) window.prepareSurface(host.queue);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
+    stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
     for (unsigned pass=0; feed || pass<(model ? model->frames.size() : tape.frames.size()); ++pass) {
@@ -415,7 +421,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
@@ -429,12 +435,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             require(commands != nil,"missing command buffer");
             unsigned worldDraws = 0, actorDraws = 0;
             if (!off) {
-                worldDraws = host.draw(commands,casters,trial.draw,host.map,nil);
-                if (actor) actorDraws = host.draw(commands,frame,trial.draw,host.inset,nil,true);
+                worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil);
+                if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
             const unsigned required=sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-            require(actorDraws == (cascade ? required : actor ? 2u : 0u) &&
+            require(actorDraws == (paired ? required-1 : cascade ? required : actor ? 2u : 0u) &&
                     worldDraws+actorDraws == (cascade ? 2*required : required),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
@@ -464,9 +470,11 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 sector.compare(view,stamp,bytes+Host::diagnosticOffset/4,bytes+Host::recordOffset/4);
             } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
+                if (paired) fallback.check(view,{bytes+Host::recordOffset/4,Host::pixels*4});
                 stik::compare(*model,i,projection,stamp,8,{bytes,Host::mapPixels},
                     {bytes+Host::diagnosticOffset/4,Host::pixels*2},
-                    {bytes+Host::recordOffset/4,Host::pixels*4},directory);
+                    {bytes+Host::recordOffset/4,Host::pixels*4},directory,
+                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{});
                 if (feed) feed->report(std::cout,stamp);
             } else {
                 Readback data{};
