@@ -9,6 +9,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 namespace {
 using namespace godot;
@@ -115,12 +116,17 @@ class OpenRCNativeAmbient : public RefCounted {
 		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"), &OpenRCNativeAmbient::configure);
 		ClassDB::bind_method(D_METHOD("configure_transfer", "identity", "weather", "view", "camera", "through_tick"),
 							 &OpenRCNativeAmbient::configure_transfer);
+		ClassDB::bind_method(D_METHOD("blackbird_tick_window"), &OpenRCNativeAmbient::blackbird_tick_window);
 		ClassDB::bind_method(D_METHOD("blackbird_route"), &OpenRCNativeAmbient::blackbird_route);
 		ClassDB::bind_method(D_METHOD("accept", "generation", "first", "last"), &OpenRCNativeAmbient::accept);
 		ClassDB::bind_method(D_METHOD("evaluate", "ticket", "view"), &OpenRCNativeAmbient::evaluate);
 	}
 
   public:
+	Vector2i blackbird_tick_window() const {
+		return {ambient_passes::pass_first_tick, ambient_passes::pass_end_tick};
+	}
+
 	PackedVector3Array blackbird_route() const {
 		PackedVector3Array endpoints;
 		if (ready_ && fixture_ == ambient_passes::blackbird) {

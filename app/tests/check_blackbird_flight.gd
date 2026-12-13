@@ -93,6 +93,9 @@ func _run() -> void:
 			return
 		if sim.tick % 12 == 0:
 			sky.flush()
+	var window: Vector2i = sky._native.blackbird_tick_window()
+	var previous_calls: int = sky.evaluations
+	var idle_skipped := previous_calls == 0
 	var first := -1
 	var last := -1
 	var sound_tick := -1
@@ -103,6 +106,9 @@ func _run() -> void:
 	var aligned := true
 	for frame in 600:
 		await process_frame
+		if sky._committed < window.x or sky._committed >= window.y:
+			idle_skipped = idle_skipped and sky.evaluations == previous_calls and sky.submitted_draws == 0
+		previous_calls = sky.evaluations
 		if body.visible and sky.visible:
 			if first < 0:
 				first = sky._shown_tick
@@ -124,7 +130,7 @@ func _run() -> void:
 	var width := root.get_visible_rect().size.x
 	var due := _first_wave(route, flight._soundscape_audio.listener_position(), flight._soundscape_audio.sound_speed_mps())
 	var ok: bool = starts == 1 and sound_tick >= due and sound_tick < due + 12 \
-		and voice.bus == flight._soundscape_audio.soundscape.environment_bus() and aligned
+		and voice.bus == flight._soundscape_audio.soundscape.environment_bus() and aligned and idle_skipped
 	if missed:
 		ok = ok and sim.tick > 3500 and first == -1
 	elif tracking:

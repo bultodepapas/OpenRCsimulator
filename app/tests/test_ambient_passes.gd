@@ -88,16 +88,20 @@ func _check() -> void:
 	assert(pass_view.get_node("Twinjet").visible and not fast.visible)
 	packet[0]=2.
 	for heading: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK,
-			Vector3(3.,0.,-4.).normalized(), Vector3(-4.,0.,3.).normalized()]:
+			Vector3(3.,0.,-4.).normalized(), Vector3(-4.,0.,3.).normalized(),
+			Vector3(3.,.3,-4.).normalized(), Vector3(-3.,-.3,-4.).normalized()]:
 		packet[6] = heading.x
+		packet[7] = heading.y
 		packet[8] = heading.z
 		for bank: float in [-.36, 0., .36]:
 			packet[33] = bank
 			pass_view.present(packet,camera)
 			assert(fast.visible and not pass_view.get_node("Twinjet").visible)
 			assert(fast.basis.x.dot(heading) > .99999)
-			assert(fast.basis.y.is_equal_approx(Vector3.UP.rotated(heading, bank)))
+			var level_up := Vector3.UP.slide(heading).normalized()
+			assert(fast.basis.y.is_equal_approx(level_up.rotated(heading, bank)))
 	packet[6] = 1.
+	packet[7] = 0.
 	packet[8] = 0.
 	packet[33] = 0.
 	packet[0]=3.
@@ -131,7 +135,9 @@ func _check() -> void:
 	assert(not voice.playing)
 	AudioServer.set_bus_mute(bus, false)
 	pass_view.present(packet,camera)
+	pass_view.hide_all(false)
 	mixer.mix_updated.emit()
+	pass_view.hide_all(false)
 	assert(voice.playing and absf(voice.volume_db-linear_to_db(.25))<.0001)
 	mixer.buses_releasing.emit()
 	assert(not voice.playing)

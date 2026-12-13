@@ -60,7 +60,7 @@ struct State {
 	Route route{};
 	BlackbirdRoute blackbird_route{};
 	bool initialized = false, witnessed = false, paid = false;
-	int credit = 0;
+	int credit = 0, arrival_tick = -1;
 	Tick dark_ticks = 0, meteor_due = 0, meteor_id = 0, meteor_start = -1;
 	Vec listener{};
 	double sound_speed = 0.;
@@ -325,9 +325,11 @@ inline void meteor(State &s, const Input &in, bool continuous, Frame &f) {
 	f[24] = age;
 	f[25] = ramp(-6., -12., in.sun_deg);
 }
-// World-space passes share the flat 800 m Club disk. Pick a heading around the
-// full compass and keep the closest point on the field side of the pilot.
-constexpr double pass_speed = 410., pass_half_time = 1.60;
+// The visible flight segment and its 19 m hull fit the surveyed 800 m Club disk.
+constexpr Tick pass_center_tick = 12 * hz, pass_half_ticks = 384;
+constexpr int pass_first_tick = int(pass_center_tick - pass_half_ticks);
+constexpr int pass_end_tick = int(pass_center_tick + pass_half_ticks);
+constexpr double pass_speed = 410., pass_half_time = double(pass_half_ticks) / hz;
 inline BlackbirdRoute blackbird_route(Key seed) {
 	constexpr double bank = 21. * pi / 180.;
 	if (seed == 1) {
@@ -336,10 +338,22 @@ inline BlackbirdRoute blackbird_route(Key seed) {
 	}
 	const double az = 2. * pi * draw(seed, 0, 71);
 	const Vec heading{std::sin(az), 0., -std::cos(az)};
-	const double side = heading[0] >= 0. ? 1. : -1.;
+	// The upper two bits select level north, climb, descent or level south.
+	// Keep the original level routes and their random channels reproducible.
+	const unsigned profile = uint32_t(seed) >> 30;
+	double side = heading[0] >= 0. ? 1. : -1.;
+	if (profile == 3)
+		side = -side;
 	const double offset = side * (250. + 120. * draw(seed, 0, 72));
-	const double height = 90. + 65. * draw(seed, 0, 73);
-	return {{heading[2] * offset, height, -heading[0] * offset}, heading, -side * bank};
+	const double height_draw = draw(seed, 0, 73);
+	BlackbirdRoute pass{{heading[2] * offset, 90. + 65. * height_draw, -heading[0] * offset}, heading, -side * bank};
+	if (profile == 1 || profile == 2) {
+		const double pitch = (2. + 2. * draw(seed, 0, 74)) * pi / 180.;
+		const double horizontal = std::cos(pitch);
+		pass.heading = {heading[0] * horizontal, (profile == 1 ? 1. : -1.) * std::sin(pitch), heading[2] * horizontal};
+		pass.center[1] = 128. + 8. * height_draw;
+	}
+	return pass;
 }
 inline Vec pass_position(const BlackbirdRoute &route, double seconds) {
 	return add(route.center, mul(route.heading, pass_speed * seconds));
@@ -360,10 +374,10 @@ inline int arrival(const Input &in, const BlackbirdRoute &route) {
 	const double due = emission + std::hypot(distance, (emission - passage) * pass_speed) / c;
 	if (!std::isfinite(due) || std::abs(due) >= pass_half_time)
 		return -1;
-	return int(std::ceil((12. + due) * hz));
+	return int(std::ceil((double(pass_center_tick) / hz + due) * hz));
 }
 inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
-	const double t = (in.tick + in.fraction) / hz - 12.;
+	const double t = (double(in.tick - pass_center_tick) + in.fraction) / hz;
 	if (std::abs(t) >= pass_half_time)
 		return;
 	if (!in.clear || in.sun_deg <= 3. || in.grants <= 0) {
@@ -386,16 +400,17 @@ inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
 	if (s.credit || s.witnessed) {
 		if (!continuous || in.listener != s.listener || in.sound_speed != s.sound_speed)
 			s.paid = true;
-	} else {
+	} else if (in.listener != s.listener || in.sound_speed != s.sound_speed) {
 		s.listener = in.listener;
 		s.sound_speed = in.sound_speed;
+		s.arrival_tick = arrival(in, route);
 	}
 	if (!s.paid) {
 		if (!eligible || !s.witnessed || in.tick - s.last_tick > 12)
 			s.credit = 0;
 		if (continuous && s.witnessed && eligible && in.tick > s.last_tick && in.tick - s.last_tick <= 12)
 			s.credit = std::min(60, s.credit + int(in.tick - s.last_tick));
-		const int due = arrival(in, route);
+		const int due = s.arrival_tick;
 		if (due >= 0 && in.tick >= due) {
 			f[29] = s.last_tick >= 0 && s.last_tick < due && s.credit >= 60 && continuous &&
 			        in.tick - s.last_tick <= 12 && in.sound_allowed;

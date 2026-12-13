@@ -72,24 +72,74 @@ int main() {
     in.tick=2700; in.fixture=blackbird; in.witness=false; s={}; sounds=0;
     for (int t=2700;t<3470;++t) { in.tick=t; sounds+=int(sample(s,in)[29]); }
     assert(sounds==0);
+    // The deadline follows the actual listener, including a new listener
+    // after an incomplete qualification has fully lapsed.
+    for (bool invalidate_first : {false,true}) {
+        Input ear;
+        ear.seed=1; ear.fixture=blackbird; ear.history=true; ear.sound_allowed=true; ear.clear=true; ear.grants=1;
+        State pending;
+        const auto route=blackbird_route(ear.seed);
+        int starts=0;
+        for (int t=2500;t<3240;++t) {
+            ear.tick=t;
+            ear.witness=(invalidate_first && t<2550) || t>=2780;
+            ear.listener={t<2700 ? 0. : -5.,1.7,0.};
+            ear.sound_speed=t<2700 ? 340. : 354.;
+            const auto frame=sample(pending,ear);
+            if (frame[29]) {
+                ++starts;
+                assert(t==arrival(ear,route));
+            }
+        }
+        assert(starts==1);
+    }
+    // A tick alone cannot decide the first exposed sample. The exact
+    // endpoints are dark; fractions immediately inside are exposed.
+    Input edge; State edge_state; edge.seed=1; edge.fixture=blackbird; edge.clear=true; edge.grants=1;
+    edge.eye={656.,115.,-350.};
+    edge.tick=pass_first_tick-1; edge.fraction=1.;
+    assert(sample(edge_state,edge)[0]==0.);
+    edge.tick=pass_first_tick; edge.fraction=0.;
+    assert(sample(edge_state,edge)[0]==0.);
+    edge.fraction=.5;
+    assert(sample(edge_state,edge)[0]==2.);
+    edge.eye[0]=-656.;
+    edge.tick=pass_end_tick-1; edge.fraction=.5;
+    assert(sample(edge_state,edge)[0]==2.);
+    edge.fraction=1.;
+    assert(sample(edge_state,edge)[0]==0.);
+    edge.tick=pass_end_tick; edge.fraction=0.;
+    assert(sample(edge_state,edge)[0]==0.);
     // All headings stay inside the Club disk including the 19 m bounding sphere.
     // A stationary listener hears exactly once, even while looking straight down.
     std::array<int,8> sectors{};
     double low=155., high=90.;
-    for (Key seed=0;seed<512;++seed) {
+    for (unsigned i=0;i<512;++i) {
+        // Traverse all seed quarters, including representative low legacy seeds.
+        const uint32_t seed=i<4 ? i : uint32_t(i*UINT32_C(2654435761));
+        const unsigned profile=seed>>30;
         const auto route=blackbird_route(seed);
         const auto start=pass_position(route,-pass_half_time), end=pass_position(route,pass_half_time);
         assert(std::hypot(start[0],start[2])+19.<800. && std::hypot(end[0],end[2])+19.<800.);
         assert(std::abs(dot(route.heading,route.heading)-1.)<1e-12);
-        assert(std::abs(dot(route.heading,route.center))<1e-10 && route.heading[1]==0.);
+        assert(std::abs(route.heading[0]*route.center[0]+route.heading[2]*route.center[2])<1e-10);
+        const bool sloped=profile==1 || profile==2;
+        assert((profile==3 && route.center[2]>=0.) || (profile!=3 && route.center[2]<=0.));
+        if (sloped) {
+            const double pitch=std::asin(route.heading[1])*180./pi;
+            assert((profile==1 && pitch>=2. && pitch<=4.) || (profile==2 && pitch>=-4. && pitch<=-2.));
+            assert(std::min(start[1],end[1])>82. && std::max(start[1],end[1])<182.);
+        } else {
+            assert(route.heading[1]==0. && start[1]==end[1]);
+        }
         assert(std::abs(dot(sub(end,start),route.heading)-1312.)<1e-9);
-        assert(route.center[2]<=0. && route.center[1]>=90. && route.center[1]<=155.);
+        assert(route.center[1]>=90. && route.center[1]<=155.);
         const double offset=std::hypot(route.center[0],route.center[2]);
         assert(offset>=250. && offset<=(seed==1 ? 380. : 370.));
         low=std::min(low,route.center[1]); high=std::max(high,route.center[1]);
         const double angle=std::atan2(route.heading[2],route.heading[0]);
         ++sectors[int(std::floor((angle+2*pi)/(pi/4.)))%8];
-        if (seed>=32) continue;
+        if (i>=32) continue;
         Input ear;
         ear.fixture=blackbird; ear.seed=seed; ear.history=true; ear.sound_allowed=true;
         ear.clear=true; ear.grants=1; ear.witness=true; ear.listener={3.,1.7,-7.};

@@ -27,6 +27,8 @@ var _field: Node3D
 var _native: RefCounted
 var _balloon: Node3D
 var _blackbird_witness: BlackbirdWitness
+var _blackbird_first_tick := 0
+var _blackbird_end_tick := 0
 var _flight_audio: Node
 var _passes: Node3D
 var _habitat: Node3D
@@ -157,13 +159,16 @@ func _bind() -> bool:
 	if not _native.configure(id, weather, _anchors):
 		return _fail("native schema, weather or route refused")
 	if _fixture == FIXTURES.find("blackbird"):
-		if not _native.has_method(&"blackbird_route"):
+		if not _native.has_method(&"blackbird_tick_window"):
 			return _fail("Blackbird study requires the matching native package")
 		if not BlackbirdWitness.route_clear(get_parent()._camera_obstacles, _native.blackbird_route()):
 			return _fail("Blackbird corridor obstructed or unavailable")
 		# The straight-line acoustic model assumes still air.
 		_blackbird_witness = BlackbirdWitness.new()
 		_blackbird_witness.calm = weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
+		var window: Vector2i = _native.blackbird_tick_window()
+		_blackbird_first_tick = _committed + window.x
+		_blackbird_end_tick = _committed + window.y
 		_view.resize(49)
 		print("Blackbird pass seed=", _seed)
 	_ticket = PackedInt64Array([1, id[1], _generation, _field.get_instance_id(), active,
@@ -220,11 +225,11 @@ func visual_restore_finished() -> void:
 		_awaiting_restore = false
 		_needs_bind = true
 
-func _clear() -> void:
+func _clear(stop_sound := true) -> void:
 	hide()
 	submitted_draws = 0
 	if _passes != null:
-		_passes.hide_all()
+		_passes.hide_all(stop_sound)
 	if _habitat != null:
 		_habitat.hide_all()
 	if _balloon != null:
@@ -268,6 +273,14 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	var size := camera.get_viewport().get_visible_rect().size
 	if size.x <= 0 or size.y <= 0:
 		_clear()
+		return
+	# This fixture owns one event. Keep accepting simulation ticks outside its
+	# window, but skip the listener, atmosphere and native presentation packet.
+	if _blackbird_witness != null and (_committed < _blackbird_first_tick or _committed >= _blackbird_end_tick):
+		if visible:
+			_clear(false) # The pressure tail can outlast the visible aircraft.
+		if capture:
+			_log_capture()
 		return
 	var fraction := 0.0 if capture else Engine.get_physics_interpolation_fraction()
 	if not capture and _committed == _shown_tick:
@@ -358,7 +371,11 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 		_habitat.present(result[4], camera)
 	visible = submitted_draws > 0
 	if capture:
-		print("ambient capture tick=%d draws=%d calls=%d batches=%d" % [_committed, submitted_draws, evaluations, accepted_batches])
+		_log_capture()
+
+
+func _log_capture() -> void:
+	print("ambient capture tick=%d draws=%d calls=%d batches=%d" % [_committed, submitted_draws, evaluations, accepted_batches])
 
 ## Fixed-time lighting carries the true solar elevation separately from its
 ## clamped light. The flowing sky interpolates the sun direction between samples.
