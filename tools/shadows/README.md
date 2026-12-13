@@ -257,6 +257,28 @@ Run it alone on the GPU. The root delta contains native shadow passes plus anyth
 cold bakes before the warm-up are excluded. Results apply to the recorded hardware, renderer, resolution and
 static fixture, not to moving flights or minimum hardware.
 
+## Neutral Stik authoring
+
+The [author](author_stik.gd) calls the stock generator and linkage solver without starting a flight or loading a comparison capture. Run from an imported checkout with the pinned Linux x86-64 engine and the admission rules in [the checked runner guide](../../docs/tools/shared.md#one-godot-script). For the independent motion check, first use the [stock comparison recipe](#stock-stik-comparison-export) to create `$work/stock` in the same shell.
+
+```bash
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/author_stik.gd" -- "$work/asset"
+cmp "$work/asset/stik.asset" native/assets/stik.asset
+cmp "$work/asset/stik.json" native/assets/stik.json
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/check_stik_motion.gd" -- "$work/motion.bin"
+cmake -S native -B "$work/geometry" -DCMAKE_BUILD_TYPE=Release \
+  -DSHADOW_AUTHOR_ROOT="$PWD" -DSHADOW_STIK_FIXTURE="$work/stock/stik.bin" \
+  -DSHADOW_STIK_MOTION="$work/motion.bin"
+cmake --build "$work/geometry" --target shadow_asset
+ctest --test-dir "$work/geometry" -R '^asset_' --output-on-failure --no-tests=error
+```
+
+Review any different source hash, roster, order, linkage binding, coverage or numerical result before replacing the installed asset and manifest or updating [the reader](../../native/presentation/include/stik_asset.hpp). Only the neutral installation belongs in Git. The [motion witnesses](check_stik_motion.gd) and stock captures are disposable reference data. See the [device and error limits](../../native/README.md#neutral-stik-asset).
+
 ## Stock Stik comparison export
 
 VQ-04b-S04/S11. Use the pinned engine in an imported checkout and follow [runner admission](../../docs/tools/shared.md#one-godot-script). From the repository root on Linux, create a fresh disposable input directory.

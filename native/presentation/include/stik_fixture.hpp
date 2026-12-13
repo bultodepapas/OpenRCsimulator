@@ -1,4 +1,5 @@
 #pragma once
+#include "stik_asset.hpp"
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -7,10 +8,6 @@
 
 // Offline comparison profile. Neither the installed aircraft format nor a live state provider.
 namespace shadows::stik {
-struct Vertex {
-    float x, y, z, role;
-    bool operator==(const Vertex&) const = default;
-};
 struct Endpoint {
     std::uint32_t tick;
     double north, east, down, phase;

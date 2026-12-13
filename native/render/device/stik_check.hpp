@@ -3,6 +3,7 @@
 #include <span>
 
 namespace shadows::stik {
+Fixture articulate(const std::filesystem::path& path);
 struct View {
     float light_x, light_y, center, width, lift, heading, travel;
 };

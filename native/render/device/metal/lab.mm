@@ -246,10 +246,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool landing = mode == "landing";
     Tape tape;
     std::optional<stik::Fixture> model;
-    if (mode == "stik" || landing) {
+    if (mode == "stik" || mode == "asset" || landing) {
         require(fault.empty() || (landing ? fault == "strut" :
                 fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
-        model = stik::read(path,landing);
+        model = mode == "asset" ? stik::articulate(path) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
         std::cout << "stik_sha256=" << model->digest << '\n';

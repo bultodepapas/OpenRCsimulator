@@ -1,0 +1,200 @@
+#include "stik_asset.hpp"
+#include "stik_input.hpp"
+
+#include <fstream>
+#include <numbers>
+
+namespace shadows::stik {
+namespace {
+using detail::check;
+using detail::Input;
+using detail::V;
+using Matrix = std::array<V,4>;
+constexpr unsigned knots = 65;
+constexpr float pi = std::numbers::pi_v<float>;
+
+struct Part {
+    unsigned role, hinge, linkage;
+    Matrix rest;
+    std::vector<Matrix> track;
+    std::vector<V> positions;
+    std::vector<std::vector<V>> offsets;
+};
+
+Matrix readMatrix(Input& in) {
+    return {in.point(), in.point(), in.point(), in.point()};
+}
+
+V rotate(V v, unsigned axis, float angle) {
+    const float c = std::cos(angle), s = std::sin(angle);
+    if (axis == 0) return {v.x, c*v.y-s*v.z, s*v.y+c*v.z};
+    if (axis == 1) return {c*v.x+s*v.z, v.y, c*v.z-s*v.x};
+    return {c*v.x-s*v.y, s*v.x+c*v.y, v.z};
+}
+
+// Ailerons follow their own wing's dihedral. Rotate about the authored model-space axis.
+void pivot(Matrix& m, V center, V axis, float angle) {
+    if (angle == 0) return;
+    const float c = std::cos(angle), s = std::sin(angle);
+    auto turn = [=](V v) {
+        const V cross{axis.y*v.z-axis.z*v.y, axis.z*v.x-axis.x*v.z, axis.x*v.y-axis.y*v.x};
+        const float dot = axis.x*v.x + axis.y*v.y + axis.z*v.z;
+        return v*c + cross*s + axis*(dot*(1-c));
+    };
+    for (unsigned i = 0; i < 3; ++i) m[i] = turn(m[i]);
+    m[3] = center + turn(m[3] + center*(-1));
+}
+
+Matrix sample(const std::vector<Matrix>& track, float u) {
+    const float index = (u+1)*((knots-1)*.5f);
+    const unsigned i = std::min(unsigned(index), knots-2);
+    const float t = index-i;
+    Matrix m;
+    for (unsigned j = 0; j < 4; ++j) m[j] = track[i][j]*(1-t) + track[i+1][j]*t;
+    return m;
+}
+
+struct Gear {
+    float unit, leg, spring, travel, cap, share;
+    V main[2], nose;
+    float slide, excess, bow;
+
+    void solve(const Pose& p) {
+        const V up{p.up[0], p.up[1], p.up[2]};
+        check(std::abs(up.x*up.x + up.y*up.y + up.z*up.z - 1) < 1e-5f, "invalid model up");
+        for (float x : p.compression) check(x >= 0 && x <= .12f, "invalid compression");
+        main[0] = up * p.compression[0];
+        main[1] = up * p.compression[1];
+        nose = rotate(up, 1, -p.steering) * p.compression[2];
+        slide = std::clamp(share*nose.y, 0.f, travel);
+        const float shortening = std::clamp(nose.y-slide, 0.f, pi*pi*cap*cap/(4*leg));
+        excess = std::max(0.f, nose.y-slide-shortening);
+        bow = 2*std::sqrt(leg*shortening)/pi;
+    }
+
+    void apply(unsigned role, const Pose& p, const std::array<V,9>& centers,
+               Matrix& m, std::array<float,6>& weights) const {
+        if (role <= 3) {
+            pivot(m, centers[4+role], {1,0,0}, p.wheelAngle[role-1]);
+            m[3] = m[3] + (role == 3 ? nose : main[role-1]);
+        } else if (role == 4) {
+            weights = {main[0].x/unit,main[0].y/unit,main[0].z/unit,
+                       main[1].x/unit,main[1].y/unit,main[1].z/unit};
+        } else if (role == 5) {
+            m[3].y += slide+excess;
+            weights = {nose.x/unit,(nose.y-slide-excess)/unit,nose.z/unit,bow/unit};
+        } else if (role == 6) {
+            m[3].y += excess;
+            m[1] = m[1]*((spring-slide)/spring);
+        }
+        if (role == 3 || role >= 5) pivot(m, centers[8], {0,1,0}, p.steering);
+    }
+};
+} // namespace
+
+struct Asset::Data {
+    std::vector<Part> parts;
+    std::vector<std::uint32_t> indices;
+    std::vector<Surface> surfaces;
+    std::array<V,9> centers;
+    std::array<V,5> axes{};
+    std::array<float,4> limits;
+    Gear gear{};
+
+    explicit Data(Input in) {
+        check(in.word() == 89 && in.word() == knots, "wrong Stik installation");
+        for (auto& limit : limits) limit = in.scalar(90);
+        gear.unit = in.scalar();
+        gear.leg = in.scalar();
+        gear.spring = in.scalar();
+        gear.travel = in.scalar();
+        gear.cap = in.scalar();
+        gear.share = in.scalar();
+        for (unsigned i = 0; i < centers.size(); ++i) {
+            centers[i] = in.point();
+            if (i < 4) axes[i] = in.point();
+        }
+        axes[4] = {0,0,1};
+        unsigned base = 0;
+        for (unsigned i = 0; i < 89; ++i) {
+            const auto role = in.word(), hinge = in.word(), linkage = in.word(), count = in.word();
+            check(role <= 7 && hinge <= 5 && linkage <= 5 && (bool(role)+bool(hinge)+bool(linkage) <= 1)
+                  && count && count <= 135-surfaces.size(), "invalid Stik binding");
+            auto& part = parts.emplace_back();
+            part.role = role;
+            part.hinge = hinge;
+            part.linkage = linkage;
+            part.rest = readMatrix(in);
+            if (linkage)
+                for (unsigned k = 0; k < knots; ++k) part.track.push_back(readMatrix(in));
+            for (unsigned j = 0; j < count; ++j) {
+                const auto side = in.word(), n = in.word(), elements = in.word(), channels = in.word();
+                check((side == 0 || side == 2) && n && n <= 251158-base && elements && elements%3 == 0 &&
+                      elements <= 529092-indices.size() && channels == (role == 4 ? 6u : role == 5 ? 4u : 0u),
+                      "invalid Stik surface");
+                surfaces.push_back({std::uint32_t(indices.size()), elements, side == 2});
+                for (unsigned v = 0; v < n; ++v) part.positions.push_back(in.point());
+                for (unsigned k = 0; k < elements; ++k) {
+                    const auto index = in.word();
+                    check(index < n, "invalid Stik index");
+                    indices.push_back(base+index);
+                }
+                part.offsets.resize(channels);
+                for (auto& channel : part.offsets)
+                    for (unsigned v = 0; v < n; ++v) channel.push_back(in.point());
+                base += n;
+            }
+        }
+        check(in.bytes.empty() && surfaces.size() == 135 && indices.size() == 529092 && base == 251158,
+              "incomplete Stik asset");
+    }
+};
+
+Asset::Asset(const std::filesystem::path& source) {
+    std::ifstream file(source, std::ios::binary | std::ios::ate);
+    constexpr size_t length = 5613772;
+    check(file.tellg() == std::streampos(length), "invalid Stik asset size");
+    Bytes bytes(length);
+    check(file.seekg(0).read(reinterpret_cast<char*>(bytes.data()), length) && file.peek() == EOF,
+          "cannot read Stik asset");
+    check(std::equal(bytes.begin(), bytes.begin()+8, "ORCASST1") &&
+          sha256(bytes) == digest,
+          "unreviewed Stik asset");
+    data = std::make_shared<Data>(Input{View(bytes).subspan(8)});
+}
+
+std::span<const std::uint32_t> Asset::indices() const { return data->indices; }
+std::span<const Surface> Asset::surfaces() const { return data->surfaces; }
+
+void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
+    check(std::isfinite(p.propeller) && std::isfinite(p.steering) && p.throttle >= 0 && p.throttle <= 1,
+          "invalid Stik command");
+    for (float x : p.wheelAngle) check(std::isfinite(x), "invalid wheel angle");
+    std::array<float,5> controls{};
+    for (unsigned i = 0; i < 4; ++i) {
+        check(std::abs(p.degrees[i]) <= data->limits[i], "surface beyond throw");
+        controls[i] = p.degrees[i] / data->limits[i];
+    }
+    controls[4] = 2*p.throttle-1;
+    auto gear = data->gear;
+    gear.solve(p);
+    result.clear();
+    result.reserve(251158);
+    for (const auto& part : data->parts) {
+        auto m = part.linkage ? sample(part.track, controls[part.linkage-1]) : part.rest;
+        std::array<float,6> weights{};
+        if (part.role) gear.apply(part.role, p, data->centers, m, weights);
+        if (part.hinge) {
+            const auto i = part.hinge-1;
+            const float angle = i == 4 ? p.propeller : p.degrees[i]*(i == 3 ? pi : -pi)/180;
+            pivot(m, data->centers[i], data->axes[i], angle);
+        }
+        for (size_t j = 0; j < part.positions.size(); ++j) {
+            V v = part.positions[j];
+            for (size_t k = 0; k < part.offsets.size(); ++k) v = v + part.offsets[k][j]*weights[k];
+            V q = m[0]*v.x + m[1]*v.y + m[2]*v.z + m[3];
+            result.push_back({q.x, q.y, q.z, float(part.role == 7 ? 0 : part.role)});
+        }
+    }
+}
+} // namespace shadows::stik

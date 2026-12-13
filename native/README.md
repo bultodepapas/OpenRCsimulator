@@ -1,6 +1,6 @@
 # Standalone shadow lab
 
-VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. It has no flight session or installed model loader.
+VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. It has no flight session.
 
 ## Build and run
 
@@ -18,7 +18,7 @@ cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The 30 default cases cover [cascade fitting](#cascade-fitting), [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The default cases cover [the neutral aircraft](#neutral-stik-asset), [cascade fitting](#cascade-fitting), [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 
@@ -109,6 +109,23 @@ The [CPU cases](tests/shadows/cascades.cpp) cover uniform and logarithmic splits
 Run `shadow_lab /absolute/path/section.bin cascade` on Vulkan or Metal. The 1024² near and 512² far maps each draw all active blockers. Both use the shared fit for snapped XY centres and pitch, a 2 m diagnostic margin and the same conservative ±64 m depth span. The camera looks down from 16 m and pans in 6.25 cm steps before the final 5° control. The split moves across the roof in 7.5 cm steps. The 30 cm overlap produces far weights of 0, 0.15625, 0.5, 0.84375 and 1. Compare hard visibility in each map before interpolating visibility. The diagnostic build samples both layers, including outside the overlap.
 
 The 18 ordinary submissions use 128 cross-section pixels each. The low-sun submission adds two runway samples. Read the near depth and visibility as usual. Green now records far depth and blue records far weight. Red retains the linear result. The CPU checks each depth against the projected geometry and each weight against the axial split. `--fault=layer` substitutes the near depth at the far comparison. `--fault=overlap` replaces the smooth transition with a step. Require the corresponding far-depth and weight failures.
+
+## Neutral Stik asset
+
+The lab builds and runs this mode without an engine, import cache or reference capture. After the device build run one of the following commands.
+
+```bash
+"$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset asset
+"$work/metal/render/device/metal/shadow_lab" native/assets/stik.asset asset
+```
+
+[The installation](assets/stik.json) comes from the [stock model sources and owner-supplied engine](../assets/aircraft/ugly-stik-60/README.md). Keep their provenance with the asset. [Authoring and comparison](../tools/shadows/README.md#neutral-stik-authoring) are separate operations. The [reader](presentation/stik_asset.cpp) accepts the single reviewed ORCASST1 file by length and SHA-256 before decoding. The installed roster contains 89 visible mesh nodes, 135 opaque surfaces, 251,158 vertices and 529,092 indices. It retains one-sided and double-sided metadata. The diagnostic raster still draws both sides with role colors. No texture, livery or display equivalence is claimed.
+
+The caller supplies [the displayed angles and wheel travel](presentation/include/stik_asset.hpp). The shared position stream uses the actual hinge axes, including wing dihedral, and signed rotor and wheel phases. Each of 31 linkage nodes has a single independent actuator with 65 uniformly spaced transform samples. Linear interpolation between matrices is an approximation. Relative gear channels use world up expressed in the model and steering frames. The nose spring slides before the strut bows, with surplus travel going into the mount. A pose outside the supported domain preserves the previous output. Crash replacement, blade blur, contact ownership and final camera selection remain outside this asset.
+
+On 13 December 2026, the separate installed Godot comparison on Linux x86-64 measured a worst coordinate difference of 0.12 µm in ten gear poses and a largest vertex distance of 5.79 µm across 72 mixed control poses. The latter includes reverse sweeps and alternating extremes. Assuming horizontal hinge axes had produced a 5.45 mm aileron error. The [test](tests/shadows/stik_asset.cpp) limits those errors to 2 µm per coordinate and 20 µm per vertex respectively. Those bounds apply to these samples.
+
+The [device sweep](render/device/stik_check.cpp) runs 19 scripted submissions with identical C++ positions for the eye and depth passes. Its software raster checks the device with those same vertices. A separate negative control removes the wire only from the depth pass. Linux GCC 13 passed 39 CPU tests under ASan/UBSan and 67 tests with lavapipe and synchronization validation at 1920×1080. Apple M1 Metal offscreen with API validation passed 66 tests each at 1920×1080 and 2560×1600. The Linux runs include the independent motion witnesses. The Metal runs include the stock and landing fixtures without those additional witnesses. These runs establish neither live delivery nor physical display performance.
 
 ## Ugly Stik comparison
 

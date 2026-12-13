@@ -101,6 +101,26 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
 }
 } // namespace
 
+// Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
+Fixture articulate(const std::filesystem::path& path) {
+    Asset asset(path);
+    Fixture model;
+    model.digest = Asset::digest;
+    model.indices.assign(asset.indices().begin(), asset.indices().end());
+    for (unsigned i = 0; i < 10; ++i) {
+        const float t = float(i)/9;
+        Pose p;
+        p.degrees = {20*t,-20*t,-12*t,22*t};
+        p.throttle = .5f+.5f*t;
+        p.propeller = 13*t;
+        p.steering = -.32f*t;
+        p.wheelAngle = {7*t,8*t,9*t};
+        p.compression = {.018f*t,.008f*t,.06f*t};
+        asset.positions(p, model.frames.emplace_back());
+    }
+    return model;
+}
+
 View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
