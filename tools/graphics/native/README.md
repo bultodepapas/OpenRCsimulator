@@ -364,5 +364,7 @@ Other GPUs, platforms and drivers require their own rendered qualification.
   with matching headers and runtime. NVIDIA component licenses are copied with
   the runtime; SDK/source availability is not a replacement for those terms.
 
+Before this package is published, it needs NVIDIA's DLSS and Reflex attribution (splash screen, about box, credits, after NVIDIA approves mark use), the release notification to NVIDIA and a third-party notice that excludes the NVIDIA components from MIT: [licensing review](../../../docs/research/ray-tracing/2026-12-13-rtx-sdk-licensing.md#current-practice-and-a-gap), plan steps [VQ-RTL-C1 to C4](../../../docs/plans/ray-traced-realism.md#49-licensing-and-third-party-components).
+
 Do not swap arbitrary SDK DLL versions or distribute SDK development DLLs.
 The tool copies the release `bin/x64` runtime, not `development` binaries.

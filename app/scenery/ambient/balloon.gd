@@ -2,21 +2,47 @@
 ## pose, representation, skin and burner. Assets are loaded only for an enabled slot.
 extends Node3D
 
+const Exposure := preload("res://render/world/exposure.gd")
 const ASSET_DIR := "res://data/scenery/balloon/"
 const LEVELS := ["far", "mid", "close"]
 const SKINS := ["boyaca", "sol", "lago", "cafe", "paramo", "fiesta"]
 const FABRIC := """
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://render/world/engine_srgb.gdshaderinc"
+global uniform float world_exposure;
 uniform sampler2D panels : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 swing;
 uniform float glow;
 uniform float flame;
 uniform float coverage = 1.0;
 varying vec3 local_position;
+varying float burner_spill;
+
+vec3 cloth_linear(vec3 color) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return color * (color * (0.305306011 * color + 0.682171111) + 0.012522878);
+#else
+	return color;
+#endif
+}
+
 
 void vertex() {
 	local_position = VERTEX;
+	burner_spill = 0.0;
+	if (UV.y < -1.5) {
+		// Extend the hot column through the open throat at full pressure.
+		float jet_height = max(0.0, VERTEX.y + 11.41);
+		VERTEX.y += jet_height * (1.62 * flame - 1.0);
+		VERTEX.x += sign(VERTEX.x) * jet_height * (1.0 - flame) * 0.14;
+	} else if (UV.y < -0.5 && glow > 0.0) {
+		// Direct return from the nearer jet on the coil, rail and padded rim.
+		vec3 ray = vec3(sign(VERTEX.x) * 0.22, -10.86, 0.0) - VERTEX;
+		float r2 = max(dot(ray, ray), 0.04);
+		burner_spill = smoothstep(-12.75, -12.46, VERTEX.y)
+				* max(0.0, dot(NORMAL, ray * inversesqrt(r2))) / (1.0 + r2);
+	}
 	if (UV.y < -0.5) {
 		// Hold the load-tape ends at the mouth. Below the burner frame the
 		// floor, wicker, flame and cylinder covers all share the same pivot.
@@ -39,11 +65,24 @@ void fragment() {
 	if (UV.y >= -0.5) {
 		vec4 cloth = texture(panels, vec2(UV.x, clamp(UV.y, 0.004, 0.996)));
 		ALBEDO = cloth.rgb;
-		EMISSION = glow * cloth.a * (vec3(0.10, 0.022, 0.002) + cloth.rgb * vec3(0.95, 0.29, 0.07));
+		if (glow > 0.0) {
+			// Backlit dye preserves the livery. More nearly direct light leaks
+			// through the first row above the opaque heat-resistant skirt.
+			vec3 dye = sqrt(max(cloth_linear(cloth.rgb), vec3(0.0)));
+			vec3 radiance = dye * vec3(2.6, 1.45, 0.79);
+			float throat = 1.0 - smoothstep(0.07, 0.33, UV.y);
+			radiance = mix(radiance, vec3(2.6, 1.58, 0.82), 0.24 * throat);
+			EMISSION = encode_for_engine(radiance * cloth.a * glow / max(1.0, world_exposure));
+		}
 	} else if (UV.y < -1.5) {
 		if (flame <= 0.001) { discard; }
-		ALBEDO = COLOR.rgb;
-		EMISSION = COLOR.rgb * flame * 1.8;
+		ALBEDO = vec3(0.0);
+		float height = smoothstep(-11.43, -9.48, local_position.y);
+		vec3 jet = mix(vec3(0.34, 0.92, 2.1), vec3(2.20, 0.91, 0.24), height);
+		if (COLOR.b > COLOR.r) { jet = vec3(0.53, 1.62, 3.75); }
+		// The glowing gas is optically thinner at the sides of the column.
+		float thickness = mix(0.24, 1.0, abs(dot(NORMAL, VIEW)));
+		EMISSION = encode_for_engine(jet * thickness * flame / max(1.0, world_exposure));
 	} else {
 		// Hardware colour is linear in the glTF. Wicker ribbing tapers out
 		// across a pixel footprint before the repeating pattern can alias.
@@ -52,6 +91,10 @@ void fragment() {
 		float course = local_position.y * 105.0;
 		float resolved = 1.0 - smoothstep(0.4, 2.2, fwidth(course));
 		ALBEDO *= 1.0 - 0.12 * basket_wall * resolved * (0.5 + 0.5 * cos(course));
+		if (glow > 0.0) {
+			EMISSION = encode_for_engine(COLOR.rgb * vec3(1.24, 0.54, 0.21) * burner_spill
+					* glow / max(1.0, world_exposure));
+		}
 	}
 }
 """
@@ -75,6 +118,7 @@ func configure(primary_layer: int) -> void:
 	if is_instance_valid(_draw):
 		_draw.layers = primary_layer
 		return
+	Exposure.register()
 	var shader := Shader.new()
 	shader.code = FABRIC
 	_material = ShaderMaterial.new()

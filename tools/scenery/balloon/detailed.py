@@ -15,7 +15,7 @@ HIDE = (90, 47, 32)
 METAL = (147, 157, 158)
 
 
-def cloth(palette):
+def cloth(palette, transmission):
     """Dyed gores, a continuous double chevron, woven load tapes and lap seams."""
     w, h = 768, 480
     v, u = np.mgrid[0:h, 0:w]
@@ -39,9 +39,7 @@ def cloth(palette):
     tape = np.minimum(gore % 1, 1 - gore % 1)
     seam = abs((height * 15 + .5) % 1 - .5)
     relief = 1 - .25 * np.exp(-(tape / .042)**2) - .12 * np.exp(-(seam / .035)**2)
-    transmission = np.exp(-((height - .26) / .20)**2) * np.minimum(1, tape / .055)
-    transmission[(height < .059) | (height > .75)] = 0
-    pixels = np.dstack((rgb * relief[:, :, None], 255 * transmission))
+    pixels = np.dstack((rgb * relief[:, :, None], transmission(w, h, .059)))
     out = io.BytesIO()
     Image.fromarray(pixels.round().astype('uint8')).save(out, format='PNG', compress_level=9)
     return out.getvalue()
@@ -167,6 +165,20 @@ def wicker(mesh, floor, close):
             cord(mesh, ring, .018, CANE if row % 3 else (164, 109, 57), 4, True)
 
 
+def burner_jet(mesh, x, nozzle):
+    # An expanding mixing region feeds an asymmetric tip above the blue core.
+    # The open base sits inside the coil. The nozzle and jet share one draw.
+    color, tag = (255, 163, 44), (0, -2)
+    tip = (x * .36, nozzle + 1.85, math.copysign(.055, x))
+    rings = [[(x + r*math.cos(i*TAU/8), nozzle + h, r*math.sin(i*TAU/8))
+              for i in range(8)] for r, h in ((.080, 0), (.145, .56), (.120, 1.10))]
+    for i in range(8):
+        j = (i+1) % 8
+        for lo, hi in zip(rings, rings[1:]):
+            mesh.face([lo[j], lo[i], hi[i], hi[j]], color, tag)
+        mesh.face([rings[-1][j], rings[-1][i], tip], color, tag)
+
+
 def rig(mesh, level, mouth):
     floor = mouth - 4.8
     close = level == 'close'
@@ -194,7 +206,7 @@ def rig(mesh, level, mouth):
     for sign in (-1, 1):
         x = sign*.22
         mesh.tube((x, floor+1.78, 0), (x, floor+2.17, 0), .115, .15, (78, 78, 72), 10)
-        mesh.tube((x, floor+2.17, 0), (x, floor+3.98, 0), .095, 0, (255, 163, 44), 9, (0,-2))
+        burner_jet(mesh, x, floor+2.17)
         mesh.tube((x, floor+2.17, .06), (x, floor+2.70, .075), .068, 0, (93, 149, 249), 8, (0,-2))
         mesh.tube((sign*.36, floor+.04, .22), (sign*.36, floor+.86, .22),
                   .148, .14, (95, 105, 90), 10)

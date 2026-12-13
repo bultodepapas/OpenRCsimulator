@@ -44,7 +44,7 @@ For sky proxies combine intervening deck transmissions first. Evaluate `W = T ×
 
 ## N2 · A balloon lit from the inside
 
-Start after SC-BAL-01. Use the [two Levin photographs](../research/scenery-investigations/SC-SKY-NIGHT/README.md#a--light-inside-fabric) for the skin comparison. At ordinary zoom the 36–40 px balloon is **Far**. The glow must already be visible there.
+The native director and both player models implement the night burner. See the [Club capture, six skins and GPU comparisons](../research/scenery-implementation/SC-BAL-models/README.md#night-burner). Use the [two Levin photographs](../research/scenery-investigations/SC-SKY-NIGHT/README.md#a--light-inside-fabric) for the skin comparison. At ordinary zoom the 36–40 px balloon is **Far**. The glow must already be visible there.
 
 | Subphase | Visual and implementation detail | Test |
 | --- | --- | --- |

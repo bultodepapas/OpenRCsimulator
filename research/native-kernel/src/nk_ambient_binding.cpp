@@ -76,7 +76,7 @@ class OpenRCNativeAmbient : public RefCounted {
 		transfer_.accept(last_, proof, [this](double n, double e, double d, int64_t at) { return air(n, e, d, at); });
 		corridor_.fixed_reference = proof.fixed_reference;
 		corridor_.far_slots = proof.far_slots;
-		const auto slots = transfer_.present(v[0]);
+		const auto slots = transfer_.present(v[0], v[19], v[21] != 0.0);
 		Ticket identities;
 		Buffer values;
 		identities.resize(6); // pass ID, skin, submitted LOD for each physical slot
@@ -95,7 +95,7 @@ class OpenRCNativeAmbient : public RefCounted {
 			identities.set(3 * i + 1, slot.skin);
 			identities.set(3 * i + 2, draw ? 1 : 0);
 			const std::array<double, 8> pose{
-				p.east, -p.down, -p.north, p.swing_x, p.swing_z, p.glow, v[21] ? 0. : p.flame, p.coverage};
+				p.east, -p.down, -p.north, p.swing_x, p.swing_z, p.glow, p.flame, p.coverage};
 			std::copy(pose.begin(), pose.end(), values.ptrw() + 8 * i);
 			draws += draw;
 		}
@@ -226,7 +226,7 @@ class OpenRCNativeAmbient : public RefCounted {
 		if (features_ & witness)
 			draws = spare > 0;
 		if ((features_ & balloon) && balloon_.active()) {
-			const auto p = balloon_.present(v[0]);
+			const auto p = balloon_.present(v[0], v[19], v[21] != 0.0);
 			const double x = p.east - v[1], y = -p.down - v[2], z = -p.north - v[3];
 			const double depth = x * v[4] + y * v[5] + z * v[6];
 			const double half = std::tan(v[15] * ambient_passes::pi / 360.0);
@@ -239,7 +239,7 @@ class OpenRCNativeAmbient : public RefCounted {
 				lod = 0;
 			if (lod) {
 				ball = pack(std::array<double, 10>{p.east, -p.down, -p.north, p.swing_x, p.swing_z, p.glow,
-												   v[21] ? 0. : p.flame, p.coverage, double(balloon_.skin()),
+												   p.flame, p.coverage, double(balloon_.skin()),
 												   double(lod)});
 				++draws; // Every shipped LOD has one indexed surface.
 			}

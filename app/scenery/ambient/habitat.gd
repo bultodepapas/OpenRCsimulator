@@ -2,6 +2,7 @@
 ## sibling on field replacement. No timer, random source or simulation callback.
 extends Node3D
 
+const StormBank := preload("res://render/weather/storm_bank.gd")
 const Incident := preload("res://scenery/ambient/habitat_light.gd")
 const FieldData := preload("res://data/field_loader.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
@@ -174,6 +175,8 @@ func present(packet: PackedFloat64Array, camera: Camera3D) -> void:
 			return
 		if _rain==null:
 			_rain=_volume("RainSpectrum","habitat_rain")
+			var material := _rain.material_override as ShaderMaterial
+			material.set_shader_parameter(&"shaft_texture", load(StormBank.RAIN_TEXTURE))
 		_update_volume(_rain,packet,_point(packet,9),extent,packet[15],packet[16]*0.0006,density)
 	elif _rain!=null:
 		_rain.hide()

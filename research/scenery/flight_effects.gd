@@ -1,6 +1,7 @@
 ## SC-SKY-02. Exercise all study owners in one native stock flight. The sky-only
 ## and field captures separately check which of these submissions reach pixels.
 ## --player-balloon=classic|detailed|off exercises a menu-launched flight in Calm.
+## Add --night-out=<fresh directory> to capture the first night burn from pilot height.
 extends SceneTree
 
 const FieldDetail := preload("res://render/field_detail_preferences.gd")
@@ -18,12 +19,26 @@ func _run() -> void:
 	root.add_child(viewport)
 	var flight: Node = MainScene.instantiate()
 	var model := ""
+	var night_out := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--player-balloon="):
 			model = arg.trim_prefix("--player-balloon=")
+		elif arg.begins_with("--night-out="):
+			night_out = arg.trim_prefix("--night-out=")
 	if model not in ["", "classic", "detailed", "off"]:
 		quit(1)
 		return
+	if not night_out.is_empty():
+		if model not in ["classic", "detailed"] or DisplayServer.get_name() == "headless" \
+				or not night_out.is_absolute_path() or DirAccess.dir_exists_absolute(night_out) \
+				or DirAccess.make_dir_recursive_absolute(night_out) != OK:
+			printerr("Night capture needs a balloon model, a rendered window and a fresh absolute directory")
+			quit(1)
+			return
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		flight.lighting_config = flight.LightingConfig.defaults()
+		flight.lighting_config.mode = "astronomical"
+		flight.lighting_config.local_seconds = 19 * 3600
 	if model.is_empty():
 		flight.set_user_args(PackedStringArray(["--quick-flight", "--ambient-study=combined", "--start=runway",
 			"--physics-backend=native", "--weather=calm", "--sky=clear", "--soundscape=off", "--crash-effects=off"]))
@@ -71,6 +86,8 @@ func _run() -> void:
 		print("SC-SKY combined ", JSON.stringify({tick = owner._committed, mask = owner._features,
 			draws = owner.submitted_draws, balloon_visible = owner._balloon.is_visible_in_tree(),
 			habitat_sites = owner._anchors.size(), backend = flight.session.stage_backend_identity()}))
+		if ok and not night_out.is_empty():
+			ok = await _capture_night(viewport, flight, owner, camera, night_out)
 		owner._spare = 0
 		flight._present_ambient(true)
 		ok = ok and owner.submitted_draws == 0 and not owner.visible
@@ -78,3 +95,33 @@ func _run() -> void:
 	await process_frame
 	print("SC-SKY combined flight ", "passed" if ok else "failed")
 	quit(0 if ok else 1)
+
+
+func _capture_night(viewport: SubViewport, flight: Node, owner: Node3D, camera: Camera3D, out: String) -> bool:
+	flight.set_process(false)
+	for layer: CanvasLayer in flight.find_children("*", "CanvasLayer", true, false):
+		layer.hide()
+	for batch in 600:
+		for step in 12:
+			flight.session.sim.step()
+		flight._present_ambient()
+		if not owner.last_failure.is_empty():
+			return false
+		if not owner._balloon.visible:
+			continue
+		var glow: float = owner._balloon._material.get_shader_parameter("glow")
+		if glow > 0.97:
+			var sun: float = flight._lighting.solar.elevation_deg
+			print("SC-BAL Club night ", JSON.stringify({tick = owner._committed, elevation = sun,
+				draws = owner.submitted_draws, glow = glow}))
+			for fov: float in [50.0, 8.0]:
+				camera.fov = fov
+				camera.look_at(owner._balloon.global_position + Vector3.DOWN * 2.5, Vector3.UP)
+				flight._present_ambient(true)
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var image := viewport.get_texture().get_image()
+				if image == null or image.save_png(out.path_join("club-%d.png" % int(fov))) != OK:
+					return false
+			return sun < -12.0 and owner.submitted_draws == 1
+	return false

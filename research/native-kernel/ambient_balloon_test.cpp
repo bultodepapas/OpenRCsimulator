@@ -58,7 +58,20 @@ void calm() {
 		if (first_flame > 0 && first_climb < 0 && pose.down < last_down) first_climb = t;
 		const int age = t - first_flame + 1;
 		if (first_flame > 0) {
-			if (age == 6) assert(std::abs(pose.glow - 0.5) < 1e-12);
+			if (age == 6) {
+				assert(std::abs(pose.glow - 0.5) < 1e-12);
+				const auto softened = b.present(0, -18, true);
+				assert(softened.glow > 0 && softened.glow < 0.002 && softened.flame == 0);
+			}
+			if (age == 144) {
+				const auto day = b.present(0, 35);
+				const auto twilight = b.present(0, -0.5);
+				const auto reduced = b.present(0, -18, true);
+				assert(std::abs(day.glow - 0.10) < 1e-12 && std::abs(twilight.glow - 0.55) < 1e-12);
+				assert(pose.glow == 1 && std::abs(reduced.glow - 0.32) < 1e-12);
+				assert(day.flame == pose.flame && reduced.flame == 0 && day.down == reduced.down);
+				assert(pose.flame >= 0.88 && pose.flame <= 1.0 && b.present(0).flame == pose.flame);
+			}
 			if (age == 960) assert(pose.glow == 1 && pose.flame == 0);
 			if (age == 996) assert(std::abs(pose.glow - 0.5) < 1e-12);
 			if (age == 1032) assert(pose.glow == 0 && pose.flame == 0);

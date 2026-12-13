@@ -156,9 +156,9 @@ class Director {
 
 	// A presentation sample neither advances a tick nor requests weather. Subtract
 	// integer origins first so long sessions retain sub-tick precision.
-	Pose present(double fraction) const {
+	Pose present(double fraction, double sun_elevation = -4.0, bool reduced_flashes = false) const {
 		Pose pose;
-		if (!active_ || !(fraction >= 0 && fraction <= 1))
+		if (!active_ || !(fraction >= 0 && fraction <= 1) || !std::isfinite(sun_elevation))
 			return pose;
 		const double cursor = double(last_ - origin_) + fraction - 12.0;
 		const double weight = std::clamp((cursor - double(endpoint_ - 12)) / 12.0, 0.0, 1.0);
@@ -170,8 +170,19 @@ class Director {
 		pose.swing_x = limit * std::tanh(mix(previous_.swing_x, current_.swing_x) / limit);
 		pose.swing_z = limit * std::tanh(mix(previous_.swing_z, current_.swing_z) / limit);
 		const double age = cursor - double(ignition_);
-		pose.glow = smooth(age / 12.0) * (1.0 - smooth((age - pulse_ticks) / 72.0));
-		pose.flame = age >= 0 && age < pulse_ticks ? smooth(age / 12.0) : 0.0;
+		// Visibility follows the Club's twilight transition. Only the heat
+		// controller opens the burner; sun and flash settings affect display.
+		const double night = smooth((3.0 - sun_elevation) / 7.0);
+		const double contrast = 0.10 + 0.90 * night;
+		const double rise = reduced_flashes ? 144.0 : 12.0;
+		pose.glow = contrast * (reduced_flashes ? 0.32 : 1.0) *
+					smooth(age / rise) * (1.0 - smooth((age - pulse_ticks) / 72.0));
+		if (!reduced_flashes && age > 0 && age < pulse_ticks) {
+			// Subtle change in jet length, locked to this burner and accepted time.
+			const double seconds = age / 240.0;
+			pose.flame = smooth(age / 12.0) * (0.94 + 0.04 * std::sin(13.0 * seconds) +
+											  0.02 * std::sin(29.0 * seconds));
+		}
 		pose.coverage = exit_tick_ ? 1.0 - smooth((std::abs(pose.east) - 447.0) / 48.0) : 1.0;
 		return pose;
 	}

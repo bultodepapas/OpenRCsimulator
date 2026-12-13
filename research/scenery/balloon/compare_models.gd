@@ -1,6 +1,6 @@
 ## Isolated SC-BAL comparison. Run the pinned, windowed Godot editor with
 ## --path app --resolution 1920x1080 --script <absolute path to this script>
-## -- --out=<fresh directory>. Each pass uses one fixed camera and one visible balloon.
+## -- --out=<fresh directory> [--night]. Each pass uses one fixed camera and one visible balloon.
 extends SceneTree
 
 const Balloon := preload("res://scenery/ambient/balloon.gd")
@@ -10,6 +10,7 @@ const RASTER := Vector2i(1920, 1080)
 const FRAMES := 90
 const WARMUP := 30
 
+var _night := "--night" in OS.get_cmdline_user_args()
 var _out := ""
 var _models: Array[Node3D] = []
 var _camera: Camera3D
@@ -41,16 +42,16 @@ func _run() -> void:
 	DisplayColor.configure(root)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.54, 0.72, 0.87)
+	env.background_color = Color("#091021") if _night else Color(0.54, 0.72, 0.87)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.91, 0.93, 0.98)
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.035 if _night else 0.72
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, 40, 0)
-	sun.light_energy = 1.15
+	sun.light_energy = 0.018 if _night else 1.15
 	root.add_child(sun)
 	_camera = Camera3D.new()
 	_camera.fov = 50.0
@@ -76,7 +77,7 @@ func _run() -> void:
 	var report := {
 		engine = Engine.get_version_info().string, adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), driver = RenderingServer.get_current_rendering_driver_name(),
-		os = OS.get_name(), viewport_px = [root.size.x, root.size.y], scale_3d = root.scaling_3d_scale,
+		night = _night, os = OS.get_name(), viewport_px = [root.size.x, root.size.y], scale_3d = root.scaling_3d_scale,
 		msaa = root.msaa_3d, vsync = DisplayServer.window_get_vsync_mode(), max_fps = Engine.max_fps,
 		samples_per_pass = FRAMES, warmup_per_pass = WARMUP, passes = _passes
 	}
@@ -94,7 +95,7 @@ func _measure(view: Dictionary, index: int) -> bool:
 	var label := "classic" if index == 0 else "detailed"
 	_models[1 - index].hide()
 	var lod := int(view.lod) if index == 1 else 1
-	_models[index].publish(Vector3.ZERO, Vector2(0.02, -0.025), 0.25, 0.75, 1.0, 0, lod)
+	_models[index].publish(Vector3.ZERO, Vector2(0.02, -0.025), 1.0 if _night else 0.25, 0.94 if _night else 0.75, 1.0, 0, lod)
 	for frame in WARMUP:
 		await RenderingServer.frame_post_draw
 	var rid := root.get_viewport_rid()

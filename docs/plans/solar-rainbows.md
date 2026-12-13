@@ -1,12 +1,25 @@
 # Sunlit rain and sprinkler rainbows
 
-**SC-RAINBOW · Developer plan · 12 December 2026**
+**SC-RAINBOW · Developer plan**
 
 [Scenery and budgets](../SCENERY-PLAN.md#native-sky-passes) · [Storms](sky-clouds-weather.md) · [Sun](sun.md) · [Evidence and photographs](../research/scenery-investigations/SC-RAINBOW-00/README.md) · [Interactive study](../../research/scenery/rainbow/Rainbow-Study.html) · [C++ reference](../../research/scenery/rainbow/RainbowLab.cpp)
 
 A clear patch opens behind the pilot. A short red rim appears on the sunlit side of the distant shower. Green and soft blue follow underneath. The rim fades over a gap in the rain. The aircraft banks in front of it. From the cockpit, flying low past an irrigated field, a few degrees of the same spectrum appear against dark crops and slip away as the viewing angle changes.
 
-**Build the distant fragment first.** One optical model serves both scenes. Use the existing rain geometry for the first prototype. Introduce a single local spray source only after the distant case passes. Weather and viewing geometry set the timing. No chance roll, countdown, lens overlay or change to flight physics. Leave both production paths disabled until qualified. This branch delivers the design and offline studies against [main 2de1aef](https://github.com/bultodepapas/OpenRCsimulator/tree/2de1aefe540f34bc204805b5e0d4dd53d00c2de1).
+The stock Club flight has two developer studies, `--ambient-study=rainbow` and `--ambient-study=spray`. The current implementation uses one spectral lookup, a finite illuminated storm volume and a separate pasture sprinkler. Both require the native Club flight on an admitted renderer. [Study controls and admission](../research/scenery-implementation/SC-SKY-01/README.md#run-a-study)
+
+## Visual priorities after the first playable pass
+
+The first side-by-side showed a smooth oval of light with an almost continuous colored rim. R3c now uses falling shafts at two scales inside the original wet bounds. The broad shaft interrupts the rim and the fine structure carries into the brighter interior. R4c keeps a neutral outer spray around a narrower color-bearing core. The relative drop fractions are art parameters. [Matched images, capture recipe and limits](../research/scenery-implementation/SC-RAINBOW-R3/README.md)
+
+| Order | Change to pursue | How to judge it |
+| --- | --- | --- |
+| 1 · R2c, R3c | Resolve a passing cloud shadow across the illuminated side of the shower. Compare spatial samples at the water with the denser reference before replacing the current conservative whole-patch light estimate. | From the repeatable Club view, one end of the rim should fade first. Inspect the off/on difference for light in a known shaded or dry gap. Repeat from a second bearing and after a camera cut. |
+| 2 · R0c, R6e | Follow the shower from the pilot and the Ugly Stik cockpit through a turn, with normal exposure. Record how much arc survives in the stock weather and for how long. | Inspect the original frames at 1080p and at pilot zoom. Track the red outer edge against the bank and ask a pilot to identify the aircraft's bank as it crosses the fragment. |
+| 3 · R4b–c | Survey the sprinkler at close range under steady and changing wind. Compare the neutral fringe, width and landing area with reference spray; calibrate the coarse fraction at fixed exposure. | Keep continuity from nozzle to ground in shade. From FPV, the colors should appear only on the appropriate viewing cone while the wet stream continues past it. |
+| 4 · R5–6 | Sweep the camera past the edge and inside the volume. Compare a higher depth-sample reference, resolve transparent storm/lake ordering and profile the two effects independently on hardware. | Look for shimmer or a doubled rim in motion. Record frame costs, display and internal pixel sizes, including an Apple Retina run, against the R5 budgets before admitting a player-facing option. |
+
+The sections below retain the optical contract, original alternatives and acceptance criteria. The installed storm path follows **R3c**. R3a and R3b describe the alternative sheet experiment.
 
 ## What should look convincing
 

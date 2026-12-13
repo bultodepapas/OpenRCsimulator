@@ -8,46 +8,14 @@ uniform vec3 direct_rgb;
 uniform float incident;
 uniform float water_density;
 uniform float haze_density;
+// The phase table is peak-normalized. Scale its scene-linear source before haze
+// and coverage, using the same response for distant rain and coarse spray.
+const float SPECTRAL_RESPONSE = 3.0;
 
-uniform vec3 nozzle;
-uniform vec3 path[8];
 varying vec3 world_p;
 
 void vertex() { world_p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 
-// Integrate a compact quadratic density along the clipped camera ray. A broad
-// proxy with four evenly spaced samples can miss the thin, near-nozzle stream.
-float spray_column(vec3 origin, vec3 ray, float near_m, float far_m) {
-	float column = 0.0;
-	for (int i = 1; i < 8; i++) {
-		vec3 start = path[i-1];
-		vec3 segment = path[i]-start;
-		float span = length(segment);
-		if (span <= 0.0001) { continue; }
-		vec3 tangent = segment/span;
-		vec3 side = normalize(cross(tangent, abs(tangent.y)>0.99 ? vec3(1,0,0) : vec3(0,1,0)));
-		vec3 up = cross(side,tangent);
-		float age = (float(i)-0.5)/7.0;
-		// Neighbouring lobes overlap. The 95 cm lateral cap remains within
-		// CPU bounds and the broader downstream fan retains a tapered tail.
-		vec3 axes = vec3(0.075+0.87*age,0.07+0.34*age,0.84*span);
-		vec3 delta = origin-(start+0.5*segment);
-		vec3 q = vec3(dot(delta,side),dot(delta,up),dot(delta,tangent))/axes;
-		vec3 v = vec3(dot(ray,side),dot(ray,up),dot(ray,tangent))/axes;
-		float k = dot(v,v);
-		float mid = -dot(q,v)/k;
-		vec3 nearest = q+mid*v;
-		float peak = 1.0-dot(nearest,nearest);
-		if (peak<=0.0) { continue; }
-		float half_path = sqrt(peak/k);
-		float left = max(near_m-mid,-half_path);
-		float right = min(far_m-mid,half_path);
-		if (left<right) {
-			column += (right-left)*(peak-k*(right*right+right*left+left*left)/3.0);
-		}
-	}
-	return max(column,0.0);
-}
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 dir = normalize(world_p-eye);
@@ -57,6 +25,10 @@ void fragment() {
 	vec2 dx = dFdx(lut_uv);
 	vec2 dy = dFdy(lut_uv);
 	vec3 p = (eye-center)/radii, d = dir/radii;
+#ifdef DISTANT_RAIN
+	vec3 ray_dx = dFdx(d);
+	vec3 ray_dy = dFdy(d);
+#endif
 	float a=dot(d,d), b=dot(p,d), c=dot(p,p)-1.0;
 	float discriminant = b*b-a*c;
 	if(discriminant<=0.0) { discard; }
@@ -77,25 +49,39 @@ void fragment() {
 	}
 	if (exit_at<=enter) { discard; }
 	float amount = 0.0;
-	if (spray) {
-		amount = spray_column(eye-nozzle,dir,enter,exit_at);
-	} else {
-		float step_m = (exit_at-enter)*0.25;
-		for (int i=0; i<4; i++) {
-			vec3 at = eye+dir*(enter+(float(i)+0.5)*step_m);
-			vec3 local = (at-center)/radii;
-			float shaft = 0.65+0.35*cos(8.0*local.x+2.4*sin(3.0*local.z));
-			amount += max(0.0,1.0-dot(local,local))*shaft*step_m;
-		}
+	float coarse_fraction = 1.0;
+#ifdef DISTANT_RAIN
+	// Anchor the slabs to the storm. On a partial last slab, both the density
+	// sample and its footprint cover only water in front of the opaque hit.
+	float unclipped_exit = (-b + root) / a;
+	vec4 uv = vec4(shaft_coords(p + d * enter), shaft_coords(p + d * unclipped_exit));
+	vec4 uv_dx = shaft_ray_uv(p, d + ray_dx) - uv;
+	vec4 uv_dy = shaft_ray_uv(p, d + ray_dy) - uv;
+	float step_m = (unclipped_exit - enter) / 3.0;
+	for (int i = 0; i < 3; i++) {
+		float start = enter + float(i) * step_m;
+		float span = clamp(exit_at - start, 0.0, step_m);
+		if (span <= 0.0) { break; }
+		float fraction = (start - enter + 0.5 * span) / (unclipped_exit - enter);
+		float shaft = wet_shaft(mix(uv.xy, uv.zw, fraction),
+				mix(uv_dx.xy, uv_dx.zw, fraction), mix(uv_dy.xy, uv_dy.zw, fraction), shaft_coords(d * span));
+		vec3 mid = p + d * (start + 0.5 * span);
+		float envelope = max(0.0, 1.0 - dot(mid, mid) - a * span * span / 12.0);
+		amount += shaft * span * envelope;
 	}
+#else
+	vec2 columns = spray_columns(eye-nozzle,dir,enter,exit_at);
+	amount = columns.x;
+	coarse_fraction = clamp(columns.y / max(amount, 0.000001), 0.0, 1.0);
+#endif
 	float coverage=1.0-exp(-amount*water_density);
 	vec3 spectrum=vec3(0.0);
 	if(incident>0.0 && theta<radians(78.0)){
-		spectrum=textureGrad(bow_lut,lut_uv,dx,dy).rgb*direct_rgb*incident;
+		spectrum = textureGrad(bow_lut, lut_uv, dx, dy).rgb * direct_rgb
+				* (SPECTRAL_RESPONSE * incident * coarse_fraction);
 	}
 	float transmission=exp(-haze_density*max(0.0,enter));
-	// The original storm already supplies the neutral water. Additive atmospheric
-	// light is composited by its separate material; spray includes neutral scatter.
+	// The storm curtains supply neutral water. Spray carries its own neutral scatter.
 	ALBEDO=encode_for_engine((vec3(0.20,0.23,0.24)*float(spray)+spectrum)*transmission);
 	ALPHA=coverage;
 }

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Habitat := preload("res://scenery/ambient/habitat.gd")
 const Layer := preload("res://scenery/ambient/layers.gd").PRIMARY
+const ShaderClock := preload("res://render/shader_clock.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 var _failed := 0
@@ -20,7 +21,7 @@ func _check(ok: bool, label: String) -> void:
 
 func _test() -> void:
 	Exposure.set_value(1.0)
-	LightingPolicy.register()
+	ShaderClock.register()
 	var owner := Node3D.new()
 	root.add_child(owner)
 	var camera := Camera3D.new()
@@ -122,12 +123,44 @@ func _capture_controls(owner: Node3D, habitat: Habitat, camera: Camera3D, row: P
 	row[14]=350
 	habitat.present(row,camera)
 	var lit := await _image(directory,"daylight-rain")
+	var whole := Rect2i(Vector2i.ZERO, lit.get_size())
+	ShaderClock.update(16.0)
+	var falling := await _image(directory,"rain-at-16s")
+	var motion_delta := _max_delta(lit,falling,whole,4)
+	_check(motion_delta > 0.015,"falling shafts evolve under a fixed Sun and camera")
+	var held := await _image(directory,"rain-at-16s-held")
+	_check(held.get_data() == falling.get_data(),"rain holds at the same simulation time")
+	ShaderClock.update(1024.0 - 1.0 / 240.0)
+	var last_tick := await _image(directory,"rain-before-wrap")
+	_check(_max_delta(last_tick,lit,whole,2)<0.02,"no visible jump across the last tick of the clock")
+	ShaderClock.update(1024.0)
+	var restored := await _image(directory,"rain-clock-wrap")
+	_check(restored.get_data() == lit.get_data(),"wrapped clock restores the initial rain")
+	ShaderClock.update(0.0)
 	row[1]=0
 	habitat.present(row,camera)
 	var baseline := await _image(directory,"dry")
-	var whole := Rect2i(Vector2i.ZERO,baseline.get_size())
-	_check(_max_delta(lit,baseline,whole,8)>0.025,"known daylight rain produces resolved spectral light")
 	row[1]=1
+	row[5] *= -1
+	habitat.present(row,camera)
+	var sunward := await _image(directory,"sunward")
+	_check(_max_delta(sunward,baseline,whole,4)==0.0,"no spectrum toward the Sun")
+	row[5] *= -1
+	# A deeper vertical screen of drops intersects both optical orders. The
+	# ordinary Club shower generally supports just a fragment of the primary.
+	var solar_height := 46.5
+	var high_rain := row.duplicate()
+	high_rain[4]=sin(deg_to_rad(solar_height))
+	high_rain[5]=cos(deg_to_rad(solar_height))
+	high_rain[13]=980.0
+	habitat.present(high_rain,camera)
+	var double_bow := await _image(directory,"two-orders")
+	for band: Array in [[40.9,-1.0],[42.0,1.0],[51.1,1.0],[53.0,-1.0]]:
+		var direction := Vector3(0,tan(deg_to_rad(float(band[0])-solar_height)),-1)
+		var xy := Vector2i(camera.unproject_position(camera.position+direction*2500.0))
+		var rgb := double_bow.get_pixelv(xy)-baseline.get_pixelv(xy)
+		_check((rgb.r-rgb.b)*float(band[1])>0.006,"spectral edge at %.1f degrees" % band[0])
+	_check(_max_delta(lit,baseline,whole,8)>0.025,"known daylight rain produces resolved spectral light")
 	row[15]=0
 	habitat.present(row,camera)
 	var shade := await _image(directory,"shaded-rain")
@@ -153,7 +186,21 @@ func _capture_controls(owner: Node3D, habitat: Habitat, camera: Camera3D, row: P
 	var mask := Rect2i(middle-Vector2i(35,6),Vector2i(70,12))
 	_check(_max_delta(lit,baseline,mask,2)>0.025,"foreground mask overlaps positive rain")
 	_check(_max_delta(crossed,covered,mask,2)<0.008,"foreground suppresses all optical light")
+	# Give the slab the same angular extent and background color at all depths.
+	# Only the water between camera and blocker can contribute to this patch.
+	row[1]=1
+	habitat.present(row,camera)
+	wing.position.z=-2500.0
+	wing.scale=Vector3(2500.0/3.0,2500.0/3.0,1.0)
+	var inside := await _image(directory,"rain-inside-blocker")
+	wing.position.z=-3100.0
+	wing.scale=Vector3(3100.0/3.0,3100.0/3.0,1.0)
+	var behind := await _image(directory,"rain-before-blocker")
+	var partial_peak := _max_delta(inside,covered,mask,1)
+	var full_peak := _max_delta(behind,covered,mask,1)
+	_check(partial_peak>0.008 and partial_peak<full_peak-0.008,"partial and full rain columns resolve in order")
 	wing.hide()
+	row[1]=0
 	row[2]=1
 	row[20]=1
 	habitat.present(row,camera)
@@ -204,6 +251,7 @@ func _capture_controls(owner: Node3D, habitat: Habitat, camera: Camera3D, row: P
 			engine=Engine.get_version_info().string,fixture="finite optical volume, fixed Sun and primary camera",
 			daylight_peak=_max_delta(lit,baseline,whole,8),shade_peak=_max_delta(shade,baseline,whole,8),
 			foreground_peak=_max_delta(crossed,covered,mask,2),spray_color_peak=_max_delta(spray_lit,spray_dark,whole,4),
+			motion_peak=motion_delta,partial_peak=partial_peak,full_peak=full_peak,
 			min_wet_knot=smallest_knot,lantern_peak=lantern_peak,failures=_failed}, "  ")+"\n")
 
 

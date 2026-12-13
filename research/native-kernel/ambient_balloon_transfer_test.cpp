@@ -112,6 +112,14 @@ void refusal(Fault fault) {
 		const auto s = solo.present(0.25);
 		check_near(a[0].pose.east, s.east);
 		assert(a[0].pose.down == s.down && a[0].pose.glow == s.glow);
+		if (a[1].id) {
+			const auto reduced = pair.present(0.25, -18.0, true);
+			const auto daylight = pair.present(0.25, 30.0);
+			for (int i = 0; i < 2; ++i) {
+				assert(reduced[i].pose.flame == 0 && reduced[i].pose.glow <= 0.32 * a[i].pose.glow + 1e-12);
+				check_near(daylight[i].pose.glow, 0.10 * a[i].pose.glow);
+			}
+		}
 		if (fault == Fault::cut && t == first)
 			assert(a[0].pose.coverage == 0);
 		else

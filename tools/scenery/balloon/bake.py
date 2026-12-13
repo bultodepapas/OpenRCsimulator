@@ -55,6 +55,26 @@ def panel(skin, gore, row):
     return 0 if row < 2 else 1 + (gore // 2 + (row - 2) // 3) % 4
 
 
+def transmission(width, height, skirt):
+    """Relative interior light in cloth coordinates, shared by all presentations.
+
+    The upward jet lights the throat directly. Repeated scattering lights the
+    shoulders more softly. Doubled seams, webbing and the heat skirt transmit
+    less light. The mip chain averages these narrow features at pilot distance.
+    """
+    v = (np.arange(height)[:, None] + .5) / height
+    u = (np.arange(width)[None, :] + .5) / width
+    # Periodic distance to the stitched edge of each gore and each panel row.
+    tape = abs((u * 24 + .5) % 1 - .5)
+    seam = abs((v * 15 + .5) % 1 - .5)
+    direct = .72 * np.exp(-np.maximum(v - skirt, 0) / .27)
+    bounce = .28 * (1 - v * .55)
+    crown = np.clip((.97 - v) / .19, 0, 1)
+    layers = (1 - .95 * np.exp(-(tape / .046)**2)) * (1 - .41 * np.exp(-(seam / .046)**2))
+    response = (direct + bounce) * layers * crown * (v >= skirt)
+    return np.rint(255 * response).astype('uint8')
+
+
 def texture(skin):
     # Wrap at the load tape. Bake seams/transmission into filterable texels.
     swatches = [tuple(bytes.fromhex(rgb)) for rgb in SKINS[skin].split()]
@@ -73,10 +93,10 @@ def texture(skin):
             if v < 0.055:
                 rgb = (50, 40, 38)
             pixels.extend(round(c * strength) for c in rgb)
-            mask = math.exp(-((v - 0.26) / 0.20) ** 2) if 0.055 < v < 0.75 else 0
-            pixels.append(round(255 * mask * (0.05 if tape else 1.0)))
     out = io.BytesIO()
-    Image.frombytes('RGBA', (w, h), bytes(pixels)).save(out, format='PNG', compress_level=9)
+    image = Image.frombytes('RGB', (w, h), bytes(pixels))
+    image.putalpha(Image.fromarray(transmission(w, h, .055)))
+    image.save(out, format='PNG', compress_level=9)
     return out.getvalue()
 
 
@@ -271,7 +291,7 @@ def main():
     assets.update({name+'.png': texture(name) for name in SKINS})
     assets.update({'detailed_'+level+'.glb': detailed.build(Geometry(), level, MOUTH, LOWER, UPPER)
                    for level in detailed.LEVELS})
-    assets.update({'detailed_'+skin+'.png': detailed.cloth(palette) for skin, palette in SKINS.items()})
+    assets.update({'detailed_'+skin+'.png': detailed.cloth(palette, transmission) for skin, palette in SKINS.items()})
     for name, data in assets.items():
         path = OUT / name
         if args.check:

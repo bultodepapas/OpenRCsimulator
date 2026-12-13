@@ -131,14 +131,15 @@ class TransferDirector {
 
 	// Slots keep physical indices and integer identities until retirement; zero
 	// coverage costs zero draws. Rendering never advances or reserves a pass.
-	std::array<TransferSlot, 2> present(double fraction) const {
+	std::array<TransferSlot, 2> present(double fraction, double sun_elevation = -4.0,
+									   bool reduced_flashes = false) const {
 		std::array<TransferSlot, 2> out{};
 		if (!(fraction >= 0.0 && fraction <= 1.0))
 			return out;
 		for (int i = 0; i < 2; ++i) {
 			if (!ids_[i])
 				continue;
-			out[i] = {ids_[i], motion_[i].skin(), motion_[i].present(fraction)};
+			out[i] = {ids_[i], motion_[i].skin(), motion_[i].present(fraction, sun_elevation, reduced_flashes)};
 			if (!visible_)
 				out[i].pose.coverage = 0.0;
 		}

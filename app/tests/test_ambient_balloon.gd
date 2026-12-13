@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Balloon := preload("res://scenery/ambient/balloon.gd")
+const AmbientSky := preload("res://scenery/ambient_sky.gd")
 const Route := preload("res://scenery/ambient/balloon_route.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -8,6 +9,9 @@ const CollisionSetup := preload("res://scenery/collision_setup.gd")
 
 
 func _initialize() -> void:
+	assert(AmbientSky._sun_elevation({solar = {elevation_deg = -18.0}}, {sun_dir = Vector3.UP}) == -18.0)
+	var flowing_sun := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
+	assert(is_equal_approx(AmbientSky._sun_elevation({}, {sun_dir = flowing_sun, sun_elevation_deg = 0.0}), -2.0))
 	var field := FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
 	var result := CollisionSetup.build(field.field)
 	assert(result.ok and Route.clear(result.world), "Stock Club corridor obstructed")

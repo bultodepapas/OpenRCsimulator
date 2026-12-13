@@ -17,11 +17,39 @@ The comparison used Godot 4.8-beta2, 1920 × 1080 output and internal resolution
 
 Each number is the median time for the whole isolated viewport in one of two 90-frame passes per model and distance. Each pass had 30 warmup frames. The order was lightweight, detailed, detailed, lightweight. Both used one draw. A complete Club flight and other GPUs have separate performance costs. [Intel per-pass measurements](uhd630.json) · [RTX per-pass measurements](rtx3090.json) · [Measured input hashes](inputs.json)
 
-The [asset generator](../../../../tools/scenery/balloon/bake.py) bakes the geometry and six cloth colours for each representation. Lightweight loads only the original 540-triangle far mesh. Detailed has three meshes with 1,524, 5,328 and 13,924 triangles. Projected size determines which mesh the renderer submits. The close envelope encloses 2,199.74 m³ with its volume centroid 8.756 m above the mouth.
+The [asset generator](../../../../tools/scenery/balloon/bake.py) bakes the geometry and six cloth colours for each representation. Lightweight loads only the original 540-triangle far mesh. The daytime benchmark used Detailed meshes with 1,524, 5,328 and 13,924 triangles. Projected size determines which mesh the renderer submits. The close envelope encloses 2,199.74 m³ with its volume centroid 8.756 m above the mouth.
 
 The [comparison fixture](../../../../research/scenery/balloon/compare_models.gd) captures both distances. On a standalone host with Vulkan, run the following command from the repository root with a fresh output directory. Select `gl_compatibility` to repeat the Intel route. Shared hosts use their [admitted renderer routes](../../../../tools/testqueue/README.md). The measurement hosts imported an isolated copy of the same presenter and assets with the comparison script installed as `app/tests/compare_models.gd`.
 
 ```sh
 "$(app/get-godot.sh)" --path app --rendering-method forward_plus --resolution 1920x1080 \
   --script "$PWD/research/scenery/balloon/compare_models.gd" -- --out="$PWD/tmp/balloon-comparison"
+```
+
+## Night burner
+
+The six liveries use the same cloth transmission pattern. Light rises from the open throat, scatters through the dyed panels and falls off at the crown. Doubled seams, load tapes and the heat skirt attenuate the light. The two modeled burner jets widen above the coils, with a blue core and a warmer tip. Upward-facing surfaces catch a small reflection. The airborne Dawn Patrol and the grounded Levin glow guided the appearance. [Dawn Patrol photograph](https://commons.wikimedia.org/wiki/File:Albuquerque_Balloon_Fiesta_Dawn_Patrol.jpg) · [Levin photograph](https://commons.wikimedia.org/wiki/File:Hot_air_balloons_glowing_at_night_at_Lift_Off_Levin_night_glow.jpg)
+
+![Six detailed balloon liveries during the same native firing event](night-liveries.jpg)
+
+The native director derives the effect from each balloon’s four-second heating command and accepted simulation ticks. Full night contrast starts at −4° solar elevation and smoothly falls to 10% by +3°. Normal cloth response rises over 50 ms and fades over 300 ms after cutoff. Reduced flashes smooth the onset over 600 ms, limit peak cloth emission to 32% and suppress the visible jets. In the production shader, fabric, jets and hardware share an opaque draw. The detailed model uses 1,524, 5,376 and 13,972 triangles from Far to Close. Lightweight uses 540.
+
+The [Club night view](club-night.jpg) shows the burner during an Ugly Stik flight at the Club. Both panels use the pilot’s position at 1.7 m and the same accepted tick. The left view uses the normal 50° vertical field of view and the right uses an 8° zoom. The scene uses the Calm weather preset and fixed astronomical lighting at 19:00 at the reference equatorial site on the March equinox. The Sun is 13.16° below the horizon. [Player flight fixture](../../../../research/scenery/flight_effects.gd)
+
+**Night GPU timings at 1920 × 1080.** The stationary benchmark submits one Boyacá balloon against a dark background with the burner at peak cloth emission. Each range spans the medians of two 90-frame passes at 4× MSAA. Values are total GPU milliseconds for the isolated viewport. Both options used one draw. [Per-pass results and settings](night-gpu.json)
+
+| GPU and renderer | Distance | Lightweight | Detailed 3D |
+| --- | ---: | ---: | ---: |
+| Intel UHD 630, Linux OpenGL Compatibility | 580 m | 4.292–4.329 | 4.305–4.323 |
+| Intel UHD 630, Linux OpenGL Compatibility | 32 m | 5.217–5.291 | 5.935–5.945 |
+| RTX 3090, Windows Vulkan Forward+ | 580 m | 0.090 | 0.091 |
+| RTX 3090, Windows Vulkan Forward+ | 32 m | 0.116–0.122 | 0.146 |
+
+Append `--night` to the [comparison command above](#isolated-gpu-timings-13-december-2026) to repeat the GPU measurements. To capture the native pulse and the full Club view, use the pinned editor with a verified native stage and fresh output directories:
+
+```sh
+"$(app/get-godot.sh)" --path app --rendering-method forward_plus --resolution 1920x1080 \
+  --script "$PWD/research/scenery/balloon/night_glow.gd" -- --out="$PWD/tmp/balloon-night"
+OPENRC_SCENE_DETAIL=low "$(app/get-godot.sh)" --path app --rendering-method gl_compatibility --resolution 1920x1080 \
+  --script "$PWD/research/scenery/flight_effects.gd" -- --player-balloon=detailed --night-out="$PWD/tmp/club-night"
 ```

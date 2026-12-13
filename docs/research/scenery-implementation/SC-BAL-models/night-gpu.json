@@ -1,0 +1,218 @@
+{
+  "uhd630": {
+    "adapter": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+    "driver": "opengl3",
+    "engine": "4.8-beta2 (official)",
+    "max_fps": 0,
+    "msaa": 2,
+    "night": true,
+    "os": "Linux",
+    "passes": [
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 4.3289999961853,
+        "wall_median_ms": 5.054,
+        "wall_p95_ms": 5.854
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "detailed",
+        "triangles": 1524,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 4.32299995422363,
+        "wall_median_ms": 5.042,
+        "wall_p95_ms": 5.729
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "detailed",
+        "triangles": 1524,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 4.30499982833862,
+        "wall_median_ms": 5.011,
+        "wall_p95_ms": 5.646
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 4.29199981689453,
+        "wall_median_ms": 5.024,
+        "wall_p95_ms": 5.687
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "close",
+        "viewport_gpu_median_ms": 5.29099988937378,
+        "wall_median_ms": 6.073,
+        "wall_p95_ms": 6.787
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 3,
+        "model": "detailed",
+        "triangles": 13972,
+        "view": "close",
+        "viewport_gpu_median_ms": 5.94500017166138,
+        "wall_median_ms": 6.709,
+        "wall_p95_ms": 7.394
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 3,
+        "model": "detailed",
+        "triangles": 13972,
+        "view": "close",
+        "viewport_gpu_median_ms": 5.93499994277954,
+        "wall_median_ms": 6.699,
+        "wall_p95_ms": 7.639
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "close",
+        "viewport_gpu_median_ms": 5.21700000762939,
+        "wall_median_ms": 6.006,
+        "wall_p95_ms": 7.363
+      }
+    ],
+    "renderer": "gl_compatibility",
+    "samples_per_pass": 90,
+    "scale_3d": 1.0,
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "vsync": 0,
+    "warmup_per_pass": 30
+  },
+  "rtx3090": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "driver": "vulkan",
+    "engine": "4.8-beta2 (official)",
+    "max_fps": 0,
+    "msaa": 2,
+    "night": true,
+    "os": "Windows",
+    "passes": [
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 0.0900000035762787,
+        "wall_median_ms": 0.228,
+        "wall_p95_ms": 0.307
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "detailed",
+        "triangles": 1524,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 0.090999998152256,
+        "wall_median_ms": 0.228,
+        "wall_p95_ms": 0.276
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "detailed",
+        "triangles": 1524,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 0.090999998152256,
+        "wall_median_ms": 0.228,
+        "wall_p95_ms": 0.329
+      },
+      {
+        "distance_m": 580.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "flight-line",
+        "viewport_gpu_median_ms": 0.0900000035762787,
+        "wall_median_ms": 0.226,
+        "wall_p95_ms": 0.259
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "close",
+        "viewport_gpu_median_ms": 0.122000001370907,
+        "wall_median_ms": 0.229,
+        "wall_p95_ms": 0.27
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 3,
+        "model": "detailed",
+        "triangles": 13972,
+        "view": "close",
+        "viewport_gpu_median_ms": 0.145999997854233,
+        "wall_median_ms": 0.229,
+        "wall_p95_ms": 0.301
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 3,
+        "model": "detailed",
+        "triangles": 13972,
+        "view": "close",
+        "viewport_gpu_median_ms": 0.145999997854233,
+        "wall_median_ms": 0.229,
+        "wall_p95_ms": 0.288
+      },
+      {
+        "distance_m": 32.0,
+        "draws": 1,
+        "lod": 1,
+        "model": "classic",
+        "triangles": 540,
+        "view": "close",
+        "viewport_gpu_median_ms": 0.11599999666214,
+        "wall_median_ms": 0.229,
+        "wall_p95_ms": 0.311
+      }
+    ],
+    "renderer": "forward_plus",
+    "samples_per_pass": 90,
+    "scale_3d": 1.0,
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "vsync": 0,
+    "warmup_per_pass": 30
+  }
+}

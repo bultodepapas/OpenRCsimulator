@@ -24,6 +24,8 @@ The option is delivered as a ladder. Each tier is a visible improvement on its o
 
 Inputs for tiers 3 to 6 beyond the first delivery: [content census and technique review](../research/ray-tracing/2026-12-11-next-tier-inputs.md).
 
+The next goal, realism (lit reflections, sky and bounce light, surface data at hits, and the raster inputs they depend on), is planned in [ray-traced realism](ray-traced-realism.md) after the [VQ-RTL-00 review](../research/ray-tracing/VQ-RTL-00/README.md) of 2026-12-13.
+
 The owner's target, stated on 2026-12-11, is ray tracing across the whole game: sun and moon shadows, the aircraft, lighting, night flying, LEDs and lamps. The hardware ladder is the RTX 3060 Ti first, then the RTX 3090, then current top cards with NVIDIA's technologies.
 
 | Hardware class | Intended preset | Tiers |
@@ -389,9 +391,9 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 | VQ-RT-M1 | Tier 5 wanted for tier 6, or vegetation shadows judged the limiting defect | Material table: one texture array of albedo and alpha per registered material, sampled at candidate hits. Static vegetation first. | Alpha decision matches the reference; cost per alpha layer measured |
 | VQ-RT-M2 | M1 positive | Move static vegetation to the ray-traced set. Wind-deformed trees only if a per-frame rebuild fits. Trial opacity micromaps where the device accelerates them. | Tier budgets hold on Club |
 | VQ-RT-R0 | Added 2026-12-11: glossy aircraft surfaces reflect the sky where the airframe or the ground blocks it | Ray-traced specular occlusion in the engine's reflection path: for pixels below a roughness limit, one ray along the reflection direction against the caster scene scales the sky and probe reflection. No material table. | Canopy, film and metal lose the false sky reflection in a close view; cost measured; no change on rough surfaces |
-| VQ-RT-R1 | M2 delivered | Lake reflection as a drop-in for the planar texture: trace the mirrored view ray, shade hits from the material table, sun visibility and sky. One ray per pixel, no denoiser. | Costs no more than the planar path; aircraft, trees and horizon present and stable |
-| VQ-RT-R2 | A demonstrated canopy or film reflection defect | Mirror-like canopy reflection only | Its own budget |
-| VQ-RT-G1 | A demonstrated indirect-light gap | A sparse probe field updated over many frames | Separate plan before code |
+| VQ-RT-R1 | Superseded on 2026-12-13 by [VQ-RTL-L4](ray-traced-realism.md#45-light-transport-engine-lane) | Lake reflection as a drop-in for the planar texture: trace the mirrored view ray, shade hits from the material table, sun visibility and sky. One ray per pixel, no denoiser. | Costs no more than the planar path; aircraft, trees and horizon present and stable |
+| VQ-RT-R2 | Superseded on 2026-12-13 by [VQ-RTL-L1 and L3](ray-traced-realism.md#45-light-transport-engine-lane) | Mirror-like canopy reflection only | Its own budget |
+| VQ-RT-G1 | Superseded on 2026-12-13 by [VQ-RTL-L2 and L5](ray-traced-realism.md#45-light-transport-engine-lane) | A sparse probe field updated over many frames | Separate plan before code |
 | VQ-RT-P1 | Owner wants a maximum-quality NVIDIA mode | Bounded trial of the fork's path tracer on the RTX 3090 with Club and one aircraft: does OpenRC content render at all, and what is missing | A coverage list and a stop or continue decision |
 | VQ-RT-P2 | P1 or M2 positive, and a stills or replay need | Accumulating reference renderer for paused views | Separate plan before code |
 

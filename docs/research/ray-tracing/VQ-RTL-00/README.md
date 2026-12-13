@@ -7,7 +7,7 @@
 **Answer:** no. Ray tracing in the Full mode answers one question per term: *is this light blocked?* It removes sun, lamp, ambient and sky-reflection light where a caster is in the way, and adds nothing. It costs 0.34 ms at 1080p on the RTX 3090, about a tenth of a realistic ray-tracing budget for that card. The cartoon look comes from the light and the surfaces that this visibility multiplies, and ray tracing cannot repair those by tracing more visibility rays:
 
 1. **Ambient light is one constant colour.** Every shadowed surface, up-facing, wall or underside, gets the same bluish fill. Real shade is lit by a blue sky from above and by warm-green ground bounce from below.
-2. **Reflections show haze below the horizon.** The sky cubemap that every glossy surface reflects contains no ground, so the fuselage and wing undersides reflect bright horizon haze where the dark field should be. This is the main reason the paint looks like plastic.
+2. **Reflections show haze below the horizon.** The sky cubemap that glossy surfaces reflect in the High profile contains no ground, so the fuselage and wing undersides reflect bright horizon haze where the dark field should be. This is the main reason the paint looks like plastic.
 3. **Reflected objects are flat colour patches.** Where a ray-traced reflection hits a caster, the hit is one colour per object, lit without texture, normal or shadow.
 4. **The ground is a saturated procedural carpet.** Lambert-only lighting, no specular, photo detail only within 28–65 m, and ACES's per-channel curve pushes the greens toward neon.
 5. **Aircraft materials are single colours** with one roughness and no clearcoat, maps or wear.
@@ -28,7 +28,7 @@ Ranked by visual impact. Paths are under `app/` unless stated.
 | # | Finding | Evidence |
 | --- | --- | --- |
 | 1 | Flights with a time-of-day world, or with the appearance profile, light all ambient with one colour: `AMBIENT_SOURCE_COLOR`, `k·(0.4·zenith + 0.6·haze)`, fitted to the legacy Compatibility look. No sky directionality, no ground bounce. | `render/atmosphere.gd:379-393, 900-913, 1086-1090`; `render/world/sky_state.gd:81-87, 329-331` |
-| 2 | The sky shader clamps `EYEDIR.y` to 0, so the radiance cubemap (ambient and every reflection) shows horizon haze for the whole lower hemisphere. The sun disc is also excluded from the cubemap. | `render/sky.gdshader:4, 201-212` |
+| 2 | The sky shader clamps `EYEDIR.y` to 0, so the radiance cubemap shows horizon haze for the whole lower hemisphere. Every sky reflection in a flight with `REFLECTION_SOURCE_SKY` (the High profile) sees haze below the horizon. The cubemap keeps the original solar disc (line 335); limb darkening, moon and aureole are background-pass only, as the [sun plan](../../../plans/sun.md#2-model-what-is-implemented) records. | `render/sky.gdshader:4, 201-212, 335`; `render/atmosphere.gd:910`; `render/high_graphics_profile.gd:120` |
 | 3 | Ray-traced reflection hits are a per-instance sRGB colour packed in the 24-bit custom index, lit by the ambient colour or the roughest sky mip plus a fixed `0.25·(1+facing·L)` sun share: no texture, normal or shadow. One ray, 2.5 m range, roughness below 0.25 only; the clearcoat lobe is excluded. | lane patches `0007` (l.144-262), `0010` (l.217-344); `render/ray_tracing/controller.gd:120-127` |
 | 4 | Ray-traced ambient visibility is a scalar `ao = min(ao, vis)` on the constant ambient, over 1.5–5 m. A blocked ray adds nothing back (no bounce); SSAO and the traced term both darken the same light. | patch `0004` (l.112-201); `render/high_graphics_profile.gd:112-117` |
 | 5 | The A2 composite on the official engine scales colour by a fixed sun-to-ambient ratio (`0.77` fitted once on the Club default sky). | `render/ray_tracing/shadow_composite.gd:116-126`; `render/atmosphere.gd:452-454` |
@@ -75,9 +75,9 @@ Pattern: every renderer that looks real **lights its hits** (sun with a shadow r
 
 ### Denoising
 
-- **NVIDIA NRD** (REBLUR, RELAX, SIGMA): on an RTX 4080 at 1440p, REBLUR 2.55 ms, RELAX 3.25 ms, SIGMA 0.40 ms; SIGMA can run without history. Licence: "NVIDIA RTX SDKs" proprietary terms that forbid making the SDK subject to an open-source licence. OpenRC is MIT. [NRD](https://github.com/NVIDIA-RTX/NRD)
+- **NVIDIA NRD** (REBLUR, RELAX, SIGMA): on an RTX 4080 at 1440p, REBLUR 2.55 ms, RELAX 3.25 ms, SIGMA 0.40 ms; SIGMA can run without history. Licence: the NVIDIA RTX SDKs licence; usable in an MIT game as an optional, separately licensed module ([licensing record](../2026-12-13-rtx-sdk-licensing.md)). [NRD](https://github.com/NVIDIA-RTX/NRD)
 - **AMD FidelityFX Denoiser** (shadows, reflections), MIT, Vulkan and GLSL, spatio-temporal. [GPUOpen](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/denoiser/)
-- **DLSS Ray Reconstruction** needs noisy colour, diffuse and specular albedo, normals, roughness, motion vectors, depth and specular hit distance; it replaces the upscaler and its own TAA. Vulkan support and 1.0× scale *(unverified)*. [Streamline guide](https://raw.githubusercontent.com/NVIDIA-RTX/Streamline/main/docs/ProgrammingGuideDLSS_RR.md)
+- **DLSS Ray Reconstruction** needs noisy colour, diffuse and specular albedo, normals, roughness, motion vectors, depth and specular hit distance; it replaces the upscaler and its own TAA. Its integration guide lists a DLAA mode without upscaling (input size = output size), Linux support and NGX's Vulkan API, with driver 580 or newer ([licensing record](../2026-12-13-rtx-sdk-licensing.md#capabilities-on-our-targets-vulkan-windows-and-linux)). [Streamline guide](https://raw.githubusercontent.com/NVIDIA-RTX/Streamline/main/docs/ProgrammingGuideDLSS_RR.md)
 - Blue noise: NRD recommends Owen-scrambled Sobol for low sample counts; STBN helps most with a temporal filter. [STBN](https://research.nvidia.com/publication/2022-07_spatiotemporal-blue-noise-masks)
 - Godot `CompositorEffect` exposes motion vectors and prepass normal-roughness; stages include `PRE_OPAQUE`. [Docs](https://docs.godotengine.org/en/latest/classes/class_compositoreffect.html)
 
@@ -115,7 +115,7 @@ Pattern: every renderer that looks real **lights its hits** (sun with a shadow r
 
 ### Night lights
 
-- ReSTIR DI needs reuse; RTXDI is under the same proprietary NVIDIA licence and is built on NVRHI: borrow the algorithms (RIS over candidates, light trees), not the SDK. [RTXDI](https://github.com/NVIDIA-RTX/RTXDI) · [Conty Estevez & Kulla 2018](https://fpsunflower.github.io/ckulla/data/many-lights-hpg2018.pdf)
+- ReSTIR DI needs reuse. RTXDI is under the NVIDIA RTX SDKs licence (usable only in the optional NVIDIA module) and its samples are built on NVRHI; the algorithms (RIS over candidates, light trees) can also be written from the papers for the open build. [RTXDI](https://github.com/NVIDIA-RTX/RTXDI) · [Conty Estevez & Kulla 2018](https://fpsunflower.github.io/ckulla/data/many-lights-hpg2018.pdf)
 - RTX Remix: emissive meshes are noisier than primitive lights; pair a primitive light with the emissive mesh. [Remix docs](https://docs.omniverse.nvidia.com/kit/docs/rtx_remix/latest/docs/howto/learning-lighting.html)
 
 ### Hardware and budgets
@@ -138,4 +138,25 @@ Pattern: every renderer that looks real **lights its hits** (sun with a shadow r
 
 ## Captures (run 24)
 
-Pending: added when the run completes.
+Windows, RTX 3090, 1920×1080, 4× MSAA, 13 December 2026. Official Godot `4.8.beta2` against the lane (patches 0001–0011, 0013–0018) on its default route, which resolved to Full High on the engine scene (16 sun rays, 4 ambient rays to 5 m, 1 specular ray; 52 frames submitted in the close-up). Runner `run_evidence24.ps1` on the workstation, 14 steps, all passed with no error lines.
+
+![Official engine left, Full High right. Rows: close-up at noon, close-up at golden hour, chase in the morning, lake from 40 m in the morning, clubhouse in the afternoon, pilot's eye at noon](official-vs-full-run24-2026-12-13.jpg)
+
+| View | Pixels changed by more than 8 levels, Full against official |
+| --- | ---: |
+| Close-up, noon | 2.4 % |
+| Close-up, golden hour | 1.4 % |
+| Chase, morning | 1.7 % |
+| Lake from 40 m, morning | 3.2 % |
+| Clubhouse, afternoon | 9.3 % |
+| Pilot's eye, noon | 0.7 % |
+
+What the frames show:
+
+- Ray tracing changes little of the picture. The clear gain is local: porch and pavilion shade in the clubhouse view, a crisper and slightly darker aircraft shadow in the close-up.
+- The shade is dark enough. In the noon close-up, display-space shade on grass is 0.22–0.28 of the sunlit grass per channel with Full (0.26–0.35 official), bluer than the sunlit grass. What reads as fake is that the fill has the same colour everywhere and the grass is one uniform yellow-green (mean display sRGB 113, 133, 70 at the pilot's eye in both engines).
+- At golden hour both engines show a dark, muddy field with almost no visible shadow, as the [S8 review](../VQ-RT-S8/README.md) found.
+- **The lake is black on the official engine in the morning**, not only at sunset. With Full it is a pale grey-blue with ripple bands and no visible reflection of the trees or sky. Repair before any lake work ([plan step M3](../../../plans/ray-traced-realism.md#43-materials)).
+- The aircraft's paint is a flat red with a white highlight; its underside does not show the dark ground.
+
+These are display values after tonemapping. Scene-referred ratios need linear captures, which the plan's verification step V1 adds.

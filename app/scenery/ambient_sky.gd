@@ -252,7 +252,7 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	_view[17] = roundf(size.y * camera.get_viewport().scaling_3d_scale)
 	_view[18] = _spare
 	var visual := World.visual_state()
-	var elevation: float = visual.get("sun_elevation_deg", World.aircraft_sun_elevation(lighting))
+	var elevation := _sun_elevation(lighting, visual)
 	var preset := str(sky.get("preset", "classic"))
 	_view[19] = elevation
 	_view[20] = float(preset == "clear")
@@ -309,6 +309,16 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	visible = submitted_draws > 0
 	if capture:
 		print("ambient capture tick=%d draws=%d calls=%d batches=%d" % [_committed, submitted_draws, evaluations, accepted_batches])
+
+## Fixed-time lighting carries the true solar elevation separately from its
+## clamped light. The flowing sky interpolates the sun direction between samples.
+static func _sun_elevation(lighting: Dictionary, visual: Dictionary) -> float:
+	if not lighting.has("solar"):
+		var sun: Vector3 = visual.get("sun_dir", Vector3.ZERO)
+		if sun.is_finite() and sun.length_squared() > 0.0:
+			return rad_to_deg(asin(clampf(sun.normalized().y, -1.0, 1.0)))
+	return World.aircraft_sun_elevation(lighting)
+
 
 func _put(offset: int, vector: Vector3) -> void:
 	_view[offset] = vector.x
