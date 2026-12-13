@@ -18,6 +18,8 @@ void main() {
 #ifdef LIGHT_PASS
     vec3 uvz = lightPosition(p);
     gl_Position = vec4(2.0 * uvz.xy - 1.0, uvz.z, 1.0);
+    // Fault at first contact removes only the strut from the shadow pass.
+    if (draw.flags.w == 2u && vertex.w == 5.0) gl_Position = vec4(2, 2, 2, 1);
 #else
     world = p;
     role = uint(vertex.w);
@@ -25,6 +27,6 @@ void main() {
     gl_Position = vec4(2.0 * (plane - draw.eye.xy) * draw.eye.zw,
                        0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
     // Negative control removes a main wheel only from the camera.
-    if (draw.flags.w != 0u && role == 1u) gl_Position = vec4(2, 2, 2, 1);
+    if (draw.flags.w == 1u && role == 1u) gl_Position = vec4(2, 2, 2, 1);
 #endif
 }

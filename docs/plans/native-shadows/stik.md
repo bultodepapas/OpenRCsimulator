@@ -4,7 +4,7 @@
 
 Prove a low pass and a loaded landing in both directions. The pilot needs to distinguish real wheel clearance from a missing shadow. Use the procedural control and the [offline comparison](../../../native/README.md#ugly-stik-comparison) until the [standalone provider](implementation.md#admission-of-a-live-producer) is available. Nothing below requires loading the comparison application into a native build.
 
-The lab now exercises full-detail indexed geometry, relative gear channels, steering, spring travel, hold, release and reciprocal synthetic motion. It tests the shadow on a flat plane using a dedicated aircraft map. Keep packet 1a open. An actual landing needs accepted session samples, real clearance and a camera synchronized to the displayed attitude. The [current gear checks](../../../app/tests/test_gear_flex.gd) remain independent controls.
+The lab now exercises full-detail indexed geometry, relative gear channels, steering, spring travel, hold, release and reciprocal synthetic motion. The [landing comparison](../../../native/README.md#landing-endpoints) adds accepted 240 Hz samples in calm and moving crosswind, receiver depth and independent crossing records for both headings. Its flat plane, diagnostic camera and opaque blades leave the actual displayed flight comparison and packet 1a open. The [current gear checks](../../../app/tests/test_gear_flex.gd) remain independent controls.
 
 ## Build the comparison
 

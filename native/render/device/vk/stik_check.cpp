@@ -26,7 +26,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double y = double(p.y) + view.lift;
         double u = x*double(view.light_y) - y*view.light_x;
         double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
-        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 || y <= 0)
+        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 || (fixture.landing.empty() ? y <= 0 : y < -.01))
             throw std::runtime_error("incomplete Stik coverage");
         Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
         if (eye) {
@@ -43,6 +43,13 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         projected.push_back(q);
     }
     std::vector<Hit> result(w*h);
+    if (eye && !fixture.landing.empty()) {
+        // Clip the camera's first hit at the runway, including partially buried tyres.
+        for (int y = 0; y < h; ++y) {
+            const double groundZ = (y+.5-h/2)*double(view.width)/(.6*w);
+            std::fill_n(result.begin()+y*w, w, Hit{.5-.8*groundZ/32, 7});
+        }
+    }
     const auto& idx = fixture.indices;
     for (size_t i = 0; i < idx.size(); i += 3) {
         auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
@@ -94,6 +101,7 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
 } // namespace
 
 View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
+    if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
     for (auto p : fixture.frames.at(pose)) minY = std::min(minY, p.y);
     if (orientation >= 4) {
@@ -173,12 +181,18 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             const double worldX = view.center + (x+.5-width/2)*view.width/width;
             const int u = int(std::floor((1+worldX*view.light_y)*side/2));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
-            const bool shadow = inside && reference[v*side+u].depth < 1;
-            const bool snappedShadow = inside && snapped[v*side+u].depth < 1;
+            const double tapX = ((2*u+1.)/side-1.)/view.light_y;
+            const double plane = std::min(1., .5-tapX*view.light_x/4);
+            const bool shadow = inside && reference[v*side+u].depth < plane;
+            const bool snappedShadow = inside && snapped[v*side+u].depth < plane;
             snappedGround += sample[1] != (snappedShadow ? 0.f : 1.f);
             blocked += sample[1] == 0;
             wrongGround += sample[1] != (shadow ? 0.f : 1.f);
         }
+    }
+    if (!fixture.landing.empty()) {
+        const auto& sample = fixture.landing.at(pose);
+        std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
     std::cout << " pose=" << pose << " sun_x=" << view.light_x << " eye_px=" << visible
               << " shadow_px=" << blocked << " missed=" << missed << " extra=" << extra
