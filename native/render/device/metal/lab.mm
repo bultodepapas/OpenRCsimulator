@@ -5,6 +5,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 #include "../trial.hpp"
 #include "tape_io.hpp"
+#include "shaders.hpp"
 
 #include <cstring>
 #include <fstream>
@@ -137,8 +138,8 @@ struct Host {
     Host(const stik::Fixture* model, bool off, bool split, std::string_view fault) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
-        auto source = [NSString stringWithContentsOfFile:@LAB_METAL_SOURCE encoding:NSUTF8StringEncoding error:&error];
-        if (!source) throw std::runtime_error(error.localizedDescription.UTF8String);
+        auto source = [NSString stringWithUTF8String:metalSource];
+        require(source != nil,"invalid embedded Metal source");
         auto options = [MTLCompileOptions new];
         options.mathMode = MTLMathModeSafe;
         auto library = [device newLibraryWithSource:source options:options error:&error];

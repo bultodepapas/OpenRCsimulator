@@ -13,7 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <string_view>
-#include <fstream>
+#include "shaders.hpp"
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -75,15 +75,9 @@ struct Target {
 };
 
 UniqueShaderModule shader(Device device, const char *name) {
-    std::ifstream file(std::filesystem::path(LAB_SHADERS) / (std::string(name) + ".spv"),
-                       std::ios::binary | std::ios::ate);
-    auto bytes = file.tellg();
-    if (bytes <= 0 || bytes > 1024 * 1024 || bytes % 4)
-        throw std::runtime_error("missing or invalid shader");
-    std::vector<uint32_t> words(bytes / 4);
-    if (!file.seekg(0).read(reinterpret_cast<char *>(words.data()), bytes))
-        throw std::runtime_error("truncated shader");
-    return device.createShaderModuleUnique({{}, words});
+    auto words = module(name);
+    if (words.empty()) throw std::runtime_error("missing shader");
+    return device.createShaderModuleUnique({{}, words.size_bytes(), words.data()});
 }
 
 enum class Pass { Eye, World, Actor };

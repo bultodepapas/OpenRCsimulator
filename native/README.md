@@ -20,7 +20,7 @@ ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 
 The default cases cover [the neutral aircraft](#neutral-stik-asset), [cascade fitting](#cascade-fitting), [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
-Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
+Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The build [embeds](render/device/embed.py) the validated SPIR-V modules in the host.
 
 ```bash
 cmake -S native -B "$work/vk" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=ON
@@ -36,7 +36,7 @@ For a virtual X display prefix each display command with `xvfb-run -a -s '-scree
 
 ## Metal on Apple Silicon
 
-Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The build directory contains the shader source. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options for shelter only.
+Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The host embeds the source and compiles it on the selected device. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options for shelter only.
 
 ```bash
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
@@ -66,6 +66,21 @@ On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 pas
 | Linux software Vulkan 1920×1080 | 6 | 2 | 2 | 1 | 9 |
 
 The Mac desktop was locked. Its window path remains unverified. Runs include readback and validation overhead. Keep them out of performance comparisons.
+
+## Relocatable diagnostic
+
+Configure either device build with `-DSHADOW_FLIGHT_STREAM="$work/stream"` after [building the independent producer](../research/one-engine/stik/README.md#build-and-compare). Install to a fresh prefix. Replace `vk` with `metal` for the Apple build.
+
+```bash
+cmake --install "$work/vk" --config Release --component lab --prefix "$work/stage"
+mv "$work/stage" "$work/lab"
+printf '1 step 0 0 0 0.3\n2 pause\n3 reset\n' | "$work/lab/bin/stik_stream" --runway --view | \
+  "$work/lab/bin/shadow_lab" "$work/lab/share/openrc/stik.asset" flight
+```
+
+The [relocation check](tests/shadows/relocate.py) moves the installed files, records their SHA-256 digests and linked libraries, then runs the connected comparison from an empty working directory with fresh user cache paths. The only files in this profile are the producer, the host and the neutral asset. Without a configured producer, the component installs only the host and asset. Linux still needs the system libraries including GLFW, the Vulkan loader and OpenSSL. Apple uses system libraries and frameworks. The tests do not certify a clean OS image, package signing, interactive display or redistribution.
+
+On 13 December 2026, Linux Vulkan lavapipe passed 71/71 at 1920×1080. Apple M1 Metal offscreen passed 70/70 at both resolutions. Separate Linux 1080p and M1 2560×1600 rebuilds used only `native/` and the 38 source files reported by the producer compiler's `-MM` dependency scan. Neither source tree contained an app, GDScript or extension. Both ran the five-frame [connected test](tests/shadows/flight.py) after moving the source, build and install directories. The installed asset SHA-256 was `027f0dd20fee1b251e7f6df8d329fbe38b7e8d4bf0033c1793cd6aef77c449a1` on both.
 
 ## Bounded publication
 
