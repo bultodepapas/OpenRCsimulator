@@ -1,0 +1,268 @@
+{
+  "subject": "Scripted noon Ugly Stik, RTX 3090, application RT requested off",
+  "project_revision": "7ec67573700f201c971f0b2fedb40b09fc5df201",
+  "output_pixels": [
+    1920,
+    1080
+  ],
+  "controls": {
+    "official": {
+      "engine_exit": 0,
+      "engine_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": true,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "startup_surface_table_probe": false,
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    },
+    "base-on": {
+      "engine_exit": 0,
+      "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": true,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "startup_surface_table_probe": false,
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    },
+    "h0-on": {
+      "engine_exit": 0,
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": true,
+      "startup_surface_table_probe": false,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    },
+    "base-off": {
+      "engine_exit": 0,
+      "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": false,
+      "startup_surface_table_probe": false,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    },
+    "h0-off": {
+      "engine_exit": 0,
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": false,
+      "startup_surface_table_probe": false,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    },
+    "h0-table-on": {
+      "engine_exit": 0,
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "driver": "621.40",
+      "startup_scene_queries": true,
+      "startup_surface_table_probe": true,
+      "image_sha256": "7cd2b5d966da90fa3f21b197af900b31502ad66a609a3b5496888e795f162c86",
+      "draw_calls": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "primitives": {
+        "shadow": 291900,
+        "visible": 289167
+      },
+      "objects": {
+        "shadow": 328,
+        "visible": 288
+      },
+      "renderer": "forward_plus",
+      "capture_scene": "field",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time_of_day=noon --rt=off --out=capture.png"
+    }
+  },
+  "pixel_pairs": {
+    "official vs base-on": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    },
+    "base-on vs h0-on": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    },
+    "base-off vs h0-off": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    },
+    "base-on vs base-off": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    },
+    "h0-on vs h0-off": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    },
+    "h0-on vs h0-table-on": {
+      "changed": 0,
+      "max_channel_delta_8bit": 0,
+      "bbox": null
+    }
+  },
+  "capture_identity": {
+    "aircraft": "jensen-das-ugly-stik-60",
+    "clock_s": 1.5,
+    "pose": {
+      "basis_columns": [
+        [
+          -0.462604969739914,
+          -0.497551918029785,
+          0.733783841133118
+        ],
+        [
+          -0.265345752239227,
+          0.867434203624725,
+          0.420891344547272
+        ],
+        [
+          -0.845924496650696,
+          0.0,
+          -0.533302664756775
+        ]
+      ],
+      "position": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ]
+    },
+    "camera": {
+      "autozoom": true,
+      "far_m": 21000.0,
+      "fov_deg": 50.0,
+      "keep_aspect": 1,
+      "mode": "close-up",
+      "near_m": 0.25,
+      "projection": 0,
+      "transform": {
+        "basis_columns": [
+          [
+            -0.750583648681641,
+            0.0,
+            0.660775542259216
+          ],
+          [
+            0.364346623420715,
+            0.834246039390564,
+            0.413866132497787
+          ],
+          [
+            -0.551249325275421,
+            0.551392436027527,
+            -0.626171410083771
+          ]
+        ],
+        "position": [
+          19.9505577087402,
+          21.381908416748,
+          -95.4063034057617
+        ]
+      },
+      "viewport": [
+        1920.0,
+        1080.0
+      ]
+    },
+    "distance_to_camera_m": 2.50621604919434,
+    "route": "scripted-circle",
+    "seed": {
+      "kind": "not-used",
+      "note": "procedural shaders use fixed analytic noise; no RNG"
+    },
+    "physics_backend": {
+      "identity": {
+        "backend": "gdscript_reference"
+      },
+      "reason": "",
+      "requested": "gdscript_reference"
+    },
+    "capture_settle_frames": 2,
+    "preset": "current-default",
+    "msaa_3d": 2,
+    "scale_3d": 1.0
+  }
+}
