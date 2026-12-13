@@ -58,9 +58,9 @@ const CATALOG := {
 
 
 ## Draws prefab `id` into `kit` (local frame). Returns moving parts: [{kind, kit, pivot (local), axis, rate}] (may be empty).
-static func build(id: String, kit: MeshKit, seed: int, theme: String, fitted_roofs := false, west_pit_chairs := false) -> Array:
+static func build(id: String, kit: MeshKit, seed: int, theme: String, fitted_roofs := false, west_pit_chairs := false, pit_detail := "") -> Array:
 	match id:
-		"pit_shelter": return _pit_shelter(kit, seed, west_pit_chairs)
+		"pit_shelter": return _pit_shelter(kit, seed, west_pit_chairs, pit_detail)
 		"pavilion": return _pavilion(kit, seed, fitted_roofs)
 		"shed": _shed(kit)
 		"picnic_table": _picnic_table(kit)
@@ -96,7 +96,7 @@ static func _c(name: String) -> Color:
 # ---------------- the club ----------------
 
 ## Open pole-barn pit shelter: 28 m long (X), 5 m deep (Z), roof sloping back, corrugated light steel, furniture under it.
-static func _pit_shelter(k: MeshKit, seed: int, west_pit_chairs: bool) -> Array:
+static func _pit_shelter(k: MeshKit, seed: int, west_pit_chairs: bool, pit_detail: String) -> Array:
 	var length := 28.0
 	var depth := 5.0
 	var front_h := 3.2
@@ -241,7 +241,7 @@ static func _pit_shelter(k: MeshKit, seed: int, west_pit_chairs: bool) -> Array:
 	for i in 6:
 		var tx := -length * 0.5 + 2.4 + i * 4.6
 		var service := "charger" if i == 1 else "fuel" if i == 4 else ""
-		_pit_table(k, Vector3(tx, 0.1, depth * 0.5 - 1.1), seed * 31 + i, service)
+		_pit_table(k, Vector3(tx, 0.1, depth * 0.5 - 1.1), seed * 31 + i, service, pit_detail)
 	for i in 5:
 		var cx := -length * 0.5 + 4.2 + i * 5.3 + (Palette.hash01(seed, i, 7) - 0.5) * 1.2
 		if Palette.hash01(seed, i, 3) < 0.75:
@@ -252,7 +252,7 @@ static func _pit_shelter(k: MeshKit, seed: int, west_pit_chairs: bool) -> Array:
 			elif west_pit_chairs and i == 3:
 				at = Vector3(2.2, 0.1, 1.0) # Tuck the seat beneath the worktop.
 				yaw = PI
-			_folding_chair(k, at, yaw, seed + i)
+			PitChair.build(k, at, yaw, seed + i, pit_detail)
 		if Palette.hash01(seed, i, 11) < 0.45:
 			var cool: Color = Palette.pick([_c("cooler_blue"), _c("cooler_red"), _c("cooler_white")], seed, i)
 			var base := Vector3(cx + 1.2, 0.1, 0.9)
@@ -427,7 +427,7 @@ static func _square_downpipe(k: MeshKit, x: float, z: float, gutter_y: float, gu
 		previous = ring
 
 
-static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:
+static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "", pit_detail := "") -> void:
 	# Extruded ply edge with a planed arris on the side where pilots lean over.
 	var profile := PackedVector2Array([
 		Vector2(-0.4, 0.768), Vector2(-0.4, 0.792), Vector2(-0.39, 0.8),
@@ -448,6 +448,13 @@ static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "")
 			_pit_shell(k, at + Vector3(sx, 0, sz), Vector2(0.045, 0.049), Vector2(0.06, 0.06), 0.768, PIT_ZINC)
 	for side: float in [-1.0, 1.0]:
 		_pit_face_quad(k, at.x, at.y + 0.736, at.z + side * 0.344, 2.18, 0.062, side, PIT_ZINC)
+	if pit_detail in ["standard", "detailed"]:
+		# Stretcher rail and triangular corner gussets below the worktop.
+		for side: float in [-1.0, 1.0]:
+			k.beam(at + Vector3(-1.1, 0.26, side*0.32), at + Vector3(1.1, 0.26, side*0.32), 0.029, PIT_ZINC)
+			if pit_detail == "detailed":
+				for end: float in [-1.0, 1.0]:
+					k.beam(at + Vector3(end*1.1, 0.48, side*0.32), at + Vector3(end*0.84, 0.74, side*0.32), 0.022, PIT_ZINC)
 	var surface := at + Vector3.UP * 0.8
 	if service == "charger" or Palette.hash01(seed, 1) > 0.82:
 		# Cut mat leaves a border of exposed wood and leaves both ends free for tools.
@@ -555,10 +562,6 @@ static func _fuel_jug(k: MeshKit, at: Vector3, seed: int) -> void:
 	var neck := at + Vector3(0.035, 0.19, -0.025)
 	k.cylinder(0.023, 0.023, 0.035, 8, neck, body.lightened(0.12))
 	k.cylinder(0.031, 0.031, 0.012, 8, neck + Vector3(0, 0.035, 0), _c("wood_light"))
-
-
-static func _folding_chair(k: MeshKit, at: Vector3, yaw: float, seed: int) -> void:
-	PitChair.build(k,at,yaw,seed)
 
 
 ## The club pavilion: white walls with windows and a door, hip roof, veranda toward the field (−Z).

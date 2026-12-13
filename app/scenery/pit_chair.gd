@@ -12,32 +12,38 @@ const PANEL_V := [0.0, 0.065, 0.34, 0.65, 0.90, 1.0]
 const FACE_CORNERS := [3, 1, 2, 3, 0, 1, 0, 2, 1, 0, 3, 2]
 static var _fabric: Image
 
-static func build(k: MeshKit, at: Vector3, yaw: float, seed: int) -> void:
+static func build(k: MeshKit, at: Vector3, yaw: float, seed: int, detail := "") -> void:
 	var saved := k.xf
 	k.xf = saved*Transform3D(Basis(Vector3.UP,yaw),at)
 	var cloth: Color = Palette.pick([Palette.col("fabric_green"),Palette.col("fabric_blue"),Palette.col("flag_red"),Palette.col("box_black")],seed)
+	var sides := 12 if detail == "detailed" else (8 if detail == "standard" else TUBE_RADIAL_SEGMENTS)
 	var frame := Palette.col("steel_dark")
 	var rubber := Palette.col("tyre")
 	for side: float in [-1.0,1.0]:
 		var x := side*0.25
 		# Crossing legs are offset sideways so the folding joint has real clearance.
-		_tube(k,Vector3(x,0.025,-0.21),Vector3(x,0.45,0.21),0.0125,frame)
-		_tube(k,Vector3(x+side*0.027,0.025,0.21),Vector3(x+side*0.027,0.45,-0.21),0.0125,frame)
+		_tube(k,sides,Vector3(x,0.025,-0.21),Vector3(x,0.45,0.21),0.0125,frame)
+		_tube(k,sides,Vector3(x+side*0.027,0.025,0.21),Vector3(x+side*0.027,0.45,-0.21),0.0125,frame)
 		for z: float in [-0.21,0.21]:
 			var fx := x+(side*0.027 if z>0 else 0.0)
 			k.box(Vector3(0.041,0.026,0.055),Vector3(fx,0.013,z),rubber)
-		_tube(k,Vector3(x,0.44,-0.21),Vector3(x,0.45,0.21),0.0125,frame)
-		_tube(k,Vector3(x,0.45,0.21),Vector3(x,0.88,0.296),0.0125,frame)
-		_tube(k,Vector3(x,0.88,0.296),Vector3(side*0.22,0.92,0.304),0.0125,frame)
+		_tube(k,sides,Vector3(x,0.44,-0.21),Vector3(x,0.45,0.21),0.0125,frame)
+		_tube(k,sides,Vector3(x,0.45,0.21),Vector3(x,0.88,0.296),0.0125,frame)
+		_tube(k,sides,Vector3(x,0.88,0.296),Vector3(side*0.22,0.92,0.304),0.0125,frame)
+		if detail == "detailed":
+			# Laced canvas loops turn around the back uprights.
+			for y: float in [0.54, 0.82]:
+				var z := 0.21 + 0.20 * (y - 0.45)
+				_tube(k,sides,Vector3(x,y,z),Vector3(x,y+0.027,z+0.005),0.016,cloth.darkened(0.24))
 		# Hinge plates, exposed axle and folding stop below the seat.
 		k.box(Vector3(0.009,0.074,0.055),Vector3(side*0.29,0.238,0),frame.lightened(0.08),true)
-		_tube(k,Vector3(side*0.285,0.238,0),Vector3(side*0.302,0.238,0),0.010,Palette.col("steel"),true)
+		_tube(k,sides,Vector3(side*0.285,0.238,0),Vector3(side*0.302,0.238,0),0.010,Palette.col("steel"),true)
 		k.beam(Vector3(side*0.277,0.355,-0.116),Vector3(side*0.25,0.355,0.116),0.012,frame.lightened(0.10))
 	for side: float in [-1.0,1.0]:
 		var half_width := 0.25 if side<0 else 0.277
-		_tube(k,Vector3(-half_width,0.085,side*0.1507),Vector3(half_width,0.085,side*0.1507),0.010,frame)
-	_tube(k,Vector3(-0.22,0.92,0.304),Vector3(0.22,0.92,0.304),0.0125,frame)
-	_tube(k,Vector3(-0.277,0.45,-0.21),Vector3(0.277,0.45,-0.21),0.0125,frame,true)
+		_tube(k,sides,Vector3(-half_width,0.085,side*0.1507),Vector3(half_width,0.085,side*0.1507),0.010,frame)
+	_tube(k,sides,Vector3(-0.22,0.92,0.304),Vector3(0.22,0.92,0.304),0.0125,frame)
+	_tube(k,sides,Vector3(-0.277,0.45,-0.21),Vector3(0.277,0.45,-0.21),0.0125,frame,true)
 	var exposure := Palette.hash01(seed, 15)
 	var canvas := cloth.lerp(Color("#a8a292"), 0.09 + 0.18 * exposure)
 	for back: bool in [false,true]:
@@ -45,12 +51,12 @@ static func build(k: MeshKit, at: Vector3, yaw: float, seed: int) -> void:
 	_pocket(k, canvas, seed)
 	k.xf = saved
 
-static func _tube(k: MeshKit, a: Vector3, b: Vector3, radius: float, color: Color, exposed_ends := false) -> void:
+static func _tube(k: MeshKit, sides: int, a: Vector3, b: Vector3, radius: float, color: Color, exposed_ends := false) -> void:
 	var axis := (b-a).normalized()
 	var across := axis.cross(Vector3.RIGHT if absf(axis.x)<0.9 else Vector3.UP).normalized()
 	var saved := k.xf
 	k.xf = saved*Transform3D(Basis(across,axis,across.cross(axis)),a)
-	k.cylinder(radius,radius,a.distance_to(b),TUBE_RADIAL_SEGMENTS,Vector3.ZERO,color,exposed_ends,null,exposed_ends)
+	k.cylinder(radius,radius,a.distance_to(b),sides,Vector3.ZERO,color,exposed_ends,null,exposed_ends)
 	k.xf = saved
 
 ## Tension at the sockets pulls diagonal creases into the unsupported panel.

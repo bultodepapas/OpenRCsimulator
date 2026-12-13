@@ -49,14 +49,16 @@ static func _check_installation(roster: Array) -> bool:
 		if Models.info(id).get("collision_parts", []).is_empty():
 			return false
 		for tier: String in ["low", "standard", "high"]:
-			if not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier)):
+			if not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier)) \
+					or not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier, "club_regatta")):
 				return false
 			if id == Catalog.DEFAULT_ID and (not ResourceLoader.exists(Models.mesh_path(id, "service", tier))
 					or not ResourceLoader.exists(Models.mesh_path(id, "assembled", tier, "honeybee"))):
 				return false
 	for kind: String in Equipment.KINDS:
-		if not ResourceLoader.exists(Equipment.mesh_path(kind, "low")) or not ResourceLoader.exists(Equipment.mesh_path(kind, "high")):
-			return false
+		for tier: String in ["low", "standard", "high"]:
+			if not ResourceLoader.exists(Equipment.mesh_path(kind, tier)):
+				return false
 	return true
 
 ## Respect the fixed obstacle inventory on installations carrying a native promotion marker.

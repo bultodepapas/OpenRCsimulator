@@ -39,10 +39,12 @@ static func handles(id: String) -> bool:
 
 
 static func queue(batches: Dictionary, id: String, xf: Transform3D, seed: int, size: Vector3, foot_height: float = 0.0,
-		zone: String = "", companion_slot: int = -1) -> void:
+		zone: String = "", companion_slot: int = -1, pit_detail := "") -> void:
 	var asset: String = ASSETS[id]
 	if OUTFITS.has(asset):
 		asset = _outfit_variant(batches, asset, zone)
+		if pit_detail in ["standard", "detailed"]:
+			asset += "@" + pit_detail
 	if not batches.has(asset):
 		batches[asset] = []
 	xf.origin.y += foot_height
@@ -106,7 +108,7 @@ static func build(batches: Dictionary) -> Node3D:
 	for asset: String in batches:
 		if asset == VARIANT_COUNTS:
 			continue
-		var source := _source(asset)
+		var source := _source(asset.get_slice("@", 0))
 		if source.is_empty():
 			continue
 		var placements: Array = batches[asset]
@@ -166,13 +168,15 @@ static func build(batches: Dictionary) -> Node3D:
 			var node := MultiMeshInstance3D.new()
 			node.name = "%s_%d" % [asset.replace("/", "_"), part_index]
 			node.multimesh = mm
+			if "@" in asset:
+				node.lod_bias = 2.5 if asset.ends_with("@detailed") else 0.75
 			# People: room for the head and neck turning up to ±75° (SC-HUM-03) as well as the sway.
 			node.custom_aabb = combined.grow(0.15 if human else 0.0)
 			node.visibility_range_end = 1200.0
 			node.visibility_range_end_margin = 40.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.set_meta("source_asset", pose)
-			node.set_meta("asset_key", asset)
+			node.set_meta("asset_key", asset.get_slice("@", 0))
 			node.set_meta("placements", placements)
 			# Keep the CPU copy authoritative for collectors and tests. MultiMesh's
 			# instance getter is an engine-side render resource and may return identity

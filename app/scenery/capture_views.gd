@@ -16,6 +16,7 @@ const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const DETAIL_VIEWS := {
 	"club_waiting": {eye = [0.0, 0.0, -1.7], at = [0.0, -6.0, -0.40], fov = 51.0},
+	"club_waiting_close": {eye = [1.5, -3.7, -0.92], at = [0.0, -6.0, -0.28], fov = 41.0},
 	"club_trolley": {eye = [-15.1, 44.0, -1.14], at = [-17.42, 42.8, -0.51], fov = 45.0},
 	"club_heli_bench": {eye = [-17.8, 40.4, -1.75], at = [-19.9, 42.26, -1.15], fov = 40.0},
 	"hedge_ash": {eye = [227.0, -98.0, -2.0], at = [246.0, -78.0, -4.5], fov = 58.0},
@@ -57,8 +58,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	quit(await capture_field())
+
+
+func capture_field() -> int:
 	var out := str(_args.get("out", "/tmp/scenery-views"))
-	DirAccess.make_dir_recursive_absolute(out)
+	if DirAccess.make_dir_recursive_absolute(out) != OK: return 1
 	ShaderClock.register()
 	ShaderClock.update(float(_args.get("t", "1.5")))
 	if _args.has("shadow_technique"):
@@ -68,8 +73,8 @@ func _run() -> void:
 	var loaded: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
 	if not loaded.ok:
 		printerr("field invalid")
-		quit(1)
-		return
+		world.free()
+		return 1
 	var built: Dictionary = World.build(world, loaded.field) # FW-02: environment, field, sun
 	var field_node: Node3D = built.field
 	var build_ms: float = built.field_build_ms
@@ -81,7 +86,8 @@ func _run() -> void:
 	var scenery := field_node.get_node_or_null("Scenery")
 	var report := {scenery = Scenery.enabled(), field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), shadows = ShadowSettings.effective(),
-		viewport = [root.size.x, root.size.y],
+		viewport = [root.size.x, root.size.y], window = [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		scale_3d = root.scaling_3d_scale, vsync = DisplayServer.window_get_vsync_mode(),
 		stats = scenery.get_meta("stats") if scenery else {}, views = {}}
 	var wanted: Array = Postcards.names()
 	if _args.has("views"):
@@ -90,14 +96,29 @@ func _run() -> void:
 		var v: Dictionary = DETAIL_VIEWS.get(name, Postcards.VIEWS.get(name, {}))
 		if v.is_empty():
 			printerr("Unknown capture view: ", name)
-			quit(1)
-			return
+			world.free()
+			return 1
 		cam.fov = v.fov
 		cam.look_at_from_position(Frames.ned_to_render(v.eye), Frames.ned_to_render(v.at), Vector3.UP)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(out.path_join(name + ".png"))
+		var frame_times: Array[float] = []
+		var samples := clampi(int(_args.get("samples", 0)), 0, 600)
+		if samples > 0:
+			for warm in 24: await RenderingServer.frame_post_draw
+			var last := Time.get_ticks_usec()
+			for sample in samples:
+				await RenderingServer.frame_post_draw
+				var now := Time.get_ticks_usec()
+				frame_times.append((now - last) / 1000.0)
+				last = now
+			frame_times.sort()
+		var pixels := root.get_texture().get_image()
+		report["output_pixels"] = [pixels.get_width(), pixels.get_height()]
+		if pixels.save_png(out.path_join(name + ".png")) != OK:
+			world.free()
+			return 1
 		report.views[name] = {
 			draw_calls = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			primitives = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
@@ -105,8 +126,15 @@ func _run() -> void:
 			shadow_draw_calls = RenderingServer.viewport_get_render_info(root.get_viewport_rid(),
 				RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 		}
+		if not frame_times.is_empty():
+			report.views[name].samples = samples
+			report.views[name].wall_median_ms = frame_times[samples / 2]
+			report.views[name].wall_p95_ms = frame_times[ceili(samples * 0.95) - 1]
+			print("CLUB PIT VIEW ", report.stats.get("pit_detail", ""), " ", name, " ", JSON.stringify(report.views[name]))
+	world.free()
 	var f := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE)
+	if f == null: return 1
 	f.store_string(JSON.stringify(report, "  ", true))
 	f.close()
 	print("SCENERY VIEWS DONE ", out)
-	quit(0)
+	return 0

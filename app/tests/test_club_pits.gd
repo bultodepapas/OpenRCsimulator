@@ -7,7 +7,7 @@ const Loader := preload("res://scenery/scenery_loader.gd")
 const Population := preload("res://scenery/population.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
-const LIMITS := {"lightweight": 40000, "standard": 100000, "detailed": 180000}
+const LIMITS := {"lightweight": 40000, "standard": 220000, "detailed": 500000}
 
 var failures := 0
 var triangle_counts := {}
@@ -120,6 +120,7 @@ func _sweep(world: Dictionary, north: float, east: float, height: float) -> Coll
 
 
 func _check_geometry(scenario: Dictionary, catalog: Array[String], cargo: String) -> void:
+	var previous_worst := 0
 	for tier: String in LIMITS:
 		var fixed := 0
 		var bays := 0
@@ -144,6 +145,8 @@ func _check_geometry(scenario: Dictionary, catalog: Array[String], cargo: String
 				if total > worst:
 					worst = total
 					most_expensive = id + " " + paint
+		check(worst > previous_worst, "richer exterior inventory " + tier)
+		previous_worst = worst
 		print("Fleet ", cargo, " ", tier, " max near triangles ", worst, " (", most_expensive.strip_edges(), ")")
 
 
@@ -151,7 +154,9 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 	var key := "%s/%s/%s/%s" % [id, configuration, tier, paint]
 	if not triangle_counts.has(key):
 		var mesh := Pits.Models.mesh(id, configuration, tier, paint)
-		check(mesh != null and mesh.get_surface_count() == 1, "one loaded surface " + key)
+		check(mesh != null and mesh.get_surface_count() >= 1, "loaded exterior " + key)
+		if tier != "detailed" and mesh != null:
+			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
 			# The source skin is a procedural shader. A failed bake previously made its
