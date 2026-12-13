@@ -12,3 +12,20 @@ The table pairs c and d. The earlier pilot used a different executable and cold 
 Extracting the final mip before decompressing block textures reduced the initial marking spike. Repeated marking p95 stayed at 4–5 µs. At night lamp selection accounted for most of the median controller time. Steady-state timings varied in both directions.
 
 Use `--rt_profile=on` to add `cpu_profile` to the final RT log. The main-thread ring covers up to 512 completed pre-draw calls. It includes startup, early returns and zeroes for skipped stages. Status waits overlap their enclosing stages. The last native build counter is a single renderer sample. These scripted poses at tick zero do not qualify render-thread time, dynamic flight, GPU cost or a sustained budget.
+
+## Native chase at noon and night
+
+[Measurements](native-dynamic.json) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#live-cpu-profile)
+
+Uranio ran four native Stik flights on the RTX 3060 Ti at 1920×1080, 4× MSAA, 60 fps cap, calm air and rotated balanced lighting. Each measurement covers at least 60 s after 30 s warmup. At night the sun controller suspended normally, tracing remained active and all four final lights matched. Each run ended with 166 lit instances. Controller times below are microseconds at p95 over the final 512 draws. They overlap. Frame p95 and maximum cover the measured minute.
+
+| Flight | Pre-draw | Lights | Submission | Cloth | Frame p95 / max ms | Sim / wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Noon | 174 | 73 | 19 | 24 | 16.804 / 17.341 | 0.999971 |
+| Night | 719 | 454 | 182 | 33 | 16.886 / 461.704 | 0.993124 |
+| Night, native flag | 522 | 325 | 136 | 22 | 16.798 / 17.251 | 0.999971 |
+| Night, flight cache gate | 511 | 314 | 131 | 21 | 16.793 / 17.271 | 1.000041 |
+
+The first night run recorded 461.704 ms at tick 15,522. Frame setup reported 453.674 ms. The renderer monitors reported 0.912 ms CPU and 5.761 ms GPU, with uncertain freshness. Pipeline counters did not increase in the sample. This cannot exclude background specialization or identify the cause. Shutdown and startup are outside the measured minute. The first night process lasted 339 s.
+
+The original standalone recorder lacks the AppRoot activity the pipeline cache gate reads. The last run provided that interface and verified deferral at both measured endpoints. It also enabled verbose exit diagnostics. The preceding native flag run had already cleared the stall on repeat with a single native batch in calm air. Different cache states and instrumentation preclude attributing a speedup to either change. Light selection dominates the night controller. These profiles do not settle the [main-thread gate](../VQ-RTL-V2/README.md#native-linux-chase).

@@ -16,6 +16,18 @@ class LiveCost(unittest.TestCase):
             with self.subTest(last=last), self.assertRaises(ValueError):
                 live_cost.main_thread([10000, 25000, 40000], {**samples, "last": last})
 
+    def test_cache_policy(self):
+        self.assertEqual(live_cost.cache_policy({}), "unobserved")
+        for enabled, mode in ((True, "flight_host"), (False, "standalone")):
+            state = dict(installed=True, running=enabled, deferring=enabled)
+            cache = dict(hosted=enabled, first=state, last=state)
+            self.assertEqual(live_cost.cache_policy(dict(pipeline_cache=cache)), mode)
+            for key in ("first", "last"):
+                for field in state:
+                    bad = {**cache, key: {**state, field: not state[field]}}
+                    with self.assertRaises(ValueError):
+                        live_cost.cache_policy(dict(pipeline_cache=bad))
+
     def test_reversed_second_pair(self):
         paths = [Path(str(i)) for i in range(4)]
         runs = [({"editor": 1}, {"frames_sha256": str(i), "scheduled_ms_per_frame": t})
