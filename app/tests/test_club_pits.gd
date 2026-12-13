@@ -192,6 +192,11 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		if tier != "detailed" and mesh != null:
 			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
+		if id == Pits.Catalog.DEFAULT_ID and configuration == "assembled" and paint == "" and tier == "standard" and mesh != null:
+			var material := mesh.surface_get_material(0) as ShaderMaterial
+			var print_texture := material.get_shader_parameter("wing_print") as Texture2D if material != null else null
+			check(print_texture != null and print_texture.get_width() == 512 and print_texture.get_height() == 112,
+				"Medium carries the printed factory wing inside its single surface")
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
 			# The source skin is a procedural shader. A failed bake previously made its
 			# wings white while the conventional wheel and cockpit materials survived.
