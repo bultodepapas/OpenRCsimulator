@@ -324,6 +324,23 @@ On 13 December 2026 two earlier starts exhausted three immediate clears. After p
 
 These are independent clocked runs with scripted input. The [live delivery gate](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) still requires a confirmed display rate, synchronized endpoint and input times, sustained trials and actual pilot response.
 
+### Flight timing
+
+The [motion check](#overlapping-metal-feedback) requires the [timed producer](../research/one-engine/stik/README.md#accepted-endpoint-clock). Preserve both logs in the test output. The [clock comparison](tests/shadows/window_clock.py) joins every displayed pose to run, branch, operation and tick. Account for all intermediate steps. A redraw inherits the original sample time. A reset must point to a new run.
+
+Bracket Core Animation time with POSIX monotonic samples before and after the run, after initialization and redraw, and every 300 ms during motion. Take the tightest of nine pairs each time. Allow one reported clock resolution or 1 µs on each side, whichever is larger. Reject observed offset spread above 100 µs. Estimate age using the largest observed offset and the start of the step that produced the endpoint. This includes time spent accepting the step. The observed spread cannot rule out drift between samples. The [portable check](tests/shadows/motion_test.py) uses actual source stamps and synthetic display times, including a held redraw and corrupted records.
+
+On 13 December 2026 the installed M1 builds gave these estimates on the scaled desktop with Metal validation. Each arm had one scripted step command. Write delay runs from the test's pipe write to the first presentation carrying its ID. Report the nearest-rank p95 and maximum age across moving poses. Keep the single held redraw separate.
+
+| Output | Schedule | Moving samples | Spread µs | Age p95 ms | Maximum ms | Redraw ms | Write delay ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1920×1080 | Serial | 74 | 30.0 | 34.95 | 58.77 | 92.10 | 32.71 |
+| 1920×1080 | Overlap | 145 | 28.0 | 37.16 | 49.49 | 52.66 | 41.12 |
+| 2560×1600 | Serial | 73 | 29.6 | 37.03 | 64.97 | 98.30 | 32.49 |
+| 2560×1600 | Overlap | 145 | 26.9 | 34.31 | 50.13 | 49.79 | 41.65 |
+
+All four estimates exceeded 33.33 ms at p95. A passing trace verifies timing identities only. These short runs leave the two-refresh target at 60 Hz, continuous clock uncertainty, visible control response and physical input latency unqualified.
+
 ### Held command backlog
 
 On POSIX, direct viewers can combine up to 128 complete steps already in a 64 KiB input buffer. Consecutive steps must have the same profile, run, branch and pilot request. Tick and operation must both advance by one. Validate each superseded pose against the installation before skipping vertex evaluation. Build only the last pose in the group. Keep changes of ownership, the first recovered damage roster, reset, restore, terminal holds, redraws and changes of input separate. Never wait for a partial next line. Checked and capture modes still process every delivered pose.

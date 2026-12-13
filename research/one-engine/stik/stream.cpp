@@ -41,6 +41,9 @@ struct Stream {
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
+#if defined(__unix__) || defined(__APPLE__)
+	stik::Timeline timing;
+#endif
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	double phase = 0;
@@ -73,6 +76,10 @@ struct Stream {
 
 	void receipt(uint64_t id, bool accepted, bool publish, const char *reason = "invalid",
 			const char *kind = "initialize") {
+#if defined(__unix__) || defined(__APPLE__)
+		if (timing.enabled && publish)
+			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, std::string_view(kind) == "step");
+#endif
 		std::ostringstream row;
 		row << std::setprecision(17);
 		if (view && publish) {
@@ -147,6 +154,9 @@ struct Stream {
 
 	void fly(uint64_t id, const stik::Inputs &axes) {
 		const auto before = owner.snapshot().wheels;
+#if defined(__unix__) || defined(__APPLE__)
+		if (timing.enabled) timing.before_step = timing.now_ns();
+#endif
 		switch (owner.step(axes, [this,id] {
 			++operation;
 			receipt(id, true, true, "", "strike");
@@ -184,6 +194,9 @@ struct Stream {
 		bool publish = false;
 		const char *reason = "invalid";
 		if (number(row, id) && id == sequence + 1 && id > 0 && row >> kind) {
+#if defined(__unix__) || defined(__APPLE__)
+			if (timing.enabled) timing.mark(id, run, branch, operation, owner.snapshot().tick, true);
+#endif
 			sequence = id;
 			if (kind == "step") {
 				stik::Inputs axes{};
@@ -243,11 +256,16 @@ int main(int argc, char **argv) {
 	session.view = mode == "--view" || mode == "--live-view";
 	if (argc == 2 && mode != "--view") {
 #if defined(__unix__) || defined(__APPLE__)
-		if (mode == "--live" || mode == "--live-view") {
+		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view") {
+			if (mode == "--timed-view") {
+				session.view = true;
+				session.timing.start();
+			}
 			session.live = true;
 			int status = stik::live_loop(session);
 			for (size_t i = 0; i < session.refusals.size(); ++i)
 				std::cerr << session.refusals[(session.cursor+i) % session.refusals.size()];
+			if (session.timing.enabled && !session.timing.report(std::cerr)) return 1;
 			return status;
 		}
 #endif

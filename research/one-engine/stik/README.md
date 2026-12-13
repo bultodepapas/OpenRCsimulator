@@ -60,6 +60,12 @@ The [pseudo-terminal check](verify_live.py) matched 240 consecutive states from 
 
 The default binding declines every RK stage and endpoint at or below the installation's ground-effect reach.
 
+### Accepted endpoint clock
+
+Use `--timed-view` instead of `--live-view` for the short [window timing check](../../../native/README.md#flight-timing). Supply a dedicated output pipe and redirect stderr to a fresh regular file. The viewer receives the same atomic records. The producer reserves 8,192 time records before launch and writes them to stderr only after the live loop exits. Exhaustion or a clock error invalidates the trace and returns failure at shutdown. Ordinary modes allocate no timing buffer.
+
+Each `input_ns` or `endpoint_ns` record carries request, run, branch, operation, tick, earliest and latest POSIX `CLOCK_MONOTONIC` nanoseconds. Input records identify the pre-command state just after reading the next valid request ID and verb. A refusal can have an input record. Only published changes get endpoint records, even if the pipe later drops a pose. For a step, sample immediately before invoking the owner and again at receipt construction after presentation phases advance. Other records use one timestamp. A held redraw retains the source endpoint. Timing traces supplement the separate refusal and flight records. They cannot reproduce the pilot or simulation on their own.
+
 ## Flat runway
 
 Put `--runway` (north), `--runway-east` or `--runway-west` first, before any mode flag. The chosen heading remains fixed for launch and reset. This opts into calm air, a flat plane at zero, the stock three springs, the existing wheel and ground-effect laws and the legacy terminal hull. There are no scenery proxies, surface overrides, water or track. The profile uses the scripted FlightSession guard with manual restart. It does not qualify the player's soft contacts, propeller strikes, damage, terrain, weather or aftermath.

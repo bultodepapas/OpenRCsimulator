@@ -6,10 +6,12 @@ from queue import Queue
 import re
 import subprocess
 import sys
+from tempfile import TemporaryFile
 import threading
 import time
 
 from flight import require
+import window_clock
 
 
 def run(prefix, option):
@@ -37,8 +39,10 @@ def run(prefix, option):
             if stamp and line.startswith(f"presented={stamp} "):
                 return
 
-    with subprocess.Popen([prefix / "bin/stik_stream", "--soft", "--live-view"], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as owner:
+    bounds = [window_clock.calibrate()]
+    with TemporaryFile(mode="w+") as source, subprocess.Popen(
+            [prefix / "bin/stik_stream", "--soft", "--timed-view"], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=source, text=True) as owner:
         try:
             with subprocess.Popen(viewer, stdin=owner.stdout, stdout=subprocess.PIPE, env=env,
                                   stderr=subprocess.STDOUT, text=True) as host:
@@ -47,12 +51,17 @@ def run(prefix, option):
                 reader.start()
                 try:
                     shown(0)  # No second frame to provoke the callback.
+                    bounds.append(window_clock.calibrate())
+                    sent = window_clock.now()
                     owner.stdin.write("1 step 0 0 0 0.3\n")
                     owner.stdin.flush()
-                    time.sleep(2.4)
+                    for i in range(1, 9):
+                        time.sleep(max(0., (sent + 300_000_000*i - window_clock.now())/1e9))
+                        bounds.append(window_clock.calibrate())
                     owner.stdin.write("2 pause\n3 redraw\n")
                     owner.stdin.flush()
                     shown(3)
+                    bounds.append(window_clock.calibrate())
                     owner.stdin.write("4 reset\n")
                     owner.stdin.close()
                     shown(4)
@@ -65,11 +74,19 @@ def run(prefix, option):
                 finally:
                     if host.poll() is None:
                         host.kill()
-            require(owner.wait(timeout=5) == 0 and not owner.stderr.read(), "invalid command")
+            require(owner.wait(timeout=5) == 0, "invalid command")
+            source.seek(0)
+            trace = source.read().splitlines()
         finally:
             if owner.poll() is None:
                 owner.kill()
-    return lines
+    bounds.append(window_clock.calibrate())
+    print(f"write_ns {sent}")
+    for a,b in bounds:
+        print(f"clock_offset_ns {a} {b}")
+    for line in trace:
+        print(line)
+    return lines, (trace, bounds, sent)
 
 
 def analyze(lines, option):
@@ -111,11 +128,14 @@ def analyze(lines, option):
             "lost operation, redraw or reset")
     motion = times[1:-2]
     gaps = [b-a for a,b in zip(motion, motion[1:])]
-    print(f"PASS {option} motion={len(motion)} ticks={last} coalesced={coalesced} peak={peak} "
-          f"first_to_last_s={motion[-1]-motion[0]:.6f} max_interval_ms={1000*max(gaps):.3f}")
+    return poses, times, (f"{option} motion={len(motion)} ticks={last} coalesced={coalesced} peak={peak} "
+                          f"first_to_last_s={motion[-1]-motion[0]:.6f} max_interval_ms={1000*max(gaps):.3f}")
 
 
 if __name__ == "__main__":
     root, mode = sys.argv[1:]
     require(mode in ("--present", "--overlap"), "expected installation root and --present or --overlap")
-    analyze(run(Path(root).resolve(), mode), mode)
+    lines, (trace, bounds, sent) = run(Path(root).resolve(), mode)
+    poses, times, detail = analyze(lines, mode)
+    result = window_clock.join(trace, poses, times, bounds, sent)
+    print("PASS", detail, *(f"{key}={value}" for key,value in result.items()))

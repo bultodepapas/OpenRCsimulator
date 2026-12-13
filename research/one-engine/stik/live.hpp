@@ -10,9 +10,52 @@
 #include <string>
 #include <sys/stat.h>
 #include <thread>
+#include <time.h>
 #include <unistd.h>
+#include <vector>
 
 namespace stik {
+
+// Keep the atomic pose wire unchanged. Write only after the clock stops.
+struct Timeline {
+	struct Entry {
+		uint64_t id, run, branch, operation, tick, earliest, ns;
+		bool input;
+	};
+	static constexpr size_t limit = 8192;
+	std::vector<Entry> rows;
+	bool enabled = false, failed = false;
+	uint64_t before_step = 0;
+
+	void start() {
+		rows.reserve(limit);
+		enabled = true;
+	}
+	uint64_t now_ns() {
+		timespec now{};
+		if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) failed = true;
+		return uint64_t(now.tv_sec)*1000000000+now.tv_nsec;
+	}
+	void mark(uint64_t id, uint64_t run, uint64_t branch, uint64_t operation, uint64_t tick,
+			bool input, bool step = false) {
+		if (rows.size() == limit) {
+			failed = true;
+			return;
+		}
+		const auto ns = now_ns();
+		rows.push_back({id,run,branch,operation,tick,step ? before_step : ns,ns,input});
+	}
+	bool report(std::ostream &out) const {
+		if (failed) {
+			out << "incomplete Stik timing trace\n";
+			return false;
+		}
+		for (auto &r : rows)
+			out << (r.input ? "input_ns " : "endpoint_ns ") << r.id << ' ' << r.run << ' '
+				<< r.branch << ' ' << r.operation << ' ' << r.tick << ' ' << r.earliest << ' ' << r.ns << '\n';
+		return bool(out);
+	}
+};
 
 // Live telemetry is droppable. A single write smaller than PIPE_BUF is all or nothing.
 // Require a dedicated stdout pipe so its nonblocking flag never affects a shared terminal.
