@@ -145,6 +145,7 @@ func _init(return_focus: Control = null, vehicle_type: String = Reference.AIRPLA
 		_add_controls_text(radio_page)
 
 		var replay_hint := Widgets.button("Show first-flight hints again", "QuietButton", "ShowHintAgain")
+		replay_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		replay_hint.pressed.connect(func() -> void:
 			show_hint_again.emit()
 			replay_hint.disabled = true
