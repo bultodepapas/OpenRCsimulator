@@ -39,7 +39,10 @@ def require(condition, reason):
 
 def main():
     producer, host, source, device, *options = sys.argv[1:]
-    require(not options or (device == "metal" and options == ["--window"]), "invalid viewer option")
+    direct = options in (["--present"], ["--color-only"])
+    visible = options in (["--present"], ["--window"])
+    require(not options or options == ["--present"] or
+            (device == "metal" and (direct or visible)), "invalid viewer option")
     env = os.environ.copy()
     if device == "metal":
         env["MTL_DEBUG_LAYER"] = "1"
@@ -65,12 +68,20 @@ def main():
                 owner.kill()
     require(set(replies) == {"1 refused 1 1 1 invalid", "5 refused 1 1 2 paused", "10 refused 2 2 4 paused"},
             "unexpected refusal set")
-    metrics = [line.split(" pose=", 1)[1] for line in result.splitlines() if line.startswith("submitted=")]
-    require(len(metrics) == len(EXPECTED), "missing comparison")
-    for index in (2, 5, 6, 7, 9):
-        require(metrics[index] == metrics[index-1], f"changed display at held sample {index}")
-    verified = [line for line in result.splitlines() if line.startswith("verified=")]
-    expected = [f"verified={i} input={request} run={run} branch={branch} operation={operation} tick={tick}"
+    submissions = [line for line in result.splitlines() if line.startswith("submitted=")]
+    require(len(submissions) == len(EXPECTED), "missing submission")
+    if direct:
+        require("verified=" not in result and "eye_px=" not in result, "unexpected pixel comparison")
+        for index, line in enumerate(submissions, 1):
+            require(line == f"submitted={index} caster_draws=5 eye_draws=6 color_targets=1 readback_bytes=0",
+                    "wrong direct passes")
+    else:
+        metrics = [line.split(" pose=", 1)[1] for line in submissions]
+        for index in (2, 5, 6, 7, 9):
+            require(metrics[index] == metrics[index-1], f"changed display at held sample {index}")
+    stage = "rendered" if direct else "verified"
+    verified = [line for line in result.splitlines() if line.startswith(("verified=", "rendered="))]
+    expected = [f"{stage}={i} input={request} run={run} branch={branch} operation={operation} tick={tick}"
                 for i, (request, run, branch, operation, tick) in enumerate(EXPECTED, 1)]
     require(verified == expected and f"PASS {len(expected)} submissions" in result, "wrong command-to-frame ordering")
     require(not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", result), "GPU validation failed")
@@ -78,7 +89,7 @@ def main():
         require("Metal API Validation Enabled" in result, "no Metal validation")
         reports = [line for line in result.splitlines() if line.startswith("presented=")]
         startup = [line for line in result.splitlines() if line.startswith("startup=")]
-        if options:
+        if visible:
             require(len(reports) == len(expected) and "Metal presentation callbacks verified" in result,
                     "missing Metal display feedback")
             pixels = re.search(r"screen_backing=(\d+x\d+) internal=(\d+x\d+)", result)

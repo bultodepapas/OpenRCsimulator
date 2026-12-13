@@ -202,9 +202,9 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     return true;
 }
 
-void FlightInput::report(std::ostream& output, unsigned stamp) const {
+void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) const {
     require(!held);
-    output << "verified=" << stamp << " input=" << request << " run=" << run << " branch=" << branch
+    output << (compared ? "verified=" : "rendered=") << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick;
     if (soft) output << " strike=" << strike;
     output << std::endl;

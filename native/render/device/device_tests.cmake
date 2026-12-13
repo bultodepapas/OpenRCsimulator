@@ -32,6 +32,24 @@ if(SHADOW_FLIGHT_STREAM)
         message(FATAL_ERROR "Missing SHADOW_FLIGHT_STREAM")
     endif()
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    if(SHADOW_DEVICE STREQUAL "metal")
+        set(direct_option --color-only)
+    else()
+        set(direct_option --present)
+    endif()
+    add_test(NAME shadow_${SHADOW_DEVICE}_direct COMMAND Python3::Interpreter -B
+        "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+    set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_program(SHADOW_XVFB_RUN xvfb-run)
+        if(SHADOW_XVFB_RUN)
+            add_test(NAME shadow_vk_window_pair COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}")
+            set_tests_properties(shadow_vk_window_pair PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+        endif()
+    endif()
     foreach(scenario flight runway damage)
         add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"

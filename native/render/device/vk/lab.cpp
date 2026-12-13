@@ -84,7 +84,7 @@ UniqueShaderModule shader(Device device, const char *name) {
 enum class Pass { Eye, World, Actor };
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
-                        const char *fragment = nullptr, bool indexed = false) {
+                        const char *fragment = nullptr, bool indexed = false, bool direct = false) {
     const bool lightPass = pass != Pass::Eye;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
     auto vert = shader(device, indexed ? (lightPass ? "stik_depth" : "stik_eye") : name);
@@ -114,7 +114,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
     for (auto &w : writes)
         w.colorWriteMask = ColorComponentFlagBits::eR | ColorComponentFlagBits::eG | ColorComponentFlagBits::eB |
                            ColorComponentFlagBits::eA;
-    const uint32_t count = lightPass ? 0 : 3;
+    const uint32_t count = lightPass ? 0 : direct ? 1 : 3;
     PipelineColorBlendStateCreateInfo blend({}, false, LogicOp::eCopy, count, writes.data());
     PipelineRenderingCreateInfo formats(0, count, colours.data(), depth);
     GraphicsPipelineCreateInfo desc({}, uint32_t(modules.size()), modules.data(), &vertex, &assembly, nullptr,
@@ -263,7 +263,7 @@ struct Drain {
 };
 
 void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
-         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr) {
+         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool horizon = mode == "horizon";
@@ -354,8 +354,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     }
     Target camera, record, diagnostics, map, actor;
     camera.create(gpu, *device, depth, screen);
-    record.create(gpu, *device, linear, screen, ImageUsageFlagBits::eTransferSrc);
-    diagnostics.create(gpu, *device, info, screen, ImageUsageFlagBits::eTransferSrc);
+    if (!direct) {
+        record.create(gpu, *device, linear, screen, ImageUsageFlagBits::eTransferSrc);
+        diagnostics.create(gpu, *device, info, screen, ImageUsageFlagBits::eTransferSrc);
+    }
     UniqueSampler sampler;
     UniqueDescriptorSetLayout setLayout;
     UniqueDescriptorPool descriptors;
@@ -364,7 +366,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         if (fault == "allocation")
             throw std::runtime_error("injected depth allocation refusal");
         ImageUsageFlags usage = ImageUsageFlagBits::eSampled;
-        if (model || sectors) usage |= ImageUsageFlagBits::eTransferSrc;
+        if (!direct && (model || sectors)) usage |= ImageUsageFlagBits::eTransferSrc;
         map.create(gpu, *device, depth, tile, usage);
         sampler = device->createSamplerUnique({});
         if (split)
@@ -388,7 +390,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
-                        model ? "stik_color" : horizon ? "horizon" : dark ? "dark" : off ? "off" : split ? "split" : "lit", model != nullptr);
+                        direct ? "stik_present" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
+                        off ? "off" : split ? "split" : "lit", model != nullptr, direct);
     UniquePipeline shadow, inset, worldOnly;
     if (!off)
         shadow = pipeline(*device, *layout, format.format, Pass::World, nullptr, model != nullptr);
@@ -400,17 +403,20 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     MeshBatch mesh;
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
     const auto readBytes = model || sectors ? sampleCount*sizeof(float) : sizeof(Readback);
-    auto buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
-    memory = allocate(gpu, *device, device->getBufferMemoryRequirements(*buffer),
-                      MemoryPropertyFlagBits::eHostVisible | MemoryPropertyFlagBits::eHostCoherent);
-    device->bindBufferMemory(*buffer, *memory, 0);
+    UniqueBuffer buffer;
+    if (!direct) {
+        buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
+        memory = allocate(gpu, *device, device->getBufferMemoryRequirements(*buffer),
+                          MemoryPropertyFlagBits::eHostVisible | MemoryPropertyFlagBits::eHostCoherent);
+        device->bindBufferMemory(*buffer, *memory, 0);
+    }
     auto pool = device->createCommandPoolUnique({CommandPoolCreateFlagBits::eResetCommandBuffer, family});
     auto commands = device->allocateCommandBuffers({*pool, CommandBufferLevel::ePrimary, 1});
     auto cmd = commands.front();
     auto acquired = device->createSemaphoreUnique({});
     auto done = device->createFenceUnique({});
     Drain drain{*device};
-    std::vector<float> samples(model || sectors ? sampleCount : 0);
+    std::vector<float> samples(!direct && (model || sectors) ? sampleCount : 0);
     SectorCheck sector;
     HorizonCheck lighting;
     uint32_t stamp = 0;
@@ -472,23 +478,29 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 cmd.bindDescriptorSets(PipelineBindPoint::eGraphics, *layout, 0, set, {});
             }
             attachment(cmd, *camera.image, true);
-            attachment(cmd, *record.image, false);
-            attachment(cmd, *diagnostics.image, false);
+            if (!direct) {
+                attachment(cmd, *record.image, false);
+                attachment(cmd, *diagnostics.image, false);
+            }
             attachment(cmd, images[id], false);
             const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (actorDraws != (cascade ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != (cascade ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
-            render(cmd, split && !actorPass ? *worldOnly : *eye, *layout, frame, trial.draw, *camera.view,
-                   {*views[id], *record.view, *diagnostics.view}, Pass::Eye, model ? &mesh : nullptr);
-            if (model || sectors) {
-                read_full(cmd, *map.image, *diagnostics.image, *record.image, *buffer);
-            } else {
-                copy(cmd, *record.image, *buffer, trial, 0);
-                copy(cmd, *diagnostics.image, *buffer, trial, 16);
+            std::vector<ImageView> targets{*views[id]};
+            if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
+            const auto eyeDraws = render(cmd, split && !actorPass ? *worldOnly : *eye, *layout,
+                frame, trial.draw, *camera.view, targets, Pass::Eye, model ? &mesh : nullptr);
+            if (!direct) {
+                if (model || sectors) {
+                    read_full(cmd, *map.image, *diagnostics.image, *record.image, *buffer);
+                } else {
+                    copy(cmd, *record.image, *buffer, trial, 0);
+                    copy(cmd, *diagnostics.image, *buffer, trial, 16);
+                }
+                MemoryBarrier host(AccessFlagBits::eTransferWrite, AccessFlagBits::eHostRead);
+                cmd.pipelineBarrier(PipelineStageFlagBits::eTransfer, PipelineStageFlagBits::eHost, {}, host, {}, {});
             }
-            MemoryBarrier host(AccessFlagBits::eTransferWrite, AccessFlagBits::eHostRead);
-            cmd.pipelineBarrier(PipelineStageFlagBits::eTransfer, PipelineStageFlagBits::eHost, {}, host, {}, {});
             transition(cmd, images[id], colourAspect, ImageLayout::eColorAttachmentOptimal,
                        ImageLayout::ePresentSrcKHR, PipelineStageFlagBits::eColorAttachmentOutput,
                        AccessFlagBits::eColorAttachmentWrite, PipelineStageFlagBits::eBottomOfPipe, {});
@@ -501,6 +513,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("present failed");
             if (device->waitForFences(*done, true, timeout) != Result::eSuccess)
                 throw std::runtime_error("submission timeout");
+            if (direct) {
+                if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
+                    throw std::runtime_error("unexpected direct readback");
+                feed->rendered(std::cout,stamp,worldDraws,eyeDraws);
+                continue;
+            }
             if (model || sectors) {
                 auto mapped = device->mapMemory(*memory, 0, readBytes);
                 std::memcpy(samples.data(), mapped, readBytes);
@@ -542,7 +560,8 @@ int main(int argc, char **argv) try {
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
     const bool landing = mode == "landing";
-    if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && !output.empty()))) {
+    const bool direct = option=="--present";
+    if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
         shadows::stik::FlightPipe feed(argv[1],mode == "flight-north");
         shadows::stik::Fixture model;
         feed.next(model);
@@ -550,7 +569,7 @@ int main(int argc, char **argv) try {
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
             throw std::runtime_error("expected fresh absolute frames directory");
-        run({}, mode, "", &model, directory, &feed);
+        run({}, mode, "", &model, directory, &feed, direct);
         return 0;
     }
     const bool modelFault = mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
@@ -577,6 +596,7 @@ int main(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north [--present or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";

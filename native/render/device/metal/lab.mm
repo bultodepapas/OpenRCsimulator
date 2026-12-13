@@ -38,15 +38,17 @@ id<MTLTexture> texture(id<MTLDevice> device, MTLPixelFormat format, unsigned w, 
 }
 
 id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library,
-                                    NSString* vertex, NSString* fragment) {
+                                    NSString* vertex, NSString* fragment, bool direct=false) {
     MTLRenderPipelineDescriptor* desc = [MTLRenderPipelineDescriptor new];
     desc.vertexFunction = [library newFunctionWithName:vertex];
     desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
     if (fragment) {
         desc.fragmentFunction = [library newFunctionWithName:fragment];
         desc.colorAttachments[0].pixelFormat = colorFormat;
-        desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
-        desc.colorAttachments[2].pixelFormat = MTLPixelFormatRG32Float;
+        if (!direct) {
+            desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
+            desc.colorAttachments[2].pixelFormat = MTLPixelFormatRG32Float;
+        }
     }
     NSError* error = nil;
     auto result = [device newRenderPipelineStateWithDescriptor:desc error:&error];
@@ -222,7 +224,8 @@ struct Host {
     static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
     static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
 
-    Host(const stik::Fixture* model, bool off, bool split, bool sectors, bool horizon, std::string_view fault) {
+    Host(const stik::Fixture* model, bool off, bool split, bool sectors, bool horizon,
+         std::string_view fault, bool direct) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -233,24 +236,27 @@ struct Host {
         if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
         eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",
-                       model ? @"stikLight" : horizon ? @"horizonLight" : off ? @"noShadow" : @"shelterLight");
+                       direct ? @"stikPresent" : model ? @"stikLight" : horizon ? @"horizonLight" :
+                       off ? @"noShadow" : @"shelterLight",direct);
         auto depth = [MTLDepthStencilDescriptor new];
         depth.depthCompareFunction = MTLCompareFunctionLess;
         depth.depthWriteEnabled = YES;
         test = [device newDepthStencilStateWithDescriptor:depth];
         require(test != nil,"missing depth state");
         camera = texture(device,MTLPixelFormatDepth32Float,width,height);
-        record = texture(device,MTLPixelFormatRGBA32Float,width,height);
-        diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
+        if (!direct) {
+            record = texture(device,MTLPixelFormatRGBA32Float,width,height);
+            diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
+            const size_t bytes = model || sectors ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
+            readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+            require(readback != nil,"missing readback buffer");
+        }
         if (!off) {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
             shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
             if (split) inset = texture(device,MTLPixelFormatDepth32Float,512,512,true);
         }
-        const size_t bytes = model || sectors ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
-        readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
-        require(readback != nil,"missing readback buffer");
         if (model) mesh.install(device,*model,fault == "wire");
     }
 
@@ -262,7 +268,7 @@ struct Host {
         pass.depthAttachment.storeAction = display ? MTLStoreActionDontCare : MTLStoreActionStore;
         pass.depthAttachment.clearDepth = 1;
         if (display) {
-            for (int i=0; i<3; ++i) {
+            for (int i=0; i<(record ? 3 : 1); ++i) {
                 auto attachment = pass.colorAttachments[i];
                 attachment.texture = i == 0 ? display : i == 1 ? record : diagnostic;
                 attachment.loadAction = MTLLoadActionClear;
@@ -346,7 +352,9 @@ struct Host {
     }
 };
 
-void run(const char* path, std::string_view mode, std::string_view fault, bool visible, const std::filesystem::path& directory) {
+void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
+         const std::filesystem::path& directory, bool direct) {
+    require(!direct || mode=="flight" || mode=="flight-north","direct output requires flight");
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
@@ -387,7 +395,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,sectors,horizon,fault);
+    Host host(model ? &*model : nullptr,off,split,sectors,horizon,fault,direct);
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible);
@@ -429,8 +437,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                     worldDraws+actorDraws == (cascade ? 2*required : required),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
-            host.draw(commands,frame,trial.draw,host.camera,visible ? drawable.texture : window.offscreen,actor);
-            host.copy(commands,trial,sectors);
+            const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
+                                           visible ? drawable.texture : window.offscreen,actor);
+            if (!direct) host.copy(commands,trial,sectors);
             std::future<DisplaySample> receipt;
             const auto drawableID = visible ? drawable.drawableID : 0;
             if (visible) {
@@ -441,6 +450,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             [commands waitUntilCompleted];
             if (commands.status != MTLCommandBufferStatusCompleted)
                 throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+            if (direct) {
+                require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
+                feed->rendered(std::cout,stamp,worldDraws,eyeDraws);
+                if (visible) window.confirm(stamp,drawableID,receipt);
+                continue;
+            }
             const float* bytes = static_cast<const float*>(host.readback.contents);
             std::cout << "submitted=" << stamp << " view=" << view << " world_draws=" << worldDraws
                       << " actor_draws=" << actorDraws;
@@ -478,8 +493,9 @@ int main(int argc, char** argv) {
             std::string_view option = argc == 4 ? argv[3] : "";
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
-            if (argc == 4 && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,option == "--window",output);
+            const bool direct = option=="--present" || option=="--color-only";
+            if (argc == 4 && !direct && option != "--window" && fault.empty() && output.empty()) return 2;
+            run(argv[1],argv[2],fault,option == "--window" || option=="--present",output,direct);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

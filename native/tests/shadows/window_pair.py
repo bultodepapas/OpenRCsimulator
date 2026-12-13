@@ -1,0 +1,91 @@
+"""Compare the two Stik color outputs externally on a private Linux Xvfb screen."""
+from hashlib import sha256
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+
+from damage import approach
+from flight import require
+
+
+def snapshot(file):
+    # XWD header is big endian even with a little-endian TrueColor image.
+    data = file.read_bytes()
+    header = struct.unpack_from(">25I", data)
+    require(header[1:6] == (7, 2, 24, 1920, 1080) and header[11:14] == (32, 7680, 4),
+            "expected 1080p XWD TrueColor")
+    offset = header[0]+12*header[19]
+    pixels = data[offset:offset+7680*1080]
+    require(len(pixels) == 7680*1080, "truncated framebuffer")
+    return sha256(pixels).hexdigest()
+
+
+def render(directory, host, source, frames, options):
+    file = directory / "Xvfb_screen0"
+    command = ["xvfb-run", "-a", "-s", f"-screen 0 1920x1080x24 -fbdir {directory}",
+               host, source, "flight", *options]
+    hashes = []
+    transcript = []
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True) as viewer:
+        try:
+            for frame in frames:
+                viewer.stdin.write(frame)
+                viewer.stdin.flush()
+                # Terminal holds have no new frame. The following reset
+                # acknowledges the hold and replaces the pose.
+                if frame.startswith("STIKH2 "):
+                    continue
+                while True:
+                    line = viewer.stdout.readline()
+                    require(line, "window lost before frame receipt")
+                    transcript.append(line)
+                    if line.startswith("rendered=" if options else "verified="):
+                        break
+                # Present can still be queued. Hold this input until the
+                # independent server image settles on two identical samples.
+                deadline = time.monotonic()+3
+                while True:
+                    time.sleep(.05)
+                    first = snapshot(file)
+                    time.sleep(.05)
+                    if first == snapshot(file):
+                        break
+                    require(time.monotonic() < deadline, "unstable Xvfb image")
+                hashes.append(first)
+            viewer.stdin.close()
+            transcript.extend(viewer.stdout)
+            require(viewer.wait(timeout=5) == 0, "viewer failed")
+        finally:
+            if not viewer.stdin.closed:
+                viewer.stdin.close()
+            print("".join(transcript))
+    report = "".join(transcript)
+    require("PASS 12 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
+            "incomplete or invalid window run")
+    return hashes
+
+
+def main():
+    producer, host, source = sys.argv[1:]
+    frames = approach(producer)
+    with TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        left, right = root/"checked", root/"direct"
+        left.mkdir()
+        right.mkdir()
+        checked = render(left, host, source, frames, [])
+        direct = render(right, host, source, frames, ["--present"])
+    require(checked == direct and len(checked) == 12, "direct output differs from checked output")
+    require(len(set(direct)) >= 5 and direct[1] != direct[2] and direct[4] == direct[5] and
+            direct[7] == direct[8] and direct[0] == direct[6] == direct[9] == direct[11],
+            "missing strike, unstable hold or stale reset")
+    print("PASS 12 paired Xvfb images", *direct)
+
+
+if __name__ == "__main__":
+    main()

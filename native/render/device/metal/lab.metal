@@ -139,8 +139,7 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     return {clip,p,uint(vertices[i].w)};
 }
 
-fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
-                         depth2d<float,access::read> map [[texture(0)]]) {
+Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
     float3 color;
     float v = 1;
     float3 edges = cross(dfdx(in.world),dfdy(in.world));
@@ -185,4 +184,14 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
     }
     float code = float(16*d.flags.y+in.role);
     return {float4(color,1),float4(color,code),float2(code+(in.role!=7 && v==0 ? 8 : 0),in.role == 7 ? v : in.clip.z)};
+}
+
+fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                         depth2d<float,access::read> map [[texture(0)]]) {
+    return shadeStik(in,d,map);
+}
+
+fragment float4 stikPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                            depth2d<float,access::read> map [[texture(0)]]) {
+    return shadeStik(in,d,map).display;
 }
