@@ -1,7 +1,9 @@
 #pragma once
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <future>
 #include <iomanip>
 #include <ostream>
 #include <sstream>
@@ -9,11 +11,34 @@
 
 namespace shadows::lab {
 
-// One output generation, one outstanding presentation. A submission fence
+// Confirm a single output generation in submission order. A submission fence
 // provides no observation here. Only the platform can supply display time.
 struct DisplaySample {
     std::uint64_t drawable;
     double hostSeconds;
+};
+
+// Check arrival time even if the consumer was occupied when feedback arrived.
+struct DisplayReceipt {
+    using Clock=std::chrono::steady_clock;
+    struct Arrival {
+        DisplaySample sample;
+        Clock::time_point received;
+    };
+    std::future<Arrival> ready;
+    Clock::time_point deadline;
+
+    bool available(Clock::time_point now) const {
+        if (ready.wait_for(std::chrono::seconds(0))==std::future_status::ready) return true;
+        if (now>=deadline) throw std::runtime_error("presentation callback timeout");
+        return false;
+    }
+    DisplaySample take() {
+        if (!available(Clock::now())) throw std::runtime_error("missing presentation callback");
+        const auto arrival=ready.get();
+        if (arrival.received>deadline) throw std::runtime_error("presentation callback timeout");
+        return arrival.sample;
+    }
 };
 
 class DisplayOrder {

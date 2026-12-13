@@ -76,7 +76,7 @@ python3 -B native/tests/shadows/flight.py "$work/lab/bin/stik_stream" "$work/lab
   "$work/lab/share/openrc/stik.asset" metal --window
 ```
 
-The first drawable can be skipped as AppKit attaches the layer. Issue up to three neutral clears before flight. Each `startup` record identifies one attempt. Only a finite positive time on the expected drawable can establish the baseline. A zero time permits another clear. Never retry a skipped flight frame as startup. The host checks the active display, backing dimensions and content rectangle before drawing. The window may still be partially covered.
+The first drawable can be skipped as AppKit attaches the layer. Issue up to three neutral clears before flight. Each `startup` record identifies one attempt. Only a finite positive time on the expected drawable can establish the baseline. A zero time permits another clear after 50 ms of AppKit event processing. Never retry a skipped flight frame as startup. The host checks the active display, backing dimensions and content rectangle before drawing. The window may still be partially covered.
 
 Join `verified` and `presented` by the submission number. The first carries the accepted input and operation, the second the drawable ID and Metal host time in seconds. Each callback owns only its own result. A zero timestamp, wrong drawable, three-second callback timeout, suspended or fully occluded window, or regressed [display order](render/device/display.hpp) fails the diagnostic. The one-slot host waits for feedback while pumping AppKit. This path is for correctness checks. It cannot qualify throughput or physical input latency.
 
@@ -289,6 +289,30 @@ For a visible flight on either platform, install the [relocatable diagnostic](#r
 Both `flight` and `flight-north` accept `--present`. Keep the camera depth, D32F light map and one display color target. The [Vulkan shader](render/device/vk/stik.frag) compiles without diagnostic outputs. The [Metal shader](render/device/metal/lab.metal) returns the display result of the shared shading function. Both hosts omit the two extra color attachments, readback buffer, image copies and CPU comparison. Each completed frame reports `rendered` with the input and operation. Only the [Metal window](#window-feedback) also reports `presented`. Metal `--color-only` exercises this path offscreen. Use the ordinary viewer for `verified` pixel results and frame captures.
 
 With a clocked producer configured, CTest checks five caster draws, six eye draws, no pixel readback and ten ordered operations including four redraws. On Linux with `xvfb-run`, [window_pair.py](tests/shadows/window_pair.py) compares two independent virtual displays outside the viewer. It holds each pose and hashes the 1920×1080 XWD pixel payload. All twelve pairs matched on lavapipe, including distinct intact and broken frames at tick 4708, holds and reset. This test cannot measure display timing. On M1 the installed direct viewers delivered ten presentation callbacks each at 1920×1080 and 2560×1600 on the scaled desktop with Metal API validation. These hosts still wait for each submission. No sustained rate or pixel comparison on Metal follows from those callbacks.
+
+### Overlapping Metal feedback
+
+On a visible M1 desktop run the [window motion check](tests/shadows/window_motion.py) once per option. Keep the window unobstructed.
+
+```bash
+python3 -B native/tests/shadows/window_motion.py "$work/lab" --present
+python3 -B native/tests/shadows/window_motion.py "$work/lab" --overlap
+```
+
+With `--overlap`, prepare and draw the next flight pose while waiting for one prior display callback. Keep one GPU command buffer in flight. Wait for completion before reusing geometry or depth. Poll previous feedback before submitting, while waiting for the GPU and on idle input. Retire callbacks in submission order, including the last at EOF. A failure can leave one subsequent draw already queued. Abort on a three-second GPU wait or on missing or late feedback. Compare callback arrival on the monotonic clock against the deadline set before requesting presentation. Use Metal's display timestamp separately to check actual order.
+
+The [test](tests/shadows/display.cpp) injects late and absent callbacks. The manual check waits for the initial display, sends a held command for 2.4 s, pauses, requests a redraw, waits for its display and resets. Require all accepted ticks accounted for by drawn or combined steps, and one observed presentation per render ID. The peak number of rendered frames awaiting confirmation must reach one in serial and two with overlap.
+
+On 13 December 2026 two earlier starts exhausted three immediate clears. After pacing the clears, the installed builds yielded the following short runs with API validation on the [scaled M1 desktop](#window-feedback). Only command 1 contributes to these counts. Elapsed time runs from its first to its last displayed pose.
+
+| Window pixels | Feedback | Ticks | Moving frames | Elapsed s | Largest interval ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1920×1080 | Serial | 578 | 73 | 2.417 | 50.001 |
+| 1920×1080 | Overlap | 578 | 144 | 2.400 | 33.334 |
+| 2560×1600 | Serial | 579 | 74 | 2.433 | 33.334 |
+| 2560×1600 | Overlap | 578 | 145 | 2.400 | 16.667 |
+
+These are independent clocked runs with scripted input. The [live delivery gate](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) still requires a confirmed display rate, synchronized endpoint and input times, sustained trials and actual pilot response.
 
 ### Held command backlog
 

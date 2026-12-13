@@ -39,8 +39,8 @@ def require(condition, reason):
 
 def main():
     producer, host, source, device, *options = sys.argv[1:]
-    direct = options in (["--present"], ["--color-only"])
-    visible = options in (["--present"], ["--window"])
+    direct = options in (["--present"], ["--color-only"], ["--overlap"])
+    visible = options in (["--present"], ["--window"], ["--overlap"])
     require(not options or options == ["--present"] or
             (device == "metal" and (direct or visible)), "invalid viewer option")
     env = os.environ.copy()
