@@ -2,6 +2,8 @@
 
 SC-09-R8 · 2026-12-13 · [Reproduce the run](../../../../tools/scenery/parked/README.md#benchmark-the-club) · [Per-camera measurements](field.csv) · [Previous visual audit](../SC-09-R7/README.md)
 
+The CSVs retain the original benchmark revisions. To find the corresponding Club files in the published history, run `git log --oneline --fixed-strings --grep='Club source: 04383bd03'` and substitute the source prefix of interest. The published commits isolate the Club changes from concurrent work in the measured checkouts.
+
 ## Which detail to keep
 
 The glow Ugly Stik's engine could still cost 10,383 triangles on a Medium service model under the roof. The original reduction split the metal parts by material. Godot found little room to simplify some of those surfaces. The [offline reducer](../../../../tools/scenery/parked/reduce.cpp) now supplies a coarser index buffer that reuses each surface's vertices, textures and draw. Godot picks the level by projected size. Low, the electric Stik, the flying model and all contacts retain the same assets.
@@ -94,6 +96,8 @@ Keep the current Low assets and near geometry. Looking down the runway on Uranio
 
 ## Resource and regression checks
 
-The [inventory test](../../../../app/tests/test_club_pits.gd) checks the serialized distant indices and caps the mapped components at 2,500 triangles per engine. Maximum near inventories across aircraft and paints remain 38,494, 277,145 and 572,558. Texture reuse (13 checks), staged field build (44) and world resource retention (11) passed on the final assets. Landscape and parked collisions passed 47 and 45 checks on the first reduction. The subsequent exhaust revision changed only the offline reduction and six render resources.
+The [inventory test](../../../../app/tests/test_club_pits.gd) checks the serialized distant indices and caps the mapped components at 2,500 triangles per engine. Maximum near inventories across aircraft and paints remain 38,494, 277,145 and 572,558. The two furnished shelters add 10,500, 12,156 and 14,964 triangles respectively.
+
+All seven checked Linux headless scripts passed on the publication candidate using the existing import cache. They covered the inventory, landscape collision setup (47 checks), landscape collisions (52), parked collisions (45), texture reuse (13), staged field build (44) and world resource retention (11). Godot resolved a texture by path on three background cars after warning about its cached UID.
 
 The six meshes together shrank by 93,644 bytes. The isolated Linux release probe loaded 38 exterior resources for ten aircraft, 15 equipment assets for five types and five crew poses. Its pack fell from 60,937,784 to 60,844,120 bytes, SHA-256 `74f8c2e55d30a06ff4af79481aef9aa005a188d7dc3d5e176f6546ca4f926f0d`. This covers the selected resources. Full application export, full CI and resident memory savings remain unverified.
