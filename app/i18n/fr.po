@@ -15027,6 +15027,9 @@ msgstr "Expérimental. « Ombres de l’avion » calcule l’ombre solaire de l�
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "Cette version ne contient pas le moteur de ray tracing ; seule l’ombre de l’avion est calculée par ray tracing."
 
+msgid "Maximum (experimental)"
+msgstr "Maximale (expérimentale)"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Une qualité supérieure trace plus de rayons pour des bords d’ombre plus doux et utilise plus de temps GPU."
 

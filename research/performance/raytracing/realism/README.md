@@ -315,6 +315,12 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
 
+## Maximum trial
+
+On the complete research editor with scene queries and surface tables available, set `OPENRC_RT_MAXIMUM=1` before launch. Select Full and **Maximum (experimental)** in the ray-tracing settings, save and start a flight. To use the saved route on a direct launch pass `--rt=settings`. For the developer comparison use `--rt=full --rt_quality=maximum`. Explicit realism arms and numeric flags keep priority.
+
+This trial uses the combined lighting path with High's ray counts. Without the switch, the research features or Full, the saved choice uses High's profile. Restore returns to High. Existing settings and Scene lights are independent. [Windows verification](../../../../docs/research/ray-tracing/VQ-RTL-D7/README.md)
+
 ## Secondary clearcoat
 
 [The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)

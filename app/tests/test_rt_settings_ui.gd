@@ -95,7 +95,7 @@ func _preference_cases() -> void:
 		and saved.get_value("graphics", "ray_tracing_quality") == "low")
 	_check("the request round-trips with the other graphics choices", DisplayPreferences.new(PREFS).config == selected)
 	for mode: String in RayTracingSettings.MODES:
-		for quality: String in RayTracingSettings.QUALITY:
+		for quality: String in RayTracingSettings.CHOICES.ray_tracing_quality:
 			var candidate: Dictionary = selected.duplicate(true)
 			candidate.merge({"ray_tracing": mode, "ray_tracing_quality": quality}, true)
 			_check("%s/%s round-trips" % [mode, quality], DisplayPreferences.save_to(PREFS, candidate) == OK
@@ -160,7 +160,7 @@ func _wording_cases() -> void:
 	_check("the row says what Full adds and that it needs the ray-tracing build", tooltip.contains("Full also traces")
 		and tooltip.contains("it needs the ray-tracing build") and tooltip.contains("otherwise traces only the aircraft shadow"))
 	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Full", "Ray-tracing quality", tooltip,
-		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED,
+		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED, "Maximum (experimental)",
 		"Ray tracing: Requested %s → Active %s", "Changes apply at the next flight."]
 	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS:
 		sentences.append(RayTracingSettings.reason_text(code))
@@ -367,6 +367,32 @@ func _full_cases() -> void:
 	_check("lane engine: Restore graphics defaults returns to Full", settings._draft.ray_tracing == "full"
 		and settings._draft.ray_tracing_quality == "high" and mode.get_item_metadata(mode.selected) == "full")
 	_check("lane engine: the info carries no build note", not info.text.contains("This build has no ray-tracing engine"))
+	var quality: OptionButton = settings.find_child("RayTracingQuality", true, false)
+	RayTracingSettings.test_maximum = true
+	settings._refresh_ray_tracing_info()
+	_check("research lane offers Maximum only by choice", quality.item_count == 4 and not quality.is_item_disabled(3)
+		and quality.get_item_metadata(quality.selected) == "high")
+	_select(settings, "RayTracingQuality", "maximum")
+	settings.keep_changes()
+	_check("Maximum survives save and load", DisplayPreferences.load_from(PREFS).ray_tracing_quality == "maximum")
+	_select(settings, "RayTracing", "aircraft_shadows")
+	_check("aircraft shadows preserves Maximum at High", quality.get_item_metadata(quality.selected) == "maximum"
+		and quality.is_item_disabled(3) and quality.get_item_text(3).ends_with("→ High"))
+	_select(settings, "RayTracing", "full")
+	_check("Full re-enables the requested trial", not quality.is_item_disabled(3)
+		and quality.get_item_text(3) == "Maximum (experimental)")
+	TranslationServer.set_locale("es")
+	await process_frame
+	_check("Spanish trial label follows locale", quality.get_item_text(3) == "Máxima (experimental)")
+	TranslationServer.set_locale("en")
+	await process_frame
+	RayTracingSettings.test_maximum = false
+	settings._refresh_ray_tracing_info()
+	_check("the base lane keeps the request with a visible fallback", quality.is_item_disabled(3)
+		and quality.get_item_text(3).ends_with("→ High") and settings._draft.ray_tracing_quality == "maximum")
+	settings._restore_graphics_defaults()
+	_check("Restore removes unavailable Maximum", quality.item_count == 3 and settings._draft.ray_tracing_quality == "high")
+	RayTracingSettings.test_maximum = null
 	settings.queue_free()
 	await process_frame
 	_remove_fixture()

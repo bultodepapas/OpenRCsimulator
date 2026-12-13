@@ -991,7 +991,13 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"shadow_softness": return {auto = tr("Automatic"), hard = tr("Hard"), soft = tr("Soft")}.get(value, str(value))
 		"shadow_cloud": return {on = tr("On"), off = tr("Off")}.get(value, str(value))
 		"ray_tracing": return {off = tr("Off"), aircraft_shadows = tr("Aircraft shadows"), full = tr("Full")}.get(value, str(value))
-		"ray_tracing_quality": return {low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
+		"ray_tracing_quality":
+			if value == "maximum":
+				var label := tr("Maximum (experimental)")
+				if _draft.get("ray_tracing") != "full" or not RayTracingSettings.offers_maximum():
+					return label + " → " + tr("High")
+				return label
+			return {low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
 		"aircraft_lighting_quality": return {auto = tr("Automatic"), low = tr("Low"), standard = tr("Standard"), high = tr("High")}.get(value, str(value))
 		"lens_effects": return {off = tr("Off"), auto = tr("Automatic"), low = tr("Low"), medium = tr("Medium"),
 			high = tr("High"), ultra = tr("Ultra")}.get(value, str(value))
@@ -1331,6 +1337,19 @@ func _refresh_ray_tracing_info() -> void:
 		_ray_tracing_info.text = ""
 		return
 	var request := RayTracingSettings.normalize(_draft)
+	var maximum: bool = request.ray_tracing == "full" and RayTracingSettings.offers_maximum()
+	var extra := RayTracingSettings.QUALITY.size()
+	if maximum or request.ray_tracing_quality == "maximum":
+		var caption := _choice_caption("ray_tracing_quality", "maximum")
+		if _ray_tracing_quality_picker.item_count == extra:
+			_ray_tracing_quality_picker.add_item(caption)
+			_ray_tracing_quality_picker.set_item_metadata(extra, "maximum")
+		else:
+			_ray_tracing_quality_picker.set_item_text(extra, caption)
+		_ray_tracing_quality_picker.set_item_disabled(extra, not maximum)
+	elif _ray_tracing_quality_picker.item_count > extra:
+		_ray_tracing_quality_picker.remove_item(extra)
+	_select_metadata(_ray_tracing_quality_picker, request.ray_tracing_quality)
 	_ray_tracing_quality_picker.disabled = request.ray_tracing == "off"
 	var native := bool(ShadowSettings.resolve(_draft, RenderingServer.get_current_rendering_method(), false).effective.native)
 	var resolved := RayTracingAdmission.resolve(request, "fixed_wing", native)

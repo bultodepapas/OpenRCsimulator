@@ -14106,6 +14106,9 @@ msgstr "実験的機能です。「機体の影」は、レイトレーシング
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "このビルドにはレイトレーシングエンジンが含まれていません。レイトレーシングで計算されるのは機体の影だけです。"
 
+msgid "Maximum (experimental)"
+msgstr "最高（試験機能）"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "品質を上げるとより多くの光線を追跡し、影の輪郭が滑らかになりますが、GPU 時間も増えます。"
 

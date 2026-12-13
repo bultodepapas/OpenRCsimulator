@@ -15000,6 +15000,9 @@ msgstr "Experimentell. „Flugzeugschatten“ berechnet den Sonnenschatten des F
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "Dieser Build enthält keine Raytracing-Engine; nur der Flugzeugschatten wird per Raytracing berechnet."
 
+msgid "Maximum (experimental)"
+msgstr "Maximal (experimentell)"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Höhere Qualität verfolgt mehr Strahlen für weichere Schattenkanten und braucht mehr GPU-Zeit."
 

@@ -32,7 +32,9 @@ const DEFAULT_VEGETATION_REACH_M := 300.0
 ## The official engine's defaults. `default_request()` is the request of a fresh profile: it differs on the
 ## ray-tracing engine lane, where everything is on by default (owner decision of 2026-12-12).
 const DEFAULTS := {"ray_tracing": "off", "ray_tracing_quality": "high"}
-const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY}
+## Keep a saved research request across builds. The base profile is High until
+## Full owns a scene with the optional material and lighting path.
+const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY + ["maximum"]}
 ## Modes whose rendering effect exists in this build. A requested mode outside this list is kept as the request
 ## but resolves ineffective with `effect_unavailable`. VQ-RT-S3 (2026-12-12) admitted the aircraft's ray-traced
 ## shadow as an experimental option; "full" followed the same day with the lane's tiers.
@@ -53,6 +55,7 @@ static var test_delivered_modes: Variant = null
 ## Test seam only: a bool that stands in for the engine's answer in `engine_offers_scene_queries`; null asks the
 ## engine. Production code never writes it.
 static var test_scene_queries: Variant = null
+static var test_maximum: Variant = null
 ## The engine's answer, asked once: it follows a startup setting and the device, which do not change in a process.
 static var _scene_queries: Variant = null
 
@@ -66,6 +69,19 @@ static func engine_offers_scene_queries() -> bool:
 		_scene_queries = RenderingServer.has_method(&"openrc_rt_is_available") \
 			and RenderingServer.call(&"openrc_rt_is_available") == true
 	return _scene_queries
+
+
+## VQ-RTL-D7. This switch exposes a comparison only on opt-in research builds.
+## It never changes device admission, the profile default or Scene lights.
+static func offers_maximum() -> bool:
+	if test_maximum is bool:
+		return test_maximum and engine_offers_scene_queries()
+	if OS.get_environment("OPENRC_RT_MAXIMUM") != "1" or not engine_offers_scene_queries() \
+			or not RenderingServer.has_method(&"openrc_rt_get_status") or not RenderingServer.has_method(&"openrc_rt_set_debug_flags"):
+		return false
+	var status: Variant = RenderingServer.call(&"openrc_rt_get_status")
+	return status is Dictionary and status.get("surface_table_available", false) == true \
+		and status.has("baked_albedo_available")
 
 
 ## The request of a fresh profile and of Restore defaults: DEFAULTS, with "full" on an engine that offers the

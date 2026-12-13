@@ -312,7 +312,7 @@ The [delegated decisions](../decisions/graphics-policy.md#ray-traced-realism-add
 | D4 | Open baseline plus optional NVIDIA components. Select filters per signal and package. Compare RTXDI for N2 and SHaRC for L5 only against a working open control. |
 | D5 | Working budgets in section 12. No performance inference from a GPU name. |
 | D6 | Relative lighting units and calibrated cards until S3. |
-| D7 | Proposed Maximum above High. Extend [settings](../../app/render/ray_tracing/settings.gd), UI, persistence, restore, capability fallback and tests together. Keep it independent of Scene lights Maximum. |
+| D7 | [Maximum trial](../research/ray-tracing/VQ-RTL-D7/README.md) adds combined lighting at High sample counts. The opt-in [settings](../../app/render/ray_tracing/settings.gd) path covers UI, persistence, Restore and capability fallback. Keep Scene lights Maximum independent. |
 | D8 | Physically based sky under the sky owner's gates. |
 | D9 | 512² and 256² starting texture sizes subject to measured quality and residency. |
 | D10 | C++ scene service and native GPU work with GDScript orchestration. |
