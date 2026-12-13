@@ -861,7 +861,7 @@ func _build_home_staged(progress: Callable, before_install: Callable) -> void:
 				RendererGuard.confirm(renderer_guard_path) # a deliberate quit is not a renderer failure
 			await shutdown_home_flight_preparation() # drain workers, as the normal quit does
 			if is_inside_tree():
-				get_tree().quit()
+				_finish_app_quit(false)
 			return
 		# Any other staged failure keeps the former synchronous route, so Home is never left empty.
 		push_warning("Staged Home construction failed; building Home synchronously.")
@@ -2442,7 +2442,7 @@ func _perform_graphics_restart(profile: String) -> void:
 		RendererGuard.forget_failure(renderer_guard_path) # an explicit request retries High; the guard re-arms
 	OS.set_environment(HighGraphics.ENVIRONMENT_KEY, profile)
 	OS.set_restart_on_exit(true, arguments)
-	get_tree().quit()
+	_finish_app_quit(false)
 
 
 func _capture_display_window_state() -> Dictionary:
@@ -5562,7 +5562,8 @@ func _commit_end_flight(open_catalog := false, free_flight := false) -> void:
 func quit_app() -> void:
 	if home_build_pending:
 		if _home_build_cancelled:
-			get_tree().quit() # a second request: a build stopped by a script error never reaches a checkpoint
+			# A second request can finish even if construction never reaches another checkpoint.
+			_finish_app_quit(false)
 			return
 		_home_build_cancelled = true # the staged first Home stops at its next checkpoint, then quits
 		return
@@ -5584,9 +5585,17 @@ func _commit_app_quit() -> void:
 	await shutdown_home_flight_preparation()
 	if not is_inside_tree():
 		return
-	_menu_feedback(&"quit")
+	_finish_app_quit(true)
+
+
+func _finish_app_quit(play_closing_cue: bool) -> void:
+	if _quit_audio_pending:
+		return
 	_quit_audio_pending = true
-	var delay: float = menu_audio.shutdown_delay() if is_instance_valid(menu_audio) else 0.0
+	var delay := 0.0
+	if play_closing_cue and is_instance_valid(menu_audio):
+		menu_audio.play(&"quit")
+		delay = menu_audio.shutdown_delay()
 	if delay > 0.0:
 		_freeze_quit_surface()
 		# A timer's first delta can include work done before its creation. Use absolute wall time.
@@ -5597,6 +5606,12 @@ func _commit_app_quit() -> void:
 	var playbacks: Array[WeakRef] = []
 	if is_instance_valid(menu_audio):
 		playbacks = menu_audio.retire_playbacks()
+	# World and vehicle loops also retain mixer references after the last rendered frame.
+	for player_type: String in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for player in find_children("*", player_type, true, false):
+			if player.has_stream_playback():
+				playbacks.append(weakref(player.get_stream_playback()))
+				player.stop()
 	if not playbacks.is_empty() and delay <= 0.0:
 		_freeze_quit_surface()
 	var drain_started_usec := Time.get_ticks_usec()
