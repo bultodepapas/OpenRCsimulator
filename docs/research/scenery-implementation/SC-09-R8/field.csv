@@ -1,0 +1,169 @@
+source,gpu,renderer,tier,camera,samples,draw_calls,primitives,median_ms,p95_ms,different_pixels_from_043,max_rgb_delta
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_north,0,165,275091,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_south,0,170,306778,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_club,0,219,349754,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_pits,0,204,380936,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_waiting_close,0,162,333612,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_heli_mechanism,0,183,333186,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_north,0,165,275091,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_south,0,170,310794,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_club,0,246,376127,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_pits,0,227,405995,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_waiting_close,0,167,341956,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_heli_mechanism,0,192,344254,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_north,0,164,275089,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_south,0,170,307181,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_club,0,285,454309,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_pits,0,258,493738,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_waiting_close,0,175,364592,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_heli_mechanism,0,199,362322,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_north,0,164,275089,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_south,0,170,309989,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_club,0,308,619924,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_pits,0,278,603530,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_waiting_close,0,193,427191,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_heli_mechanism,0,215,382605,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_north,0,165,275091,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_south,0,170,306778,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_club,0,219,349754,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_pits,0,204,380936,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_waiting_close,0,162,333612,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_heli_mechanism,0,183,333186,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_north,0,165,275091,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_south,0,170,310794,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_club,0,246,376127,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_pits,0,227,405995,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_waiting_close,0,167,341956,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_heli_mechanism,0,192,344254,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_north,0,164,275089,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_south,0,170,307181,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_club,0,285,427586,,,12,54
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_pits,0,258,474694,,,13,42
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_waiting_close,0,175,364592,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_heli_mechanism,0,199,362322,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_north,0,164,275089,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_south,0,170,309989,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_club,0,308,495854,,,13,35
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_pits,0,278,565480,,,13,23
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_waiting_close,0,193,427191,,,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_heli_mechanism,0,215,382605,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_north,0,165,275091,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,pilot_south,0,170,306778,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_club,0,219,349754,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,postcard_pits,0,204,380936,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_waiting_close,0,162,333612,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,off,club_heli_mechanism,0,183,333186,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_north,0,165,275091,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,pilot_south,0,170,310794,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_club,0,246,376127,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,postcard_pits,0,227,405995,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_waiting_close,0,167,341956,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,lightweight,club_heli_mechanism,0,192,344254,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_north,0,164,275089,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,pilot_south,0,170,307181,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_club,0,285,427738,,,11,35
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,postcard_pits,0,258,474796,,,13,42
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_waiting_close,0,175,364592,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,standard,club_heli_mechanism,0,199,362322,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_north,0,164,275089,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,pilot_south,0,170,309989,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_club,0,308,496268,,,13,35
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,postcard_pits,0,278,565598,,,13,30
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_waiting_close,0,193,427191,,,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,"llvmpipe (LLVM 20.1.2, 256 bits)",gl_compatibility,detailed,club_heli_mechanism,0,215,382605,,,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_north,50,175,286363,4.122,5.027,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_south,50,200,368799,3.886,4.233,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_club,50,243,413613,4.753,5.106,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_pits,50,233,462917,3.835,4.668,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_waiting_close,50,193,402110,5.13,5.984,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_heli_mechanism,50,200,357648,4.503,4.861,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_north,50,175,286363,3.778,5.111,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_south,50,200,372815,3.908,4.255,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_club,50,270,439986,4.813,5.161,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_pits,50,256,487976,3.87,4.772,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_waiting_close,50,198,410454,5.126,6.037,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_heli_mechanism,50,209,368716,4.536,4.896,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_north,50,174,286361,3.735,4.678,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_south,50,200,369202,3.876,4.225,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_club,50,309,518168,4.874,5.243,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_pits,50,287,575719,3.93,5.206,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_waiting_close,50,206,433090,5.184,6.216,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_heli_mechanism,50,216,386784,4.576,4.999,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_north,50,174,286361,4.196,6.577,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_south,50,200,372010,3.883,4.221,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_club,50,332,683783,4.965,5.304,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_pits,50,307,685511,3.986,5.268,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_waiting_close,50,224,495689,5.21,6.113,0,0
+04383bd03e5c4e193970741ed24063940fc0f993,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_heli_mechanism,50,232,407067,4.63,5.022,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_north,50,175,286363,4.127,5.091,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_south,50,200,368799,3.878,4.21,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_club,50,243,413613,4.761,5.115,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_pits,50,233,462917,3.827,4.705,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_waiting_close,50,193,402110,5.165,6.144,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_heli_mechanism,50,200,357648,4.523,4.879,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_north,50,175,286363,3.752,4.64,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_south,50,200,372815,3.883,4.234,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_club,50,270,439986,4.827,5.199,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_pits,50,256,487976,3.856,4.763,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_waiting_close,50,198,410454,5.123,5.999,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_heli_mechanism,50,209,368716,4.54,4.901,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_north,50,174,286361,3.752,4.717,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_south,50,200,369202,3.887,4.238,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_club,50,309,491445,4.893,5.253,11,36
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_pits,50,287,556675,3.914,5.189,13,20
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_waiting_close,50,206,433090,5.185,6.102,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_heli_mechanism,50,216,386784,4.595,4.968,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_north,50,174,286361,3.954,7.183,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_south,50,200,372010,3.891,4.251,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_club,50,332,559713,4.94,5.279,17,32
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_pits,50,307,647461,3.971,4.962,13,14
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_waiting_close,50,224,495689,5.214,6.17,0,0
+b6ee2682de3c2e8c797733762542ca18e94aaea3,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_heli_mechanism,50,232,407067,4.625,5.004,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_north,50,175,286363,3.78,4.61,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,pilot_south,50,200,368799,3.892,4.237,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_club,50,243,413613,4.758,5.102,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,postcard_pits,50,233,462917,3.861,4.959,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_waiting_close,50,193,402110,5.158,6.018,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,off,club_heli_mechanism,50,200,357648,4.518,4.882,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_north,50,175,286363,3.763,4.925,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,pilot_south,50,200,372815,3.909,4.256,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_club,50,270,439986,4.803,5.167,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,postcard_pits,50,256,487976,3.868,4.752,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_waiting_close,50,198,410454,5.106,6.045,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,lightweight,club_heli_mechanism,50,209,368716,4.524,4.911,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_north,50,174,286361,4.609,5.107,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,pilot_south,50,200,369202,3.876,4.225,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_club,50,309,491597,4.864,5.234,10,30
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,postcard_pits,50,287,556777,3.929,4.966,13,20
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_waiting_close,50,206,433090,5.156,6.201,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,standard,club_heli_mechanism,50,216,386784,4.586,4.952,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_north,50,174,286361,4.313,4.776,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,pilot_south,50,200,372010,3.898,4.258,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_club,50,332,560127,4.933,5.322,17,32
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,postcard_pits,50,307,647579,3.985,5.027,13,18
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_waiting_close,50,224,495689,5.217,6.16,0,0
+daf8afa2a6a70b351f90986625be4b0735489599,NVIDIA GeForce RTX 3060 Ti,forward_plus,detailed,club_heli_mechanism,50,232,407067,4.63,5.024,0,0
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,pilot_north,50,165,275091,1.481,1.671,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,pilot_south,50,170,306778,1.343,1.728,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,postcard_club,50,219,349754,1.912,2.118,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,postcard_pits,50,204,380936,1.881,1.99,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,club_waiting_close,50,162,333612,1.551,1.766,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,off,club_heli_mechanism,50,183,333186,1.491,1.796,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,pilot_north,50,165,275091,1.472,1.71,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,pilot_south,50,170,310794,1.273,1.784,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,postcard_club,50,246,376127,2.173,2.327,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,postcard_pits,50,227,405995,1.838,2.105,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,club_waiting_close,50,167,341956,1.585,1.845,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,lightweight,club_heli_mechanism,50,192,344254,1.408,1.814,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,pilot_north,50,164,275089,1.479,1.601,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,pilot_south,50,170,307181,1.283,1.692,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,postcard_club,50,285,427738,2.078,2.494,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,postcard_pits,50,258,474796,1.928,2.247,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,club_waiting_close,50,175,364592,1.507,1.855,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,standard,club_heli_mechanism,50,199,362322,1.447,1.87,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,pilot_north,50,164,275089,1.465,1.815,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,pilot_south,50,170,309989,1.269,1.74,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,postcard_club,50,308,496268,2.158,2.559,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,postcard_pits,50,278,565598,2.063,2.369,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,club_waiting_close,50,193,427191,1.819,1.984,,
+d72b261ca4a33128580afbdb9c1cf4c1f9310d7f,NVIDIA GeForce RTX 3090,gl_compatibility,detailed,club_heli_mechanism,50,215,382605,1.598,1.952,,

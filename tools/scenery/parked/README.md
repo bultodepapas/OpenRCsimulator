@@ -1,4 +1,4 @@
-# Static Club aircraft shells (SC-09-R7)
+# Static Club aircraft shells (SC-09-R8)
 
 Low uses single-surface airframes except for the two Stiks. The Low factory glow Stik uses 2,863 triangles and four surfaces at the nearest level. The electric Stik uses 2,726 triangles and three surfaces. They share the same rendering method across all tiers. Wood, rubber and metal share a draw using vertex colour and a pair of material values in the UV channel. Medium and High keep the mapped powerplant finishes.
 
@@ -9,6 +9,8 @@ The electric Extra, Corsair, MoonRunner and display Avanti use one opaque surfac
 Each offline vertex holds nine float32 values for position, linear RGB, UV and a finish tag. The C++ reducer protects panel boundaries and rejects mixed triangles. At packaging, UV holds the normalized planform, UV2 the original print coordinates and vertex alpha the opaque finish selector. [Club tests](../../../app/tests/test_club_pits.gd) check the panel tags on every exported distance level. Keep the untextured shader separate to avoid a sampler on ordinary airframes.
 
 All Stiks use a separate part-aware cook. It poses each aircraft in its installed configuration, reduces each visible part with Godot’s native meshoptimizer and retains the four authored empennage surfaces. It then compacts the surviving vertices and batches them by finish. The tail has a separate screen-space LOD chain. Each candidate must retain projected area on both sides of the stabilizer and on the fin. Both Stiks keep their UV-mapped covering and exposed powerplant. The glow Stik also supports the Honeybee scheme. The inventory check independently measures the projected tail area at the nearest and coarsest LOD and checks the assembled glow model’s tread at all three installed contacts.
+
+On the Medium and High glow Stik the mapped engine pieces need a separate distance pass. The shared [C++ reducer](reduce.cpp) pins a triangle at each indexed extremum of each casting. It weights UVs for the printed parts and normals for the curved muffler. It returns only indices into the original surface. Godot selects this buffer by projected size, so a zoom lens can bring the near geometry back. The [Club test](../../../app/tests/test_club_pits.gd) decodes the stored levels, checks each casting's indexed extent and caps their combined distant cost at 2,500 triangles per engine.
 
 Run on an imported checkout with the pinned Godot engine and a C++17 compiler. Allocate an empty scratch directory and use the v0.25 meshoptimizer checkout from the [offline shadow cook](../../shadows/README.md). The reducer checks the API version at compile time. A working OpenGL Compatibility renderer is required for the source texture readbacks and procedural paint sampling. Use checked/admitted engine sessions according to the [tool guide](../../../docs/tools/shared.md#one-godot-script).
 
@@ -44,7 +46,7 @@ python3 tools/godot/run_checked.py --timeout 90 --require-text "CLUB PIT CREW CO
   --script "$PWD/tools/scenery/parked/pit_crew.gd" -- "$pit_work/reduce"
 ```
 
-The two component cooks call the same native reducer with packed float32 positions, RGBA and uint32 indices. The fittings pass protects the three tread contacts. The nose wire and composite blades join the hardware draw after this pass so the per-part reduction controls their silhouettes. The outfit pass samples the existing SC-HUM-07 atlas offline and favours the silhouette over small colour seams. Low incorporates the five static outfits into their ordinary cell meshes. Medium and High use the existing textured population batches.
+The component cooks exchange float32 positions and uint32 indices with the native reducer. Fittings and outfits send RGBA, engine castings send UVs and the muffler sends normals. The fittings pass protects the three tread contacts. The nose wire and composite blades join the hardware draw after this pass so the per-part reduction controls their silhouettes. The outfit pass samples the existing SC-HUM-07 atlas offline and favours the silhouette over small colour seams. Low incorporates the five static outfits into their ordinary cell meshes. Medium and High use the existing textured population batches.
 
 The general native reducer tests visibility from fourteen directions, discards fully enclosed connected components, then simplifies with position, colour and print error. Sparse locks protect the tread contacts and the extrema of individual struts, blades and tyres. The Avanti has a short sealed outlet to prevent a clear view through the pipe. The package check verifies recorded tire contacts at every tier. Godot generates the final LOD indices. The five additional airplane records use bounded span/chord cells fitted to the high exterior; MoonRunner adds two padded ground supports. Physics reads these records without loading render meshes. Parked geometries are scenery adaptations of their stock sources. The [asset-specific notices](../../../ASSET-LICENSES.md) continue to apply.
 
@@ -67,3 +69,17 @@ python3 tools/godot/run_checked.py --timeout 440 --require-text "CLUB PAINTS COM
 ```
 
 Use the [field cameras](../../../app/scenery/capture_views.gd) for installed size, support, cockpit reflections and rear sightlines. The [R7 comparison](../../../docs/research/scenery-implementation/SC-09-R7/README.md) identifies the seeds and crops.
+
+## Benchmark the Club
+
+Use a fresh directory on an admitted graphical host with an imported checkout. The [field check](../../../app/tests/check_club_pit_tiers.gd) keeps the original six close-ups by default. Its `--benchmark` mode adds Off, uses two pilot views, two wider views and two close-ups, and measures 50 frames for each view. Off retains Low furniture and crew. To compare geometry alone, append `--counts-only`. Check the effective renderer, viewport, V-Sync and scale in each `views.json`.
+
+```sh
+results=$(mktemp -d)
+python3 tools/godot/run_checked.py --timeout 420 --require-text "CLUB PIT TIERS PASSED" -- \
+  "$(app/get-godot.sh)" --path app --audio-driver Dummy --resolution 1920x1080 \
+  --rendering-driver vulkan --rendering-method forward_plus \
+  --script res://tests/check_club_pit_tiers.gd -- --benchmark --out="$results"
+```
+
+For OpenGL use `--rendering-driver opengl3 --rendering-method gl_compatibility`. On managed hosts with a script-only `checked` preset, submit [bench_club_pits.gd](../../../app/tests/bench_club_pits.gd) with `headless=false`, `workload=performance` and the same completion marker. The four result directories appear under `checks/club-pits` in the attempt. Compare the same tier and camera across revisions. The [R8 measurements](../../../docs/research/scenery-implementation/SC-09-R8/README.md) separate the static field from active flight.
