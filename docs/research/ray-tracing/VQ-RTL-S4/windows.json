@@ -1,0 +1,287 @@
+{
+  "editor": "4.8.beta2.official.cafc17a19",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "driver_version": "621.40",
+  "metrics": [
+    {
+      "distance": 20,
+      "control": 0.56861,
+      "volume": 0.55884,
+      "pixels": 168,
+      "max_slat_delta": 7,
+      "mean_backdrop_lift": 9.129,
+      "mean_slat_loss": 0.735,
+      "restored": true
+    },
+    {
+      "distance": 50,
+      "control": 0.64036,
+      "volume": 0.60954,
+      "pixels": 20,
+      "max_slat_delta": 5,
+      "mean_backdrop_lift": 15.41,
+      "mean_slat_loss": 0.112,
+      "restored": true
+    },
+    {
+      "distance": 100,
+      "control": 0.39365,
+      "volume": 0.36687,
+      "pixels": 2,
+      "max_slat_delta": 3,
+      "mean_backdrop_lift": 20.184,
+      "mean_slat_loss": 0.0,
+      "restored": true
+    }
+  ],
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "100_control": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -7.97452163696289,
+        99.681526184082
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "947c164c658179711a7404a8388491e7fbf458df9fda0b70c53a2058aa12c5c8",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "100_open": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -7.97452163696289,
+        99.681526184082
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "312c6d892eed14ba8d54514714bf7ff9eba3ae00d2e38652bbd6c38a47b0e32a",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "100_restore": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -7.97452163696289,
+        99.681526184082
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "947c164c658179711a7404a8388491e7fbf458df9fda0b70c53a2058aa12c5c8",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "100_volume": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -7.97452163696289,
+        99.681526184082
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "8159d4a2bf09e9457498e51bf30bdb73df52bac0a43620f97c311f83f14e6a67",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "20_control": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -1.59490442276001,
+        19.9363059997559
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "5cf8f35ed63ca9b7dd7b0c6983bc14d382ce83014d476a9e42dcaf94e2394e64",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "20_open": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -1.59490442276001,
+        19.9363059997559
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "21628f4af9d9f5f21d809399f112bc76d00305415511a99de178c730ad815c1a",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "20_restore": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -1.59490442276001,
+        19.9363059997559
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "5cf8f35ed63ca9b7dd7b0c6983bc14d382ce83014d476a9e42dcaf94e2394e64",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "20_volume": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -1.59490442276001,
+        19.9363059997559
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "1f6ec5332663a254b88b709632015e343a536c68dc3779cdf55ea709effdf4f7",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "50_control": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -3.98726081848145,
+        49.840763092041
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "6a74404852b29ba7827b073cecd26af3cf329e6e2827ae779c852abe19f4ef9b",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "50_open": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -3.98726081848145,
+        49.840763092041
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "0c50e6a34b3ad769aa69ec27bc87438ce7641abc5de961c82c6652fb7341ba77",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "50_restore": {
+      "contrast": 1.25,
+      "density": 0.0,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -3.98726081848145,
+        49.840763092041
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "6a74404852b29ba7827b073cecd26af3cf329e6e2827ae779c852abe19f4ef9b",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    },
+    "50_volume": {
+      "contrast": 1.25,
+      "density": 0.000199999994947575,
+      "exposure": 0.600000023841858,
+      "eye": [
+        0.0,
+        -3.98726081848145,
+        49.840763092041
+      ],
+      "glow_mix": 0.0,
+      "masked": false,
+      "mode": 3,
+      "normal_scale": 0.125,
+      "roughness": 0.200000002980232,
+      "sha256": "a4aaca123097b7de55f40be448b985898e3257f1ff471b1ccd0f1af883efe739",
+      "shadow": true,
+      "specular": 0.5,
+      "sun": 12.0,
+      "white": 1.0
+    }
+  },
+  "driver": "vulkan",
+  "errors": [],
+  "step": "VQ-RTL-S4"
+}

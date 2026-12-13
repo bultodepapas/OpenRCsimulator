@@ -248,6 +248,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. Integrating frozen replay poses remains open.
 
+[S4 on Windows](../research/ray-tracing/VQ-RTL-S4/README.md) reduced Stik contrast at 20 and 50 m. Retain ordinary fog. No range fault justified a traced alternative.
+
 ## 11. Licensing track
 
 C1/C3/C4 run with the [package owner](../../tools/graphics/native/README.md) before public distribution of any NVIDIA package, including the existing one. C2 is the optional implementation in phase 4. Preserve [project licensing](../../LICENSING.md) and the [licensing record](../research/ray-tracing/2026-12-13-rtx-sdk-licensing.md). Record the terms of each **actual drop**. This plan grants no redistribution permission.
