@@ -159,6 +159,12 @@ Stage [the packer](h3_pack_arrays.gd) under `res://realism/` in a disposable imp
 
 Set `OPENRC_RT_ARRAYS` to that directory. Stage [the loader](h3_array_source.gd), [sampler check](h3_array_probe.gd) and [hit check](h3_array_hits.gd) beside the H2b fixture and run both checks with Vulkan validation. The sampler covers both formats. Hit defaults to 512² BC7. Use `--scenery` for 256², `--rgba8` for the fallback and `--wrong-layer` for an expected failure. Pass fixture switches after the engine separator.
 
+## Flight albedo layers
+
+Use the [baked arrays](#baked-arrays) and a series editor including [layered albedo](h3-layered-albedo.patch). Set `OPENRC_RT_BAKED=1` before launch and `OPENRC_RT_ARRAYS` to the absolute bake directory. Add `--rt_baked=bc7` or `--rt_baked=rgba8` to a combined or balanced developer flight. For the regular four-slot control omit the argument. Keep the same seed, camera and lighting. Check `baked_albedo_available`, `baked_albedo_instances` and `albedo_overflow_instances` in the status. A stale pack, unsupported renderer, absent source or invalid layer retains the ordinary path.
+
+[The application](../../../../app/render/ray_tracing/hero_layers.gd) pins the current stock Stik and carbon payloads. Recheck the source and both encodings after an intentional art change. The [mirror fixture](h3_layer_probe.gd) uses synthetic layers to isolate colour and address modes. Stage it with L1 and R0b in the imported app and run with `OPENRC_RT_BAKED` set to 0 and 1 in separate processes.
+
 ## Reflected shading normals
 
 Append [the hit-normal patch](h3-hit-normals.patch) in series order. Start the process with `OPENRC_RT_HIT_NORMALS=1` and the combined arm. Run [the normal check](h3_smooth_probe.gd) beside L1 with the switch both off and on. Mapped opaque records use a spare bit above the material flags. Terrain, cutouts and absent attributes retain the face. Both indirect diffuse hits and reflections interpolate octahedral corner normals with committed barycentrics. The inverse transpose handles nonuniform scale. Degenerate and back-facing results revert to the face, which still owns the horizon test and shadow origin. Inspect `smooth_hit_instances` after publication.

@@ -49,3 +49,13 @@ These checks use immutable arrays, explicit mip levels and synthetic layer indic
 Windows exercised Club at noon and the lake at 08:00 in 1920×1080 combined mode. Each view advertised 112 eligible instances. Switching on changed 581 and 352 pixels respectively. With the switch off, the lake PNG matched the prior E2a capture byte for byte. The two views establish reach, not a perceptual improvement. Keep the switch off by default.
 
 The Windows editor used the full series. The Linux editor omitted independent aperture, cluster, strip, clipmap and cloth trials. Fresh Linux dry builds selected both lanes and the Windows series matched all 37 modified source files.
+
+## Flight albedo layers
+
+[GPU evidence](layered.json) · [Launch](../../../../research/performance/raytracing/realism/README.md#flight-albedo-layers)
+
+The renderer can now use a baked layer for an eligible active aircraft material without consuming a regular texture slot. Matching uses the live material and source texture RID. A material swap drops the selection, an in-place source update withdraws the pack, and the controller clears its parameters on failure or retirement. Each publication validates the array, format, mip count and layer. One additional texture descriptor is compiled only with the startup switch.
+
+Uranio passed 16 mirror checks with the switch on, 16 off and 12 earlier H3 checks under synchronization validation. The first implementation expected the view's sRGB format in RD metadata and all five layer checks caught the fallback. The corrected check requires the distinct sRGB view and tests its parent format. The final fixture covers both layers, out-of-range UV repeat versus clamp, a green 1×1 mip, replacement, in-place update, invalid layer, retirement and rebind. The maximum absolute channel ratio error was 0.00311.
+
+Windows traced the 08:00 Club lake at 1920×1080 with combined lighting. Both formats covered 34 instances. Total textured instances rose from 38 to 39 and overflow fell from six to five. BC7 changed 1,276 pixels and RGBA8 changed 954. The unbound control matched the previous lake image byte for byte. All three emitted the same eight `OpVectorExtractDynamic` diagnostics on Windows. The Linux run used the same subset as the corner-normal comparison. These checks do not qualify all scenery, data maps, same-surface editing before registration or a performance budget.

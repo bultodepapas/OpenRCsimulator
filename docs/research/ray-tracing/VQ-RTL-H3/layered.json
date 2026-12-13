@@ -1,0 +1,281 @@
+{
+  "linux": {
+    "layon": {
+      "started_utc": "2026-12-13T21:18:29Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "47bdee7edf86008cadab4107dafe89fe486b9f1b728ea4e851118e268c86ba41",
+      "checks": {
+        "clamp": {
+          "array_hits": 1,
+          "error": 0.0010384829362966,
+          "ok": true,
+          "slots": 0
+        },
+        "first": {
+          "array_hits": 1,
+          "error": 0.000467556687544057,
+          "ok": true,
+          "slots": 0
+        },
+        "invalid": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "mutate": {
+          "array_hits": 0,
+          "error": 0.000277407002141877,
+          "ok": true,
+          "slots": 1
+        },
+        "observe": {
+          "array_hits": 1,
+          "error": 0.000467556687544057,
+          "ok": true,
+          "slots": 0
+        },
+        "rebind": {
+          "array_hits": 1,
+          "error": 0.000467556687544057,
+          "ok": true,
+          "slots": 0
+        },
+        "release": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "repeat": {
+          "array_hits": 1,
+          "error": 0.000467556687544057,
+          "ok": true,
+          "slots": 0
+        },
+        "restore": {
+          "array_hits": 1,
+          "error": 0.000277407002141877,
+          "ok": true,
+          "slots": 0
+        },
+        "retire": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "second": {
+          "array_hits": 1,
+          "error": 0.000277407002141877,
+          "ok": true,
+          "slots": 0
+        },
+        "skin": {
+          "array_hits": 0,
+          "error": 0.0010384829362966,
+          "ok": true,
+          "slots": 1
+        },
+        "source": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "tail": {
+          "array_hits": 1,
+          "error": 1.26008064516129e-05,
+          "ok": true,
+          "slots": 0
+        },
+        "white": {
+          "array_hits": 0,
+          "error": 0.0,
+          "ok": true,
+          "slots": 0
+        },
+        "withdraw": {
+          "array_hits": 0,
+          "error": 0.0,
+          "ok": true,
+          "slots": 0
+        }
+      },
+      "errors": 0
+    },
+    "layoff": {
+      "started_utc": "2026-12-13T21:18:52Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "47bdee7edf86008cadab4107dafe89fe486b9f1b728ea4e851118e268c86ba41",
+      "checks": {
+        "clamp": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "first": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "invalid": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "mutate": {
+          "array_hits": 0,
+          "error": 0.000277407002141877,
+          "ok": true,
+          "slots": 1
+        },
+        "observe": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "rebind": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "release": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "repeat": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "restore": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "retire": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "second": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "skin": {
+          "array_hits": 0,
+          "error": 0.0010384829362966,
+          "ok": true,
+          "slots": 1
+        },
+        "source": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "tail": {
+          "array_hits": 0,
+          "error": 0.00310402290687128,
+          "ok": true,
+          "slots": 1
+        },
+        "white": {
+          "array_hits": 0,
+          "error": 0.0,
+          "ok": true,
+          "slots": 0
+        },
+        "withdraw": {
+          "array_hits": 0,
+          "error": 0.0,
+          "ok": true,
+          "slots": 0
+        }
+      },
+      "errors": 0
+    },
+    "laytex": {
+      "started_utc": "2026-12-13T21:19:13Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "47bdee7edf86008cadab4107dafe89fe486b9f1b728ea4e851118e268c86ba41",
+      "checks": 12,
+      "errors": 0
+    }
+  },
+  "windows": {
+    "editor_sha256": "aacf21f253bafaaea2ba85d638d712a12ab19a5632288860da6999b05bf8446e",
+    "seed": "VQ-RTL",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "control": {
+      "sha256": "78505cddf49f007b105fa461fef065c5f6cbed24e757a42f81554163451f2184",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "video_memory_bytes": 1605530880,
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --time-of-day=08:00 --lake_target=level",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "baked_albedo_instances": 0,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "tlas_instances": 564
+    },
+    "bc7": {
+      "sha256": "6cb1dd2b237d5a84c1b09dae7f0e660705acbceff2645877d6d26667bb71e660",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "video_memory_bytes": 1606366464,
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --time-of-day=08:00 --lake_target=level --rt_baked=bc7",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 39,
+      "baked_albedo_instances": 34,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 5,
+      "tlas_instances": 564,
+      "pixels_changed": 1276,
+      "max_abs_channel_8bit": 26,
+      "pixels_over_3": 159
+    },
+    "rgba8": {
+      "sha256": "4970be54d4bb2fd04c9d3843cde99fef781844274deef714f4fd40d4bc647cbd",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "video_memory_bytes": 1608332544,
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --time-of-day=08:00 --lake_target=level --rt_baked=rgba8",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 39,
+      "baked_albedo_instances": 34,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 5,
+      "tlas_instances": 564,
+      "pixels_changed": 954,
+      "max_abs_channel_8bit": 26,
+      "pixels_over_3": 157
+    }
+  }
+}
