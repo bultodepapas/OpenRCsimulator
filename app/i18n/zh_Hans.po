@@ -14055,6 +14055,9 @@ msgstr "实验性功能。“飞机阴影”在支持光线追踪的显卡上为
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "此版本不包含光线追踪引擎；只有飞机阴影使用光线追踪。"
 
+msgid "Maximum (experimental)"
+msgstr "最高（实验性）"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "质量越高，追踪的光线越多，阴影边缘越平滑，GPU 耗时也越多。"
 

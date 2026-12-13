@@ -14856,6 +14856,9 @@ msgstr "Экспериментально. «Тени самолёта» расс
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "В этой сборке нет движка трассировки лучей; трассируется только тень самолёта."
 
+msgid "Maximum (experimental)"
+msgstr "Максимальное (экспериментально)"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Более высокое качество трассирует больше лучей для более мягких краёв тени и требует больше времени GPU."
 

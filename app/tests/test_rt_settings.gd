@@ -223,6 +223,13 @@ func _test_default_request() -> void:
 	check("this engine's answer is a bool and no stand-in is set", Settings.test_scene_queries == null
 		and typeof(Settings.engine_offers_scene_queries()) == TYPE_BOOL)
 	Settings.test_scene_queries = false
+	Settings.test_maximum = true
+	check("Maximum needs the engine scene", not Settings.offers_maximum())
+	var saved := {"ray_tracing": "full", "ray_tracing_quality": "maximum"}
+	check("unsupported builds preserve Maximum", Settings.normalize(saved) == saved)
+	for mode in ["full", "aircraft_shadows"]:
+		check("Maximum retains the High sample budget in " + mode, Settings.profile(mode, "maximum") == Settings.profile(mode, "high"))
+	Settings.test_maximum = null
 	check("official engine: the default request is Off", not Settings.engine_offers_scene_queries()
 		and Settings.default_request() == {"ray_tracing": "off", "ray_tracing_quality": "high"}
 		and Settings.default_request() == Settings.DEFAULTS)

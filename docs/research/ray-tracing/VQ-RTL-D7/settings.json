@@ -1,0 +1,131 @@
+{
+  "editor_sha256": "aacf21f253bafaaea2ba85d638d712a12ab19a5632288860da6999b05bf8446e",
+  "seed": "VQ-RTL",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "runs": {
+    "direct_high": {
+      "sha256": "57ac590104ac72751011a7ba20a755aa66130f106237b7a1ca56ab05ff2afe9b",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --lake_target=level --rt=full --rt_quality=high",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 0,
+      "lit_instances": 0,
+      "samples": 16,
+      "specular_range": 2.5,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "tlas_instances": 563
+    },
+    "fallback": {
+      "sha256": "57ac590104ac72751011a7ba20a755aa66130f106237b7a1ca56ab05ff2afe9b",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --lake_target=level --rt=settings",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 0,
+      "lit_instances": 0,
+      "samples": 16,
+      "specular_range": 2.5,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "tlas_instances": 563,
+      "admission": {
+        "effective_mode": "full",
+        "maximum_active": false,
+        "may_start": true,
+        "notes": [],
+        "profile": {
+          "ambient_range_m": 5.0,
+          "ambient_samples": 4,
+          "caster_scene": "engine",
+          "samples": 16,
+          "specular_samples": 1,
+          "trace_lights": true,
+          "trace_whole_field": true,
+          "vegetation_reach_m": 300.0,
+          "world_casters": true
+        },
+        "reason": "",
+        "reasons": [],
+        "requested": {
+          "ray_tracing": "full",
+          "ray_tracing_quality": "maximum"
+        },
+        "route": "settings",
+        "samples": 16,
+        "self_test": {
+          "bind_error": "",
+          "passed": true,
+          "ran": true
+        },
+        "tested_hardware": false
+      },
+      "settings_sha256": "379f9839ec22c5e61793d16e7be07097d4b31bf5e7267abee29e895c2bc8cfba"
+    },
+    "maximum": {
+      "sha256": "78505cddf49f007b105fa461fef065c5f6cbed24e757a42f81554163451f2184",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --lake_target=level --rt=settings",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "samples": 16,
+      "specular_range": 100.0,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "tlas_instances": 564,
+      "admission": {
+        "effective_mode": "full",
+        "maximum_active": true,
+        "may_start": true,
+        "notes": [],
+        "profile": {
+          "ambient_range_m": 5.0,
+          "ambient_samples": 4,
+          "caster_scene": "engine",
+          "samples": 16,
+          "specular_samples": 1,
+          "trace_lights": true,
+          "trace_whole_field": true,
+          "vegetation_reach_m": 300.0,
+          "world_casters": true
+        },
+        "reason": "",
+        "reasons": [],
+        "requested": {
+          "ray_tracing": "full",
+          "ray_tracing_quality": "maximum"
+        },
+        "route": "settings",
+        "samples": 16,
+        "self_test": {
+          "bind_error": "",
+          "passed": true,
+          "ran": true
+        },
+        "tested_hardware": false
+      },
+      "settings_sha256": "379f9839ec22c5e61793d16e7be07097d4b31bf5e7267abee29e895c2bc8cfba"
+    },
+    "direct_combined": {
+      "sha256": "78505cddf49f007b105fa461fef065c5f6cbed24e757a42f81554163451f2184",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "api": "1.4.357",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --time-of-day=08:00 --lake_target=level",
+      "op_vector_extract_warnings": 8,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "samples": 16,
+      "specular_range": 100.0,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "tlas_instances": 564
+    }
+  }
+}

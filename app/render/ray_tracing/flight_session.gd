@@ -194,7 +194,11 @@ func start(request: Dictionary) -> Node:
 		profile = Admission.profile(resolved)
 	var caster_scene := str(args.get("rt_scene", profile.caster_scene)) # VQ-RT-E4
 	var notes: Array = resolved.get("notes", [])
-	if args.has("rt_realism") and developer and mode == "full" and caster_scene == "engine":
+	var maximum: bool = mode == "full" and caster_scene == "engine" and preference.ray_tracing_quality == "maximum" \
+		and not args.has("rt_realism") and not args.has("rt_debug_flags") and Settings.offers_maximum()
+	if maximum:
+		args = comparison_args(args.merged({"rt_realism": "combined"}), true)
+	elif args.has("rt_realism") and developer and mode == "full" and caster_scene == "engine":
 		args = comparison_args(args, _offers_realism())
 	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
 	var vehicle: Dictionary = request.get("vehicle", {})
@@ -252,8 +256,8 @@ func start(request: Dictionary) -> Node:
 	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
 	tracer.native_flag = developer and mode == "full" and str(args.get("rt_flag", "")) == "native"
 	tracer.request_lamp_strips = developer and mode == "full" and str(args.get("rt_strips", "")) == "on"
-	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"
-	tracer.reflect_field = developer and mode == "full" and str(args.get("rt_field", "")) == "on"
+	tracer.request_lamp_apertures = (developer or maximum) and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"
+	tracer.reflect_field = (developer or maximum) and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
@@ -262,6 +266,8 @@ func start(request: Dictionary) -> Node:
 	if args.has("rt_debug_flags"):
 		tracer.requested_debug_flags = int(args.rt_debug_flags)
 	if not developer:
+		if preference.ray_tracing_quality == "maximum":
+			admission.maximum_active = maximum
 		admission.profile = {"samples": samples, "ambient_samples": tracer.ambient_samples,
 			"specular_samples": tracer.specular_samples, "ambient_range_m": tracer.ambient_range_m,
 			"world_casters": tracer.world_casters,

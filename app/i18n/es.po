@@ -13645,6 +13645,9 @@ msgstr "Experimental. «Sombras del avión» calcula la sombra solar del avión 
 msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
 msgstr "Esta compilación no incluye el motor de trazado de rayos; solo se traza la sombra del avión."
 
+msgid "Maximum (experimental)"
+msgstr "Máxima (experimental)"
+
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Más calidad traza más rayos para bordes de sombra más suaves y usa más tiempo de GPU."
 
