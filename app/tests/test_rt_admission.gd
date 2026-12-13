@@ -287,7 +287,8 @@ func _test_full_mode() -> void:
 		applied.erase("trace_whole_field") # present only when the controller offers it
 		check("lane: an admitted default start is full with its whole profile", by_default.admission.effective_mode == "full"
 			and applied == {"samples": 16, "ambient_samples": 4, "specular_samples": 1,
-			"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 300.0})
+			"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 300.0,
+			"ambient_range_m": 5.0})
 	else:
 		check("lane: a refused default start is Off with the session's reasons", by_default.admission.effective_mode == "off"
 			and not (by_default.admission.reasons as Array).is_empty() and not by_default.admission.has("profile"))

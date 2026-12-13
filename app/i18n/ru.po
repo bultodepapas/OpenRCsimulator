@@ -15131,3 +15131,24 @@ msgstr "Журнал полёта неполон. Файл остался в %s.
 
 msgid "Trace REC %.1f s · T stop"
 msgstr "Запись трассы %.1f с · T — стоп"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "Параметр запуска задаёт освещение для предпросмотра и полёта."
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "Некорректный ввод с контроллера. Проверьте устройство и снова выберите его в настройках управления."
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "Некорректный ввод с контроллера. Выберите устройство управления заново перед продолжением."
+
+msgid "Configure the selected controller before flying."
+msgstr "Настройте выбранный контроллер перед полётом."
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "Для общего шага вертолёта выберите профиль с пошаговой регулировкой стиком или профиль откалиброванного передатчика."
+
+msgid "Invalid controller profile."
+msgstr "Некорректный профиль контроллера."
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "Перед продолжением верните стики в центр и отпустите курки."

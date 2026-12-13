@@ -200,20 +200,20 @@ func _test_full() -> void:
 	check("Off carries no note", Settings.resolve({}, lane, both).notes.is_empty())
 	# The profile table.
 	check("the full profile table", Settings.FULL_PROFILE == {
-		"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0},
-		"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
-		"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0}})
+		"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0, "ambient_range_m": 1.5},
+		"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0, "ambient_range_m": 3.0},
+		"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0, "ambient_range_m": 5.0}})
 	check("full high traces everything through the engine scene", Settings.profile("full", "high") == {"samples": 16,
 		"ambient_samples": 4, "specular_samples": 1, "world_casters": true, "trace_lights": true,
-		"caster_scene": "engine", "vegetation_reach_m": 300.0, "trace_whole_field": true})
+		"caster_scene": "engine", "vegetation_reach_m": 300.0, "trace_whole_field": true, "ambient_range_m": 5.0})
 	check("full low", Settings.profile("full", "low") == {"samples": 4, "ambient_samples": 2, "specular_samples": 1,
 		"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 150.0,
-		"trace_whole_field": true})
+		"trace_whole_field": true, "ambient_range_m": 1.5})
 	for quality: String in Settings.QUALITY:
 		check("aircraft shadows " + quality + " keeps the script scene and its samples",
 			Settings.profile("aircraft_shadows", quality) == {"samples": int(Settings.SAMPLES[quality]),
 			"ambient_samples": 0, "specular_samples": 0, "world_casters": false, "trace_lights": true,
-			"caster_scene": "script", "vegetation_reach_m": 300.0, "trace_whole_field": false})
+			"caster_scene": "script", "vegetation_reach_m": 300.0, "trace_whole_field": false, "ambient_range_m": 1.5})
 	check("an unknown quality takes the default", Settings.profile("full", "ultra") == Settings.profile("full", "high")
 		and Settings.profile("aircraft_shadows", "") == Settings.profile("aircraft_shadows", "high"))
 

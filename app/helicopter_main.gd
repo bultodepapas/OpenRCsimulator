@@ -103,6 +103,7 @@ var _rotor_envelope_flags: Dictionary={
  "within_small_flap_angle_range": false,
 }
 var _injected_user_args: Variant=null
+var _standalone_ambience := true
 var _soundscape_audio: Node
 
 ## HX-700 is a visual surrogate for the X-Cell reference. No verified engine
@@ -122,6 +123,9 @@ func _ready() -> void:
 
 func _prepare_flight() -> void:
  var args: Dictionary=_user_args()
+ var soundscape_enabled := str(args.get("soundscape","on")) != "off"
+ var use_soundscape := soundscape_enabled and not args.has("trace") and not args.has("capture")
+ _standalone_ambience = soundscape_enabled and not use_soundscape
  var requested_backend: String=str(args.get("physics-backend","native"))
  if requested_backend not in ["native","gdscript_reference"]:
   _refuse("--physics-backend must be native or gdscript_reference"); return
@@ -232,7 +236,7 @@ func _prepare_flight() -> void:
  _build_hud()
  _lens_args=args
  _start_lens()
- if str(args.get("soundscape","on")) != "off" and not args.has("trace") and not args.has("capture"):
+ if use_soundscape:
   _soundscape_audio=HelicopterAudio.new()
   add_child(_soundscape_audio)
   _soundscape_audio.configure(self)
@@ -283,11 +287,11 @@ func _build_creator_visual() -> bool:
 
 
 func _build_landscape_field(snapshot: Dictionary) -> Node3D:
- return Landscapes.build(landscape_id,field,snapshot)
+ return Landscapes.build(landscape_id,field,snapshot,{},_standalone_ambience)
 
 
 func _build_field_staged(snapshot: Dictionary) -> Dictionary:
- _field_node=await Landscapes.build_staged(landscape_id,field,snapshot,startup_checkpoint)
+ _field_node=await Landscapes.build_staged(landscape_id,field,snapshot,startup_checkpoint,{},_standalone_ambience)
  if _field_node==null: return {cancelled=true}
  var attach_started:=Time.get_ticks_usec()
  add_child(_field_node)

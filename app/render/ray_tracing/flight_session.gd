@@ -179,8 +179,9 @@ func start(request: Dictionary) -> Node:
 	tracer.trace_lights = str(args.rt_lights) != "off" if args.has("rt_lights") else bool(profile.trace_lights)
 	# VQ-RT-O1 ambient and VQ-RT-R0 specular rays, lane engine only.
 	tracer.ambient_samples = clampi(int(args.rt_ambient), 0, 16) if args.has("rt_ambient") else int(profile.ambient_samples)
-	if args.has("rt_ambient_range"): # developer comparison of the occlusion reach, metres
-		tracer.ambient_range_m = clampf(float(args.rt_ambient_range), 0.25, 16.0)
+	# VQ-RT-S8: the ambient rays' reach from the profile; `--rt_ambient_range` overrides it for comparisons.
+	tracer.ambient_range_m = clampf(float(args.rt_ambient_range), 0.25, 16.0) if args.has("rt_ambient_range") \
+		else float(profile.get("ambient_range_m", tracer.ambient_range_m))
 	tracer.specular_samples = clampi(int(args.rt_specular), 0, 4) if args.has("rt_specular") else int(profile.specular_samples)
 	tracer.specular_hit_color = str(args.get("rt_specular_hit", "on")) != "off" # lane patch 0010 hit colour
 	tracer.world_casters = str(args.rt_world) == "on" if args.has("rt_world") else bool(profile.world_casters) # VQ-RT-S5
@@ -203,7 +204,8 @@ func start(request: Dictionary) -> Node:
 		RenderingServer.call(&"openrc_rt_set_debug_flags", int(args.rt_debug_flags))
 	if not developer:
 		admission.profile = {"samples": samples, "ambient_samples": tracer.ambient_samples,
-			"specular_samples": tracer.specular_samples, "world_casters": tracer.world_casters,
+			"specular_samples": tracer.specular_samples, "ambient_range_m": tracer.ambient_range_m,
+			"world_casters": tracer.world_casters,
 			"trace_lights": tracer.trace_lights, "caster_scene": caster_scene,
 			"vegetation_reach_m": Controller.StaticCasters.vegetation_reach_limit_m}
 		if whole_field:

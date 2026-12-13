@@ -1,0 +1,124 @@
+## SC-BAL. One primary-camera mesh, one opaque material. The native host owns the
+## pose, representation, skin and burner. Assets are loaded only for an enabled slot.
+extends Node3D
+
+const ASSET_DIR := "res://data/scenery/balloon/"
+const LEVELS := ["far", "mid", "close"]
+const SKINS := ["boyaca", "sol", "lago", "cafe", "paramo", "fiesta"]
+const FABRIC := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D panels : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec2 swing;
+uniform float glow;
+uniform float flame;
+uniform float coverage = 1.0;
+varying vec3 local_position;
+
+void vertex() {
+	local_position = VERTEX;
+	if (UV.y < -0.5) {
+		// Hold the load-tape ends at the mouth. Below the burner frame the
+		// floor, wicker, flame and cylinder covers all share the same pivot.
+		float weight = smoothstep(0.0, 2.92, -8.756 - VERTEX.y);
+		vec2 s = sin(weight * swing);
+		vec2 c = cos(weight * swing);
+		mat3 rot_x = mat3(vec3(1.,0.,0.), vec3(0.,c.x,s.x), vec3(0.,-s.x,c.x));
+		mat3 rot_z = mat3(vec3(c.y,s.y,0.), vec3(-s.y,c.y,0.), vec3(0.,0.,1.));
+		vec3 pivot = vec3(0., -8.756, 0.);
+		VERTEX = pivot + rot_z * rot_x * (VERTEX - pivot);
+		NORMAL = rot_z * rot_x * NORMAL;
+	}
+}
+
+void fragment() {
+	if (coverage < 1.0 && coverage <= fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
+		discard;
+	}
+	ROUGHNESS = 0.94;
+	if (UV.y >= -0.5) {
+		vec4 cloth = texture(panels, vec2(UV.x, clamp(UV.y, 0.004, 0.996)));
+		ALBEDO = cloth.rgb;
+		EMISSION = glow * cloth.a * (vec3(0.10, 0.022, 0.002) + cloth.rgb * vec3(0.95, 0.29, 0.07));
+	} else if (UV.y < -1.5) {
+		if (flame <= 0.001) { discard; }
+		ALBEDO = COLOR.rgb;
+		EMISSION = COLOR.rgb * flame * 1.8;
+	} else {
+		// Hardware colour is linear in the glTF. Wicker ribbing tapers out
+		// across a pixel footprint before the repeating pattern can alias.
+		ALBEDO = COLOR.rgb;
+		float basket_wall = step(-13.54, local_position.y) * step(local_position.y, -12.49);
+		float course = local_position.y * 105.0;
+		float resolved = 1.0 - smoothstep(0.4, 2.2, fwidth(course));
+		ALBEDO *= 1.0 - 0.12 * basket_wall * resolved * (0.5 + 0.5 * cos(course));
+	}
+}
+"""
+
+var _draw: MeshInstance3D
+var _meshes: Array[Mesh] = []
+var _material: ShaderMaterial
+var _skin := -1
+var _lod := 0
+
+
+func configure(primary_layer: int) -> void:
+	hide()
+	if is_instance_valid(_draw):
+		_draw.layers = primary_layer
+		return
+	var shader := Shader.new()
+	shader.code = FABRIC
+	_material = ShaderMaterial.new()
+	_material.shader = shader
+	for label: String in LEVELS:
+		var packed := load(ASSET_DIR + label + ".glb") as PackedScene
+		if packed == null:
+			_meshes.clear()
+			return
+		var source := packed.instantiate()
+		var instance := source as MeshInstance3D
+		if instance == null:
+			var children := source.find_children("*", "MeshInstance3D", true, false)
+			if children.size() == 1:
+				instance = children[0] as MeshInstance3D
+		if instance == null or instance.mesh == null:
+			source.free()
+			_meshes.clear()
+			return
+		_meshes.append(instance.mesh)
+		source.free()
+	_draw = MeshInstance3D.new()
+	_draw.name = "EnvelopeAndRig"
+	_draw.layers = primary_layer
+	_draw.material_override = _material
+	_draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_draw.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	_draw.extra_cull_margin = 0.50
+	add_child(_draw)
+
+
+func publish(pose_xyz: Vector3, swing: Vector2, glow: float, flame: float,
+		coverage: float, skin: int, lod: int) -> void:
+	if _draw == null or lod < 1 or lod > LEVELS.size() or skin < 0 or skin >= SKINS.size() \
+			or not pose_xyz.is_finite() or not swing.is_finite() or not is_finite(glow) \
+			or not is_finite(flame) or not is_finite(coverage) or coverage <= 0.0:
+		hide()
+		return
+	if _skin != skin:
+		var texture := load(ASSET_DIR + SKINS[skin] + ".png") as Texture2D
+		if texture == null:
+			hide()
+			return
+		_material.set_shader_parameter("panels", texture)
+		_skin = skin
+	if _lod != lod:
+		_draw.mesh = _meshes[lod - 1]
+		_lod = lod
+	position = pose_xyz
+	_material.set_shader_parameter("swing", swing)
+	_material.set_shader_parameter("glow", clampf(glow, 0.0, 1.0))
+	_material.set_shader_parameter("flame", clampf(flame, 0.0, 1.0))
+	_material.set_shader_parameter("coverage", clampf(coverage, 0.0, 1.0))
+	show()

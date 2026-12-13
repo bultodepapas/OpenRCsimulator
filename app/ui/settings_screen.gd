@@ -126,6 +126,7 @@ var _fsr2_sharpness_slider: HSlider
 var _fsr2_sharpness_value: Label
 var _fsr2_sharpness_dragging := false
 var _scene_lights_picker: OptionButton
+var _scene_lights_caption: Label
 var _scene_detail_picker: OptionButton
 var _aircraft_detail_picker: OptionButton
 var _flag_animation_picker: OptionButton
@@ -407,6 +408,7 @@ func _build() -> void:
 	_refresh_scene_detail_tooltip()
 	_scene_lights_picker = _camera_picker("SceneLights", "scene_lights", DisplayPreferences.SCENE_LIGHT_LEVELS)
 	_add_row(graphics_page, "Scene lights", _scene_lights_picker)
+	_scene_lights_caption = _scene_lights_picker.get_parent().get_child(0) as Label
 	_aircraft_detail_picker = _camera_picker("AircraftDetail", "aircraft_detail", DisplayPreferences.AIRCRAFT_DETAILS)
 	_add_row(graphics_page, "Aircraft detail", _aircraft_detail_picker)
 	_set_localized_tooltip(_aircraft_detail_picker, "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail.")
@@ -1329,6 +1331,17 @@ func _refresh_ray_tracing_info() -> void:
 	_ray_tracing_info.text = "\n".join(lines)
 
 
+func _refresh_scene_lights_caption(args: PackedStringArray = OS.get_cmdline_user_args()) -> void:
+	var request := str(_draft.scene_lights)
+	var level := SceneLightPolicy.effective_level(request, args)
+	var active := _choice_caption("scene_lights", str(level)) if level > 0 else tr("Current lighting")
+	var requested := tr("Automatic") if request == "auto" else _choice_caption("scene_lights", request)
+	_scene_lights_caption.text = tr("Scene lights: Requested %s → Active %s") % [requested, active]
+	if SceneLightPolicy.forced_level(args) > 0:
+		_scene_lights_caption.text += "\n" + tr("The launch option fixes the preview and flight lighting.")
+	_scene_lights_picker.accessibility_description = _scene_lights_caption.text
+
+
 ## Poll the live controls on every tab. Only build the diagnostic text while Details is open.
 func _refresh_graphics_info() -> void:
 	if not is_inside_tree() or _graphics_info == null:
@@ -1351,9 +1364,7 @@ func _refresh_graphics_info() -> void:
 		return
 	var selected_lights := str(_draft.scene_lights)
 	var effective_lights := SceneLightPolicy.effective_level(selected_lights)
-	var detail := summary + "\n" + tr("Scene lights: Requested %s → Active %s") % [
-		tr("Automatic") if selected_lights == "auto" else _choice_caption("scene_lights", selected_lights),
-		_choice_caption("scene_lights", str(effective_lights)) if effective_lights > 0 else tr("Current lighting")]
+	var detail := summary
 	if effective_lights == 0:
 		detail += "\n" + tr("This session uses the original scene lighting.")
 	elif _draft.aircraft_lighting_quality_source != "inherited" and _draft.aircraft_lighting_quality == "low":
@@ -1530,6 +1541,7 @@ func _refresh_language_save_text() -> void:
 
 
 func _on_presentation_option_changed() -> void:
+	_refresh_scene_lights_caption()
 	_emit_presentation()
 	_refresh_shadow_info()
 	_sync_action_buttons()
@@ -1664,6 +1676,7 @@ func _sync_controls() -> void:
 	_select_metadata(_reflex_picker, _draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	_sync_reflex_controls()
 	_select_metadata(_scene_lights_picker, _draft.scene_lights)
+	_refresh_scene_lights_caption()
 	_select_metadata(_scene_detail_picker, _draft.scene_detail)
 	_select_metadata(_aircraft_detail_picker, _draft.get("aircraft_detail", DisplayPreferences.DEFAULTS.aircraft_detail))
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
@@ -2022,6 +2035,7 @@ func _refresh_translated_text() -> void:
 		var lens_picker: OptionButton = _lens_pickers[key]
 		for index: int in lens_picker.item_count:
 			lens_picker.set_item_text(index, _choice_caption(key, lens_picker.get_item_metadata(index)))
+	_refresh_scene_lights_caption()
 	_refresh_graphics_info()
 	_refresh_rc_track_captions()
 	_refresh_shadow_group_button()

@@ -78,7 +78,17 @@ func _test_flight_session_loss() -> void:
 	state.confirmed = true
 	session._physics_process(DT)
 	check("restored proof alone cannot reconnect or resume the session", session.sim.paused and session._controller_lost and not session.radio.connected)
+	var reason := session.pause_reason
+	check("reload commits the new aircraft while preserving input loss and its reason", session.reload().begins_with("aircraft reloaded:") \
+		and session.sim.paused and session.sim.tick == 0 and session._controller_lost and session.pause_reason == reason)
+	session.resume()
+	check("reload cannot hand the lost transmitter to the keyboard", session.sim.paused and not session.can_resume())
 	check("an explicit selection can restore the same controller", session.apply_controller_selection(DEVICE_ID, INFO, Profile.defaults("gamepad", "trigger_absolute")))
+	state.trigger = 0.75
+	session._physics_process(DT)
+	session.resume()
+	check("a deflected replacement trigger cannot resume", session.sim.paused and not session.radio.armed)
+	state.trigger = 0.0
 	session._physics_process(DT)
 	session.resume()
 	check("explicit resume after reselection starts at the released trigger", not session.sim.paused and not session._controller_lost and session.commands.throttle == 0.0)

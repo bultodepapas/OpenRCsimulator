@@ -50,6 +50,8 @@ var profile_rejection_error := ""
 var profile_error := ""
 var input_error := ""
 var armed := false
+## A replacement pad after a lost selection must be centered until the pilot explicitly resumes.
+var recovery_center_required := false
 var axes := PackedFloat64Array()
 var smoke_aux = SmokeAux.new()
 ## These are input requests, not simulated flap/gear actuator positions. D6-UX-01: "arm" and "flight_mode" are the
@@ -406,7 +408,7 @@ func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), in
 				channel.sample_switch(positions)
 	if is_gamepad():
 		if live_gamepad:
-			armed = true
+			armed = not recovery_center_required or _fresh_neutral_sample()
 		else:
 			_update_neutral_gate(dt)
 		if is_rate_throttle() and armed and integrate:
@@ -674,7 +676,7 @@ func _update_neutral_gate(dt: float) -> void:
 
 
 func _revoke_paused_gamepad_readiness() -> void:
-	if can_confirm_gamepad_poll():
+	if not recovery_center_required and can_confirm_gamepad_poll():
 		return
 	if is_gamepad() and armed and not _auxiliary_enabled and not _fresh_neutral_sample():
 		armed = false

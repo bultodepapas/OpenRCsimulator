@@ -1,6 +1,7 @@
 ## Shares the field's accepted scenery, listener and solar context between flight rigs.
 extends "res://audio/field_site_audio.gd"
 
+const LakeWorld = preload("res://render/lake/lake_world.gd")
 const SceneWorld = preload("res://render/world/world.gd")
 var _flags: Array[WeakRef] = []
 var _sock: WeakRef
@@ -9,10 +10,22 @@ var _soundscape: WeakRef
 func bind_field(field_node: Node3D, soundscape: Node, audio_seed: int) -> void:
 	_soundscape = weakref(soundscape)
 	var scenery := field_node.get_node_or_null("Scenery")
+	if scenery != null:
+		var bed := scenery.get_node_or_null("Ambience") as AudioStreamPlayer
+		if bed != null:
+			bed.process_mode = Node.PROCESS_MODE_DISABLED
+			bed.stop()
 	var definition: Dictionary = scenery.get_meta("source_definition", {}) if scenery else {}
 	configure(Recordings.rows(), definition.get("groups", []), field_node.get_meta("lake_context", {}),
 		soundscape.environment_bus(), audio_seed)
 	soundscape.buses_releasing.connect(reset)
+	# Fields supplied by another builder can already be playing a standalone lake loop.
+	var lake_player := LakeWorld.ambience_player(field_node)
+	if lake_player != null:
+		lake_player.autoplay = false
+		lake_player.stop()
+		lake_player.bus = soundscape.environment_bus()
+		soundscape.buses_releasing.connect(lake_player.stop)
 	for cue: Node3D in field_node.get_meta("wind_cues", []):
 		if cue.get_meta("wind_cue_kind", "") == "flag":
 			_flags.append(weakref(cue))

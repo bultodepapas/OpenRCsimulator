@@ -88,6 +88,20 @@ static func query(data: Dictionary, aircraft_id: String = "", period: String = "
 	return result
 
 
+## Both Home cards read the same detached ledger. Validate it once before either rollup.
+static func lifetime_summaries(snapshot: Dictionary, aircraft_id: String) -> Dictionary:
+	var pilot := query(snapshot, "", "lifetime", "", false)
+	var result := {"": pilot}
+	if not aircraft_id.is_empty():
+		if pilot.available:
+			result[aircraft_id] = query(snapshot, aircraft_id, "lifetime", "", false, true)
+		else:
+			var unavailable := pilot.duplicate()
+			unavailable.aircraft_id = aircraft_id
+			result[aircraft_id] = unavailable
+	return result
+
+
 static func reset(data: Dictionary, scope: String, aircraft_id: String = "", new_session_id: String = "", opened_utc: String = "") -> Dictionary:
 	var schema_script: Script = load("res://statistics/schema.gd")
 	if schema_script == null or not bool(schema_script.validate(data).get("ok", false)):

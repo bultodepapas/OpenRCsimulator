@@ -51,6 +51,11 @@ func _run() -> void:
 		Callable(self, "_continue_at_checkpoint"))
 	_check("staged build returns a field", staged != null)
 	if staged != null:
+		if Scenery.options().audio and staged.has_meta("lake_context"):
+			var lake_loop := preload("res://render/lake/lake_world.gd").ambience_player(staged)
+			_check("standalone field keeps its synthesized bed and localized autoplay lake stream",
+				staged.get_node_or_null("Scenery/Ambience") is AudioStreamPlayer and lake_loop != null
+				and lake_loop.stream is AudioStreamMP3 and lake_loop.autoplay)
 		var staged_structure: Dictionary = _node_signature(staged, false)
 		var staged_metadata: Dictionary = _metadata_tree_signature(staged)
 		_check("sync and staged node structure, transforms, and mesh arrays match",

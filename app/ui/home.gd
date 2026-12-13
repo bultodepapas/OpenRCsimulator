@@ -71,6 +71,9 @@ signal gpu_review_requested(from: Control)
 signal statistics_requested(from: Control, aircraft_id: String)
 var statistics_service: Node
 var _statistics_card_revision := -1
+var _last_statistics_vehicle := ""
+var _last_aircraft_text := ""
+var _last_pilot_text := ""
 var statistics_button: Button
 var aircraft_statistics_button: Button
 var _statistics_aircraft_summary: Label
@@ -1806,12 +1809,21 @@ func _process(_delta: float) -> void:
 ## Shows `id` on the card and enables Fly only for an aircraft that can fly. Unknown IDs fall back to the default
 ## (a stale preference must never leave Home without a valid airplane).
 func _refresh_statistics_summary() -> void:
-	if statistics_service == null or not is_instance_valid(_statistics_aircraft_summary):
+	if not _active or statistics_service == null or not is_instance_valid(_statistics_aircraft_summary):
 		return
 	var vehicle_id := selected_id()
 	var supported := Catalog.has(vehicle_id) and not Catalog.is_rotorcraft(vehicle_id)
-	# The card shows scalars only. summary() keeps them without the per-record history, which query() copies on
-	# every call (12 ms at 1,000 flights, 103 ms at 10,000); both validate the ledger and apply availability.
+	if not statistics_service.home_summaries_ready.is_connected(_refresh_statistics_summary):
+		statistics_service.home_summaries_ready.connect(_refresh_statistics_summary)
+	aircraft_statistics_button.disabled = not supported
+	if not statistics_service.prepare_home_summaries(vehicle_id if supported else ""):
+		var pending := tr("Loading…")
+		_statistics_pilot_summary.text = pending if _last_pilot_text.is_empty() else _last_pilot_text + " · " + pending
+		if supported:
+			_statistics_aircraft_summary.text = _last_aircraft_text + " · " + pending if _last_statistics_vehicle == vehicle_id and not _last_aircraft_text.is_empty() else pending
+		else:
+			_statistics_aircraft_summary.text = tr("Flight statistics are not available for this activity.")
+		return
 	if supported:
 		var own: Dictionary = statistics_service.summary(vehicle_id, "lifetime")
 		_statistics_aircraft_summary.text = tr("Lifetime · %s airborne · %d completed · %d crashes") % [
@@ -1819,14 +1831,15 @@ func _refresh_statistics_summary() -> void:
 			if bool(own.get("available", true)) else tr("Statistics unavailable")
 	else:
 		_statistics_aircraft_summary.text = tr("Flight statistics are not available for this activity.")
-	if is_instance_valid(aircraft_statistics_button):
-		aircraft_statistics_button.disabled = not supported
 	if is_instance_valid(_statistics_pilot_summary):
 		var all: Dictionary = statistics_service.summary("", "lifetime")
 		_statistics_pilot_summary.text = tr("Pilot total · %s airborne · %d completed · best streak %d") % [
 			_statistics_time(float(all.get("airborne_seconds", 0.0))), int(all.get("completed", 0)), int(all.get("best_streak", 0))]
 		if not bool(all.get("available", true)):
 			_statistics_pilot_summary.text = tr("Statistics unavailable")
+	_last_statistics_vehicle = vehicle_id
+	_last_aircraft_text = _statistics_aircraft_summary.text
+	_last_pilot_text = _statistics_pilot_summary.text
 	_statistics_card_revision = statistics_service.revision
 
 
@@ -1834,7 +1847,8 @@ func _refresh_statistics_summary() -> void:
 func set_active(active: bool) -> void:
 	var returning := active and not _active
 	super(active)
-	if returning and statistics_service != null and statistics_service.revision != _statistics_card_revision:
+	if returning and statistics_service != null and (statistics_service.revision != _statistics_card_revision
+			or selected_id() != _last_statistics_vehicle):
 		_refresh_statistics_summary()
 
 
@@ -2297,6 +2311,9 @@ func _focus_launch_action() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_statistics_card_revision = -1
+		_last_aircraft_text = ""
+		_last_pilot_text = ""
 		_update_catalog_row_labels()
 		_refresh_statistics_summary()
 		set_landscape(landscape_id)

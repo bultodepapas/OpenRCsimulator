@@ -30,14 +30,19 @@ static func resolve(request: String) -> int:
 	return 1
 
 
-static func effective_level(request: String) -> int:
-	var args := OS.get_cmdline_user_args()
+static func forced_level(args: PackedStringArray) -> int:
+	if args.has("--managed-scene-lights"):
+		for arg in args:
+			if arg.begins_with("--scene-lights=") and arg.trim_prefix("--scene-lights=") in ["1", "2", "3", "4", "5"]:
+				return arg.trim_prefix("--scene-lights=").to_int()
+	return 0
+
+
+static func effective_level(request: String, args: PackedStringArray = OS.get_cmdline_user_args()) -> int:
 	if not args.has("--managed-scene-lights"):
 		return request.to_int() if request in ["1", "2", "3", "4", "5"] else 0
-	for arg in args:
-		if arg.begins_with("--scene-lights=") and arg.trim_prefix("--scene-lights=") in ["1", "2", "3", "4", "5"]:
-			return arg.trim_prefix("--scene-lights=").to_int()
-	return resolve(request)
+	var forced := forced_level(args)
+	return forced if forced > 0 else resolve(request)
 
 
 static func apply(config: Dictionary) -> void:

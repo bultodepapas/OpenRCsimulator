@@ -2864,6 +2864,11 @@ func _controller_profile(id: int) -> Dictionary:
 
 func _resolve_controller_bindings(id: int, flight_context := false) -> Dictionary:
 	if controllers != null and id >= 0:
+		if flight_context and is_instance_valid(flight) and is_instance_valid(flight.session) \
+				and flight.session.get("external_controller_selection") == true:
+			var radio: RefCounted = flight.session.radio
+			if flight.session._controller_lost or not radio.connected or radio.device_id != id:
+				return ControllerActions.clean_radio_bindings()
 		var profile := _controller_profile(id)
 		if profile.is_empty() or not bool(profile.get("configured", true)):
 			return ControllerActions.clean_radio_bindings()
@@ -5476,7 +5481,7 @@ func _commit_restart_flight() -> void:
 	# Reset has committed. Release this guard before the explicit Resume below;
 	# the menu/controller holds still own sessions that are not ready to resume.
 	_complete_exit_request()
-	if flight.get("landing_attempt") != null or not _radio_menu_flight_centered() or (controllers != null and (session._controller_lost or (session.radio.connected and (helicopter_route or not session.radio.armed)))):
+	if flight.get("landing_attempt") != null or not _radio_menu_flight_centered() or (controllers != null and (session._controller_lost or (session.radio.connected and (helicopter_route or session.radio.recovery_center_required or not session.radio.armed)))):
 		pause_menu.refresh()
 		pause_menu.set_note(tr("Flight restarted. Select Resume when the controls are ready."))
 		pause_menu.continue_button.grab_focus()

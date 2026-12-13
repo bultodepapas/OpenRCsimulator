@@ -14330,3 +14330,24 @@ msgstr "飞行日志不完整。文件保留在 %s。再次选择试飞以继续
 
 msgid "Trace REC %.1f s · T stop"
 msgstr "轨迹录制 %.1f 秒 · T 停止"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "启动选项锁定了预览和飞行时的灯光。"
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "控制器输入无效。请检查设备，并在控制设置中重新选择。"
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "控制器输入无效。请重新选择控制设备后再继续。"
+
+msgid "Configure the selected controller before flying."
+msgstr "请先配置选定的控制器再飞行。"
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "请为直升机总距选择摇杆增量控制配置或已校准的遥控器配置。"
+
+msgid "Invalid controller profile."
+msgstr "控制器配置无效。"
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "请将摇杆回中并松开扳机后再继续。"

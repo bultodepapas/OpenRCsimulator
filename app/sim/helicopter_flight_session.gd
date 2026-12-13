@@ -32,6 +32,7 @@ const Terrain = preload("res://physics/ground_terrain.gd")
 const WaterSweep = preload("res://physics/lake_shape_sweep.gd")
 const LakeSurface = preload("res://physics/lake_surface.gd")
 const LakeLoader = preload("res://data/lake_loader.gd")
+signal controller_input_failed
 signal resetting
 var sim: Node = Sim.new()
 var aircraft: Dictionary = {ok=false}
@@ -690,9 +691,9 @@ func _reset_impl() -> bool:
   reset_failure=sim.reset_observer_fault
  if _ready_to_fly: _prepare_stage_backend(0.0)
  start_error="" if _ready_to_fly else (reset_failure if not reset_failure.is_empty() else sim.fault_reason)+( " · "+_stage_failure if not _stage_failure.is_empty() else "")
- pause_reason=start_error
+ if not _controller_lost or not start_error.is_empty(): pause_reason=start_error
  sim.process_mode=Node.PROCESS_MODE_INHERIT if physics_enabled else Node.PROCESS_MODE_DISABLED
- sim.set_paused(not holds.is_empty() or not _ready_to_fly)
+ sim.set_paused(not can_resume() or radio.recovery_center_required)
  if _ready_to_fly and external_controller_selection and radio.connected:
   radio.require_neutral(true)
   sim.set_paused(true)
@@ -804,6 +805,7 @@ func _poll_controller(integrate: bool=true) -> bool:
  if external_controller_selection and (not radio.input_error.is_empty() or not radio.profile_error.is_empty()):
   controller_disconnected()
   pause_reason="Invalid controller input. Select controls again before continuing."
+  controller_input_failed.emit()
   return false
  return true
 
@@ -915,6 +917,7 @@ func is_flyable() -> bool: return _ready_to_fly and sim.fault_reason.is_empty() 
 func can_resume() -> bool: return is_flyable() and holds.is_empty() and calibration==null and not _controller_lost and (not radio.connected or radio.armed)
 func resume() -> void:
  if can_resume():
+  radio.recovery_center_required=false
   pause_reason=""
   sim.set_paused(false)
 func cancel_calibration() -> void:
@@ -971,6 +974,7 @@ func apply_controller_selection(id: int,info: Dictionary,profile: Dictionary,_in
  if _transition_reentry(): return false
  _clear_mode_confirmation()
  if id<0:
+  radio.recovery_center_required=false
   pending_controller_calibration.clear()
   calibration=null
   radio.disconnect_device()
@@ -979,10 +983,14 @@ func apply_controller_selection(id: int,info: Dictionary,profile: Dictionary,_in
   pause_reason="Controller selected. Check collective and continue explicitly."
   return true
  var normalized: Dictionary=ControllerProfile.upgrade_legacy(profile)
- if normalized.is_empty() or not controller_profile_rejection(normalized).is_empty():
+ var rejection: String="Invalid controller profile." if normalized.is_empty() else controller_profile_rejection(normalized)
+ if profile.is_empty(): rejection="Configure the selected controller before flying."
+ if not rejection.is_empty():
+  if not radio.connected: _controller_lost=true
   sim.set_paused(true)
-  pause_reason="Invalid controller profile." if normalized.is_empty() else controller_profile_rejection(normalized)
+  pause_reason=rejection
   return false
+ radio.recovery_center_required=_controller_lost or radio.recovery_center_required
  pending_controller_calibration.clear()
  calibration=null
  radio.disconnect_device()

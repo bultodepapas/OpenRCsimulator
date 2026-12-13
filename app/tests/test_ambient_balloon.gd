@@ -1,0 +1,38 @@
+extends SceneTree
+
+const Balloon := preload("res://scenery/ambient/balloon.gd")
+const Route := preload("res://scenery/ambient/balloon_route.gd")
+const Layers := preload("res://scenery/ambient/layers.gd")
+const FieldLoader := preload("res://data/field_loader.gd")
+const CollisionSetup := preload("res://scenery/collision_setup.gd")
+
+
+func _initialize() -> void:
+	var field := FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
+	var result := CollisionSetup.build(field.field)
+	assert(result.ok and Route.clear(result.world), "Stock Club corridor obstructed")
+	assert(not Route.clear({}))
+	# An obstacle crossing only the swept side margin blocks the entire pass.
+	assert(not Route.clear({identity = "fixture", proxies = [{bounds_north_min = 529,
+		bounds_north_max = 531, bounds_east_min = -506, bounds_east_max = -498, bounds_down_min = -36}]}))
+	var view := Balloon.new()
+	view.configure(Layers.PRIMARY)
+	assert(view.get_child_count() == 1 and not view.visible)
+	var draw := view.get_child(0) as MeshInstance3D
+	var material := draw.material_override as ShaderMaterial
+	assert(draw.layers == Layers.PRIMARY and draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert(draw.gi_mode == GeometryInstance3D.GI_MODE_DISABLED)
+	for level in range(1, 4):
+		for skin in 6:
+			view.publish(Vector3(245, 105, -520), Vector2.ZERO, 0.5, 1.0, 1.0, skin, level)
+			assert(view.visible and draw.mesh.get_surface_count() == 1 and view.get_child_count() == 1)
+			assert(material.get_shader_parameter("panels") is Texture2D)
+		var bounds := draw.mesh.get_aabb()
+		assert(absf(bounds.size.y - 21.34) < 0.02 and bounds.size.x >= 16.18 and bounds.size.x <= 16.31)
+	view.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 0.0, 0, 1)
+	assert(not view.visible)
+	view.publish(Vector3(NAN, 0, 0), Vector2.ZERO, 0.0, 0.0, 1.0, 0, 1)
+	assert(not view.visible)
+	view.free()
+	print("SC-BAL installed corridor, imported LOD, skin and draw checks passed")
+	quit()

@@ -15302,3 +15302,24 @@ msgstr "Journal de vol incomplet. Le fichier reste dans %s. Choisissez de nouvea
 
 msgid "Trace REC %.1f s · T stop"
 msgstr "Trace REC %.1f s · T pour arrêter"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "L’option de lancement fixe l’éclairage de l’aperçu et du vol."
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "Entrée de commande invalide. Vérifiez le périphérique et sélectionnez-le à nouveau dans Commandes."
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "Entrée de commande invalide. Sélectionnez à nouveau les commandes avant de reprendre."
+
+msgid "Configure the selected controller before flying."
+msgstr "Configurez le périphérique sélectionné avant le vol."
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "Pour le pas collectif de l’hélicoptère, choisissez un profil à commande incrémentale au manche ou un profil de radiocommande calibrée."
+
+msgid "Invalid controller profile."
+msgstr "Profil de commande invalide."
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "Centrez les manches et relâchez les gâchettes avant de reprendre."

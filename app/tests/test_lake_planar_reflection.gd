@@ -110,7 +110,7 @@ func _run() -> void:
 	_check_lake_description("active helper reports planar capture size", field,
 		"planar", true, _expected_reflection_size(root.size))
 	_check("reflection cull mask excludes water, basin, and static-only layers while retaining scene layers",
-		planar.reflect_camera.cull_mask == first_camera.cull_mask & ~(2 | 4 | 8 | MARK_LAYER))
+		planar.reflect_camera.cull_mask == first_camera.cull_mask & ~(2 | 4 | 8 | MARK_LAYER | LakePlanarReflection.AmbientLayers.PRIMARY))
 	_check("decal receiver bit cannot leak basin into the reflection", (basin.layers & MARK_LAYER) != 0 and (basin.layers & planar.reflect_camera.cull_mask) == 0)
 	var first_capture_environment := planar.reflect_camera.environment
 	_check("reflection environment is a separate linear exposure-one clone",
@@ -209,7 +209,7 @@ func _run() -> void:
 			- float(root.size.x) / float(root.size.y)) < 0.001
 		and is_equal_approx(planar.reflect_camera.fov, second_camera.fov))
 	_check("switched camera keeps reflection culling and camera state synchronized",
-		planar.reflect_camera.cull_mask == second_camera.cull_mask & ~(2 | 4 | 8 | MARK_LAYER)
+		planar.reflect_camera.cull_mask == second_camera.cull_mask & ~(2 | 4 | 8 | MARK_LAYER | LakePlanarReflection.AmbientLayers.PRIMARY)
 		and planar.reflect_camera.environment != second_source_environment
 		and planar.reflect_camera.environment != first_capture_environment
 		and planar.reflect_camera.attributes == null)

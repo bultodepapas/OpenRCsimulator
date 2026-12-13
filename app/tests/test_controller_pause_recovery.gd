@@ -224,6 +224,30 @@ func _run() -> void:
 	await create_timer(0.1).timeout
 	app.continue_flight()
 
+	# A live verifier failure precedes the shell's deferred Pause by one input boundary.
+	# F5 in that window must commit a frozen runway start with the original cause.
+	session.radio.confirmed_gamepad_connection = func(_id: int) -> bool: return false
+	session._physics_process(DT)
+	var lost_reason: String = session.pause_reason
+	check("live verifier loss requires recovery before a menu hold exists", session._controller_lost \
+		and session.sim.paused and session.holds.is_empty() and not lost_reason.is_empty())
+	session.radio.confirmed_gamepad_connection = func(id: int) -> bool: return id == 15
+	var reload_key := InputEventKey.new()
+	reload_key.physical_keycode = KEY_F5
+	reload_key.pressed = true
+	app.flight._unhandled_input(reload_key)
+	await ui.settle()
+	check("F5 holds the reloaded runway at tick zero and opens its recovery action", session.sim.tick == 0 \
+		and session.sim.paused and session.pause_reason == lost_reason and session._controller_lost \
+		and app.screens.is_top("pause") and app.pause_menu.controller_recovery_button.visible)
+	check("explicit re-selection reconnects the pad", app.controllers.select_devices(15, 15))
+	session.radio.confirmed_gamepad_connection = func(id: int) -> bool: return id == 15
+	session._poll_controller(false)
+	app.restart_flight()
+	check("a recovered gamepad restart still needs explicit Continue", app.screens.is_top("pause") \
+		and session.sim.paused and session.sim.tick == 0)
+	app.continue_flight()
+	check("Continue releases the recovered, centered controller", not session.sim.paused and app.pause_menu == null)
 	# A selected controller that disconnects requires explicit controller recovery before Continue.
 	fake_axes[0] = NAN
 	app.open_pause()
@@ -237,7 +261,7 @@ func _run() -> void:
 		app.pause_menu != null and session.sim.paused and session._controller_lost)
 	app.continue_flight()
 	check("Continue explains and refuses a lost controller while Pause stays open",
-		app.pause_menu != null and session.sim.paused and app.pause_menu.note_label.text.contains("Controller unavailable"))
+		app.pause_menu != null and session.sim.paused and app.pause_menu.note_label.text == session.pause_reason and "Invalid controller input" in session.pause_reason)
 	check("explicit keyboard selection clears controller loss", app.controllers.select_devices(-1, 15)
 		and not session._controller_lost and not session.radio.connected)
 	app.continue_flight()

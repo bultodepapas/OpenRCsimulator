@@ -17,11 +17,16 @@ const SAMPLES := {"low": 4, "medium": 8, "high": 16}
 ## batches are traced (static_casters.gd clamps the reach to its own limits). High keeps the 300 m reach: on the
 ## RTX 3090 the 3D front trees 300 to 600 m away added 0.28 ms at 1080p for ground shadows too far away to read
 ## (docs/research/ray-tracing/VQ-RT-S7/README.md); `--rt_vegetation=700` brings them back for measurements.
+## `ambient_range_m` is how far the ambient (sky) rays look for an occluder: at 5 m a porch or shelter roof 2.5 to 3 m
+## up blocks part of the sky, so covered spaces read as covered at golden hour and under overcast, for 0.12 ms over
+## 1.5 m on an RTX 3090 at golden hour (docs/research/ray-tracing/VQ-RT-S8/README.md).
 const FULL_PROFILE := {
-	"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0},
-	"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
-	"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
+	"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0, "ambient_range_m": 1.5},
+	"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0, "ambient_range_m": 3.0},
+	"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0, "ambient_range_m": 5.0},
 }
+## The ambient rays' reach of the modes without a Full profile (the controller's default).
+const DEFAULT_AMBIENT_RANGE_M := 1.5
 ## The tree-batch reach of the modes that trace no vegetation of their own choice: static_casters.gd's default.
 const DEFAULT_VEGETATION_REACH_M := 300.0
 ## The official engine's defaults. `default_request()` is the request of a fresh profile: it differs on the
@@ -107,10 +112,11 @@ static func profile(mode: String, quality: String) -> Dictionary:
 		var full: Dictionary = FULL_PROFILE[level]
 		return {"samples": int(full.samples), "ambient_samples": int(full.ambient), "specular_samples": int(full.specular),
 			"world_casters": true, "trace_lights": true, "caster_scene": "engine",
-			"vegetation_reach_m": float(full.vegetation_reach_m), "trace_whole_field": true}
+			"vegetation_reach_m": float(full.vegetation_reach_m), "trace_whole_field": true,
+			"ambient_range_m": float(full.ambient_range_m)}
 	return {"samples": int(SAMPLES[level]), "ambient_samples": 0, "specular_samples": 0, "world_casters": false,
 		"trace_lights": true, "caster_scene": "script", "vegetation_reach_m": DEFAULT_VEGETATION_REACH_M,
-		"trace_whole_field": false}
+		"trace_whole_field": false, "ambient_range_m": DEFAULT_AMBIENT_RANGE_M}
 
 
 ## Pure. `facts` keys are optional; a missing or wrongly typed fact is unknown and therefore not admitted:

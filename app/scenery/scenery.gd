@@ -192,8 +192,8 @@ static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary =
 
 ## Resolve the same switch, layout and validation as attach; a null job is a no-op.
 static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dictionary = {},
-		grass_exclusions: Array = []) -> _SceneryBuild:
-	var opts := options()
+		grass_exclusions: Array = [], resolved_options: Dictionary = {}) -> _SceneryBuild:
+	var opts := options() if resolved_options.is_empty() else resolved_options.duplicate()
 	if not opts.enabled or not layout_file_applies(field, opts):
 		return null
 	var loaded := Loader.load_from(str(opts.file), field)

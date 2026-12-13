@@ -57,4 +57,41 @@ The ground shader lights grass as a flat Lambert surface: the sun's direct term 
 
 ## Sky occlusion reach
 
-Run 18: pending.
+At low sun and under overcast the sky light carries the scene, and the traced ambient rays looked only 1.5 m for an occluder. A porch or shelter roof 2.5 to 3 m up therefore did not block the sky, and the floor under it was nearly as bright as the open lawn.
+
+| Run | Content | Steps |
+| --- | --- | --- |
+| 18 | Clubhouse, shelter and close-up at golden hour, noon and overcast; reach 1.5, 3 and 5 m against the official engine | 34 of 49; stopped by the runner's VRAM guard when another program took the GPU |
+| 19 | The rest: overcast shelter and the golden-hour cost of each reach | 17, all passed |
+| 20 | The new default without arguments | 5 of 21; stopped by the same guard (Blender rendering on the desktop, GPU at 98 %); the cost rows were not run |
+
+![Clubhouse porch at noon and at golden hour: 1.5 m left, 5 m right](sky-occlusion-reach-2026-12-13.jpg)
+
+| View | Pixels changed against 1.5 m: 3 m | 5 m |
+| --- | ---: | ---: |
+| Clubhouse, noon | 0.59 % | 5.50 % |
+| Clubhouse, golden hour | 0.23 % | 4.35 % |
+| Clubhouse, overcast | 0.05 % | 1.96 % |
+| Shelter, golden hour / noon / overcast | 0.06 / 0.12 / — % | 1.05 / 1.33 / 1.00 % |
+| Aircraft close-up, every sky | 0.00 % | 0.00–0.02 % |
+
+| Golden-hour flight (run 19), frame p50 | ms | Over Off |
+| --- | ---: | ---: |
+| Lane, `--rt=off` | 1.61 | |
+| Full High, 1.5 m | 2.05 | +0.45 |
+| Full High, 3 m | 2.10 | +0.50 |
+| Full High, 5 m | 2.18 | +0.57 |
+
+The p95 rises more (2.68 to 3.25 ms at 5 m), but one of the two 5 m rounds had a p95 of 3.99 against 2.51 in the other, so it is not resolved.
+
+**Decision:** the reach is part of the Full profile: High 5 m, Medium 3 m, Low 1.5 m (`FULL_PROFILE.ambient_range_m` in [`settings.gd`](../../../../app/render/ray_tracing/settings.gd); `--rt_ambient_range=<m>` overrides it). At 5 m the porch and the shelter floor read as covered space in every light, and the aircraft does not change. Even 5 m under-darkens: with the linear falloff a roof 2.7 m up weighs 0.46 per hit, where a real porch sees about half the sky. Run 20 confirmed that the default request applies 5 m (`engine_status.ambient_range` 5.0).
+
+## Findings for other plans
+
+- **Grass at low sun:** [proposal above](#proposal-for-the-grass-plan-grazing-sun-canopy-response), recorded in the [grass plan](../../../plans/grass-quality.md#conditional-research-queue).
+- **Overcast still casts a firm sun shadow** in both renderers: recorded in the [sky plan](../../../plans/sky-clouds-weather.md#remaining-work-and-acceptance).
+
+## Not shown
+
+- The new 5 m default's flight cost on a free GPU (run 19 measured the same setting through the argument), and the Full levels on the RTX 3060 Ti.
+- Moving Evening (golden hour at ×20) and the moonrise preset.

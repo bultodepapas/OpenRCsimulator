@@ -80,6 +80,7 @@ class _BuildContext:
 	var tree_half_angle: float = 0.0
 	var flight_cues: Array
 	var player_station: Node3D
+	var standalone_ambience := true
 	var scenery_options: Dictionary
 	var scenery_build: Variant
 	var scenery_started: bool = false
@@ -116,10 +117,11 @@ class _BuildContext:
 ## Synchronous builder: drain the exact same ordered steps as build_staged without yielding or workers.
 ## `rc_track`: the airplane flight's RC-TRACK circuit (scenery/rc_track_option.gd), or {} for none.
 static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true) -> Node3D:
+		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
+	context.standalone_ambience = standalone_ambience
 	while context.phase != _BuildPhase.DONE:
 		var started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -134,10 +136,11 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
 		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true,
-		camera_local_trees := false) -> Node3D:
+		camera_local_trees := false, standalone_ambience := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
+	context.standalone_ambience = standalone_ambience
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -283,6 +286,7 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.phase = _BuildPhase.SCENERY_RESOLVE
 		_BuildPhase.SCENERY_RESOLVE:
 			context.scenery_options = Scenery.options()
+			context.scenery_options.audio = context.standalone_ambience and context.scenery_options.audio
 			context.track_grass_exclusions = RcTrackField.grass_exclusions(context.rc_track)
 			if str(context.field.get("id", "")) == "default":
 				context.field_light_exclusions = _default_field_light_exclusions()
@@ -304,7 +308,8 @@ static func _advance_build(context: _BuildContext) -> void:
 			if not context.scenery_started:
 				context.scenery_started = true
 				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake,
-					context.extra_grass_exclusions + context.track_grass_exclusions + context.field_light_exclusions)
+					context.extra_grass_exclusions + context.track_grass_exclusions + context.field_light_exclusions,
+					context.scenery_options)
 				if context.scenery_build == null:
 					context.phase = _BuildPhase.LAKE_ATTACH
 					return

@@ -14381,3 +14381,24 @@ msgstr "飛行ログが不完全です。ファイルは %s に残ります。�
 
 msgid "Trace REC %.1f s · T stop"
 msgstr "トレース記録 %.1f 秒 · T で停止"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "起動オプションにより、プレビューと飛行時の照明が固定されています。"
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "コントローラーの入力が無効です。デバイスを確認し、操作設定で選び直してください。"
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "コントローラーの入力が無効です。再開前に操作設定で選び直してください。"
+
+msgid "Configure the selected controller before flying."
+msgstr "飛行前に、選択したコントローラーを設定してください。"
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "ヘリコプターのコレクティブには、スティックで増減するプロファイルか、校正済みの送信機プロファイルを選んでください。"
+
+msgid "Invalid controller profile."
+msgstr "コントローラーのプロファイルが無効です。"
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "再開前にスティックを中央に戻し、トリガーを離してください。"

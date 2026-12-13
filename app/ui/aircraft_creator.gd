@@ -228,12 +228,8 @@ var _up_axis: OptionButton
 var _units: OptionButton
 var _wingspan_edit: LineEdit
 var _wingspan_error_label: Label
-var _wingspan_text := ""
-var _wingspan_problem := ""
 var _scale_readout: Label
 var _datum_edits: Array[LineEdit] = []
-var _datum_texts: Array[String] = ["", "", ""]
-var _datum_invalid: Array[bool] = [false, false, false]
 var _datum_error: Label
 var _pick_button: Button
 var _pick_hint: Label
@@ -284,6 +280,7 @@ var _recovery_checked := false
 var _opening := false
 var _edit_generation := 0
 var _backup_timer: Timer
+var _backed_up_live_edit := false
 var _save_button: Button
 var _open_button: Button
 var _save_state: Label
@@ -388,7 +385,7 @@ func set_note(text: String) -> void:
 ## True when the document differs from its last save (or was never saved and holds anything), or
 ## while a model is being imported. Follows the document's own save state.
 func has_unsaved_changes() -> bool:
-	return _doc.has_unsaved_changes() or _import_state in ["inspecting", "choosing"]
+	return _doc.has_unsaved_changes() or _pending_orient_edit() != null or _import_state in ["inspecting", "choosing"]
 
 
 ## Hides an open file dialog, confirmation, library, leave or recovery question, colour picker or
@@ -1196,7 +1193,7 @@ func _build_orient_page(page: VBoxContainer) -> void:
 	box.add_child(_label("If the units are unknown, enter the real wingspan instead."))
 	var span_row := _row(box, "KnownWingspanRow")
 	span_row.add_child(_label("Known wingspan (m)"))
-	_wingspan_edit = _number_edit("KnownWingspan", _commit_wingspan)
+	_wingspan_edit = _orient_edit("KnownWingspan", _commit_wingspan)
 	span_row.add_child(_wingspan_edit)
 	_wingspan_error_label = _label("", "ErrorLabel", false)
 	_wingspan_error_label.name = "KnownWingspanError"
@@ -1218,7 +1215,7 @@ func _build_orient_page(page: VBoxContainer) -> void:
 		cell.add_theme_constant_override("separation", 6)
 		datum_row.add_child(cell)
 		cell.add_child(Widgets.label(["X", "Y", "Z"][axis], "SecondaryLabel", false, false))
-		var edit := _number_edit(["DatumX", "DatumY", "DatumZ"][axis], _commit_datum)
+		var edit := _orient_edit(["DatumX", "DatumY", "DatumZ"][axis], _commit_datum)
 		edit.accessibility_name = tr(DATUM_NAMES[axis])
 		edit.custom_minimum_size.x = 120
 		cell.add_child(edit)
@@ -1551,6 +1548,24 @@ func _number_edit(node_name: String, commit: Callable) -> LineEdit:
 	return edit
 
 
+## An unfinished coordinate or size entry participates in recovery while the player still has focus.
+func _orient_edit(node_name: String, commit: Callable) -> LineEdit:
+	var edit := _number_edit(node_name, commit)
+	edit.max_length = Limits.RAW_NUMBER_CHARACTERS
+	edit.text_changed.connect(func(_text: String) -> void:
+		_schedule_backup()
+		_refresh_save_state())
+	return edit
+
+
+func _pending_orient_edit() -> LineEdit:
+	var edit := _focused_edit()
+	if edit != null and (edit == _wingspan_edit or _datum_edits.has(edit)) and bool(edit.get_meta("typed", false)) \
+			and edit.text != str(edit.get_meta("origin", "")):
+		return edit
+	return null
+
+
 func _add_fields(parent: Container, step: String) -> void:
 	for entry: Dictionary in Authoring.fields_for(step):
 		var path := str(entry.path)
@@ -1785,6 +1800,8 @@ func _restore_edit(edit: LineEdit) -> bool:
 	edit.text = origin
 	edit.caret_column = origin.length()
 	edit.set_meta("typed", false)
+	if _backed_up_live_edit:
+		_write_backup()
 	# Shows an estimate marker again that typing had hidden.
 	_schedule_refresh()
 	return true
@@ -1822,68 +1839,25 @@ static func _number_text(previous: String, value: float) -> String:
 
 func _on_axis_selected(index: int, picker: OptionButton, which: String) -> void:
 	_doc.set_axis(which, str(picker.get_item_metadata(index)))
-	_reapply_wingspan()
 
 
 func _on_units_selected(index: int) -> void:
-	_wingspan_text = ""
-	_wingspan_problem = ""
 	_doc.set_units(str(_units.get_item_metadata(index)))
 
 
-## A scale derived from the wingspan depends on the axes: derive it again, or leave it unresolved.
-func _reapply_wingspan() -> void:
-	var known := Authoring.parse_number(_wingspan_text)
-	if is_nan(known) or not _doc.units().is_empty():
-		return
-	if _doc.set_scale_from_wingspan(known):
-		_wingspan_problem = ""
-	else:
-		_doc.set_units("")
-
-
 func _commit_wingspan() -> void:
-	var text := _wingspan_edit.text
-	if text == _wingspan_text:
-		return
-	var from_wingspan := _doc.units().is_empty() and float(_doc.placement().unit_scale) > 0.0
-	_wingspan_text = text
-	_wingspan_problem = ""
-	if text.strip_edges().is_empty():
-		if from_wingspan:
-			_doc.set_units("")
-	else:
-		var known := Authoring.parse_number(text)
-		if is_nan(known):
-			_wingspan_problem = NOT_A_NUMBER
-		elif not _doc.set_scale_from_wingspan(known):
-			_wingspan_problem = "Choose the nose and up axes first, then enter a wingspan above zero."
-	_schedule_refresh()
+	_doc.set_wingspan_text(_wingspan_edit.text)
 
 
 func _commit_datum() -> void:
+	_doc.set_datum_texts(_typed_datum())
+
+
+func _typed_datum() -> Array[String]:
 	var texts: Array[String] = []
 	for edit: LineEdit in _datum_edits:
 		texts.append(edit.text)
-	if texts == _datum_texts:
-		return
-	_datum_texts = texts
-	var point: Array = []
-	for axis: int in 3:
-		_datum_invalid[axis] = false
-		if texts[axis].strip_edges().is_empty():
-			continue
-		var component := Authoring.parse_number(texts[axis])
-		if is_nan(component):
-			_datum_invalid[axis] = true
-		else:
-			point.append(component)
-	if point.size() == 3:
-		_doc.set_datum(point)
-	elif not (_doc.placement().datum as Array).is_empty():
-		# The three boxes no longer name a point: the datum is unresolved again.
-		_doc.set_datum([])
-	_schedule_refresh()
+	return texts
 
 
 func _on_pick_toggled(pressed: bool) -> void:
@@ -1901,10 +1875,6 @@ func _on_point_picked(source_point: Vector3) -> void:
 
 
 func _reset_orient_inputs() -> void:
-	_wingspan_text = ""
-	_wingspan_problem = ""
-	_datum_texts = ["", "", ""]
-	_datum_invalid = [false, false, false]
 	for edit: LineEdit in _datum_edits:
 		edit.set_meta("typed", false)
 	_wingspan_edit.set_meta("typed", false)
@@ -2121,16 +2091,8 @@ func _diagnostics_text(diagnostics: Array) -> String:
 	return "\n".join(lines)
 
 
-## Invalid text held by the screen (wingspan, datum): it blocks a test flight like an
-## invalid typed field of the document.
 func _local_issues() -> Array:
 	var found: Array = []
-	if not _wingspan_problem.is_empty():
-		found.append(R.diagnostic(R.FIELD_INVALID, _wingspan_problem, "local/wingspan", "orient_size", ["Known wingspan (m)"]))
-	for axis: int in 3:
-		if _datum_invalid[axis]:
-			found.append(R.diagnostic(R.FIELD_INVALID, NOT_A_NUMBER, "local/datum/%d" % axis, "orient_size", [DATUM_NAMES[axis]]))
-	# Rejected inventory text belongs to the document; its issues() names those fields.
 	for entry: Variant in _presentation_check().get("diagnostics", []):
 		if entry is Dictionary and str((entry as Dictionary).get("severity", R.SEVERITY_ERROR)) == R.SEVERITY_ERROR:
 			found.append(entry)
@@ -2290,7 +2252,7 @@ func _refresh() -> void:
 	var pending := _doc.needs_source_installation()
 	var busy := _opening or _import_state in ["inspecting","choosing"]
 	_installation.show_state(source.get_instance_id() if source != null else 0,_doc.revision,
-		_doc.source_installation_proposal(),not pending,busy,_shown_helicopter,Authoring.Installation.provider(source))
+		_doc.source_installation_proposal(),not pending,busy,_shown_helicopter,Authoring.Installation.provider(source), _doc.phoenix_size_changed())
 	for card: Button in _configuration_cards:
 		if card.name == "PowerElectric":
 			card.set_meta("detail", _power_label())
@@ -2300,9 +2262,6 @@ func _refresh() -> void:
 		_update_card_text(card)
 	for notice: Label in _configuration_notes:
 		notice.visible = pending
-	if (_doc.placement().datum as Array).size() == 3:
-		# A complete datum, typed or picked, supersedes text that was not a number.
-		_datum_invalid = [false, false, false]
 	_issues = _collect_issues()
 	_summary = _doc.summary()
 	_refresh_steps()
@@ -2483,21 +2442,20 @@ func _refresh_orient() -> void:
 	_select_metadata(_nose_axis, str(placement.nose_axis))
 	_select_metadata(_up_axis, str(placement.up_axis))
 	_select_metadata(_units, _doc.units())
-	_show_text(_wingspan_edit, _wingspan_text)
-	_wingspan_error_label.visible = not _wingspan_problem.is_empty()
-	if not _wingspan_problem.is_empty():
-		_wingspan_error_label.text = tr(ENTER_A_NUMBER) if _wingspan_problem == NOT_A_NUMBER else tr(_wingspan_problem)
+	_show_text(_wingspan_edit, _doc.wingspan_text())
+	var span_problem := _doc.wingspan_problem()
+	_wingspan_error_label.visible = not span_problem.is_empty()
+	if not span_problem.is_empty():
+		_wingspan_error_label.text = tr(ENTER_A_NUMBER) if span_problem == NOT_A_NUMBER else tr(span_problem)
 	var scale := float(placement.unit_scale)
 	_scale_readout.visible = scale > 0.0
 	_scale_readout.text = tr("Scale: 1 model unit = %s m") % String.num(scale, 6)
 
-	var datum: Array = placement.datum
+	var texts := _doc.datum_texts()
 	var any_invalid := false
 	for axis: int in 3:
-		if datum.size() == 3:
-			_datum_texts[axis] = _number_text(_datum_texts[axis], float(datum[axis]))
-		_show_text(_datum_edits[axis], _datum_texts[axis])
-		any_invalid = any_invalid or _datum_invalid[axis]
+		_show_text(_datum_edits[axis], texts[axis])
+		any_invalid = any_invalid or (not texts[axis].strip_edges().is_empty() and is_nan(Authoring.parse_number(texts[axis])))
 	_datum_error.visible = any_invalid
 
 	var bounds: Dictionary = _doc.placed_bounds()
@@ -2588,14 +2546,19 @@ func _ask_clearview_setup(revision: int) -> void:
 	# Consequential differences first: a changed size or an assumed propeller.
 	var lines := PackedStringArray()
 	var domain: Array = setup.value.get("span_range", [])
-	if bool(setup.value.get("scaled", false)) and domain.size() == 2:
+	var resizing := phoenix and _doc.phoenix_size_changed()
+	if resizing:
+		lines.append("%s: %s m" % [tr("Wingspan"), String.num(float(setup.value.source_span_m) * float(_doc.placement().unit_scale), 2)])
+	elif bool(setup.value.get("scaled", false)) and domain.size() == 2:
 		lines.append(tr(ClearViewSetup.SCALED) % [String.num(float(setup.value.source_span_m), 2), String.num(float(domain[0]), 1),
 			String.num(float(domain[1]), 1), String.num(float(setup.value.flown_span_m), 2),
 			String.num(100.0 * float(setup.value.flown_span_m) / float(setup.value.source_span_m), 0)])
 	if not bool(setup.value.get("propeller_found", true)):
 		lines.append(tr(ClearViewSetup.NO_PROPELLER))
 	# The size class applies only while the estimated configuration is still to be declared.
-	if int(setup.value.get("range_index", -1)) == 0 and _doc.needs_source_installation():
+	var size_class := PhoenixSetup.size_class(Authoring.span_domain(), float(setup.value.source_span_m) * float(_doc.placement().unit_scale)) \
+		if resizing else int(setup.value.get("range_index", -1))
+	if size_class == 0 and (_doc.needs_source_installation() or resizing):
 		lines.append(tr(ClearViewSetup.PARK_FLYER))
 	if bool(setup.value.get("biplane", false)):
 		lines.append(tr(ClearViewSetup.BIPLANE))
@@ -3088,9 +3051,18 @@ func _store_failed(result: Dictionary) -> void:
 
 func _draft_record() -> Dictionary:
 	var source: InspectedSource = _doc.source()
+	var saved := _doc.snapshot(_current)
+	# Recovery can run before submission. Preserve the live buffer without committing an edit
+	# the player can still cancel with Escape. Restore resolves these fields against the source.
+	var pending := _pending_orient_edit()
+	if pending != null:
+		if pending == _wingspan_edit:
+			saved.wingspan_text = pending.text
+		else:
+			saved.datum_texts = _typed_datum()
 	return {"draft_id": _doc.draft_id, "name": _doc.name,
 		"aircraft_uuid": _doc.aircraft_uuid() if _doc.published_revision > 0 else "",
-		"snapshot": _doc.snapshot(_current),
+		"snapshot": saved,
 		"source_bytes": source.source_bytes() if source != null else PackedByteArray(),
 		"source_file_name": source.file_name() if source != null else ""}
 
@@ -3142,7 +3114,12 @@ func _schedule_backup() -> void:
 
 ## Writes the automatic backup of unsaved work. Waits while a dialog is open or a model is read.
 func _write_backup(leaving := false) -> void:
-	if not _can_save() or not _doc.has_unsaved_changes():
+	if not _can_save():
+		return
+	var live := _pending_orient_edit() != null
+	if not live and not _doc.has_unsaved_changes():
+		if _backed_up_live_edit:
+			_drop_backup()
 		return
 	if not leaving and (_job != null or _pending_clearview != null):
 		_backup_timer.start(BACKUP_DELAY_S)
@@ -3151,7 +3128,9 @@ func _write_backup(leaving := false) -> void:
 		_backup_timer.start(BACKUP_DELAY_S)
 		return
 	var saved: Dictionary = _store.save_recovery(_draft_record(), _backup_hash(_doc.draft_id))
-	if not saved.ok:
+	if saved.ok:
+		_backed_up_live_edit = live
+	else:
 		_store_failed(saved)
 
 
@@ -3179,7 +3158,9 @@ func _drop_backup() -> void:
 	if current.is_empty():
 		return
 	var cleared: Dictionary = _store.clear_recovery(_doc.draft_id, current)
-	if not cleared.ok:
+	if cleared.ok:
+		_backed_up_live_edit = false
+	else:
 		_store_failed(cleared)
 
 
@@ -3373,11 +3354,15 @@ func _finish_open(kind: String, value: Dictionary, source: InspectedSource,obser
 
 
 func _adopt_document(fresh: Authoring, step: String) -> void:
+	# A review belongs to the outgoing draft. Different drafts can share a revision number.
+	_confirm_action = Callable()
+	_confirm.hide()
 	_commit_focused_edit()
 	if is_inside_tree():
 		get_viewport().gui_release_focus()
 	_doc.changed.disconnect(_on_doc_changed)
 	_doc = fresh
+	_backed_up_live_edit = false
 	_doc.changed.connect(_on_doc_changed)
 	_backup_timer.stop()
 	_name_edit.text = _doc.name

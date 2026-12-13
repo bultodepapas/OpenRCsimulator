@@ -10,13 +10,13 @@ const FIELD_PATH: String = "res://data/fields/default.json"
 
 
 ## `rc_track`: the airplane flight's RC-TRACK circuit, or {} (scenery/rc_track_option.gd).
-static func build(field: Dictionary, lighting: Dictionary = {}, rc_track: Dictionary = {}) -> Node3D:
-	return Field.build(field, lighting, [], rc_track)
+static func build(field: Dictionary, lighting: Dictionary = {}, rc_track: Dictionary = {}, standalone_ambience := true) -> Node3D:
+	return Field.build(field, lighting, [], rc_track, false, true, standalone_ambience)
 
 
 static func build_staged(field: Dictionary, lighting: Dictionary, checkpoint: Callable,
-		rc_track: Dictionary = {}) -> Node3D:
-	return await Field.build_staged(field, lighting, [], checkpoint, rc_track)
+		rc_track: Dictionary = {}, standalone_ambience := true) -> Node3D:
+	return await Field.build_staged(field, lighting, [], checkpoint, rc_track, true, false, standalone_ambience)
 
 
 static func collision_world(field: Dictionary, rc_track: Dictionary = {}) -> Dictionary:

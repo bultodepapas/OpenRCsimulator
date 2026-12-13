@@ -237,6 +237,7 @@ func _test_helicopter_audio_read_only() -> void:
 		return
 	var helicopter: Node3D = packed.instantiate() as Node3D
 	helicopter.interactive_start = true
+	helicopter.set_user_args(PackedStringArray(["--start=airborne", "--view=fpv"]))
 	root.add_child(helicopter)
 	await process_frame
 	var audio: Node = helicopter.get("_soundscape_audio") as Node
@@ -268,5 +269,90 @@ func _test_helicopter_audio_read_only() -> void:
 		snapshot_before == snapshot_after and contacts_before == contacts_after,
 		"rpm=%.2f→%.2f contacts=%d→%d" % [float(snapshot_before.get("rpm", -1.0)),
 			float(snapshot_after.get("rpm", -1.0)), contacts_before.size(), contacts_after.size()])
+	await _test_lake_pause(helicopter, session, soundscape)
 	root.remove_child(helicopter)
 	helicopter.free()
+
+
+func _test_lake_pause(helicopter: Node3D, session: Node, soundscape: Node) -> void:
+	var lake: AudioStreamPlayer3D = preload("res://render/lake/lake_world.gd").ambience_player(helicopter._field_node)
+	_check("helicopter flight omits the standalone synthesis player", not helicopter._field_node.has_node("Scenery/Ambience"))
+	_check("the site mixer owns the lake loop", lake != null and not lake.playing and not lake.autoplay
+		and lake.bus == soundscape.environment_bus())
+	if lake == null: return
+	# Place the FPV listener near the source so a legacy Master loop cannot hide behind attenuation.
+	session._start = PackedFloat64Array([110.0, 160.0, -4.0])
+	if not session.reset():
+		_check("near-shore hover reset", false, session.start_error)
+		return
+	var buses := PackedInt32Array([0, AudioServer.get_bus_index(soundscape._bus_names[1]),
+		AudioServer.get_bus_index(soundscape.environment_bus())])
+	# A playing zero-valued source on each measured bus keeps the Dummy mixer producing
+	# sample blocks even when every real voice is paused. It contributes no signal.
+	var silence := AudioStreamWAV.new()
+	silence.format = AudioStreamWAV.FORMAT_16_BITS
+	silence.mix_rate = int(AudioServer.get_mix_rate())
+	silence.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	silence.loop_end = 512
+	var zeros := PackedByteArray()
+	zeros.resize(2 * silence.loop_end)
+	silence.data = zeros
+	var clocks: Array[AudioStreamPlayer] = []
+	var captures: Array[AudioEffectCapture] = []
+	for bus in buses:
+		var clock := AudioStreamPlayer.new()
+		clock.stream = silence
+		clock.bus = AudioServer.get_bus_name(bus)
+		root.add_child(clock)
+		clock.play()
+		clocks.append(clock)
+		var capture := AudioEffectCapture.new()
+		capture.buffer_length = 2.0
+		AudioServer.add_bus_effect(bus, capture)
+		captures.append(capture)
+	await _check_mix("initial hover", buses, captures, soundscape, false)
+	for cycle in 2:
+		session.hold("menu")
+		await _check_mix("pause %d" % (cycle + 1), buses, captures, soundscape, true)
+		if cycle == 1:
+			_check("restart under menu hold", session.reset() and session.sim.tick == 0 and session.sim.paused)
+			await _check_mix("held restart", buses, captures, soundscape, true)
+		session.release("menu")
+		session.resume()
+		await _check_mix("resume %d" % (cycle + 1), buses, captures, soundscape, false)
+		_check("resumed helicopter advances with the FPV listener near the lake",
+			session.sim.tick > 0 and helicopter._camera.global_position.distance_to(lake.global_position) < 55.0)
+	for index in buses.size():
+		AudioServer.remove_bus_effect(buses[index], AudioServer.get_bus_effect_count(buses[index]) - 1)
+		clocks[index].free()
+
+
+func _check_mix(label: String, buses: PackedInt32Array, captures: Array[AudioEffectCapture],
+		soundscape: Node, silent: bool) -> void:
+	# Wait for the production frame-driven fade, then let already queued mix blocks drain.
+	var target := 0.0 if silent else 1.0
+	var deadline := Time.get_ticks_msec() + 5000
+	while not is_equal_approx(soundscape.gain, target) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check(label + " mixer fade reaches its target", is_equal_approx(soundscape.gain, target), str(soundscape.gain))
+	await _wait_mix_time(350)
+	for capture in captures:
+		capture.clear_buffer()
+	await _wait_mix_time(360)
+	for index in buses.size():
+		var capture := captures[index]
+		var frames := capture.get_frames_available()
+		var peak := 0.0
+		if frames > 0:
+			for sample in capture.get_buffer(frames):
+				peak = maxf(peak, maxf(absf(sample.x), absf(sample.y)))
+		var dbfs := linear_to_db(maxf(1e-10, peak))
+		_check("%s %s" % [label, AudioServer.get_bus_name(buses[index])],
+			frames > 0 and (dbfs < -95.0 if silent else dbfs > -95.0),
+			"%.2f dBFS across %d frames" % [dbfs, frames])
+
+
+func _wait_mix_time(msec: int) -> void:
+	var end := Time.get_ticks_msec() + msec
+	while Time.get_ticks_msec() < end:
+		await process_frame

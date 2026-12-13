@@ -15157,3 +15157,24 @@ msgstr "Registro incompleto. Il file rimane in %s. Seleziona di nuovo Volo di pr
 
 msgid "Trace REC %.1f s · T stop"
 msgstr "Traccia REC %.1f s · T per fermare"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "L’opzione di avvio determina l’illuminazione dell’anteprima e del volo."
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "Input del controller non valido. Controlla il dispositivo e selezionalo di nuovo in Comandi."
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "Input del controller non valido. Seleziona di nuovo i comandi prima di continuare."
+
+msgid "Configure the selected controller before flying."
+msgstr "Configura il controller selezionato prima di volare."
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "Per il passo collettivo dell’elicottero scegli un profilo con stick incrementale o un profilo radio calibrato."
+
+msgid "Invalid controller profile."
+msgstr "Profilo del controller non valido."
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "Centra gli stick e rilascia i grilletti prima di continuare."

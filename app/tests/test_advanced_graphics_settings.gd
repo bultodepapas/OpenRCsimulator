@@ -79,10 +79,18 @@ func _run() -> void:
 		and not settings._resolution_picker.disabled)
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
+	settings._show_category(3)
 	settings._scene_lights_picker.select(5)
 	settings._scene_lights_picker.item_selected.emit(5)
 	_check("Maximum previews without a display trial", settings._draft.scene_lights == "5"
 		and settings._trial_deadline_msec == 0 and DisplayPreferences.load_from(PREFS + ".display").scene_lights == "auto")
+	_check("the picker names the effective preview with Details closed",
+		settings._scene_lights_caption.is_visible_in_tree() and settings._scene_lights_caption.text.contains(tr("5 Maximum")))
+	settings._refresh_scene_lights_caption(PackedStringArray(["--managed-scene-lights", "--scene-lights=3"]))
+	_check("launch override names both the saved request and the fixed lighting", settings._scene_lights_caption.text.contains(tr("5 Maximum"))
+		and settings._scene_lights_caption.text.contains(tr("3 Balanced"))
+		and settings._scene_lights_caption.text.contains(tr("The launch option fixes the preview and flight lighting.")))
+	settings._refresh_scene_lights_caption()
 	var home_field: AirfieldLighting
 	for owner in get_nodes_in_group("scene_light_consumers"):
 		if owner is AirfieldLighting and app.home_scene.is_ancestor_of(owner):

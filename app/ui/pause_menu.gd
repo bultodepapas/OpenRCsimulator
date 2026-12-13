@@ -640,9 +640,14 @@ func _session_status_text(session: Node) -> String:
 		return tr("This flight cannot continue: %s") % session.pause_reason
 	if bool(session.get("external_controller_selection")):
 		if bool(session.get("_controller_lost")):
-			return tr("Controller unavailable. Select a connected device or keyboard in Controls.")
+			var reason := str(session.pause_reason)
+			if reason.is_empty() or reason.begins_with("Controller lost."):
+				return tr("Controller unavailable. Select a connected device or keyboard in Controls.")
+			return tr(reason)
 		if session.radio.connected and not session.radio.armed:
 			if session.radio.is_gamepad():
+				if session.radio.get("recovery_center_required") == true:
+					return tr("Center the sticks and release the triggers before resuming.")
 				return tr("Checking controller input. If it does not respond, open Controls.")
 			return tr("Lower the throttle to arm. If the mapping is wrong, open Controls and calibrate the selected radio.")
 		if session.radio.connected and session.radio.armed and session.crash.is_empty():

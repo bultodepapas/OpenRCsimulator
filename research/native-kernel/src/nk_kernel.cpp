@@ -5339,8 +5339,11 @@ private:
 	mutable nk::MethodTimer method_timer_;
 };
 
+void register_openrc_native_ambient();
+
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
+		register_openrc_native_ambient();
 		godot::ClassDB::register_class<OpenRCNativePointSampler>();
 		godot::ClassDB::register_class<OpenRCNativeKernel>();
 	}

@@ -30,6 +30,7 @@ var _source_id := 0
 var _revision := -1
 var _proposal := {}
 var _selected := false
+var _resized := false
 var _busy := false
 var _helicopter := false
 var _provider := "clearview"
@@ -48,7 +49,7 @@ func _init() -> void:
 			return
 		if _helicopter:
 			helicopter_requested.emit(_revision)
-		elif not _selected:
+		elif not _selected or _resized:
 			setup_requested.emit(_revision))
 	add_child(_setup)
 	_setup_hint = _label()
@@ -72,22 +73,23 @@ func _init() -> void:
 ## `helicopter`: the source is a converted ClearView helicopter. The aeroplane configuration does not apply;
 ## the one action offered is the donor helicopter flight.
 func show_state(source_id: int,revision: int,proposal: Dictionary,selected: bool,busy: bool,helicopter := false,
-		provider := "clearview") -> void:
+		provider := "clearview", resized_model := false) -> void:
 	if source_id != _source_id or revision != _revision:
 		_review.set_pressed_no_signal(false)
 	_source_id = source_id
 	_revision = revision
 	_proposal = proposal.duplicate(true)
 	_selected = selected
+	_resized = resized_model
 	_busy = busy
 	_helicopter = helicopter
 	_provider = provider
 	visible = helicopter or not proposal.is_empty()
-	_proposal_label.visible = not helicopter
+	_proposal_label.visible = not helicopter and not _resized
 	_review.visible = not selected and not helicopter
-	_setup.visible = not selected or helicopter
+	_setup.visible = not selected or helicopter or _resized
 	_setup.disabled = busy
-	_setup_hint.visible = not selected or helicopter
+	_setup_hint.visible = _setup.visible
 	_review.disabled = busy
 	_retained.visible = not selected and not helicopter
 	_choose.visible = not selected and not helicopter

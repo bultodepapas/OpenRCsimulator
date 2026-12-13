@@ -195,6 +195,7 @@ var _visual_context_status: String = "present"
 var _field_world_lighting: bool = false
 var _world_environment: WorldEnvironment
 var _sun: DirectionalLight3D
+var _ambient_sky: Node3D
 var _field_node: Node3D
 
 
@@ -474,6 +475,7 @@ var _prop_angle := 0.0
 ## --scripted: the Stage 0/1 scripted circle instead of the physics simulation.
 var _scripted := false
 var _engine_audio: AudioStreamPlayer3D
+var _standalone_ambience := true
 var _soundscape_audio: FlightAudio
 var _lake_ambience: AudioStreamPlayer3D
 ## Technical fixtures can retain the original diagnostic freeze route.
@@ -659,6 +661,7 @@ func _ready() -> void:
 		# Loading and quick-flight may draw before our first _process. Present the validated
 		# tick-zero model and camera without advancing simulation, clocks or input.
 		_render_pose(_current_pose(), session.surfaces(), _prop_angle)
+		_present_ambient()
 	startup_complete = true
 	startup_finished.emit()
 
@@ -909,6 +912,9 @@ func _prepare_flight() -> void:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
 	_scripted = args.has("scripted")
+	var soundscape_mode := str(args.get("soundscape", "on"))
+	var use_soundscape := not _scripted and not args.has("capture") and not args.has("trace") and soundscape_mode == "on"
+	_standalone_ambience = not use_soundscape and soundscape_mode != "off"
 	# RC-TRACK: one decision per flight for the rendered circuit, the wheels' terrain and the collision world.
 	_rc_track = {} if _scripted or landscape_id != Landscapes.DEFAULT_ID or _capture_scene_id() != "field" \
 		else RcTrackOption.resolve(field, interactive_start)
@@ -1381,6 +1387,8 @@ func _prepare_flight() -> void:
 			Engine.get_architecture_name(), OS.has_feature("template_release"))
 		if not fallback_warning.is_empty() and not args.has("trace") and not args.has("capture"):
 			push_warning(fallback_warning)
+	if args.has("ambient-study"):
+		_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args)
 	if args.has("trace"):
 		if not session.aircraft.ok or not session.surface_error.is_empty():
 			# Never record a "flight" on invalid data (it would be a ballistic throw): fail the run instead.
@@ -1393,25 +1401,16 @@ func _prepare_flight() -> void:
 	if not await _startup_stage("Preparing sound"):
 		return
 	_mark_sound_preparation(&"flight_audio")
-	if not _scripted and not args.has("capture") and str(args.get("soundscape", "on")) == "on":
+	if use_soundscape:
 		_soundscape_audio = FlightAudio.new()
 		_soundscape_audio.name = "FlightAudio"
 		add_child(_soundscape_audio)
 		_soundscape_audio.configure(self)
 		if session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
-	elif str(args.get("soundscape", "on")) == "off":
-		FlightAudio.silence_legacy_ambience(self)
 	_mark_sound_preparation(&"lake_ambience")
 	_lake_ambience = LakeWorld.ambience_player(_field_node)
 	if _lake_ambience != null:
-		if _soundscape_audio != null:
-			# The field soundscape now supplies shoreline recordings at the active listener.
-			_lake_ambience.stop()
-			_soundscape_audio.soundscape.buses_releasing.connect(_lake_ambience.stop)
-			var soundscape_buses: Variant = _soundscape_audio.soundscape.get("_bus_names")
-			if soundscape_buses is Array and soundscape_buses.size() >= 3:
-				LakeWorld.set_ambience_bus(_field_node, StringName(soundscape_buses[2]))
 		_lake_ambience.stream_paused = not session.holds.is_empty()
 	_mark_sound_preparation(&"scenery_damage")
 	if not _scripted and _field_node != null and _capture_scene_id() == "field":
@@ -1727,7 +1726,10 @@ func _process(delta: float) -> void:
 	# Crash focus can place the camera again after _render_pose(). Submit only
 	# after its final pose, before this frame is drawn.
 	if not _rig.pending_history_reset.is_empty():
+		if _ambient_sky != null:
+			_ambient_sky.invalidate_view()
 		_rig.commit_history_reset()
+	_present_ambient()
 	if _lens != null:
 		_lens.advance(delta, visual_clock_s, not session.holds.is_empty())
 	var performance_visible: bool = _overlays == null or (_overlays.visible and _overlays.frames.performance.visible)
@@ -2548,6 +2550,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_refresh_fpv_mount()
 					session.release(INSTALLATION_GEOMETRY_HOLD)
 				_update_cg_model()
+				if session.external_controller_selection and session.sim.paused and (session._controller_lost or session.radio.connected):
+					pause_requested.emit()
 				print(_note)
 
 
@@ -2969,6 +2973,9 @@ func restore_checkpoint(candidate: Variant) -> Dictionary:
 		_crash_director.reset()
 	if _lens != null:
 		_lens.reset(session.sim.tick)
+	if _ambient_sky != null:
+		_ambient_sky.visual_restore_finished()
+	_present_ambient()
 	_note = "Checkpoint restored; visual context: " + _visual_context_status
 	return {ok = true, context_status = _visual_context_status, economics_restored = not prepared_economics.is_empty(), errors = []}
 
@@ -3029,9 +3036,12 @@ func restore_sky_presentation(transport: Dictionary) -> void:
 	Atmosphere.configure_appearance(sky_config, SkyConfig.mean_wind_ned(session.weather_configuration()))
 	Atmosphere.restore_cloud_transport(transport)
 	_refresh_sky(retained_exposure)
+	_present_ambient()
 
 
 func _refresh_sky(retained_exposure: float = -1.0) -> void:
+	if _ambient_sky != null:
+		_ambient_sky.invalidate_view()
 	# Appearance-only changes retain the eye's current adaptation, including while paused.
 	# A combined lighting edit has already installed its newly selected exposure.
 	var exposure: float = retained_exposure if retained_exposure > 0.0 else _env.tonemap_exposure
@@ -3144,6 +3154,8 @@ func _prepare_lighting_edit(raw: Variant) -> Dictionary:
 
 
 func _publish_lighting_edit(prepared: Dictionary) -> void:
+	if _ambient_sky != null:
+		_ambient_sky.invalidate_view()
 	if recorder.recording and not recorder.trace.meta.has("visual_context"):
 		recorder.trace.meta.visual_context = prepared.initial_context
 	_visual_timeline = prepared.timeline
@@ -3869,7 +3881,7 @@ func set_night_options(profile: String, campfire: bool, activation: String = "au
 ## Production field seam. The atmosphere fixture overrides only these ground meshes.
 func _build_field() -> void:
 	_field_node = Landscapes.build(landscape_id, field, _lighting if lighting_config.get("mode", "legacy") != "legacy" else {},
-		_rc_track)
+		_rc_track, _standalone_ambience)
 	if _field_node != null:
 		add_child(_field_node)
 	elif not _phoenix_calibration.is_empty():
@@ -3878,7 +3890,7 @@ func _build_field() -> void:
 
 func _build_field_staged() -> Dictionary:
 	_field_node = await Landscapes.build_staged(landscape_id, field,
-		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, _startup_stage, _rc_track)
+		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, _startup_stage, _rc_track, _standalone_ambience)
 	if _field_node == null:
 		if not _phoenix_calibration.is_empty() and not _startup_cancel_requested():
 			startup_error = "The installed scenery could not be verified for flight."
@@ -4101,6 +4113,8 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 	recorder.start(_trace_meta())
 	for i in ticks:
 		session.sim.step()
+		if _ambient_sky != null and (i+1) % 12 == 0:
+			_ambient_sky.flush()
 		if not session.sim.fault_reason.is_empty() or session.sim.tick != i + 1:
 			recorder.recording = false
 			push_error("--trace aborted at tick %d: %s" % [session.sim.tick, session.sim.fault_reason])
@@ -4112,6 +4126,11 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 		get_tree().quit(1)
 		return
 	get_tree().quit(recorder.stop(path))
+
+
+func _present_ambient(capture := false) -> void:
+	if _ambient_sky != null:
+		_ambient_sky.present(_camera, _lighting, sky_config, _env, capture)
 
 
 func _capture(t: float, c: Dictionary, out: String) -> void:
@@ -4137,6 +4156,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 			"distance_m": _camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0,
 			"effects_allowed": false})
 	_update_storm(clock_s, false) # deterministic capture includes the selected event phase
+	_present_ambient(true)
 	_update_hud()
 	# VQ-RT-S1: let a requested ray-traced shadow bind and take over before the frame is captured.
 	if is_instance_valid(_ray_tracing):

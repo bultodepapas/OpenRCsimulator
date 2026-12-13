@@ -40,9 +40,6 @@ func configure(scene: Node3D) -> void:
 	ground_audio.configure(self, soundscape.output_bus())
 	ground_audio.bind_soundscape(soundscape)
 	scene.session.resetting.connect(_on_resetting)
-	for legacy: Node in scene.find_children("Ambience", "AudioStreamPlayer", true, false):
-		(legacy as AudioStreamPlayer).stop()
-		legacy.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func snapshot() -> Dictionary:
