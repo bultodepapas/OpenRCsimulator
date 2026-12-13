@@ -92,11 +92,55 @@ void backlog(const char* path) {
     std::istringstream partial(line);
     require(read(partial,line) && partial.peek()=='S');
 }
+
+void damageBacklog(const char* path) {
+    const std::string body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
+    for (bool gap : {false,true}) {
+        FlightInput feed(path);
+        Fixture model;
+        std::string rows;
+        auto add = [&](const char* header, unsigned damage) {
+            rows+=header+body+std::to_string(damage)+"\n";
+        };
+        add("STIKS1 0 1 1 1 0 initialize",0);
+        add("STIKS1 1 1 1 2 1 step",0);
+        add("STIKS1 1 1 1 3 2 step",0);
+        if (!gap) add("STIKS1 1 1 1 4 2 strike",2);
+        add("STIKS1 1 1 1 5 3 step",2);
+        add("STIKS1 1 1 1 6 4 step",2);
+        add("STIKS1 1 1 1 7 5 step",2);
+        rows+="STIKH2 1 1 1 8 6 step gear_limit 2 18 1 2\n";
+        add("STIKS1 2 2 1 9 0 reset",0);
+        add("STIKS1 3 2 2 10 5 restore",2);
+        std::istringstream input(rows);
+        std::ostringstream notices;
+        auto next = [&](unsigned op,bool broken) {
+            require(feed.next(input,model,notices,[&]() {
+                return std::string_view(rows).substr(size_t(input.tellg()));
+            }));
+            std::ostringstream receipt;
+            feed.report(receipt,1,false);
+            require(receipt.str().find(" operation="+std::to_string(op)+" ")!=std::string::npos);
+            require(model.surfaces.size()==(broken ? 136 : 135));
+        };
+        next(1,false);
+        next(3,false);
+        // Even across a lost strike record, keep the first changed roster.
+        if (gap) next(5,true);
+        else next(4,true);
+        next(7,true);
+        next(9,false);
+        next(10,true);
+        require(notices.str().find("held=gear_limit input=1 run=1 branch=1 operation=8 tick=6 ")!=std::string::npos);
+        require(input.peek()==std::char_traits<char>::eof());
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) try {
     require(argc == 2);
     backlog(argv[1]);
+    damageBacklog(argv[1]);
     FlightInput feed(argv[1]);
     Fixture model;
     reject(feed, model, "STIKR1 1 1 1 1 0\n");
