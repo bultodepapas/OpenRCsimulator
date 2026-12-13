@@ -18,7 +18,7 @@ cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The 25 default cases cover [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The 27 default cases cover [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 
@@ -57,7 +57,7 @@ The devices share [probe selection, split fitting and depth checks](render/devic
 
 ### Device evidence
 
-On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 passed all 49 checks in each offscreen build with Metal API validation. Linux x86-64 GCC 13 passed the same 49 cases at 1920×1080 through Vulkan lavapipe with synchronization validation. Both used the reviewed Stik and landing payloads below. The following are maximum differences per view over the 24 landing samples. Each column counts pixels or texels. A diagnostic discrepancy within the stated limits does not qualify pilot visibility.
+On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 passed all 51 checks in each offscreen build with Metal API validation. Linux x86-64 GCC 13 passed the same 51 cases at 1920×1080 through Vulkan lavapipe with synchronization validation. Both used the reviewed Stik and landing payloads below. The following are maximum differences per view over the 24 landing samples. Each column counts pixels or texels. A diagnostic discrepancy within the stated limits does not qualify pilot visibility.
 
 | Device and internal pixels | Ideal ground | Snapped ground | Snapped light mask | Snapped eye | Ideal depth errors |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -153,6 +153,19 @@ The reviewed Linux x86-64 payload has SHA-256 `5d962b9cb05cd21f1ca5b67c250e94732
 The six poses per run sample the first clearance below or equal to 60 mm, first contact and 3, 12, 48 and 240 ticks later. The camera follows the CG horizontally. A 45° light faces the nose on both headings to expose the strut. Keeping the same world light on the reciprocal leg can hide the entire strut, so these views test visibility under controlled lighting. Use `--fault=strut` to remove the nose strut from just the first contact shadow pass. The camera still draws it.
 
 The card evaluates wheel rotation every tick, presents the accepted endpoint, then updates gear flex. It integrates a diagnostic propeller phase at 240 Hz with opaque blades. Flight uses display cadence and can substitute blurred geometry. The camera, propeller visibility and material appearance here cannot qualify the displayed application frame. The standalone executable has no control over flight acceptance, recording or the simulation clock.
+
+## Opaque mesh admission
+
+Packet 1.1 adds [shadow_cook](tools/cook_scene/mesh.hpp), a CPU library independent of either device. The [tests](tests/shadows/mesh.cpp) pass all 16 shelter frames through a mixture of plain and indexed surfaces and require the same encoded device input byte for byte. The original tape stays frozen. This is a rigid, constant opaque, two-sided profile. Effective material resolution, UVs, textures, cutouts, deformation and the neutral aircraft manifest remain open.
+
+1. Bind an installation generation to an immutable material table. Source material IDs start at 1. Resolve each surface before calling the cook. Unsupported bindings fail admission. Explicit excluded line records retain their surface identity and carry no material or vertex data.
+2. Call `encode` on one complete replacement or an empty removal. Supply little-endian f32 or f64 XYZ and optional u16, u32 or nonnegative i32 indices. The 3×4 row-major affine transform bakes coordinates into metres. Parents identify ownership only. The cook checks the original strides, counts, local indices and transformed coordinates before emitting each stream.
+3. Call `Installation::apply` on the owner thread. It validates the record, parents, material bindings, ranges and budgets, expands plain draws and checks the resulting f32 triangle areas. A failure throws and leaves the last admitted revision intact. Read the mesh through `find` until its next successful edit. No GPU is involved.
+4. Load parents before children and remove children first. Revisions increase strictly per ID, including after removal. Start a fresh installation with a new nonzero generation and reload its complete roster before exhausting revisions or identity space. Never reuse a generation. Old records fail even when the ID and revision fit. The largest u64 revision is reserved.
+
+The record starts with 64 ASCII lowercase SHA-256 digits over all remaining bytes. Its little-endian body holds ASCII `MESH`, version 1, object and parent IDs (u32), revision (u64), edit and surface count (u32), generation (u64). Each surface stores draw, surface ID, material ID, vertex count and source index count (u32), then densely packed XYZ triples (f64) and local indices (u32). Edit 1 replaces, 2 removes. Draw 1 is plain, 2 indexed, 3 an excluded line marker. The digest detects changes. It cannot authenticate the source.
+
+The [I12 limits](../docs/plans/native-shadows/work-packages.md#geometry-admission) apply per object. The lab defaults allow 4,096 live objects, 8,192 distinct identities including removals, 65,536 surfaces, eight million vertices and four million triangles in one installation. Decoded mesh payloads have a 256 MiB resident limit and a 384 MiB replacement peak. Estimated f32 XYZ and u32 upload payloads have a 160 MiB limit. File bytes, allocator overhead and bounded metadata tables are separate. These controls measure payloads only. Production device budgets require an asset inventory.
 
 ## Frozen tape profile
 
