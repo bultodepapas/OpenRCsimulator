@@ -505,8 +505,8 @@ int main(int argc, char **argv) try {
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
     const bool landing = mode == "landing";
-    if (mode == "flight" && (argc == 3 || (argc == 4 && !output.empty()))) {
-        shadows::stik::FlightPipe feed(argv[1]);
+    if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && !output.empty()))) {
+        shadows::stik::FlightPipe feed(argv[1],mode == "flight-north");
         shadows::stik::Fixture model;
         feed.next(model);
         std::filesystem::path directory(output);

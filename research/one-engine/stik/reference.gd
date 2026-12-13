@@ -14,20 +14,21 @@ func _record(flight, output: FileAccess) -> bool:
 		d.elevator, d.rudder]).to_byte_array())
 
 
-func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answers: int) -> bool:
+func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answers: int, heading: float) -> bool:
 	if flight.soft_hull_contacts or not flight.ground_surfaces.is_empty() or not flight._lake.is_empty() \
 			or not flight._rc_track.is_empty() or not flight._collision_world.is_empty():
 		return false
 	flight.crash_auto_restart = false
 	for i in 5400:
 		var state: PackedFloat64Array = flight.sim.state
-		var roll := clampf(-1.5 * state[7] - 0.05 * state[10], -1.0, 1.0)
+		var relative_x := cos(heading / 2.0) * state[7] + sin(heading / 2.0) * state[8]
+		var roll := clampf(-1.5 * relative_x - 0.05 * state[10], -1.0, 1.0)
 		var pilot := {roll = roll, pitch = 0.0, yaw = 0.0, throttle = 0.0}
 		if scenario == "hard":
 			pilot.pitch = -0.05
 		elif scenario == "dive":
 			pilot = {roll = 0.0, pitch = -0.29, yaw = 0.0, throttle = 0.3}
-		elif scenario != "glide":
+		elif scenario not in ["glide", "east", "west"]:
 			return false
 		if not output.store_buffer(PackedFloat64Array([pilot.roll, pilot.pitch, pilot.yaw, pilot.throttle]).to_byte_array()) \
 				or not flight.prepare_external_tick(pilot).get("ok", false):
@@ -45,7 +46,7 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 		var travel: PackedFloat64Array = flight.gear_compressions(flight.sim.state)
 		if travel.size() != 3 or not output.store_buffer(travel.to_byte_array()):
 			return false
-	return scenario == "glide"
+	return scenario in ["glide", "east", "west"]
 
 
 func _run(flight, output: FileAccess, scenario: String) -> bool:
@@ -55,12 +56,13 @@ func _run(flight, output: FileAccess, scenario: String) -> bool:
 	flight.setup()
 	if flight.stage_backend_identity().get("backend") != "native" or not flight.configure_external_driver():
 		return false
-	if not flight.external_spawn_airborne(0.0, 0.0, 45.0, 0.0) or not _record(flight, output):
+	var heading := PI / 2.0 if scenario == "east" else (-PI / 2.0 if scenario == "west" else 0.0)
+	if not flight.external_spawn_airborne(0.0, 0.0, 45.0, heading) or not _record(flight, output):
 		return false
 	var kernel: Object = flight._native_stage._native
 	var answers: int = kernel.tick_stats().answers
 	if not scenario.is_empty():
-		return _runway(flight, output, scenario, kernel, answers)
+		return _runway(flight, output, scenario, kernel, answers, heading)
 	var checkpoint := {}
 	for i in 960:
 		var pilot := {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = flight.start.throttle}

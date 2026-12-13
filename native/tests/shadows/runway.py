@@ -1,4 +1,5 @@
 """Drive an independent pilot using the last accepted orientation, then score touchdown."""
+import math
 import os
 import re
 import subprocess
@@ -7,9 +8,11 @@ import sys
 from flight import require
 
 
-def approach(producer):
+def approach(producer, heading):
     # Pilot inputs only. Preserve complete endpoints across intentional frame gaps.
-    with subprocess.Popen([producer, "--runway", "--view"], stdin=subprocess.PIPE,
+    profile = "--runway" if heading == "north" else "--runway-" + heading
+    half = {"north": 0., "east": math.pi/4, "west": -math.pi/4}[heading]
+    with subprocess.Popen([producer, profile, "--view"], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True) as owner:
         try:
             records = {}
@@ -26,7 +29,8 @@ def approach(producer):
                 if tick in (0, 4400, 4500, 4550, 4600, 4650, 4693, 4707, 4720, 4800, 5400):
                     records[tick] = row
                 if tick < 5400:
-                    owner.stdin.write(f"{tick+1} step {-1.5*float(values[11])} 0 0 0\n")
+                    relative = math.cos(half)*float(values[11]) + math.sin(half)*float(values[12])
+                    owner.stdin.write(f"{tick+1} step {-1.5*relative} 0 0 0\n")
                     owner.stdin.flush()
             # A terminal endpoint updates status without a draw. Skip the
             # intermediate dive snapshots and require recovery on a clean run.
@@ -49,16 +53,28 @@ def approach(producer):
                 owner.kill()
     require(contacts[:3] == [(2,), (1, 2), (0, 1, 2)] and touching == (0, 1, 2),
             f"wrong wheel sequence {contacts}")
+    if half:
+        require(math.copysign(1, half)*float(values[8]) > 250, "wrong reciprocal heading")
     return records
 
 
 def main():
-    producer, host, source, device = sys.argv[1:]
-    records = approach(producer)
+    producer, host, source, device, *args = sys.argv[1:]
+    records = approach(producer, args[0] if args else "north")
     env = os.environ.copy()
     if device == "metal":
         env["MTL_DEBUG_LAYER"] = "1"
-    process = subprocess.run([host, source, "flight"], input="".join(records.values()),
+    if args == ["west"]:
+        # At launch the east light sees no first-hit nose wire on this heading.
+        # Keep that case as a negative control for the critical-part diagnostic.
+        hidden = subprocess.run([host, source, "flight"], input=records[0], text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=20)
+        require(hidden.returncode == 1 and "FAIL no observable nose strut" in hidden.stdout and
+                "strut_errors=0/0" in hidden.stdout and "verified=" not in hidden.stdout and
+                not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", hidden.stdout),
+                f"unexpected occlusion control: {hidden.stdout}")
+    mode = "flight-north" if args else "flight"
+    process = subprocess.run([host, source, mode], input="".join(records.values()),
                              text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              env=env, timeout=60)
     result = process.stdout

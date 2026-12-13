@@ -39,6 +39,13 @@ int main(int argc, char** argv) try {
     reject(feed, model, "STIKA1 1 1 1 2 1 step" + identity);
     require(deliver(feed, model, start));
     const auto neutral = model.frames.front();
+    FlightInput cross(argv[1],true);
+    Fixture rotated;
+    require(deliver(cross, rotated, start));
+    for (size_t i = 0; i < neutral.size(); ++i) {
+        const auto p = neutral[i], q = rotated.frames.front()[i];
+        require(q.x == -p.z && q.y == p.y && q.z == p.x && q.role == p.role);
+    }
     reject(feed, model, start);
     reject(feed, model, "STIKA1 1 1 1 2 4 step" + identity);
     reject(feed, model, "STIKA1 1 1 1 2 1 step 0 0 -45 0 0 0 0 0 0 0 0 0.5 0 0 0 0 0\n");

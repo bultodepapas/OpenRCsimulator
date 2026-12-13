@@ -137,6 +137,9 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         const double a = p.x-cx, h = p.y-cy, d = p.z-cz;
         auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
         p = {rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2]),p.role};
+        // One fixed horizontal camera/light basis for both reciprocal
+        // approaches. +X points north and +Z east in this diagnostic.
+        if (northLight) p = {-p.z,p.y,p.x,p.role};
     }
     if (!operation) {
         model.digest = Asset::digest;

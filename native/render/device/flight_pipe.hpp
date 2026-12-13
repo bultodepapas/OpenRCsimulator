@@ -38,7 +38,7 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path) : feed(path) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight = false) : feed(path, northLight) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {

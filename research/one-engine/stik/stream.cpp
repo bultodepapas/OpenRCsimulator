@@ -36,7 +36,7 @@ bool end(std::istream &row) {
 struct Stream {
 	const bool runway;
 	stik::Airborne owner;
-	explicit Stream(bool flat) : runway(flat), owner(flat) {}
+	Stream(bool flat, stik::Launch launch) : runway(flat), owner(flat, launch) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
@@ -192,9 +192,12 @@ struct Stream {
 } // namespace
 
 int main(int argc, char **argv) {
-	const bool runway = argc > 1 && std::string_view(argv[1]) == "--runway";
+	const std::string_view profile = argc > 1 ? argv[1] : "";
+	const auto launch = profile == "--runway-east" ? stik::Launch::east :
+		profile == "--runway-west" ? stik::Launch::west : stik::Launch::north;
+	const bool runway = profile == "--runway" || launch != stik::Launch::north;
 	if (runway) { --argc; ++argv; }
-	Stream session(runway);
+	Stream session(runway, launch);
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	session.view = mode == "--view" || mode == "--live-view";

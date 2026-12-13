@@ -17,6 +17,7 @@
 namespace stik {
 
 using Inputs = std::array<double, 4>; // Roll, pitch, yaw, absolute throttle.
+enum class Launch { north, east, west };
 enum class Step { accepted, invalid_input, held, low_altitude, hull_contact, gear_limit, fault };
 using Body = std::array<double, 13>;
 using Aux = std::array<double, 14>;
@@ -43,7 +44,7 @@ struct Installation {
 	std::array<nk::R,78> hull{};
 	State initial;
 
-	Installation() {
+	explicit Installation(Launch launch) {
 		auto &a = stage.aero;
 		auto &gear = stage.ground.gear;
 		gear.contacts.resize(3);
@@ -182,7 +183,8 @@ class Airborne {
 	}
 
 public:
-	explicit Airborne(bool flat = false) : runway(flat), next(size), initial(installation.initial) {
+	explicit Airborne(bool flat = false, Launch launch = Launch::north)
+		: installation(launch), runway(flat), next(size), initial(installation.initial) {
 		rk.size(size);
 		context.ground_anchors.resize(9);
 		context.wheel_speeds.resize(3);
