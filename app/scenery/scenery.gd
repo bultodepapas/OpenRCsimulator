@@ -583,7 +583,7 @@ static func _advance_group(context: _SceneryBuild) -> void:
 			if context.placement_index < group.placements.size():
 				var item: Dictionary = group.placements[context.placement_index]
 				var prop := MeshInstance3D.new()
-				prop.name = str(item.id)
+				prop.name = "ClubPit_" + str(item.id)
 				prop.mesh = ClubPits.Equipment.mesh(item.kind, context.pit_detail)
 				prop.transform = ParkedAircraft.transform_for(item)
 				prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

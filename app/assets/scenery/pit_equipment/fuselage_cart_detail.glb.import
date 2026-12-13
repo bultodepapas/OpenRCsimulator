@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cwhyihzclbdub"
+uid="uid://cwhyih0clbdub"
 path="res://.godot/imported/fuselage_cart_detail.glb-96b8db81820f956c81ecf6ea36ca95ee.scn"
 
 [deps]
@@ -25,7 +25,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=false
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=false
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2

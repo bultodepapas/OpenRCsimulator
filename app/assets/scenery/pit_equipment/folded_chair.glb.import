@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://clxaotkanwkkz"
+uid="uid://clxaotkanwkk0"
 path="res://.godot/imported/folded_chair.glb-62dec5b5fe9257c64073f4cef580f4b0.scn"
 
 [deps]
@@ -25,7 +25,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=false
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=false
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2

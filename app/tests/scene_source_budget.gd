@@ -36,6 +36,8 @@ static func subsystem(node_name: String) -> String:
 			return "botanical"
 		"AirfieldDetail":
 			return "airfield_detail"
+	if node_name.begins_with("ClubPit_"):
+		return "parked_aircraft" # Includes the cradles and trolley under the same field switch.
 	if node_name.begins_with("cell_"):
 		return "cells"
 	if node_name.begins_with("PitShelter_"):

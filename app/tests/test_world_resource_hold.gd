@@ -80,7 +80,7 @@ func _test_real_field() -> void:
 	first.free()
 	var parked := 0
 	for resource: Resource in held:
-		if resource.resource_path.begins_with("res://assets/scenery/aircraft/"):
+		if resource.resource_path.begins_with("res://assets/scenery/aircraft/") or resource.resource_path.begins_with("res://assets/scenery/parked-shells/"):
 			parked += 1
 	_check("the default field holds its parked aircraft meshes", parked >= 3, parked)
 	_check("the default field holds a few hundred resources", held.size() > 100, held.size())

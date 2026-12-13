@@ -5,7 +5,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Models := preload("res://scenery/club_parked_models.gd")
 const Equipment := preload("res://scenery/club_pit_equipment.gd")
 
-static var _visit_seed := 0
+static var _visit_seed := -1
 
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
@@ -16,6 +16,8 @@ static func selection(enabled: bool, seed_text: String = "") -> Dictionary:
 	# Apple Silicon's native admission is tied to an exact stock obstacle inventory.
 	if OS.get_name() == "macOS" and Engine.get_architecture_name() == "arm64" and seed_text.is_empty():
 		return {}
+	if seed_text.is_empty() and _visit_seed < 0:
+		next_visit()
 	var seed_value := str(_visit_seed) if seed_text.is_empty() else seed_text
 	var roster := Catalog.player_entries().filter(func(item: Dictionary) -> bool:
 		return not Catalog.is_rotorcraft(item.id) and Models.supports(item.id))
@@ -47,7 +49,18 @@ static func apply(scenery: Dictionary, layout: Dictionary) -> Dictionary:
 	for group: Dictionary in scenery.groups:
 		if group.type == "fleet" and (not layout.enabled or (layout.cargo == "fuselage" and group.id == "fleet-large-jet")):
 			continue
-		groups.append(group)
+		if group.id == "fleet-micro-jets":
+			var pair: Dictionary = group.duplicate(true)
+			for placement: Dictionary in pair.placements:
+				if placement.east > 0:
+					placement.aircraft = "guaro3d-twin-porter"
+					placement.scale = 1.0
+					placement.paint = "club_regatta"
+				else:
+					placement.paint = "club_sunburst"
+			groups.append(pair)
+		else:
+			groups.append(group)
 	if layout.enabled:
 		groups.append({id = "pilot-wait", type = "fleet", zone = "pilot_line", placements = [
 			{north = 0.0, east = -6.0, heading = 53.0, scale = 1.0, elevation = 0.0,

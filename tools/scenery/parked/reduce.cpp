@@ -72,7 +72,7 @@ static void exterior_view(const std::vector<Vertex>& vertices, const std::vector
     for (int triangle : visible_back) if (triangle>=0) exterior[triangle]=true;
 }
 
-static void cook(const char* source, const char* stem) {
+static void cook(const char* source, const char* stem, size_t light_budget) {
     std::ifstream f(source,std::ios::binary);
     if (!f) throw std::runtime_error("cannot open input");
     std::vector<Vertex> vertices;
@@ -118,14 +118,34 @@ static void cook(const char* source, const char* stem) {
     std::vector<Vertex> welded(n);
     meshopt_remapVertexBuffer(welded.data(),vertices.data(),vertices.size(),sizeof(Vertex),remap.data());
     meshopt_remapIndexBuffer(shell.data(),shell.data(),shell.size(),remap.data());
+    // Preserve samples of each tire footprint: unrestricted component pruning can
+    // erase an entire narrow landing strut and leave an otherwise intact jet airborne.
+    V3 minimum=welded.front().pos, maximum=minimum;
+    for (const auto& v : welded) for (int d=0;d<3;++d) {
+        minimum[d]=std::min(minimum[d],v.pos[d]);
+        maximum[d]=std::max(maximum[d],v.pos[d]);
+    }
+    constexpr int cells=40;
+    std::array<int,cells*cells> lowest;
+    lowest.fill(-1);
+    std::vector<unsigned char> locks(n,0);
+    for (size_t i=0;i<n;++i) {
+        const auto& p=welded[i].pos;
+        if (p[1]>minimum[1]+0.12f*(maximum[1]-minimum[1])) continue;
+        const int x=std::clamp(int((p[0]-minimum[0])/(maximum[0]-minimum[0])*cells),0,cells-1);
+        const int z=std::clamp(int((p[2]-minimum[2])/(maximum[2]-minimum[2])*cells),0,cells-1);
+        int& local=lowest[z*cells+x];
+        if (local<0 || p[1]<welded[local].pos[1]) local=int(i);
+    }
+    for (int i:lowest) if (i>=0) locks[i]=meshopt_SimplifyVertex_Lock;
     const float weights[]={0.25f,0.25f,0.25f};
-    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",1500},{"standard",4400},{"high",9400}}}) {
+    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",4400},{"high",9400}}}) {
         std::vector<Index> dest(shell.size());
         size_t count=meshopt_simplifyWithAttributes(dest.data(),shell.data(),shell.size(),
             welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),
-            weights,3,nullptr,std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive|meshopt_SimplifyPrune);
+            weights,3,locks.data(),std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive);
         if (count>tier.second*3) count=meshopt_simplifySloppy(dest.data(),dest.data(),count,
-                welded.front().pos.data(),n,sizeof(Vertex),tier.second*3,0.05f,nullptr);
+                welded.front().pos.data(),n,sizeof(Vertex),locks.data(),tier.second*3,0.05f,nullptr);
         dest.resize(count);
         if (dest.empty() || dest.size()>tier.second*3) throw std::runtime_error("exterior outside budget");
         std::vector<Vertex> compact(n);
@@ -141,7 +161,11 @@ static void cook(const char* source, const char* stem) {
 }
 
 int main(int argc,char**argv) {
-    if (argc!=3) {std::cerr<<"usage: reduce input.bin output_stem\n";return 2;}
-    try {cook(argv[1],argv[2]);}
+    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles]\n";return 2;}
+    try {
+        const size_t light_budget = argc==4 ? std::stoul(argv[3]) : 1500;
+        if (light_budget<100 || light_budget>4400) throw std::runtime_error("invalid light tier budget");
+        cook(argv[1],argv[2],light_budget);
+    }
     catch(const std::exception& e) {std::cerr<<e.what()<<"\n";return 1;}
 }
