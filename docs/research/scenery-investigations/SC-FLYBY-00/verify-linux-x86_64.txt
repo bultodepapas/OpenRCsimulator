@@ -1,0 +1,121 @@
+onset separation s 5.38333 .. 6.92500, height m 0.41500 .. 0.89500, excursion max m 0.64524
+3600 s / 30 fps, mean active 2.15535, peak 9, empty % 10.11296, replies 612
+60 s unscaled flyer energy 59.53465 s, max error 4.33431e-13
+max per-ID error vs 240 Hz, including replies 1.42109e-14
+3 mm projected px at 5/20/160 m: 0.69482 / 0.17371 / 0.02171
+PASS firefly offline fixture
+400 nm, n=1.34356, primary=40.56742, secondary=53.61980 deg
+550 nm, n=1.33468, primary=41.83395, secondary=51.33102 deg
+700 nm, n=1.33052, primary=42.44048, secondary=50.23791 deg
+Y peak angles 41.68213 / 51.56982 deg, secondary / primary 0.13202, max RGB delta 4.86566e-06
+bank bearing 321.34019 deg, radius at middle of rain 40.97563 deg
+idealized blocker sweep max absolute coverage error 0.13449
+source-over at 0.58 x3 0.92591, partition 0.25111, visible weight front/partial/behind 0.00000 / 0.32968 / 0.63212
+8 m spray diameter at 480 m 0.95491 deg, at 25 m 18.18055 deg
+PASS rainbow math only
+PASS calm 1800 s, rho=1.22500, ambient K=288.15000, equilibrium K=324.24395, height error m=[-1.31682, 1.14482], burns=57
+PASS calm 1800 s, rho=0.93000, ambient K=300.00000, equilibrium K=351.54639, height error m=[-2.95200, 0.00000], burns=81
+PASS 4 m/s wind from rest, east speed at 300 s=3.79970 m/s
+PASS single pulse, rise at 4 s=0.13833 m, at 10 s=1.60611 m
+PASS rejected 6 bad inputs
+Demo 480 s, north/east/height m=851.78113/945.63180/105.59371, peak m=134.39584, vertical m/s=[-0.33893, 0.30976], burns=15
+Extra height vs no updraft at 215 s=2.81950 m
+Peak position differences vs 40 Hz, 10 Hz=0.90782 m, 20 Hz=0.20461 m
+PASS shear, finite thermal, same-build replay, 10/20/40 Hz comparison
+Thermal diagnostic H=7000.00000, P=2000000.00000, mean slopes off/on K/s=-0.26121/0.67502
+Thermal diagnostic H=6862.00000, P=2673000.00000, mean slopes off/on K/s=-0.25648/1.00011
+Slip half-time at 4 m/s=15.81426 s, 90% at 2 m/s=284.65666 s
+PASS rings 96 segments, triangles=5664, capped volume m3=2200.75187, centroid above mouth m=8.75582
+PASS rings 48 segments, triangles=1392, capped volume m3=2180.94572, centroid above mouth m=8.74184
+PASS rings 24 segments, triangles=456, capped volume m3=2152.50668, centroid above mouth m=8.72794
+PASS starting width px=39.89825, centered width px=36.00800
+PASS half-length m=900.00000, aspect=1.77778, center x,y=1503.46515,335.12553, off-camera seconds (negative = overlap)=542.96208
+PASS half-length m=900.00000, aspect=2.33333, center x,y=1803.46515,335.12553, off-camera seconds (negative = overlap)=362.63773
+PASS half-length m=900.00000, aspect=3.55556, center x,y=2463.46515,335.12553, off-camera seconds (negative = overlap)=-34.07583
+PASS half-length m=495.00000, aspect=1.77778, center x,y=1503.46515,335.12553, off-camera seconds (negative = overlap)=50.96208
+PASS half-length m=495.00000, aspect=2.33333, center x,y=1803.46515,335.12553, off-camera seconds (negative = overlap)=-32.00000
+PASS half-length m=495.00000, aspect=3.55556, center x,y=2463.46515,335.12553, off-camera seconds (negative = overlap)=-32.00000
+PASS 2 h fixed track, transfers=11, first tick=110720, hull hidden threshold m=443.60841, 5 s polling overshoot m=5.50000, earlier poll slack m=1.39159
+PASS delayed transfer 1440 brackets, marker 118400, upper 118404, release 118412
+PASS OpenRC weather headers. E at 600 s=-655.00000, free-air E m/s=-2.09456, core/lane up m/s=1.20000/-0.00000, max paired height delta m=11.14403. Rejected out-of-bounds height and epoch.
+PASS clamped stale N=2.00000 rejected, current=3.00000
+PASS spatial v3 band N m/s at east 245 and 0: -4.1 / -2.1, epoch checked
+PASS Gentle Practice stress 20 Hz, last visible vertex s=416.95000, first outside s=417.00000, E -447/-495 s=419.05000/448.25000, remaining s=29.20000, 24 s min plane slack m=3.14772
+PASS Gentle Practice stress 40 Hz, last visible vertex s=416.97500, first outside s=417.00000, E -447/-495 s=419.05000/448.22500, remaining s=29.17500, 24 s min plane slack m=3.15280
+64 seeds starting 20261012, fixed 24 s, reserve s=0.00000, 20 Hz=33, 40 Hz=33, disagreements=0
+64 seeds starting 20261076, fixed 24 s, reserve s=5.00000, 20 Hz=37, 40 Hz=37, disagreements=0
+64 seeds starting 20261076, adaptive 16 s, reserve s=5.00000, 20 Hz=52, 40 Hz=52, disagreements=0
+5 s poll phase x100, variant=0, max east range=307.86221..311.45392, centers=100, hulls=100
+5 s poll phase x100, variant=3, max east range=415.31729..422.70592, centers=65, hulls=0
+Opposed layers 3600 s, turns=6, east range m=[-374.31770, 304.99899], height m=[103.68318, 141.70458]
+PASS direction follows available layers
+Aim N 0 m, elevation 90.000 deg, slant 10666.3 m, FOV 50, length 4.079 px, span 3.702 px
+Aim N 0 m, elevation 90.000 deg, slant 10666.3 m, FOV 6, length 36.293 px, span 32.941 px
+Aim N 9000 m, elevation 49.843 deg, slant 13956.0 m, FOV 50, length 3.117 px, span 2.163 px
+Aim N 9000 m, elevation 49.843 deg, slant 13956.0 m, FOV 6, length 27.738 px, span 19.242 px
+Aim N 24000 m, elevation 23.962 deg, slant 26263.5 m, FOV 50, length 1.657 px, span 0.611 px
+Aim N 24000 m, elevation 23.962 deg, slant 26263.5 m, FOV 6, length 14.740 px, span 5.433 px
+pilot_north minimum depth at cruise height 21893.052 m
+pilot_north center 960.000 54.189, depth 24218.653 -> 16598.557 m, in-frame center 173.452 s
+Stress case midpoint age naive 36.000 s, corrected 22.500 s
+Adjacent station age bias at 18 km 0.003564 s
+Body no center 106/384 (horizontal 25/64), half-pixel pad misses 214 pixel overlaps, padded area error 4.44e-16 px^2
+Trail no center 172/384 (horizontal 45/64), half-pixel pad misses 698 pixel overlaps, padded area error 1.33e-15 px^2
+Two triangles 130386 visible stations, max edge 3.43e-12 px, width 2.96e-12 px, age 2.21e-12 s, proxy depth error 2339.785 m
+Forward cap 71645 edge samples, 12 crossings, split error 7.28e-12 m, unsplit 7327.231 m, age 2e-14 s
+Clipped trail: 612 ray samples across four triangles
+pilot_north t 132 s, body opacity 1.00 x 2105.57, ice at 75 s x 1275.37 y 54.19
+pilot_north t 192 s, body opacity 0.00 x 2626.28, ice at 75 s x 1796.08 y 54.19
+18432 passes: bare 7301, short 3769, broken 4587, long 2775, distant 12932, spacing 480..720 s
+pilot_north sampled passes 9680, entirely past native far clip 9680, max double ray error 5.08e-13 px
+positive-duration intervals 9692, above half envelope 9483, missed by 1 Hz 12
+clockwise/reverse 9229/9203; pilot_north 4802/4878
+startup slots in progress 68 of 128
+PASS offline geometry, scheduling and trail arithmetic only
+Clock samples 1000000, mean 14381.8607 s, minimum 648001 ticks, paired 9991
+PASS stamps, refresh, split sessions and 16384 route fixtures
+dip degrees at 105 / 10668 m 0.329 / 3.313
+white / red at 30 Hz: 120 / 80 ms per second, four offsets
+white / red at 60 Hz: 120 / 80 ms per second, four offsets
+white / red at 144 Hz: 120 / 80 ms per second, four offsets
+white / red at 240 Hz: 120 / 80 ms per second, four offsets
+9000.000 m, 1.000 deg, pixels 166.577 x 115.553, per frame 17.107
+9000.000 m, 6.000 deg, pixels 27.738 x 19.242, per frame 2.849
+9000.000 m, 50.000 deg, pixels 3.117 x 2.163, per frame 0.320
+9000.000 m, 120.000 deg, pixels 0.839 x 0.582, per frame 0.086
+24000.000 m, 1.000 deg, pixels 88.517 x 32.629, per frame 9.090
+24000.000 m, 6.000 deg, pixels 14.740 x 5.433, per frame 1.514
+24000.000 m, 50.000 deg, pixels 1.657 x 0.611, per frame 0.170
+24000.000 m, 120.000 deg, pixels 0.446 x 0.164, per frame 0.046
+rim legacy half-period centre gain 0.000, proposed mean 0.500 at 1024 phases
+meteor: full path 243.429 px, central wake 50.537 px
+PASS night math only
+Frame requests 90112
+History partitions 2048, deadline 5, wind integral 0.025 m
+PASS shared offline policy
+Flyby: 81 cone minima, 1283 presentation clock phases, 14641 traffic gaps
+100000 synthetic cooldowns, mean 6.007201 eligible h, initial residual 3.109009 h
+Pilot height 1.70 m, closest slant 1055.674 m, elevation 18.691 deg, speed 544.468 m/s
+1280 x 720: y 116.77, length 25.10, projected span 4.36, step 6.96 px at 60 Hz
+1920 x 1080: y 175.15, length 37.64, projected span 6.55, step 10.44 px at 60 Hz
+3840 x 2160: y 350.30, length 75.29, projected span 13.09, step 20.87 px at 60 Hz
+Center crossing 3.066102 s, centerline tail exit +1.563108 s, tangent -1.552370 s, arrival +2.421698 s, tick 582, gap 0.858590 s
+Mono 24000 Hz, 36000 samples, peak -15.393 dBFS, second/first 40 ms energy 0.5448
+PASS offline flyby arithmetic and dry cue
+Flyby constants and 36000 PCM samples match
+NE   -7.942   21.965 pilot  23.36 water -121.80 bank -116.47 possible spots []
+NE   -7.056  -22.787 pilot  23.85 water -151.69 bank -145.94 possible spots []
+NE   38.206   41.731 pilot  56.58 water  -73.59 bank  -67.97 possible spots []
+NE   36.340  -45.402 pilot  58.15 water -145.11 bank -138.84 possible spots []
+NE  136.000  158.000 pilot 208.47 water   -2.48 bank    2.86 possible spots []
+NE  134.000   89.500 pilot 161.14 water   -3.20 bank    2.91 possible spots []
+NE   82.000  136.000 pilot 158.81 water   -2.24 bank    2.18 possible spots []
+Firefly frames match, isolated signal and reply at 188 308
+Rainbow table matches all 2048 RGB samples
+Southward lower bound from 70 m: 2.52638 m/s, from 100 m: 3.55699 m/s
+First cylinder contact by 44.273 s or 31.445 s in upper band
+sweep.csv [255, 213, 243, 204]
+slow.csv [240, 201, 237, 201]
+fine.csv [255, 213, 243, 204]
+All four embedded arrays match
+PASS offline checks only
