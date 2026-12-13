@@ -280,3 +280,7 @@ The nine paired replays each reproduced 2,881 CSV rows. After renewing the shell
 ### December 13 flight audio shutdown
 
 The three-companion Club flight reproduced the qualified 28,800-tick report. All three pilots were airborne before the window close request, and the audio mixer released the captured playbacks before the shutdown deadline. [Paired solver replays](../AFC-02/rebinds/2026-12-13-3c408a74-to-48f390ba.json) · [Admission and shutdown checks](2026-12-13-quit-audio-combined-renewal.json)
+
+### December 13 Normal wind
+
+A fresh Home flight started the native player and three companion pilots with Normal wind. The three-pilot Club circuit cleared 28,800 ticks in both Normal and Calm. Minimum terrain clearance was 34.46 m in Normal and 34.57 m in Calm. The Calm report matched the previous qualification byte for byte. [Admission and wind checks](2026-12-13-normal-wind-renewal.json)
