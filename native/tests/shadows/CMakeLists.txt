@@ -49,3 +49,7 @@ endif()
 add_executable(shadow_handoff handoff.cpp)
 target_link_libraries(shadow_handoff PRIVATE scene_v1)
 add_test(NAME shadow_handoff COMMAND shadow_handoff)
+
+add_executable(shadow_pair_stats pair_stats.cpp)
+add_test(NAME shadow_pair_admission COMMAND Python3::Interpreter -B
+    "${PROJECT_SOURCE_DIR}/../tools/shadows/test_native_pairs.py" "$<TARGET_FILE:shadow_pair_stats>")

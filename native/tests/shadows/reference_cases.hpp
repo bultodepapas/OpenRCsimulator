@@ -1,4 +1,5 @@
 #pragma once
+#include "percentile.hpp"
 // Binary64 controls for the reviewed M02–M05 and M09–M17 inputs. No device dependencies.
 #include <algorithm>
 #include <array>
@@ -196,13 +197,6 @@ inline void allocation(Values v) {
     const double padded = std::max({winner[0],winner[1],winner[2]});
     std::cout << loss(v.subspan(21,4)) << ' ' << best << ' '
               << memory(std::array{padded,padded,padded,winner[3]});
-}
-
-inline double percentile(std::vector<double> series, unsigned percent) {
-    if (series.empty() || percent < 1 || percent > 100) throw std::runtime_error("invalid series");
-    const auto rank = (percent*series.size()+99)/100-1;
-    std::nth_element(series.begin(),series.begin()+rank,series.end());
-    return series[rank];
 }
 
 inline void tails(Values v) {
