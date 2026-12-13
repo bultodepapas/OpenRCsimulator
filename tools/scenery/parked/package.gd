@@ -93,7 +93,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var stik := stem.begins_with("jensen-das-ugly-stik-60_") or stem.begins_with("stik-electric-6s_")
-	if not stik or name.ends_with("_low.shell"):
+	# The posed component bake owns all Stik render tiers. Keep the contact pass below.
+	if not stik:
 		var material := ShaderMaterial.new()
 		material.shader = PAINT
 		var imported := ImporterMesh.new()
@@ -101,20 +102,6 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 		imported.generate_lods(25, 60, [])
 		var target := DIR.path_join(name.get_basename() + ".res")
 		var mesh := imported.get_mesh()
-		if stik:
-			var surface := imported.get_surface_arrays(0)
-			var tip := mesh.get_aabb().end
-			if not _has_stik_tail(surface[Mesh.ARRAY_VERTEX], surface[Mesh.ARRAY_INDEX], tip):
-				printerr("tail lost in the near shell ", name)
-				return false
-			var lods := {}
-			for lod in imported.get_surface_lod_count(0):
-				var reduced := imported.get_surface_lod_indices(0, lod)
-				if _has_stik_tail(surface[Mesh.ARRAY_VERTEX], reduced, tip):
-					lods[imported.get_surface_lod_size(0, lod)] = reduced
-			mesh = ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface, [], lods)
-			mesh.surface_set_material(0, material)
 		if ResourceSaver.save(mesh, target, ResourceSaver.FLAG_COMPRESS) != OK:
 			return false
 		print("packaged ", name, " ", ni / 3, " triangles ", ImporterMesh.from_mesh(mesh).get_surface_lod_count(0), " LODs")
@@ -136,24 +123,6 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			return false
 		target_file.store_string(JSON.stringify(record, "\t", true, true) + "\n")
 	return true
-
-## The service and painted variants collapse at different triangle counts.
-## Require actual projected area (m²) on both sides and above the rear fuselage.
-func _has_stik_tail(points: PackedVector3Array, indices: PackedInt32Array, tip: Vector3) -> bool:
-	var left := 0.0
-	var right := 0.0
-	var fin := 0.0
-	for i in range(0, indices.size(), 3):
-		var a := points[indices[i]]
-		var b := points[indices[i + 1]]
-		var c := points[indices[i + 2]]
-		var center := (a + b + c) / 3.0
-		if center.z < tip.z - 0.33: continue
-		var area := (b - a).cross(c - a) * 0.5
-		if center.x < -0.09: left += absf(area.y)
-		if center.x > 0.09: right += absf(area.y)
-		if center.y > tip.y - 0.13: fin += absf(area.x)
-	return minf(left, right) > 0.012 and fin > 0.025
 
 ## Lofted leg straps disappear from the legacy Extra snapshot. Preserve two closed
 ## aluminium strips after reduction using the plan's wheel axles, mount spacing and chord.

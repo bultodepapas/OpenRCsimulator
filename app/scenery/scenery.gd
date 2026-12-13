@@ -44,6 +44,7 @@ const LandscapeFlag = preload("res://render/flag.gd")
 const PIT_SHELTER_SHADER: Shader = preload("res://scenery/pit_shelter_roof.gdshader")
 
 const ClubPits := preload("res://scenery/club_pits.gd")
+const PitCrew := preload("res://scenery/club_pit_crew.gd")
 const PitDetail := preload("res://render/field_detail_preferences.gd")
 
 const CELL_M := 40.0
@@ -334,6 +335,7 @@ class _SceneryBuild:
 	var roof_parent: Node3D
 	var stock_pit_visuals: bool
 	var pit_detail: String
+	var pit_crew: PitCrew
 	var fleet_parent: Node3D
 	var fleet_batches: Dictionary
 	var group_index: int = 0
@@ -716,7 +718,18 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		kit.xf = prefab_xf
 		var west_pit_chairs: bool = group.id == "pit-shelters" and placement_index == 0 \
 			and context.scenery.get("club_pits", {}).get("enabled", false)
-		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme, true, west_pit_chairs, pit_tier)
+		var moving: Array = []
+		var static_worker := pit_tier == "lightweight" and prefab in ["person_working", "person_standing"]
+		if static_worker and not context.pit_crew and ResourceLoader.exists(PitCrew.PATH):
+			context.pit_crew = load(PitCrew.PATH)
+		if static_worker and context.pit_crew:
+			# Five static poses share the cell's existing submission and damage ranges.
+			var outfit := Population._outfit_variant(population_batches, Population.ASSETS[prefab], "pits")
+			var pose: Dictionary = context.pit_crew.poses[outfit]
+			kit.append_arrays(pose.pos, pose.nrm, pose.col, Transform3D.IDENTITY)
+			stats["static_pit_crew"] = stats.get("static_pit_crew", 0) + 1
+		else:
+			moving = Prefabs.build(prefab, kit, pl.seed, theme, true, west_pit_chairs, pit_tier)
 		if person_quality == "low" and prefab.begins_with("person_"):
 			# Bake the normally animated arms into the same static cell instead of dropping them.
 			for part: Dictionary in moving:
@@ -794,6 +807,7 @@ static func _build_pit_equipment(context: _SceneryBuild, item: Dictionary) -> vo
 	var prop := MeshInstance3D.new()
 	prop.name = "ClubPit_" + str(item.id)
 	prop.mesh = mesh
+	ClubPits.Equipment.apply_finish(prop, context.pit_detail)
 	prop.transform = ParkedAircraft.transform_for(item)
 	prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	prop.visibility_range_end = 150.0

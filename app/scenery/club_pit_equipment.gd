@@ -7,6 +7,27 @@ const CONTACTS := "res://data/club_pit_contacts.json"
 const KINDS := ["heli", "blimp_cart", "fuselage_cart", "folded_chair", "wing_rack"]
 static var _contacts: Dictionary = {}
 
+## Keep overrides local to the bench or cart. The imported materials can be shared.
+static func apply_finish(prop: MeshInstance3D, tier: String) -> void:
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for surface in prop.mesh.get_surface_count():
+		var original := prop.mesh.surface_get_material(surface) as BaseMaterial3D
+		if not original: continue
+		if original.albedo_texture:
+			# The canopy and narrow blades stretch the print along one axis.
+			if tier != "lightweight":
+				var painted := original.duplicate() as BaseMaterial3D
+				painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				prop.set_surface_override_material(surface, painted)
+			continue
+		# GLTF swatches are linear. Compatibility expects display colours here.
+		if not compatibility or not original.vertex_color_use_as_albedo: continue
+		var finish := ShaderMaterial.new()
+		finish.shader = load("res://scenery/club_pit_color.gdshader")
+		finish.set_shader_parameter("roughness", original.roughness)
+		finish.set_shader_parameter("metallic", original.metallic)
+		prop.set_surface_override_material(surface, finish)
+
 
 static func placements(cargo: String) -> Array[Dictionary]:
 	var cart_kind := "fuselage_cart" if cargo == "fuselage" else "blimp_cart"

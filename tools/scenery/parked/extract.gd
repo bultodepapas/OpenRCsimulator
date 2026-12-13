@@ -21,22 +21,17 @@ func _run() -> void:
 		printerr("expected one absolute scratch directory")
 		quit(1)
 		return
+	# Optional single-shell references remain available for comparing the historical cook.
 	if args.size() == 2:
 		quit(0 if await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee" if args[1] == "honeybee" else "") else 1)
 		return
 	for entry: Dictionary in Catalog.player_entries():
 		var id := str(entry.id)
-		if Catalog.is_rotorcraft(id):
+		if Catalog.is_rotorcraft(id) or id == Catalog.DEFAULT_ID:
 			continue
 		if not await _write(id, "assembled", args[0]):
 			quit(1)
 			return
-	if not await _write(Catalog.DEFAULT_ID, "service", args[0]):
-		quit(1)
-		return
-	if not await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee"):
-		quit(1)
-		return
 	print("PARKED SHELL EXTRACTION COMPLETE")
 	quit()
 
