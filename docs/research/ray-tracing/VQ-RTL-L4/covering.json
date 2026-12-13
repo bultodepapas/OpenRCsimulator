@@ -1,0 +1,137 @@
+{
+  "app_base": "4879e8a8a with textured_instances status",
+  "seed": "VQ-RTL",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "sync_validation_errors": 0,
+  "arms": {
+    "hero-lake": {
+      "started_utc": "2026-12-13T16:46:17Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "69acecf9cf363d7009d016a45701e47588d32f6d05d5110fa7944e9491d94614",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=307400 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 307400,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 34,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "atlas-lake": {
+      "started_utc": "2026-12-13T16:48:16Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "69acecf9cf363d7009d016a45701e47588d32f6d05d5110fa7944e9491d94614",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=45256 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 45256,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 34,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "geometry-lake": {
+      "started_utc": "2026-12-13T16:48:42Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "8b847ca304d2715b6e8bef39c6d3b7d10a8b110493f9f306f28b08cf65a009e2",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=37064 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 37064,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 0,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "knife-lake": {
+      "started_utc": "2026-12-13T16:49:07Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "51377c9c85b675e4d63c568dd35804aa5e188142706dfa6a7c33d62bd619a014",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=knife_left --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=307400 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 307400,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 34,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "hero-lake2": {
+      "started_utc": "2026-12-13T16:49:32Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "69acecf9cf363d7009d016a45701e47588d32f6d05d5110fa7944e9491d94614",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=307400 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 307400,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 34,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "park-lake": {
+      "started_utc": "2026-12-13T16:49:58Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "41599f575df151d4adfd91a47c5f166066b7f2d96b02ffec10f87cfc24ad8103",
+      "sha256": "6f18c26548393c69232769eafd21f0b01fec4a68af7e98a0a3e28ebf4489321f",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=274632 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 274632,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 34,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    }
+  }
+}

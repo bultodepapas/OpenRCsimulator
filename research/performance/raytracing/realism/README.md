@@ -147,3 +147,7 @@ Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knif
 Apply [S1](s1-solar-disc.patch) after L4. Copy [the disc probe](s1_disc_probe.gd) next to L2. Run the admitted Vulkan fixture at 1920×1080 and check all 16 comparisons. Compare 100_disabled.png to 100_raw.png and 100_return.png to 100_spatial.png. Run preflight.py for the independent quadrature and analytic visibility. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md)
 
 Bit 131072 varies radius uniformly in disc area within each Vogel ring. Bit 65536 uses closest hits to bound quad filtering across compatible receiver planes. Bit 2 withdraws the filter. All three can be tested without enabling L1.
+
+## Aircraft covering
+
+Apply [clamped albedo](h3-clamped-atlas.patch) after S1 with H2b and H3. Bit 262144 restricts the single texture slot to the first clamped atlas outside the static lake capture set. All users of that texture keep their own sampler mode. Compare [the lake view](#lake-reflections) with flags 37064 (attributes), 45256 (first image) and 307400 (restricted selection). Repeat the last arm and check the bank and underside with the same selection, omitting the lake bit for the underside. [Receipts](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#aircraft-covering)

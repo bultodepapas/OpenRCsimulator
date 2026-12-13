@@ -63,7 +63,7 @@ const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "e
 	"multimesh_batches", "multimesh_items", "multimesh_items_dropped", "last_multimesh_rebuilds",
 	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps",
 	"coverage_instances", "coverage_tlas_instances", "alpha_tested_traced_solid", "alpha_tested_traced_coverage",
-	"coverage_rays", "coverage_rays_active", "debug_flags", "specular_range", "lit_instances", "lit_reflection_only",
+	"coverage_rays", "coverage_rays_active", "debug_flags", "specular_range", "lit_instances", "lit_reflection_only", "textured_instances",
 	"surface_table_count", "surface_table_reason", "material_probe_generation", "material_probe_edge_bytes"]
 ## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
 const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
