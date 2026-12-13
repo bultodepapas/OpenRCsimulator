@@ -24,6 +24,7 @@
 ## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
 ## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
+## `--rt_realism=lit|diffuse|lake|combined` selects a research comparison with `--rt=full`.
 ## `--rt_apertures=on` tests per-source lamp radii on an N1 build.
 ## `--rt_field=on` adds the near field mesh to L1 reflections on a research build with debug flags 200.
 ## `--rt_specular_range=<m>` overrides reflection reach for matched captures (0.05 to 100 metres).
@@ -44,6 +45,21 @@ const FlightShell := preload("res://render/aircraft_flight_shell.gd")
 
 ## Developer arguments for activities that cannot take them on the command line.
 const ARGS_ENVIRONMENT := "OPENRC_RT_ARGS"
+
+# The research series on top of the lane. Keep diagnostic views, injected errors,
+# reduced ray counts and temporal history out of all four comparison arms.
+const LIT := 8 | 64 | 128
+const FILTERED_DIFFUSE := 512 | 1024
+const SURFACE_RESPONSE := 4096 | 8192 | 1048576 | 2097152
+const WATER := 32768
+const SOLAR_DISC := 65536 | 131072
+const REALISM := {
+	"lit": LIT,
+	"diffuse": LIT | FILTERED_DIFFUSE,
+	"lake": LIT | SURFACE_RESPONSE | WATER,
+	"combined": LIT | SURFACE_RESPONSE | WATER | FILTERED_DIFFUSE | SOLAR_DISC,
+}
+
 ## Evidence captures of activities without a capture argument (ground vehicle, quad, airship): with
 ## OPENRC_RT_CAPTURE=<absolute .png> the first activity that starts saves its frame after OPENRC_RT_CAPTURE_DELAY
 ## seconds (default 4) and once ray tracing has settled, prints the status line and quits. Developer use only.
@@ -70,6 +86,27 @@ static func parse_args(list: PackedStringArray) -> Dictionary:
 		var parts := item.trim_prefix("--").split("=", true, 1)
 		args[parts[0]] = parts[1] if parts.size() > 1 else true
 	return args
+
+
+## Expand the comparison before reading individual controls. Numeric captures
+## retain their exact setup, even when a named arm came from the environment.
+static func comparison_args(args: Dictionary, full_engine: bool) -> Dictionary:
+	var arm := str(args.get("rt_realism", ""))
+	if not full_engine or not REALISM.has(arm) or args.has("rt_debug_flags"):
+		return args
+	var expanded := args.duplicate()
+	expanded.merge({"rt_debug_flags": REALISM[arm], "rt_field": "on",
+		"rt_specular_range": 100.0 if arm in ["lake", "combined"] else 2.5})
+	if arm == "combined" and not expanded.has("rt_apertures"):
+		expanded.rt_apertures = "on"
+	return expanded
+
+
+static func _offers_realism() -> bool:
+	if not RenderingServer.has_method(&"openrc_rt_get_status") or not RenderingServer.has_method(&"openrc_rt_set_debug_flags"):
+		return false
+	var status: Variant = RenderingServer.call(&"openrc_rt_get_status")
+	return status is Dictionary and status.get("surface_table_available", false) == true
 
 
 ## The `rt*` arguments of OPENRC_RT_ARGS; empty when the variable is unset.
@@ -152,6 +189,8 @@ func start(request: Dictionary) -> Node:
 	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
 	var caster_scene := str(args.get("rt_scene", profile.caster_scene)) # VQ-RT-E4
 	var notes: Array = resolved.get("notes", [])
+	if args.has("rt_realism") and developer and mode == "full" and caster_scene == "engine":
+		args = comparison_args(args, _offers_realism())
 	var vehicle: Dictionary = request.get("vehicle", {})
 	var root := vehicle.get("root") as Node3D
 	if FlightShell.of(root) != null and (caster_scene != "engine" or not Settings.engine_offers_scene_queries()):
@@ -210,8 +249,8 @@ func start(request: Dictionary) -> Node:
 	if balance.size() == 3:
 		tracer.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
 	# Lane comparison captures: engine debug bits (patch 0013 bit 0 bounds off, patch 0018 bit 1 quad sharing off).
-	if args.has("rt_debug_flags") and RenderingServer.has_method(&"openrc_rt_set_debug_flags"):
-		RenderingServer.call(&"openrc_rt_set_debug_flags", int(args.rt_debug_flags))
+	if args.has("rt_debug_flags"):
+		tracer.requested_debug_flags = int(args.rt_debug_flags)
 	if not developer:
 		admission.profile = {"samples": samples, "ambient_samples": tracer.ambient_samples,
 			"specular_samples": tracer.specular_samples, "ambient_range_m": tracer.ambient_range_m,

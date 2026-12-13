@@ -30,3 +30,13 @@ This is a single resident texture. Selection follows publication order within th
 [Windows linear windows](fixture.json) used the RTX 3090 with driver 621.40, 0018 and all research patches through L4 including H2b/H3. Eleven checks passed in 13 captures. The target remained reflected after being hidden from the primary camera. The blocker dimmed it. Shifting the vertices or tilting the normal moved the reflection out of the measured region. Short reach, disabled tracing, other layers and explicit planar radiance returned the expected controls. Engine logs were clean.
 
 Neither experiment measures GPU budget, moving wave stability or shore transitions. The receiver uses the existing layer 2 and custom radiance contract. A valid sky miss assumes reflected geometry is represented. The probe remains available on invalid hits. Unregistered objects can still be mistaken for empty space.
+
+## Combined flight comparison
+
+[Uranio receipts](integrated.json) · [Launch](../../../../research/performance/raytracing/realism/README.md#flight-comparisons)
+
+The Club at 08:00 used the 0018 Linux editor with experiments through solid cutouts on the RTX 3060 Ti. The app uses the earlier L4 capture tree with the updated RT controller, engine scene, flight session, light selection and runway lamps. The final availability check reproduced the earlier named lake view byte for byte. All three combined captures matched the explicit numeric configuration. Nine captures completed under Vulkan synchronization validation without reported hazards.
+
+At 5 m and 20° elevation the combined underside changed 207,673 pixels by more than three 8-bit levels in at least one channel relative to Full. The red film darkened. Only 166 of 564 TLAS instances had full lit records, including one field instance. The remaining hits keep their fallback. At 21:00 direct sun suspended, ten emitters remained lit and 13 of 14 selected lights matched the legacy positional interface. The aircraft was hard to read. This editor lacks native 0019 light IDs and N1 apertures.
+
+These are scripted inspections. They do not qualify a physics flight, night readability, performance or promotion.

@@ -86,6 +86,19 @@ func request(host: Node, extra: Dictionary = {}) -> Dictionary:
 
 
 func _test_arguments() -> void:
+	var trial := {"rt_realism": "combined"}
+	var enabled := Session.comparison_args(trial, true)
+	check("combined arm selects tested lighting, lake, field and sun", enabled.rt_debug_flags == 3389128
+		and enabled.rt_field == "on" and enabled.rt_specular_range == 100.0 and enabled.rt_apertures == "on")
+	check("immutable request and unsupported fallback", trial.size() == 1 and Session.comparison_args(trial, false) == trial)
+	for key: String in ["lit", "diffuse", "lake"]:
+		var expected := int({"lit": 200, "diffuse": 1736, "lake": 3190984}[key])
+		check(key + " comparison matches numeric control",
+			Session.comparison_args({"rt_realism": key}, true).rt_debug_flags == expected)
+	var custom := {"rt_realism": "combined", "rt_field": "off", "rt_apertures": "off", "rt_specular_range": 8}
+	check("explicit comparison overrides", Session.comparison_args(custom, true) == custom.merged({"rt_debug_flags": 3389128}))
+	var numeric := {"rt_realism": "combined", "rt_debug_flags": 0}
+	check("numeric control is independent", Session.comparison_args(numeric, true) == numeric)
 	check("user arguments parse as main.gd reads them", Session.parse_args(PackedStringArray(["--rt=full",
 		"--rt_ambient=2", "--capture", "--out=a=b.png"])) == {"rt": "full", "rt_ambient": "2", "capture": true,
 		"out": "a=b.png"})

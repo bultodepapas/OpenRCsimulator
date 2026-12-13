@@ -49,6 +49,8 @@ class FakeEngineController extends "res://render/ray_tracing/controller.gd":
 			return null
 		calls.append([method, arguments.duplicate()])
 		match method:
+			&"openrc_rt_set_debug_flags":
+				engine_status.debug_flags = int(arguments[0])
 			&"openrc_rt_is_available":
 				return true
 			&"instance_set_openrc_rt_caster":
@@ -215,6 +217,7 @@ func _initialize() -> void:
 func _run() -> void:
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	_test_fallback()
+	_test_debug_claim()
 	_test_reflection_field()
 	await _test_stik_marks()
 	await _test_static_marks()
@@ -276,6 +279,37 @@ func _marked(controller: FakeEngineController) -> Array:
 	var rids: Array = controller.marks.keys()
 	rids.sort()
 	return rids
+
+
+func _test_debug_claim() -> void:
+	var owner := FakeEngineController.new()
+	owner.integrated = true
+	owner.methods[Controller.DEBUG_FLAGS] = true
+	owner.engine_status.debug_flags = 2
+	owner.requested_debug_flags = 1736
+	owner._apply_debug_flags()
+	check("refused claimant cannot change renderer flags", owner.count(Controller.DEBUG_FLAGS) == 0)
+	Controller._claim = weakref(owner)
+	owner._generation = Controller._world_generation
+	owner._apply_debug_flags()
+	check("bound controller applies comparison flags", owner.engine_status.debug_flags == 1736)
+	owner._fail("test binding failure")
+	check("binding failure restores previous flags", owner.engine_status.debug_flags == 2)
+	owner.retire()
+	check("late retirement leaves flags alone", owner.count(Controller.DEBUG_FLAGS) == 2)
+	owner.free()
+	var fresh := FakeEngineController.new()
+	Controller._claim = weakref(fresh)
+	fresh.integrated = true
+	fresh._generation = Controller._world_generation
+	fresh.methods[Controller.DEBUG_FLAGS] = true
+	fresh._apply_debug_flags()
+	check("ordinary flight never reads comparison status", fresh.status_reads == 0)
+	fresh.requested_debug_flags = 200
+	fresh._apply_debug_flags()
+	fresh.retire()
+	check("normal retirement clears comparison flags", fresh.engine_status.debug_flags == 0)
+	fresh.free()
 
 
 func _test_reflection_field() -> void:

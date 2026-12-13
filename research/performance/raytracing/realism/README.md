@@ -244,3 +244,16 @@ python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
 ## Static receiver history
 
 Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)
+
+## Flight comparisons
+
+On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.
+
+| Arm | Numeric flags | Reach | Contribution |
+| --- | ---: | ---: | --- |
+| `lit` | 200 | 2.5 m | Near field, lit hits and secondary shadows |
+| `diffuse` | 1736 | 2.5 m | Lit hits with filtered diffuse replacement |
+| `lake` | 3190984 | 100 m | Lit hits with textured GGX response and traced water |
+| `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
+
+The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)

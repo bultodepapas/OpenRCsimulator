@@ -6,6 +6,8 @@
 
 Visual quality owns the image. The native renderer team owns the [engine patches](../../tools/graphics/raytracing/README.md). This plan supersedes VQ-RT-R1, R2 and G1. All step IDs below take the prefix `VQ-RTL-`. No new realism tier has been qualified. VQ-RT still owns the existing shipping and experimental routes.
 
+[Flight comparisons](../../research/performance/raytracing/realism/README.md#flight-comparisons) now combine L1, L2, A4, H3, L4, S1 and supported N1 apertures on explicit research launches. [Club evidence](../research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison) shows partial hit coverage and poor night readability. Keep the existing presets.
+
 ## 1. Diagnosis
 
 The [six Club views](../research/ray-tracing/VQ-RTL-00/README.md#captures-run-24) show improvements under the clubhouse roof and in the aircraft shadow. The pilot still sees a largely uniform field. At golden hour the shadow loses contrast. Close up, the wing lacks a convincing reflection of the ground. The two morning lake images differ dramatically. A change in pixel count says little about which version is more accurate.
