@@ -208,6 +208,7 @@ public:
 	}
 	void save() { saved = current; }
 	void pause(bool hold) { paused = hold; }
+	bool can_redraw() const { return paused && !faulted && current.guard == Step::accepted; }
 	bool restore() {
 		if (!saved) return false;
 		current = *saved;

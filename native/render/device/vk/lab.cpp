@@ -402,7 +402,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     glfwPollEvents();
                     if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
                 })) break;
-            mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
+            if (!feed->reusesPose()) mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
         }
         const auto &frame = model ? empty : tape.frames[i];
         const uint32_t viewsPerPose = model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);

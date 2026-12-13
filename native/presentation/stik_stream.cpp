@@ -47,17 +47,27 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     require(!input.eof() && std::char_traits<char>::length(buffer)+1 == size_t(input.gcount()));
     std::istringstream row(buffer);
     std::string header, kind;
-    require(bool(row >> header) && (header == "STIKA1" || header == "STIKG1" || header == "STIKH1"));
-    const bool flat = header != "STIKA1";
-    require(!operation || flat == runway);
+    require(bool(row >> header));
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
+    if (header == "STIKR1") {
+        require(operation && !held && id > request && r == run && b == branch && op == operation &&
+                t == tick && (row >> std::ws).eof());
+        request = id;
+        redraw = true;
+        continuous = false;
+        return true;
+    }
+    require(header == "STIKA1" || header == "STIKG1" || header == "STIKH1");
+    const bool flat = header != "STIKA1";
+    require(!operation || flat == runway);
     require(bool(row >> kind) && op > operation && r && b);
     require(t < op && r <= op && b <= op);
     if (!operation) {
         require(kind == "initialize" && !id && r == 1 && b == 1 && op == 1 && !t);
     } else {
-        require(id && id >= request && r >= run && (r != run || b >= branch));
+        require(id && (id > request || (continuous && id == request)) &&
+                r >= run && (r != run || b >= branch));
         const bool same = r == run && b == branch;
         if (kind == "step") {
             require(!held || !same);
@@ -72,6 +82,8 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     }
     auto real = [&] { return field<double>(row); };
     auto accept = [&] {
+        redraw = false;
+        continuous = kind == "step";
         runway = flat;
         held = header == "STIKH1";
         request = id;

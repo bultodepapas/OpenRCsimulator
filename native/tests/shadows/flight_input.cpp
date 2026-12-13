@@ -35,6 +35,7 @@ int main(int argc, char** argv) try {
     require(argc == 2);
     FlightInput feed(argv[1]);
     Fixture model;
+    reject(feed, model, "STIKR1 1 1 1 1 0\n");
     const auto start = "STIKA1 0 1 1 1 0 initialize" + identity;
     reject(feed, model, "STIKA1 1 1 1 2 1 step" + identity);
     require(deliver(feed, model, start));
@@ -65,6 +66,16 @@ int main(int argc, char** argv) try {
     require(deliver(feed, model, "STIKA1 4 2 1 5 0 reset" + identity));
     reject(feed, model, "STIKA1 5 1 2 6 1 step" + identity);
     require(model.frames.front() == neutral && !deliver(feed,model,""));
+    for (auto stale : {"STIKR1 5 2 1 4 0\n", "STIKR1 5 2 1 5 1\n", "STIKR1 5 2 2 5 0\n",
+                       "STIKR1 5 1 1 5 0\n", "STIKR1 5 2 1 5 0 extra\n"})
+        reject(feed, model, stale);
+    const auto* storage = model.frames.front().data();
+    require(deliver(feed,model,"STIKR1 5 2 1 5 0\n") && feed.reusesPose());
+    require(storage == model.frames.front().data() && model.frames.front() == neutral);
+    reject(feed, model, "STIKR1 5 2 1 5 0\n");
+    reject(feed, model, "STIKA1 5 2 1 6 1 step" + identity);
+    require(deliver(feed,model,"STIKA1 6 2 1 6 1 step" + identity) && !feed.reusesPose());
+    require(deliver(feed,model,"STIKA1 6 2 1 7 2 step" + identity));
     FlightInput runway(argv[1]);
     Fixture flat;
     const auto wheels = " 0 0 0 0 0 0\n";
