@@ -6,6 +6,7 @@ extends SceneTree
 const ProfileLoader := preload("res://ai/companions/profile_loader.gd")
 const Airspace := preload("res://ai/companions/airspace.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const SceneryLoader := preload("res://scenery/scenery_loader.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
@@ -92,7 +93,8 @@ func _run() -> void:
 	if not loaded_scenery.get("ok", false) or not loaded_lights.get("ok", false):
 		_finish()
 		return
-	var built: Dictionary = CollisionWorld.build(_field, loaded_scenery.scenery, loaded_lights.lights)
+	var installed := Scenery.resolved_scenery(loaded_scenery.scenery, Scenery.options())
+	var built: Dictionary = CollisionWorld.build(_field, installed, loaded_lights.lights)
 	_check("complete field scenery and lights build a collision world", built.get("ok", false), str(built.get("errors", [])))
 	if not built.get("ok", false):
 		_finish()

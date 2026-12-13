@@ -37,14 +37,17 @@ static func info(aircraft: String, configuration: String = "assembled") -> Dicti
 	return parsed if parsed is Dictionary else {}
 
 static func mesh(aircraft: String, configuration: String, detail: String, paint: String = "") -> ArrayMesh:
+	var path := mesh_path(aircraft, configuration, detail, paint)
+	return load(path) as ArrayMesh if not path.is_empty() else null
+
+static func mesh_path(aircraft: String, configuration: String, detail: String, paint: String = "") -> String:
 	if not supports(aircraft):
-		return null
+		return ""
 	if configuration != "assembled" and not (configuration == "service" and aircraft == Catalog.DEFAULT_ID):
-		return null
+		return ""
 	var tier := "standard"
 	match detail:
 		"low", "lightweight", "light": tier = "low"
 		"high", "detailed", "extreme": tier = "high"
 	var variant := "_honeybee" if paint == "honeybee" and aircraft == Catalog.DEFAULT_ID and configuration == "assembled" else ""
-	var path := "%s/%s_%s%s_%s.res" % [DIR, aircraft, configuration, variant, tier]
-	return load(path) as ArrayMesh
+	return "%s/%s_%s%s_%s.res" % [DIR, aircraft, configuration, variant, tier]

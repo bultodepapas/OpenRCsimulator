@@ -1,8 +1,8 @@
 # Static Club aircraft shells (SC-09-R3)
 
-The stock Club uses a one-surface ArrayMesh for each parked airplane and detail tier. The three tiers load independently. Additional screen-space LODs share its vertex buffers. The factory colour samples come from the posed stock aircraft and their baked textures. The assembled glow Stik also has its registered Honeybee paint. The other two club palettes are original scenery schemes selected with per-instance custom data. The legacy parked assets and their contact metadata remain the inputs for their five aircraft families.
+The stock Club uses a one-surface ArrayMesh for each parked airplane and detail tier. The three tiers load independently. Additional screen-space LODs share its vertex buffers. The factory colour samples come from the posed stock aircraft, their baked textures and vertex colours. The offline sampler evaluates procedural finishes with their original shader, uniforms, mesh coordinates, UVs and normals. The assembled glow Stik also has its registered Honeybee paint. The other two club palettes are original scenery schemes selected with per-instance custom data. The legacy parked assets and their contact metadata remain the inputs for their five aircraft families.
 
-Run on an imported checkout with the pinned Godot engine and a C++17 compiler. Allocate an empty scratch directory and use the v0.25 meshoptimizer checkout from the [offline shadow cook](../../shadows/README.md). The reducer checks the API version at compile time. Use checked/admitted engine sessions according to the [tool guide](../../../docs/tools/shared.md#one-godot-script).
+Run on an imported checkout with the pinned Godot engine and a C++17 compiler. Allocate an empty scratch directory and use the v0.25 meshoptimizer checkout from the [offline shadow cook](../../shadows/README.md). The reducer checks the API version at compile time. A working OpenGL Compatibility renderer is required for the source texture readbacks and procedural paint sampling. Use checked/admitted engine sessions according to the [tool guide](../../../docs/tools/shared.md#one-godot-script).
 
 ```sh
 pit_work=$(mktemp -d)
@@ -11,7 +11,7 @@ c++ -std=c++17 -O2 -ffp-contract=off -I "$meshopt_src" tools/scenery/parked/redu
   "$meshopt_src/indexgenerator.cpp" "$meshopt_src/simplifier.cpp" \
   "$meshopt_src/vcacheoptimizer.cpp" "$meshopt_src/vfetchoptimizer.cpp" -o "$pit_work/reduce"
 python3 tools/godot/run_checked.py --timeout 420 --require-text "PARKED SHELL EXTRACTION COMPLETE" -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  "$(app/get-godot.sh)" --rendering-method gl_compatibility --resolution 240x120 --path app --audio-driver Dummy \
   --script "$PWD/tools/scenery/parked/extract.gd" -- "$pit_work"
 for input in "$pit_work"/*.bin; do
   case ${input##*/} in

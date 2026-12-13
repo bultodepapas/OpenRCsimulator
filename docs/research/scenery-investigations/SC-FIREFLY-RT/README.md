@@ -99,7 +99,23 @@ The lens emission follows the light. Reduced flashes keep the steady dim glow. T
 
 **Checks.** `test_landscape_lighting.gd` 118 checks: the old phase checks now use the waveform's constants, and new checks cover the monotonic swell, the hold, the gradual fade, the dark rest and the period. `test_club_fixture_receivers.gd` passes, with its pixel checks skipped headless as before. `test_rt_lights` 149.
 
-BEACON_CAPTURES_PLACEHOLDER
+**Captures.** Uranio, RTX 3060 Ti, the ray-tracing lane (`godot-p18`, Full High), 1920×1080, dark night with the club lights on, wind 1 m/s. The camera sits 8 m up looking at the pole top (azimuth 158°). The Windows workstation was reserved by another session; the owner chose Uranio. Every step exited by itself.
+
+![One beacon cycle at the pole top, brightened 2× for print: dark, swelling, full, fading, resting, and the full phase with --rt=off](flag-beacon-cycle-2026-12-13.jpg)
+
+| Phase | Red added to the frame against the dark phase (sum of red levels) |
+| --- | ---: |
+| 0.00 s, start of the flash | 389 |
+| 0.18 s, swelling | 5,740 |
+| 0.45 s, full | 9,473 |
+| 0.85 s, fading | 5,401 |
+| 1.50 s, rest | 0 |
+| 0.45 s with `--rt=off` | 11,055 |
+
+- The lens saturates on screen from the swell on; the ramp reads in the red light on the flag cloth below it, which swells, holds, fades and goes dark.
+- With ray tracing the full phase adds 14 % less red than with it off: the pole, bracket and cloth now shadow the beacon's own light, which passes through them in the normal renderer.
+
+**Found on the way:** a runway start with 2 m/s of wind is refused by the ground-start solver (1 m/s works). Recorded as a found defect in the [ground physics plan](../../../plans/advanced-ground-flight-physics.md#123-p1--realistic-support-and-flight-transitions); these captures start airborne.
 
 ## Sources
 

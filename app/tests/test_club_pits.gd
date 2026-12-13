@@ -5,28 +5,82 @@ const Setup := preload("res://scenery/collision_setup.gd")
 const Fields := preload("res://data/field_loader.gd")
 const Loader := preload("res://scenery/scenery_loader.gd")
 const Population := preload("res://scenery/population.gd")
+const Collision := preload("res://sim/scenery_collision.gd")
+const RigidBody := preload("res://physics/rigid_body.gd")
+const LIMITS := {"lightweight": 40000, "standard": 100000, "detailed": 180000}
+
 var failures := 0
+var triangle_counts := {}
+
 
 func check(value: bool, label: String) -> void:
 	if not value:
 		failures += 1
 		print("FAIL ", label)
 
+
 func _initialize() -> void:
 	var field: Dictionary = Fields.load_from().field
 	var source: Dictionary = Loader.load_from(Loader.DEFAULT_PATH, field).scenery
+	var catalog := _check_roster()
+	if catalog.is_empty():
+		quit(1)
+		return
+	var layout := Pits.selection(true, "clearance")
+	var identities := {}
+	for cargo: String in ["blimp", "fuselage"]:
+		layout.cargo = cargo
+		var physical := Setup.build(field, {}, layout)
+		check(physical.ok and physical.world.get("club_pits") == layout, "recorded installation")
+		if not physical.ok: continue
+		identities[cargo] = physical.world.identity
+		_check_contacts(physical.world, cargo)
+		_check_geometry(Pits.apply(source, layout), catalog, cargo)
+
+	var disabled := Pits.selection(false)
+	var off := Setup.build(field, {}, disabled)
+	check(off.ok and off.world.proxies.all(func(p: Dictionary) -> bool:
+		return p.kind not in ["pit_equipment", "parked_aircraft"]), "Off clears matching contacts")
+	check(Pits.apply(source, disabled).groups.all(func(g: Dictionary) -> bool:
+		return g.type not in ["fleet", "pit_equipment"]), "Off skips both mesh owners")
+	if off.ok and identities.size() == 2:
+		var legacy: Dictionary = Setup.build(field, {}, {}).world
+		check(not legacy.has("club_pits") and legacy.identity != off.world.identity, "legacy fleet still reconstructs")
+		check(off.world.identity not in identities.values() and identities.blimp != identities.fuselage,
+			"Off and both cart loads have distinct physical inventories")
+		# Replay an installed layout after a different field was selected. Round-trip the same wire types as the log.
+		var recorded: Dictionary = JSON.parse_string(JSON.stringify(layout))
+		var restored := Setup.build(field, {}, recorded)
+		check(restored.ok and restored.world.identity == identities[layout.cargo], "rebuild from recorded selection")
+		var restored_off := Setup.build(field, {}, disabled)
+		check(restored_off.ok and restored_off.world.identity == off.world.identity, "rebuild from recorded Off")
+	for invalid: Variant in [[], {"version": 99}, {"version": 1, "enabled": "yes"},
+			{"version": 1, "enabled": false, "cargo": "blimp"}, layout.merged({"paint": "bogus"}, true),
+			layout.merged({"cargo": "bogus"}, true), layout.merged({"aircraft": "bogus"}, true),
+			layout.merged({"extra": true})]:
+		check(not Setup.build(field, {}, invalid).ok, "reject malformed layout " + str(invalid))
+	print("Club pits: %d failures" % failures)
+	quit(int(failures > 0))
+
+
+func _check_roster() -> Array[String]:
 	var seen := {}
 	var cargoes := {}
 	for seed_number in 256:
 		var chosen := Pits.selection(true, str(seed_number))
-		check(Pits.valid(chosen) and chosen == Pits.selection(true, str(seed_number)), "stable resolved draw")
+		if not Pits.valid(chosen) or not chosen.get("enabled", false):
+			check(false, "catalog and complete parked installation required")
+			return []
+		check(chosen == Pits.selection(true, str(seed_number)), "stable resolved draw")
 		seen[chosen.aircraft] = true
 		cargoes[chosen.cargo] = true
+	var catalog: Array[String] = []
 	for item: Dictionary in Pits.Catalog.player_entries():
 		if Pits.Catalog.is_rotorcraft(item.id): continue
+		catalog.append(item.id)
 		check(seen.has(item.id), "waiting bay includes " + str(item.id))
 		var info := Pits.Models.info(item.id)
-		check(info.has("size"), "contact metadata " + str(item.id))
+		check(info.has("size") and not info.get("collision_parts", []).is_empty(), "contact metadata " + str(item.id))
 		if not info.has("size"): continue
 		var dimensions: Array = info.size
 		# A circle of this radius clears both neighboring pilot stations, the barrier opening
@@ -34,41 +88,71 @@ func _initialize() -> void:
 		check(0.5 * sqrt(float(dimensions[0]) ** 2 + float(dimensions[2]) ** 2) < 2.5,
 			"admitted ready footprint " + str(item.id))
 	check(cargoes.size() == 2, "both cargoes selected")
-	var layout := Pits.selection(true, "clearance")
-	for cargo: String in ["blimp", "fuselage"]:
-		layout.cargo = cargo
-		var scenario := Pits.apply(source, layout)
-		var physical := Setup.build(field, {}, layout)
-		check(physical.ok and physical.world.club_pits == layout, "recorded installation")
-		var ids := {}
-		for proxy: Dictionary in physical.world.proxies: ids[proxy.id] = true
-		for item: Dictionary in Pits.Equipment.placements(cargo):
-			for part: Dictionary in Pits.Equipment.parts(item.kind):
-				check(ids.has("pit:%s:%s" % [item.id, part.part]), "installed part " + str(part.part))
-			for tier: String in ["lightweight", "detailed"]:
-				check(Pits.Equipment.mesh(item.kind, tier) != null, "equipment mesh " + str(item.kind))
-		for tier: String in ["lightweight", "standard", "detailed"]:
-			var triangles := 0
-			for item: Dictionary in Pits.Equipment.placements(cargo):
-				triangles += Population.triangles(Pits.Equipment.mesh(item.kind, tier))
-			for group: Dictionary in scenario.groups:
-				if group.type != "fleet": continue
+	return catalog
+
+
+func _check_contacts(world: Dictionary, cargo: String) -> void:
+	var ids := {}
+	for proxy: Dictionary in world.proxies: ids[proxy.id] = true
+	for item: Dictionary in Pits.Equipment.placements(cargo):
+		for part: Dictionary in Pits.Equipment.parts(item.kind):
+			check(ids.has("pit:%s:%s" % [item.id, part.part]), "installed " + str(part.part))
+	# Cross the load at its midpoint, then pass between the casters below the tray.
+	var cart_hit := _sweep(world, -17.42, 42.8, 0.65)
+	var part := "envelope_2" if cargo == "blimp" else "fuselage_2"
+	check(cart_hit != null and cart_hit.obstacle_id == "pit:transport_cart:" + part
+		and cart_hit.response_class == "light_airframe_impulse", "strike " + cargo)
+	check(_sweep(world, -17.42, 42.8, 0.20) == null, "clear air below " + cargo + " trolley")
+	# Cross a blade 62 cm from the rotor mast and then pass below it outside the canopy.
+	var blade := _sweep(world, -19.90, 42.88, 1.333)
+	check(blade != null and blade.obstacle_id == "pit:helicopter_bench:main_blades", "strike stopped rotor")
+	check(_sweep(world, -19.90, 42.88, 1.25) == null, "clear air below exposed rotor")
+
+
+func _sweep(world: Dictionary, north: float, east: float, height: float) -> Collision.Event:
+	var previous := RigidBody.make_state(PackedFloat64Array([north + 0.35, east, -height]),
+		PackedFloat64Array([-4.0, 0.0, 0.0]), PackedFloat64Array([1.0, 0.0, 0.0, 0.0]),
+		PackedFloat64Array([0.0, 0.0, 0.0]))
+	var current := previous.duplicate()
+	current[RigidBody.POS] -= 0.70
+	return Collision.first_hit(previous, current, PackedFloat64Array([0.0, 0.0, 0.0]), world,
+		1, 2.0, PackedFloat64Array([1.0, 1.2, 1.4, 0.0, 0.0, 0.0]))
+
+
+func _check_geometry(scenario: Dictionary, catalog: Array[String], cargo: String) -> void:
+	for tier: String in LIMITS:
+		var fixed := 0
+		var bays := 0
+		for group: Dictionary in scenario.groups:
+			if group.id == "pilot-wait":
+				bays += group.placements.size()
+			elif group.type == "fleet":
 				for pl: Dictionary in group.placements:
-					var mesh := Pits.Models.mesh(pl.aircraft, pl.configuration, tier, pl.get("paint", ""))
-					check(mesh != null, "parked mesh " + str(pl.aircraft))
-					if mesh != null:
-						triangles += Population.triangles(mesh)
-						if pl.aircraft == "sebart-avanti-s-a200-p100rx":
-							check(absf(mesh.get_aabb().position.y) <= 0.01, "Avanti wheel contact " + tier)
-			check(triangles <= int({"lightweight": 40000, "standard": 100000, "detailed": 180000}[tier]), "combined near budget " + tier)
-			print("Fleet ", cargo, " ", tier, " near triangles ", triangles)
-	var disabled := Pits.selection(false)
-	var off := Setup.build(field, {}, disabled)
-	check(off.ok and off.world.proxies.all(func(p: Dictionary) -> bool:
-		return p.kind not in ["pit_equipment", "parked_aircraft"]), "Off clears matching contacts")
-	check(Pits.apply(source, disabled).groups.all(func(g: Dictionary) -> bool:
-		return g.type not in ["fleet", "pit_equipment"]), "Off skips both mesh owners")
-	check(not Setup.build(field, {}, {"version": 99}).ok, "reject corrupt layout")
-	check(Setup.build(field, {}, {}).world.identity != off.world.identity, "legacy fleet still reconstructs")
-	print("Club pits: %d failures" % failures)
-	quit(int(failures > 0))
+					fixed += _aircraft_triangles(pl.aircraft, pl.configuration, tier, pl.get("paint", ""))
+			elif group.type == "pit_equipment":
+				for item: Dictionary in group.placements:
+					var mesh := Pits.Equipment.mesh(item.kind, tier)
+					check(mesh != null, "equipment mesh " + str(item.kind))
+					if mesh != null: fixed += Population.triangles(mesh)
+		check(bays == 1, "one waiting bay")
+		var worst := 0
+		var most_expensive := ""
+		for id in catalog:
+			for paint: String in Pits.Models.paints(id):
+				var total := fixed + _aircraft_triangles(id, "assembled", tier, paint)
+				check(total <= int(LIMITS[tier]), "%s %s / %s / %s exceeds near budget" % [cargo, id, paint, tier])
+				if total > worst:
+					worst = total
+					most_expensive = id + " " + paint
+		print("Fleet ", cargo, " ", tier, " max near triangles ", worst, " (", most_expensive.strip_edges(), ")")
+
+
+func _aircraft_triangles(id: String, configuration: String, tier: String, paint: String) -> int:
+	var key := "%s/%s/%s/%s" % [id, configuration, tier, paint]
+	if not triangle_counts.has(key):
+		var mesh := Pits.Models.mesh(id, configuration, tier, paint)
+		check(mesh != null and mesh.get_surface_count() == 1, "one loaded surface " + key)
+		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
+		if id == "sebart-avanti-s-a200-p100rx" and mesh != null:
+			check(absf(mesh.get_aabb().position.y) <= 0.01, "Avanti wheel contact " + tier)
+	return triangle_counts[key]
