@@ -21,7 +21,8 @@ void main() {
     bool shade = draw.flags.w == 1u;
     vec2 hard = sampleBeam(0,1,0,basis.x,basis.y,ns,draw.inset,shade,false);
     vec2 disc = integrateDisc(basis.x,basis.y,ns,draw.inset,shade,draw.flags.w == 2u);
-    angles = vec2(basis.x,hard.y);
+    bool planeOK = planeControl(draw.cascade.z,draw.cascade.w,draw.light.z,draw.flags.w==3u);
+    angles = vec2(planeOK ? basis.x : -2.0,hard.y);
     lobes = vec4(hard.x,disc,float(16u*draw.flags.y+draw.flags.x));
     display = vec4(vec3(0.125+disc.x+disc.y),1);
 }

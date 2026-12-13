@@ -321,7 +321,8 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         throw std::runtime_error("wrong actor pass on eligibility change");
     trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
     trial.draw.flags[1] = stamp;
-    trial.draw.flags[2] = fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
+    trial.draw.flags[2] = model && model->receive ? (fault=="no-self" ? 4u : 3u) :
+        fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
     trial.draw.flags[3] = fault == "reverse-depth" ? 4u : fault == "reverse" ? 3u :
         fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
     if (mode=="section") {

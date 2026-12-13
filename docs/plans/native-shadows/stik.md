@@ -2,7 +2,9 @@
 
 **VQ-04b-S04/S05/S07/S11 · 1a, 3.1–3.2a, 5.1** · [Order of work](work-packages.md) · [Review and calculations](../../research/native-shadows-2026-12-11/landing-review.md)
 
-Prove a low pass and a loaded landing in both directions. The pilot needs to distinguish real wheel clearance from a missing shadow. Use the procedural control and the [offline comparison](../../../native/README.md#ugly-stik-comparison) until the [standalone provider](implementation.md#admission-of-a-live-producer) is available. Nothing below requires loading the comparison application into a native build.
+Prove a low pass and a loaded landing in both directions. The pilot needs to distinguish real wheel clearance from a missing shadow. Keep the procedural control and the [offline comparison](../../../native/README.md#ugly-stik-comparison) independent of the [standalone provider](implementation.md#admission-of-a-live-producer).
+
+The [native runway view](../../../native/README.md#runway-view) consumes accepted poses on a calm flat runway, including a propeller strike, reset and restore. The [hard self-shadow comparison](../../../native/README.md#stik-self-shadow) checks reception by the aircraft. It uses diagnostic colors and a single aircraft map. The field, manual flight and displayed contact gates below remain open.
 
 The [neutral authored asset](../../../native/README.md#neutral-stik-asset) exercises opaque full-detail indexed geometry, actual hinge axes, sampled linkages, relative gear channels, steering, spring travel, hold, release and reciprocal synthetic motion. The [landing comparison](../../../native/README.md#landing-endpoints) adds accepted 240 Hz samples in calm and moving crosswind, receiver depth and independent crossing records for both headings. Its flat plane, diagnostic camera and opaque blades leave the actual displayed flight comparison and packet 1a open. The [current gear checks](../../../app/tests/test_gear_flex.gd) remain independent controls.
 

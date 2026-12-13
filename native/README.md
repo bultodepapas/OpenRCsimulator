@@ -128,6 +128,16 @@ Both hosts compile the [same light functions](render/device/horizon.inc). Check 
 
 The Stik diagnostic uses the hard beam. Orient the geometric normal toward the camera for its two-sided surfaces. Reject reflected direct light from behind and retain the 0.25 indirect term. Compare linear airframe channels to the deformed edges on the CPU. Select triangles of at least 32 projected pixels², all barycentric coordinates above 0.05, and matching ideal and grid-snapped first hits. Require at least 250 witnesses and at most 1% with channel error above 0.003. The `asset --fault=backlight` control restores the old absolute cosine. Finite-source visibility in flight, real material lobes, normals from textures and sky calibration remain open.
 
+## Stik self-shadow
+
+Run `shadow_lab native/assets/stik.asset self` for the [19 submissions](#reading-the-19-submissions). Use `sided` as the control with identical geometry and no self-shadow. Both flight viewers enable reception automatically, including the broken propeller. The aircraft and runway share the current hard map. Only direct light changes. A lit triangle outside the map fails the frame.
+
+For a positive geometric cosine (c), the [shader](render/device/horizon.inc) compares the receiver plane at the selected texel centre. In beam metres, multiply the depth gap by (c) and add the dot product of the in-plane offset and normal. This avoids dividing by a near-zero cosine. The margin is 8 µm times (c) plus 4 µm times the sum of the absolute in-plane normal components. Half a subpixel at 2 m / 1024 / 256 is 3.815 µm. Vulkan requires at least eight subpixel bits for `self`, `flight` and `flight-north`. On Metal this grid is a tested hypothesis. The `horizon` fixture checks both signs of a 0.9 mm displacement for cosines 0.001, 0.019, 0.020 and 0.021. An isolated plane must remain lit and a blocker 10 mm closer must darken it. Removing the shift with `--fault=tangent` must fail.
+
+The [CPU comparison](render/device/stik_check.cpp) inverts the eye projection and intersects a ray through the selected light texel with the deformed triangle plane in binary64. Score positive-cosine witnesses using the [interior rule](#geometric-horizon) for all roles. Log missing and extra shadows against ideal depth, then disagreement against snapped and device depth separately. `grazing` counts included cosines below 0.02. Require at least 100 samples and at most five differences plus one per thousand. Each gear role allows two plus one per hundred. In `self_roles`, 0/0 means no receiver evidence for that part. `self --fault=no-self` must fail.
+
+These checks measure agreement with a biased hard map. At very low incidence, even a 10 mm separation can fall inside the margin. Physical gap accuracy, critical-part coverage, world occlusion and pilot acceptance remain open.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.

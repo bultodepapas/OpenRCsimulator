@@ -37,7 +37,7 @@ struct HorizonCheck {
         d.light[2] = parity;
         d.flags[1] = stamp;
         d.flags[2] = test.twoSided;
-        d.flags[3] = fault=="shading" ? 1u : fault=="centre" ? 2u : 0u;
+        d.flags[3] = fault=="shading" ? 1u : fault=="centre" ? 2u : fault=="tangent" ? 3u : 0u;
         d.eye[2] = 24.f/outputWidth;
         d.eye[3] = 24.f/outputHeight;
         d.inset[0] = test.strength;
@@ -46,6 +46,10 @@ struct HorizonCheck {
         d.inset[3] = test.actor;
         d.cascade[0] = float(std::cos(test.tilt*rad));
         d.cascade[1] = float(std::sin(test.tilt*rad));
+        constexpr double incidence[]{.001,.019,.020,.021};
+        const double q = incidence[index%4];
+        d.cascade[2] = float(q);
+        d.cascade[3] = float(.5+parity*.0009*std::sqrt(1-q*q)/(4*q));
         trial.probes.push_back({outputWidth/2,outputHeight/2,3,false});
     }
 
@@ -100,6 +104,7 @@ struct HorizonCheck {
             std::cout << " culled=1\n";
             return;
         }
+        if (p[4]==-2) throw std::runtime_error("grazing depth mismatch");
         const auto hard=integrate(0), coarse=integrate(16), fine=integrate(128);
         if (p[3]!=16*stamp+3 || !(std::abs(p[4]-std::sin(test.beta*rad))<2e-6))
             throw std::runtime_error("wrong oriented face");

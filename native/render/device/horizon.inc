@@ -39,3 +39,23 @@ H2 integrateDisc(float ng, float tangent, H2 ns, H4 mask, bool shadingOnly, bool
     }
     return sum/(2048.0f*(1.0f-s*s));
 }
+
+// n is the geometric unit normal facing the camera. Only receivers with
+// positive incident light reach this test. Depth increases away from L.
+// Multiply by the positive cosine instead of dividing near the horizon.
+float actorDepth(float receiver, float stored, float incident, float du, float dv, float nu, float nv) {
+    if (stored >= 1.0f) return 1.0f;
+    // At 2 m / 1024, half of a 1/256 subpixel is 3.815 micrometres.
+    float bias = 0.000008f*incident + 0.000004f*(abs(nu)+abs(nv));
+    float separation = 4.0f*(receiver-stored)*incident + du*nu + dv*nv;
+    return separation > bias ? 0.0f : 1.0f;
+}
+
+// Horizon fixture. The host intersects an isolated plane at an offset tap.
+// Repeat with a blocker 10 mm closer on the same ray.
+bool planeControl(float incident, float stored, float signU, bool omitShift) {
+    float nu = sqrt(1.0f-incident*incident);
+    float du = omitShift ? 0.0f : signU*0.0009f;
+    return actorDepth(0.5f,stored,incident,du,0.0f,nu,0.0f)==1.0f &&
+           actorDepth(0.5f,stored-0.0025f,incident,du,0.0f,nu,0.0f)==0.0f;
+}

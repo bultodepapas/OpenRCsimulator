@@ -302,20 +302,22 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode == "flight-north");
         feed->next(model.emplace());
+        model->receive = true;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-    } else if (mode == "stik" || mode == "asset" || mode=="sided" || landing) {
-        require(fault.empty() || (mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+    } else if (mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
+        require(fault.empty() || (mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
-        model = mode == "asset" || mode=="sided" ? stik::articulate(path,mode=="sided") : stik::read(path,landing);
+        model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset") : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
+        model->receive = mode=="self";
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
         require(off || split || sectors || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
         if (horizon)
-            require(fault.empty() || fault=="shading" || fault=="centre","unknown horizon fault");
+            require(fault.empty() || fault=="shading" || fault=="centre" || fault=="tangent","unknown horizon fault");
         else if (sectors)
             require(fault.empty() || fault=="tap" || fault=="behind","unknown sector fault");
         else

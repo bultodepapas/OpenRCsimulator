@@ -43,7 +43,6 @@ void main() {
         color = vec3(0.42, 0.46, 0.49) * (0.22 + 0.78 * v);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
-        // Diagnostic opaque material. The aircraft is a caster, not a scored receiver.
         vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);
         vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
         if (dot(n,eye)<0.0) n = -n;
@@ -52,9 +51,25 @@ void main() {
                     role <= 3u ? vec3(0.055) : vec3(0.85, 0.72, 0.34);
         float incident = dot(n.xy,draw.light.xy);
         if (draw.flags.z == 2u) incident = abs(incident);
-        color = base * (0.25 + 0.75 * reflectedCosine(incident,incident));
+        if (draw.flags.z>=3u && incident>0.0) {
+            vec3 q = lightPosition(world);
+            vec2 size = vec2(textureSize(depthMap, 0));
+            vec2 address = q.xy*size;
+            if (!(all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size)))) {
+                display = linearSample = vec4(1,0,1,0);
+                diagnostics = vec2(-1);
+                return;
+            }
+            ivec2 tap = ivec2(floor(address));
+            vec2 shift = (vec2(tap)+0.5-address)*draw.light.z/size;
+            float stored = texelFetch(depthMap,tap,0).r;
+            float nu = n.x*draw.light.y-n.y*draw.light.x;
+            v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            if (draw.flags.z==4u) v=1.0;
+        }
+        color = base * (0.25 + 0.75 * v * reflectedCosine(incident,incident));
     }
     linearSample = vec4(color, float(16u * draw.flags.y + role));
-    diagnostics = vec2(float(16u * draw.flags.y + role), role == 7u ? v : gl_FragCoord.z);
+    diagnostics = vec2(float(16u * draw.flags.y + role)+(role!=7u && v==0.0 ? 8.0 : 0.0), role == 7u ? v : gl_FragCoord.z);
     display = vec4(color, 1.0);
 }

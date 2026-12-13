@@ -315,6 +315,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!gpu)
         throw Unavailable("requires a Vulkan 1.3 graphics and present queue with dynamic rendering");
     auto props = gpu.getProperties();
+    if (model && model->receive && props.limits.subPixelPrecisionBits<8)
+        throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
               << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
@@ -544,17 +546,19 @@ int main(int argc, char **argv) try {
         shadows::stik::FlightPipe feed(argv[1],mode == "flight-north");
         shadows::stik::Fixture model;
         feed.next(model);
+        model.receive = true;
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
             throw std::runtime_error("expected fresh absolute frames directory");
         run({}, mode, "", &model, directory, &feed);
         return 0;
     }
-    const bool modelFault = mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
+    const bool modelFault = mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
-    const bool authored = mode == "asset" || mode == "sided";
+    const bool authored = mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
-        auto model = authored ? shadows::stik::articulate(argv[1],mode=="sided") : shadows::stik::read(argv[1], landing);
+        auto model = authored ? shadows::stik::articulate(argv[1],mode!="asset") : shadows::stik::read(argv[1], landing);
+        model.receive = mode=="self";
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
@@ -563,7 +567,7 @@ int main(int argc, char **argv) try {
         return 0;
     }
     if (mode == "horizon") {
-        if (argc > 4 || (argc == 4 && fault != "shading" && fault != "centre")) return 2;
+        if (argc > 4 || (argc == 4 && fault != "shading" && fault != "centre" && fault != "tangent")) return 2;
     } else if (mode == "sectors") {
         if (argc > 4 || (argc == 4 && fault != "tap" && fault != "behind")) return 2;
     } else if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
@@ -572,7 +576,8 @@ int main(int argc, char **argv) try {
          !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
-        std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre]\n";
+        std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
