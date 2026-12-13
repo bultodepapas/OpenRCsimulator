@@ -31,6 +31,7 @@ func _initialize() -> void:
 		_check("flight keeps the portable resource path", Original.path_for("f4u-corsair-250", "three_tone") == source)
 		_check("different source digest cannot use this native scene", Native.preferred(source, "bad") == source)
 		_check("preview request and parked builder choose the same artifact", Original.home_path_for("f4u-corsair-250", "three_tone") == path)
+		if path.begins_with(Native.ROOT): _check_sharing(source, path)
 		var parked := Home._build_model("f4u-corsair-250", "three_tone")
 		_check("parked model uses verified native meshes", parked.has("root") and _uses(parked.root, path))
 		if parked.has("root"): parked.root.free()
@@ -40,6 +41,59 @@ func _initialize() -> void:
 		if ordinary.has("root"): ordinary.root.free()
 	print("Home native textures: %d failed" % failed)
 	quit(1 if failed else 0)
+
+
+# This fixture has repeated embedded images across multiple materials. Count
+# resources after a real package load, independently of the cook receipt.
+func _check_sharing(source: String, path: String) -> void:
+	var original := _material_textures(source)
+	var native := _material_textures(path)
+	_check("material slots preserved", original.size() == native.size() and not native.is_empty())
+	var before := {}
+	var after := {}
+	var bytes := 0
+	for slot: String in native:
+		if not original.has(slot):
+			_check("unexpected material slot " + slot, false)
+			continue
+		var portable: PortableCompressedTexture2D = original[slot]
+		var texture: PortableCompressedTexture2D = native[slot]
+		before[portable] = true
+		var image := texture.get_image()
+		var reference := portable.get_image()
+		if image == null or reference == null:
+			_check("missing renderer readback at " + slot, false)
+			continue
+		_check("identical sampled texture at " + slot, image.get_format() == reference.get_format() \
+			and image.get_size() == reference.get_size() and image.get_mipmap_count() == reference.get_mipmap_count() \
+			and texture.size_override == portable.size_override and image.get_data() == reference.get_data())
+		if not after.has(texture):
+			after[texture] = true
+			bytes += image.get_data_size()
+	_check("duplicate material textures share one resource", after.size() < before.size())
+	var scene := FileAccess.open(path, FileAccess.READ)
+	_check("charge covers each distinct texture once", scene != null \
+		and Native.charge(path) == 3 * (scene.get_length() + bytes) + 1024 * 1024)
+
+
+func _material_textures(path: String) -> Dictionary:
+	var slots := {}
+	var scene := load(path) as PackedScene
+	if scene == null: return slots
+	var model := scene.instantiate()
+	if model == null: return slots
+	for instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if instance.mesh == null: continue
+		for index in instance.mesh.get_surface_count():
+			var material := instance.get_active_material(index) as BaseMaterial3D
+			if material == null: continue
+			for property: Dictionary in material.get_property_list():
+				if not (int(property.usage) & PROPERTY_USAGE_STORAGE): continue
+				var texture: Variant = material.get(property.name)
+				if texture is PortableCompressedTexture2D:
+					slots["%s/%d/%s" % [model.get_path_to(instance), index, property.name]] = texture
+	model.free()
+	return slots
 
 
 func _uses(model: Node3D, path: String) -> bool:

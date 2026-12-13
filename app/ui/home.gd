@@ -1931,21 +1931,21 @@ func _refresh_selection() -> void:
 	reapply_start_preference()
 	set_battery_mode(_battery_preference)
 	set_fuel_fill(_fuel_preference)
-	_update_livery()
-	var e := Roster.entry(selected_id())
 	var flyable := _selection_can_launch()
 	var rotorcraft: bool = not _airplane_selected() # airplane-only practice and companions
 	var had_focus := fly_button.has_focus()
 	if not _fly_sent:
 		fly_button.text = _fly_text()
 	_fill_legend()
-	aircraft_name_label.text = _aircraft_display_name()
-	aircraft_name_label.tooltip_text = tr(e.name)
-	aircraft_summary_label.text = tr(e.summary)
-	aircraft_status_label.text = tr(PlayerNotes.player_note(e))
-	aircraft_status_label.tooltip_text = tr(e.status_note)
-	_update_flight_capability()
 	if not is_node_ready():
+		_update_livery()
+		var e := Roster.entry(selected_id())
+		aircraft_name_label.text = _aircraft_display_name()
+		aircraft_name_label.tooltip_text = tr(e.name)
+		aircraft_summary_label.text = tr(e.summary)
+		aircraft_status_label.text = tr(PlayerNotes.player_note(e))
+		aircraft_status_label.tooltip_text = tr(e.status_note)
+		_update_flight_capability()
 		_update_catalog_selection() # a ready Home refreshes the catalog once, in _update_texts() below
 	if focused_catalog_index >= 0 and focused_catalog_index < _catalog_buttons.size():
 		_catalog_buttons[focused_catalog_index].grab_focus()
@@ -1967,15 +1967,16 @@ func _refresh_selection() -> void:
 	_update_landscape_activities()
 	failures_button.disabled = rotorcraft
 	failures_button.tooltip_text = tr("Failure practice currently supports airplanes only.") if rotorcraft else ""
-	_update_failure_summary()
 	trim_practice_button.disabled = rotorcraft
 	trim_practice_button.tooltip_text = tr("Trim practice currently supports airplanes only.") if rotorcraft else ""
-	_update_trim_practice_summary()
-	_update_companions_text()
 	if had_focus and not flyable:
 		next_button.grab_focus()
 	if is_node_ready():
 		_update_texts()
+	else:
+		_update_failure_summary()
+		_update_trim_practice_summary()
+		_update_companions_text()
 	if is_inside_tree():
 		_schedule_selected_aircraft_reveal()
 

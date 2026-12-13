@@ -7,8 +7,9 @@ const Paint := preload("res://render/vehicle_paint.gd")
 # Tiny temporary scenes exercise the real engine token lifecycle. This seam
 # gives them deterministic admission on every CI host and an exact two-item budget.
 class SizedInputs extends Dependencies:
-	func _estimate(_path: String, _seen: Dictionary) -> int: return 4096
-	func _available_budget() -> int: return 8192
+	var price := 4096
+	func _estimate(_path: String, _seen: Dictionary) -> int: return price
+	func _available_budget() -> int: return 2 * price
 
 var checks := 0
 var failures := 0
@@ -78,6 +79,7 @@ func _run() -> void:
 	broker.free()
 	_check("shutdown drains without callback", not completions.has("shutdown"))
 	await _warm_resources(paths)
+	await _paint_resources(paths)
 	await _burst_builds()
 	_check_costs()
 	for path in paths: DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -110,6 +112,12 @@ func _warm_resources(paths: Array[String]) -> void:
 		and stats.retained_bytes == 8192 and stats.reserved_bytes == 0 and stats.skipped == 1)
 	_check("limited warming leaves demand and its scene intact", completions == ["promoted", "failed:optional"]
 		and broker.retained(paths[0]) != null and broker._resources.size() == 1)
+	inputs.begin(PackedStringArray([paths[3]]), _complete.bind("far"), false)
+	_check("second neighbour cannot evict the nearer one", completions[-1] == "failed:far"
+		and inputs._resources.has_all([paths[1], paths[2]]) and not inputs.busy())
+	broker.cancel_warm()
+	_check("changing focus removes priority without dropping references", inputs._nearby.is_empty()
+		and inputs.stats().retained_items == 2)
 	broker.request(paths[1], _complete.bind("held"))
 	_check("prepared scene promotion does not issue an engine request", completions[-1] == "held"
 		and not broker.is_busy() and inputs.stats().promotions == 2)
@@ -141,13 +149,44 @@ func _warm_resources(paths: Array[String]) -> void:
 		Paint.resource_paths("gp-extra-300s-60", "jumper_t15").has("res://assets/vehicle-paints/extra-300s-60/jumper_t15.tres"))
 	var before: int = inputs.stats().started
 	inputs.begin(PackedStringArray([paths[2], paths[3]]), _complete.bind("cold paint"), true)
-	_check("cold paint demand reaches its builder without scheduling an optional read",
+	_check("tiny cold inputs reach the builder without a worker or a polling frame",
 		completions[-1] == "cold paint" and inputs.stats().started == before and not inputs.busy())
 	broker.free()
+
+func _paint_resources(paths: Array[String]) -> void:
+	var inputs := SizedInputs.new()
+	inputs.price = Dependencies.PAINT_MIN_BYTES
+	completions.clear()
+	inputs.begin(PackedStringArray([paths[0], paths[1]]), _complete.bind("guess"), false)
+	_check("predictions still start only one read", inputs.stats().active_jobs == 1)
+	inputs.begin(PackedStringArray([paths[0], paths[2]]), _complete.bind("selected"), true)
+	var stats := inputs.stats()
+	_check("demand promotes a matching prediction and starts the missing map immediately",
+		stats.promotions == 1 and stats.paint_started == 1 and stats.started == 2
+		and stats.retained_bytes + stats.reserved_bytes == stats.byte_limit)
+	var deadline := Time.get_ticks_msec() + 10000
+	while inputs.busy() and Time.get_ticks_msec() < deadline:
+		await process_frame
+		inputs.poll()
+	_check("only demand completes and owns the selected maps", completions == ["selected"]
+		and inputs.stats().retained_items == 2 and inputs.stats().reserved_bytes == 0)
+	inputs.begin(PackedStringArray([paths[1], paths[3]]), _complete.bind("abandoned"), true)
+	stats = inputs.stats()
+	_check("cold maps start together under the same byte cap", stats.active_jobs == 2
+		and stats.paint_started == 3 and stats.reserved_bytes == stats.byte_limit)
+	inputs.clear(true)
+	inputs.begin(PackedStringArray(), _complete.bind("replacement"), true)
+	_check("a replacement never waits for obsolete maps", completions == ["selected", "replacement"])
+	inputs.drain_on_exit()
+	_check("abandoned paint releases every reservation without retention or delivery",
+		not inputs.busy() and inputs.stats().reserved_bytes == 0 and inputs.stats().retained_items == 0
+		and completions == ["selected", "replacement"])
+
 
 func _burst_builds() -> void:
 	var broker: Node = load("res://ui/home_preview_resources.gd").new()
 	root.add_child(broker)
+	broker._dependencies = SizedInputs.new()
 	completions.clear()
 	broker.request_vehicle("gp-extra-300s-60", "", _complete.bind("first"))
 	_check("a single miss starts its procedural build immediately", completions == ["first"])
@@ -163,6 +202,14 @@ func _burst_builds() -> void:
 	broker.request_vehicle("stik-electric-6s", "", _complete.bind("cancelled"))
 	broker.cancel_for(self)
 	_check("launch cancels pending construction without holding Fly", not broker.is_busy() and not broker.foreground_busy())
+	broker.request_repaint("gp-extra-300s-60", "", _complete.bind("repaint"))
+	_check("repainting a compatible model bypasses the cold build delay", completions[-1] == "repaint")
+	broker.set_admissions_paused(true)
+	broker.request_repaint("gp-extra-300s-60", "", _complete.bind("paused"))
+	_check("repaints respect the flight admission gate", broker.foreground_busy() and completions[-1] == "repaint")
+	broker.cancel_for(self)
+	broker.set_admissions_paused(false)
+	_check("cancelled repaint cannot resume after launch", not broker.foreground_busy() and not completions.has("paused"))
 	broker.free()
 
 
@@ -174,18 +221,33 @@ func _check_costs() -> void:
 	_check("exported admission prices work without source files or import sidecars",
 		costs.charge(absent) == 131072 and costs.charge("res://unknown.glb") < 0)
 	var path := "user://ui05_embedded_cost_%d.glb" % OS.get_process_id()
-	_write_test_glb(path, "image/png")
+	var png := "89504e470d0a1a0a0000000d494844520000100000001000000000000000000000".hex_decode()
+	_write_test_glb(path, "image/png", png)
 	_check("embedded texture expansion is reserved even in a tiny geometry buffer",
 		Costs._glb_charge(path) >= 32 * 4096 * 4096)
-	_write_test_glb(path, "image/jpeg")
-	_check("GLB with unknown image expansion cannot be predicted", Costs._glb_charge(path) < 0)
+	_write_test_glb(path, "image/jpeg", png)
+	_check("a mismatched embedded MIME type fails closed", Costs._glb_charge(path) < 0)
+	var jpeg := Image.create(32, 64, false, Image.FORMAT_RGB8).save_jpg_to_buffer()
+	# Include a false frame marker in an APP segment before the real frame.
+	var embedded := "ffd8ffe1000dffc0000b08000100010100".hex_decode() + jpeg.slice(2)
+	_write_test_glb(path, "image/jpeg", embedded)
+	_check("JPEG pricing skips metadata and charges decoded pixels plus texture use",
+		Costs._glb_charge(path) == 2 * ((embedded.size() + 3) & ~3) + 48 * 32 * 64)
+	embedded[4] = 0xff
+	_write_test_glb(path, "image/jpeg", embedded)
+	_check("a JPEG segment cannot run past its buffer view", Costs._glb_charge(path) < 0)
+	_write_test_glb(path, "image/jpeg", jpeg.slice(0, -2))
+	_check("a truncated JPEG cannot be predicted", Costs._glb_charge(path) < 0)
+	_write_test_glb(path, "image/webp", jpeg)
+	_check("unpriced embedded codecs cannot be predicted", Costs._glb_charge(path) < 0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func _write_test_glb(path: String, mime: String) -> void:
+func _write_test_glb(path: String, mime: String, image: PackedByteArray) -> void:
+	var bin_size := (image.size() + 3) & ~3
 	var doc := {
-		"asset": {"version": "2.0"}, "buffers": [{"byteLength": 36}],
-		"bufferViews": [{"buffer": 0, "byteLength": 33}],
+		"asset": {"version": "2.0"}, "buffers": [{"byteLength": image.size()}],
+		"bufferViews": [{"buffer": 0, "byteLength": image.size()}],
 		"images": [{"bufferView": 0, "mimeType": mime}], "textures": [{"source": 0}],
 	}
 	var payload := JSON.stringify(doc).to_utf8_buffer()
@@ -194,12 +256,12 @@ func _write_test_glb(path: String, mime: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_32(0x46546c67)
 	f.store_32(2)
-	f.store_32(28 + payload.size() + 36)
+	f.store_32(28 + payload.size() + bin_size)
 	f.store_32(payload.size())
 	f.store_32(0x4e4f534a)
 	f.store_buffer(payload)
-	f.store_32(36)
+	f.store_32(bin_size)
 	f.store_32(0x004e4942)
-	f.big_endian = true
-	for word: int in [0x89504e47, 0x0d0a1a0a, 13, 0x49484452, 4096, 4096, 0, 0, 0]:
-		f.store_32(word)
+	f.store_buffer(image)
+	for pad in bin_size - image.size():
+		f.store_8(0)

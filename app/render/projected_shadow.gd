@@ -85,7 +85,11 @@ static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Ca
 ## solid; scissor and hash test alpha. A uniform alpha decides scissor and hash here (hash at its 50% mean); textured
 ## alpha cannot be tested by the solid mask and keeps the surface. Canopy glass is blended on the stock fleet.
 static func surface_casts(instance: MeshInstance3D, surface: int) -> bool:
-	var material := instance.get_active_material(surface)
+	return material_casts(instance.get_active_material(surface))
+
+
+## The parked preview checks the future caster set before changing any live override.
+static func material_casts(material: Material) -> bool:
 	if material is BaseMaterial3D:
 		var base := material as BaseMaterial3D
 		match base.transparency:

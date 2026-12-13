@@ -5,11 +5,14 @@ extends RefCounted
 const MIB := 1024 * 1024
 const ITEM_LIMIT := 32
 const BYTE_LIMIT := 192 * MIB
+const PAINT_JOB_LIMIT := 4
+const PAINT_MIN_BYTES := 8 * MIB # Estimate for a 1024² RGBA map and staging.
 var _admission_costs := preload("res://ui/home_preview_costs.gd").new()
 var _resources := {}
 var _costs := {}
 var _order: Array[String] = []
 var _tokens := {}
+var _nearby := {} # resident paths from earlier offers in the current ordered lookahead
 var _wanted := PackedStringArray()
 var _queue := PackedStringArray()
 var _callback := Callable()
@@ -19,6 +22,7 @@ var _bytes := 0
 var _reserved := 0
 var _limit := 0
 var _started := 0
+var _paint_started := 0
 var _hits := 0
 var _promotions := 0
 var _skipped := 0
@@ -27,7 +31,7 @@ var _skipped := 0
 func stats() -> Dictionary:
 	return {retained_items = _resources.size(), retained_bytes = _bytes, reserved_bytes = _reserved,
 		byte_limit = _limit, active_jobs = _tokens.size(), started = _started, hits = _hits,
-		promotions = _promotions, skipped = _skipped}
+		promotions = _promotions, skipped = _skipped, paint_started = _paint_started}
 
 
 func busy() -> bool:
@@ -37,6 +41,7 @@ func busy() -> bool:
 func begin(paths: PackedStringArray, callback: Callable, foreground: bool) -> void:
 	clear()
 	_callback = callback
+	if foreground: _nearby.clear()
 	_foreground = foreground
 	_complete = paths.size() <= ITEM_LIMIT
 	_limit = _available_budget()
@@ -57,10 +62,10 @@ func begin(paths: PackedStringArray, callback: Callable, foreground: bool) -> vo
 		elif _tokens.has(path):
 			if foreground:
 				_promotions += 1
-		elif not foreground:
+		elif foreground and ResourceLoader.has_cached(path):
+			_hits += 1
+		else:
 			_queue.append(path)
-	# When the player has already pressed the card, only join admitted work.
-	# Its ordinary builder can consume cold resources immediately.
 	poll()
 
 
@@ -73,6 +78,7 @@ func _available_budget() -> int:
 
 
 func cancel_warm(release: bool) -> void:
+	_nearby.clear()
 	if not _foreground:
 		clear(release)
 	elif release:
@@ -89,6 +95,7 @@ func clear(release := false) -> void:
 
 
 func _release_retained() -> void:
+	_nearby.clear()
 	_resources.clear()
 	_costs.clear()
 	_order.clear()
@@ -114,6 +121,7 @@ func take_scene(path: String) -> PackedScene:
 
 
 func _forget(path: String) -> void:
+	_nearby.erase(path)
 	_order.erase(path)
 	_resources.erase(path)
 	_bytes -= int(_costs[path])
@@ -141,10 +149,20 @@ func poll() -> void:
 	if not _callback.is_valid():
 		clear()
 		return
-	while not _queue.is_empty() and _tokens.is_empty():
+	# Predict one input at a time. A real selection gets one bounded batch
+	# alongside any stale tokens. Never wait a frame per map, or wait for
+	# unrelated work to free a slot. The builder handles the remainder.
+	while not _queue.is_empty() and (_foreground or _tokens.is_empty()):
+		if _foreground and _tokens.size() >= PAINT_JOB_LIMIT:
+			_skipped += _queue.size()
+			_complete = false
+			_queue.clear()
+			break
 		var path := _queue[0]
 		_queue.remove_at(0)
 		var cost := _estimate(path, {})
+		if _foreground and cost > 0 and cost < PAINT_MIN_BYTES:
+			continue
 		if not _make_room(cost):
 			_skipped += 1
 			_complete = false
@@ -157,6 +175,8 @@ func poll() -> void:
 			_tokens[path] = cost
 			_reserved += cost
 			_started += 1
+			if _foreground:
+				_paint_started += 1
 		else:
 			_complete = false
 	if not _queue.is_empty():
@@ -164,6 +184,11 @@ func poll() -> void:
 	for path in _wanted:
 		if _tokens.has(path):
 			return
+	# A second neighbour may use spare capacity but cannot evict the first.
+	# The stream cancels this ordering when focus, direction or selection changes.
+	if not _foreground:
+		for path in _wanted:
+			if _resources.has(path): _nearby[path] = true
 	var done := _callback
 	var result := _complete
 	clear()
@@ -183,7 +208,7 @@ func _make_room(cost: int) -> bool:
 	for key: String in _order.duplicate():
 		if _bytes + _reserved + cost <= _limit and _resources.size() + _tokens.size() < ITEM_LIMIT:
 			break
-		if key not in _wanted:
+		if key not in _wanted and not _nearby.has(key):
 			_forget(key)
 	return _bytes + _reserved + cost <= _limit and _resources.size() + _tokens.size() < ITEM_LIMIT
 

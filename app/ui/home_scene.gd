@@ -28,6 +28,7 @@ const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
 const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: RC cars, FPV quad, RC blimp
 const Conditions := preload("res://render/world/conditions.gd")
 const HomeRenderBudget := preload("res://render/home_render_budget.gd") # VQ-07h I2
@@ -576,6 +577,56 @@ func _prepare_preview(id: String, livery: String, generation: int) -> void:
 	if not is_inside_tree(): return
 	# Coalesce this frame's inputs, then let the resource loader work during the feedback draw.
 	await _preview_frame
+	if not _current_preview(id, livery, generation): return
+	if is_instance_valid(preview_resources) and preview_resources.has_method("request_repaint"):
+		var family := _repaint_family(id, livery)
+		if not family.is_empty() and VehiclePaint.can_repaint(airplane.root, family, livery):
+			_trace_preview_stage(generation, "resource_lookup")
+			_trace_preview_stage(generation, "resource_wait")
+			if _current_preview(id, livery, generation):
+				preview_resources.request_repaint(id, livery, _repaint_ready.bind(id, livery, generation))
+			return
+	_request_model(id, livery, generation)
+
+
+## Only a stock finish on the currently displayed base can inherit its parked geometry.
+func _repaint_family(id: String, livery: String) -> String:
+	if presentation_pending or airplane.get("aircraft_id", "") != id or Descriptor.built_is_custom(airplane):
+		return ""
+	if airplane.has("vehicle") and airplane.vehicle != VehiclePreview.Roster.GROUND:
+		return ""
+	var model: Node3D = airplane.root
+	if _shown_key != _preview_key(id, str(model.get_meta("vehicle_paint", ""))) or not _preview_geometry.has(_shown_key):
+		return ""
+	if model.has_node("NightKit") or model.has_node("HelicopterNightKit") or _preview_models.has(_preview_key(id, livery)):
+		return ""
+	return id if airplane.has("vehicle") else Catalog.visual_family(id)
+
+
+func _repaint_ready(ok: bool, id: String, livery: String, generation: int) -> void:
+	if not _current_preview(id, livery, generation): return
+	_trace_preview_stage(generation, "resource_ready")
+	_trace_preview_stage(generation, "repaint")
+	if not _current_preview(id, livery, generation): return
+	var family := _repaint_family(id, livery)
+	if not ok or family.is_empty() or not VehiclePaint.repaint_parked(airplane.root, family, livery):
+		_request_model(id, livery, generation)
+		return
+	# Transfer the single owner. A return to the previous colour must never find a stale hit.
+	var key := _preview_key(id, livery)
+	_preview_geometry[key] = _preview_geometry[_shown_key]
+	_preview_geometry.erase(_shown_key)
+	_preview_models.erase(_shown_key)
+	_preview_models[key] = airplane
+	_preview_order.erase(_shown_key)
+	_preview_order.append(key)
+	_shown_key = key
+	if airplane.has("vehicle"): airplane.livery = livery
+	_trace_preview_stage(generation, "repaint_commit")
+	if _current_preview(id, livery, generation): _finish_preview(true)
+
+
+func _request_model(id: String, livery: String, generation: int) -> void:
 	if not _current_preview(id, livery, generation): return
 	if is_instance_valid(preview_resources):
 		_trace_preview_stage(generation, "resource_lookup")

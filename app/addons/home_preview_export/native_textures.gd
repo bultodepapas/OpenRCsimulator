@@ -77,13 +77,22 @@ static func _verified(dir: String, features: PackedStringArray) -> Dictionary:
 	if artifact.length() != 64 or not artifact.is_valid_hex_number(false): return {}
 	file = FileAccess.open(dir.path_join("selected.scn"), FileAccess.READ)
 	if file == null or file.get_length() <= 0 or file.get_length() > MAX_BYTES: return {}
+	# The verifier inventories distinct reloaded texture objects. Two resources
+	# with the same pixels but different settings still incur two full charges.
+	if r.textures.size() < int(r.converted): return {}
 	var bytes := 3 * file.get_length() + 1024 * 1024
 	var formats := []
 	for texture: Variant in r.textures:
-		if not texture is Dictionary or int(texture.get("bytes", 0)) <= 0: return {}
+		if not texture is Dictionary: return {}
+		for field: String in ["bytes", "w", "h", "format"]:
+			var number: Variant = texture.get(field)
+			if typeof(number) not in [TYPE_INT, TYPE_FLOAT] or number <= 0 or number > MAX_BYTES or number != int(number): return {}
+		var digest := str(texture.get("sha256", ""))
+		if digest.length() != 64 or not digest.is_valid_hex_number(false): return {}
+		var format := int(texture.format)
+		if Native.format_feature(format).is_empty(): return {}
 		bytes += 3 * int(texture.bytes)
-		if not Native.format_feature(int(texture.format)).is_empty() and texture.format not in formats:
-			formats.append(texture.format)
+		if format not in formats: formats.append(format)
 	if formats.is_empty(): return {}
 	var record := {asset = source, source_sha256 = r.source_sha256, artifact_sha256 = artifact, charge = bytes, formats = formats}
 	for key: String in Native.DEVICE_KEYS:

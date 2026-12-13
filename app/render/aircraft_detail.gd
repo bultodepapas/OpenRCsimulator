@@ -78,6 +78,17 @@ static func lod_factor() -> float:
 	return 0.4 if _level == "low" else (2.0 if _level == "full" else 1.0)
 
 
+## A stock finish can request finer UV detail. Change the pre-preset value,
+## so a later quality change still scales the correct paint's bias.
+static func set_paint_bias(mi: MeshInstance3D, bias: float) -> void:
+	if mi.has_meta(ORIGINAL):
+		var original: Vector2 = mi.get_meta(ORIGINAL)
+		mi.set_meta(ORIGINAL, Vector2(bias, original.y))
+		_apply_mesh(mi)
+	else:
+		mi.lod_bias = bias
+
+
 static func _apply_mesh(mi: MeshInstance3D) -> void:
 	var original: Vector2 = mi.get_meta(ORIGINAL)
 	mi.lod_bias = clampf(original.x * lod_factor(), 0.001, 128.0)

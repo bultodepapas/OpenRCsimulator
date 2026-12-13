@@ -95,7 +95,7 @@ static func _with_dependencies(path: String, charge: int, seen: Dictionary) -> i
 
 ## glTF source buffer bytes alone omit embedded image expansion, importer-created
 ## channel maps and geometry staging. Budget a plain embedded buffer plus all uses
-## of its PNG textures. Other codecs, compressed/sparse geometry and data URIs
+## of its PNG and JPEG textures. Other codecs, compressed/sparse geometry and data URIs
 ## have no certified expansion on this route and are left to a real selection.
 static func _glb_charge(path: String) -> int:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -136,23 +136,27 @@ static func _glb_charge(path: String) -> int:
 	var pixels: Array[int] = []
 	for image: Dictionary in images:
 		var idx := int(image.get("bufferView", -1))
-		if idx < 0 or idx >= views.size() or image.get("mimeType") != "image/png":
+		if idx < 0 or idx >= views.size() or image.has("uri"):
 			return -1
 		var view: Dictionary = views[idx]
 		var offset := int(view.get("byteOffset", 0))
 		var length := int(view.get("byteLength", -1))
-		if view.get("buffer", -1) != 0 or offset < 0 or length < 33 or offset + length > bin_size:
+		if view.get("buffer", -1) != 0 or offset < 0 or length < 33 or length > declared_size - offset:
 			return -1
 		f.seek(start + offset)
 		f.big_endian = true
-		if f.get_32() != 0x89504e47 or f.get_32() != 0x0d0a1a0a or f.get_32() != 13 or f.get_32() != 0x49484452:
+		var area := -1
+		match image.get("mimeType"):
+			"image/png":
+				if f.get_32() != 0x89504e47 or f.get_32() != 0x0d0a1a0a or f.get_32() != 13 or f.get_32() != 0x49484452:
+					return -1
+				area = _pixels(f.get_32(), f.get_32())
+			"image/jpeg":
+				area = _jpeg_pixels(f, length)
+		if area <= 0:
 			return -1
-		var width := f.get_32()
-		var height := f.get_32()
-		if width <= 0 or height <= 0 or width > 32768 or height > 32768:
-			return -1
-		pixels.append(width * height)
-		expanded += 16 * width * height
+		pixels.append(area)
+		expanded += 16 * area
 	var textures: Array = doc.get("textures", [])
 	var uses := {}
 	_count_texture_uses(doc.get("materials", []), uses)
@@ -166,6 +170,53 @@ static func _glb_charge(path: String) -> int:
 			return -1
 		expanded += 32 * pixels[image] * maxi(1, int(uses.get(index, 0)))
 	return expanded
+
+
+static func _pixels(width: int, height: int) -> int:
+	if width <= 0 or height <= 0 or width > 32768 or height > 32768:
+		return -1
+	return width * height
+
+
+## Read only the header of an embedded 8-bit baseline or progressive JPEG.
+## Walk segment lengths so a thumbnail inside APP metadata cannot set the price.
+static func _jpeg_pixels(f: FileAccess, length: int) -> int:
+	var start := f.get_position()
+	var end := start + length - 2
+	f.seek(end)
+	if f.get_16() != 0xffd9:
+		return -1
+	f.seek(start)
+	if f.get_16() != 0xffd8:
+		return -1
+	var limit := mini(end, start + 65536)
+	var area := -1
+	for segment in 64:
+		if f.get_position() + 4 > limit:
+			return -1
+		var marker := f.get_16()
+		var size := f.get_16()
+		var next := f.get_position() + size - 2
+		if size < 2 or next > limit:
+			return -1
+		if marker in [0xffc0, 0xffc2]: # Start of frame
+			if area != -1 or size < 8 or f.get_8() != 8:
+				return -1
+			var height := f.get_16()
+			var width := f.get_16()
+			var channels := f.get_8()
+			area = _pixels(width, height)
+			if area < 0 or channels not in [1, 3] or size != 8 + 3 * channels:
+				return -1
+		elif marker == 0xffda: # Start of scan
+			if size < 8 or next >= end:
+				return -1
+			var components := f.get_8()
+			return area if components in [1, 2, 3] and size == 6 + 2 * components else -1
+		elif marker not in [0xffc4, 0xffdb, 0xffdd, 0xfffe] and not (marker >= 0xffe0 and marker <= 0xffef):
+			return -1
+		f.seek(next)
+	return -1
 
 
 static func _count_texture_uses(data: Variant, uses: Dictionary) -> void:
