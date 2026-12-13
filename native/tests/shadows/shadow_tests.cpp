@@ -1,4 +1,5 @@
 #include "fixture.hpp"
+#include "stik_fixture.hpp"
 #include "oracle.hpp"
 #include "math_cases.hpp"
 #include "tape_io.hpp"
@@ -78,6 +79,12 @@ int main(int argc, char** argv) try {
     }
     if (argc != 3) return 2;
     const std::string command = argv[1];
+    if (command == "stik") {
+        const auto model = shadows::stik::read(argv[2]);
+        std::cout << "PASS Stik poses=" << model.frames.size() << " triangles=" << model.indices.size()/3
+                  << " sha256=" << model.digest << '\n';
+        return 0;
+    }
     if (command == "write") {
         write_fixture(argv[2]);
         return 0;

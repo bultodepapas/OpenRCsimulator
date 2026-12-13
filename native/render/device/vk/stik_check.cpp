@@ -1,0 +1,202 @@
+#include "stik_check.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iostream>
+#include <fstream>
+#include <stdexcept>
+
+namespace shadows::stik {
+namespace {
+constexpr int side = 1024, width = 1920, height = 1080;
+
+struct Point { double x, y, z; };
+struct Hit { double depth = 1; unsigned role = 7; };
+
+// Independent binary64 orthographic projection and barycentric depth at texel centres.
+// Compare actual triangle coverage, including holes and thin components.
+std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0) {
+    const int w = eye ? width : side, h = eye ? height : side;
+    std::vector<Point> projected;
+    projected.reserve(fixture.frames[pose].size());
+    for (auto p : fixture.frames[pose]) {
+        const double x = double(p.x)*view.heading;
+        const double zWorld = double(p.z)*view.heading + view.travel;
+        const double y = double(p.y) + view.lift;
+        double u = x*double(view.light_y) - y*view.light_x;
+        double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
+        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 || y <= 0)
+            throw std::runtime_error("incomplete Stik coverage");
+        Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
+        if (eye) {
+            const double scale = width/double(view.width);
+            q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
+                 .5 - (.6*y+.8*zWorld)/32};
+        }
+        if (snap > 0) {
+            q.x = std::round(q.x*snap)/snap;
+            q.y = std::round(q.y*snap)/snap;
+        }
+        if (!(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
+            throw std::runtime_error("clipped Stik projection");
+        projected.push_back(q);
+    }
+    std::vector<Hit> result(w*h);
+    const auto& idx = fixture.indices;
+    for (size_t i = 0; i < idx.size(); i += 3) {
+        auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
+        const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
+        const double det = bx*cy - by*cx;
+        if (std::abs(det) < 1e-12) continue;
+        // After snapping, pixel centres can land exactly on long horizontal or
+        // vertical edges. Apply the upper/left ownership rule only to that control.
+        auto inclusive = [det](Point p, Point q) {
+            if (det < 0) std::swap(p,q);
+            return p.y > q.y || (p.y == q.y && p.x < q.x);
+        };
+        const int x0 = int(std::min({a.x,b.x,c.x})), x1 = int(std::max({a.x,b.x,c.x}));
+        const int y0 = int(std::min({a.y,b.y,c.y})), y1 = int(std::max({a.y,b.y,c.y}));
+        for (int y = y0; y <= y1; ++y) {
+            for (int x = x0; x <= x1; ++x) {
+                const double dx = x+.5-a.x, dy = y+.5-a.y;
+                const double e0 = dx*cy-dy*cx, e1 = bx*dy-by*dx, e2 = det-e0-e1;
+                if (e0*det < 0 || e1*det < 0 || e2*det < 0) continue;
+                if (snap > 0 && ((e0 == 0 && !inclusive(c,a)) || (e1 == 0 && !inclusive(a,b)) ||
+                                 (e2 == 0 && !inclusive(b,c)))) continue;
+                const double s = e0/det, t = e1/det;
+                const double z = a.z+s*(b.z-a.z)+t*(c.z-a.z);
+                auto& hit = result[y*w+x];
+                if (z < hit.depth) hit = {z, unsigned(fixture.frames[pose][idx[i]].role)};
+            }
+        }
+    }
+    return result;
+}
+// Diagnostic sRGB preview of the checked linear attachment, before display composition.
+void save(const std::filesystem::path& path, std::span<const float> color) {
+    std::ofstream file(path, std::ios::binary);
+    file.exceptions(std::ios::badbit | std::ios::failbit);
+    file << "P6\n" << width << " " << height << "\n255\n";
+    std::array<unsigned char, width*3> row;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int k = 0; k < 3; ++k) {
+                float v = std::clamp(color[4*(y*width+x)+k], 0.f, 1.f);
+                float srgb = v <= .0031308f ? 12.92f*v : 1.055f*std::pow(v, 1.f/2.4f)-.055f;
+                row[3*x+k] = static_cast<unsigned char>(std::lround(srgb*255));
+            }
+        }
+        file.write(reinterpret_cast<const char*>(row.data()), row.size());
+    }
+    file.close();
+}
+} // namespace
+
+View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
+    float minY = 1;
+    for (auto p : fixture.frames.at(pose)) minY = std::min(minY, p.y);
+    if (orientation >= 4) {
+        // Three ordered samples each way at constant clearance. No physical clock.
+        const float heading = orientation < 7 ? 1.f : -1.f;
+        // The fuselage datum sits forward of the bounds centre. Centre the
+        // whole sweep, including the tail, before offsetting either heading.
+        auto [front, back] = std::minmax_element(fixture.frames[pose].begin(), fixture.frames[pose].end(),
+            [](auto a, auto b) { return a.z < b.z; });
+        const float center = .5f*(front->z + back->z);
+        const float travel = (.18f * (1 - int((orientation-4)%3)) - center) * heading;
+        return {.70710678f, .70710678f, 0.f, 3.6f, .12f-minY, heading, travel};
+    }
+    const bool low = orientation >= 2;
+    const float sign = orientation % 2 == 0 ? 1.f : -1.f;
+    return {sign * (low ? .9961947f : .70710678f), low ? .08715574f : .70710678f,
+            low ? -2.4f*sign : 0.f, low ? 7.f : 3.f, .002f-minY, 1.f, 0.f};
+}
+
+void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
+             std::span<const float> depth, std::span<const float> diagnostics,
+             std::span<const float> color, const std::filesystem::path& directory) {
+    if (depth.size() != side*side || diagnostics.size() != 2*width*height || color.size() != 4*width*height)
+        throw std::runtime_error("wrong Stik readback size");
+    auto reference = raster(fixture, pose, view, false);
+    const double grid = std::ldexp(1., int(std::min(24u, subpixelBits)));
+    const auto camera = raster(fixture, pose, view, true);
+    const auto snappedEye = raster(fixture, pose, view, true, grid);
+    const auto snapped = raster(fixture, pose, view, false, grid);
+    int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
+    int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
+    std::array<unsigned,7> hits{}, lost{};
+    for (size_t i = 0; i < reference.size(); ++i) {
+        if (!(depth[i] >= 0 && depth[i] <= 1)) throw std::runtime_error("invalid Stik depth");
+        snappedDiff += (depth[i] < 1) != (snapped[i].depth < 1);
+        const auto hit = reference[i];
+        if (hit.role == 7) {
+            extra += depth[i] < 1;
+            continue;
+        }
+        ++hits[hit.role];
+        missed += depth[i] == 1;
+        if (std::abs(depth[i]-hit.depth) > .00025) {
+            ++wrongDepth;
+            ++lost[hit.role];
+        }
+    }
+    // The camera widths are specified in whole millimetres. Use exact
+    // rational arithmetic for the runway row, including ties at 3.6 m.
+    const int spanMM = int(std::lround(view.width*1000));
+    for (int y = 0; y < height; ++y) {
+        const int64_t numer = int64_t(2*y+1-height)*spanMM*side*5;
+        const int64_t denom = 4LL*1000*3*width;
+        const int v = int(std::floor(side/2 + double(numer)/denom));
+        for (int x = 0; x < width; ++x) {
+            const auto sample = diagnostics.subspan(2*(y*width+x), 2);
+            const float role = sample[0]-16*stamp;
+            if (!(role >= 0 && role <= 7 && role == std::floor(role)))
+                throw std::runtime_error("wrong Stik surface or stale stamp");
+            const auto rgb = color.subspan(4*(y*width+x), 4);
+            if (rgb[3] != sample[0] || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
+                throw std::runtime_error("invalid Stik color");
+            auto mismatch = [&](Hit expected) {
+                return role != expected.role || (role != 7 && !(std::abs(sample[1]-expected.depth) < .00004));
+            };
+            eyeErrors += mismatch(camera[y*width+x]);
+            snappedEyeErrors += mismatch(snappedEye[y*width+x]);
+            if (role != 7) {
+                ++visible;
+                continue;
+            }
+            if (sample[1] != 0 && sample[1] != 1) throw std::runtime_error("invalid visibility");
+            constexpr std::array albedo{.42f, .46f, .49f};
+            for (size_t k = 0; k < 3; ++k)
+                if (std::abs(rgb[k]-albedo[k]*(sample[1] == 0 ? .22f : 1.f)) > 1e-5f)
+                    throw std::runtime_error("wrong Stik ground color");
+            const double worldX = view.center + (x+.5-width/2)*view.width/width;
+            const int u = int(std::floor((1+worldX*view.light_y)*side/2));
+            const bool inside = u >= 0 && u < side && v >= 0 && v < side;
+            const bool shadow = inside && reference[v*side+u].depth < 1;
+            const bool snappedShadow = inside && snapped[v*side+u].depth < 1;
+            snappedGround += sample[1] != (snappedShadow ? 0.f : 1.f);
+            blocked += sample[1] == 0;
+            wrongGround += sample[1] != (shadow ? 0.f : 1.f);
+        }
+    }
+    std::cout << " pose=" << pose << " sun_x=" << view.light_x << " eye_px=" << visible
+              << " shadow_px=" << blocked << " missed=" << missed << " extra=" << extra
+              << " snapped_diff=" << snappedDiff << " eye_errors=" << eyeErrors << " snapped_eye=" << snappedEyeErrors
+              << " depth_errors=" << wrongDepth << " ground_errors=" << wrongGround
+              << " snapped_ground=" << snappedGround << " strut_errors=" << lost[5] << "/" << hits[5] << " roles=";
+    for (size_t r = 0; r < hits.size(); ++r) std::cout << lost[r] << "/" << hits[r] << ",";
+    std::cout << '\n';
+    // Account for subpixel snapping and ties independently of total silhouette area.
+    if (!hits[5]) throw std::runtime_error("no observable nose strut");
+    if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
+    if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
+    for (size_t r = 1; r < hits.size(); ++r)
+        if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost gear depth");
+    if (snappedDiff > 8 || snappedGround > 80)
+        throw std::runtime_error("Stik raster mismatch");
+    if (visible < 1000 || blocked < 1000 || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)
+        throw std::runtime_error("Stik coverage mismatch");
+    if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
+}
+} // namespace shadows::stik

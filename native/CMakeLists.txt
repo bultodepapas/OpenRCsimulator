@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(SHADOW_DEVICE "none" CACHE STRING "Standalone lab backend (none or vk)")
 set_property(CACHE SHADOW_DEVICE PROPERTY STRINGS none vk)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
-add_library(scene_v1 STATIC presentation/scene_v1.cpp)
+add_library(scene_v1 STATIC presentation/scene_v1.cpp presentation/stik_fixture.cpp)
 target_include_directories(scene_v1 PUBLIC presentation/include)
 target_link_libraries(scene_v1 PRIVATE OpenSSL::Crypto)
 

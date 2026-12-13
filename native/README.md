@@ -1,6 +1,6 @@
 # Standalone shadow lab
 
-VQ-04b-S00/S01/S03/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable takes a procedural tape and owns its own window. It has no flight session, installed model loader or Metal backend.
+VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape or an [offline Stik capture](#ugly-stik-comparison) and owns its own window. It has no flight session, installed model loader or Metal backend.
 
 ## Build and run
 
@@ -36,7 +36,7 @@ For a virtual X display prefix each display command with `xvfb-run -a -s '-scree
 
 ## What to inspect
 
-Each positive arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The checks compare all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
+Each positive shelter arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The checks compare all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
 
 | Mode | Expected coverage |
 | --- | --- |
@@ -48,6 +48,44 @@ Each positive arm submits 19 views across 16 frames. A single slot waits for a f
 Use `hard --fault=allocation`, `pipeline`, `readback` or `flip` as separate fault values. Use `split --fault=omit` to remove the wing contribution after its world draws have been withdrawn. CTest checks the intended failure message and exit status for each.
 
 Light space uses U = (Ly, −Lx, 0), V = +Z, depth = 0.5 − dot(P,L)/128. The world covers ±16 m on both axes and ±64 m along L. Reject geometry outside the padded volume. The normal wing tile covers 3 m centred on the projected vertices with at least two texels of guard on each side. The shader corrects the receiver reference at each tap for **horizontal** surfaces. The comparison margin of 0.000002 is specific to this fixture. The 5° frame extends the runway to x = −48 m and translates the eye. Unit direct light is held fixed to isolate coverage. This does not calibrate sky brightness, bias for real models, frame rate or display latency.
+
+## Ugly Stik comparison
+
+The [exporter](../tools/shadows/export_stik_fixture.gd) observes the stock Jensen Ugly Stik 60 once using the pinned Godot builder. It selects visible shadow casters at full detail, includes the stationary propeller and hub, and applies the existing surface-level material rules. The Vulkan executable consumes only the resulting binary. It has no engine dependency. The export is a test input under the [comparison exception](../docs/plans/native-shadows/implementation.md#standalone-build-and-input). Keep it out of game packages.
+
+Use the [repository generation command](../tools/shadows/README.md#stock-stik-comparison-export) first. With `work` still set, pass the absolute fixture path to CMake. Omission keeps the original shelter suite. The Vulkan tests need the display and validation setup above.
+
+```bash
+cmake -S native -B "$work/stik-build" -DCMAKE_BUILD_TYPE=Release \
+  -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=ON -DSHADOW_STIK_FIXTURE="$work/stock/stik.bin"
+cmake --build "$work/stik-build" --config Release
+ctest --test-dir "$work/stik-build" -C Release --output-on-failure --no-tests=error
+"$work/stik-build/render/device/vk/shadow_lab" "$work/stock/stik.bin" stik --frames="$work/frames"
+```
+
+For CPU only, pass the same fixture to a separate `SHADOW_DEVICE=none` build. Check for `stik_positions` and `stik_admission`. Vulkan adds `shadow_vk_stik` and four fault cases. The optional `--frames` argument requires a new absolute directory with an existing parent. It writes numbered 1920×1080 binary PPM previews in sRGB from the linear attachment. The aircraft uses diagnostic colors. These previews precede display composition.
+
+### Geometry and controls
+
+The [reader](presentation/stik_fixture.cpp) admits the reviewed 6,364,472-byte capture from Linux x86-64 Godot 4.8-beta2. Payload SHA-256 is `c93a46a065dee6cb4b50649c0fdce7f08824bcc77ef1e0e9381549c98fd9ac52`. A changed engine or model can change this digest. Review the model, manifest, vertex order and controls before accepting another baseline. Eight [malformed and altered inputs](tests/shadows/stik_admission.py) include a rehashed change to an otherwise valid rigid surface.
+
+The header is ASCII `ORCSTIK1` followed by 32 SHA-256 bytes. The little-endian payload starts with two u32 counts for 135 surfaces and ten poses. Each surface stores role, vertex count, index count and relative channel count as u32, followed by XYZ binary32 positions, local u32 triangle indices and one XYZ displacement stream per channel. Each pose supplies four XYZ columns per surface (basis and origin), signed binary32 weights and, for flexible surfaces only, independent GDScript position witnesses. Vertex error must stay below 2 µm per component. This checks CPU reconstruction against the exported arithmetic. It does not measure Godot GPU skinning.
+
+Roles 0–6 cover the airframe, left wheel, right wheel, nose wheel, main structure, nose strut and spring. Role 7 is the lab ground. Check the manifest for source hashes, contact IDs, node paths, channel order and per-surface counts. C++ keeps the original 251,158 vertices and 176,364 triangles. One index buffer and a single position upload per changed pose feed the eye and light passes. The held frame reuses the upload. The lab retains decoded poses for comparison and reads back full attachments, so these runs cannot establish production memory or speed.
+
+### Reading the 19 submissions
+
+- Views 1–4 use both light directions at 45° and 5° above the horizon.
+- Views 5–10 move the aircraft across three longitudinal offsets each way, 120 mm above a flat receiver. The 3.6 m view centres the full sweep on the longitudinal bounds, with samples 180 mm apart. These are synthetic samples without an assigned airspeed.
+- Views 11–19 compress each main separately by 20 mm, then drive the nose through 42, 43, 44 and 60 mm. Bank 12° with −20° steering and asymmetric gear loads, hold, then release. Outside the moving pass, the lowest vertex is kept 2 mm above the plane. This fixture cannot establish the instant of tyre contact.
+
+The aircraft alone writes a 1024² D32F map with 2 m span and 4 m depth. Ground visibility uses binary occupancy because every caster is above the plane. The [independent rasterizer](render/device/vk/stik_check.cpp) scores both missing and extra coverage, depth, visible surface roles, camera depth, submission identity and linear ground RGB. Keep raw ideal-geometry errors alongside results after subpixel snapping and top-left edge ownership. Counts are engineering checks for this specific sample grid. A role with zero light-side hits provides no visibility evidence in that view. The strut must contribute in every view.
+
+In the readback, `missed`, `extra`, `eye_errors`, `depth_errors` and `ground_errors` use the unsnapped projection. The three `snapped_*` counters give the comparison after snapping. For the 3.6 m camera the ground row pitch is exactly 1.6 texels per pixel. The shader resolves row boundaries within 1/4096 texel to the integer row, and the CPU independently evaluates the ratio from millimetres. Preserve both comparisons when evaluating a change.
+
+The test rejects more than 100 ideal-map coverage differences, 200 depth differences over 1 mm or 500 ideal ground pixel differences. After snapping, its limits are 8 map texels, 80 ground pixels and 150 camera identity or depth differences (1.28 mm). The gear check allows at most four errors plus 5% of each role's light-side hits. These tolerances leave room for edge ties on this diagnostic fixture. They carry no production quality or performance guarantee.
+
+Inject one fault at a time with `--fault=wire` (remove just the straight wire section from the light pass), `wheel` (remove the left wheel from the eye), `color` (leave shadowed ground bright) or `stale` (freeze translation). The verifier requires each failure to name its intended cause. See the [landing gates](../docs/plans/native-shadows/stik.md) for real flight, self-shadow, material coverage, damage and device work still required.
 
 ## Frozen tape profile
 
