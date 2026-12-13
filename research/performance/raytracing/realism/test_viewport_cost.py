@@ -107,6 +107,19 @@ class ViewportCostTest(unittest.TestCase):
             pair(self.runs, 2, lake=True)
         with self.assertRaisesRegex(ValueError, "unexpected frame"):
             pair(self.runs, 2, reduced=True)
+        with self.assertRaisesRegex(ValueError, "require reduced"):
+            pair(self.runs, 2, club=True, ambient=3)
+        for root in self.runs:
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            if trial["flags"]:
+                for stage in ("before", "after"):
+                    trial[stage].update(samples=4, ambient_samples=3)
+                path.write_text(json.dumps(trial))
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace("vulkan-4x,", "vulkan-4x-reduced-ambient3,"))
+        result = pair(self.runs, 2, reduced=True, ambient=3)
+        self.assertEqual(result["inputs"]["routes"]["candidate"]["ambient_samples"], 3)
         path = self.runs[0] / "result.json"
         trial = json.loads(path.read_text())
         trial["after"]["tlas_instances"] = 1

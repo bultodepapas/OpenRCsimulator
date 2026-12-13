@@ -56,6 +56,8 @@ func _initialize() -> void:
 		_workload = "club-stik-lake-1440-vulkan-4x"
 	if "--rt_samples=4" in OS.get_cmdline_user_args() or "--rt_realism=reduced" in OS.get_cmdline_user_args():
 		_workload += "-reduced"
+		if "--rt_ambient=3" in OS.get_cmdline_user_args():
+			_workload += "-ambient3"
 	_variant = 3389128 if _candidate else 0
 	_round = int(OS.get_environment("OPENRC_RT_ROUND"))
 	_limit = int(OS.get_environment("OPENRC_RT_FRAMES"))

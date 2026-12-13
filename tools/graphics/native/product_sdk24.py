@@ -276,7 +276,7 @@ def candidate_launchers() -> dict[str, bytes]:
         "OpenRC Simulator.cmd": launcher(),
         "Standard Graphics.cmd": launcher(" --rendering-method gl_compatibility"),
         "FSR3 Analytical.cmd": launcher(settings='set "OPENRC_GRAPHICS_PROFILE=high"\r\nset "OPENRC_RECONSTRUCTION=fsr3_quality"\r\n'),
-        "EXPERIMENTAL.txt": ("OpenRC SDK 2.4 candidate: experimental Windows/Vulkan build.\r\n"
+        "EXPERIMENTAL.txt": (product.SCOPE + "OpenRC SDK 2.4 candidate: experimental Windows/Vulkan build.\r\n"
                              "Requires a Vulkan-capable graphics driver and Microsoft Visual C++ v14 x64 redistributable.\r\n"
                              "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/\r\n"
                              "Provider support, rendered quality, stability and performance are not qualified.\r\n"

@@ -29,3 +29,9 @@ Reject the first configuration for the 2.5 ms target. The reduced trials fit the
 [Motion check](motion.json) on Uranio used the same validation setup as [V1d](../VQ-RTL-V1d/README.md). Across four runs the 192 first draws all matched the corresponding held images and hit masks. Both sample counts produced identical ordered hit masks per path. The reduced trial visibly increases grain across the field and aircraft. Keep it diagnostic. The crops below show the same bank at −1.5 m, 16/4/1 above and 4/1/1 below.
 
 ![Banked Stik and grass at both ray counts](bank.png)
+
+## Three ambient rays
+
+[Club at noon](ambient3.json) on Uranio with 4/3/1 took 2.081, 2.088 and 2.068 ms over Off at paired p95. Same 1080p protocol and memory readings as 4/1/1. This editor includes the P2 sequence change. Sampling stayed frozen at frame zero. One timing exit warned about four objects. A separate verbose motion exit identified MP3 and WAV streams and their playbacks. The timing log lacks their identities.
+
+[Level and banked passes](ambient3-motion.json) repeated all 192 first draws against their held images and masks under validation. At 25 held positions per path, the 16/4/1 controls from the two builds matched exactly, as did hit masks at all three rates. Mean per-image RGB RMSE over the 896×464 crop in 8-bit display units against 16/4/1 fell from 4.761 to 2.344 level and 5.407 to 2.642 banked when switching from one to three ambient rays. The MAE fields use the largest absolute channel difference per pixel. These measure agreement with the more expensive profile. Independent image quality, moving native flight and full frame pacing still need verification. Keep this choice opt-in.

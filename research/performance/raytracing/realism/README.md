@@ -42,7 +42,7 @@ For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#cl
 * Club uses `--visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --time-of-day=12:00`.
 * Lake uses `--lake_target=level --time-of-day=08:00` at 2560×1440.
 
-Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts.
+Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts. For the [three-ray Club trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays), use `--rt_samples=4 --rt_ambient=3` on both arms, `--rt_realism=combined` only with Full and `--reduced --ambient 3` on the reader.
 
 [paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
@@ -192,6 +192,8 @@ Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into 
 [Light slot prediction](e2-light-slots.patch) extends the same switch. Run [the seeded comparison](e2_light_probe.gd) under `res://realism/` with the current light selection script and a fresh `--out=<file.json>`. To exercise the controller, capture the stock Stik with `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined` and a fixed Club seed. Repeat with `--rt_gate_audit=on`. Compare PNGs, inspect `lights.slot_audit` and check actual matched counts separately. [Results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#light-slots)
 
 [Source reporting](e2-light-buffer.patch) adds a developer-only view of the last omni and spot buffer. Set `OPENRC_RT_LIGHT_REPORT=1` before starting the combined flight comparison. Inspect `lights.list[].in_light_buffer` only on the source-ID route. A selected light can be outside the view. The report includes runtime IDs and adds work, so disable it for timings. [Night results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#last-view)
+
+[Cloth transform prediction](e2-cloth.patch) uses the same `--rt_gate_audit=on` switch. Inspect `motion_proxies.cloth_audit` alongside the static and light reports. Run [the motion checks](../../../../app/tests/test_rt_motion_proxies.gd) on the custom editor for the numeric comparison and the official editor for the fallback. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#cloth-transforms)
 
 ## Bounded albedo residency
 

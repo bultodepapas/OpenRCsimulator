@@ -1,0 +1,41 @@
+{
+  "editor_sha256": "242b7f04b3999e5dca47d87c18f40ed546a154a5ea758ae495362c97ebd27f5d",
+  "adapter": "RTX 3090",
+  "driver": "621.40",
+  "clothsettled": "E2a cloth { \"comparisons\": 124, \"errors\": 2, \"pieces\": 734 }",
+  "clothmain": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "motion": {
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "slots": null,
+    "marks": null
+  },
+  "clothwatch": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "motion": {
+      "cloth_audit": {
+        "comparisons": 2,
+        "errors": 0,
+        "pieces": 14
+      },
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "slots": {
+      "comparisons": 258,
+      "errors": 0,
+      "selected": 3612
+    },
+    "marks": {
+      "actions": 34,
+      "comparisons": 1,
+      "errors": 0
+    }
+  }
+}

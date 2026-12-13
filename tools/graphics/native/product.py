@@ -639,8 +639,23 @@ def verify_engine() -> tuple[dict, dict, list[Path]]:
     return editor, template, sorted(entries)
 
 
+SCOPE = ("OpenRC Simulator is for recreational simulation only.\r\n"
+         "It does not provide certified training or control real vehicles.\r\n"
+         "Third-party components have separate terms. See the licenses directory.\r\n")
+
+
+def notice_hashes(folder: Path) -> dict[str, str]:
+    """Inventory the notices staged with this specific Windows package."""
+    if not folder.is_dir() or is_link(folder):
+        raise RuntimeError("engine licenses are missing")
+    entries = sorted(folder.iterdir())
+    if not entries or any(not path.is_file() or is_link(path) for path in entries):
+        raise RuntimeError("engine license directory is empty or contains non-file entries")
+    return {path.name: sha(path) for path in entries}
+
+
 def launcher_files() -> dict[str, bytes]:
-    launchers = {}
+    launchers = {"README.txt": SCOPE.encode("utf-8")}
     for name, args in (("OpenRC Simulator.cmd", ""), ("Standard Graphics.cmd", " --rendering-method gl_compatibility")):
         launchers[name] = ("@echo off\r\nsetlocal\r\ncd /d \"%~dp0\"\r\n"
                            f'start "" "%~dp0OpenRC Simulator.exe"{args}\r\nendlocal\r\n').encode("utf-8")
@@ -686,14 +701,15 @@ def verify_product() -> dict:
     if (not isinstance(files, dict) or not (OUTPUT / "openrc_ground_vehicle.dll").is_file()
             or sha(OUTPUT / "openrc_ground_vehicle.dll") != files.get("app/native/ground_vehicle/openrc_ground_vehicle.dll")):
         raise RuntimeError("product ground-vehicle sidecar differs from its source snapshot")
-    if not (OUTPUT / "licenses").is_dir() or not list((OUTPUT / "licenses").iterdir()):
-        raise RuntimeError("product engine licenses are missing")
+    notices = notice_hashes(OUTPUT / "licenses")
+    if "licenses" in receipt and receipt["licenses"] != notices:
+        raise RuntimeError("product notices differ from the package inventory")
     return receipt
 
 
 def package_product(snapshot: dict) -> dict:
     editor, template, licenses = verify_engine()
-    license_hashes = {path.name: sha(path) for path in licenses}
+    license_hashes = notice_hashes(ENGINE / "licenses")
     verify_tree(SNAPSHOT, SNAPSHOT_RECEIPT, SNAPSHOT_FORMAT, ignore_cache=True)
     if OUTPUT.exists():
         verify_tree(OUTPUT, PACKAGE_RECEIPT, PACKAGE_FORMAT)
@@ -739,6 +755,8 @@ def package_product(snapshot: dict) -> dict:
             target = staging / "licenses" / path.name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+        if notice_hashes(staging / "licenses") != license_hashes:
+            raise RuntimeError("staged notices differ from preflight")
         for name, content in launcher_files().items():
             (staging / name).write_bytes(content)
         for label in ("editor", "template_release"):
@@ -749,7 +767,7 @@ def package_product(snapshot: dict) -> dict:
                    "engine_version": editor["version"], "editor_sha256": editor["executable_sha256"],
                    "template_sha256": template["executable_sha256"], "sources": editor["sources"],
                    "integration": editor["integration"], "runtime": editor["runtime"],
-                   "snapshot_sha256": files[SNAPSHOT_RECEIPT], "import_report": import_report,
+                   "licenses": license_hashes, "snapshot_sha256": files[SNAPSHOT_RECEIPT], "import_report": import_report,
                    "export_report": result["report"],
                    "unsupported_import_settings": final_snapshot.get("unsupported_import_settings", []),
                    "cache_origin": final_snapshot.get("cache_origin", {}), "files": files}

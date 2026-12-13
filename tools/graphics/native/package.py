@@ -154,10 +154,8 @@ def main() -> int:
                 digest(CANDIDATE / name) != expected["expected_final_sha256"]):
             raise RuntimeError(f"candidate app integration is stale: {name}")
 
-    licenses = engine / "licenses"
-    license_entries = list(licenses.iterdir())
-    license_files = sorted(path for path in license_entries if path.is_file())
-    if not license_files or len(license_files) != len(license_entries):
+    license_files = sorted((engine / "licenses").iterdir())
+    if not license_files or any(not path.is_file() or path.is_symlink() for path in license_files):
         raise RuntimeError("engine license directory is empty or contains non-file entries")
     pck = OUT / "OpenRC Native Trial.pck"
     template_exe = engine / "godot.windows.template_release.x86_64.exe"
@@ -176,6 +174,8 @@ def main() -> int:
     managed.update(launcher_files())
     managed["LEEME.txt"] = (
         "OpenRC - prueba NVIDIA (Windows/Vulkan)\r\n\r\n"
+        "Solo para simulacion recreativa. No ofrece formacion certificada ni controla vehiculos reales.\r\n"
+        "Consulta los terminos de terceros en la carpeta licenses.\r\n\r\n"
         "Abre DLSS Quality.cmd para volar a 1920x1080 con DLSS y Reflex.\r\n"
         "DLAA.cmd conserva la resolucion 3D completa y usa antialiasing NVIDIA.\r\n"
         "Balanced y Performance reducen mas la resolucion 3D.\r\n"

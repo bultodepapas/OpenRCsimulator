@@ -21,3 +21,11 @@ Both captures reported the same eight OpVectorExtractDynamic notices. The [stric
 [Buffer membership](buffer.json) compares selected light bases with the last positional light buffer on the Windows RTX 3090. Set `OPENRC_RT_LIGHT_REPORT=1` and repeat the stock night pose. Use distances 5 and 20 m looking north, then 5 m at azimuths 240° and 120°. Enable the slot observer for 20 m north and 120°.
 
 At both north distances, 13 of 14 listed sources reached the buffer. The missing windsock flood sits southwest of the pilot. The 240° view included that light and omitted two runway threshold lights (16/18). At 120° the flood and two different threshold lights were absent (15/18). Membership accounted for every reported match. The first image matched the previous editor exactly. The report describes a view-dependent difference, without proving which engine culling test removed each source or whether a given pixel received light.
+
+## Cloth transforms
+
+[Windows results](cloth.json) use the complete open experiment through the cloth patch. The predictor reconstructs six tapered segments along the windsock centreline and eight patches from the flag grid. GDScript owns the nodes, the inflated end radii, mesh visibility and all transform assignments. Moving the parent with a frozen grid used to leave the pieces behind. Both cloth paths now include the source world transform in their change check.
+
+The official Linux editor passed 38 module checks. The Windows lane passed 39. Two missing predictions were deliberately injected before the native sweep. All 734 native predictions matched the script transforms within Godot's approximate equality. The first rendered test counted objects before pending renderer work drained. Registering the shader clock and synchronizing before the allocation check removed that failure. The allocation assertion stayed unchanged.
+
+The stock night control and observer produced identical PNGs. Both cloth groups and all 14 pieces matched, as did all 258 light lists and 34 static actions. This compares a frozen Club image and a separate changing cloth sequence. A native ownership transfer and world retirement remain open.
