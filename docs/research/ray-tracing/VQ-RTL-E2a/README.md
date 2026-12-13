@@ -7,3 +7,11 @@ The observer predicts ordered mark, coverage, coverage removal and unmark operat
 The Windows RTX 3090 ran the pinned 0019 editor with the experiments through S1, N1, M3b and E2a. Six transitions produced eleven matching operations. The two runs used the same instances. Every corresponding image matched, including a repeated entry, a missing base, an unchanged gate, a mesh replacement and a people batch with coverage. Disabling and enabling again with a deliberately corrupted prediction registered exactly one mismatch. A partial row returned the invalid result.
 
 The test measures a static gate decision, without transfer of ownership. Dynamic proxies, world generations, transform uploads, scene retirement and CPU cost remain separate gates.
+
+## Light slots
+
+[Windows results](slots.json) use the same editor and device for every arm. The native observer receives eligible rows in discovery order from the existing scorer. It independently sorts them and applies role quotas, view versus near priority, previous membership and overflow retention for flashing strobes. The control owns discovery, scores, fixture IDs, the next list and every renderer call.
+
+The seeded sweep matched 2,048 selections with 16,027 slots including ties, repeated IDs, empty input, managed lighting and capacities from 0 to 64. Four malformed batches were rejected. The 21:00 Club capture with the stock Stik matched 258 lists, 3,612 slots and 34 static actions. Both images were byte-identical. In both arms the renderer reported 13 matches for 14 listed lamps. This test checks selection only. Investigate the unmatched source before handoff.
+
+Both captures reported the same eight OpVectorExtractDynamic notices. The [strict F2 geometry control](../VQ-RTL-V1e/README.md#invalid-geometry) also passed all 105 checks on this editor. Windows emitted the expected negative-case errors and a loader warning. The logs did not establish Khronos validation on this host.

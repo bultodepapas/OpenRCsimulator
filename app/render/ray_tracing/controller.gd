@@ -193,6 +193,7 @@ var reflect_field := false
 var request_lamp_apertures := false
 var request_lamp_strips := false
 var audit_gates := false
+var _lamp_audit: Lights.SlotAudit
 ## The global renderer override belongs to the successful claimant until retirement.
 var requested_debug_flags := -1
 var _prior_debug_flags := -1
@@ -411,6 +412,9 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		_engine_scene = EngineScene.new()
 		_engine_scene.engine = _engine
 		_engine_scene.audit_gates = audit_gates and _engine_has(EngineScene.PLAN_GATES)
+		if audit_gates and _engine_has(Lights.SlotAudit.PLAN):
+			_lamp_audit = Lights.SlotAudit.new()
+			_lamp_audit.engine = _engine
 		RenderingServer.call_on_render_thread(_bind_engine)
 	else:
 		_registry = Registry.new()
@@ -1369,7 +1373,7 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_view_in <= 0:
 		_lamp_view_in = LAMP_VIEW_FRAMES
 		_lamp_view = _camera_view(managed)
-	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5)
+	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5, _lamp_audit)
 	_lamp_ids = result.ids
 	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
@@ -1602,13 +1606,16 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
-	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
+	var data := {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
 		"light_apertures": _lamp_apertures, "light_strips": _lamp_strips, "count": _lamps.size(), "dropped": _lamps_dropped,
 		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
 		"view": not _lamp_view.is_empty(), "view_radius_m": Lights.VIEW_RADIUS_M,
 		"list": listed}
+	if _lamp_audit != null:
+		data.slot_audit = _lamp_audit.describe()
+	return data
 
 
 func _attach_effect() -> void:

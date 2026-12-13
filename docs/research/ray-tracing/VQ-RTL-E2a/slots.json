@@ -1,0 +1,124 @@
+{
+  "editor_sha256": "1c1cf84229303eebf33f9e4f4c860856a0748e7c78d7c0c274a86e59929d6395",
+  "gpu": "RTX 3090",
+  "driver": "621.40",
+  "slots": {
+    "comparisons": 2048,
+    "errors": 0,
+    "ok": true,
+    "rejected": 4,
+    "selected": 16027,
+    "unchanged": true
+  },
+  "rolecontrol": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "gates": null,
+    "audit": null,
+    "listed": 14,
+    "matched": 13,
+    "roles": {
+      "field": {
+        "candidates": 48,
+        "chosen": 10,
+        "dropped": 28,
+        "lit": 38
+      },
+      "landing": {
+        "candidates": 1,
+        "chosen": 1,
+        "dropped": 0,
+        "lit": 1
+      },
+      "nav": {
+        "candidates": 2,
+        "chosen": 2,
+        "dropped": 0,
+        "lit": 2
+      },
+      "strip": {
+        "candidates": 0,
+        "chosen": 0,
+        "dropped": 0,
+        "lit": 0
+      },
+      "strobe": {
+        "candidates": 3,
+        "chosen": 1,
+        "dropped": 0,
+        "lit": 1
+      },
+      "wash": {
+        "candidates": 0,
+        "chosen": 0,
+        "dropped": 0,
+        "lit": 0
+      }
+    }
+  },
+  "roleaudit": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "gates": {
+      "actions": 34,
+      "comparisons": 1,
+      "errors": 0
+    },
+    "audit": {
+      "comparisons": 258,
+      "errors": 0,
+      "selected": 3612
+    },
+    "listed": 14,
+    "matched": 13,
+    "roles": {
+      "field": {
+        "candidates": 48,
+        "chosen": 10,
+        "dropped": 28,
+        "lit": 38
+      },
+      "landing": {
+        "candidates": 1,
+        "chosen": 1,
+        "dropped": 0,
+        "lit": 1
+      },
+      "nav": {
+        "candidates": 2,
+        "chosen": 2,
+        "dropped": 0,
+        "lit": 2
+      },
+      "strip": {
+        "candidates": 0,
+        "chosen": 0,
+        "dropped": 0,
+        "lit": 0
+      },
+      "strobe": {
+        "candidates": 3,
+        "chosen": 1,
+        "dropped": 0,
+        "lit": 1
+      },
+      "wash": {
+        "candidates": 0,
+        "chosen": 0,
+        "dropped": 0,
+        "lit": 0
+      }
+    }
+  },
+  "strict_geometry": {
+    "adapter_api": "1.4.357",
+    "driver_info": [
+      "NVIDIA",
+      "32.0.16.2140"
+    ],
+    "failed": 0,
+    "fixture": "VQ-RT-F2",
+    "passed": 105,
+    "profile": "full",
+    "rendering_driver": "vulkan",
+    "khronos_confirmed": false
+  }
+}

@@ -1,0 +1,142 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index a7a2859..1f03e3b 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3113,6 +3113,15 @@
+ 				Predicts static caster actions without submitting them. Each row holds the instance ID, base ID, prior marked base ID (zero if absent) and flags (exclusive 1, auto only 2, whole field 4, previous coverage 8, current coverage 16). Returns ordered pairs of instance ID and action (mark 1, set coverage 2, remove coverage -2, unmark -1). Returns a single -1 for an incomplete row.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_plan_lights" qualifiers="static">
++			<return type="PackedInt32Array" />
++			<param index="0" name="rows" type="Array" />
++			<param index="1" name="limit" type="int" />
++			<param index="2" name="managed" type="bool" />
++			<description>
++				Replays light reservations without submitting renderer changes. Each eligible row contains a role, string ID, score, near score and previous membership. Returns the reservation count, retained overflow indices, -1 and the selected indices. Invalid input returns an empty array.
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_ambient" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="samples" type="int" />
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 28f7f67..4b234f1 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -2251,6 +2251,109 @@ void RenderingServer::get_argument_options(const StringName &p_function, int p_i
+ }
+ #endif
+ 
++// E2a: replay only the choice of slots. The main thread supplies eligible rows
++// in discovery order. No Object or scene access and no renderer mutations.
++static PackedInt32Array openrc_rt_plan_lights(const Array &p_rows, int p_limit, bool p_managed) {
++	enum Kind { LANDING, NAV, STROBE, STRIP, WASH, FIELD };
++	struct Entry {
++		int index;
++		int kind;
++		double rank;
++		String id;
++		bool previous;
++
++		bool operator<(const Entry &p_other) const {
++			if (rank != p_other.rank) {
++				return rank > p_other.rank;
++			}
++			return id != p_other.id ? id < p_other.id : index < p_other.index;
++		}
++	};
++	Vector<Entry> pool;
++	Vector<Entry> near_lamps;
++	int fields = 0;
++	if (p_limit < 0) {
++		return {};
++	}
++	const int limit = p_limit;
++	for (int i = 0; i < p_rows.size(); ++i) {
++		if (p_rows[i].get_type() != Variant::ARRAY) {
++			return {};
++		}
++		const Array row = p_rows[i];
++		if (row.size() != 5 || row[0].get_type() != Variant::INT || row[1].get_type() != Variant::STRING ||
++				row[2].get_type() != Variant::FLOAT || row[3].get_type() != Variant::FLOAT || row[4].get_type() != Variant::BOOL) {
++			return {};
++		}
++		const int64_t role = row[0];
++		const double score = row[2];
++		const double local = row[3];
++		const bool previous = row[4];
++		const double factor = previous ? 1.25 : 1.0;
++		if (role < LANDING || role > FIELD || !Math::is_finite(score) || !Math::is_finite(local)) {
++			return {};
++		}
++		Entry entry{ i, int(role), score * factor, String(row[1]), previous };
++		pool.push_back(entry);
++		if (role == FIELD) {
++			++fields;
++			if (local > 0.0) {
++				entry.rank = local * factor;
++				near_lamps.push_back(entry);
++			}
++		}
++	}
++	pool.sort();
++	PackedInt32Array selected;
++	HashSet<int> taken;
++	auto reserve = [&](const Vector<Entry> &p_pool, int p_kind, int p_count) {
++		for (const Entry &entry : p_pool) {
++			if (p_count <= 0) {
++				break;
++			}
++			const bool match = p_kind == NAV ? (entry.kind == NAV || entry.kind == STRIP || entry.kind == WASH) : entry.kind == p_kind;
++			if (match && !taken.has(entry.index)) {
++				selected.push_back(entry.index);
++				taken.insert(entry.index);
++				--p_count;
++			}
++		}
++		return p_count;
++	};
++	reserve(pool, LANDING, limit);
++	int strobes = 0;
++	if (p_managed) {
++		reserve(pool, NAV, MIN(3, limit - int(selected.size())));
++	} else {
++		// Quotas use the advertised capacity even if there are fewer candidates.
++		const int floor = MIN(MIN(p_limit / 4, fields), limit - int(selected.size()));
++		const int before = selected.size();
++		reserve(pool, STROBE, MIN(p_limit / 8, limit - floor - before));
++		strobes = selected.size() - before;
++		reserve(pool, NAV, MIN(int(int64_t(p_limit) * 3 / 8), limit - floor - int(selected.size())));
++		near_lamps.sort();
++		reserve(pool, FIELD, reserve(near_lamps, FIELD, floor));
++	}
++	PackedInt32Array result;
++	result.push_back(selected.size());
++	for (const Entry &entry : pool) {
++		if (taken.has(entry.index)) {
++			continue;
++		}
++		if (selected.size() < limit) {
++			selected.push_back(entry.index);
++		} else if (strobes > 0) {
++			if (entry.previous) {
++				result.push_back(entry.index);
++			}
++			--strobes;
++		}
++	}
++	result.push_back(-1);
++	result.append_array(selected);
++	return result;
++}
++
+ // OpenRC E2a. Replay an ordered, value-only static plan without touching
+ // Godot objects, the rendering thread, or the live scene's ownership.
+ static PackedInt64Array openrc_rt_plan_gates(const PackedInt64Array &p_rows, bool p_cues_off, bool p_whole_field) {
+@@ -2310,6 +2413,7 @@ static PackedInt64Array openrc_rt_plan_gates(const PackedInt64Array &p_rows, boo
+ }
+ 
+ void RenderingServer::_bind_methods() {
++	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_lights", "rows", "limit", "managed"), &openrc_rt_plan_lights);
+ 	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_gates", "rows", "cues_off", "whole_field"), &openrc_rt_plan_gates);
+ 
+ 	BIND_CONSTANT(RSE::NO_INDEX_ARRAY);

@@ -68,6 +68,7 @@ func check(label: String, ok: bool, detail := "") -> void:
 func run() -> void:
 	_test_samples()
 	_test_select()
+	_test_slot_audit()
 	_test_stop_distance()
 	_test_decoy()
 	_test_sun_and_status()
@@ -101,6 +102,21 @@ func _test_samples() -> void:
 
 func _candidate(kind: int, position: Vector3, stop: float = 0.2, active := true) -> Dictionary:
 	return {"kind": kind, "position": position, "stop": stop, "active": active}
+
+
+func _test_slot_audit() -> void:
+	var pool := [_candidate(Lights.Kind.NAV, Vector3.UP), _candidate(Lights.Kind.LANDING, Vector3.DOWN)]
+	var audit := Lights.SlotAudit.new()
+	var prediction := PackedInt32Array([1, -1, 1, 0])
+	audit.engine = func(_method: StringName, _args: Array) -> PackedInt32Array: return prediction
+	var control := Lights.select_ranked(pool, Vector3.ZERO, null, [], 2)
+	var observed := Lights.select_ranked(pool, Vector3.ZERO, null, [], 2, false, {}, false, audit)
+	check("valid native slots match in role order", observed == control and audit.comparisons == 1 and audit.errors == 0)
+	for broken in [[1, -1, 0, 1], [1, -1, 1, 9], [1], [], [1, 1, -1, 0]]:
+		prediction.clear()
+		prediction.append_array(PackedInt32Array(broken))
+		observed = Lights.select_ranked(pool, Vector3.ZERO, null, [], 2, false, {}, false, audit)
+		check("slot audit leaves submissions unchanged", observed == control and audit.errors == audit.comparisons - 1)
 
 
 func _test_select() -> void:
