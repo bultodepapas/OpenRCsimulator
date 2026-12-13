@@ -1,0 +1,118 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index a46f2b7..9ddc217 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5732,7 +5732,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | 65536u | 131072u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
++	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | 33554432u | 67108864u | 134217728u | 268435456u | 65536u | 131072u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
+ 	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+ 		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD | OPENRC_RT_DEBUG_EDGES);
+ 	}
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 845abac..b9051e0 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1101,6 +1101,15 @@ layout(location = 2) out vec2 motion_vector;
+ #endif
+ 
+ #ifdef OPENRC_RT_QUERY
++// N2 laboratory convention: a native point emitter explicitly marked on
++// layers 1 and 20. Other sources, including functional lamps, stay exhaustive.
++float openrc_rt_omni_weight = 1.0;
++uint openrc_rt_candidates = 0u;
++uint openrc_rt_selected = 0u;
++uint openrc_rt_other = 0u;
++bool openrc_rt_decorative(uint idx) {
++	return omni_lights.data[idx].mask == 0x80001u && omni_lights.data[idx].pad[0] == -1048576.0;
++}
+ // OpenRC: defined below; called from light_process_omni() and light_process_spot().
+ float openrc_rt_positional_visibility(float light_slot, float stop_distance, vec3 view_position);
+ #endif
+@@ -4047,6 +4056,34 @@ void fragment_shader(in SceneData scene_data) {
+ 		item_from = subgroupBroadcastFirst(subgroupMin(item_from));
+ 		item_to = subgroupBroadcastFirst(subgroupMax(item_to));
+ 
++#ifdef OPENRC_RT_QUERY
++		uint n2 = sc_openrc_rt_active() ? (openrc_rt.debug_flags & (33554432u | 67108864u | 134217728u | 268435456u)) : 0u;
++		uint budget = (n2 & 67108864u) != 0u ? 1u : ((n2 & 134217728u) != 0u ? 2u : ((n2 & 268435456u) != 0u ? 4u : 0u));
++		uint ordinal = 0u;
++		uint phase = 0u;
++		if (n2 != 0u) {
++			for (uint word = item_from; word < item_to; word++) {
++				uint active_bits = cluster_buffer.data[cluster_omni_offset + word] & cluster_get_range_clip_mask(word, item_min, item_max);
++				while (active_bits != 0u) {
++					uint bit = findMSB(active_bits);
++					active_bits &= ~(1u << bit);
++					uint idx = word * 32u + bit;
++					if ((omni_lights.data[idx].mask & instances.data[instance_index].layer_mask) == 0u ||
++							(omni_lights.data[idx].bake_mode == LIGHT_BAKE_STATIC && bool(instances.data[instance_index].flags & INSTANCE_FLAGS_USE_LIGHTMAP))) {
++						continue;
++					}
++					if (openrc_rt_decorative(idx)) {
++						openrc_rt_candidates++;
++					} else {
++						openrc_rt_other++;
++					}
++				}
++			}
++			uvec2 pixel = uvec2(gl_FragCoord.xy);
++			uint hash_value = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ 0xe72f1au));
++			phase = hash_value % max(openrc_rt_candidates, 1u);
++		}
++#endif
+ 		for (uint i = item_from; i < item_to; i++) {
+ 			uint mask = cluster_buffer.data[cluster_omni_offset + i];
+ 			mask &= cluster_get_range_clip_mask(i, item_min, item_max);
+@@ -4070,6 +4107,23 @@ void fragment_shader(in SceneData scene_data) {
+ 					continue; // Statically baked light and object uses lightmap, skip
+ 				}
+ 
++#ifdef OPENRC_RT_QUERY
++				if (n2 != 0u) {
++					openrc_rt_omni_weight = 1.0;
++					if (openrc_rt_decorative(light_index)) {
++						// Systematic sample without replacement. Each of N candidates
++						// has inclusion probability K/N. Weight once, outside visibility.
++						uint rank = ordinal++;
++						if (budget > 0u && openrc_rt_candidates > budget) {
++							if ((rank * budget + phase) % openrc_rt_candidates >= budget) {
++								continue;
++							}
++							openrc_rt_omni_weight = float(openrc_rt_candidates) / float(budget);
++						}
++						openrc_rt_selected++;
++					}
++				}
++#endif
+ 				light_process_omni(light_index, vertex, view, normal, vertex_ddx, vertex_ddy, f0, roughness, metallic, scene_data.taa_frame_count, albedo, alpha, screen_uv, energy_compensation,
+ #ifdef LIGHT_BACKLIGHT_USED
+ 						backlight,
+@@ -4438,6 +4492,11 @@ void fragment_shader(in SceneData scene_data) {
+ 			frag_color.rgb = openrc_rt_first_hit;
+ 		}
+ #endif
++#ifdef OPENRC_RT_QUERY
++	if (sc_openrc_rt_active() && (openrc_rt.debug_flags & 33554432u) != 0u) {
++		frag_color.rgb = vec3(openrc_rt_candidates, openrc_rt_selected, openrc_rt_other) / 32.0;
++	}
++#endif
+ //frag_color = vec4(1.0);
+ #endif //USE_NO_SHADING
+ 
+diff --git a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+index 3f7a509..3501ef6 100644
+--- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+@@ -640,6 +640,9 @@ void light_process_omni(uint idx, vec3 vertex, hvec3 eye_vec, hvec3 normal, vec3
+ #endif
+ 
+ 	vec3 color = omni_lights.data[idx].color;
++#if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING)
++	color *= openrc_rt_omni_weight;
++#endif
+ 
+ #ifdef LIGHT_TRANSMITTANCE_USED
+ 	half transmittance_z = transmittance_depth; //no transmittance by default

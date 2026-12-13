@@ -219,3 +219,7 @@ The output path must be absolute and unused. [Measurements and residual leaks](.
 ## Moving irradiance volumes
 
 [The cascade fixture](l5b_cascade_probe.gd) compiles the scrolling variant of the L5a shader. Its [scheduler](l5b_schedule.gd) keys samples by snapped world cell across two levels at both foci. Epoch changes and backward seeks discard the allocation map. Age uses accepted ticks. A negative lookup entry suppresses a stale slot. Run as for the room fixture. [GPU results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades)
+
+## Clustered night lights
+
+Run [N2](n2_overlap_probe.gd) like L2 with `--profile-only` after the argument separator, then repeat without it in a fresh output directory. The experimental shader recognises only N1 point emitters with zero radius, one sample and the exact fixture layer mask 0x80001. Other omnis and spots retain exhaustive evaluation. Flag 33554432 displays eligible, selected and other omni counts divided by 32. Flags 67108864, 134217728 and 268435456 select one, two and four candidates respectively. A hashed per-pixel phase selects K of N eligible lights without replacement. Each selected light receives N/K once. [Measured moments](../../../../docs/research/ray-tracing/VQ-RTL-N2/README.md)

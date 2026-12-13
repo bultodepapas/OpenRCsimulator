@@ -220,6 +220,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [H5 cutout trials](../research/ray-tracing/VQ-RTL-H5/README.md) passed secondary shadow tests on Windows and nearest-visible-hit tests on Uranio. [Solid-marked cards](../research/ray-tracing/VQ-RTL-H5/README.md#solid-marks) now include the population shader. Club residency improved at the expense of opaque hit coverage.
 
+[N2 on Windows](../research/ray-tracing/VQ-RTL-N2/README.md) preserved the protected lamp and recovered the exhaustive mean within the fixture tolerances. Four samples still more than doubled red variance at 16 lights. Keep the flight path exhaustive.
+
 ## 10. Phase 6: top tier
 
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.

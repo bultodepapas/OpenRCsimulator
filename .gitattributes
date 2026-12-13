@@ -389,3 +389,4 @@
 /research/performance/raytracing/realism/l6a-diffuse-strata.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h5-alpha-scissor.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h5-solid-cutouts.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/n2-cluster-sampling.patch text eol=lf -whitespace

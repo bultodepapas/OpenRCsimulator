@@ -20,3 +20,4 @@ h3-surface-response.patch
 l6a-diffuse-strata.patch
 h5-alpha-scissor.patch
 h5-solid-cutouts.patch
+n2-cluster-sampling.patch
