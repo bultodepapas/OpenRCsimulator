@@ -103,6 +103,11 @@ func _rewritten_after_posing(rig: Dictionary, extension: float) -> Array:
 
 
 func _process(_dt: float) -> void:
+	present_at(Engine.get_physics_interpolation_fraction())
+
+
+## Offline comparisons can sample an accepted endpoint without changing the session pause state.
+func present_at(fraction: float) -> void:
 	if not is_instance_valid(_session) or _session.sim == null:
 		return
 	if _cadence.take(_session.sim.tick):
@@ -153,7 +158,7 @@ func _process(_dt: float) -> void:
 	var clear: bool = GroundAudioModel.wheels_clear_of_ground(_session)
 	var compression := PackedFloat64Array()
 	if not clear:
-		var fraction := 1.0 if _session.sim.paused else Engine.get_physics_interpolation_fraction()
+		fraction = 1.0 if _session.sim.paused else fraction
 		compression = _session.gear_compressions(_session.sim.interpolated(fraction))
 	var steer: float = _session.sim.aux[_session.AUX_SERVO + 2]
 	var gear: Dictionary = _airplane.get("gear", {})

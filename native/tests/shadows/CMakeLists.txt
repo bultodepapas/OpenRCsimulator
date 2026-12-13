@@ -32,3 +32,13 @@ if(SHADOW_STIK_FIXTURE)
     add_test(NAME stik_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/stik_admission.py"
         "$<TARGET_FILE:shadow_tests>" "${SHADOW_STIK_FIXTURE}")
 endif()
+
+set(SHADOW_LANDING_FIXTURE "" CACHE FILEPATH "Optional native landing comparison binary")
+if(SHADOW_LANDING_FIXTURE)
+    if(NOT EXISTS "${SHADOW_LANDING_FIXTURE}")
+        message(FATAL_ERROR "Missing SHADOW_LANDING_FIXTURE: ${SHADOW_LANDING_FIXTURE}")
+    endif()
+    add_test(NAME landing_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/stik_admission.py"
+        "$<TARGET_FILE:shadow_tests>" "${SHADOW_LANDING_FIXTURE}" landing)
+    add_test(NAME landing_positions COMMAND shadow_tests landing "${SHADOW_LANDING_FIXTURE}")
+endif()

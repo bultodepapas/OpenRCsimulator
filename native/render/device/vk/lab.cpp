@@ -528,7 +528,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
     const Frame empty{};
     for (uint32_t i = 0; i < frames; ++i) {
         const auto &frame = model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = model ? (i == 0 ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = model ? (i == 0 && model->landing.empty() ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
@@ -560,7 +560,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
             trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
             trial.draw.flags[1] = ++stamp;
             trial.draw.flags[2] = mode == "pcf" || fault == "color";
-            trial.draw.flags[3] = fault == "flip" || fault == "wheel";
+            trial.draw.flags[3] = fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
             glfwPollEvents();
             if (glfwWindowShouldClose(window.get()))
                 throw std::runtime_error("window closed");
@@ -650,9 +650,11 @@ int main(int argc, char **argv) try {
     std::string_view option = argc > 3 ? argv[3] : "";
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
-    if (mode == "stik" && (argc == 3 || (argc == 4 && (!output.empty() || fault == "wire" ||
-                                                        fault == "wheel" || fault == "color" || fault == "stale")))) {
-        auto model = shadows::stik::read(argv[1]);
+    const bool landing = mode == "landing";
+    const bool modelFault = landing ? fault == "strut" :
+        (fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale");
+    if ((mode == "stik" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
+        auto model = shadows::stik::read(argv[1], landing);
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
@@ -665,6 +667,7 @@ int main(int argc, char **argv) try {
         (argc > 3 && fault != "readback" && fault != "pipeline" &&
          !(mode == "split" && fault == "omit") &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip")))) {
+        std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik [--fault=wire|wheel|color|stale or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark] [--fault=allocation|pipeline|readback|flip|omit]\n";
         return 2;

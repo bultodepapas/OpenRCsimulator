@@ -79,13 +79,39 @@ Roles 0–6 cover the airframe, left wheel, right wheel, nose wheel, main struct
 - Views 5–10 move the aircraft across three longitudinal offsets each way, 120 mm above a flat receiver. The 3.6 m view centres the full sweep on the longitudinal bounds, with samples 180 mm apart. These are synthetic samples without an assigned airspeed.
 - Views 11–19 compress each main separately by 20 mm, then drive the nose through 42, 43, 44 and 60 mm. Bank 12° with −20° steering and asymmetric gear loads, hold, then release. Outside the moving pass, the lowest vertex is kept 2 mm above the plane. This fixture cannot establish the instant of tyre contact.
 
-The aircraft alone writes a 1024² D32F map with 2 m span and 4 m depth. Ground visibility uses binary occupancy because every caster is above the plane. The [independent rasterizer](render/device/vk/stik_check.cpp) scores both missing and extra coverage, depth, visible surface roles, camera depth, submission identity and linear ground RGB. Keep raw ideal-geometry errors alongside results after subpixel snapping and top-left edge ownership. Counts are engineering checks for this specific sample grid. A role with zero light-side hits provides no visibility evidence in that view. The strut must contribute in every view.
+The aircraft alone writes a 1024² D32F map with 2 m span and 4 m depth. Ground visibility compares the closest caster with the runway plane at each sampled texel centre. The [independent rasterizer](render/device/vk/stik_check.cpp) scores both missing and extra coverage, depth, visible surface roles, camera depth, submission identity and linear ground RGB. Keep raw ideal-geometry errors alongside results after subpixel snapping and top-left edge ownership. Counts are engineering checks for this specific sample grid. A role with zero light-side hits provides no visibility evidence in that view. The strut must contribute in every view.
 
 In the readback, `missed`, `extra`, `eye_errors`, `depth_errors` and `ground_errors` use the unsnapped projection. The three `snapped_*` counters give the comparison after snapping. For the 3.6 m camera the ground row pitch is exactly 1.6 texels per pixel. The shader resolves row boundaries within 1/4096 texel to the integer row, and the CPU independently evaluates the ratio from millimetres. Preserve both comparisons when evaluating a change.
 
 The test rejects more than 100 ideal-map coverage differences, 200 depth differences over 1 mm or 500 ideal ground pixel differences. After snapping, its limits are 8 map texels, 80 ground pixels and 150 camera identity or depth differences (1.28 mm). The gear check allows at most four errors plus 5% of each role's light-side hits. These tolerances leave room for edge ties on this diagnostic fixture. They carry no production quality or performance guarantee.
 
 Inject one fault at a time with `--fault=wire` (remove just the straight wire section from the light pass), `wheel` (remove the left wheel from the eye), `color` (leave shadowed ground bright) or `stale` (freeze translation). The verifier requires each failure to name its intended cause. See the [landing gates](../docs/plans/native-shadows/stik.md) for real flight, self-shadow, material coverage, damage and device work still required.
+
+### Landing endpoints
+
+Use the [landing export](../tools/shadows/README.md#landing-endpoints) with the build and validation environment above. Keep the static Stik input enabled to retain the separate wire-only rejection.
+
+```bash
+cmake -S native -B "$work/stik-build" -DCMAKE_BUILD_TYPE=Release \
+  -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=ON -DSHADOW_STIK_FIXTURE="$work/stock/stik.bin" \
+  -DSHADOW_LANDING_FIXTURE="$work/landing/stik.bin"
+cmake --build "$work/stik-build" --config Release
+ctest --test-dir "$work/stik-build" -C Release --output-on-failure --no-tests=error
+"$work/stik-build/render/device/vk/shadow_lab" "$work/landing/stik.bin" landing --frames="$work/touchdown"
+```
+
+The reviewed Linux x86-64 payload has SHA-256 `5d962b9cb05cd21f1ca5b67c250e94732d63a572992eae4d8b806118356c6ff6`. The 7,561,368-byte `ORCLAND1` file uses the stock surface layout with 24 poses. Each pose begins with a u32 accepted tick, seven binary64 values (CG north, east and down in metres, phase in radians, three signed compressions in metres) and three unloaded binary32 XYZ axle centres. Check each axle against its unloaded centre plus positive world-up compression before drawing. Reuse the independent flexible vertex checks. The runway clips both camera and light rays. No lift correction is applied.
+
+| Run | Weather and direction | First contact tick | Wheel order |
+| --- | --- | ---: | --- |
+| 1 | Calm east | 2165 | Left, right, nose |
+| 2 | Calm west | 2166 | Both mains at 2166, nose at 2213 |
+| 3 | [Moving band](../app/data/scenarios/traveling_crosswind_final_v1.json) east | 2160 | Left, right, nose |
+| 4 | Moving band west | 2163 | Right, left, nose |
+
+The six poses per run sample the first clearance below or equal to 60 mm, first contact and 3, 12, 48 and 240 ticks later. The camera follows the CG horizontally. A 45° light faces the nose on both headings to expose the strut. Keeping the same world light on the reciprocal leg can hide the entire strut, so these views test visibility under controlled lighting. Use `--fault=strut` to remove the nose strut from just the first contact shadow pass. The camera still draws it.
+
+The card evaluates wheel rotation every tick, presents the accepted endpoint, then updates gear flex. It integrates a diagnostic propeller phase at 240 Hz with opaque blades. Flight uses display cadence and can substitute blurred geometry. The camera, propeller visibility and material appearance here cannot qualify the displayed application frame. The standalone executable has no control over flight acceptance, recording or the simulation clock.
 
 ## Frozen tape profile
 

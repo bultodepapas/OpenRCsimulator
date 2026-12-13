@@ -270,3 +270,15 @@ python3 tools/godot/run_checked.py --timeout 180 -- "$(app/get-godot.sh)" \
 ```
 
 Check for `STIK FIXTURE`, `stik.json` and `stik.bin`. Keep both files together outside Git. Continue with the [C++ and Vulkan comparison](../../native/README.md#ugly-stik-comparison) in the same shell. The exporter observes the unmodified stock builder in prescribed poses. It neither replaces the projected caster cook nor records pilot input.
+
+### Landing endpoints
+
+In the same checkout with a [qualified native kernel](../../research/native-kernel/README.md#normal-flight-backend-selection), run the [landing driver](../../app/tests/landing_test_driver.gd) through the exporter's card. Keep the comparison artifacts together outside Git.
+
+```bash
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/export_stik_fixture.gd" -- "$work/landing" --landing
+```
+
+Require four accepted flights and the final digest. Each 46 s flight must finish with 11,040 native tick answers at 240 Hz, at least four native stage calls per tick and the original backend identity. The card records a SHA-256 of successive accepted binary64 input vectors and checks each wheel crossing against the driver's sequence and endpoint tire report. The manifest includes both ticks, signed clearances, ordinal, installed contact ID and compression for each crossing. The [native comparison](../../native/README.md#landing-endpoints) reads the binary alone. Keep the manifest for attribution, including weather, observed wind, field and source hashes. The binary digest covers the pose payload only.

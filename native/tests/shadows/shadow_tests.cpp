@@ -79,8 +79,8 @@ int main(int argc, char** argv) try {
     }
     if (argc != 3) return 2;
     const std::string command = argv[1];
-    if (command == "stik") {
-        const auto model = shadows::stik::read(argv[2]);
+    if (command == "stik" || command == "landing") {
+        const auto model = shadows::stik::read(argv[2], command == "landing");
         std::cout << "PASS Stik poses=" << model.frames.size() << " triangles=" << model.indices.size()/3
                   << " sha256=" << model.digest << '\n';
         return 0;
