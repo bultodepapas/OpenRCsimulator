@@ -42,7 +42,7 @@ For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#cl
 * Club uses `--visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --time-of-day=12:00`.
 * Lake uses `--lake_target=level --time-of-day=08:00` at 2560×1440.
 
-Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts.
+Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts. For the [three-ray Club trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays), use `--rt_samples=4 --rt_ambient=3` on both arms, `--rt_realism=combined` only with Full and `--reduced --ambient 3` on the reader.
 
 [paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 

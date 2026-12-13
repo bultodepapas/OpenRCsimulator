@@ -11,7 +11,7 @@ from pathlib import Path
 from paired_cost import HEADER, analyze
 
 
-def club_state(trial, candidate, reduced, lake):
+def club_state(trial, candidate, reduced, lake, ambient=1):
     output = [2560, 1440] if lake else [1920, 1080]
     scene = trial["scene"]
     if (scene["output"] != output or scene["scale"] != 1 or scene["msaa"] != 4
@@ -24,7 +24,7 @@ def club_state(trial, candidate, reduced, lake):
                 or status["pending_builds"] != 0 or status["debug_flags"] != trial["flags"]):
             raise ValueError("Unexpected Club route")
         if candidate:
-            if (status["samples"] != (4 if reduced else 16) or status["ambient_samples"] != (1 if reduced else 4) or status["specular_samples"] != 1
+            if (status["samples"] != (4 if reduced else 16) or status["ambient_samples"] != (ambient if reduced else 4) or status["specular_samples"] != 1
                     or status["specular_range"] != 100 or status["lit_instances"] <= 0
                     or status["textured_instances"] <= 0 or status["tlas_instances"] < status["lit_instances"]):
                 raise ValueError("Unexpected Club lighting")
@@ -49,7 +49,9 @@ def club_memory(path, duration):
             "memory_samples": len(used), "memory_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def pair(directories, samples, strata=False, club=False, reduced=False, lake=False):
+def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1):
+    if ambient not in (1, 3) or (ambient != 1 and not reduced):
+        raise ValueError("Ambient trials require reduced mode")
     club = club or reduced or lake
     if club and strata:
         raise ValueError("Specify one workload")
@@ -65,6 +67,8 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
         workload = "club-stik-lake-1440-vulkan-4x"
     if reduced:
         workload += "-reduced"
+        if ambient != 1:
+            workload += f"-ambient{ambient}"
     stream = io.StringIO()
     writer = csv.writer(stream)
     writer.writerow(HEADER)
@@ -98,7 +102,7 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
         if (trial["round"], trial["flags"], trial["samples"]) != (number, flags, samples):
             raise ValueError(f"{root}: expected round {number} {arm} with {samples} samples")
         if club:
-            state = club_state(trial, arm == "candidate", reduced, lake)
+            state = club_state(trial, arm == "candidate", reduced, lake, ambient)
             if states.setdefault(arm, state) != state:
                 raise ValueError("Inconsistent Club coverage across rounds")
         raw = (root / "timings.csv").read_bytes()
@@ -136,10 +140,11 @@ def main():
     parser.add_argument("--strata", action="store_true", help="Compare A4 with reduced diffuse sampling on a matte floor")
     parser.add_argument("--club", action="store_true", help="Check frozen Club Off and combined renders")
     parser.add_argument("--reduced", action="store_true", help="Check Club with four sun and one ambient ray")
+    parser.add_argument("--ambient", type=int, default=1, help="Select one or three ambient rays in reduced mode")
     parser.add_argument("--lake", action="store_true", help="Check 1440p lake Off and combined renders")
     args = parser.parse_args()
     try:
-        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake)
+        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake, args.ambient)
     except (KeyError, ValueError, csv.Error, OSError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(result, default=float, allow_nan=False, indent=2))
