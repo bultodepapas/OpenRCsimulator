@@ -1,5 +1,256 @@
 # OpenRC Simulator · Consolidated audit and retest
 
+**Round 7 · Frame time, menus and native rendering · 13 December 2026** · [Tested main at 79b4c082](https://github.com/bultodepapas/OpenRCsimulator/commit/79b4c0820b36fe3e265a958ff529f91ee9814262) · [12 intervening commits](https://github.com/bultodepapas/OpenRCsimulator/compare/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6...79b4c0820b36fe3e265a958ff529f91ee9814262) · [Retest](#release-retest) · [Work order](#frame-time-priorities) · [Replay](#round-7-experiments) · [Round 6](#round-6) · [Round 5](#round-5) · [Rounds 1 to 4](#rounds-1-to-4)
+
+**Cache the helicopter’s controller prompts first.** A visible HUD rebuilt the same eight prompts 1,050 times in 1,050 updates. The test cache eliminated every warmed rebuild while altitude kept changing. In two retests the median HUD call went from 724 to 58 µs and from 646 to 48 µs. For fixed-wing pilots, begin with the unused screen and shadow passes in R6-10 and R6-15, then the contact batch in R7-06.
+
+**Reuse validated thumbnails in the Workshop.** Alternating two saved aircraft blocked the selection callback for median times of 211 and 392 ms in two retests. The compact layout also built complete aircraft behind a hidden panel. Both deserve a separate menu latency budget.
+
+**Prepare static geometry and cloud textures before play.** Keep the C++ vehicle work from R6-06/07 for sustained driving and impact spikes. For aircraft, prototype a prebuilt triangle index for the Extra and prepare the quad’s blur meshes once. The new firefly kernel has a tested C++ optimization, but even at 48 sites the measured gain was in microseconds.
+
+This pass adds **18 findings** to 112 earlier entries. The fixes below are proposals or experimental code. The two verified repairs below supersede their historical verdicts. All earlier sections retain their dated evidence. Only the audit changed.
+
+## Release retest
+
+| Previous finding | Verdict at 79b4c082 | What the new code and tests establish |
+| --- | --- | --- |
+| R4-01 · Fly refused a Club companion | **Fixed for the tested launch** | The [manifest](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/data/ai/companions/behavior-manifest.json#L4-L20) and [aircraft reference](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json#L64-L68) agree again. Manifest 39/39, profiles 95/95, restore 36/36 and draft refresh 60/60. In `route.gd`, Home → Fly via Enter at 1080p started one companion with seed 101. Appending one comment to Main in a disposable copy still produced the expected refusal, 8/8 checks. Retain both checks after every change to the listed scripts. |
+| R5-04 · Club balloon rejected | **Fixed for the stock corridor** | The [native floor](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_balloon.hpp#L26-L32) rose from 75 to 80 m as the [route limit](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/scenery/ambient/balloon_route.gd#L9-L20) went from 20 to 25 m. The same 6,214 proxies, identity `f6b5825b…`, now pass intact. The [25.1 m obstruction](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/tests/test_ambient_balloon.gd#L15-L21) still blocks the route. Native motion and six handoffs passed separately. The installed transfer extension was unavailable in the headless run. |
+| R5-01 · Settings reports a short write as saved | **Open** | The [final write](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/app_state/display_preferences.gd#L580-L589) still returned success for 496 and 768 bytes of a 1,104-byte file. Both reopened at volume 1.0 with the two accessibility flags off. The 496-byte truncation produced no warning. The unlimited control reopened at 0.25 with both flags on. |
+| R5-02 · Busy profile ignores update opt-out | **Open** | The [earlier local fixture](#round-5-reproduction) observed 0, 1, 0 requests across free, busy and released starts on unchanged file bytes. The busy launch also showed the update card. |
+| R5-03 · A later save overwrites an unrelated edit | **Open** | Two readers saved language and aircraft separately. French reverted to Spanish. A volume save also reverted text scale from 1.25 to 1.75. Both later writes returned success. |
+
+**Release decision.** Remove companion admission and the stock balloon route from the blocker list for this revision. Fix persistence first. Follow the [prior release order](#current-release-order) from step 2 onward, excluding R5-04. Other historical statuses are scoped to their recorded commits and were not all retested. Graphics prototypes do not close any production item.
+
+## Frame time priorities
+
+| Order | Owner and change | Acceptance on device |
+| --- | --- | --- |
+| 0 | Performance engineering · Apply R6-01 to the profiler. Capture a baseline with optional counters off. | Separate CPU frame time, GPU time and presentation intervals. Preserve renderer, resolution, camera, traffic and simulation inputs. |
+| 1 | Flight presentation · R7-09, R7-06, R7-07 and R7-08. Keep R6-10/15 in the pilot-view pass. | Eliminate redundant prompts, repeated contact scans and post-impact work. Check held views, reset, camera cuts and live controls. |
+| 2 | Workshop · R7-03 and R7-04 first. Then R7-01 and R7-02 on a GPU. | Time selection to first correct thumbnail and model reveal. Check actual root and preview draw passes with orbit, smoke and lights as positive controls. |
+| 3 | Asset and native tools · R7-05, R7-10, R7-14. Run the R6 truck kernels in parallel with aircraft asset work. | No large stock tree construction on the main thread. Compare cold load, longest frame, first contact, resident bytes, package size and retained image quality. |
+| 4 | Scenery and lighting · R7-13, R7-15, R7-11 and R7-12. | Confirm equal light grants and first visible state. Recover a waiting cloud tile without forcing an unrelated refresh. |
+| 5 | Native fireflies · Correct timing in R7-17, rerun equivalence against the corrected baseline for R7-16, then address R7-18 for dense fields. | Match flash onset, replies, darkness and reduced-flash behavior in both native builds. Keep the stock site selection stable. |
+
+[Workshop](#workshop-and-creator) · [Aircraft impacts](#aircraft-contact-and-wrecks) · [Other aircraft](#rotorcraft-and-airships) · [Field and weather](#field-lighting-and-clouds) · [Fireflies](#native-fireflies) · [Test conditions](#round-7-validation)
+
+## Workshop and Creator
+
+### R7-01 · Creator covers the whole airfield while its camera stays current
+
+Open Workshop from Home, play smoke and choose Create aircraft. [Workshop hides its own panel](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L2290-L2309) and [Creator fills the screen](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/aircraft_creator.gd#L809-L820). At 1920 × 1080 the opaque fill covered the entire viewport. The stock preview stopped processing and switched to disabled. Creator requested no new image over 60 idle frames. Yet the [Home camera](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/home_scene.gd#L175-L182) stayed current with root 3D enabled, 338 visible mesh nodes in the root viewport and 10 Home descendants eligible to process. These counts show scene state. A GPU capture must establish actual submissions and cost.
+
+Temporarily setting only the root viewport’s `disable_3d` left [Creator’s independent world](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/aircraft_creator_preview.gd#L94-L107) enabled with its own current camera. One orbit added one request. In GDScript, save the prior root setting once full opacity is reached and restore it before a reveal, trial, cancellation or teardown. Keep the [translucent Workshop](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L281-L287) live. Verify the root world pass disappears under Creator, then compare the first returned frame, model orbit and picking on device.
+
+### R7-02 · Workshop requests continuous 3D updates with the lamps switched off
+
+Fit Neon RGB without smoke, leave Auto lights on in daylight and press Play preview. [Power resolves to Off](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_preview.gd#L680-L692), yet [Play](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_preview.gd#L1383-L1405) and the [redraw handler](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_preview.gd#L1126-L1128) select continuous rendering for the 1176 × 681 target. During 60 process frames in each of Auto daylight, explicit Off and Off after All, the camera and model rig stayed fixed. No bound lamp was visible and the rig recorded zero lamp uniform writes. All lights produced 660 writes across 60 frames. Idle and Pause each spent zero frames in continuous mode. The [physical fitting remains visible](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/world/aircraft_lights.gd#L728-L740) when dark.
+
+Keep the playback clock and time label running in GDScript. Request a single image when entering the dark stationary state and on camera or layout changes. Resume continuous updates when lamps, effects, smoke or motion need them. Check Off → All at the same clock phase, night switching, plume tails and orbit. Count actual subviewport passes on hardware.
+
+### R7-03 · Switching saved builds recompiles a trial even on a thumbnail cache hit
+
+The probe alternated two saved Ugly Stick builds at 100% and 105% scale, seeding the real cache with separate 320 × 192 RGBA images under their validated keys. All 24 selections delivered a cached image. After four warmups, the [selection callback](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L1301-L1303) took a median **214.9 ms** and p95 **359.1 ms** across 20 switches. Immediately repeating the same selection took 0.20 ms median. These shared-host wall times cover menu stalls. GPU capture and readback were excluded.
+
+[The selection guard](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L1359-L1377) covers only the current build. A [warm request](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_thumbnail.gd#L45-L63) still [freezes the saved record](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_thumbnail.gd#L124-L133), including [compilation and dependency checks](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/workshop/trial.gd#L151-L167). Separately timed medians were 19.8 ms for loading, 186.7 ms for a cached request, 186.7 ms for preparation alone and 6 µs for [lookup with a known key](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/workshop/thumbnail_cache.gd#L23-L30). The request includes preparation.
+
+In GDScript, tie a bounded index of validated thumbnail keys to the pixel cache. Reuse only with unchanged record content, dependencies, compiler, appearance, camera and renderer. Fall back to full validation on any uncertainty. Require zero recompiles on unchanged A → B → A hits, rejection after tampering and no late image after cancellation. Always validate again for flight.
+
+### R7-04 · Compact Workshop builds aircraft the pilot may never preview
+
+At 960 × 720 the [compact layout hides the aircraft column](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L668-L674). The viewport correctly stayed disabled. Yet [catalog selection](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L1123-L1130) synchronously [builds the model, measures it and sets up presentation](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop_preview.gd#L169-L211). Opening the editor mounted 128 mesh nodes for Ugly Stick. Choosing Extra 300S mounted 47, then returning to Ugly Stick mounted 128 again. Revealing Preview reused the last root. This cost occurs on entry and model changes.
+
+The probe isolated the hidden preview setter from catalog validation and recipe compilation. Across two runs of 12 alternating calls each, after two warmups per run, the change medians were 697 and 485 ms on the shared host. Repeating each current ID took 88 and 59 µs. Timing includes replacement and setup with the existing profile. It excludes deferred deletion.
+
+Keep the latest ID, scale and profile in GDScript. Stage one build on demand and cancel superseded work. Preserve [lighting diagnostics](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/workshop.gd#L2970-L2989) by resolving geometry when a report needs it. Require no intermediate mounts during stock edits, one correct final model on reveal and responsive navigation through first display. Measure both selection and reveal latency to catch a shifted stall.
+
+## Aircraft contact and wrecks
+
+### R7-05 · Preparing the Extra’s scuff geometry can stall the loading screen
+
+The [ordinary flight path](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L1424-L1475) configures the [wreck and scuffs synchronously](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/director.gd#L86-L100). Even after [filtering the Extra’s eligible parts](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/aircraft_detail.gd#L30-L42), [preparation](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L48-L60) fetches, scales and [builds a triangle acceleration structure](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L251-L258) for each unique eligible mesh, including hidden panels. This is a flight launch cost. [Restart retains those structures](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L139-L145).
+
+`scuff.gd` timed five preparations per stock model after building its flight view. The last four force complete rebuilds to check repeatability. The single-panel times come from separate calls.
+
+| Aircraft | Trees | Triangles | First call | Four rebuilds | Slowest isolated panel |
+|---|---:|---:|---:|---:|---|
+| Extra 300 EP | 14 | 593,951 | 911 ms | 384–525 ms | Film_Fuselaje, 163 ms |
+| F4U Corsair | 24 | 272,647 | 671 ms | 214–251 ms | wing_center_fixed, 109 ms |
+| Ugly Stick | 116 | 30,077 | 45 ms | 19–22 ms | wing_retainers, 5 ms |
+
+The separate production run in `wreck.gd` counted the same 14 trees and 593,951 triangles on the Extra. Its [full director setup](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L1444-L1475) took 1,154 ms including wreck preparation. The [setup timestamps](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L682-L684) bracket that whole stage.
+
+Prototype a prebuilt immutable triangle index for large stock skins, keyed by geometry and unit scale. A C++ reader makes sense if the engine cannot deserialize that index directly. Keep the [mesh-change fallback](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L162-L186) and keep scene access on the main thread. Yielding between meshes would still leave the 163 ms call intact. Require zero large stock builds on the launch and first-contact frames, identical nearest panels and projected marks, and successful invalidation on mesh edits. Verify the longest loading frame on hardware.
+
+**Native worker check at 79b4c082.** I tested a smaller first step in `trees.gd`. Extract each panel’s faces on the main thread and let a worker scale the detached buffer and call the existing native `TriangleMesh.create_from_faces`. Over four rebuilds, all 2,688 segment results per run matched the synchronous trees, including 1,766 hits each time. The largest face input alone was 6,353,604 bytes. The [millimetre scale](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L20-L23) and [finite segment tests](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L328-L349) must stay consistent.
+
+The diagnostic joins each worker to compare results. Serial time remained 370–520 ms. Extraction and submission alone consumed 14–32 ms per pass, with one call reaching 12.1 ms. A production job should reuse a bounded worker, poll completion during staged loading and discard expired aircraft or mesh revisions. Never block the first impact on a pending worker. Measure those submission spikes before deciding whether asynchronous preparation alone is enough.
+
+### R7-06 · Four simultaneous hull contacts repeat the same aircraft scan
+
+The [director](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/director.gd#L737-L767) skips paused frames, repeated ticks and water contacts when adding scuffs. Each new field contact reaches [add](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L65-L90), which [walks the aircraft and collects live transforms](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L216-L248) even when all triangle trees are warm. Marks themselves are [excluded](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/airframe_scuffs.gd#L273-L284).
+
+`scuff.gd` uses stock [hull contacts](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/physics/hull_contact.gd#L610-L643) and the [terminal check](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/physics/hull_contact.gd#L493-L538). These are constructed pose pairs 1/240 s apart at 9 m/s horizontally, 0.75 m/s down and 2 mm maximum penetration. The fixture selects the largest nonterminal set from a fixed attitude sweep. It measures the scuff calls alone and establishes no frequency for these encounters in flight.
+
+| Aircraft, roll / pitch | New contacts → marks | Live candidates per scan | Original median / p95 | One scan median / p95 |
+|---|---:|---:|---:|---:|
+| Ugly Stick, 0° / −17° | 4 → 2 | 78 | 6.48 / 10.85 ms | 2.77 / 3.71 ms |
+| Extra 300 EP, 0° / 7° | 2 → 2 | 14 | 1.25 / 1.54 ms | 0.91 / 1.24 ms |
+| F4U, 180° / 20° | 2 → 2 | 24 | 1.53 / 1.91 ms | 1.20 / 1.44 ms |
+
+The in-memory GDScript variant takes one snapshot per contact batch. Across 41 timed pairs per model with alternating order, all mark parents, surface arrays and colours matched. Start with this change and discard the snapshot after the loop. Require zero scans for repeated ticks, paused or water-only contacts, one scan per eligible batch and identical results after a hinge moves. Consider native batched casts only if the remaining projection work still misses the target device’s frame budget.
+
+### R7-07 · Engine smoke can freeze above a moving wreck
+
+[Stock smoke](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L1330-L1349) is a sibling of the source aircraft. A [terminal collision pauses simulation](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/sim/flight_session.gd#L4796-L4815). The [pause return](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L4638-L4651) bypasses the [crash stop](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L4671-L4678) and [lifetime expiry](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/smoke/profile_smoke.gd#L493-L506). Meanwhile the [director hides the source](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/director.gd#L346-L355) and [advances the wreck](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/director.gd#L184-L203) until [manual restart](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/sim/flight_session.gd#L3303-L3312).
+
+`wreck.gd` runs the production scene with the soundscape and accident reporting disabled for isolation, advances 240 ticks, places the lowest hull point 9 mm above ground with a 20 m/s descent and steps into an accepted crash. After 480 further presentation calls at 1/60 s, the wreck clock passed 8 s. The menu hold correctly froze smoke at tick 239. After impact the smoke request dropped to zero, but the pools stayed visible in the tree, flagged as emitting at that same tick. The [Vantage Jet](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/smoke/stock_profile.gd#L51-L69) retained its 720-slot, 3 s pool. The [Ugly Stick](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/smoke/stock_profile.gd#L13-L38) retained its 672-slot, 6 s show pool and 60-slot, 1.25 s exhaust. With the pump off, only the exhaust remained visible. The electric Extra had no pool. Restart cleared the pools. These counts measure configured capacity and node state. A GPU capture must establish surviving pixels and draw cost.
+
+Use GDScript to retire flight smoke once on terminal handoff, or age existing puffs on the aftermath clock with births disabled. Require no flight pool visible after the last lifetime plus the 0.1 s guard, ordinary menu pause preserving the plume, crash fire continuing independently and restart leaving no stale puffs. Keep the simulation tick frozen.
+
+### R7-08 · The hidden Ugly Stick keeps animating all five control linkages
+
+After [the handoff to a separate wreck](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/director.gd#L346-L350), [every frame](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L1704-L1711) still drives the hidden aircraft. The [held pose condition](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L4081-L4088) explicitly excludes crashes, so the [existing control cache](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L3955-L3965) and [root cache](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L4063-L4078) cannot help. The [aircraft adapter](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/airplane.gd#L418-L433) reaches the [linkage solver](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/aircraft/ugly_stik_controls.gd#L99-L164).
+
+In both Ugly Stick runs of `wreck.gd`, the solver replaced its result array on **480 of 480** post-impact calls, each covering five mechanisms. The copied wreck was visible and the original was hidden. With one frozen pose, the two presentation methods cost 75–137 µs per call across four run medians. Enabling their existing held path cost 6–9.4 µs. Each run used 41 batches of 32 calls. The checkpoint and all sampled source and wreck transforms matched after each run.
+
+Extend the existing cache in GDScript after the director has captured the final pose. Keep [the one-time pose copy](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/crash/wreck.gd#L275-L282), camera and wreck updates intact. Pass when unchanged post-impact frames trigger zero new solves after priming, moving controls still respond immediately in flight and restart restores the correct pose. Native code would still do redundant work.
+
+## Rotorcraft and airships
+
+### R7-09 · Cache the helicopter HUD’s eight controller prompts
+
+With a controller connected, the [visible flight HUD](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/helicopter_main.gd#L434-L452) rebuilds four lines of help every time it formats the instruments. The [prompt builder](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/helicopter_main.gd#L633-L648) resolves [defaults, overrides and auxiliary conflicts](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/input/controller_actions.gd#L167-L199) and formats eight translated labels. Hiding the HUD already works. Sixteen hidden presentations produced **zero** prompt builds.
+
+In `heli.gd`, a synthetic gamepad used the stock Mode 2 profile. The median cost of updating the HUD with changing altitude fell from **487 to 43 µs** across seven alternating batches of 150 calls. The warmed cache eliminated all 1,050 rebuilds. Keyboard alone took 41 µs. A fresh process measured 816 versus 63 µs for the same gamepad comparison, with identical build counts. A separate check of the entire `_present(0)` call with the simulation paused and HUD visible took 789 versus 215 µs across seven batches of 60. These headless script measurements overlap. The [pause menu hides the HUD](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/app_root.gd#L4096-L4098).
+
+Keep a GDScript cache of the help string alone. The probe compared a deep profile snapshot, device name and locale. Six comparisons against uncached HUD text passed after changes to bindings, glyphs, device, language, recorder text and a hidden edit followed by [reveal](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/helicopter_main.gd#L623-L628). Also invalidate on translation reload and reconnect. Verify the first visible frame after remapping while the instruments keep updating. C++ would still repeat the same resolution and translation work.
+
+### R7-10 · Precompute the ION R5’s four blur discs before flight
+
+The [quad activity](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/multirotor/multirotor_scene.gd#L247-L255) builds all [four blur observers](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/multirotor/multirotor_visual.gd#L82-L89) synchronously. Each [rasterizes its blade geometry](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/propeller_blur.gd#L125-L167) and [constructs a disc mesh](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/propeller_blur.gd#L461-L496). That covers 6,336 blade triangles and four 36 × 240 grids. This affects entry into flight. [Home](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/ui/home_vehicle_preview.gd#L47-L54) disables blur and a [pad restart](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/multirotor/multirotor_scene.gd#L983-L1028) retains the visual.
+
+In `quad.gd`, seven alternating warm builds gave these median times. The probe held the stock GLB in memory, prepared the reusable data before timing and included a GLB hash check in both reuse paths. It excludes cold file loading and decoding of a future packaged resource.
+
+| Construction path | First median | Repeat median |
+| --- | ---: | ---: |
+| Current flight visual | 126.96 ms | 123.76 ms |
+| Rebind four prepared profiles | 42.01 ms | 40.66 ms |
+| Rebind profiles and reuse disc meshes | 11.08 ms | 10.51 ms |
+| Blur disabled, electronics still powered | 0.50 ms | 0.45 ms |
+
+Extend the [helicopter’s verified profile approach](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/rotor/heli_rotor_blur.gd#L52-L76) with prebuilt disc geometry and GDScript binding. This removes static work from launch without a native runtime kernel. All four measured radii differed and even the two positive-spin coverage arrays differed. Keep one record per rotor, fresh fade materials and independent damage state. Fall back to measurement on a source, import, algorithm or binding mismatch.
+
+Seven states matched on visible mesh array bytes, transforms, shadow flags, selected active material properties and blur fractions, including mixed speeds, a held phase, breakage and restoration. Before shipping, compare cold packaged starts, verify stale-data fallback and inspect the transition on screen.
+
+### R7-11 · Update the blimp’s moving lights once per lit frame
+
+The [flight loop](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/airship/airship_scene.gd#L812-L819) calls [pose](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/airship/airship_visual.gd#L133-L147) and then [lighting](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/airship/airship_visual.gd#L234-L249). Both follow the same moving parts. On the stock night kit, each [pass](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/world/aircraft_lights.gd#L833-L865) visits 14 children with follow bindings. The [existing visibility check](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/vehicles/airship/airship_visual.gd#L309-L313) already skips the dark kit.
+
+With a moving dorsal rudder at 21:00 and −12° sun elevation, `blimp.gd` counted **4,200 versus 2,100 passes** in seven paired batches of 300 updates. Median combined pose and lighting cost fell from 80.8 to 58.8 µs. A repeat measured 74.8 versus 55.7 µs. Noon produced zero passes on both paths, with medians of 34.1 and 32.7 µs.
+
+Use a GDScript option to defer following only when a configured flight lighting update immediately follows. Keep the later pass after mode selection and before rig effects, including the first frame at dusk. Preserve [standalone pose callers](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/tests/test_airship_presentation.gd#L353-L364). Visible kit transforms, child visibility and light state matched across 96 samples spanning four skins, scale changes and day–night transitions. Check preset rigs and reset separately. Removing a duplicate traversal takes priority over porting it to C++.
+
+### R7-12 · Skip hidden HX-700 rotor LED updates
+
+The [stock helicopter](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/helicopter_main.gd#L228-L234) attaches two LED rotors. The [lighting loop](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/rotor/heli_night_lights.gd#L94-L102) hides both in daylight Auto, Nav and Off, then still calculates two transforms and makes [four shader parameter calls per material](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/rotor/heli_night_rotor.gd#L63-L83) across four materials. These are 16 script calls per update. GPU work was unmeasured.
+
+This is a small GDScript fix. After setting each rotor light’s visibility, continue the loop if it is hidden. The first visible update receives absolute shaft phase and current tilt, so it needs no catch-up. Leave the navigation lamps, beacon and body optics alone.
+
+In `led.gd`, seven paired batches of 600 whole-kit calls gave daylight medians of **11.0 versus 5.0 µs**, Nav 11.3 versus 5.3 µs and visible All 10.2 µs on both paths. A repeat measured daylight at 20.1 versus 9.6 µs and All at 20.1 versus 20.0 µs. Eighty transition samples matched on the checked lamp states and visible rotor transforms and uniforms, including 40 lit samples. Verify the first lit frame at dusk and after switching modes, then check the [wreck’s surviving stationary lights](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/rotor/heli_crash_presentation.gd#L72-L81). The measured savings do not warrant a native extension.
+
+## Field lighting and clouds
+
+### R7-13 · Skip projection for field lights the selected tier cannot admit
+
+[World](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/world/world.gd#L1049-L1055) passes the target to [runway markers](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/landscape_upgrade/airfield_lighting.gd#L198-L216). On a cell change or budget refresh the allocator [ranks every powered light](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/landscape_upgrade/airfield_lighting.gd#L289-L316). It [clips the ground patch and projects vertices](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/lighting/scene_light_occupancy.gd#L312-L357) before the [selector rejects ineligible groups](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/lighting/scene_light_selector.gd#L41-L52). All these fixtures and [Club additions](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/landscape_upgrade/club_fixtures.gd#L135-L141) require tier 2 or higher. This affects [managed lighting](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/lighting/scene_light_policy.gd#L41-L54). Legacy uses level zero.
+
+`tiers.gd` moved a target through 32 four-metre cells and three edge or threshold positions with a fixed 1080p camera. A guard before ranking matched **140/140** complete selection records. Essential went from 280 to zero rank calls over 35 updates. Median route time across seven alternating trials went from 7.92 to 4.54 ms. At tier 2, calls fell from 280 to 210 and route time from 6.43 to 5.47 ms. Tiers 3 and 5 both retained 280 calls. Sixty more stationary updates in the same process frame triggered no rankings. Real flight has a [12-frame camera check](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/landscape_upgrade/airfield_lighting.gd#L254-L272) on the higher tiers.
+
+Skip ranking when `group.minimum > ScenePolicy.level`. Keep group validation, pairing, peer occupancy, fallback and denial reporting. Exercise same-cell marker changes, damage, a second view, moving receivers and tier transitions. Defer a C++ clipper until measurements isolate a remaining cost in eligible lights.
+
+### R7-14 · Three more C++ cloud tiles would cover all nine default presets
+
+The [C++ cooker](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/tools/clouds/cook.cpp#L77-L136) already computes both half-float channels in one octave loop. The [runtime loader](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L365-L409) only tries the cooked image for seed 1253 with classic body and sky caching requested. Other eligible seeds use [2048² viewport work](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L454-L475), a [readback, validation, conversion and upload](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L494-L544). Metal already spaces bake starts. This is a cold start or weather-change risk. Ready tiles are reused.
+
+[Layer seeds](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/weather/sky_appearance.gd#L13-L21) depend on the base seed and layer index. The [sky filter](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/atmosphere.gd#L807-L826) and [shadow choice](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/atmosphere.gd#L305-L320) omit high ice decks. `clouds.gd` resolved every installed preset at default seed 1253.
+
+| Preset | Eligible seeds |
+| --- | --- |
+| Classic | 1253 |
+| Clear, Cirrus | None |
+| Fair cumulus, Distant storm | 105982 |
+| Broken, Overcast | 105982, 210711 |
+| Prestorm | 105982, 210711, 315440 |
+| Electrical storm | 105982, 315440 |
+
+`cook.py` varied only [the seed constant](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/tools/clouds/cook.cpp#L13-L17) in temporary builds. All four generated tiles survived compressed resource save and reload byte for byte. Seed 1253 matched the shipped image data. All four passed the [16-point validator](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L547-L565) and failed with the next seed. Three additional compressed resources cost **40,401,985 bytes (38.53 MiB)** before final packaging. Each resident RG16F tile is 16 MiB without mipmaps. Keep the existing four-slot limit.
+
+With copies of the stock image converted to candidate readback formats before timing, the median CPU conversion alone to RGH took **3.90 ms from RGBH** or **3.43 ms from RGBAH** over seven calls. Already-RGH was below timer resolution. No GPU readback was timed and the real source format depends on the backend.
+
+Parameterize the cooker and generate a seed-to-resource table with recipe stamps. Load on demand, check format, seed, dimensions, token and sample values, and retain the current fallback for corrupt resources and custom seeds. Measure cold Prestorm and Electrical storm on each target before accepting the package cost. Require zero bake viewports for validated preset hits. Compare readback, decompression, upload and worst frame separately using the [existing rendered probe](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/performance/cloud_shadow_readback_probe.gd#L17-L54) plus stage timers. If readbacks remain significant for custom seeds, test reusing the first three of the [shader’s five octaves](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gdshader#L13-L25) for green as the cooker does. Inspect compiled shader work before assuming duplicate evaluation.
+
+### R7-15 · A waiting sky can stay on analytic noise after a ready tile loses its owner
+
+[Unbinding](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L332-L355) retires abandoned pending work. A ready tile stays warm. [Admission can reclaim it](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L419-L428), yet the [retry guard](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gd#L430-L439) returns while the dictionary still has four entries. A waiting consumer can keep using [analytic relief samples](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_shadow_map.gdshaderinc#L54-L85) even when one retained tile is unreferenced. Each [eligible relief evaluation](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/render/cloud_relief.gdshaderinc#L7-L15) has three density samples.
+
+`slots.gd` bound Prestorm at 1253 and Broken at 1254 on two live materials. The second material’s last seed, 210712, waited for capacity. Changing the first to Broken left 315440 unreferenced. After ten more first-material refreshes and diagnostics the waiter still said `capacity`. Reapplying the waiter admitted it immediately. With a pending donor it was admitted on the first change. The ready state uses synthetic validator samples. This proves a two-owner cache defect. Its frequency in normal single-sky flights is unknown.
+
+After the complete batch rebind, give queued owners one bounded admission pass whenever an entry becomes reclaimable. Preserve shared references and token cancellation. Test ready, failed, pending, freed and still-shared donors, with no fifth tile, no churn of retained seeds and no need for the waiting material to refresh itself.
+
+## Native fireflies
+
+[Main installs the effect](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L1393-L1399) when the native class is available and the aircraft and options permit it. [Presentation](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/main.gd#L4154-L4160) passes simulation time to the [renderer](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/scenery/ambient/fireflies.gd#L225-L271). The calculations below target this new path. The headless editor lacked the extension. I compiled the actual C++ population separately and verified that the [engine patch has the identical header](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/tools/graphics/raytracing/check_firefly_header.py#L13-L44).
+
+### R7-16 · Reject dark flashes before computing C++ flight paths
+
+The [population loop](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L208-L225) computes each qualifying male’s [patrol position](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L135-L156) with trigonometry before [emit rejects a weak pulse](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L162-L169). It also checks the previous call for female replies. Under the [current constants](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L115-L133) that reply must finish by 0.15 + 2.0 + 0.2 + 0.25 = **2.60 s** from the nominal call. The next nominal period is at least 5.4 s.
+
+`compare.py` generates a local C++ variant that omits the previous event and tests the existing 0.003 strength gate before movement. At seed 2063, count, activity and every output value agreed over **72,000 input frames** across 8 and 48 synthetic sites. Half exercised changing weather, eye position and reduced flashes. In nine alternating blocks of 6,000 dusk evaluations per variant, median time per call went from **1.35 to 0.62 µs** at eight sites and **11.00 to 4.65 µs** at 48. A repeat measured 2.54 to 1.19 and 11.12 to 4.94 µs respectively. These timings omit engine binding, light updates and rendering.
+
+Keep the gate inside the existing native kernel. Guard the timing inequality in a test if the biological parameters change. Apply the timing correction below independently and regenerate the engine patch. Avoid adding another extension for this saving.
+
+### R7-17 · A negative timing offset can cut off the start of a flash
+
+The [event index](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L118-L132) uses nominal phase and period. Jitter can move onset up to 150 ms earlier, while the loop checks the current and previous nominal events. In that gap, the next event can already have a positive [pulse](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/research/native-kernel/src/ambient_fireflies.hpp#L94-L100).
+
+`flash.cpp` used one edge site at (10, 0, 10), radius 2.5 m, seed 2063, solar elevation −6° and wind 0.6 m/s. At tick **32,896 + 0.25** the next event had begun at 137.025020 s. Its strength was **0.122675** and it passed the active-bout filter. Production emitted zero rows. A separate variant checking the next male event produced one row with that strength. It keeps female replies on the current event. The benchmark above excludes this behavior change.
+
+Limit lookahead to the jitter window. Check the last frame before onset, the nominal boundary, skipped calls and duplicate replies. Validate fixed and interpolated times, the reduced-flashes setting and both native integrations. This is a continuity defect. Its screen visibility depends on exposure and distance.
+
+### R7-18 · The habitat survey can nearly double its per-batch sample target
+
+[Setup](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/scenery/ambient/fireflies.gd#L82-L103) runs a one-time survey. Its [3,000-instance target](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/scenery/ambient/fireflies.gd#L42-L47) uses [integer division for stride](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/scenery/ambient/fireflies.gd#L154-L171). At 5,999 instances the loop reads 5,999 transforms. At 6,000 it reads 3,000. At 6,001 it reads 3,001. `survey.gd` checked all three and the boundaries around 3,000.
+
+**Low priority for stock Club.** The High fixture showed 57 sampled batches, 4,905 reads in total and at most 673 in one batch. No stock overrun reproduced. The headless renderer cannot establish the real habitat layout. Use the counts only.
+
+For dense batches use `n = min(count, 3000)` and, when n is positive, sample index `floor(i × count / n)` for i from zero through n − 1. This preserves all small batches and caps reads. Compare the deterministic chosen sites, quota distribution and exclusions on a rendered field. Avoid a second scene traversal in C++.
+
+## Round 7 validation
+
+Three independent reviews covered Workshop and Creator, fixed-wing damage and effects, and rotorcraft and airships. I checked their evidence, the managed field lights, cloud cache and native fireflies. The three reviews began at `07cbecdc`. I replayed the probes at `79b4c082` after the code changed. The source links in this round point to that newer revision. The Workshop, damage and rotorcraft sections give the first revision’s timings. The native worker test and this table use the newer revision.
+
+| Replayed cost at 79b4c082 | Baseline | Experimental path or control |
+| --- | ---: | ---: |
+| Warm saved-thumbnail switch, median of 20 | 392.48 ms | 0.32 ms repeating the current selection. A known-key lookup took 8 µs. Neither is a replacement implementation. |
+| Compact hidden aircraft change, median of 12 | 768.26 ms | 81.5 µs repeating the current ID. Deferral still needs a reveal test. |
+| Four Ugly Stick scuff contacts, median of 41 | 7.29 ms | 3.14 ms with one candidate snapshot. Two marks matched. |
+| Extra 300 EP initial scuff preparation | 1,338 ms | Four forced rebuilds ranged from 431 to 622 ms. Full director setup in a separate process took 486 ms. |
+| Helicopter gamepad HUD, median batch mean | 723.6 µs | 58.0 µs with the string cache, six text checks passed. |
+| ION R5 warm visual build | 215.69 ms | 65.34 ms with profiles, 20.57 ms with profiles and discs. |
+| Lit blimp pose plus lighting | 94.4 µs | 65.6 µs. Noon remained at zero follow passes. |
+
+A separate end-to-end replay of the embedded kit on the same revision measured 210.64 ms for a thumbnail switch and 431.67 ms for the compact setter. The helicopter HUD went from 646 to 48 µs, four scuff contacts from 3.98 to 1.70 ms, and the ION R5 from 118.07 to 10.79 ms with both prepared resources.
+
+The menu retest retained 338 visible Home mesh nodes under Creator and all 60 stationary Off redraw requests. Both post-impact Ugly Stick runs repeated 480 hidden linkage solves, with matching checkpoints and sampled transforms on the held path. All 80 rotor LED checks matched. Shared-host timings changed materially across runs. Use the paired work counts and output comparisons to decide what to prototype.
+
+Linux x86-64, Godot `4.8.beta2.official.cafc17a19` editor, Dummy audio, separate profiles, reference flight physics, reused import cache and GCC 14.2. The initial run passed 34 relevant repository scripts. On the newer snapshot 12 further repository scripts passed across companions, weather, balloon admission, display, fireflies and RT lighting. The transfer script explicitly skipped its unavailable extension. Native balloon motion, transfer and firefly tests passed as separate executables. The three cloud cooker tests passed. The replay runner completed all 14 Godot probes and both C++ comparisons. No GPU, packaged engine or pixel captures were available.
+
+**Hardware gate.** Repeat one change at a time on the RTX 3090 and 5900X, the M1 and the Intel integrated GPU using supported renderers. Record renderer, resolution, scale, cap, VSync, adapter, clock, camera and weather. Compare five paired 60-second flights after warm-up, and cold launches separately. Record CPU and GPU p50, p95 and p99 in ms, frames over 16.67 and 33.33 ms, actual viewport passes, memory and first correct image after a switch. Compare screenshots at transitions and simulation checkpoints. Keep changes that improve the targeted measure beyond run-to-run variation and preserve control behavior. Never sum overlapping method times or convert these tests into promised FPS.
+
+## Round 6
+
 **Round 6 · Graphics performance · 13 December 2026** · Reviewed [main at 07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/commit/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) · [Release priorities](#current-release-order) · [Round 5](#round-5) · [Rounds 1 to 4](#rounds-1-to-4)
 
 **Start with the pilot view.** When the sun sits above the frame, the afterimage overlay can stay active across the entire display with zero visible contribution. At the same time, a moving windsock behind the pilot can keep requesting its own shadow texture. Test those two changes separately on the same Club flight. Both can preserve the view and help aircraft beyond a single model.
@@ -2692,6 +2943,1576 @@ func poly_area(p:PackedVector2Array):
 	for i in range(1,p.size()-1):
 		total+= (p[i]-p[0]).cross(p[i+1]-p[0])*0.5
 	return absf(total)
+```
+
+</details>
+
+## Round 7 experiments
+
+Use a disposable, imported checkout of [79b4c082](https://github.com/bultodepapas/OpenRCsimulator/commit/79b4c0820b36fe3e265a958ff529f91ee9814262). Obtain the raw report separately from the audit branch, whose application code predates this test. Use the Linux editor with assertions enabled, Python 3 and a C++17 compiler. Run the commands below from the repository root. They unpack 18 files into a new temporary directory. The runner builds local C++ comparisons, generates cloud resources and gives every Godot process its own blank profile. It leaves the logs and generated files in that temporary directory. It does not change tracked source.
+
+```bash
+set -e
+export GODOT=/absolute/path/to/godot
+export REPORT=/absolute/path/to/OPENRC-CONSOLIDATED-RETEST-2026-12-13.md
+"$GODOT" --headless --audio-driver Dummy --path app --import
+PROBES=$(python3 - <<'PY'
+import os, pathlib, re, tempfile
+text = pathlib.Path(os.environ["REPORT"]).read_text(encoding="utf-8")
+folder = pathlib.Path(tempfile.mkdtemp(prefix="openrc-retest7-"))
+pattern = r"^#### Experiment `([a-z0-9_]+\.(?:gd|cpp|py))`\n\n\x60{3}[a-z]+\n(.*?)^\x60{3}$"
+files = re.findall(pattern, text, flags=re.M | re.S)
+assert len(files) == len({name for name, _ in files}) == 18
+for name, source in files:
+    (folder / name).write_text(source, encoding="utf-8")
+print(folder)
+PY
+)
+echo "$PROBES"
+python3 "$PROBES/replay7.py"
+```
+
+A clean exit means the scripts ran and their explicit checks passed. Several probes deliberately reproduce the unfixed behavior. Inspect `MENU_FAILURES`, `COMPACT_FAILURES`, the prompt and light counts, `AFTER` versus `RESET`, the route records and the cloud waiter. The cloud tests use a synthetic two-owner cache and real generated images in separate processes. The native timing fix is a single-event check. The 72,000-frame comparison covers the behavior-preserving optimization alone.
+
+For the companion negative control, append a comment to `app/main.gd` in a separate disposable checkout after a successful positive run. Set `OPENRC_BEHAVIOR_EXPECT_REFUSAL=1` only for [the manifest test](https://github.com/bultodepapas/OpenRCsimulator/blob/79b4c0820b36fe3e265a958ff529f91ee9814262/app/tests/test_companions_behavior_manifest.gd#L43-L56). For the Settings fault cases use the [Round 5 reproduction](#round-5-reproduction) on the retest revision and compare the records. The balloon test should now return success.
+
+<details>
+<summary>Runner and launch control</summary>
+
+#### Experiment `replay7.py`
+
+```python
+from pathlib import Path
+import os, re, subprocess as sp, sys, tempfile
+root=Path.cwd()
+d=Path(__file__).resolve().parent
+editor=Path(os.environ['GODOT']).resolve()
+assert editor.is_file() and (root/'app/project.godot').is_file()
+for name in ['compare','cook']:
+    sp.run([sys.executable,d/(name+'.py'),root],check=True)
+for name in 'heli quad led blimp menu_probe compact_probe scuff wreck trees tiers slots clouds survey route'.split():
+    with tempfile.TemporaryDirectory() as tmp:
+        env={k:v for k,v in os.environ.items() if not k.startswith('OPENRC_')}
+        for k in ('HOME','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME'):
+            folder=Path(tmp)/k
+            folder.mkdir()
+            env[k]=str(folder)
+        args=[editor,'--headless','--audio-driver','Dummy','--path',root/'app','--script',d/(name+'.gd')]
+        if name=='clouds': args+=['--',d]
+        run=sp.run(args,env=env,cwd=root/'app',stdout=sp.PIPE,stderr=sp.STDOUT,timeout=420)
+        log=d/(name+'.log')
+        log.write_bytes(run.stdout)
+        print(name,run.returncode,log,flush=True)
+        if run.returncode or re.search(rb'^(SCRIPT ERROR|ERROR:|FAIL(?:ED)?\b|mismatch )',run.stdout,re.M):
+            raise SystemExit('Inspect '+str(log))
+```
+
+#### Experiment `route.gd`
+
+```gdscript
+extends SceneTree
+
+const Preferences := preload("res://app_state/preferences.gd")
+const CompanionConfig := preload("res://ai/companions/config.gd")
+const CompanionsDialog := preload("res://ui/companions_dialog.gd")
+const UiDriver := preload("res://tests/ui_driver.gd")
+const UiInput := preload("res://ui/ui_input.gd")
+const UiScale := preload("res://ui/ui_scale.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
+const PREFS := "user://audit6_companions_draft_refresh.cfg"
+
+var checks := 0
+var failures := 0
+var ui: RefCounted
+
+func _check(label: String, passed: bool, detail: String = "") -> void:
+	checks += 1
+	print(("ok   " if passed else "FAIL ") + label + (" " + detail if not detail.is_empty() else ""))
+	if not passed:
+		failures += 1
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	TranslationServer.set_locale("en")
+	InputMap.load_from_project_settings()
+	UiInput.isolate_joypads()
+	root.size = Vector2i(1920, 1080)
+	ui = UiDriver.new(self)
+	var initial: Dictionary = Preferences.load_from(PREFS)
+	initial.first_flight_hint_seen = true
+	initial.companion_config = CompanionConfig.defaults()
+	initial.companion_config.enabled = true
+	initial.companion_config.count = 1
+	initial.companion_config.seed = 101
+	var saved := Preferences.save_to(PREFS, initial)
+	_check("isolated enabled roster preference saves", saved == OK, str(saved))
+	if saved != OK:
+		_finish()
+		return
+	var app: Variant = load("res://app_root.tscn").instantiate()
+	app.user_args = PackedStringArray()
+	app.preferences_path = PREFS
+	root.add_child(app)
+	await ui.settle()
+	app.home.fly_button.grab_focus()
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	var main: Node = app.flight
+	_check("normal Home flight starts", main != null)
+	if main == null:
+		print("LAUNCH ",app.home._launch_note_reason)
+		await ui.close_app(app)
+		_finish()
+		return
+	print("FLIGHT companion_active=", main.companion_status().active)
+	_check("One companion active", main.companion_status().active==1)
+	await ui.close_app(app)
+	_finish()
+
+func _finish() -> void:
+	TranslationServer.set_locale("en")
+	print("companions draft refresh: %d checks, %d failed" % [checks, failures])
+	quit(1 if failures else 0)
+```
+
+</details>
+
+<details>
+<summary>Workshop and Creator</summary>
+
+#### Experiment `menu_probe.gd`
+
+```gdscript
+extends SceneTree
+# Run with a disposable HOME and XDG directories. Writes test variants only to user://.
+const App = preload("res://app_root.gd")
+const Store = preload("res://workshop/store.gd")
+const Catalog = preload("res://app_state/aircraft_catalog.gd")
+const Compiler = preload("res://workshop/compiler.gd")
+const Thumb = preload("res://ui/workshop_thumbnail.gd")
+var host
+var editor
+var preview
+var failures := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok, label):
+	if not ok:
+		printerr("FAILED ", label)
+		failures += 1
+
+func frames(n=4):
+	for _i in n:
+		await process_frame
+
+func state(label):
+	var h = host.home_scene
+	var visible := 0
+	var active := 0
+	for node in h.find_children("*", "MeshInstance3D", true, false):
+		if node.visible and node.is_visible_in_tree() and node.get_viewport() == root:
+			visible += 1
+	for node in h.find_children("*", "Node", true, false):
+		if node.is_processing() and node.can_process():
+			active += 1
+	print("ROUTE ", label, " root_rect=",root.get_visible_rect()," root_3d=",not root.disable_3d," current_home=",root.get_camera_3d()==h.camera," home_visible_mesh_nodes=",visible," home_process_nodes=",active)
+	if editor != null:
+		print("STOCK visible=",preview.is_visible_in_tree()," target=",preview._viewport.size," process=",preview.is_processing()," mode=",preview._viewport.render_target_update_mode)
+	if editor != null and editor.creator_active():
+		var bg = editor._creator.find_child("CreatorBackground",true,false)
+		var style = bg.get_theme_stylebox("panel")
+		var alpha = style.bg_color.a*bg.self_modulate.a
+		var n = bg
+		while n is CanvasItem:
+			alpha *= n.modulate.a
+			n = n.get_parent()
+		var surf = editor._creator.preview()
+		print("CREATOR rect=",bg.get_global_rect()," alpha=",alpha," encloses=",bg.get_global_rect().encloses(root.get_visible_rect())," corners=",style.corner_radius_top_left," draw_center=",style.draw_center," local_3d=",not surf._viewport.disable_3d," isolated=",surf._viewport.own_world_3d, " local_camera=",surf._viewport.get_camera_3d()==surf._camera," requests=",surf.view_state().render_requests)
+
+func run():
+	root.size=Vector2i(1920,1080)
+	host=App.new()
+	host.user_args=PackedStringArray()
+	host.preferences_path="user://probe.cfg"
+	root.add_child(host)
+	root.size=Vector2i(1920,1080)
+	await frames(6)
+	state("home")
+	host.open_workshop()
+	await frames(8)
+	if not host.screens.is_top("workshop"):
+		printerr("Workshop unavailable")
+		quit(1)
+		return
+	editor=host.screens.top()
+	preview=editor._preview
+	editor.variants_root="user://test_variants_%d" % Time.get_ticks_usec()
+	state("workshop")
+	if not preview.is_visible_in_tree():
+		editor._toggle_compact_view()
+		await frames()
+		state("workshop_revealed")
+	await lamps()
+	editor._page_nodes.smoke.apply_preset(2)
+	await frames()
+	preview.toggle_playback()
+	await frames()
+	state("smoke")
+	editor.open_creator()
+	await frames(10)
+	state("creator_enter")
+	check(not preview.is_processing() and preview._viewport.render_target_update_mode==SubViewport.UPDATE_DISABLED,"hidden workshop")
+	var local = editor._creator.preview()
+	var before = local.view_state().render_requests
+	await frames(60)
+	state("creator_idle_60")
+	check(root.get_camera_3d()==host.home_scene.camera and not root.disable_3d,"root under Creator")
+	check(local.view_state().render_requests == before, "creator idle")
+	var prior = root.disable_3d
+	root.disable_3d=true
+	local.orbit_by(15.0,2.0)
+	await frames()
+	state("creator_root_3d_suppressed")
+	check(local.view_state().render_requests==before+1 and not local._viewport.disable_3d and local._viewport.get_camera_3d()==local._camera,"orbit while root suppressed")
+	root.disable_3d=prior
+	editor.close_creator()
+	await frames()
+	state("return_to_workshop")
+	await thumbnail()
+	host.close_workshop()
+	editor=null
+	await frames()
+	state("return_to_home")
+	await host.shutdown_home_flight_preparation()
+	host.free()
+	await frames(3)
+	print("MENU_FAILURES ",failures)
+	quit(1 if failures else 0)
+
+func choose(selector, index):
+	selector.select(index)
+	selector.item_selected.emit(index)
+
+func lamps():
+	editor._set_page("lighting")
+	var panel=editor._page_nodes.lighting
+	for i in panel._preset.item_count:
+		if panel._preset.get_item_metadata(i)=="neon_rgb":
+			choose(panel._preset,i)
+	choose(panel._installation,2)
+	await frames()
+	check(preview._play_button.is_visible_in_tree() and not preview._play_button.disabled,"play accessible")
+	check(preview._smoke==null and editor.get_presentation().lighting.installation=="fitted","lighting only")
+	var power=preview._power_selector
+	var rig=preview._lighting_rig
+	var kit=rig.get_kit()
+	var lights=[]
+	for group in kit.get_meta("light_bindings",{}).values():
+		lights.append_array(group)
+	check(lights.size()>0,"bound lamps")
+	var vp=preview._viewport
+	print("LIGHTING profile=",editor.get_presentation().lighting.get("preset_id","")," smoke=",preview._smoke!=null," visible=",preview._play_button.is_visible_in_tree()," target=",vp.size)
+	for condition in ["idle","auto_day","off","all","off_again","pause"]:
+		if condition=="auto_day" or condition=="pause":
+			preview._play_button.pressed.emit()
+		if condition in ["off","all","off_again"]:
+			choose(power,3 if condition=="all" else 1)
+		await frames()
+		var start=preview._playhead_tick
+		var cam=preview._camera.transform
+		var pose=preview._rig.transform
+		var continuous:=0
+		var moving:=0
+		var glowing:=0
+		var ticks:=0
+		var writes:=0
+		for i in 60:
+			var before=preview._playhead_tick
+			await process_frame
+			if vp.render_target_update_mode==SubViewport.UPDATE_ALWAYS:
+				continuous+=1
+			if not pose.is_equal_approx(preview._rig.transform) or not cam.is_equal_approx(preview._camera.transform):
+				moving+=1
+			if lights.any(func(light): return light.is_visible_in_tree()):
+				glowing+=1
+			if preview._playhead_tick!=before:
+				ticks+=1
+				writes+=rig._last_frame_writes
+		print("LAMPS ",condition," mode=",rig._mode," always=",continuous," frames_with_visible_lamps=",glowing," moved=",moving," tick_updates=",ticks," tick_delta=",preview._playhead_tick-start," uniform_writes=",writes)
+		if condition in ["off","off_again"]:
+			check(continuous==60 and glowing==0 and moving==0,"off, stationary")
+		if condition=="all":
+			check(continuous==60 and glowing==60,"on")
+
+func stats(label,a):
+	a.sort()
+	print(label," n=",a.size()," median_us=",0.5*(a[(a.size()-1)/2]+a[a.size()/2])," p95_us=",a[ceili(a.size()*0.95)-1])
+
+func thumbnail():
+	var t=editor._thumbnail
+	var id=Catalog.DEFAULT_ID
+	var raw=FileAccess.get_file_as_bytes(Catalog.entry(id).data)
+	var pixels=Image.create(320,192,false,Image.FORMAT_RGBA8)
+	pixels.fill(Color.CORNFLOWER_BLUE)
+	var variants=[]
+	var keys=[]
+	for i in 2:
+		var recipe_data=Compiler.defaults()
+		recipe_data.scale=1.0+0.05*i
+		var saved=Store.save_variant("Thumb %d"%i,id,raw,recipe_data,"",editor.variants_root)
+		check(saved.ok,"saved")
+		if not saved.ok:
+			return
+		var identity=Thumb.identity_for_variant(saved.variant)
+		var key=identity.identity.sha256
+		check(t._cache.put_image(key,pixels).ok,"copied")
+		variants.append(saved.variant)
+		keys.append(key)
+	editor._open_library()
+	await frames()
+	var selector=editor._variant_selector
+	print("THUMB id=",id," choices=",selector.item_count-1, " keys_distinct=",keys[0]!=keys[1])
+	var full=[]
+	var same=[]
+	var request=[]
+	var lookup=[]
+	var load_times=[]
+	var prep=[]
+	var emitted=[0]
+	t.thumbnail_ready.connect(func(_id,_texture): emitted[0]+=1)
+	for i in 24:
+		var idx=i%2
+		var j=1
+		while j<selector.item_count and selector.get_item_metadata(j)!=variants[idx].id:
+			j+=1
+		if j>=selector.item_count:
+			check(false,"variant selector")
+			return
+		selector.select(j)
+		var start=Time.get_ticks_usec()
+		editor._on_variant_selected(j)
+		var after=Time.get_ticks_usec()
+		editor._on_variant_selected(j)
+		var end=Time.get_ticks_usec()
+		check(editor._thumbnail_identity.sha256==keys[idx],"key")
+		if i>=4:
+			full.append(after-start)
+			same.append(end-after)
+		await process_frame
+		check(editor._thumbnail_image.visible and editor._thumbnail_image.texture!=null,"delivery")
+	print("THUMB published=",emitted[0]," cache=",t.cache_stats())
+	for i in 24:
+		var idx=i%2
+		var start=Time.get_ticks_usec()
+		var loaded=Store.load_variant(variants[idx].id,editor.variants_root)
+		var a=Time.get_ticks_usec()
+		var hit=t.request(loaded.variant)
+		var b=Time.get_ticks_usec()
+		var cached=t._cache.get_texture(keys[idx])
+		var c=Time.get_ticks_usec()
+		var prepared=Thumb._prepare_saved_variant(loaded.variant)
+		var d=Time.get_ticks_usec()
+		check(loaded.ok and hit.cache_hit and prepared.ok and cached!=null,"warm")
+		if i>=4:
+			load_times.append(a-start)
+			request.append(b-a)
+			lookup.append(c-b)
+			prep.append(d-c)
+		await process_frame
+	stats("THUMB switch_callback",full)
+	stats("THUMB same_callback",same)
+	stats("THUMB store_load",load_times)
+	stats("THUMB cached_request",request)
+	stats("THUMB keyed_lookup",lookup)
+	stats("THUMB prepare",prep)
+	editor._close_library()
+	for v in variants:
+		Store.delete_variant(v.id,editor.variants_root)
+```
+
+#### Experiment `compact_probe.gd`
+
+```gdscript
+extends SceneTree
+const Workshop = preload("res://ui/workshop.gd")
+const Catalog = preload("res://app_state/aircraft_catalog.gd")
+var failures:=0
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok, label):
+	if not ok:
+		failures+=1
+		printerr("FAILED ",label)
+
+func settle():
+	for i in 4:
+		await process_frame
+
+func run():
+	root.size=Vector2i(960,720)
+	var editor=Workshop.new()
+	editor.variants_root="user://compact_%d" % Time.get_ticks_usec()
+	editor.recovery_enabled=false
+	root.add_child(editor)
+	await settle()
+	var p=editor._preview
+	check(not p.is_visible_in_tree() and p._airplane_root!=null,"stock hidden geometry")
+	print("COMPACT viewport=",root.size," visible=",p.is_visible_in_tree()," mode=",p._viewport.render_target_update_mode," meshes=",p._airplane_root.find_children("*","MeshInstance3D",true,false).size())
+	for id in ["gp-extra-300s-60",Catalog.DEFAULT_ID]:
+		editor.set_aircraft(id,true)
+		await settle()
+		check(not p.is_visible_in_tree() and p._base_aircraft_id()==id,"hidden selection")
+		print("SELECTION id=",id," visible=",p.is_visible_in_tree()," mode=",p._viewport.render_target_update_mode," meshes=",p._airplane_root.find_children("*","MeshInstance3D",true,false).size()," lights=",p.get_lighting_capability_report().get("state",""))
+	var changed=[]
+	var repeated=[]
+	# Isolate the preview setter from admission, document editing and recipe compilation.
+	for i in 14:
+		var id="gp-extra-300s-60" if i%2==0 else Catalog.DEFAULT_ID
+		var a=Time.get_ticks_usec()
+		p.set_aircraft(id)
+		var b=Time.get_ticks_usec()
+		p.set_aircraft(id)
+		var c=Time.get_ticks_usec()
+		if i>=2:
+			changed.append(b-a)
+			repeated.append(c-b)
+		check(not p.is_visible_in_tree() and p._base_aircraft_id()==id,"changed hidden")
+		await process_frame
+	changed.sort()
+	repeated.sort()
+	print("HIDDEN setter n=",changed.size()," change_median_us=",(changed[5]+changed[6])*0.5," same_median_us=",(repeated[5]+repeated[6])*0.5)
+	var old=p._airplane_root
+	editor._toggle_compact_view()
+	await settle()
+	print("REVEAL visible=",p.is_visible_in_tree()," same_root=",p._airplane_root==old," target=",p._viewport.size," mode=",p._viewport.render_target_update_mode)
+	check(p._airplane_root==old and p.is_visible_in_tree(),"reveal retained")
+	editor.free()
+	await settle()
+	print("COMPACT_FAILURES ",failures)
+	quit(1 if failures else 0)
+```
+
+</details>
+
+<details>
+<summary>Scuffs, native triangle trees and wrecks</summary>
+
+#### Experiment `scuff.gd`
+
+```gdscript
+extends SceneTree
+const Airplane = preload("res://render/airplane.gd")
+const Catalog = preload("res://app_state/aircraft_catalog.gd")
+const Data = preload("res://physics/aircraft_data.gd")
+const Hull = preload("res://physics/hull_contact.gd")
+const Frames = preload("res://render/frames.gd")
+const M = preload("res://physics/math3d.gd")
+const RB = preload("res://physics/rigid_body.gd")
+const Scuffs = preload("res://render/crash/airframe_scuffs.gd")
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var alternate = GDScript.new()
+	var code = FileAccess.get_file_as_string("res://render/crash/airframe_scuffs.gd")
+	alternate.source_code = code.replace("var candidates := _candidate_entries(root, _bvh_by_mesh, self)","var candidates := batch").replace("var _serial := 0", "var _serial := 0\nvar batch: Array[Dictionary] = []")
+	if alternate.reload() != OK:
+		quit(1)
+		return
+	for id in ["jensen-das-ugly-stik-60","extra-300-electric","f4u-corsair-250"]:
+		var model = Data.load_file(Catalog.entry(id).data).model
+		var hull = model.crash_hull
+		var prepared = Hull.prepare(hull,model.mass_kg,model.inertia)
+		var plane = Airplane.build(id)
+		var datum = Airplane.datum(id)
+		var cg = Frames.cg_in_model_frame(model.cg_le, datum.x, datum.y)
+		var best = []
+		var angles = []
+		var root_pose
+		for roll in [180, 90, -90, 0]:
+			for pitch in range(-45,46):
+				var q = M.q_from_euler(0.0,deg_to_rad(pitch),deg_to_rad(roll))
+				var deep = -INF
+				for j in range(0,hull.size(),3):
+					deep = maxf(deep, M.q_rotate(q,hull.slice(j,j+3))[2])
+				var pos = M.v3(0,0,-deep+0.002)
+				var v = M.v3(9,0,0.75)
+				var state = RB.make_state(pos,M.q_rotate(M.q_conj(q), v),q,M.v3(0,0,0))
+				var prev = state.duplicate()
+				prev[RB.POS] -= v[0] / 240
+				prev[RB.POS+2] -= v[2] / 240
+				var contacts = Hull.contacts(prev,state,prepared)
+				if contacts.size() > best.size() and Hull.terminal(prev,state,prepared).index < 0:
+					best = contacts
+					angles = [roll,pitch]
+					root_pose = Frames.root_transform(Frames.quat_to_render(q),Frames.ned_to_render(Array(pos)),cg)
+		plane.root.transform = root_pose
+		root.add_child(plane.root)
+		Airplane.prepare_flight_view(plane)
+		var sc = Scuffs.new()
+		var alt = alternate.new()
+		var initial = []
+		var batches = [[],[]]
+		for k in 5:
+			var start = Time.get_ticks_usec()
+			sc.prepare(plane.root)
+			initial.append(Time.get_ticks_usec()-start)
+		var counts = []
+		var names = {}
+		for mi in plane.root.find_children("*","MeshInstance3D",true,false):
+			if sc._bvh_by_mesh.has(mi.mesh):
+				names[mi.mesh] = str(mi.name)
+		var total = 0
+		for mesh in sc._bvh_by_mesh:
+			var tick = Time.get_ticks_usec()
+			var bvh = Scuffs._build_bvh(mesh)
+			var elapsed = Time.get_ticks_usec()-tick
+			if bvh == null:
+				quit(1)
+				return
+			var tris = mesh.get_faces().size()/3
+			total += tris
+			counts.append([elapsed,names[mesh],tris])
+		counts.sort()
+		print("PREP ",id," us=",initial," BVHs=",sc._bvh_by_mesh.size()," triangles=",total," slowest=",counts[-1])
+		alt.prepare(plane.root)
+		var expected = []
+		var candidates = Scuffs._candidate_entries(plane.root,sc._bvh_by_mesh,sc)
+		for i in 42:
+			for b in [i%2,1-i%2]:
+				var target = sc if b == 0 else alt
+				var t = Time.get_ticks_usec()
+				if b == 1:
+					alt.batch = Scuffs._candidate_entries(plane.root,alt._bvh_by_mesh,alt)
+				for c in best:
+					assert(c.new)
+					target.add(plane.root,Frames.ned_to_render(Array(c.point_ned)),Frames.ned_to_render(Array(c.velocity_ned)),0.25,"mown")
+				var elapsed = Time.get_ticks_usec()-t
+				if i:
+					batches[b].append(elapsed)
+				var record = []
+				for mark in target.marks:
+					record.append([mark.get_parent().get_path(),mark.mesh.surface_get_arrays(0),mark.material_override.albedo_color])
+				if not i and b == 0:
+					expected = record
+				if record != expected:
+					printerr("Parity failed ",id," ",i," ",b)
+					quit(1)
+					return
+				target.clear()
+		for b in batches:
+			b.sort()
+		print(id," ",angles, " contacts=",best.size()," meshes=",plane.root.find_children("*","MeshInstance3D",true,false).size()," candidates=",candidates.size()," marks=",expected.size()," baseline_us=",[batches[0][20],batches[0][38],batches[0][-1]]," batch_us=",[batches[1][20],batches[1][38],batches[1][-1]])
+		plane.root.free()
+	quit()
+```
+
+#### Experiment `trees.gd`
+
+```gdscript
+extends SceneTree
+const AirplaneBuilder = preload("res://render/airplane.gd")
+const Scuffs = preload("res://render/crash/airframe_scuffs.gd")
+
+static func tree(tris: PackedVector3Array) -> TriangleMesh:
+	var x := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * Scuffs.MM),Vector3.ZERO)
+	var bvh := TriangleMesh.new()
+	return bvh if bvh.create_from_faces(x * tris) else null
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var plane := AirplaneBuilder.build("extra-300-electric")
+	root.add_child(plane.root)
+	AirplaneBuilder.prepare_flight_view(plane)
+	var sc := Scuffs.new()
+	sc.prepare(plane.root)
+	var tasks := sc._bvh_by_mesh.keys()
+	print("unique trees ",tasks.size())
+	for trial in 4:
+		var checks := 0
+		var hits := 0
+		var sizes := 0
+		var costs := []
+		var wall := []
+		for mesh: Mesh in tasks:
+			var worker := Thread.new()
+			var t := Time.get_ticks_usec()
+			var faces := mesh.get_faces()
+			var launch := worker.start(tree.bind(faces))
+			var submitted := Time.get_ticks_usec()
+			if launch != OK:
+				quit(1)
+				return
+			var test := worker.wait_to_finish() as TriangleMesh
+			wall.append(Time.get_ticks_usec()-t)
+			costs.append(submitted-t)
+			sizes = maxi(sizes,faces.size()*12)
+			var ref := sc._bvh_by_mesh[mesh] as TriangleMesh
+			var box := mesh.get_aabb().grow(0.001)
+			for axis in 3:
+				for x in 8:
+					for y in 8:
+						var f := Vector3(0,(x+0.5)/8,(y+0.5)/8)
+						if axis == 1: f = Vector3(f.z,f.x,f.y)
+						if axis == 2: f = Vector3(f.y,f.z,f.x)
+						var a := (box.position+box.size*f)*Scuffs.MM
+						f[axis] = 1
+						var b := (box.position+box.size*f)*Scuffs.MM
+						var hit := ref.intersect_segment(a,b)
+						checks += 1
+						if not hit.is_empty(): hits += 1
+						if test == null or test.intersect_segment(a,b) != hit:
+							quit(1)
+							return
+		print("extract+launch us ",costs.reduce(func(a,b): return a+b)," max ",costs.max(),
+			" serial us ",wall.reduce(func(a,b): return a+b)," largest input ",sizes," checks ",checks," hits ",hits)
+	plane.root.free()
+	quit()
+```
+
+#### Experiment `wreck.gd`
+
+```gdscript
+extends SceneTree
+const Flight = preload("res://main.tscn")
+const Math3 = preload("res://physics/math3d.gd")
+const Body = preload("res://physics/rigid_body.gd")
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var show = true
+	for id in ["sebart-avanti-s-a200-p100rx", "jensen-das-ugly-stik-60", "jensen-das-ugly-stik-60", "extra-300-electric"]:
+		var f = Flight.instantiate()
+		f.aircraft_id = id
+		f.user_args = PackedStringArray(["--aircraft=" + id, "--start=airborne","--soundscape=off","--accident-report=off"])
+		f.external_controller_selection = true
+		f.trace_sound_preparation = true
+		f.crash_effects_enabled = true
+		f.accident_reports_enabled = false
+		root.add_child(f)
+		print("SETUP ", id, " ", f.startup_error)
+		if f.session == null or f._crash_director == null:
+			quit(1)
+			return
+		var s = f.session
+		var sim = s.sim
+		var d = f._crash_director
+		var stamps = f.sound_preparation_stamps
+		var triangles = 0
+		for mesh in d.scuffs._bvh_by_mesh:
+			triangles += mesh.get_faces().size()/3
+		print("DIRECTOR ", id, " configured_us=",stamps[&"lens_effects"]-stamps[&"crash_director"]," BVHs=",d.scuffs._bvh_by_mesh.size()," triangles=",triangles)
+		s.input_enabled = false
+		sim.set_paused(false)
+		f._smoke_key_on = show
+		for i in 60:
+			for k in 4:
+				sim.step()
+			f._process(1.0 / 60)
+		dump(f, "BEFORE")
+		s.hold("menu")
+		for i in 10:
+			f._process(1.0 / 60)
+		dump(f, "MENU")
+		s.release("menu")
+		sim.set_paused(false)
+		var initial = sim.state.duplicate()
+		var q = Body._att(initial)
+		var hull = s.aircraft.model.crash_hull
+		var down = -INF
+		for j in range(0,hull.size(),3):
+			down = maxf(down, Math3.q_rotate(q, hull.slice(j,j+3))[2])
+		initial[Body.POS+2] = -down - 0.009
+		var velocity = Math3.q_rotate(Math3.q_conj(q), Math3.v3(0,0,20))
+		for j in 3:
+			initial[Body.VEL+j] = velocity[j]
+			initial[Body.RATE+j] = 0.0
+		sim.state = initial.duplicate()
+		sim.previous = initial.duplicate()
+		sim.step()
+		if s.crash.is_empty():
+			s._physics_process(sim.dt())
+		f._process(1.0 / 60)
+		dump(f, "IMPACT")
+		var controls = f._airplane.get("controls",{})
+		var solves = 0
+		var mechanisms = controls.get("mechanisms",{})
+		for i in 480:
+			var old = controls.get("failures",[])
+			f._process(1.0 / 60)
+			if not controls.is_empty() and not is_same(old, controls.failures):
+				solves += 1
+			d.wreck._process(1.0 / 60)
+		dump(f, "AFTER")
+		if id == "jensen-das-ugly-stik-60":
+			show = false
+			print("HIDDEN solves=",solves," mechanisms=",mechanisms.size()," twin=",d.wreck._twin.is_visible_in_tree())
+			var c = s.surfaces()
+			var pose = f._current_pose()
+			var reference = sim.checkpoint()
+			var transforms = snapshot(f._airplane.root)
+			var copy = snapshot(d.wreck._twin)
+			for held in [false,true,false,true]:
+				var times = []
+				f._present_controls(c,held)
+				f._present_aircraft_root(pose,held)
+				for batch in 41:
+					var start = Time.get_ticks_usec()
+					for n in 32:
+						f._present_aircraft_root(pose,held)
+						f._present_controls(c,held)
+					times.append((Time.get_ticks_usec()-start)/32.0)
+				times.sort()
+				print("HIDDEN held=",held," median_us=",times[20]," p95_us=",times[38]," max_us=",times[-1]," checkpoint=",reference==sim.checkpoint()," source=",transforms == snapshot(f._airplane.root)," twin=",copy == snapshot(d.wreck._twin))
+		s.reset()
+		dump(f, "RESET")
+		f.free()
+		await process_frame
+	quit()
+
+func snapshot(model):
+	var out = [model.transform]
+	for n in model.find_children("*","Node3D",true,false):
+		out.append(n.transform)
+	return out
+
+func dump(f, phase):
+	var p = f._profile_smoke
+	var d = f._crash_director
+	var states = {}
+	if p:
+		for slot in p._emitters:
+			var e = p._emitters[slot]
+			states[slot] = [e.amount, e.lifetime, e.visible, e.is_visible_in_tree(), e.emitting, e.speed_scale, p._last_tick, p._presentation_time_s]
+	print(phase," ", f.session.sim.tick, " ",f.session.sim.paused, " ", d.active," ",d._age, " ",f._airplane.root.visible," ", f._profile_smoke_request()," ", states)
+```
+
+</details>
+
+<details>
+<summary>Helicopter, quad and airship</summary>
+
+#### Experiment `heli.gd`
+
+```gdscript
+extends SceneTree
+const Flight = preload("res://helicopter_main.gd")
+const Profile = preload("res://input/controller_profile.gd")
+
+class Probe extends Flight:
+	var cache_enabled := false
+	var builds := 0
+	var device := ""
+	var snapshot := {}
+	var locale := ""
+	var cached := ""
+	func controller_controls_text() -> String:
+		var lang := TranslationServer.get_locale()
+		if cache_enabled and device == session.radio.device_name and locale == lang and snapshot == session.radio.profile:
+			return cached
+		builds += 1
+		if not cache_enabled:
+			return super()
+		cached = super()
+		device = session.radio.device_name
+		snapshot = session.radio.profile.duplicate(true)
+		locale = lang
+		return cached
+
+func _initialize() -> void:
+	Engine.physics_ticks_per_second = 240
+	_run.call_deferred()
+
+func _run() -> void:
+	var flight := Probe.new()
+	flight.interactive_start = true
+	flight.set_user_args(PackedStringArray(["--soundscape=off"]))
+	root.add_child(flight)
+	assert(flight.startup_error.is_empty() and flight.session != null)
+	var session: Node = flight.session
+	session.sim.set_paused(true)
+	var body: PackedFloat64Array = session.sim.state.duplicate()
+	flight._present(0.0)
+	print("HUD visible at startup ", flight._hud_layer.visible)
+	flight.set_overlays_visible(true)
+	var raw := []
+	for test in 7:
+		var t := Time.get_ticks_usec()
+		for i in 100:
+			body[2] = -i * 0.075
+			flight._update_hud(body, false)
+		raw.append((Time.get_ticks_usec() - t) / 100.0)
+	raw.sort()
+	print("Keyboard median us ",raw[3])
+	session.radio.connect_device(42, {"known":true, "name":"Synthetic gamepad"}, Profile.defaults())
+	assert(session.radio.connected)
+	flight._present(0.0)
+	var reference := flight._hud.text
+	flight.set_overlays_visible(false)
+	var before := flight.builds
+	for i in 16:
+		flight._present(0.0)
+	assert(before == flight.builds)
+	print("Hidden prompt builds ", flight.builds - before)
+	flight.set_overlays_visible(true)
+	for full in [false,true]:
+		var times := [[],[]]
+		var builds := [0,0]
+		var repeats := 60 if full else 150
+		for trial in 8:
+			for mode: int in ([0,1] if trial % 2 == 0 else [1,0]):
+				flight.cache_enabled = mode == 1
+				var n := flight.builds
+				var t := Time.get_ticks_usec()
+				if full:
+					for i in repeats:
+						flight._present(0.0)
+				else:
+					for i in repeats:
+						body[2] = -i * 0.075
+						flight._update_hud(body, false)
+				var elapsed := (Time.get_ticks_usec() - t) / float(repeats)
+				if trial:
+					times[mode].append(elapsed)
+					builds[mode] += flight.builds - n
+				if full:
+					assert(reference == flight._hud.text)
+		for mode in 2:
+			times[mode].sort()
+			print("full=",full," cached=",mode," builds=",builds[mode]," us=",times[mode])
+	flight.cache_enabled = true
+	var checks := 0
+	for key in ["actions","glyph","name","language","recorder","hold","unhold"]:
+		match key:
+			"actions": session.radio.profile.actions = {helicopter_arm = {type = "button", button = 25}}
+			"glyph": session.radio.profile.presentation.glyph_family = "playstation"
+			"name": session.radio.device_name = "Test radio"
+			"language": TranslationServer.set_locale("es")
+			"recorder": flight.recorder.note = "Test 123"
+			"hold": flight.set_overlays_visible(false)
+			"unhold":
+				session.radio.profile.actions.helicopter_arm.button = 26
+				flight.set_overlays_visible(true)
+		if not flight._hud_layer.visible:
+			continue
+		flight.cache_enabled = true
+		flight._update_hud(body, false)
+		var text := flight._hud.text
+		flight.cache_enabled = false
+		flight._update_hud(body, false)
+		assert(text == flight._hud.text)
+		checks += 1
+	print("HUD parity cases ",checks)
+	flight.free()
+	quit()
+```
+
+#### Experiment `quad.gd`
+
+```gdscript
+extends SceneTree
+const V = preload("res://vehicles/multirotor/multirotor_visual.gd")
+const Data = preload("res://physics/multirotor_data.gd")
+const C = preload("res://vehicles/multirotor/multirotor_catalog.gd")
+const B = preload("res://render/propeller_blur.gd")
+const Model = preload("res://assets/multirotors/ion-r5/ion_r5.glb")
+var cooked := []
+var model_sha := ""
+var data := {}
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+# Per-rotor, no retained scene nodes. Work here represents an offline cook.
+func bake(v: V) -> void:
+	model_sha = FileAccess.get_sha256(V.MODEL_PATH)
+	for r in v.rotors:
+		var m: Dictionary = r.blur.measured
+		assert(m.surfaces.size() == 1)
+		var s: Dictionary = m.surfaces[0]
+		var d: ArrayMesh = r.blur._disc.mesh
+		var profile := m.duplicate()
+		profile.erase("surfaces")
+		profile.erase("colors")
+		var flags := []
+		for mat in m.colors:
+			assert(mat == null or mat == s.material)
+			flags.append(mat != null)
+		cooked.append({profile=profile, blade_name=s.node.name, surface=s.surface,
+			origin=s.transform, reach=s.rmax, mat_name=s.material.resource_name, flags=flags, disc=d})
+		print(r.pivot.name, " r=", m.radius, " hub=",m.hub_radius," coverage_hash=",hash(m.coverage),
+			" triangles=",s.arrays[Mesh.ARRAY_INDEX].size()/3.0," disc_surfaces=",d.get_surface_count())
+
+func bind(v: V, index: int, use_disc: bool) -> void:
+	var c: Dictionary = cooked[index]
+	var r: Dictionary = v.rotors[index]
+	var blade: MeshInstance3D = r.pivot.get_node(NodePath(str(c.blade_name)))
+	var material := blade.get_active_material(c.surface)
+	assert(B.relative(r.pivot,blade) == c.origin and material.resource_name == c.mat_name)
+	var b := B.new()
+	b.name = "PropellerBlur"
+	b.set_meta(&"shadow_excluded",true)
+	b._propeller = r.pivot
+	b.measured = c.profile.duplicate()
+	b.measured.colors = []
+	for flag in c.flags:
+		b.measured.colors.append(material if flag else null)
+	b.measured.surfaces = [{node=blade, surface=c.surface, material=material, transform=c.origin,
+		arrays=blade.mesh.surface_get_arrays(c.surface),rmax=c.reach}]
+	b._build_copies()
+	if not use_disc:
+		b._build_disc()
+	else:
+		var disc := MeshInstance3D.new()
+		disc.name = "disc"
+		disc.mesh = c.disc
+		for ix in disc.mesh.get_surface_count():
+			var mat := disc.mesh.surface_get_material(ix).duplicate() as StandardMaterial3D
+			disc.set_surface_override_material(ix,mat)
+			b._disc_materials.append(mat)
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc.visible = false
+		b._disc = disc
+		b.add_child(disc)
+	v.root.add_child(b)
+	r.blur = b
+
+func build(mode: int) -> V:
+	var v := V.new()
+	var ok := v.build(data, V.MODEL_PATH, mode == 0)
+	assert(ok and v.complete_rotors)
+	if mode == 1 or mode == 2:
+		var sha := FileAccess.get_sha256(V.MODEL_PATH)
+		assert(sha == model_sha)
+		for i in 4:
+			bind(v,i,mode == 2)
+	return v
+
+func visible(v: V) -> Array:
+	var rows := []
+	for mi: MeshInstance3D in v.root.find_children("*","MeshInstance3D",true,false):
+		if mi.is_visible_in_tree():
+			for i in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(i) as BaseMaterial3D
+				rows.append([mi.global_transform,mi.cast_shadow,var_to_bytes(mi.mesh.surface_get_arrays(i)),
+					mat.albedo_color,mat.roughness,mat.metallic,mat.transparency])
+	return rows
+
+func _run() -> void:
+	var doc := Data.load_file(C.DATA_PATH)
+	data = Data.prepare(doc.data, doc.sha256).prepared
+	var seed := build(0)
+	bake(seed)
+	seed.root.free()
+	var samples := [[],[],[],[]]
+	for trial in 8:
+		for mode: int in ([0,1,2,3] if trial % 2 == 0 else [3,2,1,0]):
+			var t := Time.get_ticks_usec()
+			var v := build(mode)
+			var dt := Time.get_ticks_usec() - t
+			if trial:
+				samples[mode].append(dt)
+			v.root.free()
+	for i in 4:
+		samples[i].sort()
+		print(["stock","profile","profile+disc","parked"][i], " us ",samples[i])
+	var stock := build(0)
+	var optimized := build(2)
+	root.add_child(stock.root)
+	root.add_child(optimized.root)
+	var body := PackedFloat64Array([1,2,-3,0,0,0,1,0,0,0,0,0,0])
+	var frames := [[0,0,0,0],[0,60,600,1800],[60,400,66,41],[400,400,400,400],[400,0,60,0],[75,75,75,75],[0,0,0,0]]
+	for k in frames.size():
+		body[0] += 0.75
+		for v: V in [stock,optimized]:
+			v.set_rotor_health(PackedFloat64Array([1,0,0.5,1] if k == 4 else [1,1,1,1]))
+			v.pose(body,PackedFloat64Array(frames[k]),0.0 if k == 2 else 0.016)
+		assert(visible(stock) == visible(optimized))
+		for i in 4:
+			assert(stock.blur_fraction(i) == optimized.blur_fraction(i))
+	print("Visible geometry and active material parity frames ",frames.size())
+	stock.root.free()
+	optimized.root.free()
+	quit()
+```
+
+#### Experiment `blimp.gd`
+
+```gdscript
+extends SceneTree
+const Visual := preload("res://vehicles/airship/airship_visual.gd")
+const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
+const DAY := {"local_seconds":43200.0,"sun_elevation_deg":40.0}
+const NIGHT := {"local_seconds":75600.0,"sun_elevation_deg":-12.0}
+const REST := [0,0,0,0,0,0,1,0,0,0,0,0,0]
+
+class Probe extends Visual:
+	var paired := false
+	var passes := 0
+	func _follow_lights() -> void:
+		if paired:
+			return
+		if is_instance_valid(_night_kit) and _night_kit.visible and _night_kit.get_meta("dynamic", false):
+			passes += 1
+		super()
+	func frame(body: PackedFloat64Array, controls: PackedFloat64Array, time: float, lighting: Dictionary, single: bool) -> void:
+		paired = single
+		pose(body,controls,0.016)
+		paired = false
+		update_lighting(0.016,time,lighting)
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func setup(skin: String) -> Probe:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.DATA_PATH))
+	var v := Probe.new()
+	assert(v.build(raw.presentation,skin))
+	root.add_child(v.root)
+	var cfg := v.configure_lighting({})
+	assert(cfg.ok, str(cfg))
+	return v
+
+func lamps(v: Probe) -> Array:
+	var result := []
+	if v._night_kit != null and v._night_kit.visible:
+		for n: Node3D in v._night_kit.get_children():
+			result.append([n.name,n.visible,n.transform,n.global_transform])
+	return result
+
+func _run() -> void:
+	var body := PackedFloat64Array(REST)
+	var controls := PackedFloat64Array([0.6,0.6,0.2,-0.3,0,0,0,0,0,0])
+	var v := setup(Catalog.DEFAULT_SKIN)
+	for lighting: Dictionary in [NIGHT,DAY]:
+		var samples := [[],[]]
+		var counts := [0,0]
+		for trial in 8:
+			for mode: int in ([0,1] if trial % 2 == 0 else [1,0]):
+				v.frame(body,controls,0.0,lighting,mode == 1)
+				v.passes = 0
+				var t := Time.get_ticks_usec()
+				for i in 300:
+					controls[7] = 0.25 * sin(0.02 * i)
+					v.frame(body,controls,0.016*i,lighting,mode == 1)
+				var dt := (Time.get_ticks_usec()-t) / 300.0
+				if trial:
+					samples[mode].append(dt)
+					counts[mode] += v.passes
+		for mode in 2:
+			samples[mode].sort()
+			print("lighting=",lighting," mode=",mode," us=",samples[mode]," passes=",counts[mode])
+	var follow := 0
+	for node in v._night_kit.get_children():
+		if node.has_meta("follow"):
+			follow += 1
+	print("children=",v._night_kit.get_child_count()," follow=",follow)
+	v.root.free()
+	var checks := 0
+	for skin: String in Catalog.SKIN_IDS:
+		var stock := setup(skin)
+		var optimized := setup(skin)
+		for i in 24:
+			body[1] = 4.0 + 0.02 * i
+			controls[7] = 0.3 * sin(0.2 * i)
+			var lighting: Dictionary = NIGHT if i >= 4 and i < 21 else DAY
+			for a: Probe in [stock,optimized]:
+				a.model.scale = Vector3.ONE * (1.5 if i in range(11,17) else 1.0)
+				a.frame(body,controls,i*0.016, lighting, a == optimized)
+			assert(lamps(stock) == lamps(optimized) and stock.light_state() == optimized.light_state())
+			checks += 1
+		stock.root.free()
+		optimized.root.free()
+	print("Lamp parity cases=",checks)
+	quit()
+```
+
+#### Experiment `led.gd`
+
+```gdscript
+extends SceneTree
+const Model := preload("res://aircraft/hx700_model.gd")
+const Kit := preload("res://render/rotor/heli_night_lights.gd")
+const DAY := 45.0
+const NIGHT := -10.0
+const SPEED := {omega_rad_s=167.0,tail_omega_rad_s=778.0}
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+# The anonymous script is compiled in memory. Only update_visual() changes.
+func candidate() -> GDScript:
+	var needle := "  light.set_gain(factor)"
+	var s := GDScript.new()
+	assert(FileAccess.get_file_as_string("res://render/rotor/heli_night_lights.gd").count(needle) == 1)
+	s.source_code = FileAccess.get_file_as_string("res://render/rotor/heli_night_lights.gd").replace(needle, "  if not light.visible: continue\n" + needle)
+	assert(s.reload() == OK)
+	return s
+
+func build(script: Script) -> Node3D:
+	var model := Model.build()
+	root.add_child(model.root)
+	var k: Node3D = script.new()
+	k.name = "HelicopterNightKit"
+	k.model = model
+	Kit.Exposure.register()
+	Kit.Clock.register()
+	k._build()
+	model.root.add_child(k)
+	k.update_visual(DAY,1.0)
+	assert(k._rotors.size() == 2)
+	return k
+
+func shown(k: Node3D) -> Array:
+	var a := [k.active_mode, k.visible, k._beacon.visible, k._landing.visible, k._landing.light_energy]
+	for o in k._optics:
+		a.append([o.node.visible,o.material.get_shader_parameter("radiance"),o.material.get_shader_parameter("display_cap")])
+	for r in k._rotors:
+		var node: Node3D = r.node
+		a.append(node.visible)
+		if node.is_visible_in_tree():
+			a.append(node.transform)
+			for mat: ShaderMaterial in [node.top_material,node.bottom_material]:
+				for param in ["omega_rad_s","phase_rad","effect_gain","shutter_s"]:
+					a.append(mat.get_shader_parameter(param))
+	return a
+
+func _run() -> void:
+	var kits := [build(Kit),build(candidate())]
+	for cond in [["auto", DAY], ["nav", NIGHT], ["all", NIGHT], ["off", NIGHT]]:
+		var samples := [[],[]]
+		for trial in 8:
+			for mode: int in ([0,1] if trial % 2 == 0 else [1,0]):
+				var k: Node3D = kits[mode]
+				k.set_mode(cond[0])
+				var sun: float = cond[1]
+				var t := Time.get_ticks_usec()
+				for i in 600:
+					k.update_visual(sun,1.0,SPEED,float(i)/60.0,float(i)/13.0,true,43200.0)
+				var dt := (Time.get_ticks_usec() - t) / 600.0
+				if trial:
+					samples[mode].append(dt)
+		for mode in 2:
+			samples[mode].sort()
+			print("condition=",cond," mode=",mode," us=",samples[mode])
+		assert(shown(kits[0]) == shown(kits[1]))
+	var frames := 0
+	var active := 0
+	for condition in [["off", NIGHT], ["auto", DAY], ["auto", 0.5], ["auto", -3.9], ["nav", NIGHT],
+			["all", DAY], ["off", NIGHT], ["auto", NIGHT]]:
+		for j in 10:
+			frames += 1
+			for k in kits:
+				k.set_mode(condition[0])
+				k.model.main_rotor_tilt.rotation.x = 0.02 * sin(0.11*frames)
+				k.update_visual(condition[1],2.0,SPEED,1.2*frames,12.7*frames,j%2 == 0,43200.0)
+			assert(shown(kits[0]) == shown(kits[1]))
+			if kits[0]._rotors[0].node.is_visible_in_tree():
+				active += 1
+	print("parity cases=",frames," active=",active)
+	for k in kits:
+		k.model.root.free()
+	quit()
+```
+
+</details>
+
+<details>
+<summary>Field lighting, cloud cooking and cache recovery</summary>
+
+#### Experiment `tiers.gd`
+
+```gdscript
+extends SceneTree
+const Policy := preload("res://render/lighting/scene_light_policy.gd")
+const Field := preload("res://render/landscape_upgrade/airfield_lighting.gd")
+const F := preload("res://render/world/field_lights.gd")
+const Occupancy := preload("res://render/lighting/scene_light_occupancy.gd")
+class Test extends Occupancy:
+	var skip := false
+	var ranks := 0
+	func rank_light(group: Dictionary, target: Vector3, datum: float, views: Array[Camera3D]) -> void:
+		if skip and group.minimum > Policy.level: return
+		ranks += 1
+		super(group,target,datum,views)
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	preload("res://render/shader_clock.gd").register()
+	var data := preload("res://data/field_loader.gd").load_from().field as Dictionary
+	var scenery := preload("res://scenery/scenery_loader.gd")
+	var lights := F.load_from().lights as Dictionary
+	var field := Field.build(data,lights,scenery.load_from(scenery.DEFAULT_PATH,data).scenery) as Field
+	var view := SubViewport.new()
+	view.size = Vector2i(1920,1080)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	camera.look_at_from_position(Vector3(0,8,20),Vector3(0,0,-8),Vector3.UP)
+	camera.current = true
+	var flood := F.build(lights)
+	view.add_child(flood)
+	view.add_child(field)
+	field.bind_environment(Environment.new(),flood,1000.0)
+	field.set_activation("on")
+	var t := Test.new()
+	field._occupancy = t
+	t.attach(field)
+	var route := []
+	for x in range(-64,64,4):
+		route.append(Vector3(x,12,0))
+	route.append_array([Vector3(-50,0.12,-8.6),Vector3(-51,0.12,-11),Vector3(-51,0.12,-14.6)])
+	for level in [1,2,3,5]:
+		Policy.level = level
+		Policy.revision += 1
+		field._capture_budget_details = true
+		var receipts := []
+		var same := 0
+		for skip in [false,true]:
+			t.skip = skip
+			field.update_marker_target(Vector3(0,20,0))
+			field._grants.clear()
+			field._budget_revision = -1
+			t.ranks = 0
+			for i in route.size():
+				field.update_marker_target(route[i])
+				var r: Dictionary = field.get_meta("scene_light_budget")
+				if not r.ok:
+					quit(1)
+					return
+				if not skip: receipts.append(r)
+				elif r == receipts[i]: same += 1
+				else: print("mismatch ",i," ",receipts[i]," vs ",r)
+			print("tier ",level," skip ",skip," calls ",t.ranks," grants ",field._grants.size()," tests ",same)
+		field._capture_budget_details = false
+		var results := [[],[]]
+		for block in 8:
+			for step in 2:
+				var mode := (block+step)%2
+				t.skip = mode == 1
+				var start := Time.get_ticks_usec()
+				for point: Vector3 in route: field.update_marker_target(point)
+				var dur := Time.get_ticks_usec()-start
+				if block: results[mode].append(dur)
+		for times in results: times.sort()
+		t.ranks = 0
+		t.skip = false
+		for i in 60: field.update_marker_target(route[-1])
+		print("route us ",results," stationary calls ",t.ranks)
+	view.free()
+	quit()
+```
+
+#### Experiment `cook.py`
+
+```python
+import pathlib, subprocess as sp, sys, time, hashlib, os
+d = pathlib.Path(__file__).resolve().parent
+src = (pathlib.Path(sys.argv[1]) / 'tools/clouds/cook.cpp').read_text()
+for seed in (1253,105982,210711,315440):
+    sel = 'constexpr std::uint32_t kSeed = 1253;'
+    assert src.count(sel) == 1
+    (d/'cook.cpp').write_text(src.replace(sel,sel.replace('1253',str(seed))))
+    sp.run([os.getenv('CXX','c++'),'-O3','-std=c++17','-ffp-contract=off','-fno-fast-math',d/'cook.cpp','-o',d/'cook'],check=True)
+    path = d/f'{seed}.rgh'
+    start = time.monotonic()
+    sp.run([d/'cook',path],check=True)
+    print(seed, round((time.monotonic()-start)*1000,1),hashlib.sha256(path.read_bytes()).hexdigest(),flush=True)
+```
+
+#### Experiment `clouds.gd`
+
+```gdscript
+extends SceneTree
+const SkyCfg = preload("res://environment/sky_appearance_config.gd")
+const A = preload("res://render/atmosphere.gd")
+const C = preload("res://render/cloud_shadow_map.gd")
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var ids := {}
+	for name in SkyCfg.EXPECTED_PRESET_IDS:
+		if not A.configure_appearance(SkyCfg.for_preset(name)):
+			quit(1)
+			return
+		var seeds := A._sky_relief_seeds(A.Spec.ATMOSPHERE)
+		print(name," ",seeds," caster ",A._shadow_layer_index() if A._appearance_enabled else -1)
+		for seed in seeds: ids[seed] = true
+	var path: String = OS.get_cmdline_user_args()[0]
+	var total := 0
+	for id in ids:
+		var raw := FileAccess.get_file_as_bytes(path+"/%d.rgh" % id)
+		var im := Image.create_from_data(C.SIZE,C.SIZE,false,Image.FORMAT_RGH,raw)
+		im.set_meta("cloud_seed", id)
+		im.set_meta("cloud_recipe", C.STOCK_RECIPE)
+		var fn := path + "/%d.res" % id
+		if ResourceSaver.save(im, fn, ResourceSaver.FLAG_COMPRESS) != OK:
+			quit(1)
+			return
+		var read := ResourceLoader.load(fn,"Image",ResourceLoader.CACHE_MODE_IGNORE) as Image
+		var n := FileAccess.open(fn, FileAccess.READ).get_length()
+		if read == null or read.get_data() != raw or not C._validate_image(read,id).is_empty() or C._validate_image(read,id+1).is_empty():
+			quit(1)
+			return
+		if id == C.STOCK_SEED:
+			print("stock identical ",(load(C.STOCK_TILE) as Image).get_data() == raw)
+		else: total += n
+		print("valid ",id," bytes ",n)
+	print("extra ",total)
+	var image := (load(C.STOCK_TILE) as Image).duplicate() as Image
+	for fmt in [Image.FORMAT_RGH, Image.FORMAT_RGBH, Image.FORMAT_RGBAH]:
+		var src := image.duplicate() as Image
+		src.convert(fmt)
+		var times := []
+		for i in 8:
+			var copy := src.duplicate() as Image
+			var start := Time.get_ticks_usec()
+			copy.convert(Image.FORMAT_RGH)
+			var elapsed := Time.get_ticks_usec()-start
+			if i: times.append(elapsed)
+			if not C._validate_image(copy,C.STOCK_SEED).is_empty():
+				quit(1)
+				return
+		times.sort()
+		print(fmt," conversion us ",times)
+	quit()
+```
+
+#### Experiment `slots.gd`
+
+```gdscript
+extends SceneTree
+const C = preload("res://render/cloud_shadow_map.gd")
+const A = preload("res://render/atmosphere.gd")
+const S = preload("res://environment/sky_appearance_config.gd")
+func _initialize():
+	run.call_deferred()
+
+func seeds(preset,seed) -> Array:
+	var cfg = S.for_preset(preset)
+	cfg.seed = seed
+	if not A.configure_appearance(cfg): return []
+	return A._sky_relief_seeds(A.Spec.ATMOSPHERE)
+
+func run():
+	for ready in [false,true]:
+		OS.set_environment(C.ENVIRONMENT_KEY, "1")
+		var a := ShaderMaterial.new()
+		a.shader = preload("res://render/sky.gdshader")
+		var b := ShaderMaterial.new()
+		b.shader = a.shader
+		var first := seeds("prestorm",1253)
+		var next := seeds("broken",1254)
+		C.apply_sky(a,first)
+		if ready:
+			for id in first:
+				var image := Image.create_empty(C.SIZE,C.SIZE,false,Image.FORMAT_RGH)
+				for i in C.SAMPLE_COUNT:
+					var point := C._sample_point(i)
+					image.set_pixel(point.x,point.y,C._reference_sample(id,point))
+				C._complete_bake(self,id,image,"")
+		C.apply_sky(b,next)
+		var key = C._consumer_key(b,1)
+		print("ready=",ready," ",first," ",next," before ",C._consumers[key].status)
+		var fewer := seeds("broken",1253)
+		C.apply_sky(a,fewer)
+		for i in 10:
+			C.apply_sky(a,fewer)
+			C.diagnostics()
+		print("after ",C._consumers[key].status," keys ",C._tiles.keys()," referenced ",C._seed_referenced(first[2]))
+		C.apply_sky(b,next)
+		print("self refresh ",C._consumers[key].status," keys ",C._tiles.keys())
+		OS.set_environment(C.ENVIRONMENT_KEY,"0")
+		C.diagnostics()
+		await process_frame
+		await process_frame
+	quit()
+```
+
+</details>
+
+<details>
+<summary>Native firefly comparison and habitat survey</summary>
+
+#### Experiment `compare.py`
+
+```python
+from pathlib import Path
+import subprocess as sp,os,sys
+d=Path(__file__).resolve().parent
+src=Path(sys.argv[1]).resolve()/'research/native-kernel/src'
+h=(src/'ambient_fireflies.hpp').read_text()
+trial='namespace openrc::ambient_fireflies {\nclass Trial {'+h.split('class Population {',1)[1]
+for a,b in [('shift = -1;','shift = 0;'),('if (shift == 0)','if (f.gain * pulse(u) > 0.003)')]:
+    assert trial.count(a)==1
+    trial=trial.replace(a,b)
+(d/'trial.hpp').write_text(trial)
+next_case=trial.replace("class Trial {","class Fixed {").replace("shift <= 0","shift <= 1").replace("if (perch && residents > 1)","if (!shift && perch && residents > 1)")
+(d/'fixed.hpp').write_text(next_case)
+sp.run([os.getenv('CXX','c++'),'-O3','-std=c++17','-ffp-contract=off','-fno-fast-math','-I',src,d/'flash.cpp','-o',d/'flash'],check=True)
+sp.run([d/'flash'],check=True)
+```
+
+#### Experiment `flash.cpp`
+
+```cpp
+#include "ambient_fireflies.hpp"
+#include "trial.hpp"
+#include "fixed.hpp"
+#include <chrono>
+#include <cstdio>
+#include <cassert>
+using namespace openrc::ambient_fireflies;
+using Clock = std::chrono::steady_clock;
+volatile double sink = 0;
+Input at(int i) {
+    Input x;
+    x.tick = i*4;
+    x.fraction = (i%3)*0.25;
+    x.eye = {0,1.7,0};
+    x.sun_elevation_deg = -6;
+    x.wind = {0.6,0,0};
+    return x;
+}
+template<class T> double time_it(T& p) {
+    double sum=0;
+    auto t=Clock::now();
+    for(int i=0;i<6000;i++) {
+        auto f=p.evaluate(at(i));
+        sum+=f.activity+f.count;
+        for(int j=0;j<f.count*row;j++) sum+=f.rows[j];
+    }
+    sink=sum;
+    return std::chrono::duration<double,std::micro>(Clock::now()-t).count()/6000;
+}
+int main() {
+    for(int count: {8,48}) {
+        std::vector<Site> sites;
+        for(int i=0;i<count;i++) sites.push_back({{10.+8*i,0,10.},2.5,i%4});
+        Population a;
+        Trial b;
+        assert(a.configure(2063,sites) && b.configure(2063,sites));
+        int emitted=0;
+        for(int i=0;i<36000;i++) {
+            auto x=at(i);
+            if (i>=18000) {
+                x.reduced_flashes=i%97==0;
+                x.sun_elevation_deg=(i%61)-36;
+                x.wind.z=(i%11)*0.5;
+                x.rain_mm_h=(i%9)*0.2;
+                x.eye.x=(i%1200)-600;
+            }
+            auto y=a.evaluate(x), z=b.evaluate(x);
+            assert(y.count==z.count && y.activity==z.activity && y.rows==z.rows);
+            emitted+=y.count;
+        }
+        std::vector<double> s,r;
+        for(int i=0;i<10;i++) {
+            double u,v;
+            if(i%2) {u=time_it(a); v=time_it(b);}
+            else {v=time_it(b); u=time_it(a);}
+            if(i) {s.push_back(u); r.push_back(v);}
+        }
+        std::sort(s.begin(),s.end()); std::sort(r.begin(),r.end());
+        printf("sites %d rows %d median us %.3f -> %.3f\n",count,emitted,s[4],r[4]);
+    }
+    Population p; Fixed fixed;
+    assert(fixed.configure(2063,{{{10.,0.,10.},2.5,edge}}));
+    assert(p.configure(2063,{{{10.,0.,10.},2.5,edge}}));
+    for(int i=0;i<18000;i++){
+        auto x=at(i);
+        double t=(x.tick+x.fraction)/hz;
+        auto f=male_call(2063,0,t,1);
+        double power=f.gain*pulse((t-f.onset)/f.width);
+        if(power>0.1 && f.valid && in_bout(2063,0,f.onset,1.) && !p.evaluate(x).count) {
+            auto z=fixed.evaluate(x);
+            assert(z.count>0);
+            bool seen=false;
+            for (int j=0;j<z.count;j++) seen|=z.rows[j*row+3]==power;
+            assert(seen);
+            printf("corrected %d rows, power matched\n",z.count);
+            printf("next event tick %lld + %.2f onset %.6f power %.6f rows 0\n",
+                (long long)x.tick,x.fraction,f.onset,power);
+            return 0;
+        }
+    }
+    return 1;
+}
+```
+
+#### Experiment `survey.gd`
+
+```gdscript
+extends SceneTree
+const Bugs = preload("res://scenery/ambient/fireflies.gd")
+const Field = preload("res://data/field_loader.gd")
+const Lights = preload("res://render/world/field_lights.gd")
+func _initialize():
+	run.call_deferred()
+func run():
+	var code := FileAccess.get_file_as_string("res://scenery/ambient/fireflies.gd")
+	code = code.replace("static func _collect(", "static var reads := []\nstatic func _collect(")
+	code = code.replace("for i in range(0, count, stride):", "reads.append([count,range(0,count,stride).size()])\n\t\t\tfor i in range(0, count, stride):")
+	var counter := GDScript.new()
+	counter.source_code = code
+	if counter.reload() != OK:
+		quit(1)
+		return
+	root.size=Vector2i(1920,1080)
+	var f = preload("res://main.tscn").instantiate()
+	f.aircraft_id = "jensen-das-ugly-stik-60"
+	root.add_child(f)
+	f.set_process(false)
+	f.session.set_physics_process(false)
+	f.session.sim.set_physics_process(false)
+	f.session.hold("menu")
+	var data = Field.load_from().field
+	var lights = Lights.load_from()
+	var times := []
+	for i in 8:
+		var t := Time.get_ticks_usec()
+		Bugs.survey(f._field_node,data,lights,48)
+		if i: times.append(Time.get_ticks_usec()-t)
+	times.sort()
+	counter.survey(f._field_node,data,lights,48)
+	var total := 0
+	var excess := 0
+	var maximum := 0
+	var over := 0
+	for row in counter.reads:
+		total += row[1]
+		maximum = maxi(maximum,row[1])
+		if row[1]>3000:
+			excess+=row[1]-3000
+			over+=1
+	print("Club ",preload("res://render/scene_detail.gd").level()," batches ",counter.reads.size()," reads ",total," over ",over," excess ",excess," max ",maximum," survey us ",times)
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = MultiMesh.new()
+	batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	batch.multimesh.mesh = QuadMesh.new()
+	root.add_child(batch)
+	for size in [2999,3000,3001,5999,6000,6001]:
+		batch.multimesh.instance_count = size
+		counter._collect(batch,0,{})
+		print("boundary ",counter.reads[-1])
+	batch.free()
+	f.free()
+	quit()
 ```
 
 </details>
