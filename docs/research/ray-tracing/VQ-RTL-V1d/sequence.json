@@ -1,0 +1,113 @@
+{
+  "pass": {
+    "off": {
+      "started_utc": "2026-12-13T21:04:59Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db99c20a64865402abdfaee9069e0daef915e77600bce04d09343d20b889883e",
+      "engine_exit": 0,
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "",
+        "requested": "gdscript_reference"
+      },
+      "full": false,
+      "rate": 240,
+      "frames": 121,
+      "step_ticks": 4,
+      "matched": 0,
+      "tape_sha256": "1a3e9cd2909e837494ab04cbc5a51028f025f9eb4d9544f20d15f81432f3ff69",
+      "source_sha256": "",
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=gdscript_reference",
+        "--weather=calm",
+        "--alt=12",
+        "--view=pilot",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=off"
+      ],
+      "lit_range": [
+        0,
+        0
+      ],
+      "rays": [
+        0,
+        0,
+        0
+      ],
+      "frame_sha256": "918184345c82a7f8331c583c3caf1d42b816e11443deb1635b1bb337222a90a8",
+      "poses": 121,
+      "frames_near_cut": [
+        "70600a5d6f09edbefcaa97d6b5b38abf2327f3fe28b8b7536714bfdc733a2aa6",
+        "b660c9449808c3e95e280567561a0a41f5d53c0a10872d7e0a976f62515d047c",
+        "c90e833d29530699568eceb475e0fcc57fcf1f115126e1eaff3b784abaaaeef8"
+      ]
+    },
+    "full": {
+      "started_utc": "2026-12-13T21:08:01Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db99c20a64865402abdfaee9069e0daef915e77600bce04d09343d20b889883e",
+      "engine_exit": 0,
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "",
+        "requested": "gdscript_reference"
+      },
+      "full": true,
+      "rate": 240,
+      "frames": 121,
+      "step_ticks": 4,
+      "matched": 481,
+      "tape_sha256": "749ccede2a7cc480ac049ea83e1a6b7d20c468721d56dd80253d9bf226a02a25",
+      "source_sha256": "1a3e9cd2909e837494ab04cbc5a51028f025f9eb4d9544f20d15f81432f3ff69",
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=gdscript_reference",
+        "--weather=calm",
+        "--alt=12",
+        "--view=pilot",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=balanced"
+      ],
+      "lit_range": [
+        166,
+        166
+      ],
+      "rays": [
+        4,
+        3,
+        1
+      ],
+      "frame_sha256": "a1dee2e9c131c42c3ce84c630b5f3b6ed6fc1364709171e980d44cd81e2016e0",
+      "poses": 121,
+      "frames_near_cut": [
+        "d924735b0fb02936932e46d7895fab7fe577308912e566f4a914fb1727c72500",
+        "15ed44722b2b0ac1a0ccd67e8a2d0e63294c59648384edb6c48b404d8088bd74",
+        "7084f89bb16eaed21a2323341aa70d3a5248069bb29665a4995ae515116a6276"
+      ]
+    }
+  },
+  "cut_tick": 240,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "frames_per_second": 60,
+  "different_images": 121
+}

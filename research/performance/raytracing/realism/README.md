@@ -304,6 +304,7 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `diffuse` | 1736 | 2.5 m | Lit hits with filtered diffuse replacement |
 | `lake` | 3190984 | 100 m | Lit hits with textured GGX response and traced water |
 | `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
+| `balanced` | 3389128 | 100 m | Combined with four sun, three ambient and one specular ray. [Flight sequence](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#continuous-frames-and-camera-cut) |
 | `reduced` | 3389128 | 100 m | Combined with four sun, one ambient and one specular ray. Diagnostic only. |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)

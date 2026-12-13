@@ -46,3 +46,9 @@ Use an imported app with the research switches enabled. Set `OPENRC_CLUB_PITS_SE
 ```
 
 Set `OPENRC_RT_TAPE=<control>/flight.orfl` and replace Off with `--rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=3` for the second arm. Launch with the same engine and solver sources. The capture controls step order and draws every four accepted ticks. It does not exercise native physics, input conditioning, real-time pacing or pilot acceptance.
+
+## Continuous frames and camera cut
+
+[Two 121-frame runs](sequence.json) crossed from pilot to chase at tick 240. Uranio matched 481 flight-log samples from Off under Full, all 121 binary camera transforms, fields of view and sampled states, including the first chase draw. The renderer reported 4 sun, 3 ambient and 1 specular sample and 166 lit instances throughout Full. Both runs completed under Vulkan validation. This is a 60 Hz output schedule with readback, not a live pacing measurement. These runs used reference physics.
+
+Use the accepted-input recipe above with `--view=pilot --alt=12`, `OPENRC_RT_SEQUENCE=1` and `OPENRC_RT_CUT=chase` for both runs. Use `--rt=full --rt_realism=balanced` for the second. The probe advances the rig by four accepted ticks per draw. The optional cut selects a different pilot, chase or orbit view at one second. Each file is named by tick. Verify each PNG against the report before encoding frames in numeric order. The frame digest hashes the concatenation of the lowercase PNG hashes without separators. Keep the uncompressed inputs for image metrics and score camera cuts separately from continuous motion.
