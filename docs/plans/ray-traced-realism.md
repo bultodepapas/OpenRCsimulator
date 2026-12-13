@@ -6,6 +6,8 @@
 
 Visual quality owns the image. The native renderer team owns the [engine patches](../../tools/graphics/raytracing/README.md). This plan supersedes VQ-RT-R1, R2 and G1. All step IDs below take the prefix `VQ-RTL-`. No new realism tier has been qualified. VQ-RT still owns the existing shipping and experimental routes.
 
+[Flight comparisons](../../research/performance/raytracing/realism/README.md#flight-comparisons) now combine L1, L2, A4, H3, L4, S1 and supported N1 apertures on explicit research launches. [Club evidence](../research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison) shows partial hit coverage and poor night readability. Keep the existing presets.
+
 ## 1. Diagnosis
 
 The [six Club views](../research/ray-tracing/VQ-RTL-00/README.md#captures-run-24) show improvements under the clubhouse roof and in the aircraft shadow. The pilot still sees a largely uniform field. At golden hour the shadow loses contrast. Close up, the wing lacks a convincing reflection of the ground. The two morning lake images differ dramatically. A change in pixel count says little about which version is more accurate.
@@ -61,6 +63,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 **V1b · Fixed views.** Match run 24 at 1920×1080, 4× MSAA. Mask the noon and golden-hour Stik film, underside, fin, wheels and shadow, morning chase runway, 40 m morning lake and shore, afternoon clubhouse porch and wall, noon pilot grass and treeline. Add the MT8 bronze rim, an Extra 300 electric shell transition, a canopy close-up, overcast Stik, windblown flag, runway lamps and RGB strips. Repeat the chosen flight on Green. Store pose and mask definitions before evaluating variants.
 
 **V1c · Reference.** Build a neutral fixture with a diffuse grey card (0.18), white card, coloured panels, mirror, roughness ramp, thin blocker, porch and an unlit emissive stripe. Start with the [analytic checks](../../research/performance/raytracing/realism/README.md). Match camera, geometry, material lobes, lights, sky, fog, time, scene units and colour transform in Cycles. Converge independent reference batches and record residual disagreement. Use Mitsuba for a disputed material. If the field cannot be matched, use it for paired review only. Exclude the implementation under test from its own reference. Do not score a changed reference as an improvement.
+
+[The neutral V1c fixture](../research/ray-tracing/VQ-RTL-P2/README.md) now has independent Cycles batches. Its 30 linear patches cover diffuse, mirror, GGX and emission.
 
 **V1d · Motion.** Lock the pilot camera for a 30 m/s low pass at 30, 60 and 120 Hz, then fly faster than one shadow width per frame. Include takeoff, a bank against trees, reflection outside the frustum, pilot/chase switch, pause, seek, reset and world replacement. Capture raster and TLAS poses, raw visibility, hit ID, raw and filtered light, rejection mask and final image for the same frame. Repeat with two different histories ending in the same state.
 
@@ -140,6 +144,8 @@ Build 512² hero and 256² scenery arrays offline first. Decode colour once. Tre
 
 ## 7. Phase 3: ray tracing adds light
 
+[H3 secondary clearcoat](../research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat) passed 21 checks on Windows. Keep mapped coats and ORM textures on the fallback.
+
 ### 3a. Prove one lit hit before extending reach
 
 **L1.** Begin with a mirror, a textured test card and a blocker that shadows only the reflected card. For the first opaque diffuse target use the H1 constant material and H2a normal. Compare the textured target once H2b/H3 land. At each nearest accepted hit, compute outgoing scene-linear radiance toward the receiver. In the diffuse fixture use `Le + ρd × (E_direct + E_sky) / π`. Include source colour, cosine, secondary shadow visibility and cloud transmission exactly once. Check the engine's π convention. Apply haze to the travelled segment. Do not recurse into the same gather.
@@ -186,7 +192,11 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [L6a diffuse strata](../research/ray-tracing/VQ-RTL-L6a/README.md) shares four radial bands in complete 4× MSAA quads. Windows coverage and fallback checks passed. The four-sample variant is too noisy to promote.
 
+[Half-resolution filtering on Uranio](../research/ray-tracing/VQ-RTL-L6a/README.md#half-resolution-spatial-reconstruction) reduced partial-occlusion diffuse error from 0.147 to 0.035. A thin reflected blocker disappeared between samples. Keep full-resolution mirror rays for general content.
+
 **L6b.** For indirect history, either produce guides early or delay its separate composition until valid opaque motion exists and before downstream consumers need colour. Validate velocity sign, jitter, reversed depth and exposure. Keep state per view and provider. Only static receivers may reuse screen history for indirect light. Give moving receivers the current spatial or inline result. Reject disocclusions, moving secondary hits, changing light, new instance generations and invalid coverage. Reset on resize, seek, camera cut, world or mode switch. Keep a spatial result on rejection. Use deterministic scrambled Sobol dimensions per signal. Rotate only for accumulating signals. See [pass order and rejection tests](../research/ray-tracing/VQ-RTL-01/signals.md#make-l6-feasible-before-selecting-a-filter).
+
+[L6b on Windows](../research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion) verified one-pixel motion, dynamic coverage, disocclusion and replayed starting frames. The fixed-view experiment resets the whole view when a blocker moves.
 
 **L3b.** After L6, trial roughness 0.25 → 0.30 → 0.40 and 1/2/4 rays independently. For stochastic GGX use the reflected-direction PDF and replace the already integrated lobe only if the estimator includes its BRDF. Never weight twice. Stop at the last passing combination on bronze rims, film, chrome, moving reflections and cockpit glass.
 
@@ -220,11 +230,15 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [H5 cutout trials](../research/ray-tracing/VQ-RTL-H5/README.md) passed secondary shadow tests on Windows and nearest-visible-hit tests on Uranio. [Solid-marked cards](../research/ray-tracing/VQ-RTL-H5/README.md#solid-marks) now include the population shader. Club residency improved at the expense of opaque hit coverage.
 
+[N2 on Windows](../research/ray-tracing/VQ-RTL-N2/README.md) preserved the protected lamp and recovered the exhaustive mean within the fixture tolerances. Four samples still more than doubled red variance at 16 lights. Keep the flight path exhaustive.
+
 ## 10. Phase 6: top tier
 
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.
 - **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
 - **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
+
+[P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. Integrating frozen replay poses remains open.
 
 ## 11. Licensing track
 

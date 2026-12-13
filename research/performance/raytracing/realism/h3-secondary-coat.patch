@@ -1,0 +1,145 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 9ddc217..0aa2741 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5755,6 +5755,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 			if (flags & OPENRC_RT_DEBUG_TEXTURE) {
+ 				flags |= p_flags & (262144u | 2097152u | 8388608u);
++				if (flags & 2097152u) {
++					flags |= p_flags & 536870912u;
++				}
+ 				if (flags & 8388608u) {
+ 					flags |= p_flags & 16777216u;
+ 				}
+@@ -6033,12 +6036,18 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 				memcpy(binding + 1, params, sizeof(params));
+ 				engine.textured_instances++;
+ 			}
+-			if ((openrc_rt.ubo.debug_flags & 2097152u) && sample.response && (slot < engine.map_count || sample.texture.is_null())) {
++			const bool coated = sample.response & (1u << 30);
++			if ((openrc_rt.ubo.debug_flags & 2097152u) && sample.response && (!coated || (openrc_rt.ubo.debug_flags & 536870912u)) &&
++					(slot < engine.map_count || sample.texture.is_null())) {
+ 				binding[0] |= sample.response;
+ 				if (sample.texture.is_null()) {
+ 					const float tint[] = { sample.tint.r, sample.tint.g, sample.tint.b };
+ 					memcpy(binding + 1, tint, sizeof(tint));
+ 				}
++				if (coated) {
++					// Only the blue tint changes to half precision. Preserve UVs and slot indices.
++					binding[3] = Math::make_half_float(sample.tint.b) | sample.coat;
++				}
+ 			}
+ 		}
+ 		engine.lit_reflection_only += engine.instances[i].mask == OPENRC_RT_MASK_EMISSION_ONLY ? 1 : 0;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index 34e9592..d7b328d 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -629,8 +629,12 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 				}
+ 			}
+ 			const Variant *tint = p_parameters.getptr(person ? SNAME("base_color") : SNAME("albedo"));
+-			// Constant opaque base layer. A scalar cannot represent an ORM map or a coat.
++			// Constant opaque base layer. Mapped ORM and mapped coats retain the previous fallback.
+ 			probe_albedo.response = 0;
++			probe_albedo.coat = 0;
++			const bool coated = shader_data->uniforms.has(SNAME("clearcoat"));
++			const Variant *coat = p_parameters.getptr(SNAME("clearcoat"));
++			const Variant *polish = p_parameters.getptr(SNAME("clearcoat_roughness"));
+ 			const Variant *metal = p_parameters.getptr(SNAME("metallic"));
+ 			const Variant *rough = p_parameters.getptr(SNAME("roughness"));
+ 			const Variant *spec = p_parameters.getptr(SNAME("specular"));
+@@ -640,11 +644,17 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 			if (tint && tint->get_type() == Variant::COLOR && ((Color)*tint).a == 1.0f &&
+ 					scalar(metal) && scalar(rough) && scalar(spec) &&
+ 					!p_parameters.has(SNAME("texture_metallic")) && !p_parameters.has(SNAME("texture_roughness")) &&
+-					!p_parameters.has(SNAME("texture_orm")) && !shader_data->uniforms.has(SNAME("clearcoat"))) {
++					!p_parameters.has(SNAME("texture_orm")) &&
++					(!coated || (scalar(coat) && scalar(polish) && !p_parameters.has(SNAME("texture_clearcoat"))))) {
+ 				auto unorm = [](const Variant *p_value) {
+ 					return uint32_t(CLAMP(float(*p_value), 0.0f, 1.0f) * 255.0f + 0.5f);
+ 				};
+ 				probe_albedo.response = 16u | (unorm(metal) << 5) | (unorm(rough) << 13) | (unorm(spec) << 21);
++				if (coated) {
++					probe_albedo.coat = (unorm(coat) << 16) | (unorm(polish) << 24);
++					// Presence is independent of a zero-strength coat.
++					probe_albedo.response |= 1u << 30;
++				}
+ 			}
+ 			const Variant *scale = p_parameters.getptr(SNAME("uv1_scale"));
+ 			const Variant *offset = p_parameters.getptr(SNAME("uv1_offset"));
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index 46756e9..dbac238 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -46,6 +46,7 @@ private:
+ public:
+ 	struct ProbeTexture {
+ 		uint32_t response = 0;
++		uint32_t coat = 0;
+ 		uint32_t scissor = 0;
+ 		bool clamp_uv = false;
+ 		RID texture;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index b9051e0..23c01e5 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1697,13 +1697,19 @@ vec2 openrc_rt_pair(uint index) {
+ 	return uintBitsToFloat(uvec2(openrc_surface_table.colors[index], openrc_surface_table.colors[index + 1u]));
+ }
+ 
++vec3 openrc_rt_hit_tint(uint material) {
++	uint blue = openrc_surface_table.colors[material + 3u];
++	bool coated = (openrc_surface_table.colors[material] & (1u << 30)) != 0u;
++	return vec3(openrc_rt_pair(material + 1u), coated ? unpackHalf2x16(blue).x : uintBitsToFloat(blue));
++}
++
+ vec4 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv, vec2 scale, vec3 e0, vec3 e1, float travel, float spread, vec2 coord) {
+ 	vec2 size = vec2(textureSize(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), 0));
+ 	float area = abs((du.x * dv.y - du.y * dv.x) * scale.x * scale.y) * size.x * size.y;
+ 	float density = sqrt(area / max(length(cross(e0, e1)), 1e-16));
+ 	float width = max(travel * spread, (openrc_rt_receiver_distance + travel) * scene_data_block.data.screen_pixel_size.y);
+ 	float lod = log2(max(1.0, width * density));
+-	vec3 tint = vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
++	vec3 tint = openrc_rt_hit_tint(material);
+ 	if ((openrc_surface_table.colors[material] & 3u) == 2u) {
+ 		return vec4(tint, 1.0) * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod);
+ 	}
+@@ -1716,7 +1722,7 @@ vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, fl
+ 	uint info = openrc_surface_table.colors[material];
+ 	if (info == 0u) { return vec4(fallback, 1.0); }
+ 	if ((info & 3u) == 0u) {
+-		return vec4(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]), 1.0);
++		return vec4(openrc_rt_hit_tint(material), 1.0);
+ 	}
+ 	uint base = openrc_surface_table.colors[5u * ordinal];
+ 	uint count = openrc_surface_table.colors[5u * ordinal + 1u];
+@@ -1826,7 +1832,26 @@ vec3 openrc_rt_lit_hit(vec3 position, vec3 normal, float travel, vec3 albedo, ve
+ 			vec2 dfg_hit = prefiltered_dfg(rough, nv);
+ 			vec3 env = openrc_rt_environment(reflect(-view_dir, normal), rough * MAX_ROUGHNESS_LOD);
+ 			vec3 ibl = get_energy_compensation(f0, max(dfg_hit.y, 0.001)) * ((vec3(1.0) - f0) * dfg_hit.x + f0 * dfg_hit.y);
+-			light = direct_light + diffuse * sky + env * ibl;
++			vec3 indirect = diffuse * sky + env * ibl;
++			if ((info & (1u << 30)) != 0u) {
++				uint layer = openrc_surface_table.colors[5u * openrc_rt.surface_table_count + 8u * ordinal + 3u];
++				float amount = float((layer >> 16u) & 255u) / 255.0;
++				float alpha = mix(0.001, 0.1, float(layer >> 24u) / 255.0);
++				// Match the primary coat: GGX, Kelemen and one attenuation per path.
++				if (nl > 0.0) {
++					vec3 h = normalize(view_dir + openrc_rt.sun_direction);
++					float nh = clamp(dot(normal, h), 0.0, 1.0);
++					float lh = clamp(dot(openrc_rt.sun_direction, h), 0.0, 1.0);
++					float f = amount * mix(0.04, 1.0, pow(1.0 - lh, 5.0));
++					float d = alpha / (1.0 - nh * nh + alpha * alpha * nh * nh);
++					float v = 0.25 / (lh * lh + 0.0001);
++					direct_light = mix(direct_light, max(direct, vec3(0.0)) * (d * d * v), f);
++				}
++				float f = amount * mix(0.04, 1.0, pow(1.0 - nv, 5.0));
++				vec3 direction = mix(reflect(-view_dir, normal), normal, alpha);
++				indirect = mix(indirect, openrc_rt_environment(direction, sqrt(alpha) * MAX_ROUGHNESS_LOD), f);
++			}
++			light = direct_light + indirect;
+ 		}
+ 	}
+ #endif

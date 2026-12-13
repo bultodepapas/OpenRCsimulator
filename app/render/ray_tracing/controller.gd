@@ -53,6 +53,7 @@ const ShadowSettings := preload("res://render/shadow_settings.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
 const MotionProxies := preload("res://render/ray_tracing/motion_proxies.gd")
+const DEBUG_FLAGS := &"openrc_rt_set_debug_flags"
 ## Group of the field shadow policy's hook (render/shadow_field_policy.gd RT_WORLD_OWNERS).
 const WORLD_OWNER_GROUP := &"ray_tracing_world_owners"
 ## The field's projected-cue manager (render/field_projected_shadows.gd).
@@ -141,6 +142,9 @@ var world_root: Node3D
 var reflect_field := false
 var request_lamp_apertures := false
 var audit_gates := false
+## The global renderer override belongs to the successful claimant until retirement.
+var requested_debug_flags := -1
+var _prior_debug_flags := -1
 
 var _model: Node3D
 var _camera: Camera3D
@@ -349,6 +353,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	_claim = weakref(self)
 	_world_generation += 1
 	_generation = _world_generation
+	_apply_debug_flags()
 	if engine_owned:
 		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
 		_engine_scene = EngineScene.new()
@@ -512,8 +517,20 @@ func _refuse(why: String) -> bool:
 	return false
 
 
+func _apply_debug_flags() -> void:
+	if requested_debug_flags < 0 or not integrated or not _engine_has(DEBUG_FLAGS):
+		return
+	if _claim == null or _claim.get_ref() != self or not _current_generation():
+		return
+	_prior_debug_flags = int(_engine_status().get("debug_flags", 0))
+	_engine(DEBUG_FLAGS, [requested_debug_flags])
+
+
 func _release_claim() -> void:
 	if _claim != null and _claim.get_ref() == self:
+		if _prior_debug_flags >= 0 and _current_generation():
+			_engine(DEBUG_FLAGS, [_prior_debug_flags])
+		_prior_debug_flags = -1
 		_claim = null
 
 

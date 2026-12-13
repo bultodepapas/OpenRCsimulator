@@ -1,0 +1,168 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3060 Ti",
+  "captures": {
+    "near": {
+      "fallback_pixels": 192,
+      "filtered_rmse": 0.0177159260738397,
+      "height_matches": 61440,
+      "inline_rmse": 0.0608966703662687,
+      "mirror_errors": 0,
+      "mirror_hits": 55312,
+      "pixels": 61440,
+      "raw_rmse": 0.0610593226909637,
+      "reference_rmse": 0.0089797234673972,
+      "refined": 128,
+      "rough_pixels": 2352,
+      "unguarded_errors": 0,
+      "valid_pixels": 61440,
+      "wire": 32
+    },
+    "partial": {
+      "fallback_pixels": 192,
+      "filtered_rmse": 0.0345921008483695,
+      "height_matches": 61440,
+      "inline_rmse": 0.146523430862925,
+      "mirror_errors": 0,
+      "mirror_hits": 55280,
+      "pixels": 61440,
+      "raw_rmse": 0.147168647743031,
+      "reference_rmse": 0.0135993104693934,
+      "refined": 128,
+      "rough_pixels": 2352,
+      "unguarded_errors": 0,
+      "valid_pixels": 61440,
+      "wire": 32
+    },
+    "restore": {
+      "fallback_pixels": 192,
+      "filtered_rmse": 0.0177159260738397,
+      "height_matches": 61440,
+      "inline_rmse": 0.0608966703662687,
+      "mirror_errors": 0,
+      "mirror_hits": 55312,
+      "pixels": 61440,
+      "raw_rmse": 0.0610593226909637,
+      "reference_rmse": 0.0089797234673972,
+      "refined": 128,
+      "rough_pixels": 2352,
+      "unguarded_errors": 0,
+      "valid_pixels": 61440,
+      "wire": 32
+    },
+    "sky": {
+      "fallback_pixels": 192,
+      "filtered_rmse": 0.0,
+      "height_matches": 61440,
+      "inline_rmse": 0.0,
+      "mirror_errors": 0,
+      "mirror_hits": 0,
+      "pixels": 61440,
+      "raw_rmse": 0.0,
+      "reference_rmse": 0.0,
+      "refined": 0,
+      "rough_pixels": 2352,
+      "unguarded_errors": 0,
+      "valid_pixels": 61440,
+      "wire": 32
+    },
+    "thin": {
+      "fallback_pixels": 192,
+      "filtered_rmse": 0.0176565326436586,
+      "height_matches": 61440,
+      "inline_rmse": 0.0585202011134312,
+      "mirror_errors": 0,
+      "mirror_hits": 28832,
+      "pixels": 61440,
+      "raw_rmse": 0.0587635991882804,
+      "reference_rmse": 0.00720865311503604,
+      "refined": 64,
+      "rough_pixels": 2352,
+      "unguarded_errors": 32,
+      "valid_pixels": 61440,
+      "wire": 32
+    }
+  },
+  "checks": {
+    "denoise": {
+      "ok": true
+    },
+    "mirror": {
+      "ok": true
+    },
+    "near_guides": {
+      "ok": true
+    },
+    "near_specular": {
+      "ok": true
+    },
+    "near_wire": {
+      "ok": true
+    },
+    "partial_guides": {
+      "ok": true
+    },
+    "partial_specular": {
+      "ok": true
+    },
+    "partial_wire": {
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    },
+    "restore_guides": {
+      "ok": true
+    },
+    "restore_specular": {
+      "ok": true
+    },
+    "restore_wire": {
+      "ok": true
+    },
+    "sky": {
+      "ok": true
+    },
+    "sky_guides": {
+      "ok": true
+    },
+    "sky_specular": {
+      "ok": true
+    },
+    "sky_wire": {
+      "ok": true
+    },
+    "thin": {
+      "ok": true
+    },
+    "thin_guides": {
+      "ok": true
+    },
+    "thin_specular": {
+      "ok": true
+    },
+    "thin_wire": {
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "half_grid_bytes": 41472000,
+  "ok": true,
+  "step": "VQ-RTL-L6a spatial",
+  "driver": "620.70.10",
+  "engine_sha256": "59942418d74ed755b666c69924bfe1589a5ab2c23adfeea3e34771802e47e9bb",
+  "started_utc": "2026-12-13T18:08:43Z",
+  "engine_exit": 0,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "region_xywh": [
+    0,
+    524,
+    1920,
+    32
+  ],
+  "synchronization_errors": 0
+}

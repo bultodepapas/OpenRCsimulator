@@ -219,3 +219,45 @@ The output path must be absolute and unused. [Measurements and residual leaks](.
 ## Moving irradiance volumes
 
 [The cascade fixture](l5b_cascade_probe.gd) compiles the scrolling variant of the L5a shader. Its [scheduler](l5b_schedule.gd) keys samples by snapped world cell across two levels at both foci. Epoch changes and backward seeks discard the allocation map. Age uses accepted ticks. A negative lookup entry suppresses a stale slot. Run as for the room fixture. [GPU results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades)
+
+## Clustered night lights
+
+Run [N2](n2_overlap_probe.gd) like L2 with `--profile-only` after the argument separator, then repeat without it in a fresh output directory. The experimental shader recognises only N1 point emitters with zero radius, one sample and the exact fixture layer mask 0x80001. Other omnis and spots retain exhaustive evaluation. Flag 33554432 displays eligible, selected and other omni counts divided by 32. Flags 67108864, 134217728 and 268435456 select one, two and four candidates respectively. A hashed per-pixel phase selects K of N eligible lights without replacement. Each selected light receives N/K once. [Measured moments](../../../../docs/research/ray-tracing/VQ-RTL-N2/README.md)
+
+## Half-resolution spatial filter
+
+Run [the L6a spatial fixture](l6a_spatial_probe.gd) like L2 on the H1 publication lane. [The compute shader](l6a_spatial.glslinc) requests 4× MSAA depth and packed normal/roughness through the post-opaque effect, decodes the dynamic bit per sample and filters incident diffuse and mirror signals with separate distance weights. Use Vulkan standard sample locations and a 1920×1080 single view. The diagnostic buffer and strip readbacks are for [accuracy tests](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#half-resolution-spatial-reconstruction).
+
+## Frozen radiance
+
+Run [P2](p2_frozen_probe.gd) in the H1 publication project with [the shader](p2_frozen.glslinc), L5a and its base scripts under `res://realism/`. Pass `--out=<absolute-file>.json` after the separator. Add `--film` to accumulate the full frame and save the first 256-sample batch beside the report as linear EXR. Use a fresh path. Without that switch only the measured strip is allocated.
+
+Use the [Cycles reference](p2_cycles.py) independently on the CPU and [compare](p2_compare.py) the 30 patches. From this directory with Blender 5.2.2 on the path and a fresh temporary output location, run the following commands.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python p2_cycles.py -- "$OUT/cycles.json"
+python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
+```
+
+[Measured disagreement and limitations](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md)
+
+## Static receiver history
+
+Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)
+
+## Flight comparisons
+
+On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.
+
+| Arm | Numeric flags | Reach | Contribution |
+| --- | ---: | ---: | --- |
+| `lit` | 200 | 2.5 m | Near field, lit hits and secondary shadows |
+| `diffuse` | 1736 | 2.5 m | Lit hits with filtered diffuse replacement |
+| `lake` | 3190984 | 100 m | Lit hits with textured GGX response and traced water |
+| `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
+
+The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
+
+## Secondary clearcoat
+
+[The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)

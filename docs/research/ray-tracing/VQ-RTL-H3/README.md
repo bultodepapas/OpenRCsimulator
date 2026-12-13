@@ -23,3 +23,13 @@ One seam image was used on two targets at the same out-of-bounds UV. The repeate
 [Uranio](club-response.json) used the same Club capture setup as [the lake](../VQ-RTL-L4/README.md) with lane 0018, the renderer through the clamped atlas, split water, residency and scalar response. Five captures passed Khronos synchronization validation. Four slots served 38 instances with six overflow instances. Toggling the response changed 450 pixels in the lake view and 1,226 in the raised aircraft view by more than three RGB8 levels. The repeat lake PNG matched byte for byte. These are rendering checks with reference physics.
 
 This measures the aggregate image change. Direct lighting is calibrated on the mirror. Environment specular still uses the available sky estimate. Coat, ORM and textured roughness need separate coverage.
+
+## Secondary clearcoat
+
+[Windows receipt](coat.json) · [Procedure](../../../../research/performance/raytracing/realism/README.md#secondary-clearcoat)
+
+A single scalar hit coat uses the geometric normal, GGX, Kelemen visibility and Fresnel attenuation of the underlying response. The direct and sky paths attenuate independently. A mapped coat, ORM texture or cutout keeps its previous fallback. Blue tint is stored as a half on coated records. The other half holds two unsigned bytes for strength and roughness. UVs and the four albedo slots keep their precision and layout.
+
+The RTX 3090 passed 21 checks. Red radiance relative to the white Lambertian control was 0.8041 with zero coat, 0.7909 at half strength and 0.7777 at full strength with coat roughness 0.9. The independent centre-ray estimate at full strength was 0.7654. The measured ratio averages a 17×17 region and includes finite material precision. The hidden blocker removed the direct contribution.
+
+The first disable assertion incorrectly required both windows to return to Lambertian. The coated window did return to its fallback. The uncoated white window correctly retained its active base response. The corrected check requires those two exact results independently. This trial does not change the receiver's existing coat.
