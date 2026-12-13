@@ -163,7 +163,13 @@ if [ ! -f "$ARCHIVE" ]; then
     "https://github.com/godotengine/godot-builds/releases/download/$VERSION/$FILE.zip"
 fi
 printf '%s  %s\n' "$SHA512" "$ARCHIVE" | sha512sum -c - >&2
-unzip -q "$ARCHIVE" -d "$STAGING"
+if command -v unzip >/dev/null 2>&1; then
+  unzip -q "$ARCHIVE" -d "$STAGING"
+else
+  # Git Bash on hosted Windows may have Python but no Info-ZIP.
+  python_bin="$(command -v python || command -v python3)" || { echo "Install unzip or Python to extract the editor." >&2; exit 1; }
+  "$python_bin" -m zipfile -e "$ARCHIVE" "$STAGING"
+fi
 chmod +x "${BINARIES[@]/#/$STAGING/}"
 if ! verify_executables "$STAGING"; then
   echo "Extracted Godot binaries failed official SHA-512 or version verification." >&2; exit 1
