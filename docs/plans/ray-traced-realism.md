@@ -211,6 +211,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 **L3b.** After L6, trial roughness 0.25 → 0.30 → 0.40 and 1/2/4 rays independently. For stochastic GGX use the reflected-direction PDF and replace the already integrated lobe only if the estimator includes its BRDF. Never weight twice. Stop at the last passing combination on bronze rims, film, chrome, moving reflections and cockpit glass.
 
+[L3b on the RTX 3090](../research/ray-tracing/VQ-RTL-L3b/README.md) retained 0.25. The bronze rim still mottled at 0.30 with four rays. All 102 images matched between control and observer over 20 warm vehicle changes per arm.
+
 ### 4b. Resolve moving shadows without history
 
 **S1.** Keep conservative cone bounds. A closest centre hit can estimate penumbra width. A miss does not clear the disc. Use off-axis blocker distances when needed, test multiple depths and take first-accepted hits only for binary visibility. For a perpendicular receiver the full projected diameter is `2d tan(0.265°)`. Project the footprint onto the actual receiver. Test 2/30/50/100/300 m, including the 24.52% strip fixture. Use 256 or more reference samples and check convergence. Preserve the [VQ-RT thin-part and visibility limits](optional-ray-tracing.md#5-budgets-and-gates).
