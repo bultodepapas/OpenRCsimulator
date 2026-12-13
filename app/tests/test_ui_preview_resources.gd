@@ -78,6 +78,7 @@ func _run() -> void:
 	broker.free()
 	_check("shutdown drains without callback", not completions.has("shutdown"))
 	await _warm_resources(paths)
+	await _burst_builds()
 	_check_costs()
 	for path in paths: DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Preview resources: %d checks, %d failed" % [checks, failures])
@@ -143,6 +144,27 @@ func _warm_resources(paths: Array[String]) -> void:
 	_check("cold paint demand reaches its builder without scheduling an optional read",
 		completions[-1] == "cold paint" and inputs.stats().started == before and not inputs.busy())
 	broker.free()
+
+func _burst_builds() -> void:
+	var broker: Node = load("res://ui/home_preview_resources.gd").new()
+	root.add_child(broker)
+	completions.clear()
+	broker.request_vehicle("gp-extra-300s-60", "", _complete.bind("first"))
+	_check("a single miss starts its procedural build immediately", completions == ["first"])
+	broker.request_vehicle("stik-electric-6s", "", _complete.bind("superseded"))
+	_check("rapid different misses can replace a ready build", broker.is_busy() and completions == ["first"])
+	broker.request_vehicle("gp-extra-300s-60", "", _complete.bind("last"))
+	var deadline := Time.get_ticks_msec() + 3000
+	while broker.is_busy() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check("only the final rapid miss reaches construction", completions == ["first", "last"])
+	broker.request_vehicle("gp-extra-300s-60", "jumper_t15", _complete.bind("paint"))
+	_check("same-vehicle paint is independent of arrow pacing", completions[-1] == "paint")
+	broker.request_vehicle("stik-electric-6s", "", _complete.bind("cancelled"))
+	broker.cancel_for(self)
+	_check("launch cancels pending construction without holding Fly", not broker.is_busy() and not broker.foreground_busy())
+	broker.free()
+
 
 func _check_costs() -> void:
 	var costs := Costs.new()

@@ -12,6 +12,7 @@ const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
 const Dependencies := preload("res://ui/home_preview_dependencies.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const RESOURCE_LIMIT := 2
+const BURST_MSEC := 140
 var _active_path := ""
 var _active_callback := Callable()
 var _queued_path := ""
@@ -22,6 +23,10 @@ var _admissions_paused := false
 var _demand_serial := 0
 var _dependencies := Dependencies.new()
 var _vehicle_callback := Callable()
+var _last_miss := ""
+var _last_miss_msec := -BURST_MSEC
+var _build_due_msec := 0
+var _build_waiting := false
 
 func _init() -> void:
 	set_process(false)
@@ -104,6 +109,15 @@ static func _paint_family(id: String) -> String:
 ## the selected model scene alone decide whether a preview can be published.
 func request_vehicle(id: String, paint: String, callback: Callable) -> void:
 	_dependencies.clear()
+	# A fast sequence of different uncached vehicles can spend hundreds of
+	# milliseconds instantiating a model that never gets a draw. Start its I/O
+	# immediately, but give the next arrow a chance to supersede the build.
+	var now := Time.get_ticks_msec()
+	var rapid := id != _last_miss and now - _last_miss_msec < BURST_MSEC
+	_build_due_msec = now + BURST_MSEC if rapid else now
+	_last_miss_msec = now
+	_last_miss = id
+	_build_waiting = false
 	_vehicle_callback = callback
 	var source := path_for(id, paint)
 	var path := NativeTextureScene.preferred(source)
@@ -123,10 +137,14 @@ func _vehicle_scene_ready(ok: bool, id: String, paint: String, source: String, r
 
 
 func _paint_ready(_all_retained: bool) -> void:
+	if Time.get_ticks_msec() < _build_due_msec:
+		_build_waiting = true
+		return
 	_finish_vehicle(true)
 
 
 func _finish_vehicle(ok: bool) -> void:
+	_build_waiting = false
 	var callback := _vehicle_callback
 	_vehicle_callback = Callable()
 	if callback.is_valid():
@@ -134,6 +152,7 @@ func _finish_vehicle(ok: bool) -> void:
 
 
 func request(path: String, callback: Callable) -> void:
+	_build_waiting = false
 	_vehicle_callback = Callable()
 	_dependencies.clear()
 	_request_scene(path, callback)
@@ -181,7 +200,7 @@ func foreground_busy() -> bool:
 
 ## Includes obsolete active work: a cached/procedural intent can complete before it drains.
 func is_busy() -> bool:
-	return not _active_path.is_empty() or _dependencies.busy()
+	return _build_waiting or not _active_path.is_empty() or _dependencies.busy()
 
 ## Scene preparation starts only when idle. Gate even cache/procedural callbacks:
 ## those callbacks construct previews and may synchronously load shared resources.
@@ -221,6 +240,8 @@ func retain_loaded(path: String, resource: PackedScene) -> void:
 func _process(_delta: float) -> void:
 	_poll_scene()
 	_dependencies.poll()
+	if _build_waiting and not _admissions_paused and Time.get_ticks_msec() >= _build_due_msec:
+		_finish_vehicle(true)
 	set_process(is_busy())
 
 
@@ -251,6 +272,7 @@ func _poll_scene() -> void:
 
 func cancel_for(owner: Object, release_resources := true) -> void:
 	if _vehicle_callback.get_object_id() == owner.get_instance_id():
+		_build_waiting = false
 		_vehicle_callback = Callable()
 		_dependencies.clear(release_resources)
 		# The scene stage belongs to this broker on behalf of that same owner.
@@ -266,6 +288,7 @@ func cancel_for(owner: Object, release_resources := true) -> void:
 		_order.clear()
 
 func _exit_tree() -> void:
+	_build_waiting = false
 	_vehicle_callback = Callable()
 	_dependencies.drain_on_exit()
 	_active_callback = Callable()
