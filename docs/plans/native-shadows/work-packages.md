@@ -27,7 +27,7 @@ Build [the four-probe procedural proof](first-slice.md#analytic-scene-for-01) fi
 
 ## Geometry admission
 
-Implement `validate_primitive`, `append_checked` and `finalize_installation` in the proposed C++ cook. Recheck untrusted file spans at runtime before allocating decoded buffers. Do this once per installation. Keep per-frame submission to typed handles and contiguous draw ranges.
+The [opaque C++ cook](../../../native/README.md#opaque-mesh-admission) implements `validate_primitive`, `append_checked` and `finalize_installation` for rigid surfaces. Extend admission with the effective material and deformation recipe before qualifying production geometry. Recheck untrusted file spans at runtime before allocating decoded buffers. Do this once per installation. Keep per-frame submission to typed handles and contiguous draw ranges.
 
 1. Distinguish a deliberate empty removal, an explicitly excluded non-triangle primitive and a required surface. A removal carries a valid ID, revision and **no payload**. A malformed replacement is never a deletion. Preserve the previous accepted draft on a failed user edit. If a mandatory source is missing on first load, the asset is unsupported.
 2. For nonempty strided data check `offset ≤ bytes`, `elementBytes ≤ bytes − offset` and positive stride at least the storage width. Check `count − 1 ≤ (bytes − offset − elementBytes) / stride` before any multiply. Validate component type, alignment, finite transformed positions, representable bounds and local counts. Explicitly indexed empty data is invalid for a required draw.

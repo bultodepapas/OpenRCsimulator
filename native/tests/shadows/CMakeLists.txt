@@ -53,3 +53,8 @@ add_test(NAME shadow_handoff COMMAND shadow_handoff)
 add_executable(shadow_pair_stats pair_stats.cpp)
 add_test(NAME shadow_pair_admission COMMAND Python3::Interpreter -B
     "${PROJECT_SOURCE_DIR}/../tools/shadows/test_native_pairs.py" "$<TARGET_FILE:shadow_pair_stats>")
+
+add_executable(shadow_mesh mesh.cpp)
+target_link_libraries(shadow_mesh PRIVATE shadow_cook)
+add_test(NAME shadow_mesh_admission COMMAND shadow_mesh)
+add_test(NAME shadow_mesh_limits COMMAND shadow_mesh limits)
