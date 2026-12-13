@@ -20,6 +20,7 @@ bool deliver(FlightInput& feed, Fixture& model, const std::string& text) {
 
 void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     const auto original = model.frames;
+    const auto indices = model.indices;
     const auto altitude = model.altitude;
     std::ostringstream before, after;
     feed.report(before, 1);
@@ -27,7 +28,8 @@ void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     try { deliver(feed,model,text); }
     catch (const std::runtime_error&) { rejected = true; }
     feed.report(after, 1);
-    require(rejected && original == model.frames && altitude == model.altitude && before.str() == after.str());
+    require(rejected && original == model.frames && indices == model.indices &&
+            altitude == model.altitude && before.str() == after.str());
 }
 } // namespace
 
@@ -105,6 +107,25 @@ int main(int argc, char** argv) try {
     catch (const std::runtime_error&) { blocked = true; }
     require(blocked && flat.frames.front() == neutral);
     require(deliver(runway, flat, "STIKG1 4 2 2 5 0 restore" + clear + wheels));
+    FlightInput soft(argv[1]);
+    Fixture plane;
+    const auto payload = clear + " 0 0 0 0 0 0 ";
+    require(deliver(soft, plane, "STIKS1 0 1 1 1 0 initialize" + payload + "0\n"));
+    const auto intact = plane.indices;
+    require(deliver(soft, plane, "STIKS1 2 1 1 3 2 step" + payload + "0\n"));
+    reject(soft, plane, "STIKS1 3 1 1 4 3 step" + payload + "3\n");
+    reject(soft, plane, "STIKS1 3 1 1 4 3 step" + payload + "2\n");
+    reject(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "1\n");
+    require(deliver(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "2\n"));
+    require(plane.indices != intact && plane.frames.front().size() == 250072);
+    reject(soft, plane, "STIKS1 3 1 1 5 2 strike" + payload + "2\n");
+    reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "0\n");
+    reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "1\n");
+    reject(soft, plane, "STIKH1 3 1 1 5 3 step gear_limit 2 18 1\n");
+    reject(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 0\n");
+    require(!deliver(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 2\n"));
+    require(deliver(soft, plane, "STIKS1 4 2 1 6 0 reset" + payload + "0\n"));
+    require(plane.indices == intact && plane.frames.front() == neutral);
     std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;
 } catch (const std::exception& e) {

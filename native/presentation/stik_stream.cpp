@@ -58,20 +58,26 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         continuous = false;
         return true;
     }
-    require(header == "STIKA1" || header == "STIKG1" || header == "STIKH1");
+    const bool terminal = header == "STIKH1" || header == "STIKH2";
+    const bool flexible = header == "STIKS1" || header == "STIKH2";
+    require(header == "STIKA1" || header == "STIKG1" || header == "STIKS1" || terminal);
     const bool flat = header != "STIKA1";
     require(!operation || flat == runway);
+    require(!operation || soft == flexible);
     require(bool(row >> kind) && op > operation && r && b);
     require(t < op && r <= op && b <= op);
+    const bool same = r == run && b == branch;
     if (!operation) {
         require(kind == "initialize" && !id && r == 1 && b == 1 && op == 1 && !t);
     } else {
         require(id && (id > request || (continuous && id == request)) &&
                 r >= run && (r != run || b >= branch));
-        const bool same = r == run && b == branch;
-        if (kind == "step") {
+        if (kind == "strike") {
+            require(header == "STIKS1" && t && (!same || (!held && !strike && t >= tick)));
+            if (!same) require(op-operation >= 2 && id > request);
+        } else if (kind == "step") {
             require(!held || !same);
-            require(t && (same ? (t > tick && t-tick == op-operation) :
+            require(t && (same ? (t > tick && (flexible || t-tick == op-operation)) :
                                  (op-operation >= 2 && id > request)));
             if (r != run && b == 1) require(t < op-operation);
         } else if (kind == "restore") {
@@ -81,28 +87,42 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         }
     }
     auto real = [&] { return field<double>(row); };
+    auto readStrike = [&] {
+        const auto value = field<uint64_t>(row);
+        require(value <= t && (kind != "strike" || value == t));
+        if (kind == "step" || terminal) require(value < t);
+        if (same) {
+            require(strike ? value == strike : !value || value >= tick);
+            // A gap can cover at most one same-tick ownership change.
+            require(op-operation == t-tick + (!strike && value ? 1 : 0));
+        }
+        return value;
+    };
     auto accept = [&] {
         redraw = false;
-        continuous = kind == "step";
+        continuous = kind == "step" || kind == "strike";
         runway = flat;
-        held = header == "STIKH1";
+        held = terminal;
         request = id;
         run = r;
         branch = b;
         tick = t;
         operation = op;
     };
-    if (header == "STIKH1") {
+    if (terminal) {
         std::string cause;
         require(operation && t && (kind == "step" || kind == "restore") && bool(row >> cause));
         const auto point = field<unsigned>(row);
         const auto speed = real(), sink = real();
+        const auto damage = flexible ? readStrike() : 0;
         require((cause == "hull_contact" && point < 26) || (cause == "gear_limit" && point < 3));
         require(speed >= 0 && (row >> std::ws).eof());
         accept();
         notices << "held=" << cause << " input=" << id << " run=" << r << " branch=" << b
                 << " operation=" << op << " tick=" << t << " point=" << point
-                << " speed_mps=" << speed << " sink_mps=" << sink << " action=reset_or_restore" << std::endl;
+                << " speed_mps=" << speed << " sink_mps=" << sink;
+        if (flexible) notices << " strike=" << damage;
+        notices << " action=reset_or_restore" << std::endl;
         return true;
     }
     const double north = real(), east = real(), altitude = -real();
@@ -111,25 +131,30 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     const double w = real(), x = real(), y = real(), z = real();
     require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
     Pose pose;
+    std::uint64_t strikeTick = 0;
     for (auto& angle : pose.degrees) angle = field<float>(row);
     pose.throttle = field<float>(row);
     pose.steering = field<float>(row);
     const auto phase = real();
     require(std::abs(pose.steering) <= .35f && phase >= 0 && phase < 2*std::numbers::pi &&
-            (kind == "step" || phase == 0));
+            (kind == "step" || kind == "strike" || phase == 0));
     pose.propeller = float(phase);
     const double cx = real(), cy = real(), cz = real();
     require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02);
     if (flat) {
         for (auto& angle : pose.wheelAngle) {
             const double spin = real();
-            require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || spin == 0));
+            require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || kind == "strike" || spin == 0));
             angle = float(spin);
         }
         for (auto& distance : pose.compression) {
             const double travel = real();
             require(travel >= 0 && travel <= .12 && (altitude <= .351 || travel == 0));
             distance = float(travel);
+        }
+        if (header == "STIKS1") {
+            strikeTick = readStrike();
+            pose.broken = strikeTick != 0;
         }
     }
     require((row >> std::ws).eof());
@@ -153,11 +178,16 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         // approaches. +X points north and +Z east in this diagnostic.
         if (northLight) p = {-p.z,p.y,p.x,p.role};
     }
+    if (!operation || pose.broken != bool(strike)) {
+        auto indices = asset.indices(pose.broken);
+        model.indices.assign(indices.begin(), indices.end());
+    }
     if (!operation) {
         model.digest = Asset::digest;
-        model.indices.assign(asset.indices().begin(), asset.indices().end());
         model.frames.push_back(std::move(initial));
     }
+    model.soft = soft = flexible;
+    strike = strikeTick;
     model.altitude = float(altitude);
     accept();
     return true;
@@ -166,6 +196,8 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
 void FlightInput::report(std::ostream& output, unsigned stamp) const {
     require(!held);
     output << "verified=" << stamp << " input=" << request << " run=" << run << " branch=" << branch
-           << " operation=" << operation << " tick=" << tick << std::endl;
+           << " operation=" << operation << " tick=" << tick;
+    if (soft) output << " strike=" << strike;
+    output << std::endl;
 }
 } // namespace shadows::stik

@@ -68,10 +68,10 @@ The current physical endpoint commits before the next pilot request checks the h
 
 STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression. Clocked runway view requires at least 768 atomic pipe bytes. Use `--runway --view` on smaller pipes.
 
-Run the [five independent comparisons](verify_runway.py) after the build above.
+Run the [eleven independent comparisons](verify_runway.py) after the build above.
 
 ```sh
-for route in glide east west hard dive; do
+for route in glide east west hard dive soft-glide soft-east soft-west soft-hard soft-dive soft-flare; do
   python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
     --headless --path app --audio-driver Dummy --script "$PWD/$src/reference.gd" \
     -- "$work/$route.bin" "$route" || exit 1
@@ -82,3 +82,21 @@ python3 -B "$src/verify_runway.py" "$work/stream" "$work"
 On 13 December 2026 the same Linux reference matched all 57 values at all 8,602 accepted steps. The glide rolled out on three wheels through tick 5,400. The hard landing exceeded nose gear travel at 2,417 and the dive hit the hull at 785. Both stopped before the next tick. All three passed with ASan and UBSan, including the independent compression check, phase comparison, reset and paused restore.
 
 The reciprocal extension added 5,400 steps each east and west. At launch, unconditional quaternion normalization had shifted the four components by one binary64 step. [Preparation](prepare.gd) now follows the squared-norm tolerance in [Simulation.prepare_reset](../../../app/sim/simulation.gd). All 19,402 steps matched with GCC 13 in both regular and sanitizer builds. The roll command uses the attitude relative to the launch heading. The aircraft is free to drift. These are calm approaches over a flat plane, without a Club runway alignment or pilot qualification.
+
+## Soft contact and propeller strikes
+
+Select `--soft`, `--soft-east` or `--soft-west` before the mode flag. These profiles reuse the stock constant-mass hull preparation and [native contact loads](../../native-kernel/src/nk_hull.hpp). The [endpoint predicates](soft.hpp) implement the flat subset of [HullContact](../../../app/physics/hull_contact.gd). A point already sliding skips the new impact energy test. Depth above 80 mm still stops flight. Check hull, gear and then the turning disc, in that order. No water, terrain, changing mass, wreck simulation or persistent incident log is included.
+
+A valid continuing request commits a pending strike before attempting integration. This stops the engine and advances the operation once at the same tick. Raw telemetry reports `strike` with the unchanged 57 values. RPM falls to zero on the next successful step. That step has the same input ID and its own operation. STIKS1 adds the original strike tick to STIKG1, with zero for intact. The `strike` publication preserves the current propeller and wheel phases. STIKH2 extends the terminal notice by the same field. The [viewer](../../../native/README.md#runway-view) can recover current ownership across a gap. A gap can still lose the individual event.
+
+On 13 December 2026 the Linux reference above matched all 57 values over 24,802 soft steps and 19,402 legacy steps in both release and sanitizer runs. Three glides struck at 4,708. The hard landing struck at 2,411 before gear failure at 2,417. The dive hit hull point 23 at 785 using zero-based indexing. The flare used pitch +0.14 for input slots 4,580 through 4,819 and rolled out through 5,400 on three wheels with the engine running. In a disposable build, forcing integration failure immediately after the strike at 4,708 preserved it through save, reset, restore and another failure without a second strike.
+
+For isolated contacts, [generate](contacts.gd) states and compare the point index, disc predicate, RPM boundary and all six hull loads. The 360 cases include 280 with loads, 108 terminal and 156 disc penetrations. They passed the regular and sanitizer builds.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy --script "$PWD/$src/contacts.gd" -- "$work/contacts.bin"
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+  -Iresearch/native-kernel/src "$src/verify_soft.cpp" -o "$work/verify_soft"
+"$work/verify_soft" "$work/contacts.bin"
+```

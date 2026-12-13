@@ -4,13 +4,15 @@
 
 namespace shadows::stik {
 
-// Complete intact endpoints from one stock installation. The first record
-// fixes either clear air (STIKA1) or the flat runway (STIKG1) for the stream.
+// The first record fixes clear air (STIKA1), legacy (STIKG1) or soft
+// runway (STIKS1). A strike changes ownership at the same physical tick.
 // One reused frame slot. Call next only after the previous GPU read retires.
 class FlightInput {
     Asset asset;
     const bool northLight;
     bool runway = false, held = false;
+    bool soft = false;
+    std::uint64_t strike = 0;
     bool redraw = false, continuous = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
     bool read(std::istream& input, Fixture& model, std::ostream& notices);

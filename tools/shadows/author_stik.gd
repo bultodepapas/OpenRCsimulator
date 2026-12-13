@@ -7,6 +7,7 @@ const Linkages := preload("res://aircraft/ugly_stik_controls.gd")
 const Flex := preload("res://aircraft/ugly_stik_gear_flex.gd")
 const Surfaces := preload("res://physics/control_surfaces.gd")
 const Aircraft := preload("res://physics/aircraft_data.gd")
+const PropBreak := preload("res://render/crash/prop_break.gd")
 const DATA := "res://data/aircraft/jensen_ugly_stik_60.json"
 const KEYS := ["aileron_right", "aileron_left", "elevator", "rudder"]
 const WHEELS := ["left", "right", "nose"]
@@ -85,6 +86,10 @@ func _hinge(a: Dictionary, node: Node3D) -> int:
 		if a.hinges[KEYS[i]].is_ancestor_of(node):
 			return i + 1
 	if node == a.propeller or a.propeller.is_ancestor_of(node):
+		if node.has_meta(PropBreak.BREAKS_META):
+			return 6
+		if node.has_meta(PropBreak.STUBS_META):
+			return 7
 		return 5
 	return 0
 
@@ -149,14 +154,16 @@ func _author(a: Dictionary, model: Dictionary) -> bool:
 	var throws: Dictionary = model.controls.throw_deg
 	var limits := [throws.aileron, throws.aileron, throws.elevator, throws.rudder]
 	for node: MeshInstance3D in a.root.find_children("*", "MeshInstance3D", true, false):
-		if _visible(node):
+		if _visible(node) or node.has_meta(PropBreak.STUBS_META):
+			if node.has_meta(PropBreak.STUBS_META) and _visible(node):
+				return false
 			if node.mesh == null or node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 				return false
 			nodes.append(node)
 			rest.append(_frame(node))
 	if not _curves(a, limits):
 		return false
-	stream.put_data("ORCASST1".to_ascii_buffer())
+	stream.put_data("ORCASST2".to_ascii_buffer())
 	stream.put_u32(nodes.size())
 	stream.put_u32(KNOTS)
 	for value in limits:
@@ -199,7 +206,7 @@ func _initialize() -> void:
 	var digest := FileAccess.get_sha256(path)
 	var sources := {}
 	var repo := ProjectSettings.globalize_path("res://").path_join("..")
-	var paths := ["tools/shadows/author_stik.gd", "app/physics/control_surfaces.gd",
+	var paths := ["tools/shadows/author_stik.gd", "app/physics/control_surfaces.gd", "app/render/crash/prop_break.gd",
 		"app/physics/aircraft_data.gd", "app/data/ground/wheel_profiles.json",
 		"app/data/aircraft/jensen_ugly_stik_60.json", "app/aircraft/livery.svg",
 		"app/assets/aircraft/ugly-stik-60/os61_engine.glb",

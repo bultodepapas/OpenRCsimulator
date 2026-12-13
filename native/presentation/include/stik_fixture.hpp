@@ -15,6 +15,7 @@ struct Endpoint {
 };
 struct Fixture {
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
+    bool soft = false; // The physical hull can sink into the plane before a terminal hold.
     std::vector<Endpoint> landing;
     std::string digest;
     std::vector<std::uint32_t> indices;

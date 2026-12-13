@@ -32,7 +32,10 @@ def inspect(blob, manifest):
                      row["vertices"], row["indices"], len(row["channels"])) ==
                     (role, hinge, linkage, index, cull, vertices, indices, channels), "stale surface")
             offset += 16 + 12 * vertices * (1 + channels) + 4 * indices
-    require(len(seen) == 135 and offset == len(blob) and next(inventory, None) is None, "surface census")
+    require(len(seen) == 137 and offset == len(blob) and next(inventory, None) is None, "surface census")
+    require([row["path"] for row in manifest["parts"] if row["hinge"] == 6] == ["propeller/propeller_blades"]
+            and [row["path"] for row in manifest["parts"] if row["hinge"] == 7] == ["propeller/propeller_stubs"]*2,
+            "wrong breakable surfaces")
 
 
 def main():

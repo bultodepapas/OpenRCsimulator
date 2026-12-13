@@ -1,25 +1,32 @@
 ## Independent installed-model witnesses for native Stik articulation.
 extends "export_stik_fixture.gd"
 
+const PropBreak := preload("res://render/crash/prop_break.gd")
+
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or not args[0].is_absolute_path() or FileAccess.file_exists(args[0]):
+	var broken := args.size() == 2 and args[1] == "--broken"
+	if (args.size() != 1 and not broken) or not args[0].is_absolute_path() or FileAccess.file_exists(args[0]):
 		quit(2)
 		return
 	var airplane: Dictionary = Airplane.build(Airplane.STIK_ID)
 	root.add_child(airplane.root)
+	if broken:
+		PropBreak.break_blades(airplane.propeller)
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
-	var ok := file != null and _collect(airplane) and _witnesses(airplane, file)
+	var ok := file != null and _collect(airplane) and _witnesses(airplane, file, broken)
 	airplane.root.free()
 	if file:
 		file.close()
 	quit(0 if ok else 1)
 
 
-func _witnesses(a: Dictionary, file: FileAccess) -> bool:
+func _witnesses(a: Dictionary, file: FileAccess, broken: bool) -> bool:
 	# Ascending, descending, then alternating ends. Exercise the owner's crank solution history.
 	for sample in 72:
+		if broken and sample not in [0, 23, 37, 65]:
+			continue
 		var i := sample if sample < 24 else 47 - sample
 		if sample >= 48:
 			i = (sample - 48) / 2

@@ -54,20 +54,22 @@ void gear(const Asset& asset, const Fixture& stock) {
     require(worst < 2e-6f, "gear position mismatch");
 }
 
-void motion(const Asset& asset, const char* path) {
+void motion(const Asset& asset, const char* path, bool broken) {
     static_assert(std::endian::native == std::endian::little);
     std::ifstream file(path, std::ios::binary);
     std::vector<Vertex> actual;
-    std::vector<float> xyz(251158*3);
+    std::vector<float> xyz((broken ? 250072 : 251158)*3);
     float worst = 0;
-    for (unsigned sample = 0; sample < 72; ++sample) {
+    for (unsigned sample = 0; sample < (broken ? 4u : 72u); ++sample) {
         std::array<float,10> input{};
         file.read(reinterpret_cast<char*>(input.data()), sizeof(input));
         file.read(reinterpret_cast<char*>(xyz.data()), xyz.size()*sizeof(float));
         require(bool(file), "missing installed motion sample");
         Pose p{{input[0],input[1],input[2],input[3]},input[4],input[5],input[6],
                {input[7],input[8],input[9]}};
+        p.broken = broken;
         asset.positions(p, actual);
+        require(actual.size()*3 == xyz.size(), "wrong witness length");
         for (size_t j = 0; j < actual.size(); ++j) {
             const auto v = actual[j];
             const float dx = v.x-xyz[3*j], dy = v.y-xyz[3*j+1], dz = v.z-xyz[3*j+2];
@@ -82,12 +84,20 @@ void motion(const Asset& asset, const char* path) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc >= 2 && argc <= 4, "expected Stik asset and optional fixture and motion");
+    require(argc >= 2 && argc <= 5, "expected Stik asset and optional fixture and motion");
     Asset asset(argv[1]);
     std::vector<Vertex> vertices;
     asset.positions({}, vertices);
     require(vertices.size() == 251158 && asset.indices().size() == 529092, "incomplete Stik geometry");
     const auto neutral = vertices;
+    Pose broken;
+    broken.broken = true;
+    asset.positions(broken, vertices);
+    require(vertices.size() == 250072 && asset.indices(true).size() == 528006 &&
+            asset.surfaces(true).size() == 136 && asset.surfaces().size() == 135 &&
+            std::ranges::max(asset.indices(true)) < vertices.size(), "wrong broken geometry");
+    asset.positions({}, vertices);
+    require(neutral == vertices, "damage survived reset");
     for (unsigned i = 0; i < 5; ++i) {
         Pose invalid;
         if (i == 0) invalid.compression[1] = -.001f;
@@ -101,7 +111,8 @@ int main(int argc, char** argv) try {
         require(refused && vertices == neutral, "rejected pose changed the model");
     }
     if (argc >= 3) gear(asset, read(argv[2]));
-    if (argc == 4) motion(asset, argv[3]);
+    if (argc >= 4) motion(asset, argv[3], false);
+    if (argc == 5) motion(asset, argv[4], true);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

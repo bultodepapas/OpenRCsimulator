@@ -29,7 +29,7 @@ class Session:
         self.tick = 0
         self.initial = self.receive(0, True, True)
 
-    def receive(self, request, accepted, publish, reason="invalid"):
+    def receive(self, request, accepted, publish, reason="invalid", kind="pose"):
         line = self.child.stdout.readline().split()
         expected = [str(request), "accepted" if accepted else "refused",
                     str(self.run), str(self.branch), str(self.operation)]
@@ -37,17 +37,20 @@ class Session:
         if not publish:
             require(line[5:] == ([] if accepted else [reason]), f"unexpected pose for request {request}")
             return None
-        require(line[5:7] == ["pose", str(self.tick)], f"wrong tick on request {request}")
+        require(line[5:7] == [kind, str(self.tick)], f"wrong tick on request {request}")
         values = list(map(float, line[7:]))
         require(all(map(math.isfinite, values)), f"nonfinite value on request {request}")
         return POSE.pack(*values)
 
-    def send(self, command, accepted=True, offset=1, reason="invalid"):
+    def send(self, command, accepted=True, offset=1, reason="invalid", strike_pose=None):
         request = self.sequence + offset
         self.child.stdin.write(f"{request} {command}\n")
         self.child.stdin.flush()
         if offset == 1:
             self.sequence += 1
+        if strike_pose is not None:
+            self.operation += 1
+            check_pose(self.receive(request, True, True, kind="strike"), strike_pose, self.tick)
         publish = False
         if accepted:
             if command.startswith("step "):

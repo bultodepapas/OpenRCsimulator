@@ -270,14 +270,17 @@ cmp "$work/asset/stik.json" native/assets/stik.json
 python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
   --headless --path app --audio-driver Dummy \
   --script "$PWD/tools/shadows/check_stik_motion.gd" -- "$work/motion.bin"
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/check_stik_motion.gd" -- "$work/broken.bin" --broken
 cmake -S native -B "$work/geometry" -DCMAKE_BUILD_TYPE=Release \
   -DSHADOW_AUTHOR_ROOT="$PWD" -DSHADOW_STIK_FIXTURE="$work/stock/stik.bin" \
-  -DSHADOW_STIK_MOTION="$work/motion.bin"
+  -DSHADOW_STIK_MOTION="$work/motion.bin" -DSHADOW_STIK_BROKEN_MOTION="$work/broken.bin"
 cmake --build "$work/geometry" --target shadow_asset
 ctest --test-dir "$work/geometry" -R '^asset_' --output-on-failure --no-tests=error
 ```
 
-Review any different source hash, roster, order, linkage binding, coverage or numerical result before replacing the installed asset and manifest or updating [the reader](../../native/presentation/include/stik_asset.hpp). Only the neutral installation belongs in Git. The [motion witnesses](check_stik_motion.gd) and stock captures are disposable reference data. See the [device and error limits](../../native/README.md#neutral-stik-asset).
+The author includes the normally hidden stubs. The independent check calls [PropBreak](../../app/render/crash/prop_break.gd) before collecting visible surfaces in four poses. Review any different source hash, roster, order, linkage binding, coverage or numerical result before replacing the installed asset and manifest or updating [the reader](../../native/presentation/include/stik_asset.hpp). Only the neutral installation belongs in Git. The [motion witnesses](check_stik_motion.gd) and stock captures are disposable reference data. See the [device and error limits](../../native/README.md#neutral-stik-asset).
 
 ## Stock Stik comparison export
 
