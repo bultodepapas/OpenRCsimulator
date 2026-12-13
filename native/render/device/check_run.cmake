@@ -11,9 +11,16 @@ else()
         set(marker "PASS 24 submissions")
     endif()
 endif()
+if(DEVICE STREQUAL "metal")
+    set(ENV{MTL_DEBUG_LAYER} 1)
+endif()
 execute_process(COMMAND "${PROGRAM}" "${TAPE}" "${MODE}" ${arg}
     RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
 message("${output}${errors}")
+if(DEVICE STREQUAL "metal" AND
+   (NOT errors MATCHES "Metal API Validation Enabled" OR errors MATCHES "Metal Validation|MTLDebug|[Ee]rror:|[Ww]arning:"))
+    message(FATAL_ERROR "Missing or unclean Metal API validation")
+endif()
 if(NOT "${result}" STREQUAL "${code}" OR NOT "${output}${errors}" MATCHES "${marker}"
    OR "${output}${errors}" MATCHES "Validation Error|VUID-|SYNC-HAZARD|[Uu]navailable|UNAVAILABLE")
     message(FATAL_ERROR "Expected exit ${code} and '${marker}', got exit ${result}")

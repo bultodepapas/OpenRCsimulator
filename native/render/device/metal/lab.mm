@@ -1,0 +1,338 @@
+// VQ-04b-S01/S03/S04. Standalone Apple Silicon correctness host, one in-flight frame.
+#import <AppKit/AppKit.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/CAMetalLayer.h>
+#include "../trial.hpp"
+#include "tape_io.hpp"
+
+#include <cstring>
+#include <fstream>
+#include <optional>
+
+namespace {
+using namespace shadows;
+using namespace shadows::lab;
+using namespace std::string_view_literals;
+constexpr unsigned width = outputWidth, height = outputHeight, side = 1024;
+constexpr auto colorFormat = MTLPixelFormatBGRA8Unorm_sRGB;
+static_assert(sizeof(Draw) == 112 && offsetof(Draw,inset) == 96 && sizeof(stik::Vertex) == 16);
+
+void require(bool ok, const char* reason) {
+    if (!ok) throw std::runtime_error(reason);
+}
+
+id<MTLTexture> texture(id<MTLDevice> device, MTLPixelFormat format, unsigned w, unsigned h, bool sample=false) {
+    auto spec = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:w height:h mipmapped:NO];
+    spec.storageMode = MTLStorageModePrivate;
+    spec.usage = sample ? MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead : MTLTextureUsageRenderTarget;
+    auto result = [device newTextureWithDescriptor:spec];
+    require(result != nil,"texture allocation refused");
+    return result;
+}
+
+id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library,
+                                    NSString* vertex, NSString* fragment) {
+    MTLRenderPipelineDescriptor* desc = [MTLRenderPipelineDescriptor new];
+    desc.vertexFunction = [library newFunctionWithName:vertex];
+    desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+    if (fragment) {
+        desc.fragmentFunction = [library newFunctionWithName:fragment];
+        desc.colorAttachments[0].pixelFormat = colorFormat;
+        desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
+        desc.colorAttachments[2].pixelFormat = MTLPixelFormatRG32Float;
+    }
+    NSError* error = nil;
+    auto result = [device newRenderPipelineStateWithDescriptor:desc error:&error];
+    if (!result) throw std::runtime_error(error.localizedDescription.UTF8String);
+    return result;
+}
+
+struct Window {
+    NSWindow* window = nil;
+    CAMetalLayer* layer = nil;
+    id<MTLTexture> offscreen = nil;
+
+    Window(id<MTLDevice> device, bool visible) {
+        if (!visible) {
+            offscreen = texture(device,colorFormat,width,height);
+            return;
+        }
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        [NSApp finishLaunching];
+        NSScreen* screen = NSScreen.mainScreen;
+        require(screen != nil,"display unavailable");
+        const CGFloat scale = screen.backingScaleFactor;
+        auto rect = NSMakeRect(0,0,width/scale,height/scale);
+        window = [[NSWindow alloc] initWithContentRect:rect styleMask:(width == 2560 ? NSWindowStyleMaskBorderless : NSWindowStyleMaskTitled)
+                    backing:NSBackingStoreBuffered defer:NO];
+        window.releasedWhenClosed = NO;
+        window.title = @"OpenRC shadow lab";
+        std::cout << "points=" << rect.size.width << "x" << rect.size.height << " scale=" << scale << '\n';
+        layer = [CAMetalLayer layer];
+        layer.device = device;
+        layer.pixelFormat = colorFormat;
+        layer.contentsScale = scale;
+        layer.frame = window.contentView.bounds;
+        window.contentView.wantsLayer = YES;
+        window.contentView.layer = layer;
+        layer.drawableSize = CGSizeMake(width,height);
+        [window center];
+        [window orderFront:nil];
+    }
+    ~Window() { [window close]; }
+
+    id<CAMetalDrawable> acquire() {
+        if (!window) return nil;
+        while (NSEvent* e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast
+                             inMode:NSDefaultRunLoopMode dequeue:YES]) [NSApp sendEvent:e];
+        require(window.visible && !window.miniaturized,"suspended window");
+        auto drawable = [layer nextDrawable];
+        require(drawable && drawable.texture.width == width && drawable.texture.height == height,
+                "missing drawable or changed extent");
+        return drawable;
+    }
+};
+
+struct Mesh {
+    id<MTLBuffer> vertices = nil, indices = nil;
+    unsigned count = 0, shadowCount = 0;
+    const std::vector<stik::Vertex>* last = nullptr;
+
+    void install(id<MTLDevice> device, const stik::Fixture& model, bool omitWire) {
+        const unsigned n = unsigned(model.frames.front().size());
+        auto ids = mesh_indices(model,omitWire,shadowCount);
+        count = unsigned(ids.size());
+        indices = [device newBufferWithBytes:ids.data() length:ids.size()*sizeof(uint32_t) options:MTLResourceStorageModeShared];
+        vertices = [device newBufferWithLength:(n+4)*sizeof(stik::Vertex) options:MTLResourceStorageModeShared];
+        require(indices && vertices,"mesh allocation refused");
+        const stik::Vertex ground[] = {{-10,0,-10,7},{-10,0,10,7},{10,0,10,7},{10,0,-10,7}};
+        std::memcpy(static_cast<stik::Vertex*>(vertices.contents)+n,ground,sizeof(ground));
+    }
+    void upload(const std::vector<stik::Vertex>& points) {
+        if (last == &points || (last && *last == points)) return;
+        require((points.size()+4)*sizeof(stik::Vertex) == vertices.length,"changed Stik topology");
+        std::memcpy(vertices.contents,points.data(),points.size()*sizeof(stik::Vertex));
+        last = &points;
+    }
+};
+
+struct Host {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    id<MTLCommandQueue> queue = [device newCommandQueue];
+    id<MTLDepthStencilState> test;
+    id<MTLRenderPipelineState> eye, shadow = nil;
+    id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
+    id<MTLBuffer> readback;
+    Mesh mesh;
+    static constexpr size_t pixels = width*height, mapPixels = side*side;
+    static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
+    static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
+
+    Host(const stik::Fixture* model, bool off, bool split, std::string_view fault) {
+        require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
+        NSError* error = nil;
+        auto source = [NSString stringWithContentsOfFile:@LAB_METAL_SOURCE encoding:NSUTF8StringEncoding error:&error];
+        if (!source) throw std::runtime_error(error.localizedDescription.UTF8String);
+        auto options = [MTLCompileOptions new];
+        options.mathMode = MTLMathModeSafe;
+        auto library = [device newLibraryWithSource:source options:options error:&error];
+        if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
+        if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
+        eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",
+                       model ? @"stikLight" : off ? @"noShadow" : @"shelterLight");
+        auto depth = [MTLDepthStencilDescriptor new];
+        depth.depthCompareFunction = MTLCompareFunctionLess;
+        depth.depthWriteEnabled = YES;
+        test = [device newDepthStencilStateWithDescriptor:depth];
+        require(test != nil,"missing depth state");
+        camera = texture(device,MTLPixelFormatDepth32Float,width,height);
+        record = texture(device,MTLPixelFormatRGBA32Float,width,height);
+        diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
+        if (!off) {
+            if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
+            shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
+            map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
+            if (split) inset = texture(device,MTLPixelFormatDepth32Float,512,512,true);
+        }
+        const size_t bytes = model ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
+        readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+        require(readback != nil,"missing readback buffer");
+        if (model) mesh.install(device,*model,fault == "wire");
+    }
+
+    unsigned draw(id<MTLCommandBuffer> commands, const Frame& frame, Draw params,
+                  id<MTLTexture> target, id<MTLTexture> display, bool actor=false) {
+        auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.depthAttachment.texture = target;
+        pass.depthAttachment.loadAction = MTLLoadActionClear;
+        pass.depthAttachment.storeAction = display ? MTLStoreActionDontCare : MTLStoreActionStore;
+        pass.depthAttachment.clearDepth = 1;
+        if (display) {
+            for (int i=0; i<3; ++i) {
+                auto attachment = pass.colorAttachments[i];
+                attachment.texture = i == 0 ? display : i == 1 ? record : diagnostic;
+                attachment.loadAction = MTLLoadActionClear;
+                attachment.storeAction = MTLStoreActionStore;
+            }
+        }
+        auto encoder = [commands renderCommandEncoderWithDescriptor:pass];
+        require(encoder != nil,"missing render encoder");
+        [encoder setRenderPipelineState:display ? eye : shadow];
+        [encoder setDepthStencilState:test];
+        [encoder setCullMode:MTLCullModeNone];
+        if (display && map) {
+            [encoder setFragmentTexture:map atIndex:0];
+            if (!mesh.vertices) [encoder setFragmentTexture:actor ? inset : map atIndex:1];
+        }
+        unsigned draws = 0;
+        if (mesh.vertices) {
+            [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:1];
+            [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
+            if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
+            [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:(display ? mesh.count : mesh.shadowCount)
+                     indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:0];
+            ++draws;
+        } else {
+            unsigned local = actor;
+            if (!display) [encoder setVertexBytes:&local length:sizeof(local) atIndex:2];
+            for (const auto& tri : frame.triangles) {
+                if (!display && (!tri.casts || (params.inset[2] > 0 && (tri.id == 3) != actor))) continue;
+                int i = 0;
+                for (auto p : {tri.a,tri.b,tri.c}) {
+                    params.vertices[i][0] = float(p.x);
+                    params.vertices[i][1] = float(p.y);
+                    params.vertices[i++][2] = float(p.z);
+                }
+                params.flags[0] = tri.id;
+                [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
+                if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
+                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                ++draws;
+            }
+        }
+        [encoder endEncoding];
+        return draws;
+    }
+
+    void copy(id<MTLCommandBuffer> commands, const Trial& trial) {
+        auto blit = [commands blitCommandEncoder];
+        require(blit != nil,"missing blit encoder");
+        auto region = [&](id<MTLTexture> src, int x, int y, unsigned w, unsigned h, size_t offset, size_t pitch) {
+            [blit copyFromTexture:src sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(x,y,0)
+                  sourceSize:MTLSizeMake(w,h,1) toBuffer:readback destinationOffset:offset
+                  destinationBytesPerRow:pitch destinationBytesPerImage:pitch*h];
+        };
+        if (mesh.vertices) {
+            region(map,0,0,side,side,0,side*4);
+            region(diagnostic,0,0,width,height,diagnosticOffset,width*8);
+            region(record,0,0,width,height,recordOffset,width*16);
+        } else {
+            size_t offset = 0;
+            for (auto probe : trial.probes) {
+                region(record,probe.x,probe.y,1,1,offset,256);
+                region(diagnostic,probe.x,probe.y,1,1,offset+256,256);
+                offset += 512;
+            }
+        }
+        [blit endEncoding];
+    }
+};
+
+void run(const char* path, std::string_view mode, std::string_view fault, bool visible, const std::filesystem::path& directory) {
+    const bool dark = mode == "dark", off = mode == "off" || dark;
+    const bool split = mode == "split" || mode == "half" || mode == "undersized";
+    const bool landing = mode == "landing";
+    Tape tape;
+    std::optional<stik::Fixture> model;
+    if (mode == "stik" || landing) {
+        require(fault.empty() || (landing ? fault == "strut" :
+                fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
+        model = stik::read(path,landing);
+        require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
+                "expected fresh absolute frames directory");
+        std::cout << "stik_sha256=" << model->digest << '\n';
+    } else {
+        require(directory.empty(),"frames require Stik input");
+        require(off || split || mode == "hard" || mode == "pcf","unknown mode");
+        require(fault.empty() || fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
+                (!off && (fault == "allocation" || fault == "flip" || fault == "depth")),"unknown fault");
+        tape = load_tape(path);
+        require(sha256(encode_tape(tape)) == "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4",
+                "unexpected shelter fixture");
+    }
+    Host host(model ? &*model : nullptr,off,split,fault);
+    Window window(host.device,visible);
+    std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
+              << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
+    unsigned stamp = 0;
+    const Frame empty{};
+    for (unsigned i=0; i<(model ? model->frames.size() : tape.frames.size()); ++i) {
+        const auto& frame = model ? empty : tape.frames[i];
+        const unsigned views = model ? (i == 0 && !landing ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        if (model) host.mesh.upload(model->frames[i]);
+        for (unsigned view=0; view<views; ++view) @autoreleasepool {
+            Trial trial;
+            stik::View projection{};
+            const bool actor = prepare(trial,projection,frame,model ? &*model : nullptr,i,view,++stamp,mode,fault);
+            auto drawable = window.acquire();
+            auto commands = [host.queue commandBuffer];
+            require(commands != nil,"missing command buffer");
+            unsigned worldDraws = 0, actorDraws = 0;
+            if (!off) {
+                worldDraws = host.draw(commands,frame,trial.draw,host.map,nil);
+                if (actor) actorDraws = host.draw(commands,frame,trial.draw,host.inset,nil,true);
+                if (fault == "omit") trial.draw.inset[2] = 0;
+            }
+            require(actorDraws == (actor ? 2u : 0u) &&
+                    worldDraws+actorDraws == (model ? 1u : off ? 0u : i == 12 || i == 13 ? 2u : 4u),
+                    "missing or duplicate caster draw");
+            if (dark) trial.draw.flags[2] = 1;
+            host.draw(commands,frame,trial.draw,host.camera,visible ? drawable.texture : window.offscreen,actor);
+            host.copy(commands,trial);
+            if (visible) [commands presentDrawable:drawable];
+            [commands commit];
+            [commands waitUntilCompleted];
+            if (commands.status != MTLCommandBufferStatusCompleted)
+                throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+            const float* bytes = static_cast<const float*>(host.readback.contents);
+            std::cout << "submitted=" << stamp << " view=" << view << " world_draws=" << worldDraws
+                      << " actor_draws=" << actorDraws;
+            if (model) {
+                // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
+                stik::compare(*model,i,projection,stamp,8,{bytes,Host::mapPixels},
+                    {bytes+Host::diagnosticOffset/4,Host::pixels*2},
+                    {bytes+Host::recordOffset/4,Host::pixels*4},directory);
+            } else {
+                Readback data{};
+                for (size_t j=0; j<trial.probes.size(); ++j) {
+                    std::copy_n(bytes+128*j,4,data.begin()+8*j);
+                    std::copy_n(bytes+128*j+64,2,data.begin()+8*j+4);
+                }
+                if (fault == "readback") --trial.draw.flags[1];
+                if (fault == "depth") data[4] = .5f;
+                trial.check(frame,data.data(),off,dark);
+            }
+        }
+    }
+    std::cout << "PASS " << stamp << " submissions, " << (visible ? "presentation queued" : "offscreen")
+              << ", display unmeasured\n";
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    @autoreleasepool {
+        try {
+            if (argc < 3 || argc > 4) return 2;
+            std::string_view option = argc == 4 ? argv[3] : "";
+            const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
+            const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
+            if (argc == 4 && option != "--window" && fault.empty() && output.empty()) return 2;
+            run(argv[1],argv[2],fault,option == "--window",output);
+            return 0;
+        } catch (const std::exception& e) {
+            std::cerr << "\nFAIL " << e.what() << '\n';
+            return 1;
+        }
+    }
+}
