@@ -1,8 +1,12 @@
 # Near-instant vehicle switching on Home
 
-**Goal** — From the Flight arrows or the Vehicles list, put the correct 3D vehicle in its remembered paint on screen within **100 ms at p95**, including first visits. When comparing recently viewed models, aim for the next frame. The field stays visible and controls remain usable throughout.
+**Goal** — From the Flight arrows or the Vehicles list, put the correct 3D vehicle in its selected paint on screen within **100 ms at p95**, including first visits. When comparing recently viewed models, aim for the next frame. The field stays visible and controls remain usable throughout.
 
 **Status** — Proposed implementation for UI-05 / UI-39. [Source audit, prior timings and reproducible cache replay](../research/menu-investigations/2026-12-13-vehicle-switching.md) at [`7ec675737`](https://github.com/bultodepapas/OpenRCsimulator/commit/7ec67573700f201c971f0b2fedb40b09fc5df201). No runtime change or new hardware timing is claimed. [UI](../TRACKS.md) owns selection. AS and vehicle owners own accepted assets. VQ and FW-RGB own display equivalence, NK owns native integration and DT owns exports. [Roadmap](../../ROADMAP.md) priorities stand.
+
+**Implementation handoff** — [56 source investigations and the replay results](../research/menu-investigations/2026-12-13-vehicle-switch-studies.md) inform the changes below. H, G, S and T numbers refer to its history, engine, game and tool tables. The [case generator](../../research/performance/home_switch.py) and [unit tests](../../research/performance/test_home_switch.py) run now. All new runtime methods, flags and generated files below are proposals.
+
+**Integration checkpoint.** After this branch forked, [upstream added session paint choices](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_state/home_paints.gd#L16-L50). On that code, the first visit can pick a different paint on each launch, despite an unchanged vehicle ID. Carry H14–H15 into the first implementation patch. Compare parent and candidate on the same paint behavior. Use the branch's original build only as a historical control when selection rules differ.
 
 **Why this needs a dedicated fix.** The existing loader can fetch a scene in the background. A miss still builds, checks, poses, lights and shadows the model before it appears. Cycling through the 15 default vehicles twice gives **0 built-model hits in 30 switches** under the current three-entry policy when each switch finishes. Even perfect file prefetch leaves four procedural airplanes without a GLB to fetch. The highest-value experiment is to **prepare the parked 3D presentation at build time**, then load only the selected result at runtime.
 
@@ -65,13 +69,45 @@ Use `frame_post_draw` as an engine boundary. Confirm the same committed generati
 
 **Exit.** Keep raw events, one timeline of the slowest valid sample per route, observer overhead and exact asset/build identities. Record p50, p95, maximum and gaps above 33/50/100 ms. Report total inputs, refusals, accepted requests, superseded requests, failures and completed draws. Compute draw percentiles on completed, non-superseded requests. Each burst contributes its final accepted choice. Count skipped intermediate work separately. A timeout, wrong image or missing final draw fails the run regardless of the percentile.
 
+### 0.3 Give both builds identical inputs
+
+Run these commands from the repository root. They read the stock catalog and print the control cases. They do not start Godot or touch the player's preferences.
+
+```sh
+python3 -B research/performance/test_home_switch.py
+python3 -B research/performance/home_switch.py
+python3 -B research/performance/home_switch.py --suite stock
+python3 -B research/performance/home_switch.py --favorites
+```
+
+1. **Implement the consumer.** In [the probe argument parser](../../research/performance/loading_probe.gd#L33-L88), add `--switch-cases=<jsonl>` and `--switch-interval-ms=settled|50|100`. Reject missing or duplicate sequence numbers, unknown actions, invalid IDs and mismatched effective skins. Preserve private settings, output protection, the native-renderer guard and cleanup. Extend [the existing probe test](../../research/performance/test_loading_probe.py) with invalid schedules and unchanged legacy invocation. Preserve the existing flight result schema and semantics.
+2. **Freeze only the controlled cases.** Run each suite in a fresh process and isolated profile with an empty shelf. In the newer [preferences implementation](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_state/preferences.gd#L308-L322), pass the JSON object from `--favorites` as `prefs.paint_favorites` before `Preferences.save_to`. It includes 14 vehicles, omits the paintless quad, and preserves empty defaults. On the older runtime start with the stock defaults. Cross-check all pairs against the live resolvers before timing. Perform this preflight in a **different process** to avoid warming the measured content.
+3. **Replay the actual action.** `setup` is the starting model. Wait for its correct draw. `next` and `previous` use arrows. `row` clicks the specified Vehicles entry. `paint` uses the gallery choice that resolves to the target ID. Check the selected vehicle and effective paint after each acceptance. Count the 68 stock images as 1 setup, 14 row selections and 53 paint changes. In settled mode wait for each correct draw. Use arrow suites for cadence tests, record actual dispatch intervals and fail a run with missed inputs.
+4. **Run natural selection separately.** Start with a private writable profile without favorites. Keep only that profile and history across paired restarts. Capture the actual chosen paint. Stratify or replay with an identical chosen sequence before attributing a difference to a patch. Include an unwritable profile and removed custom paint. Never overwrite production settings to obtain a convenient sequence.
+
+**Expected control.** The settled replay predicts 3 hits out of 4 in `pair`, none out of 8 in `four`, none out of 30 in `forward` and `reverse`, 2 out of 30 in `turn` and 7 out of 30 in `jump`. If unmodified runtime counts differ, identify the first discrepancy in key, shelf, eviction order or completion. Use recorded behavior as the baseline. A settings reset alone leaves the static shelf alive.
+
+### 0.4 Connect a slow frame to the correct patch
+
+Write one run header with build, case digest, settings, clocks and rendering mode. Add `seq`, `home_epoch`, `generation`, `asset_revision`, `view_revision`, `viewport_id`, `frame_serial`, `thread`, `stage`, `begin_us`, `end_us` and `result` to the event stream. Link each repeated input to the shared job it joins. Track one terminal outcome per input. Check that accepted inputs equal completed plus superseded plus failed plus explicitly canceled. Require an empty pending set at teardown. A lost trace record invalidates the measurement. Use nearest-rank p95, sorted value at one-based index `ceil(0.95 × n)`.
+
+Capture the submitted identity before drawing and retain it through post-draw delivery. For a diagnostic build, place a small encoded sequence marker outside the model crop in the same viewport and capture both together. Compare the crop to a settled reference. A marker with the wrong plane fails. Discard ambiguous frame correlations from timing and report them as unverified. On Windows align the app clock to QPC with paired start and end samples and filter PresentMon by PID and swap chain. On macOS pair Metal System Trace with a frame capture. Log clock residuals, dropped frames and offscreen captures. Credit a timed presentation only with nonblocking evidence from that same run, such as aligned external video or an equivalent renderer trace tying content to presentation. A separate marked run validates the method. It cannot certify an individual unmarked frame. Report unmatched samples as unverified, block qualification until resolved and measure capture overhead separately. Recheck dispatch-to-draw timings without overlays or synchronous readback (G08, T01–T05).
+
+| If the longest exposed wait is… | Run this comparison first | Move on when… |
+| --- | --- | --- |
+| Input to card | Compare repeated current choice, new choice and changed skin inventory. Split history write, full preference save and layout. | The first feedback frame improves with identical settings recovery and focus. |
+| Gate or queue | Hold flight admission, a wrong resource and an old fit independently. Repeat with all three open. | The trace names the specific owner, with no speculative delay to real input. |
+| Construction on an already loaded scene | Compare a retained resource, a freshly built root plus descriptor, and a complete parked root. | A stage disappears on the measured route and the correct draw moves earlier. |
+| Faces, arrays or lighting snapshot | Compare first extraction, second extraction on the same mesh, prepared arrays and full layout reuse. | A valid prepared hit performs zero targeted extractions, including validation. |
+| Ready root to visible frame | Hold assets constant. Compare first texture use against a repeat, check pipeline counters and GPU queue timing. | Attribute the delay to upload, compilation, render load or scheduling before changing formats. |
+
 ## 1. Remove avoidable waits without weakening ownership
 
 ### 1.1 Give each selection one owner
 
 Keep [AppRoot](../../app/app_root.gd#L1574-L1599) as broker owner and HomeScene as presentation owner. Resolve through [VehicleRoster](../../app/app_state/vehicle_roster.gd) and [the existing family adapters](one-engine.md). Use monotonically increasing request generations, including on A → B → A. Distinguish requested, accepted for launch, pending and currently displayed identities.
 
-- Join an identical healthy pending request **before** incrementing the generation or discarding its candidate. A retry after failure, changed content, re-entry or a new Home gets a fresh generation. An identical fully displayed request skips the model rebind only when the view is still valid and no other request is pending. Repeat presses still honor focus, notices and explicit save retry.
+- Join an identical healthy pending request **before** incrementing the generation or discarding its candidate. A retry after failure, changed content, re-entry or a new Home gets a fresh generation. A suspended request can still have `preview_pending` set. Invalidate its join handle in `suspend_preview` so that `resume_preview` actually restarts it. An identical fully displayed request skips the model rebind only when the view is still valid and no other request is pending. Repeat presses still honor focus, notices and explicit save retry.
 - Preserve immediate ready hits. On misses allow cheap metadata lookup and asynchronous I/O to start once the frame's inputs coalesce. Split submission from callback execution first. The broker can call back inline for cached and empty paths. Never run an expensive builder from that callback before the feedback draw.
 - Replace unconditional waits between cheap phases with a deadline. Trial 2 ms of discretionary main-thread work per frame at 60 Hz, reduced to available slack. Yield around expensive operations, recheck ownership after every yield and record indivisible overruns. A timer around a 200 ms builder cannot interrupt it. Move that work to step 3.
 - Refresh time and sky using the **shown** root and its exact key. A pending paint on the same ID must stay with its original request. On completion recheck field, light and display revisions. Refit or discard stale presentation work. Keep one active visible model, one shadow owner and one current error channel.
@@ -90,6 +126,28 @@ If skin enumeration dominates, publish validated labels and IDs by inventory rev
 
 **Exit.** Once 2.1 permits overlap, a held old fit cannot block an admitted unrelated vehicle. A paused scene loader still gates resource callbacks. Repeated pending input starts one build. Time changes produce no second synchronous build. Immediate Fly and Drive use the latest accepted choice exactly once.
 
+### 1.4 Land the request fixes in three reviewable patches
+
+**1.4a · Reproduce the same-aircraft race first.** In [HomeScene](../../app/ui/home_scene.gd#L681-L731), `_commit_presentation` can select `requested_livery` when the currently visible airplane has the same ID as the pending one. [`show_aircraft`](../../app/ui/home_scene.gd#L223-L242) can then enter `_build_model` on a miss. This is a reachable synchronous path. How often it happens is unknown.
+
+- In `test_ui_preview_requests.gd` show Corsair default, hold delivery of `three_tone`, change the hour, then release. Add test counters at `_build_model`, fit submission and final commit. Repeat while evicting an unrelated entry and while canceling to another vehicle.
+- Extract a no-build helper from the transform, shadow and lighting portion of `show_aircraft`. Pass `_shown_key` and the exact visible root. Require that model and geometry records still match. Use this pair in `_presentation_needs_layout` and `_apply_pending_presentation` instead of inferring identity from the most recent cache slot. After an await, re-evaluate a changed root. Missing or invalid geometry goes through the normal request path. Never restore a canceled paint or clear a newer pending indicator.
+- Require zero builds of the held paint during the hour change, one successful build after release on a true miss, one final visible swap and the latest hour. A canceled generation publishes nothing. Re-run day → night → day, including a worker failure.
+
+**1.4b · Separate admission and delivery.** At [`request_aircraft`](../../app/ui/home_scene.gd#L356-L370), check the effective pending key and valid owner before canceling callbacks. [Two frame waits](../../app/ui/home_scene.gd#L460-L486) currently precede submission. Replace them only after cached and empty-path delivery can enqueue a cheap readiness record. Preserve the first feedback draw before starting a heavy miss. Keep generation checks on the existing Home-owned relay (H01).
+
+| Input at the broker | Ownership transition | Counter or assertion |
+| --- | --- | --- |
+| Same path and input revision already admitted | Attach the latest valid consumer. Keep one exact engine path. | One engine request, one collection. No duplicate build. |
+| Different path while blocked | Replace a pending intention, cancel obsolete delivery and keep draining the active handle. | One active handle and at most one queued demand. A blank path remains a valid procedural intent. |
+| Admission error or invalid status | Fail the matching consumer exactly once. An invalid status after admission is a diagnostic failure. | No get on rejection or invalid handle. No retry loop. |
+| Loaded or failed | Collect once with the stored path. Check the returned type and revision, release or retain, then notify. | Admissions balance terminal collections after normal drain, including canceled loads. |
+| Callback starts C while B was waiting | Re-read the current queue and epoch after notification. Discard superseded B. | C still owns delivery. B cannot cancel it through a saved callback. |
+
+The existing [broker](../../app/ui/home_preview_resources.gd#L48-L140) already joins active paths and collects completed failures. Preserve both. Test re-entry before adding another consumer type. Poll once per frame. Reject noncanonical paths at the boundary. Do not let differently spelled paths share an untracked engine load (G01–G05).
+
+**1.4c · Keep selection authoritative.** On newer [AppRoot selection paths](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_root.gd#L1400-L1439), capture the chosen effective skin once at acceptance. Use that revision for feedback, preview and launch. Measure `HomePaints.choose`, per-vehicle history I/O and `Preferences.save_to` separately. Preserve explicit retries. A duplicate preview join must still honor changes to launch eligibility or a gallery favorite. Keep [the new favorite tests](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/tests/test_home_skin_favorites.gd) green.
+
 ## 2. Make repeated visits cheap
 
 ### 2.1 Reserve memory before starting work
@@ -105,6 +163,13 @@ Measure a baseline worst legal transition on each device. Initially admit option
 - **Presentation.** Compare one post-camera lighting pass with the current two calls. Preserve any work needed before framing and verify navigation distance, exposure and emissions. Keep visible framing bounds, all-mesh shadow extent and light-mount eligibility as distinct outputs even if a traversal collects all three.
 
 **Exit.** A qualified layout hit starts zero new fits. A changed vertex, prop, caster, paint alpha, anchor or transform invalidates the affected output. Switching away releases grants and old source callbacks. Counts plateau through 20 full laps.
+
+### 2.3 Account for work before the worker starts
+
+1. Instrument [`Snapshot.advance`](../../app/ui/home_preview_geometry.gd#L27-L57) immediately around `surface_get_arrays`. Record renderer, mesh type, surface, vertex and index counts, CPU time, bytes retained, largest indivisible call and worker submission time. Separate the first surface access after upload from a repeat. Avoid making extra array queries for the measurement.
+2. The current byte counter runs **after** retrieval. RD and GLES3 can retrieve additional buffers and expand indices (G09–G10). Estimate worst-case staging from offline import metadata per surface. Reserve shared asset deltas, live private bytes, queued frees, candidate, temporary extraction, upload and worker scratch before optional work. Use checked arithmetic. If the metadata is incomplete or the reservation fails, retain serialized demand. Charge the reservation until inputs and pending GPU work are retired. Verify peak against the device trace.
+3. Hold an obsolete night job. Under ample measured headroom, request a daylight activity. It must reach a correct draw before the held job completes. Repeat with unknown headroom and with an oversized surface. Expect no overlap in those controls. A second night fit waits for the one worker. During both trials cancel, detach and join on exit. Counters must return to their idle baseline.
+4. If the readback dominates, stop tuning the numeric loop. Start with the compact geometry output in 3.4. If a small snapshot feeds a long CPU calculation, proceed to 4.3. For an already fitted model, require zero new mount-surface snapshots.
 
 ## 3. Remove construction from the stock switch
 
@@ -136,6 +201,31 @@ Prototype a **Home-only parked model** on three deliberately different routes. K
 - Trial material-only changes first on MT8, then one proven aircraft paint. Prepare private overrides from the pristine base, including restoration to default. Require an identical geometry, slot, visibility, detail and caster contract. Alternate GLBs, topology-changing finishes and custom skins stay on their validated path until individually proven. Verify [`historico` and `open_horizon`](../../app/vehicles/airship/airship_catalog.gd#L11-L18) remain distinct even though they use one scene path.
 
 **Exit.** Compare the three pilots against fresh reference builds for first visit, eviction and random jump. Require zero unexpected full builders on valid prepared-scene hits, no lower visual tier, preserved corrupt-input rejection and a gain beyond variation. Expand by family only after its own checks pass.
+
+### 3.4 Specify the first artifact and its verifier
+
+**3.4a · Descriptor before a second scene format.** Add a proposed `tools/home_preview/cook.gd` using the accepted family builders and a companion round-trip check. Compare with the existing [caster cook](../../tools/shadows/cook_casters.gd#L16-L70). Generate an index under `res://assets/home_preview/` from approved stock identities. Keep generated files in the normal asset pipeline. The player only consumes approved packaged artifacts. Never accept an arbitrary user path from a descriptor.
+
+| Versioned record | Produce offline | Verify at consumption |
+| --- | --- | --- |
+| Identity | Canonical vehicle, family, resolved paint, builder and schema versions, engine/import profile, proof and dependency digests | Exact lookup under the shipped index. Invalidate a same-name changed dependency. Exclude mutable content without an equivalent trusted proof. |
+| Geometry | Neutral pre-night local pose, alignment, lift, prop or rotor rule, visible bounds, shadow extent, part paths and ordered host IDs | Finite values, valid transforms, distinct bounds roles, exact node types and presence. Reapply only field-dependent placement. |
+| Lighting and shadow | Compact layout with host order, anchors, eligible surfaces, filtered caster stream by part and local frame | Verify part mappings and revisions. Recreate runtime lights, grants, direction and strength for current conditions. |
+| Payload | Root-relative asset names, lengths, offsets, counts, strides, maximum expanded bytes, digest per payload | Refuse unknown schema, repeated IDs, traversal, out-of-range indices, overflow and unexpected dependencies. Resolve only after admission. |
+
+Keep geometry, material and environment revisions distinct. A pure sky change can reuse valid geometry. A paint changing alpha or mesh visibility must invalidate dependent geometry. Never re-hash the complete source mesh from GPU arrays to prove a hot hit. Bind immutable assets to verified packaged receipts and keep existing validation on paths where the same proof cannot be established.
+
+**3.4b · Use the correct shadow reference.** [Current stock lookup](../../app/render/cooked_shadow_caster.gd#L9-L43) applies to specific stock sessions and hashes already collected vertices. Do not forge flight context for Home. For the first experiment, export the exact accepted carrier-space stream **after** [material filtering](../../app/render/projected_shadow.gd#L124-L146) and part transforms. Preserve `shadow_articulated`, `shadow_excluded`, `shadow_rotor`, `source_bounds`, `light_anchors` and the layout inputs where applicable. Avoid runtime `get_faces` and snapshot calls on eligible descriptor hits.
+
+Hold the reference mesh fixed while comparing byte counts, ordered vertices and winding, caster membership, source bounds, shadow contact and rendered silhouette. Cover indexed and unindexed lists, alternating strip winding, mirrored transforms, transparent canopy, degenerate triangles and coordinates just above and below the `0.0001` snapping midpoint. The engine can build a hierarchy on first extraction and copy even on warm calls. Its strip expansion differs from the assumptions of the mixed-surface filter (G11–G12). Fall back on unsupported streams and isolate any change in what casts a shadow from the speed patch.
+
+**3.4c · Round-trip in three processes.** Build and save, then restart without retained engine resources and instantiate two copies, then start the actual exported player without source assets. Compare node paths, owned parts, approved metadata, materials, texture sizes and mips, group and connection allowlists, exported dependencies and output images. Verify that one copy can be repainted and released while the other remains unchanged. Reject empty embedded texture buffers, missing children, detached owner objects or runtime scripts on the parked scene (G05–G07, G15–G16). A valid candidate runs no full builder on the complete parked-scene route. The descriptor-only route still runs its declared live builder.
+
+### 3.5 Give Monster Car 2 a narrow first patch
+
+In [the model builder](../../app/vehicles/ground/monster_car_2_model.gd#L121-L209), factor common validation and geometry into a single internal entry. Move the headlight and exhaust checks currently below sampler construction into the shared validated path. Preserve error precedence, root cleanup, paint order, rig range and finite validation. Keep `build` for Drive and add a proposed `build_parked` used only by the Monster Car 2 arm of [the Home adapter](../../app/ui/home_vehicle_preview.gd#L35-L47). Skip creation of draw tracks, wheel groups and engine draw arrays only after checking the parked pose matches. Return the same accepted root and paint identity. Leave MT8 and Drive behavior untouched.
+
+Instrument `_compile_track` and compare all three truck finishes with the full build on a fresh root. Expect zero sampler calls for parked builds. Inject malformed headlight positions, invalid exhaust metadata, a truncated rig and non-finite tail separately. Demand equal rejection and no leaked root. Then Drive immediately, steer, spin wheels, cancel, return and reselect. Compare wheel centers, body stance and active animation against the reference. Keep the split only if the complete Home route benefits.
 
 ## 4. Use native C++ for the work still on the critical path
 
@@ -169,6 +259,13 @@ Split texture decode, transcode, upload and pipeline compilation. Inspect actual
 
 [Godot background loading](https://docs.godotengine.org/en/stable/tutorials/io/background_loading.html), [thread boundaries](https://docs.godotengine.org/en/stable/tutorials/performance/thread_safe_apis.html) and [pipeline compilation](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) inform these experiments. Qualify behavior on the [project pin](../../app/get-godot.sh), including fallback and each delivered renderer.
 
+### 4.3 Native implementation and rejection tests
+
+- **4.3a · Isolate the kernel.** Start with one attributed cost. For the truck, add a standalone C++ helper and tests beside [the existing kernel](../../research/native-kernel/README.md), with a thin render-only binding. Pass one contiguous buffer plus a batch of validated ranges. Preserve input order, byte order, data representation and first failing offset. Verify nonnegative inputs and checked products for axis counts and 12 floats per sample. For a 4-byte element check `offset <= size` and `count <= (size - offset) / 4` before pointer arithmetic. Decode without unaligned casts. Keep finite checks enabled in release builds.
+- **4.3b · Compare exact outcomes.** Run scalar reference and candidate on valid stock inputs, zero-length spans, misalignment, one-byte truncation, overflow-sized counts, signed zero, NaN, both infinities, first and last failures and cancellation between ranges. Preserve the reference policy on every case. Require identical error identity. Use isolated fixtures with updated test digests to reach the finite scan past the earlier SHA-256 check. Separately confirm that unapproved modified bytes still fail the digest check. Test unavailable extension, wrong version, pressure and forced cancellation. Run standalone tests under address and undefined-behavior sanitizers where supported, then on optimized x86-64 and arm64 builds.
+- **4.3c · Attribute the result.** Record calls per switch, bytes copied in and out, queue residence, scan, result transfer, peak scratch, fallback count and input-to-draw time. Avoid a dispatch per track. If validation disappears on a proven packaged artifact, prioritize the remaining live paths. Consider SIMD only after the scalar batch wins end to end. Preserve deterministic reduction and tie order for any future parallel hull or fit search.
+- **4.3d · Check a texture-bound miss separately.** The inspected jet and Corsair imports specify embedded image mode 2 (G13–G15). Use one diagnostic run with verbose transcoder output, then compare shipped Basis Universal against a target-native variant with logging off. Verify actual format, upload bytes, mips, image parity, package size and cold start. Repeat with a warm driver cache. Keep the existing import when it wins or matching quality is unproven. Consider platform-specific I/O only with a remaining measured storage stall (T10).
+
 ## 5. Preload one useful thing at a time
 
 ### 5.1 Start with the existing startup overlap
@@ -177,12 +274,21 @@ Split texture decode, transcode, upload and pipeline compilation. Inspect actual
 
 ### 5.2 Add prediction only if misses still matter
 
-- Admit at most one prediction after the first usable Home draw, a stable selected preview and available CPU, memory and broker capacity. Start with a 120 ms dwell experiment. Never debounce a real selection. Use [`VehicleRoster.step`](../../app/app_state/vehicle_roster.gd#L93-L97) in the last arrow direction. In the filtered Hangar use a stable focused or hovered visible row. Resolve its remembered paint. Abstain on ambiguous input, rapid reversal or unavailable metadata.
+- Admit at most one prediction after the first usable Home draw, a stable selected preview and available CPU, memory and broker capacity. Start with a 120 ms dwell experiment. Never debounce a real selection. Use [`VehicleRoster.step`](../../app/app_state/vehicle_roster.gd#L93-L97) in the last arrow direction. In the filtered Hangar use a stable focused or hovered visible row. Use the read-only paint lookup in 5.3. Abstain on ambiguous input, rapid reversal or unavailable metadata.
 - Priority is accepted launch or teardown, current selection, then optional work. During active browsing defer new flight speculation as in 1.2. When Flight settles, prioritize its existing preparation. Do not displace a pinned selected asset or `main.tscn`. If both broker slots are required, skip the prediction.
 - Use a distinct low-priority admission inside the same broker. Calling today's [`request`](../../app/ui/home_preview_resources.gd#L48-L68) for speculation would clear foreground callbacks. Promote matching work by exact path and revision, attach the current consumer and never publish from a speculative callback. Drop queued guesses immediately. A wrong active engine request has to drain. Reject prediction on any route where that delay hurts the next real selection.
 - First test only the prepared resource. If instantiation dominates, compare preparing a disabled root in an unused slot of the existing three, with no projector, active lighting, sound or gameplay. Never steal a useful recent root solely to guess. Suspend admissions on cover, focus loss, minimize, rebuild, pressure, launch and exit. Drain jobs even when the UI is disabled.
 
 **Exit.** Compare prediction off, resource only and ready root on the same forward, reverse and random traces. Record useful completed hits, promoted jobs, wrong guesses, bytes wasted, time blocked by guesses, extra idle CPU/GPU time and hit rate before demand. Reject any loss beyond paired noise in random-jump latency, first Home, immediate Fly, frame gaps or memory. Ship with prediction off if step 3 already meets the goal.
+
+### 5.3 Make a prediction without selecting a paint
+
+On the [new session chooser](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/app_state/home_paints.gd#L16-L50), `choose` can advance the RNG, populate `_current` and write `.last-paint-…`. Calling `_home_paint_for` for a hovered row can therefore affect what the player sees later. Introduce a read-only lookup over an already validated choices snapshot.
+
+1. Return a **known** choice for a still-valid session selection, otherwise a valid favorite, otherwise the sole legal choice. Represent unknown separately from `""`. The empty string is the factory choice on a truck or airplane. For the paintless FPV quad, a validated empty choices list also resolves to known `""`. Missing inventory data remains unknown. Normalize the first manifest choice before testing membership.
+2. If the answer is unknown, abstain or preload only a proven common immutable dependency shared by **every** eligible paint. Do not enumerate custom archives, roll randomness, write history or invoke selection. Never assume the same path across Corsair paints. The unmodified foreground chooser decides the actual paint. Promote a guess only after its resource identity matches, and require full visual-key equality for a ready root.
+3. Extend [the favorite fixture](https://github.com/bultodepapas/OpenRCsimulator/blob/53a607fad64c40b96eb9060af324f570dcf45ad4/app/tests/test_home_skin_favorites.gd#L19-L80) with two identical seeded private profiles. Hover all rows in one run and none in the other. Compare session map, RNG state, history file names and bytes **before** the first selection. Then select the same vehicles, try a second paint, pin or unpin, launch immediately and restart. Require identical sequences and persistence. Include the quad, a deleted custom paint and a truck with `""` pinned.
+4. For each real trace report eligible guesses, skips by reason, correct guesses, completed-before-demand hits, promotions, late and wrong guesses. The forward control has 29 direction opportunities after 30 inputs. The unpinned route may have far fewer safe guesses. A useful outcome is a lower correct-draw p95 with no extra foreground wait, even if the policy abstains frequently.
 
 ## 6. Verification and release
 
@@ -210,3 +316,17 @@ python3 tools/testqueue/testctl.py pool run --platform linux --timeout 180 \
 3. Compare each patch with its parent and the integrated build with the original pinned baseline. Require a gain beyond paired variation and at least 5% on the affected complete workload or removal of a reproducible hitch under the [menu performance rule](menu-performance.md#phase-5--qualification-and-rollback). This admits a patch. The stricter switch targets above decide whether the feature is complete.
 4. Protect the [Home and Fly targets](home-to-flight-loading.md#acceptance-and-stop-conditions), immediate and settled launch, first controlled seconds, cancellation, return, audio and cleanup. Check exact backend and replay where shared code changes. Compare resident memory, GPU residency where available, nodes, resources, outstanding jobs and allocations over 20 laps and the existing long soak. Reject growing retention, new exit warnings or first-use hitches displaced to flight.
 5. Roll out by family with independent developer switches for scheduling, prepared visuals, native processing and prediction. On any invalidation or unsupported configuration fall back to the last qualified route. Remove rejected experiments. Save a short evidence record with raw sample locations, worst-frame attribution, matching images, memory peaks, remaining failures and the revert commit.
+
+### 6.3 Review one change at a time
+
+| Review unit | Smallest independently useful output | Keep or revert |
+| --- | --- | --- |
+| A · 0.1–0.4 | Switch mode, raw trace validator and a parent-build capture of a cold jet, a procedural plane and a truck | Resolve missing frame identity, observer overhead and live roster drift before changing policy. |
+| B · 1.4a, then 1.1 and 1.4b–c | First the paint regression and refresh without building. Then request joining, split delivery and launch tests. | Retain correctness fixes. Revert timing changes independently if card feedback or launch worsens. |
+| C · 2.1 and 2.3, then 1.2 | Memory reservations and held-job tests before enabling overlap. Vary flight resume delay separately. | Disable overlap or restore the original gate on any pressure or ownership failure. |
+| D · 1.3, 2.2 and 3.5 | Separate UI, layout and parked truck patches, selected by the trace | Check call counts and end-to-end impact for each. Keep the live builder available. |
+| E · 3.1–3.4 | Descriptor-only pilot, followed by a self-contained parked pilot if still needed | Qualify each family and backend independently. Disable one failing artifact revision without disabling selection. |
+| F · 4.1–4.3 | One native kernel or one import experiment with an independent off switch | Collect a native-on versus native-off comparison. Remove changes that only improve a microbenchmark. |
+| G · 5.1–5.3 | Selected startup reuse first. One optional prediction in a separate change. | Default to no guessing if launch, first Home, wrong guesses or paint history regress. |
+
+For every unit retain the exact input sequence, count of inputs by outcome, first verified feedback and final-frame p50/p95/max, worst gap, gate and worker waits, number of builds and extractions, retained and peak bytes, first Home and immediate launch deltas. Include one worst-case timeline and matching image per route. Record the reason for each fallback. Repeat the original baseline against the combined result after individual patches pass.
