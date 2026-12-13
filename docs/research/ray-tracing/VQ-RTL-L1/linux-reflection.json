@@ -1,0 +1,844 @@
+{
+  "step": "VQ-RTL-L1",
+  "lane": "Godot cafc17a192acf67903910a68aeb3c076c0907a4b through 0018, H0, H1, H1 publication, H2a, L1",
+  "host": "Uranio CT603 Linux Vulkan Forward+",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "layers": "VK_LAYER_KHRONOS_validation with VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT",
+  "sources": {
+    "research/performance/raytracing/realism/h0-surface-table.patch": "d2c2eb7045bc5d84a326f65aa3d357bca1e60076b832cb89423f62e5ca4a86b5",
+    "research/performance/raytracing/realism/h1-material-identity.patch": "4df43e48deff6afd7991d2a4e7439d6164ef019a86d24a54700e1591f906ef0f",
+    "research/performance/raytracing/realism/h1-publication.patch": "6cd40389abe0dfeb6c66c8a44a241e416b80de2cb6e6c6314c08b5fc045e72e1",
+    "research/performance/raytracing/realism/h2a-primitive-edges.patch": "1bbfbe1e46d35af65746f1d53ee0d99e4cb9f54acf61a2b5cf7843eadd3a4ad1",
+    "research/performance/raytracing/realism/l1-lit-reflections.patch": "4c413b0f2dfe26065709db50bf29340f02e39a4601c6189b21308bfa49907ee2",
+    "research/performance/raytracing/realism/l1_reflection_probe.gd": "b961e6de3cab7f5223fb555040a3a7f5d5f46a979475a0e557183117979c82e2",
+    "research/performance/raytracing/r0b_hit_color_probe.gd": "296a7fa7ed087471360621c7c05176c6bbbb566cb239560e8299cc30887bdb0c",
+    "research/performance/raytracing/run_gpu_fixture.sh": "0cc0ee68f646679847884222aa7a98ffb3bcbab10bf3e76264a89b9e54718e41"
+  },
+  "runs": {
+    "lit-c": {
+      "started_utc": "2026-12-13T15:33:12Z",
+      "engine_sha256": "92e181f03e48f44ad39290928fbbc73384b159bac331c7491150e9c6e62b8cbc",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_exit": 0,
+      "result_sha256": "09b9ee4b37101483ef6a6c8bb03e9495f088ffb1833d4f35005cce79f1e91ac4",
+      "validation_errors": 0,
+      "checks": 42,
+      "images": 23
+    },
+    "lit-repeat": {
+      "started_utc": "2026-12-13T15:33:58Z",
+      "engine_sha256": "92e181f03e48f44ad39290928fbbc73384b159bac331c7491150e9c6e62b8cbc",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_exit": 0,
+      "result_sha256": "77fdddf12419561b21ad95c8b2d4df3a026c0f5ad4f539aa02200982dedd131d",
+      "validation_errors": 0,
+      "checks": 42,
+      "images": 23,
+      "all_png_and_linear_samples_identical": true
+    },
+    "trans-c": {
+      "started_utc": "2026-12-13T15:33:53Z",
+      "engine_sha256": "92e181f03e48f44ad39290928fbbc73384b159bac331c7491150e9c6e62b8cbc",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_exit": 0,
+      "result_sha256": "2cee74c93749fd41dabeca7f87f37dacabef9d658c402569ae65f418f49bb4c5",
+      "validation_errors": 0,
+      "captures": 21
+    },
+    "enormal-c": {
+      "started_utc": "2026-12-13T15:33:49Z",
+      "engine_sha256": "92e181f03e48f44ad39290928fbbc73384b159bac331c7491150e9c6e62b8cbc",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_exit": 0,
+      "result_sha256": "01cc97c15ebbc6ae6068bceef3f8799fca0376099369b02411733c41a88b9cad",
+      "validation_errors": 0,
+      "captures": 5
+    },
+    "n3-c": {
+      "started_utc": "2026-12-13T15:33:38Z",
+      "engine_sha256": "92e181f03e48f44ad39290928fbbc73384b159bac331c7491150e9c6e62b8cbc",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_exit": 0,
+      "result_sha256": "5ef5a7cf86d0b202b2599f6d0e648ee6237275e4ce99e0e3856d5bf00246284b",
+      "validation_errors": 0,
+      "checks": 33,
+      "matched_h2a_png": 13
+    }
+  },
+  "scene": {
+    "boxes": {
+      "red": {
+        "albedo": "cc140f",
+        "centre": [
+          -0.75,
+          0.6,
+          0.0
+        ]
+      },
+      "size_m": 0.5,
+      "white": {
+        "albedo": "e6e6e6",
+        "centre": [
+          0.75,
+          0.6,
+          0.0
+        ]
+      }
+    },
+    "eye": [
+      0.0,
+      1.4,
+      4.2
+    ],
+    "fixed_sample_frame": 0,
+    "floor": {
+      "albedo": "737378",
+      "metallic": 1.0,
+      "roughness": 0.0599999986588955,
+      "size_m": 8.0
+    },
+    "max_roughness": 0.25,
+    "range_m": 3.0,
+    "samples": 1,
+    "sky": "d1dbf0",
+    "strength": 1.0,
+    "sun_energy": 1.0,
+    "target": [
+      0.0,
+      0.25,
+      0.6
+    ]
+  },
+  "checks": {
+    "coat_floor_stable": {
+      "after": [
+        0.1316,
+        0.1465,
+        0.1898
+      ],
+      "before": [
+        0.1316,
+        0.1465,
+        0.1898
+      ],
+      "ok": true
+    },
+    "coat_shadows_red": {
+      "lit": 0.147517547011375,
+      "ok": true,
+      "shaded": 0.0937470495700836
+    },
+    "coat_white_stable": {
+      "after": [
+        0.1831,
+        0.1962,
+        0.2377
+      ],
+      "before": [
+        0.1831,
+        0.1962,
+        0.2377
+      ],
+      "ok": true
+    },
+    "direct_extinguished": {
+      "blocked": 0.0,
+      "direct": 0.0744903907179832,
+      "ok": true
+    },
+    "direct_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "direct_shadows_red": {
+      "lit": 0.0744937285780907,
+      "ok": true,
+      "shaded": 3.33786010742188e-06
+    },
+    "direct_white_stable": {
+      "after": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "before": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "ok": true
+    },
+    "emission": {
+      "ok": true
+    },
+    "emitter_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "emitter_red_stable": {
+      "after": [
+        0.1733,
+        0.0012,
+        0.0009
+      ],
+      "before": [
+        0.1733,
+        0.0012,
+        0.0009
+      ],
+      "ok": true
+    },
+    "emitter_white_stable": {
+      "after": [
+        0.1112,
+        0.1236,
+        0.162
+      ],
+      "before": [
+        0.1112,
+        0.1236,
+        0.162
+      ],
+      "ok": true
+    },
+    "half_shadow_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "half_shadow_white_stable": {
+      "after": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "before": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "ok": true
+    },
+    "lambert_scale": {
+      "expected": 0.0744930176163754,
+      "measured": 0.0744903907179832,
+      "ok": true
+    },
+    "lit_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "lit_shadows_red": {
+      "lit": 0.159959837794304,
+      "ok": true,
+      "shaded": 0.0854692831635475
+    },
+    "lit_white_stable": {
+      "after": [
+        0.2098,
+        0.2219,
+        0.2675
+      ],
+      "before": [
+        0.2098,
+        0.2219,
+        0.2675
+      ],
+      "ok": true
+    },
+    "masked": {
+      "ok": true
+    },
+    "masked_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "masked_white_stable": {
+      "after": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "before": [
+        0.0976,
+        0.0976,
+        0.1046
+      ],
+      "ok": true
+    },
+    "occluded_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "occluded_red_stable": {
+      "after": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "occluded_white_stable": {
+      "after": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "off_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "off_red_stable": {
+      "after": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "before": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "ok": true
+    },
+    "off_white_stable": {
+      "after": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "before": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "ok": true
+    },
+    "packed_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "packed_red_stable": {
+      "after": [
+        0.1259,
+        0.0015,
+        0.0012
+      ],
+      "before": [
+        0.1259,
+        0.0015,
+        0.0012
+      ],
+      "ok": true
+    },
+    "packed_white_stable": {
+      "after": [
+        0.1608,
+        0.1733,
+        0.2148
+      ],
+      "before": [
+        0.1608,
+        0.1733,
+        0.2148
+      ],
+      "ok": true
+    },
+    "primary_shadow": {
+      "ok": true
+    },
+    "red_tint": {
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    },
+    "shadow_opacity": {
+      "difference": 0.0372459143400192,
+      "ok": true
+    },
+    "single_direct_term": {
+      "direct": 0.0744903907179832,
+      "full_delta": 0.0744905546307564,
+      "ok": true
+    },
+    "sky_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "sky_red_stable": {
+      "after": [
+        0.0846,
+        0.0012,
+        0.0009
+      ],
+      "before": [
+        0.0846,
+        0.0012,
+        0.0009
+      ],
+      "ok": true
+    },
+    "sky_white_stable": {
+      "after": [
+        0.1112,
+        0.1236,
+        0.162
+      ],
+      "before": [
+        0.1112,
+        0.1236,
+        0.162
+      ],
+      "ok": true
+    },
+    "white_lit": {
+      "ok": true
+    },
+    "zero_direct_floor_stable": {
+      "after": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "before": [
+        0.1398,
+        0.1556,
+        0.2038
+      ],
+      "ok": true
+    },
+    "zero_direct_red_stable": {
+      "after": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "zero_direct_white_stable": {
+      "after": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "before": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "zero_sun": {
+      "ok": true
+    }
+  },
+  "pre_tonemap": {
+    "off": {
+      "red_reflection": [
+        0.141333356499672,
+        0.157347798347473,
+        0.205946147441864
+      ],
+      "white_reflection": [
+        0.141356587409973,
+        0.15734526515007,
+        0.205970212817192
+      ]
+    },
+    "blocked_off": {
+      "red_reflection": [
+        0.141333356499672,
+        0.157347798347473,
+        0.205946147441864
+      ],
+      "white_reflection": [
+        0.141356587409973,
+        0.15734526515007,
+        0.205970212817192
+      ]
+    },
+    "packed": {
+      "red_reflection": [
+        0.126092299818993,
+        0.0015763973351568,
+        0.00133188709151
+      ],
+      "white_reflection": [
+        0.160798281431198,
+        0.173475861549377,
+        0.215266987681389
+      ]
+    },
+    "blocked_packed": {
+      "red_reflection": [
+        0.126092299818993,
+        0.0015763973351568,
+        0.00133188709151
+      ],
+      "white_reflection": [
+        0.160798281431198,
+        0.173475861549377,
+        0.215266987681389
+      ]
+    },
+    "occluded": {
+      "red_reflection": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "white_reflection": [
+        3.57627868652344e-06,
+        3.57627868652344e-06,
+        3.93390655517578e-06
+      ]
+    },
+    "blocked_occluded": {
+      "red_reflection": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "white_reflection": [
+        3.57627868652344e-06,
+        3.57627868652344e-06,
+        3.93390655517578e-06
+      ]
+    },
+    "lit": {
+      "red_reflection": [
+        0.159959837794304,
+        0.00196763803251088,
+        0.0016180818201974
+      ],
+      "white_reflection": [
+        0.209659785032272,
+        0.222251191735268,
+        0.267404109239578
+      ]
+    },
+    "blocked_lit": {
+      "red_reflection": [
+        0.0854692831635475,
+        0.00110469805076718,
+        0.000987171777524054
+      ],
+      "white_reflection": [
+        0.209659785032272,
+        0.222251191735268,
+        0.267404109239578
+      ]
+    },
+    "direct": {
+      "red_reflection": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "blocked_direct": {
+      "red_reflection": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "sky": {
+      "red_reflection": [
+        0.0848131030797958,
+        0.00109376548789442,
+        0.000978050753474236
+      ],
+      "white_reflection": [
+        0.111164875328541,
+        0.123756915330887,
+        0.162027433514595
+      ]
+    },
+    "blocked_sky": {
+      "red_reflection": [
+        0.0848131030797958,
+        0.00109376548789442,
+        0.000978050753474236
+      ],
+      "white_reflection": [
+        0.111164875328541,
+        0.123756915330887,
+        0.162027433514595
+      ]
+    },
+    "zero_direct": {
+      "red_reflection": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "white_reflection": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "blocked_zero_direct": {
+      "red_reflection": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "white_reflection": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "emitter": {
+      "red_reflection": [
+        0.173460230231285,
+        0.00109376548789442,
+        0.000978050753474236
+      ],
+      "white_reflection": [
+        0.111164875328541,
+        0.123756915330887,
+        0.162027433514595
+      ]
+    },
+    "blocked_emitter": {
+      "red_reflection": [
+        0.173460230231285,
+        0.00109376548789442,
+        0.000978050753474236
+      ],
+      "white_reflection": [
+        0.111164875328541,
+        0.123756915330887,
+        0.162027433514595
+      ]
+    },
+    "coat": {
+      "red_reflection": [
+        0.147517547011375,
+        0.0370832942426205,
+        0.0447813272476196
+      ],
+      "white_reflection": [
+        0.183414235711098,
+        0.196129411458969,
+        0.237866893410683
+      ]
+    },
+    "blocked_coat": {
+      "red_reflection": [
+        0.0937470495700836,
+        0.0364603772759438,
+        0.0443244092166424
+      ],
+      "white_reflection": [
+        0.183414235711098,
+        0.196129411458969,
+        0.237866893410683
+      ]
+    },
+    "masked": {
+      "red_reflection": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "blocked_masked": {
+      "red_reflection": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "half_shadow": {
+      "red_reflection": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "blocked_half_shadow": {
+      "red_reflection": [
+        0.0372478142380714,
+        0.000434906862210482,
+        0.000319032114930451
+      ],
+      "white_reflection": [
+        0.0976359769701958,
+        0.0976359769701958,
+        0.104492403566837
+      ]
+    },
+    "repeat_lit": {
+      "red_reflection": [
+        0.159959837794304,
+        0.00196763803251088,
+        0.0016180818201974
+      ],
+      "white_reflection": [
+        0.209659785032272,
+        0.222251191735268,
+        0.267404109239578
+      ]
+    }
+  },
+  "png_sha256": {
+    "blocked_coat.png": "5e078cd62cd481b29b17ba887bcecdf66f6fb5bc7766b5f65e8f393cf60d99db",
+    "blocked_direct.png": "bd2b1f8d91c6145ef67d09bc680b653f652742953dc4b8ba73b64eaff13c2404",
+    "blocked_emitter.png": "66f734643c326c42a25dc166fdca7a81f04ad43927d7da0422750fe37e6a16bd",
+    "blocked_half_shadow.png": "dd59c7dad267bba5d5f6edf28f16c0ac2690b189a16fe796faafc0910736bb8d",
+    "blocked_lit.png": "f9361ca5dd186f86d7ab305d29463dd3a6f2d98e72cce7723fcc5994f5c9b395",
+    "blocked_masked.png": "ec61697492b25f0c189495f495f0c59e6b7185bb72f379b2e7e3d7da6a1a3c43",
+    "blocked_occluded.png": "44518ceb5ca8110046577e3fada5bb0ed1c52647219c83f8875cc75968dffea7",
+    "blocked_off.png": "b04ebd034c8d5ca947c2c738ebbf2cf3c6ec042ebfd095d0c18a6916b93af857",
+    "blocked_packed.png": "5b6b5e7bbee7526c6743d68d7178021d8f7f52861debb595b07cdcf92f39001d",
+    "blocked_sky.png": "bab9f573bf07e5e9514fada8de668ae513f060597ee1e87367e090bc285bc1fb",
+    "blocked_zero_direct.png": "910bf34398d2ec30e8a95dd03e06bb8a6beee2902e4f5ca145fbf11a3f8f0cc8",
+    "coat.png": "5cb2c02ea60a8bc307b95e2e778f72d16ae3854842f83fe2d5e03b7477a102a9",
+    "direct.png": "0ff1ce377f70ddbb1f41fdbb3020f83b6d72c6cf981946bd16fe4ce78e1eb06b",
+    "emitter.png": "5a3e60e582047aae5729091d889267cbd3fb7b63c462095639fc77a8d8f2b8f8",
+    "half_shadow.png": "2982a7378ecaf05139082950408b1412bf4d1f9ab9b31a4838a446d72ebcbb7a",
+    "lit.png": "e38ecce151f399c9b9e31619eb5836c2e9f9257b6d455d8c104fd7bb1fe65214",
+    "masked.png": "71f5c4c96930fd4b0db88088c9e74af19a7e7a9a6625457769058bf9caa46d91",
+    "occluded.png": "30e6e7236d40643444d9296abec92ff45fb5d81028b8578ebae58e94cbd2c539",
+    "off.png": "e680de50099f99bca3276e81407c8703a4e95f5acdfe2ff789ee47a6dc89700a",
+    "packed.png": "91c892b35381613dfa1eca9e24a7ff2df30ca642faeee6a374283d620ae3d737",
+    "repeat_lit.png": "e38ecce151f399c9b9e31619eb5836c2e9f9257b6d455d8c104fd7bb1fe65214",
+    "sky.png": "9da316e138283293f6e4ba5a3010f44613c9ae87aee86a3b547a82660f753a04",
+    "zero_direct.png": "9655871fadd06713aa50cd7d5307d7138aa0238f6d4dc3244d70ea47cf7961f2"
+  }
+}

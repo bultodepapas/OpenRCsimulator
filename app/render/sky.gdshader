@@ -27,6 +27,9 @@ uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);    // toward the sun == the ligh
 uniform vec3 sun_lin = vec3(3.14159);              // light_color.srgb_to_linear() * light_energy * PI
 uniform float sun_scatter = 0.0;                   // == Environment.fog_sun_scatter
 uniform float gradient_curve = 2.6;
+uniform bool omit_solar_disc_in_ibl = false;
+uniform bool field_hemisphere = false;
+uniform vec3 field_radiance = vec3(0.0);
 uniform bool disc_cloud_occlusion = false; // TOD: opt-in, legacy pixels unchanged
 uniform vec3 disc_dir = vec3(0.0, 0.707, 0.707); // apparent disc may straddle the horizon
 uniform float sun_radius = 0.0046251;              // rad: half of 0.53° (LIGHT0_SIZE defaults to 0)
@@ -198,7 +201,8 @@ vec3 encode_for_engine(vec3 x) {
 }
 
 void sky() {
-	float y = max(EYEDIR.y, 0.0);
+	float elevation_sine = EYEDIR.y;
+	float y = max(elevation_sine, 0.0);
 	vec3 col = mix(haze(EYEDIR), zenith_lin, 1.0 - pow(1.0 - y, gradient_curve));
 	// FW-MOON-01/03b: the disc stays out of the radiance cubemap (a sub-texel highlight in ambient and reflections);
 	// reflection probes draw the background pass, so the lake still sees it.
@@ -327,12 +331,20 @@ void sky() {
 	if (!AT_CUBEMAP_PASS && (sun_limb > 0.0 || sun_squash != 1.0)) {
 		disc_shape = sun_disc_profile(EYEDIR, disc_direction); // SUN-01; the radiance cubemap keeps the L1a disc
 	}
+	// The directional light already supplies the direct solar image in the lighting trial.
+	if (AT_CUBEMAP_PASS && omit_solar_disc_in_ibl) {
+		disc_shape = 0.0;
+	}
 	vec3 solar = (sun_lin / PI) * (exp(-ang * 18.0) * 0.35 + 4.0 * disc_shape);
 	if (disc_cloud_occlusion) {
 		// Estimated optical thickness; use the same density as the visible deck.
 		solar *= exp(-8.0 * (density + cirrus_amount)) * step(0.0, EYEDIR.y);
 	}
 	col += solar * sun_disc;
+	if (AT_CUBEMAP_PASS && field_hemisphere && elevation_sine < 0.0) {
+		// Blend across the first five degrees below the horizon. Forward+ owns the BRDF horizon factor.
+		col = mix(col, field_radiance, smoothstep(0.0, 0.08716, -elevation_sine));
+	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	COLOR = encode_for_engine(col);
 #else

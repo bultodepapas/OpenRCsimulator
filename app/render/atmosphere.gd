@@ -37,6 +37,9 @@ const CLOUD_PERIOD := 64.0
 ## Godot documents QUALITY as unsuitable for skies that change at runtime.
 const SKY_PROCESS_MODE := Sky.PROCESS_MODE_INCREMENTAL
 
+## VQ-RTL A0: optional Forward+ capture controls. Read once so a flight keeps its initial lighting policy.
+static var sky_experiment := OS.get_environment("OPENRC_RT_SKY")
+
 # L15d: one active flight environment, like ShaderClock. A global offset also reaches duplicated
 # mown/runway materials. Register lazily before any ground material is rendered.
 static var _cloud_registered := false
@@ -895,6 +898,33 @@ static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 	_apply_cloud_uniforms(mat, _last_cloud_sim_time)
 
 
+## Apply the trial last, after the appearance, time-of-day and High policies have resolved.
+static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> void:
+	HighGraphics.apply_environment(env)
+	if sky_experiment.is_empty() or not HighGraphics.active() or env.sky == null:
+		return
+	if sky_experiment not in ["color-haze", "color-field", "sky-haze", "sky-field"]:
+		return
+	var mat := env.sky.sky_material as ShaderMaterial
+	var sky := sky_ambient_linear(lighting)
+	if sky_experiment.begins_with("sky-"):
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_sky_contribution = 1.0
+	else:
+		env.ambient_light_sky_contribution = 0.0
+		if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+			# Fixed daylight has no existing colour override. Use the same calibrated estimate as RT.
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = Color(sky.x, sky.y, sky.z).linear_to_srgb()
+	var field := sky_experiment.ends_with("-field")
+	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
+	_set_sky_uniform_if_changed(mat, &"field_hemisphere", field)
+	if field:
+		# Godot's direct source includes pi. The sky estimate is already irradiance / pi.
+		var direct := sun_linear(lighting) * (maxf(sun_direction(lighting).y, 0.0) / PI)
+		_set_sky_uniform_if_changed(mat, &"field_radiance", _linear_color(Spec.GRASS) * (direct + sky))
+
+
 ## FW-23/61: time-of-day haze, ambient colour and tonemapper. Compatibility disables sky reflections because its
 ## cubemap double-applies exposure (sky_state.gd); the native High trial restores them. Exposure is World.adapt's.
 static func apply_state_to_environment(env: Environment) -> void:
@@ -910,7 +940,7 @@ static func apply_state_to_environment(env: Environment) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if state.get("tonemapper", "aces") == "agx" else Environment.TONE_MAPPER_ACES
 	_apply_profile_environment(env)
-	HighGraphics.apply_environment(env)
+	_finish_environment(env)
 
 
 ## The directional light from the current state (or the calibrated sun): colour, energy, direction.
@@ -1087,7 +1117,7 @@ static func environment(lighting: Dictionary = {}) -> Environment:
 	if _uses_flow_state(lighting):
 		apply_state_to_environment(env)
 	_apply_profile_environment(env, lighting)
-	HighGraphics.apply_environment(env)
+	_finish_environment(env, lighting)
 	return env
 
 
@@ -1109,7 +1139,7 @@ static func update_environment(env: Environment, lighting: Dictionary = {}) -> v
 	if _uses_flow_state(lighting):
 		apply_state_to_environment(env)
 	_apply_profile_environment(env, lighting)
-	HighGraphics.apply_environment(env)
+	_finish_environment(env, lighting)
 
 
 static func _update_environment_parameters(env: Environment, lighting: Dictionary) -> void:

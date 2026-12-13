@@ -1,0 +1,415 @@
+{
+  "captures": {
+    "color-field_clear": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "mirror": [
+          0.243137255311012,
+          0.333333343267441,
+          0.160784319043159
+        ],
+        "up": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "vertical": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": true,
+      "field_radiance": [
+        0.0845135673880577,
+        0.129867911338806,
+        0.0469089969992638
+      ],
+      "image_sha256": "1aba5553d51fb169504bec161e0c67f55a3d27d1a650cb5fc8828a3f569c0bd5",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 0.0,
+      "sky_sha256": "4d886b3943001c00c02fe14164343cf83f21e386a7826b85ad8b7f43f7f91482"
+    },
+    "color-field_fair_cumulus": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "mirror": [
+          0.235294118523598,
+          0.30588236451149,
+          0.141176477074623
+        ],
+        "up": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "vertical": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": true,
+      "field_radiance": [
+        0.0812368914484978,
+        0.116719081997871,
+        0.0406625643372536
+      ],
+      "image_sha256": "fe46fbc9f17378b24b1b30f57a366355e33a40b5b06562a5a306a352868e56ba",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 0.0,
+      "sky_sha256": "2d2dd4ce6c95bfe4a14353ad2ae71a66f16d687a3d2390ad725908d6feaf8ae6"
+    },
+    "color-haze_clear": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "mirror": [
+          0.729411780834198,
+          0.831372559070587,
+          0.87058824300766
+        ],
+        "up": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "vertical": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "d1301db952ae315bfc1d53525594c7b3148644a4a907153346c0acc13eebdc7a",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 0.0,
+      "sky_sha256": "4d886b3943001c00c02fe14164343cf83f21e386a7826b85ad8b7f43f7f91482"
+    },
+    "color-haze_fair_cumulus": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "mirror": [
+          0.733333349227905,
+          0.815686285495758,
+          0.854901969432831
+        ],
+        "up": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "vertical": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "f50ea0b59f8e384a52d131c795570813ee6a94b7f05330ab9ecd530226e5974f",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 0.0,
+      "sky_sha256": "2d2dd4ce6c95bfe4a14353ad2ae71a66f16d687a3d2390ad725908d6feaf8ae6"
+    },
+    "control_clear": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "mirror": [
+          0.729411780834198,
+          0.831372559070587,
+          0.87058824300766
+        ],
+        "up": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ],
+        "vertical": [
+          0.243137255311012,
+          0.254901975393295,
+          0.270588248968124
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "d1301db952ae315bfc1d53525594c7b3148644a4a907153346c0acc13eebdc7a",
+      "omit_disc": false,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "4d886b3943001c00c02fe14164343cf83f21e386a7826b85ad8b7f43f7f91482"
+    },
+    "control_fair_cumulus": {
+      "ambient": 2,
+      "cards_srgb": {
+        "down": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "mirror": [
+          0.733333349227905,
+          0.815686285495758,
+          0.854901969432831
+        ],
+        "up": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ],
+        "vertical": [
+          0.211764708161354,
+          0.23137255012989,
+          0.250980406999588
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "f50ea0b59f8e384a52d131c795570813ee6a94b7f05330ab9ecd530226e5974f",
+      "omit_disc": false,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "2d2dd4ce6c95bfe4a14353ad2ae71a66f16d687a3d2390ad725908d6feaf8ae6"
+    },
+    "sky-field_clear": {
+      "ambient": 3,
+      "cards_srgb": {
+        "down": [
+          0.0509803928434849,
+          0.0823529437184334,
+          0.0431372560560703
+        ],
+        "mirror": [
+          0.243137255311012,
+          0.333333343267441,
+          0.160784319043159
+        ],
+        "up": [
+          0.0313725508749485,
+          0.129411771893501,
+          0.254901975393295
+        ],
+        "vertical": [
+          0.0745098069310188,
+          0.133333340287209,
+          0.184313729405403
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": true,
+      "field_radiance": [
+        0.0845135673880577,
+        0.129867911338806,
+        0.0469089969992638
+      ],
+      "image_sha256": "6ae23c3a53c7477aafc8d27995640cf643b2153eb51076f8d7bca7e860989321",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "4d886b3943001c00c02fe14164343cf83f21e386a7826b85ad8b7f43f7f91482"
+    },
+    "sky-field_fair_cumulus": {
+      "ambient": 3,
+      "cards_srgb": {
+        "down": [
+          0.0509803928434849,
+          0.0745098069310188,
+          0.0352941192686558
+        ],
+        "mirror": [
+          0.235294118523598,
+          0.30588236451149,
+          0.141176477074623
+        ],
+        "up": [
+          0.0745098069310188,
+          0.129411771893501,
+          0.219607844948769
+        ],
+        "vertical": [
+          0.0901960805058479,
+          0.129411771893501,
+          0.160784319043159
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": true,
+      "field_radiance": [
+        0.0812368914484978,
+        0.116719081997871,
+        0.0406625643372536
+      ],
+      "image_sha256": "54f31f823fa3a9cb59e4456a4e4852c004b64568ba4666b8ce4716b6014a88c4",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "2d2dd4ce6c95bfe4a14353ad2ae71a66f16d687a3d2390ad725908d6feaf8ae6"
+    },
+    "sky-haze_clear": {
+      "ambient": 3,
+      "cards_srgb": {
+        "down": [
+          0.239215686917305,
+          0.325490206480026,
+          0.364705890417099
+        ],
+        "mirror": [
+          0.729411780834198,
+          0.831372559070587,
+          0.87058824300766
+        ],
+        "up": [
+          0.0431372560560703,
+          0.141176477074623,
+          0.266666680574417
+        ],
+        "vertical": [
+          0.164705887436867,
+          0.250980406999588,
+          0.325490206480026
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "b5e5a3363a5737711412e160b2ca86ef3072bfccfde9c733c113254d1ccc1cd9",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "4d886b3943001c00c02fe14164343cf83f21e386a7826b85ad8b7f43f7f91482"
+    },
+    "sky-haze_fair_cumulus": {
+      "ambient": 3,
+      "cards_srgb": {
+        "down": [
+          0.24705882370472,
+          0.313725501298904,
+          0.34901961684227
+        ],
+        "mirror": [
+          0.733333349227905,
+          0.815686285495758,
+          0.854901969432831
+        ],
+        "up": [
+          0.0823529437184334,
+          0.137254908680916,
+          0.23137255012989
+        ],
+        "vertical": [
+          0.184313729405403,
+          0.243137255311012,
+          0.298039227724075
+        ]
+      },
+      "energy": 1.0,
+      "exposure": 0.600000023841858,
+      "field": false,
+      "field_radiance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": "e610dc5d450ccbdf8b542f59bb9f07cbd41635276bc30149a289ef467ecc6d4c",
+      "omit_disc": true,
+      "process_mode": 2,
+      "reflection": 2,
+      "sky_contribution": 1.0,
+      "sky_sha256": "2d2dd4ce6c95bfe4a14353ad2ae71a66f16d687a3d2390ad725908d6feaf8ae6"
+    }
+  },
+  "driver": "621.40",
+  "errors": [],
+  "graphics": {
+    "active": "high",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "requested": ""
+  },
+  "step": "VQ-RTL-A0/A1/A2",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "engine": "Godot 4.8 beta 2 official, Windows x86_64",
+  "result_sha256": "695466b01d9d3d18cc1470abf68ea92bccadfa0fb02f19f3ee83535411d8b442",
+  "output": [
+    1920,
+    1080
+  ],
+  "sources": {
+    "render/sky.gdshader": "9587bf19264911089dc94b9fb151202c96071ddc7e3cde3d83107ca1d070b8ad",
+    "render/atmosphere.gd": "1e7634f736e4a7560467072a4251f62ea7a37a88f3f584af4617210ac2e4c266",
+    "tests/capture_rt_sky_experiment.gd": "1875fae788ae4a695e961a5608f96401b54140b5bb1df6c88495964263fb720b"
+  }
+}
