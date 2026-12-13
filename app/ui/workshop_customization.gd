@@ -493,9 +493,10 @@ func change(key: String, value: Variant) -> void:
 	if _syncing: return
 	var entry := current_entry()
 	if entry.is_empty(): return
-	entry[key] = value
 	if key == "color" and page_kind == "smoke" and not entry.palette.is_empty():
 		entry.palette[clampi(_palette_selector.selected, 0, entry.palette.size() - 1)] = value
+	else:
+		entry[key] = value
 	commit_entry(entry)
 
 func selected_color(entry: Dictionary) -> String:
