@@ -171,6 +171,14 @@ Apply [H3 data](h3-hit-data.patch) in series order. Follow [flight albedo layers
 
 For [the mirror check](h3_data_probe.gd) use the L1 setup and retain [scalar response](h3_response_probe.gd) next to the script. Enable all three environment switches including `OPENRC_RT_BAKED=1`. Repeat with only `OPENRC_RT_HIT_DATA` unset. Require all 27 checks per arm. Inspect `normal_map_instances` and `roughness_map_instances` in the renderer status. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#live-normal-and-roughness-maps)
 
+For the [native Stik comparison](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#native-chase-replay)
+use the [isolated kernel](../../../native-kernel/README.md#isolated-vq-rtl-editor-on-linux) before adding the surface table override.
+Run `v1_flight_probe.gd` with the recorded arguments and a fresh `--out=<directory>/result.json` per arm.
+Keep `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_BAKED=1`, `OPENRC_RT_HIT_NORMALS=1`
+and the same `OPENRC_RT_ARRAYS` directory. Record Off once. Set `OPENRC_RT_TAPE` to that
+`flight.orfl` for all four Full arms. Use `OPENRC_RT_HIT_DATA=1` except for the BC7 layer-only control.
+Verify the backend identity, hashes, replay count, per-frame pose and actual residency before comparing RGB.
+
 ## Reflected shading normals
 
 Append [the hit-normal patch](h3-hit-normals.patch) in series order. Start the process with `OPENRC_RT_HIT_NORMALS=1` and the combined arm. Run [the normal check](h3_smooth_probe.gd) beside L1 with the switch both off and on. Mapped opaque records use a spare bit above the material flags. Terrain, cutouts and absent attributes retain the face. Both indirect diffuse hits and reflections interpolate octahedral corner normals with committed barycentrics. The inverse transpose handles nonuniform scale. Degenerate and back-facing results revert to the face, which still owns the horizon test and shadow origin. Inspect `smooth_hit_instances` after publication.

@@ -1,0 +1,335 @@
+{
+  "app": "7a37d45a3",
+  "club": {
+    "metric": "LDR-FLIP 1.7",
+    "ppd": 60,
+    "inputs": {
+      "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "camera": {
+        "autozoom": false,
+        "far_m": 21000.0,
+        "fov_deg": 50.0,
+        "keep_aspect": 1,
+        "mode": "fixed inspection",
+        "near_m": 0.5,
+        "projection": 0,
+        "transform": {
+          "basis_columns": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.99619472026825,
+              0.0871557369828224
+            ],
+            [
+              0.0,
+              -0.0871557369828224,
+              0.99619472026825
+            ]
+          ],
+          "position": [
+            0.0,
+            1.70000004768372,
+            0.0
+          ]
+        },
+        "viewport": [
+          1920.0,
+          1080.0
+        ]
+      },
+      "pose": {
+        "basis_columns": [
+          [
+            6.12323426292584e-17,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0,
+            6.12323426292584e-17
+          ]
+        ],
+        "position": [
+          0.0,
+          2.92018032073975,
+          -13.9467258453369
+        ]
+      },
+      "exposure": 0.600000023841858,
+      "tonemapper": 3,
+      "seed": {
+        "kind": "club-pits",
+        "layout": {
+          "aircraft": "stik-electric-6s",
+          "cargo": "fuselage",
+          "enabled": true,
+          "paint": "club_regatta",
+          "version": 1
+        },
+        "requested": "VQ-RTL"
+      },
+      "simulation_tick": 0,
+      "lit_instances": 166,
+      "tlas_instances": 564,
+      "textured_instances": 38,
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png"
+    },
+    "captures": {
+      "control": {
+        "sha256": "d692f26649d325152ecbc0b77fb3b3616e65f6766e77872a772f5dbc05b0ba1d",
+        "started_utc": "2026-12-13T22:52:24Z"
+      },
+      "mask": {
+        "sha256": "430beee41a51b3b82a93dfd9d956a2cbd8eff929b0a8ba11e566c2cdd46dadf0",
+        "started_utc": "2026-12-13T22:53:56Z"
+      },
+      "sun": {
+        "sha256": "3ece1a47f42ba8e754ce8bfe1ff8ff5271efdf73fcfcc13917cae8d435e87174",
+        "started_utc": "2026-12-13T22:54:53Z"
+      },
+      "both": {
+        "sha256": "5fe1f717ab57aeaf523d4d6ccbf3aef1d3b538c2d9a525f6b14425bb62c0a4ba",
+        "started_utc": "2026-12-13T22:54:24Z"
+      }
+    },
+    "sun": {
+      "frame": {
+        "pixels": 2073600,
+        "changed": 132,
+        "peak_code": 47,
+        "flip_mean": 1.7454814951634035e-05,
+        "flip_p95": 0.0
+      },
+      "center": {
+        "pixels": 230400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "foreground": {
+        "pixels": 518400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "eligible": {
+        "pixels": 455886,
+        "changed": 122,
+        "peak_code": 47,
+        "flip_mean": 5.322792276274413e-05,
+        "flip_p95": 0.0
+      },
+      "excluded": {
+        "pixels": 340141,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 3.2364550861530006e-05,
+        "flip_p95": 0.0
+      }
+    },
+    "both": {
+      "frame": {
+        "pixels": 2073600,
+        "changed": 434511,
+        "peak_code": 48,
+        "flip_mean": 0.02114538475871086,
+        "flip_p95": 0.08834803961217402
+      },
+      "center": {
+        "pixels": 230400,
+        "changed": 10712,
+        "peak_code": 17,
+        "flip_mean": 0.004759323317557573,
+        "flip_p95": 0.04658358935266727
+      },
+      "foreground": {
+        "pixels": 518400,
+        "changed": 284077,
+        "peak_code": 22,
+        "flip_mean": 0.0563037283718586,
+        "flip_p95": 0.1098828051239252
+      },
+      "eligible": {
+        "pixels": 455886,
+        "changed": 432029,
+        "peak_code": 48,
+        "flip_mean": 0.06819680333137512,
+        "flip_p95": 0.12034372054040432
+      },
+      "excluded": {
+        "pixels": 340141,
+        "changed": 4,
+        "peak_code": 1,
+        "flip_mean": 0.035965219140052795,
+        "flip_p95": 0.07478257268667221
+      }
+    }
+  },
+  "lake": {
+    "metric": "LDR-FLIP 1.7",
+    "ppd": 60,
+    "inputs": {
+      "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "camera": {
+        "autozoom": true,
+        "far_m": 21000.0,
+        "fov_deg": 50.0,
+        "keep_aspect": 1,
+        "mode": "fixed inspection",
+        "near_m": 0.5,
+        "projection": 0,
+        "transform": {
+          "basis_columns": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.747409284114838,
+              -0.664363861083984
+            ],
+            [
+              0.0,
+              0.664363861083984,
+              0.747409284114838
+            ]
+          ],
+          "position": [
+            125.0,
+            3.54999995231628,
+            -101.0
+          ]
+        },
+        "viewport": [
+          1920.0,
+          1080.0
+        ]
+      },
+      "pose": {
+        "basis_columns": [
+          [
+            6.12323426292584e-17,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0,
+            6.12323426292584e-17
+          ]
+        ],
+        "position": [
+          125.0,
+          3.54999995231628,
+          -110.0
+        ]
+      },
+      "exposure": 0.600000023841858,
+      "tonemapper": 3,
+      "seed": {
+        "kind": "club-pits",
+        "layout": {
+          "aircraft": "stik-electric-6s",
+          "cargo": "fuselage",
+          "enabled": true,
+          "paint": "club_regatta",
+          "version": 1
+        },
+        "requested": "VQ-RTL"
+      },
+      "simulation_tick": 0,
+      "lit_instances": 166,
+      "tlas_instances": 564,
+      "textured_instances": 38,
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png"
+    },
+    "captures": {
+      "control": {
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea",
+        "started_utc": "2026-12-13T22:47:02Z"
+      },
+      "mask": {
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea",
+        "started_utc": "2026-12-13T22:51:47Z"
+      },
+      "sun": {
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea",
+        "started_utc": "2026-12-13T22:51:11Z"
+      },
+      "both": {
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea",
+        "started_utc": "2026-12-13T22:50:35Z"
+      }
+    },
+    "sun": {
+      "frame": {
+        "pixels": 2073600,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "center": {
+        "pixels": 230400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "foreground": {
+        "pixels": 518400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      }
+    },
+    "both": {
+      "frame": {
+        "pixels": 2073600,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "center": {
+        "pixels": 230400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      },
+      "foreground": {
+        "pixels": 518400,
+        "changed": 0,
+        "peak_code": 0,
+        "flip_mean": 0.0,
+        "flip_p95": 0.0
+      }
+    }
+  }
+}
