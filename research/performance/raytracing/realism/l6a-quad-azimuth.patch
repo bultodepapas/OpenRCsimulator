@@ -1,0 +1,48 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 05b3753..1826147 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -7527,6 +7527,9 @@ RenderForwardClustered::RenderForwardClustered() {
+ 							if (rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE) >= 13 && rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET) >= 13) {
+ 								defines += "\n#define OPENRC_RT_SURFACE_TABLE\n";
+ 								openrc_rt.surface_table_available = true;
++								if (OS::get_singleton()->get_environment("OPENRC_RT_QUAD_AZIMUTH") == "1") {
++									defines += "\n#define OPENRC_RT_QUAD_AZIMUTH\n";
++								}
+ 								scene_shader.track_probe_materials = true;
+ 								if (rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_SHADER_STAGE) >= 128 &&
+ 										rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_UNIFORM_SET) >= 128) {
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 49f11f8..771cf05 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -2088,12 +2088,29 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+ 	vec3 sum = vec3(0.0);
+ 	vec2 guide = vec2(0.0);
++#ifdef OPENRC_RT_QUAD_AZIMUTH
++	// Preserve three complete strata per pixel. Four adjacent pixels cover
++	// twelve distinct azimuths. A missing neighbour never removes a ray.
++	bool interleave = count == 3u && openrc_rt.frame_index == 0u &&
++			(openrc_rt.debug_flags & (1024u | 2u)) == 1024u && implementation_data.openrc_rt_msaa4 != 0u;
++	if (interleave) {
++		uvec2 cell = pixel >> 1u;
++		uint phase = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
++		uint shared_seed = openrc_rt_hash(cell.x ^ openrc_rt_hash(cell.y ^ 0x85EBCA6Bu));
++		rotation = float(shared_seed >> 8u) * (M_TAU / 16777216.0) + float(phase) * (M_TAU * 0.25);
++	}
++#endif
+ 	bool split = openrc_rt_split_diffuse(normal, view_distance, rough, count);
+ 	uint rays = split ? count >> 2u : count;
+ 	uint start = split ? (gl_SubgroupInvocationID & 3u) * rays : 0u;
+ 	for (uint k = start; k < start + rays; k++) {
+ 		float radius_sq = (float(k) + radial_offset) / float(count);
+ 		float angle = float(k) * 2.3999632 + rotation;
++#ifdef OPENRC_RT_QUAD_AZIMUTH
++		if (interleave) {
++			angle = float(k) * (M_TAU / 3.0) + rotation;
++		}
++#endif
+ 		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
+ 		// A direction under the face contributes zero. Keep it in the
+ 		// denominator so clipped samples do not brighten tilted normals.

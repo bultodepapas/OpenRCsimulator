@@ -47,3 +47,13 @@ The RTX 3090 passed 27 checks over 20 measured frames. The two history buffers u
 Moving the raised surface in both directions uncovered 2,320 pixels each time. No newly visible, moving or mixed pixel reused history. Moving a secondary blocker reset the full history. A skipped draw reset it too. Restoring the opening state and rendering twice reproduced both full measured strips exactly. The unmodified spatial controls on Uranio repeated after integration.
 
 This experiment uses one orthographic view, unjittered integer translations and a stable receiver material per surface. The fixture injects revision changes for cuts, lighting, exposure, seek, world, size, mode and instance replacement. It does not exercise a real resize or seek. A change in either secondary transform invalidates the whole view. Per-hit motion rejection, real camera jitter and live material identity remain open.
+
+## Three-ray azimuths
+
+[Launch](../../../../research/performance/raytracing/realism/README.md#three-ray-azimuths) · [Display FLIP](azimuth.json) · [Viewport cost](azimuth-cost.json)
+
+On Uranio each pixel keeps all three cosine-weighted radial strata. Ray azimuths are 120° apart. Neighbouring pixels rotate the same pattern by multiples of 90° around a common random offset in each 2×2 block. No cross-pixel fetch, history or extra storage is needed.
+
+At 1080p with 4× MSAA, the original and rotated 4/3/1 passes used the same binary. Each pass has 25 held positions and 48 first draws at speed. The earlier 16/4/1 images supply a sampling target. Mean display FLIP at an assumed 60 pixels per degree fell from 0.03482 to 0.03298 in the level crop and from 0.04470 to 0.04239 in the bank crop. Crop p95 fell from 0.08544 to 0.07873 and 0.09119 to 0.08258 respectively. Mean, p95 and worst position mean all improved in the aircraft and foreground windows too. This exploratory comparison cannot establish independent accuracy or absence of flicker.
+
+The 14 m Club tape alternated Off and rotated 4/3/1 for three pairs of 3,660 draws each. Paired viewport p95 deltas were 2.216, 2.246 and 2.178 ms. Engine peak grew by 114.2 MiB and sampled device peak by 48 MiB. Both remain inside their provisional allowances for this view. The query excludes work outside the viewport and presentation. The Linux build uses the reduced series through 0018. The full Windows and reduced Linux builds each passed 105 strict F2 checks. The Linux run with Khronos validation logged no synchronization hazard or validation error.
