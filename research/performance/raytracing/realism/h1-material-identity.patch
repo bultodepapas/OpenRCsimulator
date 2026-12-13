@@ -1,0 +1,333 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index e165723..ecd528a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -4675,28 +4675,27 @@ void RenderForwardClustered::_geometry_instance_add_surface_with_material_chain(
+ 	}
+ }
+ 
+-void RenderForwardClustered::_geometry_instance_add_surface(GeometryInstanceForwardClustered *ginstance, uint32_t p_surface, RID p_material, RID p_mesh) {
++SceneShaderForwardClustered::MaterialData *RenderForwardClustered::_geometry_instance_resolve_base_material(GeometryInstanceForwardClustered *p_instance, RID &r_material) {
+ 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
+-	RID m_src;
+-
+-	m_src = ginstance->data->material_override.is_valid() ? ginstance->data->material_override : p_material;
+-
+-	SceneShaderForwardClustered::MaterialData *material = nullptr;
+-
+-	if (m_src.is_valid()) {
+-		material = static_cast<SceneShaderForwardClustered::MaterialData *>(material_storage->material_get_data(m_src, RendererRD::MaterialStorage::SHADER_TYPE_3D));
+-		if (!material || !material->shader_data->is_valid()) {
+-			material = nullptr;
++	if (p_instance->data->material_override.is_valid()) {
++		r_material = p_instance->data->material_override;
++	}
++	if (r_material.is_valid()) {
++		auto *material = static_cast<SceneShaderForwardClustered::MaterialData *>(material_storage->material_get_data(r_material, RendererRD::MaterialStorage::SHADER_TYPE_3D));
++		if (material && material->shader_data->is_valid()) {
++			return material;
+ 		}
+ 	}
++	r_material = scene_shader.default_material;
++	return static_cast<SceneShaderForwardClustered::MaterialData *>(material_storage->material_get_data(r_material, RendererRD::MaterialStorage::SHADER_TYPE_3D));
++}
+ 
+-	if (material) {
+-		if (ginstance->data->dirty_dependencies) {
+-			material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+-		}
+-	} else {
+-		material = static_cast<SceneShaderForwardClustered::MaterialData *>(material_storage->material_get_data(scene_shader.default_material, RendererRD::MaterialStorage::SHADER_TYPE_3D));
+-		m_src = scene_shader.default_material;
++void RenderForwardClustered::_geometry_instance_add_surface(GeometryInstanceForwardClustered *ginstance, uint32_t p_surface, RID p_material, RID p_mesh) {
++	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
++	RID m_src = p_material;
++	SceneShaderForwardClustered::MaterialData *material = _geometry_instance_resolve_base_material(ginstance, m_src);
++	if (m_src != scene_shader.default_material && ginstance->data->dirty_dependencies) {
++		material_storage->material_update_dependency(m_src, &ginstance->data->dependency_tracker);
+ 	}
+ 
+ 	ERR_FAIL_NULL(material);
+@@ -5670,10 +5669,13 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	const uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE) : 3u);
++	const uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE)) {
+ 		_openrc_rt_clear_surface_table();
+ 	}
++	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) && !(flags & OPENRC_RT_DEBUG_MATERIAL_TABLE)) {
++		_openrc_rt_clear_material_table();
++	}
+ 	openrc_rt.ubo.debug_flags = flags;
+ 	openrc_rt.ubo_dirty = true;
+ }
+@@ -5804,6 +5806,17 @@ void RenderForwardClustered::_openrc_rt_clear_surface_table() {
+ 	}
+ }
+ 
++void RenderForwardClustered::_openrc_rt_clear_material_table() {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	engine.material_generation = 0;
++	engine.material_rows.reset();
++	engine.caster_materials.reset();
++	if (engine.material_table.is_valid()) {
++		RD::get_singleton()->free_rid(engine.material_table);
++		engine.material_table = RID();
++	}
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+ 	RenderingDevice *rd = RD::get_singleton();
+@@ -5826,6 +5839,7 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 		engine.tlas = RID();
+ 	}
+ 	_openrc_rt_clear_surface_table();
++	_openrc_rt_clear_material_table();
+ 	engine.tlas_capacity = 0;
+ 	engine.tlas_valid = false;
+ 	engine.sphere_count = 0;
+@@ -6002,6 +6016,7 @@ void RenderForwardClustered::_openrc_rt_engine_build_blas(RID p_mesh, uint32_t p
+ 
+ 	r_surface.blas = blas;
+ 	r_surface.position_transform = compressed ? Transform3D(Basis::from_scale(geometry.aabb.size), geometry.aabb.position) : Transform3D();
++	r_surface.primitive_count = (indexed ? geometry.index_count : geometry.vertex_count) / 3;
+ 	r_surface.input_bytes = vertex_bytes + index_bytes;
+ 	r_surface.device_bytes = memory_after > memory_before ? memory_after - memory_before : 0;
+ 	engine.blas_count++;
+@@ -6061,6 +6076,17 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	}
+ 	r_status["caster_spheres"] = spheres;
+ 	r_status["debug_flags"] = (int64_t)ubo.debug_flags;
++	if (ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
++		const bool published = engine.enabled && engine.tlas_valid && engine.material_generation != 0 &&
++				engine.material_generation == engine.update_serial && openrc_rt.scene_tlas == engine.tlas;
++		r_status["material_probe_count"] = published ? engine.material_rows.size() : 0;
++		r_status["material_probe_generation"] = (int64_t)(published ? engine.material_generation : 0);
++		if (published) {
++			// Borrowed as a pair by a synchronous render-thread research query only.
++			r_status["material_probe_tlas"] = engine.tlas;
++			r_status["material_probe_table"] = engine.material_table;
++		}
++	}
+ 	r_status["surface_table_requested"] = openrc_rt.surface_table_requested;
+ 	r_status["surface_table_available"] = openrc_rt.surface_table_available;
+ 	const char *reason = engine.surface_table_result;
+@@ -6300,6 +6326,9 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	if (p_caster_count > 0) {
+ 		memset(engine.caster_traced.ptr(), 0, p_caster_count);
+ 	}
++	const bool material_probe = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE;
++	engine.material_generation = 0;
++	engine.material_rows.clear();
+ 	engine.instances.clear();
+ 	engine.spheres.clear();
+ 	engine.update_serial++;
+@@ -6414,6 +6443,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		const uint32_t first = engine.instances.size();
+ 		bool complete = true;
+ 		engine.multimesh_surfaces.clear();
++		engine.caster_materials.clear();
+ 		for (uint32_t j = 0; j < (uint32_t)surface_count; j++) {
+ 			const uint8_t casts = engine.surface_flags[j];
+ 			const bool admitted_alpha_tested = coverage_mark && casts == OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED;
+@@ -6461,6 +6491,24 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				as_instance.mask = emission_only ? OPENRC_RT_MASK_EMISSION_ONLY : OPENRC_RT_MASK_OPAQUE;
+ 				as_instance.hit_sbt_record_offset_bias = emission_slot << 8; // 0016: 0 without emission, as before.
+ 			}
++			if (material_probe && first + uint64_t(engine.caster_materials.size()) < OPENRC_RT_SURFACE_CAPACITY) {
++				const auto &overrides = ginstance->data->surface_materials;
++				RID material = (!is_multimesh && j < (uint32_t)overrides.size() && overrides[j].is_valid()) ? overrides[j] : mesh_storage->mesh_surface_get_material(mesh, j);
++				const auto *resolved = _geometry_instance_resolve_base_material(ginstance, material);
++				uint64_t revision = 0;
++				uint64_t texture = 0;
++				if (resolved) {
++					resolved->get_probe_binding(revision, texture);
++				}
++				const uint64_t id = material.get_id();
++				if (ginstance->openrc_rt_probe_instance == 0) {
++					ginstance->openrc_rt_probe_instance = ++engine.last_material_probe_instance;
++				}
++				const uint64_t instance = ginstance->openrc_rt_probe_instance;
++				engine.caster_materials.push_back({ uint32_t(id), uint32_t(id >> 32), j, surface.primitive_count,
++						uint32_t(instance), uint32_t(instance >> 32), 0, ginstance->openrc_rt_caster_color,
++						uint32_t(revision), uint32_t(revision >> 32), uint32_t(texture), uint32_t(texture >> 32) });
++			}
+ 			as_instance.blas = surface.blas;
+ 			(is_multimesh ? engine.multimesh_surfaces : engine.instances).push_back(as_instance);
+ 		}
+@@ -6483,6 +6531,13 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 			uint32_t coverage_entries = 0;
+ 			uint32_t emission_entries = 0;
+ 			for (uint32_t k = first; k < engine.instances.size(); k++) {
++				if (material_probe && engine.instances.size() <= OPENRC_RT_SURFACE_CAPACITY) {
++					// Rows join only for a complete caster. MultiMesh repeats its admitted surfaces per item.
++					const uint32_t surface_count_in_item = engine.caster_materials.size();
++					OpenRCRTMaterialRow row = engine.caster_materials[(k - first) % surface_count_in_item];
++					row.item = (k - first) / surface_count_in_item;
++					engine.material_rows.push_back(row);
++				}
+ 				engine.instances[k].id = ginstance->openrc_rt_caster_color;
+ 				const bool partial_entry = engine.instances[k].mask == OPENRC_RT_MASK_COVERAGE;
+ 				coverage_entries += partial_entry ? 1 : 0;
+@@ -6568,6 +6623,15 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		}
+ 	}
+ 
++	if (material_probe && engine.tlas_valid && engine.tlas_instances > 0 && engine.tlas_instances == engine.material_rows.size()) {
++		if (engine.material_table.is_null()) {
++			engine.material_table = rd->storage_buffer_create(OPENRC_RT_SURFACE_CAPACITY * sizeof(OpenRCRTMaterialRow));
++		}
++		if (engine.material_table.is_valid() && rd->buffer_update(engine.material_table, 0, engine.tlas_instances * sizeof(OpenRCRTMaterialRow), engine.material_rows.ptr()) == OK) {
++			engine.material_generation = engine.update_serial;
++		}
++	}
++
+ 	// Caster spheres, at most OPENRC_RT_MAX_SPHERES. While no instance sphere changed (nothing moved), the last
+ 	// reduction is reused.
+ 	engine.sphere_reduction_reused = engine.spheres.size() == engine.sphere_inputs.size() && (engine.spheres.is_empty() || memcmp(engine.spheres.ptr(), engine.sphere_inputs.ptr(), engine.spheres.size() * sizeof(Vector4)) == 0);
+@@ -6702,6 +6766,7 @@ RenderForwardClustered::RenderForwardClustered() {
+ 							if (rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE) >= 13 && rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET) >= 13) {
+ 								defines += "\n#define OPENRC_RT_SURFACE_TABLE\n";
+ 								openrc_rt.surface_table_available = true;
++								scene_shader.track_probe_materials = true;
+ 							}
+ 						}
+ 						// 0016: from now on every omni and spot light's LightData::pad[0] holds its list slot (0 = not listed).
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 89cea0a..5ced73c 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -596,6 +596,7 @@ private:
+ 		bool using_softshadows = false;
+ 
+ 		//used during setup
++		uint64_t openrc_rt_probe_instance = 0; // Assigned on first material probe, unique for this renderer instance lifetime.
+ 		uint64_t prev_transform_change_frame = 0xFFFFFFFF;
+ 		enum TransformStatus {
+ 			NONE,
+@@ -694,6 +695,7 @@ private:
+ 	void _update_global_pipeline_data_requirements_from_light_storage();
+ 	void _geometry_instance_add_surface_with_material(GeometryInstanceForwardClustered *ginstance, uint32_t p_surface, SceneShaderForwardClustered::MaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh);
+ 	void _geometry_instance_add_surface_with_material_chain(GeometryInstanceForwardClustered *ginstance, uint32_t p_surface, SceneShaderForwardClustered::MaterialData *p_material, RID p_mat_src, RID p_mesh);
++	SceneShaderForwardClustered::MaterialData *_geometry_instance_resolve_base_material(GeometryInstanceForwardClustered *p_instance, RID &r_material);
+ 	void _geometry_instance_add_surface(GeometryInstanceForwardClustered *ginstance, uint32_t p_surface, RID p_material, RID p_mesh);
+ 	void _geometry_instance_update(RenderGeometryInstance *p_geometry_instance);
+ 	void _mesh_compile_pipeline_for_surface(SceneShaderForwardClustered::ShaderData *p_shader, void *p_mesh_surface, bool p_ubershader, bool p_instanced_surface, RSE::PipelineSource p_source, SceneShaderForwardClustered::ShaderData::PipelineKey &r_pipeline_key, Vector<ShaderPipelinePair> *r_pipeline_pairs = nullptr);
+@@ -819,11 +821,29 @@ private:
+ 	struct OpenRCRTSurfaceBLAS {
+ 		RID blas;
+ 		Transform3D position_transform; // Folded into the instance transform; decodes compressed positions.
++		uint32_t primitive_count = 0;
+ 		uint64_t input_bytes = 0; // Positions and indices the BLAS was built from (owned by the mesh).
+ 		uint64_t device_bytes = 0; // Device memory allocated while it was created and built (approximate).
+ 		bool failed = false; // Cannot be traced (format, primitive or build failure); not retried until the mesh changes.
+ 	};
+ 
++	// One geometry per BLAS today. Primitive IDs address triangles within this surface.
++	struct OpenRCRTMaterialRow {
++		uint32_t material_lo;
++		uint32_t material_hi;
++		uint32_t surface;
++		uint32_t primitives;
++		uint32_t instance_lo;
++		uint32_t instance_hi;
++		uint32_t item;
++		uint32_t packed_color;
++		uint32_t revision_lo;
++		uint32_t revision_hi;
++		uint32_t texture_lo;
++		uint32_t texture_hi;
++	};
++	static_assert(sizeof(OpenRCRTMaterialRow) == 48);
++
+ 	struct OpenRCRTMeshBLAS {
+ 		LocalVector<OpenRCRTSurfaceBLAS> surfaces; // Indexed by surface.
+ 	};
+@@ -851,6 +871,11 @@ private:
+ 		uint32_t tlas_capacity = 0;
+ 		RID surface_table; // Debug-only packed colours in the final TLAS instance order.
+ 		LocalVector<uint32_t> surface_colors;
++		RID material_table;
++		uint64_t last_material_probe_instance = 0;
++		uint64_t material_generation = 0; // Zero until both the TLAS and its rows are ready.
++		LocalVector<OpenRCRTMaterialRow> material_rows;
++		LocalVector<OpenRCRTMaterialRow> caster_materials; // Admitted surfaces of the current caster, before expansion.
+ 		uint32_t surface_table_count = 0;
+ 		const char *surface_table_result = "pending";
+ 		uint32_t sphere_count = 0; // Spheres of the last update, already in the UBO.
+@@ -930,6 +955,7 @@ private:
+ 	bool _openrc_rt_engine_create_sbt();
+ 	void _openrc_rt_engine_release();
+ 	void _openrc_rt_clear_surface_table();
++	void _openrc_rt_clear_material_table();
+ 	uint32_t _openrc_rt_surface_table_count() const;
+ 	void _openrc_rt_engine_publish();
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+@@ -996,6 +1022,7 @@ private:
+ 		OPENRC_RT_UBO_BINDING = 40,
+ 		OPENRC_RT_SURFACE_BINDING = 41,
+ 		OPENRC_RT_DEBUG_SURFACE_TABLE = 4,
++		OPENRC_RT_DEBUG_MATERIAL_TABLE = 8,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_MAX_SPHERES = 16,
+ 		OPENRC_RT_MAX_LIGHTS = 16, // 0016: was 8. Equal to RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index ab3a4a9..09387f2 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -587,6 +587,12 @@ void SceneShaderForwardClustered::MaterialData::set_render_priority(int p_priori
+ 	priority = p_priority - RSE::MATERIAL_RENDER_PRIORITY_MIN; //8 bits
+ }
+ 
++void SceneShaderForwardClustered::MaterialData::get_probe_binding(uint64_t &r_revision, uint64_t &r_texture) const {
++	MutexLock lock(SceneShaderForwardClustered::singleton_mutex);
++	r_revision = probe_revision;
++	r_texture = probe_albedo_texture.get_id();
++}
++
+ void SceneShaderForwardClustered::MaterialData::set_next_pass(RID p_pass) {
+ 	next_pass = p_pass;
+ }
+@@ -596,6 +602,11 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 		RID shader_rid = SceneShaderForwardClustered::singleton->shader.version_get_shader(shader_data->version, 0);
+ 
+ 		MutexLock lock(SceneShaderForwardClustered::singleton_mutex);
++		if (singleton->track_probe_materials && (p_uniform_dirty || p_textures_dirty || probe_revision == 0)) {
++			probe_revision = ++singleton->last_probe_material_revision;
++			const Variant *albedo = p_parameters.getptr(SNAME("texture_albedo"));
++			probe_albedo_texture = albedo && albedo->get_type() == Variant::RID ? (RID)*albedo : RID();
++		}
+ 		return update_parameters_uniform_set(p_parameters, p_uniform_dirty, p_textures_dirty, shader_data->uniforms, shader_data->ubo_offsets.ptr(), shader_data->texture_uniforms, shader_data->default_texture_params, shader_data->ubo_size, uniform_set, shader_rid, RenderForwardClustered::MATERIAL_UNIFORM_SET, true, true);
+ 	} else {
+ 		return false;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index 634d8d7..d516b47 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -41,8 +41,10 @@ class SceneShaderForwardClustered {
+ private:
+ 	static SceneShaderForwardClustered *singleton;
+ 	static Mutex singleton_mutex;
++	uint64_t last_probe_material_revision = 0; // Serialized by singleton_mutex.
+ 
+ public:
++	bool track_probe_materials = false; // Set before shader initialization.
+ 	enum ShaderGroup {
+ 		SHADER_GROUP_BASE, // Always compiled at the beginning.
+ 		SHADER_GROUP_ADVANCED,
+@@ -332,6 +334,12 @@ public:
+ 	}
+ 
+ 	struct MaterialData : public RendererRD::MaterialStorage::MaterialData {
++	private:
++		uint64_t probe_revision = 0;
++		RID probe_albedo_texture;
++
++	public:
++		void get_probe_binding(uint64_t &r_revision, uint64_t &r_texture) const;
+ 		ShaderData *shader_data = nullptr;
+ 		RID uniform_set;
+ 		uint64_t last_pass = 0;
