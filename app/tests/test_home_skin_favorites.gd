@@ -45,6 +45,33 @@ func _run() -> void:
 	picker.buttons[1].pressed.emit()
 	var tried: String = aircraft_choices[1].id
 	_check("trying another paint updates the aircraft", app.home.livery_id == tried and app.home_scene.requested_livery == tried)
+	# The gallery stays active while Home's normal loading/error labels are hidden.
+	# Pick an uncached card and fail just this generation before its scheduled resource callback.
+	var missing_index := 2
+	while aircraft_choices[missing_index].id == first_aircraft_paint:
+		missing_index += 1
+	var failed_paint: String = aircraft_choices[missing_index].id
+	picker.buttons[missing_index].pressed.emit()
+	_check("pending try-on is visible in the open gallery", picker._preview_status.is_visible_in_tree()
+		and picker._preview_status.text == "Loading aircraft preview…")
+	var generation: int = app.home_scene._preview_generation
+	app.home_scene._preview_resource_ready(false, CORSAIR, failed_paint, generation)
+	_check("failed paint exposes a retry on its selected card", picker._preview_status.is_visible_in_tree()
+		and picker.buttons[missing_index].accessibility_name.contains(tr("Retry")))
+	app.close_livery_picker()
+	picker = _open_gallery(app)
+	await ui.settle()
+	_check("reopened gallery retains the failure and focuses its failed card", picker._retry_current
+		and picker.buttons[missing_index].has_focus())
+	var before_retry := FileAccess.get_file_as_bytes(_prefs)
+	var paint_history := FileAccess.get_file_as_bytes(_prefs + ".last-paint-" + CORSAIR)
+	await ui.tap(KEY_ENTER)
+	_check("retry restarts only this preview and keeps its focus", app.home_scene._preview_generation == generation + 1
+		and app.home_scene.requested_livery == failed_paint and picker.buttons[missing_index].has_focus())
+	_check("retry keeps the favorite, preferences and try-on history", app.preferences.paint_favorites[CORSAIR] == ""
+		and FileAccess.get_file_as_bytes(_prefs) == before_retry
+		and FileAccess.get_file_as_bytes(_prefs + ".last-paint-" + CORSAIR) == paint_history)
+	picker.buttons[1].pressed.emit() # Immediate Fly must still use the latest accepted paint.
 	app.close_livery_picker()
 	picker = _open_gallery(app)
 	_check("reopening the gallery keeps the last try-on", app.home.livery_id == tried)

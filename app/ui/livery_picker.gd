@@ -6,6 +6,7 @@ const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const UiTheme = preload("res://ui/ui_theme.gd")
 signal selected(id: String)
+signal retry_requested
 signal favorite_changed(id: Variant)
 signal close_requested
 signal create_skin_requested
@@ -23,7 +24,7 @@ var _images: Dictionary[int, TextureRect] = {}
 var _paths: Dictionary[int, String] = {}
 var _previews: Dictionary = {}
 var _pending: Array[int] = []
-var _labels: Array[Label] = []
+var _labels: Dictionary[int, Label] = {}
 var _font_size := -1
 var _focus_columns := 0
 var _skin_actions: Array[Button] = []
@@ -31,6 +32,8 @@ var _current := ""
 var _favorite_id: Variant
 var _choice_labels: Dictionary[int, String] = {}
 var _scroll_body: VBoxContainer
+var _preview_status: Label
+var _retry_current := false
 
 func _init(choices: Array = [], current := "", aircraft_name := "", previews: Dictionary = {}, shared_theme: Theme = null,
 		custom_skins := false, favorite_id: Variant = null) -> void:
@@ -111,6 +114,10 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 		import_skin.pressed.connect(func() -> void: load_skin_requested.emit())
 		actions.add_child(import_skin)
 		_skin_actions.assign([create, import_skin])
+	_preview_status = Widgets.label("", "SecondaryLabel", true)
+	_preview_status.name = "PaintPreviewStatus"
+	_preview_status.hide()
+	shell.add_child(_preview_status)
 	var footer := HBoxContainer.new()
 	shell.add_child(footer)
 	favorite_button = Widgets.button("", "", "FavoritePaint")
@@ -124,7 +131,10 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 	cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel_button.pressed.connect(func() -> void: close_requested.emit())
 	footer.add_child(cancel_button)
-	set_favorite(favorite_id)
+	_favorite_id = null if favorite_id == null else _card_id(favorite_id)
+	for index in buttons.size():
+		_update_card(index)
+	_update_favorite_button()
 	_screen.resized.connect(_resize)
 	_screen.theme_changed.connect(_resize)
 	grid.sort_children.connect(_reveal_focused_choice, CONNECT_DEFERRED)
@@ -175,7 +185,7 @@ func _add_thumbnail(index: int, button: Button, caption: String) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(label)
-	_labels.append(label)
+	_labels[index] = label
 	# Whole pixels: the grid truncates fractional row minima, which would cut the last card by a pixel.
 	content.minimum_size_changed.connect(func() -> void: button.custom_minimum_size.y = ceilf(content.get_combined_minimum_size().y + 16))
 
@@ -238,7 +248,7 @@ func _resize() -> void:
 		_font_size = font_size
 		for button in buttons:
 			button.add_theme_font_size_override("font_size", font_size)
-		for label in _labels:
+		for label: Label in _labels.values():
 			label.add_theme_font_size_override("font_size", font_size)
 	if _focus_columns != grid.columns:
 		_focus_columns = grid.columns
@@ -267,14 +277,32 @@ func _sync_focus() -> void:
 		cancel_button.focus_next = cancel_button.get_path_to(buttons[0])
 
 func _choose(id: String) -> void:
-	# UI-40c: every new paint is tried on at once; choosing the current one changes nothing.
-	if id == _current: return
+	if id == _current:
+		if _retry_current:
+			retry_requested.emit()
+		return
 	selected.emit(id)
 
 
+## Keep the gallery usable during a try-on. Pressing the active card retries only a failed preview.
+func set_preview_state(state: String) -> void:
+	_preview_status.accessibility_live = 2 if state == "failed" else 1
+	_preview_status.text = "Loading aircraft preview…" if state == "loading" else "Aircraft preview could not be loaded."
+	_preview_status.visible = state != "ready"
+	var failed := state == "failed"
+	if _retry_current != failed and not buttons.is_empty():
+		_retry_current = failed
+		_update_card(_selected_index)
+
+
 func set_favorite(id: Variant) -> void:
+	var previous: Variant = _favorite_id
 	_favorite_id = null if id == null else _card_id(id)
-	mark_selected(_current)
+	for index in buttons.size():
+		var paint: String = buttons[index].get_meta("livery_id")
+		if paint == previous or paint == _favorite_id:
+			_update_card(index)
+	_update_favorite_button()
 
 
 ## Aircraft rendering identifies the factory scheme as "" even when its catalog card has a named ID.
@@ -282,23 +310,36 @@ func _card_id(id: String) -> String:
 	return str(buttons[0].get_meta("livery_id")) if id.is_empty() and not buttons.is_empty() else id
 
 
-## Marks `id` as the paint on the aircraft (after the owner applied it) and keeps the focus where the pilot is.
+## Only the previous and current cards change appearance. Keep the pilot's focus and scroll position.
 func mark_selected(id: String) -> void:
-	_current = _card_id(id)
-	favorite_button.text = "Remove favorite" if _favorite_id == _current else "Add favorite"
+	var next := _card_id(id)
+	if next == _current:
+		return
 	for index in buttons.size():
-		var button := buttons[index]
-		var paint_id: String = button.get_meta("livery_id")
-		var active := paint_id == _current
-		var favorite: bool = _favorite_id == paint_id
-		if active:
+		if buttons[index].get_meta("livery_id") == next:
+			var previous := _selected_index
+			_current = next
 			_selected_index = index
-		button.theme_type_variation = "PrimaryButton" if active else ""
-		var label: String = _choice_labels.get(index, "")
-		var caption := ("★ " if favorite else "") + label
-		button.text = caption + ("\n" + tr("Selected") if active else "")
-		button.accessibility_name = label + (" · " + tr("Favorite") if favorite else "") + (" · " + tr("Selected") if active else "")
-		if _images.has(index):
-			var caption_index := _images.keys().find(index)
-			if caption_index >= 0 and caption_index < _labels.size():
-				_labels[caption_index].text = ("✓ " if active else "") + caption
+			_update_card(previous)
+			_update_card(index)
+			_update_favorite_button()
+			return
+
+
+func _update_favorite_button() -> void:
+	favorite_button.text = "Remove favorite" if _favorite_id == _current else "Add favorite"
+
+
+func _update_card(index: int) -> void:
+	var button := buttons[index]
+	var paint: String = button.get_meta("livery_id")
+	var active := paint == _current
+	var favorite: bool = paint == _favorite_id
+	button.theme_type_variation = "PrimaryButton" if active else ""
+	var label: String = _choice_labels[index]
+	var caption := ("★ " if favorite else "") + label
+	var selected_text := tr("Retry") if _retry_current else tr("Selected")
+	button.text = caption + ("\n" + selected_text if active else "")
+	button.accessibility_name = label + (" · " + tr("Favorite") if favorite else "") + (" · " + selected_text if active else "")
+	if _labels.has(index):
+		_labels[index].text = ("✓ " if active else "") + caption + (" · " + selected_text if active and _retry_current else "")

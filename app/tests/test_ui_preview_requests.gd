@@ -7,6 +7,7 @@ const STIK := "jensen-das-ugly-stik-60"
 const EXTRA := "gp-extra-300s-60"
 const JET := "sebart-avanti-s-a200-p100rx"
 const TIMBER := "turbo-lumber-evolution"
+const CORSAIR := "f4u-corsair-250"
 const HELI := "xcell-60-research"
 const PREFS := "user://test_ui_preview_requests.cfg"
 class ManualResources:
@@ -36,13 +37,13 @@ class ManualGeometry:
 		if callback.is_valid() and callback.get_object_id() == owner.get_instance_id():
 			recognized_cancellations += 1
 			if honor_cancel: callback = Callable()
-	func complete() -> void:
+	func complete(layout := {"obsolete": true}) -> void:
 		var stale := callback
 		callback = Callable()
 		working = false
 		if stale.is_valid():
 			completions += 1
-			stale.call({"obsolete": true})
+			stale.call(layout)
 class RejectedFlight:
 	extends Node
 	var startup_error := "Intentional startup rejection"
@@ -156,6 +157,62 @@ func _test_owner_teardown(ui: RefCounted, app: Node) -> void:
 	layout_worker.free()
 	Conditions.session_preset = previous_preset
 	await _frames(2)
+
+func _test_pending_paint(ui: RefCounted) -> void:
+	var light: Dictionary = HomeScene.LightingConfig.defaults()
+	light.mode = "astronomical"
+	var scene := HomeScene.new(CORSAIR, HomeScene.FieldLoader.DEFAULT_PATH, light)
+	var resources := ManualResources.new()
+	var worker := ManualGeometry.new()
+	scene.add_child(resources)
+	scene.add_child(worker)
+	scene.preview_resources = resources
+	scene.preview_geometry = worker
+	root.add_child(scene)
+	var factory: Node3D = scene.airplane.root
+	var ready: Array[String] = []
+	scene.preview_state_changed.connect(func(_id: String, state: String) -> void:
+		if state == "ready": ready.append(scene._shown_key))
+	scene.request_aircraft(CORSAIR, "three_tone")
+	var dispatched: bool = await ui.wait_until(func() -> bool: return not resources.callbacks.is_empty())
+	_check("Corsair try-on reaches held resource", dispatched)
+	if dispatched:
+		var generation := scene._preview_generation
+		scene.request_aircraft(CORSAIR, "three_tone")
+		light.local_seconds = 13 * 3600
+		var refreshed := scene.refresh_presentation(light, scene.night_options, scene.sky_config)
+		await _frames(3)
+		_check("a daylight change keeps the factory Corsair while its new paint is held", refreshed
+			and scene.lighting_config.local_seconds == 13 * 3600 and scene.airplane.root == factory
+			and scene._shown_key == CORSAIR and scene._preview_models.size() == 1 and scene.preview_pending)
+		_check("repeated pending paint keeps one delivery", resources.callbacks.size() == 1
+			and scene._preview_generation == generation and ready.is_empty())
+		light.local_seconds = 0
+		scene.refresh_presentation(light, scene.night_options, scene.sky_config)
+		var started: bool = await ui.wait_until(func() -> bool: return worker.busy())
+		_check("night requests a fit for the displayed paint", started and scene.airplane.root == factory)
+		if started:
+			worker.complete({})
+			await ui.wait_until(func() -> bool: return not scene.presentation_pending)
+			_check("failed night fit keeps daylight and the pending try-on", scene.airplane.root == factory
+				and scene.lighting_config.local_seconds == 13 * 3600 and scene.preview_pending and ready.is_empty())
+		resources.callbacks[-1].call(true)
+		var candidate: Node3D = scene._preview_candidate
+		scene.request_aircraft(CORSAIR, "three_tone")
+		var settled: bool = await ui.wait_until(func() -> bool: return _preview_settled(scene))
+		_check("repeated try-on keeps the in-progress build and publishes it once", settled and is_instance_valid(candidate)
+			and scene.airplane.root == candidate and scene.airplane.livery == "three_tone"
+			and ready == [CORSAIR + "#three_tone"] and resources.callbacks.size() == 1)
+		scene.request_aircraft(CORSAIR, "scarlet")
+		scene.suspend_preview()
+		scene.resume_preview()
+		scene.request_aircraft(CORSAIR) # The caller reverses before deferred resume runs.
+		await _frames(4)
+		_check("deferred resume cannot restore a superseded paint", scene.airplane.root == factory
+			and scene.requested_livery.is_empty() and not scene.preview_pending and resources.callbacks.size() == 1)
+	scene.free()
+	await _frames(2)
+
 
 func _run() -> void:
 	HomeScene.parking_enabled = false # UI-T2: these scenarios assert cold per-scene caches and released models
@@ -357,6 +414,7 @@ func _run() -> void:
 	_check("null flight error stays visible without detaching HomeScene", null_flight.home_scene == retained_scene
 		and retained_scene.is_inside_tree() and retained_home.note_label.text.contains("Could not start flight"))
 	await _test_owner_teardown(ui, null_flight)
+	await _test_pending_paint(ui)
 	TranslationServer.set_locale("en")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	print("Preview requests: %d checks, %d failed" % [checks, failures])

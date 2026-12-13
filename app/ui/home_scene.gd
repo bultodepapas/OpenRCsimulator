@@ -64,6 +64,8 @@ var _shown_key := ""
 var _navigation: LightingVfx
 
 signal preview_state_changed(id: String, state: String)
+## Optional loading probe. Each event marks the start of a selection stage on the main thread.
+signal preview_stage(generation: int, stage: String)
 # Await a Home-owned signal so removing or freeing this scene cannot leave a
 # coroutine connected to the longer-lived SceneTree.
 signal _preview_frame
@@ -85,6 +87,8 @@ var requested_aircraft := ""
 ## F4U-16: the requested preview's paint scheme; "" is the default paint (AirplaneBuilder.resolve_livery).
 var requested_livery := ""
 var _preview_generation := 0
+## A suspended or detached Home retains its pending selection but has no active delivery.
+var _active_preview_generation := -1
 
 var airplane: Dictionary
 var camera: Camera3D
@@ -269,12 +273,18 @@ func show_aircraft(id: String, livery := "") -> bool:
 		# Capture the neutral model before the night kit is fitted; it must not enter the silhouette.
 		_presentation.bounds = Presentation.mesh_bounds(airplane.root, airplane.root)
 		_preview_geometry[key].merge({extent = Shadow.model_extent(airplane.root), shape = ProjectedShadow.collect(airplane.root)})
-	var geometry: Dictionary = _preview_geometry[key]
-	var extent: Vector2 = geometry.extent
-	Shadow.bind_model(_shadow, airplane.root, geometry.shape)
+	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
+	_refresh_shown_presentation()
+	return true
+
+
+## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
+func _refresh_shown_presentation() -> void:
+	var model: Node3D = airplane.root
+	var extent: Vector2 = _preview_geometry[_shown_key].extent
 	refresh_aircraft_lighting()
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength() # FW-MOON-03
@@ -282,10 +292,8 @@ func show_aircraft(id: String, livery := "") -> bool:
 	_shadow.visible = strength > 0.0
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
 	var direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
-	Shadow.update(_shadow, basis, pos, extent.x, extent.y, direction, strength * 0.65)
+	Shadow.update(_shadow, model.basis, model.position, extent.x, extent.y, direction, strength * 0.65)
 	_frame_aircraft()
-
-	return true
 
 
 ## Aircraft come from their builder; UI-39 RC vehicles from their activity's visual (VehiclePreview).
@@ -306,7 +314,7 @@ func refresh_aircraft_lighting() -> void:
 		kit.update_visual(HeliNightLights.sun_elevation(_lighting, Atmosphere.state), World.Exposure.last, {}, 0.0, 0.0, false,
 			World.aircraft_local_seconds(lighting_config, CLOCK))
 	else:
-		var geometry: Dictionary = _preview_geometry[_preview_order.back()]
+		var geometry: Dictionary = _preview_geometry[_shown_key]
 		var layout: Dictionary = geometry.get("light_layout", {})
 		var layout_key := ""
 		if airplane.root.get_node_or_null("NightKit") == null:
@@ -354,6 +362,8 @@ static func _light_layout_key(model: Dictionary) -> String:
 ## The card updates immediately. Cache misses allow a frame to present before
 ## starting resource preparation; only the most recent intent may build a model.
 func request_aircraft(id: String, livery := "") -> void:
+	if preview_pending and _active_preview_generation == _preview_generation and id == requested_aircraft and livery == requested_livery:
+		return
 	_preview_generation += 1
 	requested_aircraft = id
 	requested_livery = livery
@@ -361,13 +371,23 @@ func request_aircraft(id: String, livery := "") -> void:
 	_discard_preview_candidate()
 	if is_instance_valid(preview_resources): preview_resources.cancel_for(self, false)
 	if _has_preview(_preview_key(id, livery)):
+		_trace_preview_stage(_preview_generation, "retained_commit")
 		preview_pending = false
 		_preview_failed = not show_aircraft(id, livery)
 		_publish_preview_state()
 		return
 	preview_pending = true
+	var generation := _preview_generation
+	if is_inside_tree():
+		_active_preview_generation = generation
+	_trace_preview_stage(generation, "feedback_wait")
 	preview_state_changed.emit(id, "loading")
-	_prepare_preview(id, livery, _preview_generation)
+	_prepare_preview(id, livery, generation)
+
+
+func _trace_preview_stage(generation: int, stage: String) -> void:
+	if preview_stage.has_connections():
+		preview_stage.emit(generation, stage)
 
 
 static func _preview_key(id: String, livery: String) -> String:
@@ -466,7 +486,9 @@ func _prepare_preview(id: String, livery: String, generation: int) -> void:
 	await _preview_frame
 	if not _current_preview(id, livery, generation): return
 	if is_instance_valid(preview_resources):
+		_trace_preview_stage(generation, "resource_lookup")
 		var path: String = preview_resources.path_for(id) if livery.is_empty() else preview_resources.path_for(id, livery)
+		_trace_preview_stage(generation, "resource_wait")
 		preview_resources.request(path, _preview_resource_ready.bind(id, livery, generation))
 	else:
 		_preview_resource_ready(true, id, livery, generation)
@@ -478,6 +500,7 @@ func _current_preview(id: String, livery: String, generation: int) -> bool:
 
 func _preview_resource_ready(ok: bool, id: String, livery: String, generation: int) -> void:
 	if not _current_preview(id, livery, generation): return
+	_trace_preview_stage(generation, "resource_ready")
 	if not ok:
 		_finish_preview(false)
 	elif not is_instance_valid(preview_geometry):
@@ -499,10 +522,15 @@ func suspend_preview() -> void:
 
 
 func resume_preview() -> void:
-	if preview_pending: request_aircraft.call_deferred(requested_aircraft, requested_livery)
+	if preview_pending: _resume_pending_preview.call_deferred(_preview_generation)
 	if presentation_pending and not _pending_presentation.is_empty():
 		_presentation_generation += 1
 		_apply_pending_presentation.call_deferred(_presentation_generation)
+
+
+func _resume_pending_preview(generation: int) -> void:
+	if is_inside_tree() and preview_pending and generation == _preview_generation:
+		request_aircraft(requested_aircraft, requested_livery)
 
 
 func _release_navigation(deferred := false) -> void:
@@ -537,9 +565,13 @@ func _relay_preview_frame() -> void:
 	_preview_frame.emit()
 
 
+func preview_state() -> String:
+	return "loading" if preview_pending or presentation_pending else ("failed" if _preview_failed else "ready")
+
+
 func _publish_preview_state() -> void:
 	var id: String = requested_aircraft if not requested_aircraft.is_empty() else str(airplane.get("aircraft_id", ""))
-	preview_state_changed.emit(id, "loading" if preview_pending or presentation_pending else ("failed" if _preview_failed else "ready"))
+	preview_state_changed.emit(id, preview_state())
 
 
 func _finish_preview(shown: bool) -> void:
@@ -562,9 +594,12 @@ func _discard_preview_candidate() -> void:
 ## Build an accepted model on main; yield between preparation phases. Only
 ## immutable numeric fitting runs on the root-owned worker.
 func _build_requested_preview(id: String, livery: String, generation: int) -> void:
+	if preview_geometry.busy():
+		_trace_preview_stage(generation, "worker_wait")
 	while preview_geometry.busy():
 		await _preview_frame
 		if not _current_preview(id, livery, generation): return
+	_trace_preview_stage(generation, "build")
 	var built: Dictionary = _build_model(id, livery)
 	if built.is_empty():
 		_finish_preview(false)
@@ -572,10 +607,12 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	var vehicle: bool = built.has("vehicle")
 	_preview_candidate = built.root
 	var current := func() -> bool: return _current_preview(id, livery, generation) and is_instance_valid(built.get("root"))
+	_trace_preview_stage(generation, "after_build_wait")
 	await _preview_frame
 	if not current.call():
 		_release_candidate(built.get("root"))
 		return
+	_trace_preview_stage(generation, "pose")
 	var presentation: Dictionary = _prepare_presentation(built)
 	var basis := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0) * (presentation.alignment as Basis)
 	built.root.transform = Transform3D(basis, _parking_position(presentation.lift))
@@ -586,14 +623,17 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		if pivot != null: pivot.rotation.z = PROP_ANGLE
 	else:
 		built.propeller.rotation.z = float(presentation.get("propeller_angle", PROP_ANGLE))
+	_trace_preview_stage(generation, "after_pose_wait")
 	await _preview_frame
 	if not current.call():
 		_release_candidate(built.get("root"))
 		return
+	_trace_preview_stage(generation, "geometry")
 	presentation.bounds = Presentation.mesh_bounds(built.root, built.root)
 	var geometry := {presentation = presentation, extent = Shadow.model_extent(built.root), shape = ProjectedShadow.collect(built.root)}
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
 	if not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
+		_trace_preview_stage(generation, "night_fit")
 		var layout: Dictionary = await _prepare_light_layout(built.root, current)
 		if not current.call():
 			_release_candidate(built.get("root"))
@@ -606,6 +646,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	if not current.call():
 		_release_candidate(built.get("root"))
 		return
+	_trace_preview_stage(generation, "commit")
 	var key := _preview_key(id, livery)
 	_preview_models[key] = built
 	_preview_geometry[key] = geometry
@@ -681,7 +722,7 @@ func refresh_presentation(selected_lighting: Dictionary, selected_night: Diction
 func _presentation_needs_layout() -> bool:
 	if airplane.is_empty() or airplane.has("vehicle") or Catalog.is_rotorcraft(str(airplane.get("aircraft_id", ""))): return false
 	if airplane.root.get_node_or_null("NightKit") != null: return false
-	var geometry: Dictionary = _preview_geometry[_preview_order.back()]
+	var geometry: Dictionary = _preview_geometry[_shown_key]
 	return not geometry.has("light_layout") and _needs_night_layout(_pending_presentation.config, _pending_presentation.conditions)
 
 
@@ -689,20 +730,19 @@ func _apply_pending_presentation(generation: int) -> void:
 	var current := func() -> bool:
 		return is_inside_tree() and not is_queued_for_deletion() and generation == _presentation_generation
 	while current.call() and _presentation_needs_layout():
-		var key: String = _preview_order.back()
+		var key := _shown_key
 		var model: Node3D = airplane.root
 		var layout: Dictionary = await _prepare_light_layout(model, current)
 		if not current.call(): return
-		if is_instance_valid(model) and _preview_models.has(key) and _preview_models[key].root == model and not layout.is_empty():
-			_preview_geometry[key].light_layout = layout
-		elif not is_instance_valid(model) or airplane.root != model:
+		if not is_instance_valid(model) or key != _shown_key or airplane.root != model:
 			continue
-		elif layout.is_empty():
+		if layout.is_empty():
 			presentation_pending = false
 			_pending_presentation.clear()
 			_publish_preview_state()
 			presentation_refresh_failed.emit()
 			return
+		_preview_geometry[key].light_layout = layout
 	if current.call() and not _commit_presentation(generation):
 		presentation_refresh_failed.emit()
 
@@ -724,8 +764,7 @@ func _commit_presentation(generation: int) -> bool:
 	night_options = request.night
 	sky_config = request.sky
 	_lighting = TimeOfDayLighting.snapshot(lighting_config)
-	# Reapply the selected cached model's shadow and emission at the same still clock.
 	if not airplane.is_empty():
-		show_aircraft(str(airplane.aircraft_id), requested_livery if str(airplane.aircraft_id) == requested_aircraft else str(airplane.get("livery", "")))
+		_refresh_shown_presentation()
 	_publish_preview_state()
 	return true

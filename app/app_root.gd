@@ -1517,6 +1517,13 @@ func open_livery_picker(from: Control = null) -> void:
 	if choices.size() < 2 and not custom_skins: return
 	var dialog := LiveryPicker.new(choices, home.livery_id, tr(VehicleRoster.short_name(vehicle_id)), home.livery_preview_cache, home.theme, custom_skins,
 		preferences.paint_favorites.get(vehicle_id))
+	if home_scene != null and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id:
+		dialog.set_preview_state(home_scene.preview_state())
+	dialog.retry_requested.connect(func() -> void:
+		if screens.is_top("liveries") and home != null and home.selected_id() == vehicle_id and home_scene != null \
+				and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id \
+				and home_scene.preview_state() == "failed":
+			home_scene.request_aircraft(vehicle_id, home.livery_id))
 	dialog.favorite_changed.connect(func(id: Variant) -> void:
 		if home == null or home.selected_id() != vehicle_id:
 			return
@@ -1604,6 +1611,9 @@ func _on_home_preview_state(id: String, state: String, scene: Node3D) -> void:
 	if scene == home_scene and home != null and home.selected_id() == id:
 		_wake_home_idle_cap()
 		home.set_preview_state(state)
+		var picker := screens.get_screen("liveries") as LiveryPicker
+		if picker != null and scene.requested_livery == home.livery_id:
+			picker.set_preview_state(state)
 		if state == "failed":
 			_menu_feedback(&"reject")
 

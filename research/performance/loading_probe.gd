@@ -20,6 +20,21 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	for option in OS.get_cmdline_user_args():
+		if option.begins_with("--switch-"):
+			# Keep existing flight probe fixtures usable against older application snapshots.
+			var path: String = get_script().resource_path.get_base_dir().path_join("home_switch_probe.gd")
+			var script := load(path) as Script
+			if script == null or not script.can_instantiate():
+				_fail("Cannot load Home switch probe")
+				return
+			var probe: RefCounted = script.new()
+			var error: String = await probe.run(self, OS.get_cmdline_user_args())
+			if error.is_empty():
+				quit(0)
+			else:
+				_fail(error)
+			return
 	var output := ""
 	var aircraft := "jensen-das-ugly-stik-60"
 	var start_choice := "airborne"
