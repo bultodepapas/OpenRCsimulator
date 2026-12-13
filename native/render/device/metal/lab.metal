@@ -141,7 +141,8 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     return {clip,p,uint(vertices[i].w)};
 }
 
-Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
+Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
+                depth2d<float,access::read> aircraft) {
     float3 color;
     float v = 1;
     float3 edges = cross(dfdx(in.world),dfdy(in.world));
@@ -159,6 +160,10 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
             float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
             float z = map.read(uint2(texel));
             v = z < 1 && z < receiver ? 0 : 1;
+            if (d.flags.x) {
+                float a = aircraft.read(uint2(texel));
+                v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,d.inset.w,d.flags.w==7);
+            }
         }
         color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
     } else {
@@ -181,20 +186,26 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
             float stored = map.read(uint2(address));
             float nu = n.x*d.light.y-n.y*d.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            if (d.flags.x) {
+                float a = actorDepth(q.z,aircraft.read(uint2(address)),incident,shift.x,shift.y,nu,n.z);
+                v = fieldVisibility(v,a,d.inset.w,d.flags.w==7);
+            }
             if (d.flags.z==4) v=1.0f;
         }
         color = base*(0.25+0.75*v*reflectedCosine(incident,incident));
     }
     float code = float(16*d.flags.y+in.role);
-    return {float4(color,1),float4(color,code),float2(in.role!=7 && v==0 ? -code : code,in.role == 7 ? v : in.clip.z)};
+    return {float4(color,1),float4(color,code),float2(in.role!=7 && v<1 ? -code-v : code,in.role == 7 ? v : in.clip.z)};
 }
 
 fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
-                         depth2d<float,access::read> map [[texture(0)]]) {
-    return shadeStik(in,d,map);
+                         depth2d<float,access::read> map [[texture(0)]],
+                         depth2d<float,access::read> aircraft [[texture(1)]]) {
+    return shadeStik(in,d,map,aircraft);
 }
 
 fragment float4 stikPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
-                            depth2d<float,access::read> map [[texture(0)]]) {
-    return shadeStik(in,d,map).display;
+                            depth2d<float,access::read> map [[texture(0)]],
+                         depth2d<float,access::read> aircraft [[texture(1)]]) {
+    return shadeStik(in,d,map,aircraft).display;
 }

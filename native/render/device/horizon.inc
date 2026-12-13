@@ -4,6 +4,12 @@ float reflectedCosine(float geometry, float shading) {
     return geometry > 0.0f ? max(0.0f, shading) : 0.0f;
 }
 
+// Keep the aircraft term at full strength through the entire field fade.
+float fieldVisibility(float field, float actor, float fade, bool jointFault) {
+    if (jointFault) return mix(field*actor,1.0f,fade);
+    return actor*mix(field,1.0f,fade);
+}
+
 // XY beam at ±45 degrees. x is position on the disc along its upward tangent.
 // y and z are the axial and tangent components of the incident direction.
 H2 sampleBeam(float x, float y, float z, float ng, float tangent,

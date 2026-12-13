@@ -245,7 +245,7 @@ inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
         if (!s.count || s.count%3 || s.first!=end || s.count>model.indices.size()-end)
             throw std::runtime_error("bad Stik draw range");
         end += s.count;
-        if (result.empty() || result.back().twoSided!=s.twoSided)
+        if (result.empty() || s.first==model.fieldStart || result.back().twoSided!=s.twoSided)
             result.push_back(s);
         else
             result.back().count += s.count;
@@ -253,6 +253,21 @@ inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
     if (!result.empty() && end!=model.indices.size())
         throw std::runtime_error("incomplete Stik ranges");
     return result;
+}
+
+inline bool splitFault(std::string_view fault) {
+    return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
+}
+
+// The two maps deliberately share a lattice in the first split control.
+// No actor draw may cross the field boundary, even with equal cull modes.
+inline bool selected(const stik::Surface& range, const Draw& draw, bool actor) {
+    if (!draw.flags[0]) return true;
+    const auto first = draw.flags[0];
+    if (range.first<first && range.first+range.count>first)
+        throw std::runtime_error("Stik draw straddles map owners");
+    if (actor && draw.flags[3]==8) return true; // Duplicate the shelter into the actor pass.
+    return (range.first<first)==actor;
 }
 
 inline std::vector<uint32_t> mesh_indices(const stik::Fixture& model, bool omitWire, uint32_t& shadowIndices) {
@@ -286,7 +301,8 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                     std::string_view mode, std::string_view fault) {
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
-        projection = stik::view(*model, i, view);
+        const unsigned orientation = mode=="apron-split" && view>=10 ? (view-10)/6 : view;
+        projection = stik::view(*model, i, orientation);
         auto &draw = trial.draw;
         draw.light[0] = projection.light_x;
         draw.light[1] = projection.light_y;
@@ -326,6 +342,14 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     trial.draw.flags[3] = fault == "reverse-depth" ? 4u : fault == "reverse" ? 3u :
         fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
     if (mode=="apron") trial.draw.flags[3] = fault=="roof" ? 5u : fault=="flat" ? 6u : 0u;
+    if (mode=="apron-split") {
+        trial.draw.flags[0] = model->fieldStart;
+        trial.draw.flags[3] = fault=="strut" ? 2u : fault=="joint" ? 7u : fault=="duplicate" ? 8u : 0u;
+        projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
+        trial.draw.inset[2] = stik::fitApron(*model,i,projection,view,fault=="unfit");
+        if (fault=="clipped") trial.draw.inset[2] = 1;
+        return true;
+    }
     if (mode=="section") {
         if (fault=="flip") throw std::runtime_error("flip requires a standard shelter view");
         // The low-sun and 5 m views retain their runway probes.

@@ -155,6 +155,17 @@ Compare both headings at 45° and 5° with a fixed light azimuth, then six trans
 
 The crossed lines over the wing centre correspond to the [authored retainers](../app/aircraft/ugly_stik_equipment.gd). The hard map can still alias thin parts. This scene uses a fixed camera, diagnostic colors and zero world fade.
 
+## Stik split control
+
+Run `shadow_lab native/assets/stik.asset apron-split` for the first [3.2 fade comparison](../docs/plans/native-shadows/math.md#preserve-the-actor-through-world-fade). Split the [same scene](#stik-apron) at its first field index. Five aircraft batches and one field batch write separate D32 maps. Both use the same 1024² lattice over 2 m with 4 m depth (8 MiB total raw depth). This isolates ownership and fade from changes in sampling. Only the split test allocates the extra Stik map and readback.
+
+- Inspect both maps before taking their minimum for the combined control. Independent CPU rasters separate by vertex role. Allow at most 16 field and 200 aircraft depth errors over 1 mm. Apply the gear depth limits to the independent aircraft map too. The inferred nearest role can remain ambiguous between nearly coincident surfaces in a single map.
+- Each ground pixel and each interior lit receiver use aircraft visibility multiplied by field visibility faded toward one. If only the field blocks, the direct fraction is the fade. If the aircraft blocks, the direct fraction is zero. Non-ground diagnostics encode half visibility as the negative stamp and role minus 0.5. Require at least 1,000 confirmed ground samples each for field only, aircraft only and both. The apron transfer counts in this mode require one blocking map and one clear map before fade. Report dual blockers separately as `joint_mesh`. `field_actor_active` separately counts remaining darkened aircraft samples over confirmed field-only hits. Require at least 1,000 such hits in centered views.
+- Before recording, check every transformed vertex with 10 mm reserve. Between the original ten views and the nine articulated poses, add six pairs at fixed pose. For each heading at 45° run fade 0, ½ and 1. In every pair request 2 m first, then force a failed 1 m fit. Reuse the enclosing 2 m allocation with freshly drawn geometry. Compare all linear RGB components exactly within each pair. Require six confirmed fallbacks across 31 submissions.
+- Inject `--fault=joint` to fade both shadows together, `swap` to exchange write targets, `clipped` to upload the wrong span, `duplicate` to draw the field into both maps, `strut` to omit the nose strut from aircraft depth or `unfit` to deny the enclosing map before submission. Each failure has a dedicated check.
+
+This control uses fixed fade samples. Independently fitted grids, mismatched camera masks, a moving fade boundary, lifetime and memory pressure, critical-part recovery and target-device budgets remain open.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.

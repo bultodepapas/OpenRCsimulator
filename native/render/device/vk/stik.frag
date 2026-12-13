@@ -6,6 +6,9 @@
 #include "../horizon.inc"
 
 layout(binding = 0) uniform sampler2D depthMap;
+#ifdef STIK_SPLIT
+layout(binding = 1) uniform sampler2D aircraftMap;
+#endif
 layout(location = 0) in vec3 world;
 layout(location = 1) flat in uint role;
 layout(location = 0) out vec4 display;
@@ -41,6 +44,10 @@ void main() {
             float receiver = 0.5 - (u * draw.light.x - height) / (draw.light.y * draw.light.w);
             float depth = texelFetch(depthMap, tap, 0).r;
             v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
+#ifdef STIK_SPLIT
+            float a = texelFetch(aircraftMap,tap,0).r;
+            v = fieldVisibility(v, a<1.0 && a<receiver ? 0.0 : 1.0, draw.inset.w, draw.flags.w==7u);
+#endif
         }
         color = vec3(0.42, 0.46, 0.49) * (0.22 + 0.78 * v);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
@@ -71,13 +78,17 @@ void main() {
             float stored = texelFetch(depthMap,tap,0).r;
             float nu = n.x*draw.light.y-n.y*draw.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+#ifdef STIK_SPLIT
+            float a = actorDepth(q.z,texelFetch(aircraftMap,tap,0).r,incident,shift.x,shift.y,nu,n.z);
+            v = fieldVisibility(v,a,draw.inset.w,draw.flags.w==7u);
+#endif
             if (draw.flags.z==4u) v=1.0;
         }
         color = base * (0.25 + 0.75 * v * reflectedCosine(incident,incident));
     }
 #ifndef PRESENT_ONLY
     linearSample = vec4(color, float(16u * draw.flags.y + role));
-    diagnostics = vec2(role!=7u && v==0.0 ? -linearSample.a : linearSample.a, role == 7u ? v : gl_FragCoord.z);
+    diagnostics = vec2(role!=7u && v<1.0 ? -linearSample.a-v : linearSample.a, role == 7u ? v : gl_FragCoord.z);
 #endif
     display = vec4(color, 1.0);
 }
