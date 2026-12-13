@@ -1,5 +1,6 @@
 ## LU native evidence: actual world and aircraft, controlled optics cases and raw frame times.
 extends SceneTree
+const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const World := preload("res://render/world/world.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -163,7 +164,18 @@ func _run() -> void:
 		built.field = parent.get_node("Field")
 	var lake: Node3D = built.field.get_node_or_null("Lake")
 	var lake_diagnostics := {}
+	var sequence := args.has("lake_sequence")
+	if sequence and lake == null:
+		printerr("The lake sequence requires an installed lake")
+		quit(1)
+		return
 	if lake != null:
+		if sequence:
+			var water: ShaderMaterial = lake.get_node("Water").material_override
+			var variant := Shader.new()
+			variant.code = "#define OPENRC_LAKE_CAPTURE\n" + water.shader.code
+			water.shader = variant
+			root.msaa_3d = Viewport.MSAA_4X
 		if str(args.get("lake_reflection", "on")) == "off":
 			lake.get_node("Reflection").queue_free()
 		var basin: MeshInstance3D = lake.get_node("Basin")
@@ -288,7 +300,7 @@ func _run() -> void:
 	var original_cloud: float = sky.get_shader_parameter("cloud_coverage")
 	var original_exposure: float = built.environment.tonemap_exposure
 	var report := {night_options = built.get("night_options", {}), adapter = RenderingServer.get_video_adapter_name(), driver = RenderingServer.get_video_adapter_api_version(),
-		engine = Engine.get_version_info(), renderer = "gl_compatibility", width = root.size.x, height = root.size.y,
+		engine = Engine.get_version_info(), renderer = RenderingServer.get_current_rendering_method(), width = root.size.x, height = root.size.y,
 		scene_detail = SceneDetail.level(), mesh_lod_threshold_px = root.mesh_lod_threshold,
 		arguments = args, lake = lake_diagnostics, field_build_ms = built.field_build_ms,
 		countryside_stats = built.field.get_node("Countryside").get_meta("stats") if built.field.has_node("Countryside") else {},
@@ -396,6 +408,7 @@ func _run() -> void:
 		if case.ends_with("_ortho"):
 			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 			camera.size = 10.0
+		var lake_frames: Array[Dictionary] = []
 		var warm_clock := float(args.get("botanical_clock", 1.5))
 		for i in 60:
 			if case.begins_with("glare_crossing"):
@@ -429,6 +442,23 @@ func _run() -> void:
 				lighting_helper.apply_lighting({sun_elevation_deg = elevation})
 			await process_frame
 			await RenderingServer.frame_post_draw
+			if sequence and i + 1 in [1, 2, 4, 8, 16, 32, 60]:
+				if not _save_lake_frame(lake_frames, lake, camera, built.environment, warm_clock, out, case, str(i + 1)):
+					quit(1)
+					return
+		if sequence:
+			var water: ShaderMaterial = lake.get_node("Water").material_override
+			var original_specular := float(water.get_shader_parameter("water_specular"))
+			var controls := ["baseline", "no_transmission", "no_body", "no_direct", "no_fog", "separated", "restored"]
+			for control in range(1, controls.size()):
+				water.set_shader_parameter("lake_term", control % 6)
+				water.set_shader_parameter("water_specular", 0.357 if control == 5 else original_specular)
+				for settle in 3:
+					await process_frame
+					await RenderingServer.frame_post_draw
+				if not _save_lake_frame(lake_frames, lake, camera, built.environment, warm_clock, out, case, controls[control]):
+					quit(1)
+					return
 		# Diagnostic control: let the sky and floods settle first, then remove only this batched turf pool.
 		if ground_spill != null and str(args.get("ground_spill", "on")) == "off" and lighting_helper != null:
 			lighting_helper.set_process(false)
@@ -530,6 +560,9 @@ func _run() -> void:
 			case_report.cloud_coverage = sky.get_shader_parameter("cloud_coverage")
 			var aureole: Vector3 = sky.get_shader_parameter("sun_aureole_lin")
 			case_report.sun_aureole_lin = [aureole.x, aureole.y, aureole.z]
+		if sequence:
+			case_report.lake_frames = lake_frames
+			case_report.timing_valid = false
 		report.cases[case] = case_report
 	var file := FileAccess.open(out.path_join("report.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "  "))
@@ -575,3 +608,26 @@ static func _build_plain_reference(parent: Node3D, field: Dictionary, lighting: 
 	scenery.set_meta("stats", stats)
 	built.add_child(scenery)
 	parent.add_child(built)
+
+
+## M3a records rendered images. A refresh request does not imply a completed cubemap.
+func _save_lake_frame(records: Array[Dictionary], lake: Node3D, camera: Camera3D,
+		environment: Environment, clock_s: float, out: String, view: String, tag: String) -> bool:
+	var filename := "%s_%s.png" % [view, tag]
+	var image := root.get_texture().get_image()
+	if image == null or image.save_png(out.path_join(filename)) != OK:
+		printerr("Could not save lake frame ", filename)
+		return false
+	var probe := lake.get_node_or_null("Reflection") as ReflectionProbe
+	var water: ShaderMaterial = lake.get_node("Water").material_override
+	var record := LakeReflection.describe(lake.get_parent())
+	record.merge({file = filename, frame = Engine.get_frames_drawn(), clock_s = clock_s,
+		camera = str(camera.global_transform), fov = camera.fov, exposure = environment.tonemap_exposure,
+		msaa = root.msaa_3d, sun = str(water.get_shader_parameter("sun_dir")),
+		planar = water.get_shader_parameter("planar_reflection_enabled"),
+		term = water.get_shader_parameter("lake_term"), specular = water.get_shader_parameter("water_specular")})
+	if probe != null:
+		record.merge({refresh_requests = int(probe.get_meta("refreshes", 0)),
+			probe_position = str(probe.position), mask = probe.reflection_mask, cull = probe.cull_mask})
+	records.append(record)
+	return true
