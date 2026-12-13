@@ -89,6 +89,27 @@ def run(source, verify_strip=False):
 
 
 EXTRA = {
+    "grazing.cpp": [
+        ("drop-shading-horizon", "horizon, -std::tan(shade) / k", "horizon, -1.", "partial shading horizon"),
+        ("shade-only", "lo, horizon, -std::tan(shade)", "lo, -1., -std::tan(shade)", "opaque back light"),
+        ("reject-tangent", "if (lo >= hi)", "if (beta <= 0. || lo >= hi)", "grazing half cap"),
+        ("mirror-rim", "c*(d - y)", "c*(y - d)", "grazing half cap"),
+        ("incline-flip", "analytic(-1,-t,b,b)", "analytic(t,1,b,b)", "inclined strip orientation"),
+    ],
+    "tiles.cpp": [
+        ("ignore-phase", "+phase;", ";", "quarter texel"),
+        ("truncate-phase", "q.dy*q.phaseY)+3", "q.dy*q.phaseY)", "round phase outward"),
+        ("depth-equality", "q.z+span<=all.low", "q.z+span<all.low", "equality is lit"),
+        ("ignore-slope", "q.z-span>all.high", "q.z>all.high", "signed slope"),
+        ("old-summary", "m.built != m.revision || ", "", "stale summary"),
+        ("count-empty", "all.high<clear && ", "", "empty beyond far"),
+        ("miss-neighbor", "i<=(q.x+q.r)/width", "i<=q.x/width", "empty beyond far"),
+        ("skip-interior", "table[y/width*blocks+x/width].add", "if (x%8!=3 || y%8!=3) table[y/width*blocks+x/width].add", "interior wire"),
+        ("flat-upper", "q.z+span<=all.low", "q.z<=all.low", "upper y slope"),
+        ("no-y-slope", "+std::abs(q.dy)", "", "upper y slope"),
+        ("blocked-equality", "q.z-span>all.high", "q.z-span>=all.high", "lower y equality"),
+        ("skip-middle-world", "fade<4 && blend>0", "fade<4 && blend>1", "incorrect overlap or fade"),
+    ],
     "stik.cpp": [
         ("stik-side", "side > 0 ? right : left", "side > 0 ? left : right", "opposite leg moved"),
         ("stik-rigid", "20. ? 1. : shape(t)", "20. ? 1. : 1.", "main clamp moved"),

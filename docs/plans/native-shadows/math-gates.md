@@ -25,15 +25,16 @@ These six phases subdivide existing packets. Start A alongside the live-host fea
 
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
-| C1 | Aircraft, 3.2 after B | Hold pitch and samples fixed first. Compare the fully padded control and M03 virtual border including centers outside the texture. For each requested tap record logical address, valid owner, lit weight and any fetch. Require the same result for the same represented depths. Only then compare equal-byte layouts with different pitch. |
+| C1 | Aircraft, after B4 and the 3.2a screen | Hold pitch and samples fixed first. Compare the fully padded control and M03 virtual border including centers outside the texture. For each requested tap record logical address, valid owner, lit weight and any fetch. Require the same result for the same represented depths. Only then compare equal-byte layouts with different pitch. |
 | C2 | Rendering, 5.1 / 6.1–6.2 | Reproduce the 81 M14 profiles offline. Refit using actual main, magnifier, overlap and reflected receivers. Use conservative bounds or mark empirical coverage. Retain the existing Medium control. Compare the winner with packed and padded backing, including frame overlap, transitions and heap high water. No per-frame size search. |
 | C3 | Device team, after C2 | On the weakest supported device try the simplest passing hard or narrow PCF path first. Verify Off and low-memory recovery. Measure CPU scheduling and complete GPU intervals. A quality loss in a different view, exceeded cap or allocation churn rejects the proposed switch. No default changes from synthetic scores. |
+| C4 | GPU, optional within 6.2 after C3 | Run [Q39 with and without a block summary](gpu-routing.md#skip-only-proven-constant-comparisons). Start with the existing skips. Validate all substituted bits, then sweep occupancy and kernel size. An 8×8 reduction is a candidate for measured wide kernels only. Reopen on a format, phase, support or driver change. |
 
 ## D · Qualify finite sources independently
 
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
-| D1 | Lighting, 4.4 / 6.3 | Prove unit, zero and constant-radiance limits. Compare [per-lobe integration](lighting.md#one-direct-light-evaluation) to the hard scalar path using M09–M11. Save RGB lobes before tone mapping, geometric visibility, quadrature error and factorization error independently. Keep the cheap hard path available. |
+| D1 | Lighting, 4.4 / 6.3 | Prove unit, zero and constant-radiance limits. Run [Q38](lighting.md#geometric-horizon) at the geometric and shading horizons separately. Compare [per-lobe integration](lighting.md#one-direct-light-evaluation) to the hard scalar path using M09–M11. Save RGB lobes before tone mapping, geometric visibility, quadrature error and factorization error independently. Keep the cheap hard path available. |
 | D2 | Raster, 6.3 after C1 | Compare PCF and PCSS against M04. Change only blocker model or support per trial. Track edge displacement, energy and search saturation. Decline the warp if the blocker plane or denominator is uncertain. |
 | D3 | RT, H06–H08 after D1 | Freeze per-direction hits, then test lobe transport with identical masks, then compare sampling with M17. Check both closed-edge hits and mirrored counts before aggregating errors. Keep raw errors separate from any reconstruction. Rotate the strip and vary its width and distance. Retain raster on mixed coverage or tier budget failure. D2 is independent of RT. |
 

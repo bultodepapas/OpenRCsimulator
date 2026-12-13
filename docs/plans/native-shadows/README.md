@@ -1,16 +1,16 @@
 # Native C++ shadows for OpenRC Simulator
 
-**VQ-04b-S00–S12 · Proposed implementation · Updated 12 December 2026 UTC**
+**VQ-04b-S00–S12 · Proposed implementation · Updated 13 December 2026 UTC**
 
 The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. No runtime change or default switch is part of this branch.
 
-The [30 work-package rows](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Optional RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
+The [30 work-package rows](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Standalone RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
 
-The [six mathematical phases and 19 subphases](math-gates.md) refine the existing packets. Test coverage before tuning bias. Keep direction-dependent lighting and shutter timing available for optional soft modes. Run the [17 analytical cases](../../research/native-shadows-2026-12-11/math-review.md) before using a device trend to promote a quality profile.
+The [six mathematical phases](math-gates.md) refine the existing packets. Test coverage before tuning bias. Keep direction-dependent lighting and shutter timing available for optional soft modes. Run [Q38–Q39](qualification.md#integration-cases-for-the-current-source) where applicable and the [17 analytical cases](../../research/native-shadows-2026-12-11/math-review.md) before using a device trend to promote a quality profile.
 
 ## Start with the Stik
 
-Read [the first-flight checklist](stik.md) and [the latest independent review](../../research/native-shadows-2026-12-11/landing-review.md). Freeze the full-detail manifest, prove a procedural presented frame, then qualify the real gear flex. A landing can stay on raster indefinitely. Do not fund dynamic RT to close a raster task.
+Read [the first-flight checklist](stik.md) and [the landing review](../../research/native-shadows-2026-12-11/landing-review.md). Freeze the full-detail manifest, prove a procedural presented frame, then qualify the real gear flex. A landing can stay on raster indefinitely. Do not fund dynamic RT to close a raster task.
 
 ## Review decision
 
@@ -18,12 +18,12 @@ Read [the first-flight checklist](stik.md) and [the latest independent review](.
 
 ## Current integration order
 
-Current source review covers [main at e6e15d37](https://github.com/bultodepapas/OpenRCsimulator/tree/e6e15d3726db167c92e6148bd1af7262a11efedd). The [preceding integration review](../../research/native-shadows-2026-12-11/upstream.md) retains its pinned source and device measurements. Earlier investigations retain their original evidence dates.
+The [13 December review](../../research/native-shadows-2026-12-11/field-review.md) reconciles the engine, the updated [ray-traced realism plan](../ray-traced-realism.md) and the standalone proposal. The engine now delivers two experimental RT choices. A standalone presenter and a live provider remain open. Keep the [previous measurements](../../research/native-shadows-2026-12-11/upstream.md) attached to their original builds.
 
-1. **First review.** Run the [seven CPU probes](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
+1. **First review.** Run the [nine CPU probes](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
 2. **First flight.** Test low sun, shelter and wheel contact with the latest material and field revisions. At 20 m include both missed and extra pixels. A common-darkness measurement alone hides coverage loss. Keep flight and magnifier geometry shared, preview worlds isolated, and verify same-tick changes and crash ownership before optimizing.
-3. **Optional effects.** The engine teams already have persisted RT choices, a developer composite and a patched renderer. Keep their controls, qualified scenarios and failure cases. Use [independent per-domain coverage](ray-tracing.md#prove-coverage-before-transferring-ownership) in native C++. Separate tape spill shadows, local RT, ambient access and reflection occlusion. No extension, scene import or engine fallback enters this build.
-4. **Promotion.** The [37 qualification cases](qualification.md#fixture-register) include Q29–Q37 for the new boundaries. Separate a 60 Hz release candidate, a 1080p optimization, an optional RT comparison and a 120 FPS claim. Qualify per device and activity.
+3. **Lighting and cost.** Before adding samples, check [the illuminated side of the surface](lighting.md#geometric-horizon) and separate the sky, ground, beam and exposure controls. Try [block depth ranges](gpu-routing.md#skip-only-proven-constant-comparisons) only if a wide fixed filter is expensive. Treat [RT coverage](ray-tracing.md#prove-coverage-before-transferring-ownership) and local face grants independently.
+4. **Promotion.** Use the [40 qualification cases](qualification.md#fixture-register) by applicability. Track delivered modes, defaults and actual use separately. A 60 Hz release candidate, a 1080p optimization, an optional RT comparison and a 120 FPS claim each require their own evidence.
 
 ## First decision
 
@@ -34,7 +34,7 @@ The first flight target is a Jensen Stik flare past a shelter at low sun. The pi
 | If you are implementing… | Start with |
 | --- | --- |
 | First code reviews, owners, dependencies and failure tests | [Detailed work packages](work-packages.md) |
-| Current source, RT builds, scene coverage and measured menu controls | [Integration evidence](../../research/native-shadows-2026-12-11/upstream.md) |
+| Current source, RT builds, scene coverage and measured menu controls | [Current comparison](../../research/native-shadows-2026-12-11/field-review.md) · [Earlier evidence](../../research/native-shadows-2026-12-11/upstream.md) |
 | Earlier code paths, evidence and counterexamples | [Twelve internal investigations](../../research/native-shadows-2026-12-11/internal.md) |
 | Which pixels to trace and when to stay raster | [Ray tracing integration](ray-tracing.md) |
 | Low-end GPUs, Vulkan, Metal, budgets and recovery | [GPU selection and qualification](gpu-routing.md) |
@@ -58,7 +58,7 @@ Use the [work packages](work-packages.md) to split each packet into changes with
 
 | Packet and owner | Deliverable and dependencies | Exit or stop condition |
 | --- | --- | --- |
-| 0 · S00/S11 · QA + platform | Freeze the [current audited source](../../research/native-shadows-2026-12-11/upstream.md), an immutable input tape, analytic fixtures, matching camera/exposure, asset hashes, resource and timing counters. Separate current-build history from fresh measurements. | Record the legacy boot and effective renderer. Freeze the analytic expected results and negative controls. Freeze each host identity. Use component tests for unmatched builds and withhold cross-host timing claims until the workload is comparable. |
+| 0 · S00/S11 · QA + platform | Freeze the [current audited source](../../research/native-shadows-2026-12-11/field-review.md), an immutable input tape, analytic fixtures, matching camera/exposure, asset hashes, resource and timing counters. Separate current-build history from fresh measurements. | Record the legacy boot and effective renderer. Freeze the analytic expected results and negative controls. Freeze each host identity. Use component tests for unmatched builds and withhold cross-host timing claims until the workload is comparable. |
 | 1 · S00/S01 · C++ host | Start with the [CPU checks](../../../research/native-shadows/README.md). Create the native targets, schema reader, minimal fixture producer, device, offscreen target, swapchain and linear lighting pass. Implement one unfiltered directional map and Off. | In a clean engine-free build show an asymmetric moving occluder on ground and roof, both camera orientations and a failed allocation. Read back diagnostics asynchronously. Repeat native A/A and require injected jitter and missing shadows to fail. Bring up both APIs before freezing the ABI. |
 | 2 · S03/S06/S07 · world | From 1, implement full-detail casters, light-space receiver bounds, fixed split control, stabilized splits, per-layer depth and guarded PCF. Add the CPU conservative culler only after the brute draw passes. | Compare against brute force at the same projection. No missing upstream caster, seam or stale split on pan, zoom and light change. Revert to full lists on uncertainty. |
 | 3 · S04/S05/S07 · aircraft | From 2, move one controlled actor to the [inset](math.md), maintain live parts and deformation, route current-frame visibility to actual surfaces. Compare full and cooked geometry separately. | Low pass, wheel contact, offscreen caster, roof, damage, folded gear, inverted pilot view and lost-generation tests. On failure require a qualified current split backup for full coverage or declare a downgrade. Run 3.2a before extending to the fleet. |
@@ -72,6 +72,16 @@ Use the [work packages](work-packages.md) to split each packet into changes with
 Before investing in fleet-specific rendering, require a named session owner and a [live-provider feasibility report](implementation.md#admission-of-a-live-producer) for the Stik. Inventory the clean build dependency graph, accepted-frame publisher, neutral asset sources, presenter, settings and replay/package ownership. Either demonstrate the live boundary or restrict subsequent work to independently useful lab experiments. The existing C++ evaluator is loaded via GDExtension. It cannot by itself close this dependency. Preserve all existing vehicle and physics admission gates.
 
 The [independent review and repair record](../../research/native-shadows-2026-12-11/review.md) identifies the original assumptions that failed, the adverse inputs and the outstanding device and product gates.
+
+## Decisions to revisit after every comparison
+
+| First observed failure | Run next | Decision |
+| --- | --- | --- |
+| Gear or wire missing before filtering | Full caster list, Q03 phase sweep, then B3a at equal cost | Fix pose, support or representation before changing bias. Reject a larger tile that still loses the wire. |
+| Correct outline but low contrast at dawn | Q38, then a fixed-exposure patch under and outside the shelter | If direct energy agrees, change the sky or material experiment. Keep shadow strength fixed. |
+| Trail on the runway behind a fast pass | Lock the camera, move only the actor at 30 m/s, stop, reverse, then remove it | Inspect the first incorrect stage from current depth to final display. Disable shadow history. Retest upscaling separately. |
+| Excess frame time | Separate depth draws, receiver taps, submission and stalls in 6.1–6.2 | Test one dominant cost. Drop Q39 if the reduction costs more than the filter it avoids. |
+| Main changes ownership, defaults or emitter inventory | Repeat the affected rows in Q30–Q33 and Q40 on the new revision | Update the comparison and input hash. Retain unaffected analytical results. Reopen a release decision when its inputs change. |
 
 ## First pull request
 

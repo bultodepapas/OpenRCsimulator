@@ -4,7 +4,7 @@ VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
 The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The C++ probes include a strict M01 address case and an M17 strip calculation. The Python harness checks the clean hybrid output against the five M17 profile rows in the JSON. The other rows still require a complete data-driven C++ runner and platform verification.
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp), [ownership handoff](handoff.cpp) and [Stik flex](stik.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp), [ownership handoff](handoff.cpp), [Stik flex](stik.cpp), [finite sunlight](grazing.cpp) and [block depth ranges](tiles.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -22,7 +22,7 @@ for mode in release sanitized; do
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  for test in adversarial intake receivers hybrid handoff stik; do
+  for test in adversarial intake receivers hybrid handoff stik grazing tiles; do
     g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
       "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
     ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
@@ -32,9 +32,18 @@ done
 python3 research/native-shadows/mutations.py
 ```
 
-### Current landing review on 12 December 2026 UTC
+### Field review on 13 December 2026
 
-The [follow-up review](../../docs/research/native-shadows-2026-12-11/landing-review.md) covers the new gear markers, joint phase sweep, wire section, fixed primary surfaces, flex binding, event payloads and signed motion. Run the block above. All seven programs passed release and ASan/UBSan with GCC 14.2.0 on Linux x86-64. Leak checks were disabled. All 91 deliberately broken versions failed for the expected reason. The harmless permutation passed. The 87,021 counter belongs to reference.cpp only.
+Use the commands above for all nine executables. The [review and formulas](../../docs/research/native-shadows-2026-12-11/field-review.md) include the exact compiler scope, failure controls and counts. The two new experiments extend the gates independently of the M01–M17 JSON.
+
+- `grazing.cpp` compares a boundary integral with slope-space quadrature. Its domain is a uniform solar cap, coplanar normal directions, a straight edge or interval and constant diffuse response. Keep it in binary64.
+- `tiles.cpp` checks min/max classification for integer D16 codes with a reserved clear value. It counts logical reads on three synthetic maps, including a deliberately unfavorable checkerboard. The standalone trial still needs packed transforms, mixed map pitches, actual GPU execution and flight data.
+
+<a id="current-landing-review-on-12-december-2026-utc"></a>
+
+### Landing review on 12 December 2026 UTC
+
+The [follow-up review](../../docs/research/native-shadows-2026-12-11/landing-review.md) covers the new gear markers, joint phase sweep, wire section, fixed primary surfaces, flex binding, event payloads and signed motion. Run the block above. On that revision all seven programs passed release and ASan/UBSan with GCC 14.2.0 on Linux x86-64. Leak checks were disabled. All 91 deliberately broken versions failed for the expected reason. The harmless permutation passed. The 87,021 counter belongs to reference.cpp only.
 
 The markers use millimetres and the authored visual recipe. The wire and ellipse tests isolate a sampling effect. Neither reconstructs the full shaded Stik. The lease and replay checks use one writer, two slots and a tiny journal. They cannot prove thread safety. The handoff checks geometry identity and effective mask tokens supplied to it. A real BLAS and actual GPU reads still need verification. The following sections are historical results at their respective revisions.
 
