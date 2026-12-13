@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "frame.glsl"
+
+layout(location = 0) in vec4 vertex;
+#ifndef LIGHT_PASS
+layout(location = 0) out vec3 world;
+layout(location = 1) flat out uint role;
+#endif
+
+void main() {
+    vec3 p = vertex.xyz;
+    if (vertex.w != 7.0) {
+        p.xz *= draw.vertices[0].x;
+        p.y += draw.vertices[0].y;
+        p.z += draw.vertices[0].z;
+    }
+#ifdef LIGHT_PASS
+    vec3 uvz = lightPosition(p);
+    gl_Position = vec4(2.0 * uvz.xy - 1.0, uvz.z, 1.0);
+#else
+    world = p;
+    role = uint(vertex.w);
+    vec2 plane = vec2(p.x, 0.6 * p.z - 0.8 * p.y);
+    gl_Position = vec4(2.0 * (plane - draw.eye.xy) * draw.eye.zw,
+                       0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
+    // Negative control removes a main wheel only from the camera.
+    if (draw.flags.w != 0u && role == 1u) gl_Position = vec4(2, 2, 2, 1);
+#endif
+}

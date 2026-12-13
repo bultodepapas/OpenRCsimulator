@@ -256,3 +256,17 @@ profile still selects High's settings, which apply only on Forward+.
 Run it alone on the GPU. The root delta contains native shadow passes plus anything else a technique switches;
 cold bakes before the warm-up are excluded. Results apply to the recorded hardware, renderer, resolution and
 static fixture, not to moving flights or minimum hardware.
+
+## Stock Stik comparison export
+
+VQ-04b-S04/S11. Use the pinned engine in an imported checkout and follow [runner admission](../../docs/tools/shared.md#one-godot-script). From the repository root on Linux, create a fresh disposable input directory.
+
+```bash
+set -eu
+work="$(mktemp -d)"
+python3 tools/godot/run_checked.py --timeout 180 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/export_stik_fixture.gd" -- "$work/stock"
+```
+
+Check for `STIK FIXTURE`, `stik.json` and `stik.bin`. Keep both files together outside Git. Continue with the [C++ and Vulkan comparison](../../native/README.md#ugly-stik-comparison) in the same shell. The exporter observes the unmodified stock builder in prescribed poses. It neither replaces the projected caster cook nor records pilot input.

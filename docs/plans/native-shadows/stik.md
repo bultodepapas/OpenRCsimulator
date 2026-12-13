@@ -2,7 +2,9 @@
 
 **VQ-04b-S04/S05/S07/S11 · 1a, 3.1–3.2a, 5.1** · [Order of work](work-packages.md) · [Review and calculations](../../research/native-shadows-2026-12-11/landing-review.md)
 
-Prove a low pass and a loaded landing in both directions. The pilot needs to distinguish real wheel clearance from a missing shadow. Use the procedural control until the [standalone provider](implementation.md#admission-of-a-live-producer) is available. Nothing below requires loading the comparison application into a native build.
+Prove a low pass and a loaded landing in both directions. The pilot needs to distinguish real wheel clearance from a missing shadow. Use the procedural control and the [offline comparison](../../../native/README.md#ugly-stik-comparison) until the [standalone provider](implementation.md#admission-of-a-live-producer) is available. Nothing below requires loading the comparison application into a native build.
+
+The lab now exercises full-detail indexed geometry, relative gear channels, steering, spring travel, hold, release and reciprocal synthetic motion. It tests the shadow on a flat plane using a dedicated aircraft map. Keep packet 1a open. An actual landing needs accepted session samples, real clearance and a camera synchronized to the displayed attitude. The [current gear checks](../../../app/tests/test_gear_flex.gd) remain independent controls.
 
 ## Build the comparison
 

@@ -22,3 +22,13 @@ foreach(id M01 M06 M07 M08)
     add_test(NAME shadow_${id} COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/math_vectors.py"
         "$<TARGET_FILE:shadow_tests>" "${PROJECT_SOURCE_DIR}/../research/native-shadows/math-vectors.json" ${id})
 endforeach()
+
+set(SHADOW_STIK_FIXTURE "" CACHE FILEPATH "Optional stock Stik comparison binary from export_stik_fixture.gd")
+if(SHADOW_STIK_FIXTURE)
+    if(NOT EXISTS "${SHADOW_STIK_FIXTURE}")
+        message(FATAL_ERROR "Missing SHADOW_STIK_FIXTURE: ${SHADOW_STIK_FIXTURE}")
+    endif()
+    add_test(NAME stik_positions COMMAND shadow_tests stik "${SHADOW_STIK_FIXTURE}")
+    add_test(NAME stik_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/stik_admission.py"
+        "$<TARGET_FILE:shadow_tests>" "${SHADOW_STIK_FIXTURE}")
+endif()
