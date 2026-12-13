@@ -1,0 +1,19 @@
+host,case,implementation,starting_cache,renderer,cap_fps,scale,msaa_enum,triangles,sample_tick,entry_ms,event_p95_ms,event_max_ms,over_1p5_budget,visible_frames,voice_starts
+Uranio,asyncbalanced-1-off,control,fresh,gl_compatibility,60,1.0,1,0,2686,16.451,16.831,17.642,0,0,0
+Uranio,asyncbalanced-2-on,scheduled,fresh,gl_compatibility,60,1.0,1,17224,2686,16.703,16.809,17.46,0,100,1
+Uranio,asynclow-1-on,scheduled,fresh,gl_compatibility,30,0.75,0,752,2694,33.559,33.597,34.106,0,50,1
+Uranio,asynclow-2-on,scheduled,fresh,gl_compatibility,30,0.75,0,752,2694,33.306,33.587,34.154,0,50,1
+Uranio,asynctimer-1-on,"scheduled, timed",fresh,gl_compatibility,30,0.75,0,752,2694,33.402,33.61,34.285,0,50,1
+Uranio,finallow-1-on,scheduled + readiness gate,fresh,gl_compatibility,30,0.75,0,752,2694,33.302,33.526,34.292,0,50,1
+Uranio,finalnocrash-1-on,scheduled + readiness gate,fresh,gl_compatibility,30,0.75,0,752,2694,33.302,33.51,34.135,0,50,1
+Uranio,highnew-1-off,control,fresh,forward_plus,60,1.0,0,0,2686,17.567,17.21,17.78,0,0,0
+Uranio,highnew-2-on,Vulkan bypass,fresh,forward_plus,60,1.0,0,17224,2686,16.84,16.936,17.688,0,100,1
+Uranio,lownew-1-on,synchronous,fresh,gl_compatibility,30,0.75,0,752,2694,33.335,33.461,34.114,0,50,1
+Uranio,lownew-2-off,control,fresh,gl_compatibility,30,0.75,0,0,2694,33.503,33.511,34.255,0,0,0
+Uranio,lownew-3-off,control,fresh,gl_compatibility,30,0.75,0,0,2694,33.747,33.633,34.015,0,0,0
+Uranio,lownew-4-on,synchronous,fresh,gl_compatibility,30,0.75,0,752,2694,33.53,33.802,34.033,0,50,1
+Uranio,loworiginal-1-on,original,fresh,gl_compatibility,30,0.75,0,752,2698,651.479,33.853,651.479,1,50,1
+Uranio,lowtimer-1-on,"synchronous, timed",fresh,gl_compatibility,30,0.75,0,752,2694,33.424,33.47,34.078,0,50,1
+Primis,bound-before-01-on,original,"Club caches seeded, SR-71 scene program absent",gl_compatibility,30,0.75,0,752,2698,86.791,33.528,86.791,1,50,1
+Primis,bound-real-01-on,scheduled + readiness gate,"Club caches seeded, SR-71 scene program absent",gl_compatibility,30,0.75,0,752,2694,33.292,34.013,35.678,0,50,1
+Primis,bound-real-02-off,control,"Club caches seeded, SR-71 scene program absent",gl_compatibility,30,0.75,0,0,2694,33.545,33.546,34.443,0,0,0
