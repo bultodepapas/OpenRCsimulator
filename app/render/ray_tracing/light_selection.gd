@@ -361,7 +361,7 @@ static func field_family(role: String, node_name: String) -> String:
 
 ## VQ-RTL-N1 trial. Keep full disc sampling close to the aircraft or pilot and on landing beams.
 static func aperture_samples(lamp: Dictionary, observer: Variant) -> int:
-	if lamp.radius_m <= 0.0:
+	if lamp.radius_m <= 0.0 and not lamp.has("strip_half_axis"):
 		return 1
 	if lamp.kind == Kind.LANDING or lamp.distance <= 12.0:
 		return 4

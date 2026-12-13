@@ -25,6 +25,7 @@
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
 ## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
 ## `--rt_realism=lit|diffuse|lake|combined` selects a research comparison with `--rt=full`.
+## `--rt_strips=on` adds line visibility for straight emissive tapes on N3 builds.
 ## `--rt_apertures=on` tests per-source lamp radii on an N1 build.
 ## `--rt_field=on` adds the near field mesh to L1 reflections on a research build with debug flags 200.
 ## `--rt_specular_range=<m>` overrides reflection reach for matched captures (0.05 to 100 metres).
@@ -244,7 +245,8 @@ func start(request: Dictionary) -> Node:
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
 	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
-	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "")) == "on"
+	tracer.request_lamp_strips = developer and mode == "full" and str(args.get("rt_strips", "")) == "on"
+	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"
 	tracer.reflect_field = developer and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")

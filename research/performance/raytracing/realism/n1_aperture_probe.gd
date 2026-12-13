@@ -14,6 +14,36 @@ func _run() -> void:
 		_report.errors.append("Missing light aperture API")
 		_finish()
 		return
+	var material := _build_lamp_scene()
+	await _arm("clear", [], [], [], [], 0)
+	await _arm("legacy", _ids, [0, 0], [], [], 2)
+	await _arm("point", _ids, [0, 0], [0, 0], [4, 1], 2)
+	await _arm("red", _ids, [0, 0], [0.4, 0], [4, 1], 2)
+	await _arm("green", _ids, [0, 0], [0, 0.4], [1, 4], 2)
+	await _arm("both", _ids, [0, 0], [0.4, 0.4], [4, 4], 2)
+	await _arm("split", _ids, [0, 0], [0.4, 0.4], [1, 4], 2)
+	await _arm("swapped", [_ids[1], _ids[0]], [0, 0], [0.4, 0.4], [4, 1], 2)
+	await _arm("broken", _ids, [0, 0], [0.4], [1, 4], 0)
+	await _arm("invalid", _ids, [0, 0], [-1, 0.4], [1, 4], 1)
+	await _arm("withdraw", [], [], [], [], 0)
+	# Drop the odd columns. The surviving half quads must still sample all radii.
+	var original := material.shader.code
+	material.shader.code = original.replace("ALBEDO =", "if (mod(floor(FRAGCOORD.x), 2.0) > 0.5) { discard; } ALBEDO =")
+	await _arm("edge", _ids, [0, 0], [0.4, 0.4], [1, 1], 2)
+	material.shader.code = original
+	for i in 2:
+		var panel: MeshInstance3D = [_left, _right][i]
+		(panel.mesh as BoxMesh).size = Vector3(0.2, 0.2, 0.2)
+		panel.position = _sources[i].position
+	await _arm("housing", _ids, [0.0, 0.2], [0.02, 0.04], [4, 4], 2)
+	await _arm("other_housing", _ids, [0.2, 0.0], [0.02, 0.04], [4, 4], 2)
+	if _report.errors.is_empty():
+		_evaluate()
+	RenderingServer.call(&"openrc_rt_set_light_sources", PackedInt64Array(), PackedFloat32Array(), 1)
+	_finish()
+
+
+func _build_lamp_scene() -> ShaderMaterial:
 	root.msaa_3d = Viewport.MSAA_4X
 	_camera = Camera3D.new()
 	_camera.cull_mask = 1 | 4
@@ -62,36 +92,14 @@ func _run() -> void:
 		(panel.mesh as BoxMesh).size = Vector3(1.0, 0.001, 3.0)
 		panel.position.y = 2.0
 	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, true)
-	await _arm("clear", [], [], [], [], 0)
-	await _arm("legacy", _ids, [0, 0], [], [], 2)
-	await _arm("point", _ids, [0, 0], [0, 0], [4, 1], 2)
-	await _arm("red", _ids, [0, 0], [0.4, 0], [4, 1], 2)
-	await _arm("green", _ids, [0, 0], [0, 0.4], [1, 4], 2)
-	await _arm("both", _ids, [0, 0], [0.4, 0.4], [4, 4], 2)
-	await _arm("split", _ids, [0, 0], [0.4, 0.4], [1, 4], 2)
-	await _arm("swapped", [_ids[1], _ids[0]], [0, 0], [0.4, 0.4], [4, 1], 2)
-	await _arm("broken", _ids, [0, 0], [0.4], [1, 4], 0)
-	await _arm("invalid", _ids, [0, 0], [-1, 0.4], [1, 4], 1)
-	await _arm("withdraw", [], [], [], [], 0)
-	# Drop the odd columns. The surviving half quads must still sample all radii.
-	var original := material.shader.code
-	material.shader.code = original.replace("ALBEDO =", "if (mod(floor(FRAGCOORD.x), 2.0) > 0.5) { discard; } ALBEDO =")
-	await _arm("edge", _ids, [0, 0], [0.4, 0.4], [1, 1], 2)
-	material.shader.code = original
-	for i in 2:
-		var panel: MeshInstance3D = [_left, _right][i]
-		(panel.mesh as BoxMesh).size = Vector3(0.2, 0.2, 0.2)
-		panel.position = _sources[i].position
-	await _arm("housing", _ids, [0.0, 0.2], [0.02, 0.04], [4, 4], 2)
-	await _arm("other_housing", _ids, [0.2, 0.0], [0.02, 0.04], [4, 4], 2)
-	if _report.errors.is_empty():
-		_evaluate()
-	RenderingServer.call(&"openrc_rt_set_light_sources", PackedInt64Array(), PackedFloat32Array(), 1)
-	_finish()
+	return material
 
 
-func _arm(label: String, ids, stops: Array, radii: Array, counts: Array, expected: int) -> void:
-	if radii.is_empty():
+func _arm(label: String, ids, stops: Array, radii: Array, counts: Array, expected: int, axes := PackedVector3Array()) -> void:
+	if not axes.is_empty():
+		RenderingServer.call(&"openrc_rt_set_light_sources", PackedInt64Array(ids), PackedFloat32Array(stops), 4,
+				PackedFloat32Array(radii), PackedInt32Array(counts), axes)
+	elif radii.is_empty():
 		RenderingServer.call(&"openrc_rt_set_light_sources", PackedInt64Array(ids), PackedFloat32Array(stops), 4)
 	else:
 		RenderingServer.call(&"openrc_rt_set_light_sources", PackedInt64Array(ids), PackedFloat32Array(stops), 4,

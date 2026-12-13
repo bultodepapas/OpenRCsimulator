@@ -1,0 +1,440 @@
+{
+  "editor_sha256": "595b5d974fe00980219e88779db6515c4e5308201a1d6b5b1ee88a14d9af030f",
+  "driver": "621.40",
+  "n1_checks": 32,
+  "probe_sha256": "1d3d18f6fa9c82c1edf594fe552204ff1d70b6698b2e6a5fdea71b4ba4891e88",
+  "pngs": {
+    "across.png": "d095d5029de00a845fa4791eba0ea8fcdbebf123f016b89b20063c50097b1041",
+    "along.png": "42e4734979a4322b7274a957803f8d06f22fe49eeed5b0c70cdb2e18a021dca6",
+    "back.png": "4de1245211233139460712c8e1340f5966b642b4f3c0989a167538b2c9725e60",
+    "clear.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+    "coat.png": "4ee2cb730e6a9596e880db06c33d4502a0f764d10bd52f5479df29471db9b45e",
+    "coat_no_proxy.png": "5b4ca20e59382935d16e0c8ac5ad6fa310f1e9e2d5c8cad62224605e79d5cf68",
+    "dark.png": "c08784f727c19b08a2a6b4d2d2f3f4cc07203d9f8132c4634205034103999b84",
+    "disc.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+    "disc_control.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+    "invalid.png": "5bb4ad117562c75f9905b3af520217c084597955b7079fb8ce02d2edd7345672",
+    "invalid_stop.png": "2a00a77dc9d3df6f72fe2557250afb43a4399ba7f07c1408e75ac4ec29a172ca",
+    "no_proxy.png": "5067539ae488b596cb7b93e6d1eaba5b438a86b97a4de60248e6dbb59555fcae",
+    "pulse0.png": "c07e67c05e63bf49318be6427355880a5ae5c78505191747f896f97213e7f008",
+    "pulse1.png": "e786480248f785accdf1f7f75614e994460b18d6798ac65c6a350bd16617f6cc",
+    "pulse2.png": "d9af2a6695508ddf8cb62266abd98f4a155f491e34e2596f2988b4a580f9fd30",
+    "rough.png": "cd3a05c792c820225f5e8a6d0613294a9a5a3c3ae9b197f1bd478fc2d755c64b",
+    "rough_no_proxy.png": "a5f40ade8dce7c9c3d88c144d7b0ef210b8df451d3db583c4501788df8459aaa",
+    "short.png": "f28949d3ef970f208ed12d7d81db2e26187cc9441bfe3f6163ef50fe9d4a648f",
+    "short_no_proxy.png": "a5f40ade8dce7c9c3d88c144d7b0ef210b8df451d3db583c4501788df8459aaa",
+    "wrong_size.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725"
+  },
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "across": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "along": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "back": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "clear": {
+      "counts": [],
+      "matched": 0,
+      "radii": [],
+      "stops": []
+    },
+    "coat": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "coat_no_proxy": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "dark": {
+      "counts": [],
+      "matched": 0,
+      "radii": [],
+      "stops": []
+    },
+    "disc": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ]
+    },
+    "disc_control": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0.4,
+        0.4
+      ],
+      "stops": [
+        0,
+        0
+      ]
+    },
+    "invalid": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 1,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "invalid_stop": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 1,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.07
+      ]
+    },
+    "no_proxy": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "pulse0": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "pulse1": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "pulse2": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "rough": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "rough_no_proxy": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "short": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "short_no_proxy": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 2,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    },
+    "wrong_size": {
+      "counts": [
+        4,
+        4
+      ],
+      "matched": 0,
+      "radii": [
+        0,
+        0
+      ],
+      "stops": [
+        0.02,
+        0.02
+      ]
+    }
+  },
+  "checks": {
+    "across0": {
+      "edge": [
+        0.744579814076159,
+        0.240021986777924
+      ],
+      "ok": true
+    },
+    "across1": {
+      "edge": [
+        1.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "along0": {
+      "edge": [
+        1.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "along1": {
+      "edge": [
+        0.744625676578075,
+        0.237808507763617
+      ],
+      "ok": true
+    },
+    "back0": {
+      "edge": [
+        0.743649497696479,
+        0.238138023857943
+      ],
+      "ok": true
+    },
+    "back1": {
+      "edge": [
+        1.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "coat": {
+      "ok": true
+    },
+    "dark": {
+      "ok": true
+    },
+    "disc": {
+      "ok": true
+    },
+    "invalid0": {
+      "edge": [
+        1.0,
+        1.0
+      ],
+      "ok": true
+    },
+    "invalid1": {
+      "edge": [
+        1.0,
+        0.0
+      ],
+      "ok": true
+    },
+    "invalid_stop0": {
+      "edge": [
+        0.744579814076159,
+        0.240021986777924
+      ],
+      "ok": true
+    },
+    "invalid_stop1": {
+      "edge": [
+        1.0,
+        1.0
+      ],
+      "ok": true
+    },
+    "range_fallback": {
+      "ok": true
+    },
+    "rgb0": {
+      "blocked": 0.0,
+      "grass": "110000",
+      "mirror": "5a0000",
+      "ok": true
+    },
+    "rgb1": {
+      "blocked": 0.0,
+      "grass": "002700",
+      "mirror": "005a00",
+      "ok": true
+    },
+    "rgb2": {
+      "blocked": 0.0,
+      "grass": "00000a",
+      "mirror": "00005a",
+      "ok": true
+    },
+    "rough": {
+      "ok": true
+    },
+    "single_image": {
+      "ok": true
+    },
+    "wrong_size0": {
+      "edge": [
+        1.0,
+        1.0
+      ],
+      "ok": true
+    },
+    "wrong_size1": {
+      "edge": [
+        1.0,
+        1.0
+      ],
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "ok": true,
+  "step": "VQ-RTL-N3 strip emitters"
+}

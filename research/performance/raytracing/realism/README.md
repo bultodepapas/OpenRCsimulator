@@ -263,3 +263,9 @@ The names apply only to explicit Full requests with the engine caster scene. Ind
 [The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)
 
 The [geometry guard](v1-geometry-validation.patch) runs before BLAS creation. On this lane only, run F2 with `--strict-geometry` and Khronos synchronization validation. Omit `--surface-validation` to exercise invalid descriptors. Check [the full control](../../../../docs/research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) separately from the assertion count.
+
+## Strip emitters
+
+Apply [N3](n3-strip-emitters.patch) through the series. Use the N1 project with [the strip probe](n3_strip_probe.gd) and its N1 parent. Run both at 1920×1080 with a fresh `--out=<dir>` per script. The sixth argument of `openrc_rt_set_light_sources` optionally supplies a world-space half-axis per ID. Two float32 words encode the sample count, millimetre extent, quarter-millimetre stop and 12-bit octahedral coordinates. Zero axes preserve discs. Earlier callers retain their three- and five-argument forms.
+
+For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on a fitted Neon RGB installation. Explicit `--rt_apertures=off` wins. The line only changes visibility and withdraws the base highlight in proportion to reflected tape coverage. See [measurements and limits](../../../../docs/research/ray-tracing/VQ-RTL-N3/README.md).

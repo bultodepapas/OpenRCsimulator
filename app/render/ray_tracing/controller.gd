@@ -191,6 +191,7 @@ var trace_whole_field := false
 var world_root: Node3D
 var reflect_field := false
 var request_lamp_apertures := false
+var request_lamp_strips := false
 var audit_gates := false
 ## The global renderer override belongs to the successful claimant until retirement.
 var requested_debug_flags := -1
@@ -249,6 +250,7 @@ var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for desc
 var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
 var _native_light_sources := false
 var _lamp_apertures := false
+var _lamp_strips := false
 var _scanned_maximum := false
 var _lamps_matched := -1
 var _lamps_unmatched_reads := 0
@@ -428,6 +430,7 @@ func _read_light_limit() -> void:
 	var status := _engine_status() if _lamp_api else {}
 	_max_lights = Lights.engine_limit(status, _native_light_sources) if _lamp_api else 0
 	_lamp_apertures = request_lamp_apertures and _native_light_sources and bool(status.get("light_apertures", false))
+	_lamp_strips = request_lamp_strips and _lamp_apertures and bool(status.get("light_strips", false))
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -1202,6 +1205,11 @@ func _lamp_arguments(lamps: Array, rays: int) -> Array:
 	for lamp: Dictionary in lamps:
 		radii.append(lamp.radius_m)
 		counts.append(lamp.rays)
+	if _lamp_strips:
+		var axes := PackedVector3Array()
+		for lamp: Dictionary in lamps:
+			axes.append(lamp.get("strip_half_axis", Vector3.ZERO))
+		return [ids, stops, rays, radii, counts, axes]
 	return [ids, stops, rays, radii, counts]
 
 
@@ -1347,6 +1355,11 @@ func _select_lamps() -> Array[Dictionary]:
 			if _lamp_apertures:
 				var diameter := float(entry.get("diameter_m", light.get_meta("lamp_diameter_m", 2.0 * light.light_size)))
 				candidates.back().radius_m = clampf(0.5 * diameter, 0.0, 10.0) if is_finite(diameter) else 0.0
+				if _lamp_strips and entry.kind == Lights.Kind.STRIP and _emissive != null and _emission_wanted():
+					var axis := _strip_half_axis(light)
+					if axis != Vector3.ZERO and _isolated_strip(light, position, axis, stop, _emissive.marked_nodes()):
+						candidates.back().strip_half_axis = axis
+						candidates.back().radius_m = 0.0
 	# Scored at the observer (the camera) and at the aircraft.
 	var observer: Variant = null
 	if is_instance_valid(_camera) and _camera.is_inside_tree():
@@ -1364,6 +1377,8 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_apertures:
 		for lamp in chosen:
 			lamp.radius_m = candidates[lamp.order].radius_m
+			if candidates[lamp.order].has("strip_half_axis"):
+				lamp.strip_half_axis = candidates[lamp.order].strip_half_axis
 			lamp.rays = Lights.aperture_samples(lamp, observer)
 	return chosen
 
@@ -1499,6 +1514,52 @@ static func _aperture_offset(light: Light3D) -> float:
 	return offset if is_finite(offset) else float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
 
 
+## Only associate a tape when its own emitter is registered and no other
+## emissive mesh overlaps the segment's matching tolerance.
+static func _isolated_strip(light: Light3D, center: Vector3, axis: Vector3, stop: float, emitters: Array) -> bool:
+	var tape := light.get_parent() as MeshInstance3D
+	if tape == null:
+		return false
+	var shell: Variant = tape.get_meta("passive_shell", false)
+	var target := (shell as WeakRef).get_ref() as MeshInstance3D if shell is WeakRef else tape
+	if target == null or not emitters.has(target):
+		return false
+	for other: GeometryInstance3D in emitters:
+		if other == target or not other.is_inside_tree():
+			continue
+		var bounds := (_render_transform(other) * other.get_aabb()).grow(stop + 0.002)
+		if bounds.has_point(center) or bounds.intersects_segment(center - axis, center + axis) != null:
+			return false
+	return true
+
+
+## The spill light is mounted halfway along the accepted centerline. A single
+## straight segment cannot represent folds or bends outside the tape footprint.
+static func _strip_half_axis(light: Light3D) -> Vector3:
+	var strip := light.get_parent() as MeshInstance3D
+	if strip == null or not strip.has_meta("lighting_centerline"):
+		return Vector3.ZERO
+	var path: Variant = strip.get_meta("lighting_centerline")
+	if not path is PackedVector3Array or path.size() < 2:
+		return Vector3.ZERO
+	var line: PackedVector3Array = path
+	var basis := _render_transform(strip).basis
+	var chord := basis * (line[-1] - line[0])
+	var length := chord.length()
+	if not is_finite(length) or length < 0.002 or length > 8.0:
+		return Vector3.ZERO
+	var direction := chord / length
+	var previous := 0.0
+	for i in range(1, line.size() - 1):
+		var point := basis * (line[i] - line[0])
+		var along := point.dot(direction)
+		if not point.is_finite() or along <= previous or along >= length \
+				or (point - direction * along).length() > 0.5 * _strip_width(light):
+			return Vector3.ZERO
+		previous = along
+	return chord * 0.5
+
+
 ## Width of the tape a strip spill light belongs to, as lighting_vfx.gd _spill_mount reads it; 0 when unknown.
 static func _strip_width(light: Light3D) -> float:
 	var strip := light.get_parent() as MeshInstance3D
@@ -1533,6 +1594,8 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		if lamp.has("radius_m"):
 			listed.back().radius_m = lamp.radius_m
 			listed.back().rays = lamp.rays
+			if lamp.has("strip_half_axis"):
+				listed.back().strip_length_m = 2.0 * lamp.strip_half_axis.length()
 	var roles := {}
 	for kind in Lights.Kind.size():
 		var candidates := _lamp_role_candidates[kind] if kind < _lamp_role_candidates.size() else 0
@@ -1540,7 +1603,7 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
 	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
-		"light_apertures": _lamp_apertures, "count": _lamps.size(), "dropped": _lamps_dropped,
+		"light_apertures": _lamp_apertures, "light_strips": _lamp_strips, "count": _lamps.size(), "dropped": _lamps_dropped,
 		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,

@@ -236,6 +236,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [N2 on Windows](../research/ray-tracing/VQ-RTL-N2/README.md) preserved the protected lamp and recovered the exhaustive mean within the fixture tolerances. Four samples still more than doubled red variance at 16 lights. Keep the flight path exhaustive.
 
+[N3 line visibility](../research/ray-tracing/VQ-RTL-N3/README.md) passed 21 checks including RGB pulses, occlusion and reflected highlights. The [stock night pose](../research/ray-tracing/VQ-RTL-N1/README.md#club-at-night) still needs a visibility review.
+
 ## 10. Phase 6: top tier
 
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.
