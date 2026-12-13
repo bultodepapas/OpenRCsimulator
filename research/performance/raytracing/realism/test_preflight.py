@@ -1,6 +1,6 @@
 import unittest
 
-from preflight import bc7_bytes, dielectric, lambert_cap, ledger, strip_coverage, water
+from preflight import bc7_bytes, dielectric, lambert_cap, ledger, sampled_strip, strip_coverage, water
 
 
 class FixtureTests(unittest.TestCase):
@@ -15,6 +15,17 @@ class FixtureTests(unittest.TestCase):
         self.assertAlmostEqual(strip_coverage(), 0.2452, places=4)
         self.assertAlmostEqual(strip_coverage(left=-1, right=1), 1.0)
         self.assertAlmostEqual(strip_coverage(left=1, right=2), 0.0)
+
+    def test_projected_strips(self):
+        expected = strip_coverage()
+        self.assertAlmostEqual(sampled_strip(128, 512), expected, delta=0.001)
+        for distance in (2, 30, 50, 100, 300):
+            occluder = (distance, 0.001 * distance, 0.003 * distance)
+            self.assertAlmostEqual(sampled_strip(64, 256, (occluder, occluder)), expected, delta=0.002)
+        pair = ((30, -0.09, -0.03), (100, 0.1, 0.3))
+        self.assertAlmostEqual(sampled_strip(256, 512, pair), 2 * expected, delta=0.001)
+        with self.assertRaises(ValueError):
+            sampled_strip(0, 8)
 
     def test_sky(self):
         self.assertAlmostEqual(lambert_cap(45), 0.09)

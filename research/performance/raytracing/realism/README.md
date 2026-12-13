@@ -141,3 +141,9 @@ For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/RE
 ```
 
 Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.
+
+## Solar disc
+
+Apply [S1](s1-solar-disc.patch) after L4. Copy [the disc probe](s1_disc_probe.gd) next to L2. Run the admitted Vulkan fixture at 1920×1080 and check all 16 comparisons. Compare 100_disabled.png to 100_raw.png and 100_return.png to 100_spatial.png. Run preflight.py for the independent quadrature and analytic visibility. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md)
+
+Bit 131072 varies radius uniformly in disc area within each Vogel ring. Bit 65536 uses closest hits to bound quad filtering across compatible receiver planes. Bit 2 withdraws the filter. All three can be tested without enabling L1.

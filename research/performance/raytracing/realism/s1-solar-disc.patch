@@ -1,0 +1,111 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 4c5a9cf..845876b 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5687,7 +5687,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
++	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | 65536u | 131072u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
+ 	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+ 		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD | OPENRC_RT_DEBUG_EDGES);
+ 	}
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 1cf18ca..6628895 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1210,6 +1210,48 @@ uint openrc_rt_shadow_ray_type(uint ray_type, uint stratum, uint strata, uint of
+ 	return fract(offset + float(stratum) / float(strata)) < strength ? ray_type : 0u;
+ }
+ 
++#ifdef OPENRC_RT_SURFACE_TABLE
++bool openrc_rt_quad_complete();
++
++// S1. The solar disc projects an ellipse onto a sloping receiver. Compare the
++// separation perpendicular to the sun instead of assuming a fixed pixel radius.
++float openrc_rt_sun_peer(vec3 pos, vec3 peer, vec4 face, vec4 other, vec2 sample_a, vec2 sample_b) {
++	if (min(face.w, other.w) < 0.0 || dot(face.xyz, other.xyz) < 0.995) {
++		return 0.0;
++	}
++	vec3 delta = peer - pos;
++	float gap = length(delta);
++	if (abs(dot(delta, face.xyz)) > max(0.0002, 0.02 * gap) ||
++			abs(dot(delta, other.xyz)) > max(0.0002, 0.02 * gap)) {
++		return 0.0;
++	}
++	float distance_to_blocker = min(sample_a.y, sample_b.y);
++	if (distance_to_blocker >= 4000.0 || (max(sample_a.y, sample_b.y) < 4000.0 &&
++			abs(sample_a.y - sample_b.y) > 0.25 * distance_to_blocker)) {
++		return 0.0;
++	}
++	float radius = distance_to_blocker * openrc_rt.tan_angular_radius;
++	float width = length(cross(delta, openrc_rt.sun_direction));
++	float weight = 1.0 - smoothstep(0.1, 0.5, width / max(radius, 1e-7));
++	// A symmetric exchange conserves the quad mean even when only one
++	// of the four receivers saw a blocker. Rejected peers keep their share.
++	return 0.25 * weight * (sample_b.x - sample_a.x);
++}
++
++float openrc_rt_resolve_sun(vec3 pos, vec3 normal, float visibility, float blocker) {
++	if (!openrc_rt_quad_complete()) {
++		return visibility;
++	}
++	vec2 value = vec2(visibility, blocker);
++	vec4 face = vec4(normal, gl_HelperInvocation ? -1.0 : 1.0);
++	float sum = visibility;
++	sum += openrc_rt_sun_peer(pos, subgroupQuadSwapHorizontal(pos), face, subgroupQuadSwapHorizontal(face), value, subgroupQuadSwapHorizontal(value));
++	sum += openrc_rt_sun_peer(pos, subgroupQuadSwapVertical(pos), face, subgroupQuadSwapVertical(face), value, subgroupQuadSwapVertical(value));
++	sum += openrc_rt_sun_peer(pos, subgroupQuadSwapDiagonal(pos), face, subgroupQuadSwapDiagonal(face), value, subgroupQuadSwapDiagonal(value));
++	return sum;
++}
++#endif
++
+ // Fraction of the solar disc visible from a receiver, traced against the application's TLAS.
+ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
+ 	if (openrc_rt.enabled == 0u) {
+@@ -1253,22 +1295,42 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 
+ 	uint stratum_seed = pixel.x ^ openrc_rt_hash(pixel.y ^ 0x27D4EB2Fu); // 0017: fixed per pixel.
+ 
++	bool resolve = false;
++#ifdef OPENRC_RT_SURFACE_TABLE
++	resolve = (openrc_rt.debug_flags & (65536u | 2u)) == 65536u && tan_radius > 0.0;
++#endif
++	float radial_offset = 0.5;
++#ifdef OPENRC_RT_SURFACE_TABLE
++	if ((openrc_rt.debug_flags & 131072u) != 0u) {
++		// Uniform disc area within each ring. Independent of its azimuth.
++		radial_offset = float(openrc_rt_hash(seed ^ 0xda3e39cbu) >> 8u) * (1.0 / 16777216.0);
++	}
++#endif
++	float blocker = 4000.0;
+ 	float lit = 0.0;
+ 	for (uint i = 0u; i < sample_count; i++) {
+ 		// Vogel spiral on the solar disc.
+-		float disc_radius = sqrt((float(i) + 0.5) / float(sample_count)) * tan_radius;
++		float disc_radius = sqrt((float(i) + radial_offset) / float(sample_count)) * tan_radius;
+ 		float disc_angle = float(i) * 2.3999632 + rotation;
+ 		vec3 ray_dir = normalize(sun_dir + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius);
+ 
+ 		uint ray_type = openrc_rt_shadow_ray_type(OPENRC_RT_RAY_SUN, i, sample_count, stratum_seed);
+ 		rayQueryEXT ray_query;
+-		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(ray_type, gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(ray_type), origin, 0.0, ray_dir, 4000.0);
++		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(ray_type, resolve ? gl_RayFlagsNoneEXT : gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(ray_type), origin, 0.0, ray_dir, 4000.0);
+ 		OPENRC_RT_TRAVERSE(ray_query)
+ 		if (rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
+ 			lit += 1.0;
++		} else if (resolve) {
++			// A centre miss gives no clearance. Use all committed disc samples.
++			blocker = min(blocker, rayQueryGetIntersectionTEXT(ray_query, true));
+ 		}
+ 	}
+ 
++#ifdef OPENRC_RT_SURFACE_TABLE
++	if (resolve) {
++		return openrc_rt_resolve_sun(world_position, world_geometric_normal, lit / float(sample_count), blocker);
++	}
++#endif
+ 	return lit / float(sample_count);
+ }
+ 
