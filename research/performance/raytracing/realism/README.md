@@ -257,3 +257,7 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
+
+## Secondary clearcoat
+
+[The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)

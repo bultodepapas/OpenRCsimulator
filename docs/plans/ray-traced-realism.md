@@ -144,6 +144,8 @@ Build 512² hero and 256² scenery arrays offline first. Decode colour once. Tre
 
 ## 7. Phase 3: ray tracing adds light
 
+[H3 secondary clearcoat](../research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat) passed 21 checks on Windows. Keep mapped coats and ORM textures on the fallback.
+
 ### 3a. Prove one lit hit before extending reach
 
 **L1.** Begin with a mirror, a textured test card and a blocker that shadows only the reflected card. For the first opaque diffuse target use the H1 constant material and H2a normal. Compare the textured target once H2b/H3 land. At each nearest accepted hit, compute outgoing scene-linear radiance toward the receiver. In the diffuse fixture use `Le + ρd × (E_direct + E_sky) / π`. Include source colour, cosine, secondary shadow visibility and cloud transmission exactly once. Check the engine's π convention. Apply haze to the travelled segment. Do not recurse into the same gather.
