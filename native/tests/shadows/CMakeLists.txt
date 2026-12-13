@@ -76,3 +76,7 @@ if(SHADOW_SESSION_TRACE)
     add_test(NAME shadow_session COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/session_trace.py" "$<TARGET_FILE:shadow_session>" "${SHADOW_SESSION_TRACE}")
 endif()
+
+add_executable(shadow_cascades cascades.cpp)
+target_link_libraries(shadow_cascades PRIVATE shadow_core)
+add_test(NAME shadow_cascades COMMAND shadow_cascades)
