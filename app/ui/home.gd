@@ -254,7 +254,7 @@ var _catalog_preview_label: Label
 ## UI-34b (UI-30 HN-3): off the Flight page, the pinned FLY says which aircraft it launches.
 var _fly_caption: Label
 ## UI-34b (UI-30 SP-1, AS-2): beside the catalog on desktop layouts, what the selected aircraft is and its limits.
-var _catalog_detail: PanelContainer
+var _catalog_detail: ScrollContainer
 var _detail_name_label: Label
 var _detail_capability_label: Label
 var _detail_summary_label: Label
@@ -856,15 +856,21 @@ func _init() -> void:
 
 
 func _build_catalog_detail() -> void:
-	_catalog_detail = PanelContainer.new()
+	_catalog_detail = ScrollContainer.new()
 	_catalog_detail.name = "AircraftDetails"
-	_catalog_detail.theme_type_variation = "Card"
-	_catalog_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_catalog_detail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_catalog_detail.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
 	_catalog_detail.visible = false
 	add_child(_catalog_detail)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "Card"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_catalog_detail.add_child(card)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
-	_catalog_detail.add_child(lines)
+	card.add_child(lines)
 	_detail_name_label = _label("", "CardTitle", false)
 	_detail_capability_label = _label("", "SectionLabel", false)
 	_detail_summary_label = _label("", "SecondaryLabel", false)
@@ -1178,8 +1184,11 @@ func _update_catalog_selection() -> void:
 	var shown_id := _requested_aircraft_id if not _requested_aircraft_id.is_empty() else selected_id()
 	var index := _catalog_ids.find(shown_id)
 	var row: Button = _catalog_buttons[index] if index >= 0 else null
-	if _pressed_catalog_row != null and _pressed_catalog_row != row:
-		_pressed_catalog_row.set_pressed_no_signal(false)
+	if _pressed_catalog_row != row:
+		if _catalog_detail != null:
+			_catalog_detail.scroll_vertical = 0
+		if _pressed_catalog_row != null:
+			_pressed_catalog_row.set_pressed_no_signal(false)
 	_pressed_catalog_row = row
 	if row != null:
 		row.set_pressed_no_signal(true) # pressing the already-selected toggle must leave it selected
@@ -1499,7 +1508,7 @@ func _apply_responsive_layout() -> void:
 		_catalog_detail.offset_left = detail_left
 		_catalog_detail.offset_right = detail_left + detail_width
 		_catalog_detail.offset_top = maxf(88.0 if compact else 108.0, header_top + header_height + 16.0)
-		_catalog_detail.offset_bottom = _catalog_detail.offset_top
+		_catalog_detail.offset_bottom = viewport_size.y - 24.0
 		_update_catalog_detail_visibility()
 	_left_layout.offset_top = maxf(88.0 if compact else 108.0, header_top + header_height + 16.0)
 	_left_layout.offset_bottom = -24.0

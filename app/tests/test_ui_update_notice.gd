@@ -224,6 +224,12 @@ func _catalog_detail_width() -> void:
 		await ui.settle()
 		if dismissal == "withdraw":
 			_check("long translated actions borrow room from the detail column", home._catalog_detail.size.x < full_width)
+			var bar := home._catalog_detail.get_v_scroll_bar()
+			_check("wrapped technical details have a reachable scrollbar", bar.is_visible_in_tree() and bar.focus_mode == Control.FOCUS_ALL)
+			bar.grab_focus()
+			await ui.tap(KEY_END)
+			_check("End reveals the last technical line inside the viewport", home._catalog_detail.scroll_vertical > 0
+				and home._detail_technical_label.get_global_rect().end.y <= home._catalog_detail.get_global_rect().end.y + 1.0)
 			home.show_update(RC8)
 			await ui.settle()
 			refreshed_width = home._catalog_detail.size.x
@@ -235,6 +241,16 @@ func _catalog_detail_width() -> void:
 			await ui.tap(KEY_ENTER)
 		await ui.settle()
 		_check("%s restores the full detail column" % dismissal, not home.update_notice.visible and is_equal_approx(home._catalog_detail.size.x, full_width))
+	root.size = Vector2i(1500, 850)
+	home.set_aircraft("gp-extra-300s-60")
+	await ui.settle()
+	home._catalog_detail.get_v_scroll_bar().grab_focus()
+	await ui.tap(KEY_END)
+	_check("without the notice End reveals the Extra's technical details", home._catalog_detail.scroll_vertical > 0
+		and home._detail_technical_label.get_global_rect().end.y <= home._catalog_detail.get_global_rect().end.y + 1.0)
+	home.set_aircraft("jensen-das-ugly-stik-60")
+	await ui.settle()
+	_check("a new aircraft opens at its title", home._catalog_detail.scroll_vertical == 0)
 	home.free()
 	root.size = Vector2i(1280, 720)
 	TranslationServer.set_locale("en")
