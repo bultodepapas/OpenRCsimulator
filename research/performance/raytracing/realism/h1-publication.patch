@@ -1,0 +1,203 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index ecd528a..4ec0c46 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5669,7 +5669,10 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	const uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
++	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
++	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
++		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD);
++	}
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE)) {
+ 		_openrc_rt_clear_surface_table();
+ 	}
+@@ -5808,7 +5811,17 @@ void RenderForwardClustered::_openrc_rt_clear_surface_table() {
+ 
+ void RenderForwardClustered::_openrc_rt_clear_material_table() {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+-	engine.material_generation = 0;
++	engine.material_publication = {};
++	engine.material_result = "empty";
++	if (engine.spare_tlas.is_valid()) {
++		RD::get_singleton()->free_rid(engine.spare_tlas);
++		engine.spare_tlas = RID();
++	}
++	engine.spare_tlas_capacity = 0;
++	if (engine.staging_material_table.is_valid()) {
++		RD::get_singleton()->free_rid(engine.staging_material_table);
++		engine.staging_material_table = RID();
++	}
+ 	engine.material_rows.reset();
+ 	engine.caster_materials.reset();
+ 	if (engine.material_table.is_valid()) {
+@@ -6047,6 +6060,11 @@ void RenderForwardClustered::_openrc_rt_engine_free_mesh(RID p_mesh) {
+ 	}
+ 	engine.meshes.erase(p_mesh);
+ 
++	if (freed) {
++		// Either slot may refer to this BLAS, including a retained pair after a failed attempt.
++		engine.material_publication = {};
++		engine.material_result = "retired";
++	}
+ 	if (freed && engine.tlas_valid) {
+ 		// The TLAS may reference a freed BLAS: the empty TLAS is bound until the next update rebuilds it.
+ 		engine.tlas_valid = false;
+@@ -6077,13 +6095,15 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["caster_spheres"] = spheres;
+ 	r_status["debug_flags"] = (int64_t)ubo.debug_flags;
+ 	if (ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+-		const bool published = engine.enabled && engine.tlas_valid && engine.material_generation != 0 &&
+-				engine.material_generation == engine.update_serial && openrc_rt.scene_tlas == engine.tlas;
+-		r_status["material_probe_count"] = published ? engine.material_rows.size() : 0;
+-		r_status["material_probe_generation"] = (int64_t)(published ? engine.material_generation : 0);
++		const auto &pair = engine.material_publication;
++		const bool published = engine.enabled && engine.sun_valid && pair.generation != 0;
++		r_status["material_probe_count"] = published ? pair.rows : 0;
++		r_status["material_probe_generation"] = (int64_t)(published ? pair.generation : 0);
++		r_status["material_probe_attempt"] = (int64_t)engine.update_serial;
++		r_status["material_probe_result"] = engine.material_result;
+ 		if (published) {
+-			// Borrowed as a pair by a synchronous render-thread research query only.
+-			r_status["material_probe_tlas"] = engine.tlas;
++			// Bind and record the query in this render-thread callback. RD orders later slot reuse.
++			r_status["material_probe_tlas"] = pair.tlas;
+ 			r_status["material_probe_table"] = engine.material_table;
+ 		}
+ 	}
+@@ -6239,6 +6259,11 @@ bool RenderForwardClustered::openrc_rt_set_engine_scene_enabled(bool p_enabled)
+ 		return false;
+ 	}
+ 	if (p_enabled == engine.enabled) {
++		// SceneCull calls enable again on a scenario handoff. The previous world's pair is no longer eligible.
++		if (p_enabled) {
++			engine.material_publication = {};
++			engine.material_result = "unpublished";
++		}
+ 		return engine.enabled;
+ 	}
+ 
+@@ -6327,7 +6352,6 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		memset(engine.caster_traced.ptr(), 0, p_caster_count);
+ 	}
+ 	const bool material_probe = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE;
+-	engine.material_generation = 0;
+ 	engine.material_rows.clear();
+ 	engine.instances.clear();
+ 	engine.spheres.clear();
+@@ -6576,6 +6600,18 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		engine.multimesh_items.erase(multimesh_rid);
+ 	}
+ 
++	// An empty or unrepresentable current scene must withdraw both handles even if its TLAS cannot build.
++	const bool has_material_rows = engine.tlas_instances > 0 && engine.tlas_instances == engine.material_rows.size();
++	if (material_probe && !has_material_rows) {
++		engine.material_publication = {};
++		engine.material_result = engine.tlas_instances == 0 ? "empty" : "capacity_exceeded";
++	}
++	// Preserve the last complete pair until both stages succeed. After a failed attempt
++	// the current writable slot is already distinct from the published slot.
++	if (material_probe && engine.material_publication.tlas.is_valid() && engine.tlas == engine.material_publication.tlas) {
++		SWAP(engine.tlas, engine.spare_tlas);
++		SWAP(engine.tlas_capacity, engine.spare_tlas_capacity);
++	}
+ 	// TLAS: rebuilt every frame, capacity grown geometrically.
+ 	if (engine.tlas.is_null() || engine.instances.size() > engine.tlas_capacity) {
+ 		uint32_t capacity = MAX(engine.tlas_capacity * 2, OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY);
+@@ -6584,6 +6620,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		}
+ 		RID tlas = rd->tlas_create(capacity, RD::ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT);
+ 		if (tlas.is_null()) {
++			engine.material_result = "build_failed";
+ 			engine.error = "TLAS creation failed (capacity " + itos(capacity) + ")";
+ 			engine.tlas_valid = false;
+ 			_openrc_rt_engine_publish();
+@@ -6599,9 +6636,13 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		engine.tlas_capacity = capacity;
+ 		rd->set_resource_name(tlas, "OpenRC RT engine TLAS");
+ 	}
+-	engine.tlas_valid = rd->tlas_build(engine.tlas, engine.instances) == OK;
++	const bool inject_build_failure = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_FAIL_BUILD;
++	engine.tlas_valid = !inject_build_failure && rd->tlas_build(engine.tlas, engine.instances) == OK;
+ 	if (!engine.tlas_valid) {
+-		engine.error = "TLAS build failed";
++		engine.material_result = "build_failed";
++		if (!inject_build_failure) {
++			engine.error = "TLAS build failed";
++		}
+ 	} else if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && engine.tlas_instances > 0 && engine.tlas_instances <= OPENRC_RT_SURFACE_CAPACITY) {
+ 		// MultiMesh expansion and failed-surface rollback are complete. A failed upload leaves ordinary packed colour active.
+ 		if (engine.surface_table.is_null()) {
+@@ -6623,12 +6664,22 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		}
+ 	}
+ 
+-	if (material_probe && engine.tlas_valid && engine.tlas_instances > 0 && engine.tlas_instances == engine.material_rows.size()) {
+-		if (engine.material_table.is_null()) {
+-			engine.material_table = rd->storage_buffer_create(OPENRC_RT_SURFACE_CAPACITY * sizeof(OpenRCRTMaterialRow));
++	if (material_probe && has_material_rows && engine.tlas_valid) {
++		// Keep the H1 row layout; a trailer lets the GPU identify the publication it actually read.
++		const uint32_t generation[] = { uint32_t(engine.update_serial), uint32_t(engine.update_serial >> 32) };
++		const uint32_t row_bytes = engine.tlas_instances * sizeof(OpenRCRTMaterialRow);
++		if (engine.staging_material_table.is_null()) {
++			engine.staging_material_table = rd->storage_buffer_create(OPENRC_RT_SURFACE_CAPACITY * sizeof(OpenRCRTMaterialRow) + sizeof(generation));
+ 		}
+-		if (engine.material_table.is_valid() && rd->buffer_update(engine.material_table, 0, engine.tlas_instances * sizeof(OpenRCRTMaterialRow), engine.material_rows.ptr()) == OK) {
+-			engine.material_generation = engine.update_serial;
++		const bool inject_upload_failure = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_FAIL_UPLOAD;
++		if (engine.staging_material_table.is_valid() &&
++				rd->buffer_update(engine.staging_material_table, 0, row_bytes, engine.material_rows.ptr()) == OK && !inject_upload_failure &&
++				rd->buffer_update(engine.staging_material_table, row_bytes, sizeof(generation), generation) == OK) {
++			SWAP(engine.material_table, engine.staging_material_table);
++			engine.material_publication = { engine.tlas, engine.tlas_instances, engine.update_serial };
++			engine.material_result = "ready";
++		} else {
++			engine.material_result = "upload_failed";
+ 		}
+ 	}
+ 
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 5ced73c..6a97c21 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -873,7 +873,15 @@ private:
+ 		LocalVector<uint32_t> surface_colors;
+ 		RID material_table;
+ 		uint64_t last_material_probe_instance = 0;
+-		uint64_t material_generation = 0; // Zero until both the TLAS and its rows are ready.
++		RID staging_material_table;
++		RID spare_tlas;
++		uint32_t spare_tlas_capacity = 0;
++		struct MaterialPublication {
++			RID tlas; // Alias of tlas or spare_tlas; neither may be overwritten while published.
++			uint32_t rows = 0;
++			uint64_t generation = 0;
++		} material_publication;
++		const char *material_result = "empty";
+ 		LocalVector<OpenRCRTMaterialRow> material_rows;
+ 		LocalVector<OpenRCRTMaterialRow> caster_materials; // Admitted surfaces of the current caster, before expansion.
+ 		uint32_t surface_table_count = 0;
+@@ -1023,6 +1031,8 @@ private:
+ 		OPENRC_RT_SURFACE_BINDING = 41,
+ 		OPENRC_RT_DEBUG_SURFACE_TABLE = 4,
+ 		OPENRC_RT_DEBUG_MATERIAL_TABLE = 8,
++		OPENRC_RT_DEBUG_FAIL_UPLOAD = 16, // Research fault injection; no invalid Vulkan operation.
++		OPENRC_RT_DEBUG_FAIL_BUILD = 32,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_MAX_SPHERES = 16,
+ 		OPENRC_RT_MAX_LIGHTS = 16, // 0016: was 8. Equal to RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS.
+diff --git a/servers/rendering/renderer_scene_cull.cpp b/servers/rendering/renderer_scene_cull.cpp
+index 6cbaae5..2a0c3e8 100644
+--- a/servers/rendering/renderer_scene_cull.cpp
++++ b/servers/rendering/renderer_scene_cull.cpp
+@@ -1341,7 +1341,7 @@ void RendererSceneCull::openrc_rt_set_engine_scene(RID p_scenario, bool p_enable
+ 	// One scenario at a time: a different scenario takes the caster scene over from the next frame on.
+ 	_openrc_rt_clear_traced(openrc_rt_engine_scenario);
+ 	openrc_rt_engine_frame = UINT64_MAX;
+-	if (scene_render->openrc_rt_set_engine_scene_enabled(true)) {
++	if (openrc_rt_engine_scenario == p_scenario || scene_render->openrc_rt_set_engine_scene_enabled(true)) {
+ 		openrc_rt_engine_scenario = p_scenario;
+ 	} else {
+ 		openrc_rt_engine_scenario = RID();
