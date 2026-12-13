@@ -9,6 +9,7 @@ extends PanelContainer
 
 const Widgets := preload("res://ui/widgets.gd")
 const UpdateCheck := preload("res://app_state/update_check.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
 
 ## Download was pressed: `url` is the trusted release page (app_state/update_check.gd notice).
 signal download_requested(url: String)
@@ -42,10 +43,13 @@ func _init() -> void:
 	_row.add_child(_texts)
 	label = Widgets.label("", "SecondaryLabel", false, false) # built with tr()
 	label.name = "Text"
+	label.mouse_filter = Control.MOUSE_FILTER_PASS # the full version is available in the tooltip
 	detail = Widgets.label("", "SecondaryLabel", false, false)
 	detail.name = "Size"
 	detail.visible = false
 	for line: Label in [label, detail]:
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.max_lines_visible = 3
 		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_texts.add_child(line)
 	download_button = Widgets.button("Download", "", "Download")
@@ -56,7 +60,6 @@ func _init() -> void:
 	hide_button.pressed.connect(_on_hide)
 	var buttons: Array[Button] = [download_button, later_button, hide_button]
 	for index in buttons.size():
-		buttons[index].add_theme_font_size_override("font_size", 16)
 		buttons[index].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(buttons[index])
 	for index in buttons.size():
@@ -74,8 +77,8 @@ func show_release(release: Dictionary) -> void:
 	visible = true
 
 
-## Let the actions wrap inside the space Home leaves next to its active page.
-func fit_into(available_width: float, right_margin: float, top: float) -> void:
+## Let the actions wrap next to the active page. Return the width Home must reserve for the card.
+func fit_into(available_width: float, right_margin: float, top: float) -> float:
 	var padding := get_theme_stylebox("panel").get_minimum_size().x
 	var text_width := 0.0
 	for line: Label in [label, detail]:
@@ -83,14 +86,21 @@ func fit_into(available_width: float, right_margin: float, top: float) -> void:
 			var font := line.get_theme_font("font")
 			text_width = maxf(text_width, ceilf(font.get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				line.get_theme_font_size("font_size")).x))
-	_texts.custom_minimum_size.x = clampf(text_width, 0.0, maxf(0.0, available_width - padding))
-	var width := _texts.custom_minimum_size.x + padding
+	var actions_width := 0.0
+	var button_font_size := UiTheme._font_size(16)
 	for button: Button in [download_button, later_button, hide_button]:
-		width += button.get_combined_minimum_size().x + _row.get_theme_constant("h_separation")
-	offset_left = -right_margin - minf(available_width, width)
+		if button.get_theme_font_size("font_size") != button_font_size:
+			button.add_theme_font_size_override("font_size", button_font_size)
+		var button_width := button.get_combined_minimum_size().x
+		available_width = maxf(available_width, button_width + padding)
+		actions_width += button_width + _row.get_theme_constant("h_separation")
+	_texts.custom_minimum_size.x = minf(text_width, available_width - padding)
+	var width := minf(available_width, _texts.custom_minimum_size.x + actions_width + padding)
+	offset_left = -right_margin - width
 	offset_right = -right_margin
 	offset_top = top
 	offset_bottom = top
+	return width
 
 
 func _notification(what: int) -> void:

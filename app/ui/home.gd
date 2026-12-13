@@ -188,7 +188,7 @@ var aircraft_status_label: Label
 var aircraft_preview_label: Label
 var limits_label: Label
 ## UI-16: the update card (ui/update_notice.gd), created the first time show_update() is called.
-var update_notice: Control
+var update_notice: UpdateNotice
 var _fly_sent := false
 ## UI-06d-R1: frames before the column's scroll follows the keyboard focus (see _process).
 var _settle_frames := 3
@@ -1440,7 +1440,7 @@ func _apply_responsive_layout() -> void:
 	# Large text needs room to wrap inside the bounded rail. Save each button's authored wrap mode so a live
 	# return to normal text restores its original presentation, including after a language change.
 	for button: Button in find_children("*", "Button", true, false):
-		if button == language_button or button == settings_button:
+		if button == language_button or button == settings_button or (update_notice != null and update_notice.is_ancestor_of(button)):
 			continue
 		if not button.has_meta(HOME_AUTOWRAP_META):
 			button.set_meta(HOME_AUTOWRAP_META, button.autowrap_mode)
@@ -1548,8 +1548,21 @@ func _apply_responsive_layout() -> void:
 		aircraft_name_label.text = _aircraft_display_name()
 		_left_layout.queue_sort()
 		_scroll.queue_sort()
-	if update_notice != null:
-		update_notice.offset_top = maxf(112.0, _header_actions.get_global_rect().end.y + 16.0)
+	_place_update_notice()
+
+
+func _place_update_notice() -> void:
+	if update_notice == null or not update_notice.visible or not is_inside_tree():
+		return
+	var occupied: Control = _hangar_panel if is_hangar_shown() else _left_layout
+	if _catalog_detail.visible:
+		occupied = _catalog_detail
+	var right_margin := -_header_actions.offset_right
+	var width := size.x - right_margin - occupied.get_rect().end.x - 16.0
+	var notice_width := update_notice.fit_into(maxf(0.0, width), right_margin, maxf(112.0, _header_actions.get_rect().end.y + 16.0))
+	if _catalog_detail.visible:
+		# At enlarged scales the longest translated button can need part of the detail column.
+		_catalog_detail.offset_right = minf(_catalog_detail.offset_right, size.x - right_margin - notice_width - 16.0)
 
 
 ## UI-40p: Radio & controls is a destination in the rail on the desktop layout, with the input chip in the header.
@@ -2440,25 +2453,30 @@ func show_update(info: Dictionary) -> void:
 		update_notice.download_requested.connect(func(url: String) -> void: update_download_requested.emit(url))
 		update_notice.hide_requested.connect(_on_update_hidden)
 		update_notice.later_requested.connect(_on_update_later)
+		update_notice.hidden.connect(_queue_responsive_layout)
 		add_child(update_notice)
-		update_notice.offset_top = maxf(112.0, _header_actions.get_global_rect().end.y + 16.0)
 	update_notice.show_release(info)
+	_apply_responsive_layout()
 
 
 func hide_update() -> void:
 	if update_notice != null:
+		var focused := get_viewport().gui_get_focus_owner()
+		var restore_focus := focused != null and update_notice.is_ancestor_of(focused)
 		update_notice.visible = false
+		if restore_focus:
+			_focus_launch_action()
 
 
 ## Hide leaves no focused control behind: the keyboard goes back to Fly (or the next arrow for a preview).
 func _on_update_hidden(tag: String) -> void:
 	update_hidden.emit(tag)
-	(fly_button if not fly_button.disabled else next_button).grab_focus()
+	_focus_launch_action()
 
 
 func _on_update_later(tag: String) -> void:
 	update_later.emit(tag)
-	(fly_button if not fly_button.disabled else next_button).grab_focus()
+	_focus_launch_action()
 
 
 ## The interface language in use, as a Preferences.LANGUAGES code ("en" when the locale is not one of ours).

@@ -10,6 +10,7 @@ const UiTheme := preload("res://ui/ui_theme.gd")
 const UpdateCheck := preload("res://app_state/update_check.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
+const UiInput := preload("res://ui/ui_input.gd")
 const FakeReleases := preload("res://tests/fake_releases.gd")
 
 const FIXTURE := "res://tests/fixtures/github_releases.json"
@@ -39,6 +40,8 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	await ui.settle()
 	await _card()
+	await _page_layouts()
+	await _catalog_detail_width()
 	await _route()
 	for path in [PREFS, PREFS + ".bad", STATE]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -119,8 +122,123 @@ func _card() -> void:
 	home.show_update({ tag = "v0.1.0-rc9", version = "0.1.0-rc9", url = RC8.url, published = "" })
 	await ui.settle()
 	_check("a newer release shows the same card again", notice.visible and notice.label.text == "Update available: 0.1.0-rc9")
+	notice.download_button.grab_focus()
+	home.hide_update()
+	_check("withdrawing the focused card returns focus to Fly", ui.focus_name() == "Fly", ui.focus_name())
+	home.show_update(RC8)
+	home.settings_button.grab_focus()
+	home.hide_update()
+	_check("withdrawing a card leaves unrelated focus alone", home.settings_button.has_focus(), ui.focus_name())
+	home.show_update(RC8)
+	notice.download_button.grab_focus()
+	await ui.tap(KEY_TAB)
+	_check("Tab reaches Later", notice.later_button.has_focus(), ui.focus_name())
+	UiInput.set_gamepad(UiDriver.FAKE_DEVICE)
+	await ui.joy_button(JOY_BUTTON_DPAD_RIGHT)
+	_check("selected gamepad reaches Skip", notice.hide_button.has_focus(), ui.focus_name())
+	UiInput.isolate_joypads()
 	home.queue_free()
 	await ui.settle()
+
+
+func _page_layouts() -> void:
+	var release := RC8.merged({size = 1501341464})
+	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = resolution
+		for scale: float in [1.0, 2.0]:
+			UiTheme.text_scale = scale
+			var home := Home.new()
+			root.add_child(home)
+			home.show_update(release)
+			for language: String in Preferences.LANGUAGES:
+				TranslationServer.set_locale(language)
+				for page in 3:
+					home._select_page(page)
+					await ui.settle()
+					var card := home.update_notice.get_global_rect()
+					var overlaps: Array[String] = []
+					for kind: String in ["BaseButton", "LineEdit"]:
+						for control: Control in home.find_children("*", kind, true, false):
+							if control.is_visible_in_tree() and not home.update_notice.is_ancestor_of(control) \
+									and card.intersects(control.get_global_rect()):
+								overlaps.append(str(control.name))
+					_check("%s %s %s%% page %s: notice fits and clears Home controls" % [resolution, language, scale * 100, page],
+						home.get_global_rect().encloses(card) and overlaps.is_empty()
+						and (not home._catalog_detail.visible or not card.intersects(home._catalog_detail.get_global_rect()))
+						and home.update_notice.label.get_line_count() <= home.update_notice.label.max_lines_visible
+						and home.update_notice.detail.get_line_count() <= home.update_notice.detail.max_lines_visible
+						and card.encloses(home.update_notice.hide_button.get_global_rect()), "%s %s" % [card, overlaps])
+			home.free()
+			if resolution.y == 720:
+				for language: String in ["en", "es"]:
+					TranslationServer.set_locale(language)
+					for arrival: String in ["none", "before", "after"]:
+						await _target_click(scale, language, arrival, release)
+	UiTheme.text_scale = 1.0
+	TranslationServer.set_locale("en")
+
+
+func _target_click(scale: float, language: String, arrival: String, release: Dictionary) -> void:
+	var home := Home.new()
+	root.add_child(home)
+	if arrival == "before":
+		home.show_update(release)
+	home._select_page(1 if scale == 1.0 else 0)
+	if arrival == "after":
+		home.show_update(release)
+	await ui.settle()
+	var family := "drone" if language == "en" else "airplane"
+	var target: Button = home._hangar_filter_buttons[family] if scale == 1.0 else home._page_buttons[1]
+	await _click(target)
+	_check("%s %s%% %s notice: target receives click" % [language, scale * 100, arrival],
+		home._hangar_filter == family if scale == 1.0 else home._pages[1].visible)
+	home.free()
+
+
+func _click(button: Button) -> void:
+	var position := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	root.push_input(motion, true)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		root.push_input(click, true)
+	await ui.settle()
+
+
+func _catalog_detail_width() -> void:
+	root.size = Vector2i(1600, 900)
+	TranslationServer.set_locale("ja")
+	UiTheme.text_scale = 2.0
+	var home := Home.new()
+	root.add_child(home)
+	home._select_page(1)
+	await ui.settle()
+	var full_width := home._catalog_detail.size.x
+	var refreshed_width := 0.0
+	for dismissal: String in ["withdraw", "later", "skip"]:
+		home.show_update(RC8.merged({size = 1501341464}) if dismissal == "withdraw" else RC8)
+		await ui.settle()
+		if dismissal == "withdraw":
+			_check("long translated actions borrow room from the detail column", home._catalog_detail.size.x < full_width)
+			home.show_update(RC8)
+			await ui.settle()
+			refreshed_width = home._catalog_detail.size.x
+			home.hide_update()
+		else:
+			_check("same-tag package removal agrees with a fresh card", is_equal_approx(home._catalog_detail.size.x, refreshed_width))
+			var action := home.update_notice.later_button if dismissal == "later" else home.update_notice.hide_button
+			action.grab_focus()
+			await ui.tap(KEY_ENTER)
+		await ui.settle()
+		_check("%s restores the full detail column" % dismissal, not home.update_notice.visible and is_equal_approx(home._catalog_detail.size.x, full_width))
+	home.free()
+	root.size = Vector2i(1280, 720)
+	TranslationServer.set_locale("en")
+	UiTheme.text_scale = 1.0
 
 
 ## The interactive route with the checker.
@@ -272,6 +390,57 @@ func _route() -> void:
 	await _wait_idle(quiet, server)
 	_check("automatic off: the manual answer arrives", server.requests.size() == requests_before + 1
 		and quiet.update_checker.status().kind != UpdateCheck.STATUS_NOT_CHECKED, str(quiet.update_checker.status()))
+	# Opt back into the build's preview channel to exercise a real same-tag republication through Home.
+	quiet.update_checker.cooldown_s = 0.0
+	quiet.update_checker.set_channel("preview")
+	var announcements := []
+	quiet.update_checker.update_available.connect(func(info: Dictionary) -> void: announcements.append(info.tag))
+	var releases: Array = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE).replace("0.1.0-rc7", "0.1.0-rc8"))
+	var packages: Array = releases[0].assets
+	quiet.open_settings(quiet.home.settings_button)
+	var manual_settings: Node = quiet.screens.get_screen("settings")
+	manual_settings._show_category(1)
+	await ui.settle()
+	var check_now: Button = manual_settings.find_child("CheckUpdatesNow", true, false)
+	var manual_status: Label = manual_settings.find_child("UpdateStatus", true, false)
+	for bytes: int in [250000000, 0, 400000000]:
+		for asset: Dictionary in packages:
+			asset.size = bytes
+		releases[0].assets = packages if bytes > 0 else []
+		server.publish(JSON.stringify(releases), '"%d"' % bytes)
+		check_now.grab_focus()
+		await ui.tap(KEY_ENTER)
+		await _wait_idle(quiet, server)
+		var card: Control = quiet.home.update_notice
+		var summary := "Version 0.1.0-rc8 is available (%s download)." % UpdateCheck.format_bytes(bytes) if bytes > 0 \
+			else "Version 0.1.0-rc8 is available, but it has no package for this system."
+		_check("republished package %d: cache, Settings and Home agree" % bytes,
+			UpdateCheck.load_state(STATE).latest_size == bytes and manual_status.text.begins_with(summary)
+			and card != null and card.visible and card.detail.visible == (bytes > 0)
+			and card.detail.text == ("Download: %s" % UpdateCheck.format_bytes(bytes) if bytes > 0 else ""), manual_status.text)
+	manual_settings.close()
+	await ui.settle()
+	_check("one announcement for the republished tag", announcements == ["v0.1.0-rc8"], str(announcements))
+	if quiet.home.update_notice != null:
+		quiet.home.update_notice.later_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		releases[0].assets = []
+		server.publish(JSON.stringify(releases), '"later"')
+		quiet.check_updates_now()
+		await _wait_idle(quiet, server)
+		_check("Later still suppresses the republished tag", not quiet.home.update_notice.visible and quiet._update_info.is_empty())
+		server.publish(JSON.stringify(releases).replace("0.1.0-rc8", "0.1.0-rc9"), '"new-tag"')
+		quiet.check_updates_now()
+		await _wait_idle(quiet, server)
+		_check("new tag is announced after Later", quiet.home.update_notice.visible and announcements == ["v0.1.0-rc8", "v0.1.0-rc9"])
+		quiet.home.update_notice.hide_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		releases[0].assets = packages
+		server.publish(JSON.stringify(releases).replace("0.1.0-rc8", "0.1.0-rc9"), '"skipped"')
+		quiet.check_updates_now()
+		await _wait_idle(quiet, server)
+		_check("replacing the skipped package updates the cache and leaves Home quiet", UpdateCheck.load_state(STATE).latest_size == 400000000
+			and UpdateCheck.load_state(STATE).hidden_tag == "v0.1.0-rc9" and not quiet.home.update_notice.visible)
 	await ui.close_app(quiet)
 	server.stop()
 
