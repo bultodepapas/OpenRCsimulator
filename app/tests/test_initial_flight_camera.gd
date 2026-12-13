@@ -1,9 +1,24 @@
 ## First-current-camera and staged completion are valid before the first Main process frame.
 extends SceneTree
 
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
 const Frames := preload("res://render/frames.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
+
+# Isolate the ordering of the inset and the Sun cue without a ray-capable device.
+class TracedShadow extends Node:
+	var held := false
+
+	func owns_aircraft() -> bool:
+		return not held
+
+	func yield_ownership() -> void:
+		held = true
+
+	func resume() -> void:
+		held = false
+
 
 class TrackedFlight extends "res://main.gd":
 	var render_calls := 0
@@ -144,6 +159,36 @@ func _run() -> void:
 		_check("quick-flight priming preserves checkpoint bytes without processing, input or time", quick.process_calls == 0
 			and quick.input_reads == 0 and quick.prime_tick == 0 and quick.session.sim.tick == 0
 			and quick.session.sim.time() == 0.0 and quick._camera_dt == 0.0 and quick.prime_state_unchanged)
+		# A cut from a near camera to the pilot must expose the cue in the same frame.
+		ShadowSettings.apply({"shadow_technique": "auto", "shadow_aircraft_cue": "sun"})
+		var sun := ShadowSettings.casting_sun(quick._shadow.get_world_3d())
+		if sun == null:
+			sun = DirectionalLight3D.new()
+			quick.add_child(sun)
+			ShadowSettings.apply_sun(sun, true)
+		sun.directional_shadow_max_distance = 300.0
+		sun.directional_shadow_fade_start = 0.8
+		quick._camera.far = 5000.0
+		quick._rig.set_view("pilot")
+		expected.pos = _eye(quick.field.pilot) + Vector3(0, 0, -270)
+		quick._camera.global_transform = Transform3D(Basis.IDENTITY, expected.pos + Vector3(0, 0, 5))
+		quick._render_pose(expected, quick.session.surfaces(), 0.0)
+		var depth := -(quick._camera.global_transform.affine_inverse() * quick._shadow.global_position).z
+		var material := quick._shadow.material_override as StandardMaterial3D
+		_check("pilot cut uses the final camera for the first fade frame without stepping flight",
+			depth > 240.0 and depth < 300.0 and material.albedo_color.a > 0.0 and quick.prime_state_unchanged)
+		var traced := TracedShadow.new()
+		quick._ray_tracing = traced
+		quick._rig.magnifier = "on"
+		quick._render_pose(expected, quick.session.surfaces(), 0.0)
+		_check("opening the magnifier yields tracing before the same frame's cue",
+			quick._magnifier.shown and traced.held and material.albedo_color.a > 0.0)
+		quick._rig.magnifier = "off"
+		quick._render_pose(expected, quick.session.surfaces(), 0.0)
+		_check("closing the magnifier respects the returned shadow owner immediately",
+			not quick._magnifier.shown and not traced.held and material.albedo_color.a == 0.0)
+		quick._ray_tracing = null
+		traced.free()
 	quick.free()
 	await process_frame
 	var direct := TrackedFlight.new()

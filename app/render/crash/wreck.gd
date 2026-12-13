@@ -125,7 +125,7 @@ var _shadow_policy_enabled := true
 ## Ambient contact darkening belongs to SSAO, not to these planes.
 var shadow_strength_provider := Callable()
 var _shadow_base_alpha := PackedFloat32Array()
-var _shadow_light := 1.0
+var _shadow_drawn_alpha := PackedFloat64Array()
 var _groups: Array[Dictionary] = []
 var _prepared_groups: Array[Dictionary] = []
 var _member_records: Array[Dictionary] = []
@@ -210,6 +210,8 @@ func apply_shadow_policy() -> void:
 		for index in _shadows.size():
 			_update_contact_shadow(index)
 	_shadow_policy_enabled = enabled
+	if enabled:
+		_refresh_shadow_light()
 
 
 ## Make a hidden, shared-mesh copy and precompute natural separation groups before flight.
@@ -470,7 +472,7 @@ func reset() -> void:
 	_c3_contact_exposure_index_j = 0.0
 	_invalidate_all_shadow_cache()
 	# SA-20: no stale light share or plane opacity carries into the next crash.
-	_shadow_light = 1.0
+	_shadow_drawn_alpha.fill(-1.0)
 	_shadow_base_alpha.fill(0.0)
 	if _bodies.is_empty():
 		_started = false
@@ -613,8 +615,10 @@ func core_position() -> Variant:
 func _process(delta: float) -> void:
 	if _shadow_policy_revision != ShadowSettings.revision:
 		apply_shadow_policy()
-	_refresh_shadow_light() # also while paused: the camera and the light can still change
-	if not _started or _paused:
+	if not _started:
+		return
+	if _paused:
+		_refresh_shadow_light() # the camera and the light can still change
 		return
 	var dt := maxf(_finite_number(delta, 0.0), 0.0)
 	_elapsed_s += dt
@@ -630,6 +634,7 @@ func _process(delta: float) -> void:
 				_max_speed_seen_mps = maxf(_max_speed_seen_mps, sqrt(speed_sq))
 	for i in range(_bodies.size()):
 		_update_contact_shadow(i)
+	_refresh_shadow_light()
 
 
 func _ensure_pool() -> void:
@@ -678,6 +683,7 @@ func _ensure_pool() -> void:
 		_shadow_cache_transforms.append(Transform3D.IDENTITY)
 		_shadow_cache_shape_sizes.append(Vector3.ZERO)
 		_shadow_base_alpha.append(0.0)
+		_shadow_drawn_alpha.append(-1.0)
 		var shadow := MeshInstance3D.new()
 		shadow.name = "WreckContactShadow_%02d" % _shadows.size()
 		shadow.mesh = _shadow_mesh
@@ -1330,35 +1336,39 @@ func _update_contact_shadow(index: int) -> void:
 	_shadow_cache_valid[index] = 1
 
 
-## SA-20: a plane's geometric opacity scaled by the current light share; hidden when it would not show.
+## Both wreck families publish geometric coverage before resolving the light.
 func _apply_shadow_alpha(index: int, alpha: float) -> void:
 	_shadow_base_alpha[index] = alpha
-	var shown := alpha * _shadow_light
-	_shadows[index].visible = shown > 0.002
-	_shadow_materials[index].set_shader_parameter("opacity", shown)
+	if not _started:
+		_publish_shadow(index, alpha)
 
 
-## SA-20: celestial strength times the native handoff at the wreck, applied to every live plane when it changes.
+func _publish_shadow(index: int, shown: float) -> void:
+	var visible_now := shown > 0.002
+	if _shadows[index].visible != visible_now:
+		_shadows[index].visible = visible_now
+	if _shadow_drawn_alpha[index] != shown:
+		_shadow_drawn_alpha[index] = shown
+		_shadow_materials[index].set_shader_parameter("opacity", shown)
+
+
+## SA-20: evaluate the native fade at each final contact, including sleeping fragments.
 func _refresh_shadow_light() -> void:
-	if not _started or not ShadowSettings.projected_enabled():
-		_shadow_light = 1.0 # recomputed from scratch when planes return
+	if not _started or not ShadowSettings.projected_enabled() or not is_inside_tree():
 		return
-	var light := 1.0
+	var strength := 1.0
 	if shadow_strength_provider.is_valid():
-		light = clampf(float(shadow_strength_provider.call()), 0.0, 1.0)
-	if light > 0.0:
-		for index in mini(_shadows.size(), _bodies.size()):
-			if _bodies[index].visible and _shadow_base_alpha[index] > 0.0:
-				light *= ShadowCue.native_handoff(_shadows[index])
-				break
-	if absf(light - _shadow_light) < 0.004 and (light > 0.0) == (_shadow_light > 0.0):
-		return
-	_shadow_light = light
+		strength = clampf(float(shadow_strength_provider.call()), 0.0, 1.0)
+	var sun := ShadowSettings.casting_sun(get_world_3d())
+	var camera := get_viewport().get_camera_3d()
+	var view := camera.global_transform.affine_inverse() if camera != null else Transform3D.IDENTITY
 	for index in mini(_shadows.size(), _bodies.size()):
 		if _bodies[index].visible:
-			var shown := _shadow_base_alpha[index] * light
-			_shadows[index].visible = shown > 0.002
-			_shadow_materials[index].set_shader_parameter("opacity", shown)
+			var shown := _shadow_base_alpha[index] * strength
+			if shown > 0.0 and sun != null:
+				var depth := -(view * _shadows[index].global_position).z if camera != null else 0.0
+				shown *= ShadowCue.native_handoff_depth(depth, sun, camera)
+			_publish_shadow(index, shown)
 
 
 func _invalidate_shadow_cache(index: int) -> void:

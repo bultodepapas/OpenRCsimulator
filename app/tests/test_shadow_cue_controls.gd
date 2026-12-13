@@ -11,6 +11,14 @@ var _checks := 0
 var _failures := 0
 
 
+class RaisedTerrain extends Node:
+	var queries := 0
+
+	func render_terrain_sample(_north: float, _east: float) -> PackedFloat64Array:
+		queries += 1
+		return PackedFloat64Array([2.0])
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -115,7 +123,8 @@ func _main_shadow_presentation() -> void:
 	flight._airplane = {"root": model}
 	flight._shadow = carrier
 	var pose := {"basis": Basis.IDENTITY, "pos": Vector3(1, 3, 2)}
-	var sun: Vector3 = flight._update_aircraft_shadow(pose, false)
+	var sun: Vector3 = flight._camera_light_direction(false)
+	flight._update_aircraft_shadow(pose, false)
 	_check("Main sends the current sun direction to the projected cue", receiver.visible
 		and (mask.get_shader_parameter("light_direction") as Vector3).is_equal_approx(sun.normalized()))
 	_press_v(flight)
@@ -126,7 +135,7 @@ func _main_shadow_presentation() -> void:
 	flight._update_aircraft_shadow(pose, false)
 	_check("Main applies a changed Off preference", flight._shadow_mode == "off" and not receiver.visible)
 	_press_v(flight)
-	sun = flight._update_aircraft_shadow(pose, false)
+	flight._update_aircraft_shadow(pose, false)
 	_check("Main renders Sun when V follows saved Off", flight._shadow_mode == "sun" and receiver.visible
 		and (mask.get_shader_parameter("light_direction") as Vector3).is_equal_approx(sun.normalized()))
 	flight.free()
@@ -157,7 +166,8 @@ func _cue_rules() -> void:
 	flight._shadow = carrier
 	flight._lighting = {"sun_elevation_deg": 2.0, "sun_azimuth_deg": 250.0, "shadow_strength": 1.0}
 	var pose := {"basis": Basis.IDENTITY, "pos": Vector3(1, 3, 2)}
-	var returned: Vector3 = flight._update_aircraft_shadow(pose, true)
+	var returned: Vector3 = flight._camera_light_direction(true)
+	flight._update_aircraft_shadow(pose, true)
 	var bounded := Atmosphere.shadow_direction(flight._lighting)
 	_check("SA-06: a fixed 2° sun projects the cue along the field cues' bounded direction",
 		(mask.get_shader_parameter("light_direction") as Vector3).is_equal_approx(bounded.normalized())
@@ -357,6 +367,14 @@ func _native_handoff() -> void:
 	var full := Shadow.alpha(3.0)
 	_check("SA-02: Auto suppresses the Sun cue where the native sun draws the shadow", sun.shadow_enabled
 		and cue_alpha.call(20.0, "sun") == 0.0 and not receiver.visible)
+	# At 45 degrees this footprint centres near 239 m. A two-metre bank
+	# reaches into the native fade, while the normal field relief cannot.
+	var slant := Vector3(0, 1, 1).normalized()
+	var approach := Vector3(0, 3, -236)
+	_check("known field relief can skip the query inside native coverage",
+		Shadow.native_covers_ground(host, Basis.IDENTITY, approach, 1, 1, slant, 0.007))
+	_check("a possible bank crossing the fade keeps the terrain query",
+		not Shadow.native_covers_ground(host, Basis.IDENTITY, approach, 1, 1, slant, 2.0))
 	var band: float = cue_alpha.call(270.0, "sun")
 	# The engine fades by view depth at the receiving point: the footprint centre, not the aircraft.
 	var depth := -carrier.global_position.z
@@ -382,11 +400,51 @@ func _native_handoff() -> void:
 	host.free()
 
 
+func _first_fade_frame() -> void:
+	_select("auto", "sun")
+	var host := Node3D.new()
+	root.add_child(host)
+	var camera := Camera3D.new()
+	host.add_child(camera)
+	camera.current = true
+	var sun := DirectionalLight3D.new()
+	sun.directional_shadow_max_distance = 300.0
+	sun.directional_shadow_fade_start = 0.8
+	host.add_child(sun)
+	ShadowSettings.apply_sun(sun, true)
+	var model := _model("IncomingAircraft")
+	host.add_child(model)
+	var flight := Main.new()
+	var terrain := RaisedTerrain.new()
+	flight.session = terrain
+	flight._initialize_shadow_mode({})
+	flight._airplane = {"root": model}
+	flight._shadow = Shadow.create(host)
+	Shadow.bind_model(flight._shadow, model)
+	flight._lighting = {"sun_elevation_deg": 90.0, "sun_azimuth_deg": 0.0, "shadow_strength": 1.0}
+	var receiver: MeshInstance3D = flight._shadow.get_node("ProjectedShadow").receiver
+	for depth in [100.0, 270.0]:
+		model.position = Vector3(0, 5, -depth)
+		flight._update_aircraft_shadow({"basis": Basis.IDENTITY, "pos": model.position}, true)
+		if depth == 100.0:
+			_check("native owns the approach before fade", not receiver.visible)
+	_check("first fade frame uses the current elevated terrain", receiver.visible
+		and is_equal_approx(receiver.global_position.y, 2.0 + Projected.HEIGHT))
+	var before := terrain.queries
+	_select("off", "sun")
+	flight._update_aircraft_shadow({"basis": Basis.IDENTITY, "pos": model.position}, true)
+	_check("Off skips terrain and projected work", terrain.queries == before and not receiver.visible)
+	flight.free()
+	terrain.free()
+	host.free()
+
+
 func _run() -> void:
 	_flight_modes()
 	_main_shadow_presentation()
 	_cue_rules()
 	_native_handoff()
+	_first_fade_frame()
 	_projector_lifecycle()
 	_standalone_projector_entry()
 	_select("auto", "auto")
