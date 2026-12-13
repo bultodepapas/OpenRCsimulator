@@ -9,3 +9,11 @@ Windows RTX 3090, 621.40, Vulkan Forward+, 1920×1080. The renderer used the ser
 [Club pavilion](pavilion.json) passed eight checks on the 3,996-triangle procedural mesh. At overhead incidence the apron returned 0.557 against 0.570 inline and the shaded porch 0.141 against 0.137. At low incidence the forward wall overestimated red at 0.459 against 0.344. All six samples repeated exactly after restoring the overhead light.
 
 Rows contain estimated RGB, accumulated interpolation weight and a separate 512-direction inline RGB integral. Zero weight means the receiver must use its fallback. This compute fixture measures visibility with an analytic sky and black surfaces. It excludes material bounce, final receiver composition and flight. Both samplers share the scene and lighting function, so agreement is a diagnostic. The fixture is unsuitable as the independent P2 reference.
+
+## Snapped cascades
+
+[Uranio](scroll.json) ran eleven synthetic states on the RTX 3060 Ti, with the H5 solid-marked renderer and Khronos synchronization validation. Nine checks passed. Each focus has a 16³ level at 1 m spacing and another at 2 m. Coincident pilot and aircraft windows referenced 7,680 unique world cells. At separation they referenced 15,360. The allocated probe pool was 3,407,872 bytes and the queue and lookup tables used another 73,728 bytes.
+
+Each refresh updates up to 512 missing probes with 64 rays each, plus short relocation checks. With a 128-probe budget and a one-metre step both aircraft levels kept a valid result. The oldest resident sample at that step was eight ticks old (33 ms). Teleporting with no refresh withdrew both aircraft results while preserving the pilot result. A 128-probe update restored both aircraft levels. A change of light epoch discarded the old bright sample immediately. The next refresh returned 0.150 against 0.814 before the change. A 120-tick gap and a backward seek also withdrew stale data.
+
+The GPU stores single-bounce visibility estimates. The reference scheduler uses a CPU sort and uploads the whole indirection table. It has no flight cost qualification. The light step is a synthetic discontinuity. Real strobe timing and feedback from a previous bounce remain untested. After sharing the kernel, the Windows room and pavilion probes reproduced every original row.

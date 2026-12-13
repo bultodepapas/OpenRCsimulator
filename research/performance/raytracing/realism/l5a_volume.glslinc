@@ -18,6 +18,11 @@ struct Receiver {
 };
 layout(set=0,binding=1,std430) buffer Volume { Probe probes[]; };
 layout(set=0,binding=2,std430) buffer Points { Receiver points[]; };
+#ifdef SCROLL_VOLUME
+// Up to 512 unique (world cell, slot) updates followed by one indirection
+// table per view and level. A negative address requests the inline fallback.
+layout(set=0,binding=3,std430) readonly buffer Queue { ivec4 jobs[512]; int lookup[]; };
+#endif
 layout(push_constant,std430) uniform Params {
 	vec4 first_spacing;
 	vec4 sun_gain;
@@ -70,9 +75,15 @@ vec4 locate(vec3 cell) {
 }
 
 void update_volume(uint index, uint lane) {
+#ifdef SCROLL_VOLUME
+	ivec4 job = jobs[index];
+	index = uint(job.w);
+	ivec3 cell = job.xyz;
+#else
 	uvec3 dims = pc.shape_epoch.xyz;
+	uvec3 cell = uvec3(index % dims.x, (index/dims.x)%dims.y, index/(dims.x*dims.y));
+#endif
 	if (lane == 0u) {
-		uvec3 cell = uvec3(index % dims.x, (index/dims.x)%dims.y, index/(dims.x*dims.y));
 		placement = locate(vec3(cell));
 		probes[index].position_epoch = placement;
 	}
@@ -108,6 +119,11 @@ vec4 gather_light(vec3 p, vec3 normal) {
 		uvec3 bits = (uvec3(i) >> uvec3(0,1,2)) & uvec3(1);
 		uvec3 cell = base + bits;
 		uint id = cell.x + pc.shape_epoch.x * (cell.y + pc.shape_epoch.y * cell.z);
+#ifdef SCROLL_VOLUME
+		int slot = lookup[4096u * (pc.gather.x - 1u) + id];
+		if (slot < 0) { continue; }
+		id = uint(slot);
+#endif
 		vec4 probe = probes[id].position_epoch;
 		if (probe.w == 0.0 || probe.w != float(pc.gather.y)) { continue; }
 		vec3 a = mix(1.0-f, f, vec3(bits));
@@ -144,6 +160,9 @@ void main() {
 		return;
 	}
 	if (index >= pc.gather.z || lane != 0u) { return; }
+#ifdef SCROLL_VOLUME
+	index = pc.gather.x - 1u;
+#endif
 	vec3 p = points[index].position.xyz;
 	vec3 n = normalize(points[index].normal.xyz);
 	points[index].estimate = gather_light(p,n);

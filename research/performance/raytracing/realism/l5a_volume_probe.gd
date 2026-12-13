@@ -15,6 +15,7 @@ const STRIDE := 13 * 16
 
 var _first := Vector3(-2, 0.5, -2)
 var _sun_axis := Vector3.RIGHT
+var _capacity := COUNT
 var _volume: RID
 var _blocks := 0
 var _epoch := 1
@@ -117,13 +118,17 @@ func _check(label: String, passed: bool) -> void:
 		_report.errors.append(label)
 
 
+func _shader_source() -> String:
+	return FileAccess.get_file_as_string("res://realism/l5a_volume.glslinc")
+
+
 func _setup_gpu() -> void:
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
 		_report.errors.append("Missing device")
 		return
 	var source := RDShaderSource.new()
-	source.source_compute = FileAccess.get_file_as_string("res://realism/l5a_volume.glslinc")
+	source.source_compute = _shader_source()
 	var spirv := _rd.shader_compile_spirv_from_source(source, false)
 	if not spirv.compile_error_compute.is_empty():
 		_report.errors.append(spirv.compile_error_compute)
@@ -136,7 +141,7 @@ func _setup_gpu() -> void:
 		for v: Vector3 in [point[1], point[2], Vector3.ZERO, Vector3.ZERO]:
 			values.append_array(PackedFloat32Array([v.x, v.y, v.z, 0.0]))
 	_hits = _rd.storage_buffer_create(values.size() * 4, values.to_byte_array())
-	_volume = _rd.storage_buffer_create(STRIDE * COUNT)
+	_volume = _rd.storage_buffer_create(STRIDE * _capacity)
 	if not _pipeline.is_valid() or not _hits.is_valid() or not _volume.is_valid():
 		_report.errors.append("Invalid volume resources")
 

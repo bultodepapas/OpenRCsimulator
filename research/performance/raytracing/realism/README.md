@@ -215,3 +215,7 @@ The [volume shader](l5a_volume.glslinc) uses the engine TLAS. Run [the room](l5a
 ```
 
 The output path must be absolute and unused. [Measurements and residual leaks](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md)
+
+## Moving irradiance volumes
+
+[The cascade fixture](l5b_cascade_probe.gd) compiles the scrolling variant of the L5a shader. Its [scheduler](l5b_schedule.gd) keys samples by snapped world cell across two levels at both foci. Epoch changes and backward seeks discard the allocation map. Age uses accepted ticks. A negative lookup entry suppresses a stale slot. Run as for the room fixture. [GPU results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades)
