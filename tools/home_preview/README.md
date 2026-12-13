@@ -37,7 +37,9 @@ pilot=(--path app --audio-driver Dummy --rendering-method mobile --rendering-dri
 
 To compare a compressed binary Godot scene, add `--compress` to the first command with a separate new output directory and repeat verification there.
 
-The first run emits `selected.scn` and `cook.json`. The second loads the saved scene, compares a digest of the serialized resource graph and all renderer-visible texture bytes, instantiates the scene, and writes `verified.json` on success. The receipts include the renderer, adapter, engine, import and asset identities, readback formats, mip counts and process load times. A single load timing is diagnostic.
+The first run emits `selected.scn` and `cook.json`. Direct material slots may share an embedded Basis texture when its original buffer, renderer mip bytes, dimensions, format, name and storage settings match. Scripted, scene-local and metadata-bearing textures are excluded from sharing. Filters, channel choices and color interpretation stay on their original materials. The cook hashes the expected resource graph with these shared references before rebinding the slots.
+
+The second run loads the saved scene without rewriting any references. It compares the graph digest and the ordered texture inventory including all renderer-visible mip bytes, instantiates the scene, and writes `verified.json` on success. `converted` counts the Basis resources converted to native blocks and `deduplicated` counts the redundant objects removed. Home budgets three times the scene file size plus three times the mip bytes of each distinct retained texture object and 1 MiB. The receipts include the renderer, adapter, engine, import and asset identities, readback formats, mip counts and process load times. A single load timing is diagnostic.
 
 For a normal player A/B on the **disposable checkout**, close the player, apply the verified scene, repeat the same launch and menu navigation, then restore before reimporting. Both operations check the source, importer settings and scene hashes. The checked-in source and import settings are preserved.
 
