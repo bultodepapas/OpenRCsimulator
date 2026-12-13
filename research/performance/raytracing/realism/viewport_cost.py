@@ -11,7 +11,7 @@ from pathlib import Path
 from paired_cost import HEADER, analyze
 
 
-def club_state(trial, candidate, reduced, lake, ambient=1):
+def club_state(trial, candidate, reduced, lake, ambient=1, field_budget=""):
     output = [2560, 1440] if lake else [1920, 1080]
     scene = trial["scene"]
     if (scene["output"] != output or scene["scale"] != 1 or scene["msaa"] != 4
@@ -20,6 +20,10 @@ def club_state(trial, candidate, reduced, lake, ambient=1):
     stable = {}
     for key in ("before", "after"):
         status = trial[key]
+        if status.get("field_budget", "") != field_budget:
+            raise ValueError("Unexpected field budget")
+        if status.get("frame_index", None if field_budget else 0) != 0:
+            raise ValueError("Unexpected sample frame")
         if (status["active"] is not candidate or status["controller"] is not candidate
                 or status["pending_builds"] != 0 or status["debug_flags"] != trial["flags"]):
             raise ValueError("Unexpected Club route")
@@ -49,10 +53,12 @@ def club_memory(path, duration):
             "memory_samples": len(used), "memory_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1):
+def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1, field_budget=""):
     if ambient not in (1, 3) or (ambient != 1 and not reduced):
         raise ValueError("Ambient trials require reduced mode")
-    club = club or reduced or lake
+    if field_budget not in ("", "sun", "both") or (field_budget and reduced):
+        raise ValueError("Field budget requires a combined High trial")
+    club = club or reduced or lake or bool(field_budget)
     if club and strata:
         raise ValueError("Specify one workload")
     if len(directories) < 6 or len(directories) % 2:
@@ -65,6 +71,8 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
         workload, candidate, fixture = "club-stik-14m-1080-vulkan-4x", 3389128, "/v2_club_probe.gd"
     if lake:
         workload = "club-stik-lake-1440-vulkan-4x"
+    if field_budget:
+        workload += f"-field-{field_budget}"
     if reduced:
         workload += "-reduced"
         if ambient != 1:
@@ -102,7 +110,7 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
         if (trial["round"], trial["flags"], trial["samples"]) != (number, flags, samples):
             raise ValueError(f"{root}: expected round {number} {arm} with {samples} samples")
         if club:
-            state = club_state(trial, arm == "candidate", reduced, lake, ambient)
+            state = club_state(trial, arm == "candidate", reduced, lake, ambient, field_budget)
             if states.setdefault(arm, state) != state:
                 raise ValueError("Inconsistent Club coverage across rounds")
         raw = (root / "timings.csv").read_bytes()
@@ -142,9 +150,11 @@ def main():
     parser.add_argument("--reduced", action="store_true", help="Check Club with four sun and one ambient ray")
     parser.add_argument("--ambient", type=int, default=1, help="Select one or three ambient rays in reduced mode")
     parser.add_argument("--lake", action="store_true", help="Check 1440p lake Off and combined renders")
+    parser.add_argument("--field-budget", choices=("sun", "both"), default="",
+                        help="Check field sampling on combined High in both processes")
     args = parser.parse_args()
     try:
-        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake, args.ambient)
+        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake, args.ambient, args.field_budget)
     except (KeyError, ValueError, csv.Error, OSError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(result, default=float, allow_nan=False, indent=2))

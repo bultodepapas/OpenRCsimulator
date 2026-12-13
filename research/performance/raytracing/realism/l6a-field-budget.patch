@@ -1,0 +1,183 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 1826147..b5d61cf 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6748,6 +6748,8 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["surface_table_count"] = (int64_t)_openrc_rt_surface_table_count();
+ 	r_status["lit_reflection_only"] = _openrc_rt_surface_table_count() ? engine.lit_reflection_only : 0;
+ 	r_status["baked_albedo_available"] = openrc_rt.baked_available;
++	r_status["quad_azimuth"] = openrc_rt.quad_azimuth;
++	r_status["field_budget"] = scene_shader.field_budget;
+ 	r_status["baked_albedo_instances"] = _openrc_rt_surface_table_count() ? engine.baked_instances : 0;
+ 	r_status["resident_albedos"] = _openrc_rt_surface_table_count() ? engine.map_count : 0;
+ 	r_status["albedo_overflow_instances"] = _openrc_rt_surface_table_count() ? engine.map_overflow : 0;
+@@ -7527,7 +7529,12 @@ RenderForwardClustered::RenderForwardClustered() {
+ 							if (rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE) >= 13 && rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET) >= 13) {
+ 								defines += "\n#define OPENRC_RT_SURFACE_TABLE\n";
+ 								openrc_rt.surface_table_available = true;
++								const String budget = OS::get_singleton()->get_environment("OPENRC_RT_FIELD_BUDGET");
++								if (budget == "sun" || budget == "both" || budget == "mask") {
++									scene_shader.field_budget = budget;
++								}
+ 								if (OS::get_singleton()->get_environment("OPENRC_RT_QUAD_AZIMUTH") == "1") {
++									openrc_rt.quad_azimuth = true;
+ 									defines += "\n#define OPENRC_RT_QUAD_AZIMUTH\n";
+ 								}
+ 								scene_shader.track_probe_materials = true;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 807df8e..e42df6a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -1105,6 +1105,7 @@ private:
+ 		bool surface_table_requested = false;
+ 		uint32_t texture_slots = 0;
+ 		bool baked_available = false;
++		bool quad_azimuth = false;
+ 		bool surface_table_available = false; // The scene shader was built with OPENRC_RT_SURFACE_TABLE.
+ 		RID scene_tlas; // Application-owned; never freed here.
+ 		RID empty_tlas; // Renderer-owned fallback with no instances, created on first use.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index 53d49ab..fe20a64 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -231,6 +231,18 @@ void SceneShaderForwardClustered::ShaderData::set_code(const String &p_code) {
+ 	print_line("\n**vertex_globals:\n" + gen_code.stage_globals[ShaderCompiler::STAGE_VERTEX]);
+ 	print_line("\n**fragment_globals:\n" + gen_code.stage_globals[ShaderCompiler::STAGE_FRAGMENT]);
+ #endif
++	// The basin also receives ground marks. Keep its refracted image
++	// at full rate. Specialize only the consolidated field material.
++	const String &budget = SceneShaderForwardClustered::singleton->field_budget;
++	if (!budget.is_empty() && uniforms.has(SNAME("club_field_detail")) && uniforms.has(SNAME("rt_terrain_center")) && uniforms.has(SNAME("surface_kinds"))) {
++		gen_code.defines.push_back("#define OPENRC_RT_FIELD_BUDGET\n");
++		if (budget == "both") {
++			gen_code.defines.push_back("#define OPENRC_RT_FIELD_DIFFUSE\n");
++		}
++		if (budget == "mask") {
++			gen_code.defines.push_back("#define OPENRC_RT_FIELD_MASK\n");
++		}
++	}
+ 	SceneShaderForwardClustered::singleton->shader.version_set_code(version, gen_code.code, gen_code.uniforms, gen_code.stage_globals[ShaderCompiler::STAGE_VERTEX], gen_code.stage_globals[ShaderCompiler::STAGE_FRAGMENT], gen_code.defines);
+ 
+ 	ubo_size = gen_code.uniform_total_size;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index 1725116..d2778a2 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -58,6 +58,7 @@ public:
+ 		Vector3 scale;
+ 		Vector3 offset;
+ 	};
++	String field_budget;
+ 	bool track_probe_materials = false; // Set before shader initialization.
+ 	enum ShaderGroup {
+ 		SHADER_GROUP_BASE, // Always compiled at the beginning.
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 771cf05..4623e73 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1237,6 +1237,12 @@ uint openrc_rt_shadow_ray_type(uint ray_type, uint stratum, uint strata, uint of
+ 
+ #ifdef OPENRC_RT_SURFACE_TABLE
+ bool openrc_rt_quad_complete();
++#ifdef OPENRC_RT_FIELD_BUDGET
++// VQ-RTL phase 3d. Only complete quads on rough ground can reduce primary rays.
++// Keep every pixel, the original reach and the full secondary hit shaders.
++bool openrc_rt_field_receiver = false;
++bool openrc_rt_field_reduce = false;
++#endif
+ 
+ // S1. The solar disc projects an ellipse onto a sloping receiver. Compare the
+ // separation perpendicular to the sun instead of assuming a fixed pixel radius.
+@@ -1311,6 +1317,11 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 	}
+ 
+ 	uint sample_count = clamp(openrc_rt.samples, 1u, 32u);
++#ifdef OPENRC_RT_FIELD_BUDGET
++	if (openrc_rt_field_reduce) {
++		sample_count = 4u;
++	}
++#endif
+ 	uvec2 pixel = uvec2(gl_FragCoord.xy);
+ 	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index)));
+ 	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+@@ -2073,6 +2084,11 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 	// Bias along the geometric face even when shading a smoothed surface.
+ 	vec3 normal = (openrc_rt.debug_flags & 2048u) != 0u && dot(geometric, shading) > 0.0 ? shading : geometric;
+ 	uint count = min(openrc_rt.ambient_samples, 16u);
++#ifdef OPENRC_RT_FIELD_DIFFUSE
++	if (openrc_rt_field_reduce) {
++		count = 2u;
++	}
++#endif
+ 	float reach = openrc_rt.ambient_range;
+ 	vec3 origin = position + geometric * min(0.004 + 0.002 * view_distance, 0.05);
+ 	vec3 tangent = normalize(cross(abs(normal.y) < 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), normal));
+@@ -2099,6 +2115,15 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 		uint shared_seed = openrc_rt_hash(cell.x ^ openrc_rt_hash(cell.y ^ 0x85EBCA6Bu));
+ 		rotation = float(shared_seed >> 8u) * (M_TAU / 16777216.0) + float(phase) * (M_TAU * 0.25);
+ 	}
++#endif
++#ifdef OPENRC_RT_FIELD_DIFFUSE
++	if (openrc_rt_field_reduce) {
++		// Two opposite azimuths per pixel, eight distinct directions in the quad.
++		uvec2 cell = pixel >> 1u;
++		uint phase = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
++		uint shared_seed = openrc_rt_hash(cell.x ^ openrc_rt_hash(cell.y ^ 0x85EBCA6Bu));
++		rotation = float(shared_seed >> 8u) * (M_TAU / 16777216.0) + float(phase) * (M_TAU / 8.0);
++	}
+ #endif
+ 	bool split = openrc_rt_split_diffuse(normal, view_distance, rough, count);
+ 	uint rays = split ? count >> 2u : count;
+@@ -2110,6 +2135,11 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 		if (interleave) {
+ 			angle = float(k) * (M_TAU / 3.0) + rotation;
+ 		}
++#endif
++#ifdef OPENRC_RT_FIELD_DIFFUSE
++		if (openrc_rt_field_reduce) {
++			angle = float(k) * (M_TAU * 0.5) + rotation;
++		}
+ #endif
+ 		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
+ 		// A direction under the face contributes zero. Keep it in the
+@@ -3005,6 +3035,21 @@ void fragment_shader(in SceneData scene_data) {
+ 		openrc_rt_receiver_distance = length(vertex);
+ 		// 0017: foliage receivers trace their sun and lamp shadows past other foliage (see openrc_rt_shadow_ray_type()).
+ 		openrc_rt_receiver_foliage = sc_openrc_rt_coverage() && bool(instances.data[instance_index].flags & INSTANCE_FLAGS_OPENRC_RT_FOLIAGE);
++#ifdef OPENRC_RT_FIELD_BUDGET
++		// Ground.MARK_RECEIVER_LAYER. Water, aircraft, foliage and the shadow
++		// casters themselves keep the normal route. P2 rejects this startup option.
++		openrc_rt_field_receiver = (instances.data[instance_index].layer_mask & (1u << 17u)) != 0u;
++		if (openrc_rt.debug_flags == 3389128u && openrc_rt.frame_index == 0u &&
++				openrc_rt.samples == 16u && openrc_rt.ambient_samples == 4u && openrc_rt.specular_samples == 1u &&
++				implementation_data.openrc_rt_msaa4 != 0u && openrc_rt_quad_complete()) {
++			vec4 key = vec4(openrc_rt_receiver_normal, openrc_rt_receiver_distance);
++			vec4 mean = 0.25 * openrc_rt_quad_sum(7u, key);
++			bool eligible = openrc_rt_field_receiver && !openrc_rt_receiver_foliage &&
++					!gl_HelperInvocation && gl_SampleMaskIn[0] == 15 && roughness >= 0.6 &&
++					dot(key.xyz, mean.xyz) > 0.999 && abs(key.w - mean.w) < 0.01 * key.w;
++			openrc_rt_field_reduce = openrc_rt_quad_sum(7u, vec4(eligible ? 1.0 : 0.0)).x == 4.0;
++		}
++#endif
+ 	}
+ #endif
+ 
+@@ -4740,6 +4785,18 @@ void fragment_shader(in SceneData scene_data) {
+ #endif //PREMUL_ALPHA_USED
+ 
+ #endif //MODE_SEPARATE_SPECULAR
++#if defined(OPENRC_RT_FIELD_MASK) && defined(OPENRC_RT_QUERY) && !defined(MODE_UNSHADED)
++	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u) {
++		vec3 coverage = openrc_rt_field_reduce ? vec3(0.0, 1.0, 0.0) :
++				(openrc_rt_field_receiver ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0));
++#ifdef MODE_SEPARATE_SPECULAR
++		diffuse_buffer.rgb = coverage;
++		specular_buffer.rgb = vec3(0.0);
++#else
++		frag_color.rgb = coverage;
++#endif
++	}
++#endif
+ 
+ #endif //MODE_RENDER_DEPTH
+ #ifdef MOTION_VECTORS

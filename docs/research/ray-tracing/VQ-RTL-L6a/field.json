@@ -1,0 +1,279 @@
+{
+  "app": "7a37d45a3",
+  "patch_sha256": "b1444a6c4c9d70ae23b5e9ae92ef8f2b29fbdbd6235033184a5217564a7f2005",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "metric": "LDR-FLIP 1.7",
+  "ppd": 60,
+  "sync_errors": 0,
+  "scope": "Rejected preliminary guard based on mark receiver layer only",
+  "editor": "65a4da0fa81bdbf6da7780d5e8e6028aa91fa7060bf6a7863f9d8dab56f8caf2",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "club": {
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+    "images": {
+      "ctrl": {
+        "started_utc": "2026-12-13T22:34:23Z",
+        "sha256": "d692f26649d325152ecbc0b77fb3b3616e65f6766e77872a772f5dbc05b0ba1d"
+      },
+      "mask": {
+        "started_utc": "2026-12-13T22:32:49Z",
+        "sha256": "5ca10a5ff710893058afb45170b174f194cc7eb33d13c2fa51960835b9c747a3"
+      },
+      "sun": {
+        "started_utc": "2026-12-13T22:37:27Z",
+        "sha256": "d98342382c71e721a734a6b4e7e7ca889e1341effd70b147432db54cda700814"
+      },
+      "both": {
+        "started_utc": "2026-12-13T22:35:54Z",
+        "sha256": "641db73936b4505305805a53438c876d099f411817c768bf5100e3b31269f27e"
+      },
+      "balanced": {
+        "started_utc": "2026-12-13T22:39:00Z",
+        "sha256": "4ad0d07e1b2f1e101ae4512d8f8ffd47135699d868d2e06b3cd59c7e67f63faa"
+      },
+      "balanced-both": {
+        "started_utc": "2026-12-13T22:39:29Z",
+        "sha256": "4ad0d07e1b2f1e101ae4512d8f8ffd47135699d868d2e06b3cd59c7e67f63faa"
+      }
+    },
+    "errors": {
+      "sun": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 122,
+          "peak_code": 47,
+          "flip_mean": 1.68e-05,
+          "flip_p95": 0.0
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 0.0,
+          "flip_p95": 0.0
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 0.0,
+          "flip_p95": 0.0
+        },
+        "eligible": {
+          "pixels": 455886,
+          "changed": 122,
+          "peak_code": 47,
+          "flip_mean": 5.32e-05,
+          "flip_p95": 0.0
+        },
+        "excluded": {
+          "pixels": 340854,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 3.13e-05,
+          "flip_p95": 0.0
+        }
+      },
+      "both": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 434503,
+          "peak_code": 48,
+          "flip_mean": 0.0211448,
+          "flip_p95": 0.088348
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 10712,
+          "peak_code": 17,
+          "flip_mean": 0.0047593,
+          "flip_p95": 0.0465836
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 284079,
+          "peak_code": 22,
+          "flip_mean": 0.056304,
+          "flip_p95": 0.1098828
+        },
+        "eligible": {
+          "pixels": 455886,
+          "changed": 432029,
+          "peak_code": 48,
+          "flip_mean": 0.0681968,
+          "flip_p95": 0.1203437
+        },
+        "excluded": {
+          "pixels": 340854,
+          "changed": 4,
+          "peak_code": 1,
+          "flip_mean": 0.035889,
+          "flip_p95": 0.074765
+        }
+      },
+      "balanced": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 962079,
+          "peak_code": 58,
+          "flip_mean": 0.0251342,
+          "flip_p95": 0.0808956
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 122334,
+          "peak_code": 44,
+          "flip_mean": 0.0234393,
+          "flip_p95": 0.0730147
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 466710,
+          "peak_code": 58,
+          "flip_mean": 0.0532833,
+          "flip_p95": 0.0952288
+        },
+        "eligible": {
+          "pixels": 455886,
+          "changed": 413233,
+          "peak_code": 58,
+          "flip_mean": 0.0547414,
+          "flip_p95": 0.0952551
+        },
+        "excluded": {
+          "pixels": 340854,
+          "changed": 307835,
+          "peak_code": 45,
+          "flip_mean": 0.0545688,
+          "flip_p95": 0.0963884
+        }
+      }
+    }
+  },
+  "lake": {
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+    "images": {
+      "ctrl": {
+        "started_utc": "2026-12-13T22:17:34Z",
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea"
+      },
+      "mask": {
+        "started_utc": "2026-12-13T22:21:10Z",
+        "sha256": "2beaa2518b816f65674dade53af79b19ddafe6a7cb1ccd9b515b565598476e9e"
+      },
+      "sun": {
+        "started_utc": "2026-12-13T22:24:44Z",
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea"
+      },
+      "both": {
+        "started_utc": "2026-12-13T22:28:16Z",
+        "sha256": "754f67c2e2fcd9cbfdf97d44f527600e7944c46132a83aa1b3f5ee7acf7e4994"
+      },
+      "balanced": {
+        "started_utc": "2026-12-13T22:31:51Z",
+        "sha256": "2abe14f8ec582c8c7cd968483f63ba7fff59458efba98f278dfdece740a3ed4f"
+      },
+      "balanced-both": {
+        "started_utc": "2026-12-13T22:32:17Z",
+        "sha256": "2abe14f8ec582c8c7cd968483f63ba7fff59458efba98f278dfdece740a3ed4f"
+      }
+    },
+    "errors": {
+      "sun": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 0.0,
+          "flip_p95": 0.0
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 0.0,
+          "flip_p95": 0.0
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 0,
+          "peak_code": 0,
+          "flip_mean": 0.0,
+          "flip_p95": 0.0
+        }
+      },
+      "both": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 682167,
+          "peak_code": 4,
+          "flip_mean": 0.008267,
+          "flip_p95": 0.0241048
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 75119,
+          "peak_code": 2,
+          "flip_mean": 0.0077232,
+          "flip_p95": 0.0187464
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 321734,
+          "peak_code": 4,
+          "flip_mean": 0.0151848,
+          "flip_p95": 0.0309957
+        }
+      },
+      "balanced": {
+        "frame": {
+          "pixels": 2073600,
+          "changed": 1403769,
+          "peak_code": 7,
+          "flip_mean": 0.0177255,
+          "flip_p95": 0.0390422
+        },
+        "center": {
+          "pixels": 230400,
+          "changed": 160450,
+          "peak_code": 4,
+          "flip_mean": 0.0162502,
+          "flip_p95": 0.0325404
+        },
+        "foreground": {
+          "pixels": 518400,
+          "changed": 429876,
+          "peak_code": 7,
+          "flip_mean": 0.0247715,
+          "flip_p95": 0.048297
+        }
+      }
+    }
+  },
+  "pilot": {
+    "scope": "Sizing only. Club Off then combined, both with field budget both.",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.996195, 0.087156), Z: (0.0, -0.087156, 0.996195), O: (0.0, 1.7, 0.0)]",
+    "samples": 180,
+    "arms": [
+      {
+        "csv_sha256": "d0dd4521202ca8e1afb89e161fac7c04a22dd9f8f0859621648f34ae371c5e45",
+        "started": "2026-12-13T22:40:01Z",
+        "warmup_us": 11016338,
+        "submission_span_us": 2983144,
+        "flags": 0
+      },
+      {
+        "csv_sha256": "9ddc7a5b1a37519aae7ee48a221d4dd5869fa3d52d0b4f696e8b5d023552694c",
+        "started": "2026-12-13T22:40:36Z",
+        "warmup_us": 11016317,
+        "submission_span_us": 2983122,
+        "flags": 3389128
+      }
+    ],
+    "paired_p95_ms": 4.5584688
+  }
+}

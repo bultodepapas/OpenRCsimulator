@@ -42,6 +42,7 @@ class Flight extends "res://main.gd":
 
 
 var _flight := Flight.new()
+var _field_budget := ""
 var _output_size := Vector2i(1920,1080)
 var _memory := 0
 var _peak_us := 0
@@ -58,6 +59,12 @@ func _initialize() -> void:
 		_workload += "-reduced"
 		if "--rt_ambient=3" in OS.get_cmdline_user_args():
 			_workload += "-ambient3"
+	_field_budget = OS.get_environment("OPENRC_RT_FIELD_BUDGET")
+	if not _field_budget.is_empty():
+		if _field_budget not in ["sun", "both"] or _workload.contains("-reduced"):
+			_abort("Field sampling needs a combined High comparison")
+			return
+		_workload += "-field-" + _field_budget
 	_variant = 3389128 if _candidate else 0
 	_round = int(OS.get_environment("OPENRC_RT_ROUND"))
 	_limit = int(OS.get_environment("OPENRC_RT_FRAMES"))
@@ -89,8 +96,10 @@ func _process(_delta: float) -> bool:
 func _valid() -> bool:
 	var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
 	var live := is_instance_valid(_flight._ray_tracing)
-	var data := {"controller":live,"video_memory_estimate_peak":_memory,"max_delta_us":_peak_us}
-	for key in ["active","debug_flags","tlas_instances","pending_builds","lit_instances","textured_instances",
+	if status.get("field_budget", "") != _field_budget or status.get("frame_index", -1) != 0:
+		return false
+	var data := {"field_budget":_field_budget,"controller":live,"video_memory_estimate_peak":_memory,"max_delta_us":_peak_us}
+	for key in ["active","frame_index","debug_flags","tlas_instances","pending_builds","lit_instances","textured_instances",
 			"samples","ambient_samples","specular_samples","specular_range","surface_table_bytes"]:
 		data[key] = status.get(key)
 	_report["before" if _sent == 0 else "after"] = data

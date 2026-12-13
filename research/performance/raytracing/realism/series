@@ -34,3 +34,5 @@ e2-world-rows.patch
 h3-hit-normals.patch
 h3-layered-albedo.patch
 l6a-quad-azimuth.patch
+l6a-field-budget.patch
+h3-hit-data.patch

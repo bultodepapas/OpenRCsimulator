@@ -1,0 +1,433 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index b5d61cf..6299611 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3920,6 +3920,13 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 		openrc_rt_engine.surface_table_result = "array_retired";
+ 		openrc_rt.ubo_dirty = true;
+ 	}
++	for (uint32_t i = 0; openrc_rt_engine.surface_table_count && openrc_rt.data_available && i < 2; i++) {
++		if (openrc_rt_engine.hit_data_count[i] && !RD::get_singleton()->texture_is_valid(openrc_rt_engine.hit_data[i])) {
++			openrc_rt_engine.surface_table_count = 0;
++			openrc_rt_engine.surface_table_result = "hit_data_retired";
++			openrc_rt.ubo_dirty = true;
++		}
++	}
+ 	for (uint32_t i = 0; openrc_rt_engine.surface_table_count && i < openrc_rt_engine.map_count; i++) {
+ 		if (!RD::get_singleton()->texture_is_valid(openrc_rt_engine.albedo_textures[i])) {
+ 			openrc_rt_engine.surface_table_count = 0;
+@@ -3948,6 +3955,12 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 				const RID baked = openrc_rt.ubo.surface_table_count && openrc_rt_engine.baked_instances ? openrc_rt_engine.baked_albedo :
+ 						texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_2D_ARRAY_WHITE);
+ 				uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_TEXTURE, OPENRC_RT_BAKED_BINDING, baked));
++				if (openrc_rt.data_available) {
++					for (uint32_t i = 0; i < 2; i++) {
++						const RID data = openrc_rt.ubo.surface_table_count && openrc_rt_engine.hit_data_count[i] ? openrc_rt_engine.hit_data[i] : white;
++						uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_TEXTURE, OPENRC_RT_DATA_BINDING + i, data));
++					}
++				}
+ 			}
+ 		}
+ 	}
+@@ -3965,6 +3978,11 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 		}
+ 		if (openrc_rt.baked_available) {
+ 			uniforms[openrc_rt_tlas_index + 4].set_id(0, texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_2D_ARRAY_WHITE));
++			if (openrc_rt.data_available) {
++				for (uint32_t i = 0; i < 2; i++) {
++					uniforms[openrc_rt_tlas_index + 5 + i].set_id(0, texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_WHITE));
++				}
++			}
+ 		}
+ 		uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
+ 	}
+@@ -5968,6 +5986,10 @@ void RenderForwardClustered::_openrc_rt_clear_surface_table() {
+ 	engine.map_count = 0;
+ 	engine.baked_instances = 0;
+ 	engine.baked_albedo = RID();
++	for (uint32_t i = 0; i < 2; i++) {
++		engine.hit_data[i] = RID();
++		engine.hit_data_count[i] = 0;
++	}
+ 	engine.map_overflow = 0;
+ 	engine.textured_instances = 0;
+ 	engine.edge_cursor = 0;
+@@ -5984,7 +6006,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+ 	RenderingDevice *rd = RD::get_singleton();
+ 	const bool textured = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE;
+-	const uint32_t header_bytes = OPENRC_RT_SPAN_BYTES + (textured ? OPENRC_RT_TEXTURE_BYTES : 0);
++	const uint32_t header_bytes = OPENRC_RT_SPAN_BYTES + (textured ? OPENRC_RT_TEXTURE_BYTES + (openrc_rt.data_available ? OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t) : 0) : 0);
+ 	const uint32_t atlas_bytes = header_bytes + OPENRC_RT_EDGE_BUDGET;
+ 	if (engine.surface_table.is_null()) {
+ 		engine.surface_table = rd->storage_buffer_create(atlas_bytes);
+@@ -6009,7 +6031,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		}
+ 		engine.edge_cursor = header_bytes;
+ 	}
+-	engine.surface_colors.resize(engine.tlas_instances * (textured ? 13 : 5));
++	engine.surface_colors.resize(engine.tlas_instances * (textured ? (openrc_rt.data_available ? 14 : 13) : 5));
+ 	RendererRD::TextureStorage *storage = RendererRD::TextureStorage::get_singleton();
+ 	RID selected[OpenRCRTEngineScene::MAX_MAPS];
+ 	const uint32_t limit = (openrc_rt.ubo.debug_flags & 1048576u) ? openrc_rt.texture_slots : 1u;
+@@ -6027,6 +6049,9 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		uint32_t *binding = textured ? engine.surface_colors.ptr() + 5 * engine.tlas_instances + 8 * i : nullptr;
+ 		if (binding) {
+ 			memset(binding, 0, 8 * sizeof(uint32_t));
++			if (openrc_rt.data_available) {
++				engine.surface_colors[13 * engine.tlas_instances + i] = 0;
++			}
+ 		}
+ 		if (!stream || stream->buffer.is_null() || stream->bytes != uint64_t(row.primitives) * (stream->attributes ? 80 : 32)) {
+ 			continue;
+@@ -6116,8 +6141,41 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 				engine.textured_instances++;
+ 			}
+ 			const bool coated = sample.response & (1u << 30);
++			bool roughness_ready = sample.roughness_map.is_null();
++			if (layered && openrc_rt.data_available) {
++				// One linear 2D view per role. Do not consume colour slots or
++				// promote a missing mapped response to a constant material.
++				auto admit = [&](RID p_image, uint32_t p_role) {
++					if (p_image.is_null() || !storage->owns_texture(p_image) || storage->texture_get_type(p_image) != RendererRD::TextureStorage::TYPE_2D) {
++						return false;
++					}
++					const RID view = storage->texture_get_rd_texture(p_image, false);
++					if (view.is_null() || !rd->texture_is_valid(view) || (engine.hit_data[p_role].is_valid() && engine.hit_data[p_role] != view)) {
++						return false;
++					}
++					const RD::TextureFormat format = rd->texture_get_format(view);
++					if (format.texture_type != RD::TEXTURE_TYPE_2D || format.samples != RD::TEXTURE_SAMPLES_1 || !(format.usage_bits & RD::TEXTURE_USAGE_SAMPLING_BIT) ||
++							(format.usage_bits & (RD::TEXTURE_USAGE_STORAGE_BIT | RD::TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RD::TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)) ||
++							(format.format != RD::DATA_FORMAT_R8G8B8A8_UNORM && format.format != RD::DATA_FORMAT_R8G8_UNORM &&
++									format.format != RD::DATA_FORMAT_BC5_UNORM_BLOCK && format.format != RD::DATA_FORMAT_BC7_UNORM_BLOCK)) {
++						return false;
++					}
++					engine.hit_data[p_role] = view;
++					engine.hit_data_count[p_role]++;
++					return true;
++				};
++				uint32_t data = 0;
++				if (engine.shade_normals && admit(sample.normal_map, 0)) {
++					data = Math::make_half_float(sample.normal_scale);
++				}
++				if ((openrc_rt.ubo.debug_flags & 2097152u) && sample.response && (!coated || (openrc_rt.ubo.debug_flags & 536870912u)) && admit(sample.roughness_map, 1)) {
++					data |= sample.roughness_channel << 16;
++					roughness_ready = true;
++				}
++				engine.surface_colors[13 * engine.tlas_instances + i] = data;
++			}
+ 			if ((openrc_rt.ubo.debug_flags & 2097152u) && sample.response && (!coated || (openrc_rt.ubo.debug_flags & 536870912u)) &&
+-					(layered || slot < engine.map_count || sample.texture.is_null())) {
++					roughness_ready && (layered || slot < engine.map_count || sample.texture.is_null())) {
+ 				binding[0] |= sample.response;
+ 				if (sample.texture.is_null()) {
+ 					const float tint[] = { sample.tint.r, sample.tint.g, sample.tint.b };
+@@ -6748,6 +6806,9 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["surface_table_count"] = (int64_t)_openrc_rt_surface_table_count();
+ 	r_status["lit_reflection_only"] = _openrc_rt_surface_table_count() ? engine.lit_reflection_only : 0;
+ 	r_status["baked_albedo_available"] = openrc_rt.baked_available;
++	r_status["hit_data_available"] = openrc_rt.data_available;
++	r_status["normal_map_instances"] = _openrc_rt_surface_table_count() ? engine.hit_data_count[0] : 0;
++	r_status["roughness_map_instances"] = _openrc_rt_surface_table_count() ? engine.hit_data_count[1] : 0;
+ 	r_status["quad_azimuth"] = openrc_rt.quad_azimuth;
+ 	r_status["field_budget"] = scene_shader.field_budget;
+ 	r_status["baked_albedo_instances"] = _openrc_rt_surface_table_count() ? engine.baked_instances : 0;
+@@ -6756,7 +6817,7 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["textured_instances"] = _openrc_rt_surface_table_count() ? engine.textured_instances : 0;
+ 	r_status["smooth_hit_instances"] = _openrc_rt_surface_table_count() ? engine.smooth_instances : 0;
+ 	r_status["lit_instances"] = _openrc_rt_surface_table_count() ? engine.lit_instances : 0;
+-	const int64_t table_size = (ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) ? int64_t(OPENRC_RT_ATLAS_BYTES + ((ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) ? OPENRC_RT_TEXTURE_BYTES : 0)) : int64_t(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
++	const int64_t table_size = (ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) ? int64_t(OPENRC_RT_ATLAS_BYTES + ((ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) ? OPENRC_RT_TEXTURE_BYTES + (openrc_rt.data_available ? OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t) : 0) : 0)) : int64_t(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
+ 	r_status["surface_table_bytes"] = engine.surface_table.is_valid() ? table_size : 0;
+ 	r_status["traced_instances"] = (int64_t)engine.traced_instances;
+ 	r_status["instances_partial"] = (int64_t)engine.instances_partial;
+@@ -7007,6 +7068,10 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.map_count = 0;
+ 	engine.baked_instances = 0;
+ 	engine.baked_albedo = RID();
++	for (uint32_t i = 0; i < 2; i++) {
++		engine.hit_data[i] = RID();
++		engine.hit_data_count[i] = 0;
++	}
+ 	engine.map_overflow = 0;
+ 	engine.textured_instances = 0;
+ 	const bool textured = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE;
+@@ -7549,6 +7614,11 @@ RenderForwardClustered::RenderForwardClustered() {
+ 											OS::get_singleton()->get_environment("OPENRC_RT_BAKED") == "1") {
+ 										openrc_rt.baked_available = true;
+ 										defines += "#define OPENRC_RT_BAKED\n";
++										if (OS::get_singleton()->get_environment("OPENRC_RT_HIT_DATA") == "1") {
++											openrc_rt.data_available = true;
++											scene_shader.track_hit_data = true;
++											defines += "#define OPENRC_RT_HIT_DATA\n";
++										}
+ 									}
+ 								}
+ 							}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index e42df6a..adebe86 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -877,6 +877,8 @@ private:
+ 		static constexpr uint32_t MAX_MAPS = 4;
+ 		RID albedo_textures[MAX_MAPS];
+ 		RID baked_albedo;
++		RID hit_data[2];
++		uint32_t hit_data_count[2] = {};
+ 		uint32_t baked_instances = 0;
+ 		uint32_t map_count = 0;
+ 		uint32_t map_overflow = 0;
+@@ -1070,6 +1072,7 @@ private:
+ 		OPENRC_RT_SURFACE_BINDING = 41,
+ 		OPENRC_RT_ALBEDO_BINDING = 42,
+ 		OPENRC_RT_BAKED_BINDING = 43,
++		OPENRC_RT_DATA_BINDING = 44,
+ 		OPENRC_RT_DEBUG_SURFACE_TABLE = 4,
+ 		OPENRC_RT_DEBUG_MATERIAL_TABLE = 8,
+ 		OPENRC_RT_DEBUG_FAIL_UPLOAD = 16, // Research fault injection; no invalid Vulkan operation.
+@@ -1105,6 +1108,7 @@ private:
+ 		bool surface_table_requested = false;
+ 		uint32_t texture_slots = 0;
+ 		bool baked_available = false;
++		bool data_available = false;
+ 		bool quad_azimuth = false;
+ 		bool surface_table_available = false; // The scene shader was built with OPENRC_RT_SURFACE_TABLE.
+ 		RID scene_tlas; // Application-owned; never freed here.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index fe20a64..d72763e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -739,9 +739,34 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 			auto scalar = [](const Variant *p_value) {
+ 				return p_value && p_value->get_type() == Variant::FLOAT && Math::is_finite(float(*p_value));
+ 			};
++			probe_albedo.normal_map = RID();
++			probe_albedo.roughness_map = RID();
++			// Only registered hero layers use UV1 data. Read the active shader's
++			// hints, not just parameters left behind by a disabled feature.
++			if (singleton->track_hit_data && probe_albedo.baked.is_valid() && !shader_data->uniforms.has(SNAME("uv1_blend_sharpness"))) {
++				using Hint = ShaderLanguage::ShaderNode::Uniform;
++				const Variant *depth = p_parameters.getptr(SNAME("normal_scale"));
++				for (const auto &uniform : shader_data->texture_uniforms) {
++					if ((uniform.repeat == ShaderLanguage::REPEAT_DISABLE) != probe_albedo.clamp_uv) {
++						continue;
++					}
++					const Variant *image = p_parameters.getptr(uniform.name);
++					if (!image || image->get_type() != Variant::RID) {
++						continue;
++					}
++					if (uniform.name == SNAME("texture_normal") && uniform.hint == Hint::HINT_ROUGHNESS_NORMAL &&
++							scalar(depth) && float(*depth) != 0 && Math::abs(float(*depth)) <= 16) {
++						probe_albedo.normal_map = (RID)*image;
++						probe_albedo.normal_scale = float(*depth);
++					} else if (uniform.name == SNAME("texture_roughness") && uniform.hint >= Hint::HINT_ROUGHNESS_R && uniform.hint <= Hint::HINT_ROUGHNESS_GRAY) {
++						probe_albedo.roughness_map = (RID)*image;
++						probe_albedo.roughness_channel = uniform.hint - Hint::HINT_ROUGHNESS_R + 1;
++					}
++				}
++			}
+ 			if (tint && tint->get_type() == Variant::COLOR && ((Color)*tint).a == 1.0f &&
+ 					scalar(metal) && scalar(rough) && scalar(spec) &&
+-					!p_parameters.has(SNAME("texture_metallic")) && !p_parameters.has(SNAME("texture_roughness")) &&
++					!p_parameters.has(SNAME("texture_metallic")) && (!p_parameters.has(SNAME("texture_roughness")) || probe_albedo.roughness_map.is_valid()) &&
+ 					!p_parameters.has(SNAME("texture_orm")) &&
+ 					(!coated || (scalar(coat) && scalar(polish) && !p_parameters.has(SNAME("texture_clearcoat"))))) {
+ 				auto unorm = [](const Variant *p_value) {
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index d2778a2..b90d602 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -51,6 +51,10 @@ public:
+ 		uint32_t coat = 0;
+ 		uint32_t scissor = 0;
+ 		RID baked;
++		RID normal_map;
++		RID roughness_map;
++		float normal_scale = 0;
++		uint32_t roughness_channel = 0; // 1..4 RGBA, 5 grayscale.
+ 		uint32_t layer = 0;
+ 		bool clamp_uv = false;
+ 		RID texture;
+@@ -59,6 +63,7 @@ public:
+ 		Vector3 offset;
+ 	};
+ 	String field_budget;
++	bool track_hit_data = false;
+ 	bool track_probe_materials = false; // Set before shader initialization.
+ 	enum ShaderGroup {
+ 		SHADER_GROUP_BASE, // Always compiled at the beginning.
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 4623e73..5d40b3e 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -894,6 +894,10 @@ layout(set = 1, binding = 41, std430) readonly buffer OpenRCSurfaceTable {
+ layout(set = 1, binding = 42) uniform texture2D openrc_rt_albedo[OPENRC_RT_MAP_COUNT];
+ #ifdef OPENRC_RT_BAKED
+ layout(set = 1, binding = 43) uniform texture2DArray openrc_rt_baked;
++#ifdef OPENRC_RT_HIT_DATA
++layout(set = 1, binding = 44) uniform texture2D openrc_rt_hit_normal_map;
++layout(set = 1, binding = 45) uniform texture2D openrc_rt_hit_roughness_map;
++#endif
+ #endif
+ #endif
+ #endif
+@@ -1805,8 +1809,52 @@ vec4 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv,
+ 	return vec4(tint, 1.0) * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod);
+ }
+ 
++#ifdef OPENRC_RT_HIT_DATA
++vec4 openrc_rt_read_data(texture2D source, bool clamped, vec2 coord, vec2 du, vec2 dv, vec2 scale, vec3 e0, vec3 e1, float travel, float spread) {
++	vec2 size = vec2(textureSize(sampler2D(source, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), 0));
++	float lod = openrc_rt_map_lod(size, du, dv, scale, e0, e1, travel, spread);
++	if (clamped) {
++		return textureLod(sampler2D(source, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod);
++	}
++	return textureLod(sampler2D(source, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod);
++}
++
++vec4 openrc_rt_corner_tangent(uint corner) {
++	vec2 t = unpackSnorm2x16(openrc_surface_table.colors[corner + 3u]);
++	vec2 p = vec2(t.x, abs(t.y) * 2.0 - 1.0);
++	vec3 v = vec3(p, 1.0 - abs(p.x) - abs(p.y));
++	float fold = max(-v.z, 0.0);
++	v.xy += mix(vec2(fold), vec2(-fold), greaterThanEqual(v.xy, vec2(0.0)));
++	return vec4(normalize(v), sign(t.y));
++}
++
++// Match the raster frame: transform and normalize each corner first.
++// Keep the interpolated basis unnormalized through the normal-depth mix.
++mat3 openrc_rt_corner_frame(uint corner, mat3 to_world, mat3 normal_matrix) {
++	vec3 n = openrc_rt_corner_normal(corner);
++	vec4 t = openrc_rt_corner_tangent(corner);
++	vec3 b = cross(n, t.xyz) * t.w;
++	return mat3(normalize(to_world * t.xyz), normalize(to_world * b), normalize(normal_matrix * n));
++}
++
++vec3 openrc_rt_detail_normal(uint uv, vec2 bc, mat3 to_world, mat3 world_to_local, vec3 fallback, vec3 face, vec3 view_dir, vec2 xy, float depth) {
++	mat3 normal_matrix = transpose(world_to_local);
++	mat3 frame = (1.0 - bc.x - bc.y) * openrc_rt_corner_frame(uv, to_world, normal_matrix) +
++			bc.x * openrc_rt_corner_frame(uv + 4u, to_world, normal_matrix) +
++			bc.y * openrc_rt_corner_frame(uv + 8u, to_world, normal_matrix);
++	// Face forwarding a back face changes N only. Preserve the authored
++	// bitangent sign, including under a mirrored instance transform.
++	if (dot(frame[2], face) < 0.0) {
++		frame[2] = -frame[2];
++	}
++	float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
++	vec3 mapped = mix(frame[2], frame * vec3(xy, z), depth);
++	return dot(mapped, face) > 1e-5 && dot(mapped, view_dir) > 1e-5 ? normalize(mapped) : fallback;
++}
++#endif
++
+ // The caller has checked the current generation, primitive range and geometric normal.
+-vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
++vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback, mat3 world_to_local, inout vec3 shading, vec3 face, vec3 view_dir, inout float rough_scale) {
+ 	uint material = 5u * openrc_rt.surface_table_count + 8u * ordinal;
+ 	uint info = openrc_surface_table.colors[material];
+ 	if (info == 0u || info == 0x80000000u) { return vec4(fallback, 1.0); }
+@@ -1827,6 +1875,21 @@ vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, fl
+ 	vec3 e1 = to_world * vec3(openrc_rt_pair(edge + 4u), uintBitsToFloat(openrc_surface_table.colors[edge + 6u]));
+ #ifdef OPENRC_RT_BAKED
+ 	if ((info & 3u) == 3u) {
++#ifdef OPENRC_RT_HIT_DATA
++		uint data = openrc_surface_table.colors[13u * openrc_rt.surface_table_count + ordinal];
++		bool clamped = (info & 8u) != 0u;
++		float depth = unpackHalf2x16(data).x;
++		if (depth != 0.0) {
++			vec2 xy = openrc_rt_read_data(openrc_rt_hit_normal_map, clamped, coord, du, dv, scale, e0, e1, travel, spread).xy;
++			shading = openrc_rt_detail_normal(uv, bc, to_world, world_to_local, shading, face, view_dir, 2.0 * xy - 1.0, depth);
++		}
++		uint channel = data >> 16u;
++		if (channel != 0u) {
++			vec4 value = openrc_rt_read_data(openrc_rt_hit_roughness_map, clamped, coord, du, dv, scale, e0, e1, travel, spread);
++			rough_scale = channel == 1u ? value.r : channel == 2u ? value.g : channel == 3u ? value.b :
++					(channel == 4u ? value.a : dot(value.rgb, vec3(1.0 / 3.0)));
++		}
++#endif
+ 		vec3 uvw = vec3(coord, float((info >> 2u) & 1u));
+ 		float lod = openrc_rt_map_lod(vec2(512.0), du, dv, scale, e0, e1, travel, spread);
+ 		vec4 tint = vec4(openrc_rt_hit_tint(material), 1.0);
+@@ -1846,8 +1909,8 @@ vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, fl
+ 	if (slot != 0u) { return vec4(fallback, 1.0); }
+ 	return openrc_rt_sample_map(openrc_rt_albedo[0], material, du, dv, scale, e0, e1, travel, spread, coord);
+ }
+-vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
+-	return openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, spread, fallback).rgb;
++vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback, mat3 world_to_local, inout vec3 shading, vec3 face, vec3 view_dir, inout float rough_scale) {
++	return openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, spread, fallback, world_to_local, shading, face, view_dir, rough_scale).rgb;
+ }
+ 
+ // Only coverage-marked triangles reach the candidate loop. Unavailable maps,
+@@ -1865,7 +1928,9 @@ bool openrc_rt_cutout(uint ordinal, uint primitive, uint color, vec2 bc, mat3 to
+ 	if ((info & (1u << 29u)) == 0u || (info & 3u) == 0u) {
+ 		return fallback;
+ 	}
+-	float alpha = openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, 0.0, vec3(1.0)).a;
++	vec3 unused_normal = vec3(0.0);
++	float unused_roughness = 1.0;
++	float alpha = openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, 0.0, vec3(1.0), mat3(1.0), unused_normal, vec3(0.0), vec3(0.0), unused_roughness).a;
+ 	return alpha >= float((info >> 5u) & 131071u) / 65536.0;
+ }
+ #endif
+@@ -1950,7 +2015,7 @@ vec3 openrc_rt_terrain(vec3 albedo, vec3 position, float travel, uint ordinal) {
+ #endif
+ 
+ // Scene-linear incoming radiance, before quad sharing and the receiver's BRDF.
+-vec3 openrc_rt_lit_hit(vec3 position, vec3 face, vec3 normal, float travel, vec3 albedo, vec3 emission, uint layers, uint ordinal, vec3 view_dir) {
++vec3 openrc_rt_lit_hit(vec3 position, vec3 face, vec3 normal, float travel, vec3 albedo, vec3 emission, uint layers, uint ordinal, vec3 view_dir, float rough_scale) {
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 	albedo = openrc_rt_terrain(albedo, position, travel, ordinal);
+ #endif
+@@ -1963,7 +2028,7 @@ vec3 openrc_rt_lit_hit(vec3 position, vec3 face, vec3 normal, float travel, vec3
+ 		uint info = openrc_surface_table.colors[5u * openrc_rt.surface_table_count + 8u * ordinal];
+ 		if ((info & 16u) != 0u) {
+ 			float metal = float((info >> 5u) & 255u) / 255.0;
+-			float rough = max(float((info >> 13u) & 255u) / 255.0, 0.08);
++			float rough = max((float((info >> 13u) & 255u) / 255.0) * rough_scale, 0.08);
+ 			float spec = float((info >> 21u) & 255u) / 255.0;
+ 			vec3 f0 = mix(vec3(0.16 * spec * spec), albedo, metal);
+ 			float nv = clamp(dot(normal, view_dir), 0.001, 1.0);
+@@ -2172,16 +2237,18 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 			if (rayQueryGetIntersectionGeometryIndexEXT(query, true) == 0 && dot(face, face) > 0.5) {
+ 				vec3 outward = dot(face, direction) > 0.0 ? -face : face;
+ 				vec3 shading = outward;
++				float rough_scale = 1.0;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 				if ((openrc_rt.debug_flags & 8192u) != 0u) {
+ 					vec2 bary = rayQueryGetIntersectionBarycentricsEXT(query, true);
+-					shading = openrc_rt_shading_normal(ordinal, primitive, bary, mat3(rayQueryGetIntersectionWorldToObjectEXT(query, true)), outward, -direction);
++					mat3 world_to_local = mat3(rayQueryGetIntersectionWorldToObjectEXT(query, true));
++					shading = openrc_rt_shading_normal(ordinal, primitive, bary, world_to_local, outward, -direction);
+ 					albedo = openrc_rt_hit_texture(ordinal, primitive, bary,
+-							mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true)), travel, 0.25, albedo);
++							mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true)), travel, 0.25, albedo, world_to_local, shading, outward, -direction, rough_scale);
+ 				}
+ #endif
+ 				bounce = openrc_rt_lit_hit(origin + travel * direction, outward, shading, travel, albedo,
+-						emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -direction);
++						emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -direction, rough_scale);
+ 			} else {
+ 				// A known blocker without an edge span still occludes the sky.
+ 				// Retain its packed diffuse colour and emission, omit uncertain direct light.
+@@ -2331,15 +2398,17 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 						float travel = rayQueryGetIntersectionTEXT(ray_query, true);
+ 						vec3 normal = dot(face, ray_dir) > 0.0 ? -face : face;
+ 						vec3 shading = normal;
++						float rough_scale = 1.0;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+ 						if ((openrc_rt.debug_flags & 8192u) != 0u) {
+ 							vec2 bary = rayQueryGetIntersectionBarycentricsEXT(ray_query, true);
+-							shading = openrc_rt_shading_normal(ordinal, primitive, bary, mat3(rayQueryGetIntersectionWorldToObjectEXT(ray_query, true)), normal, -ray_dir);
++							mat3 world_to_local = mat3(rayQueryGetIntersectionWorldToObjectEXT(ray_query, true));
++							shading = openrc_rt_shading_normal(ordinal, primitive, bary, world_to_local, normal, -ray_dir);
+ 							hit_albedo = openrc_rt_hit_texture(ordinal, primitive, bary,
+-									to_world, travel, tan_cone, hit_albedo);
++									to_world, travel, tan_cone, hit_albedo, world_to_local, shading, normal, -ray_dir, rough_scale);
+ 						}
+ #endif
+-						hit_albedo = openrc_rt_lit_hit(origin + travel * ray_dir, normal, shading, travel, hit_albedo, hit_emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -ray_dir);
++						hit_albedo = openrc_rt_lit_hit(origin + travel * ray_dir, normal, shading, travel, hit_albedo, hit_emission, openrc_surface_table.colors[5u * ordinal + 4u], ordinal, -ray_dir, rough_scale);
+ 						hit_emission = vec3(0.0);
+ 					} else {
+ 						if (lake) {

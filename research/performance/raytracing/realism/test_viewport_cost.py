@@ -80,7 +80,7 @@ class ViewportCostTest(unittest.TestCase):
                     pair(self.runs, 2)
                 path.write_text(original)
 
-    def test_club_off_and_combined(self):
+    def club_inputs(self):
         for root in self.runs:
             metadata = root / "receipt.json"
             receipt = json.loads(metadata.read_text())
@@ -102,6 +102,38 @@ class ViewportCostTest(unittest.TestCase):
             tape.write_text(tape.read_text().replace("r0b-v1-1080", "club-stik-14m-1080").replace(
                 ",1736,", ",3389128,"))
             (root / "memory.csv").write_text("time,512,35,50\n" * 160)
+
+    def test_field_budget(self):
+        self.club_inputs()
+        with self.assertRaisesRegex(ValueError, "field budget"):
+            pair(self.runs, 2, field_budget="sun")
+        for root in self.runs:
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            for key in ("before", "after"):
+                trial[key].update(field_budget="both", frame_index=0)
+            path.write_text(json.dumps(trial))
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace("vulkan-4x,", "vulkan-4x-field-both,"))
+        result = pair(self.runs, 2, field_budget="both")
+        self.assertEqual(result["inputs"]["routes"]["candidate"]["field_budget"], "both")
+        with self.assertRaisesRegex(ValueError, "field budget"):
+            pair(self.runs, 2, club=True)
+        with self.assertRaisesRegex(ValueError, "combined High"):
+            pair(self.runs, 2, field_budget="both", reduced=True)
+        for value in [1, None]:
+            trial["after"]["frame_index"] = value
+            path.write_text(json.dumps(trial))
+            with self.assertRaisesRegex(ValueError, "sample frame"):
+                pair(self.runs, 2, field_budget="both")
+        trial["after"]["frame_index"] = 0
+        trial["after"]["field_budget"] = "sun"
+        path.write_text(json.dumps(trial))
+        with self.assertRaisesRegex(ValueError, "field budget"):
+            pair(self.runs, 2, field_budget="both")
+
+    def test_club_tapes(self):
+        self.club_inputs()
         self.assertEqual(pair(self.runs, 2, club=True)["runs"][0]["device_peak_mib"], 512)
         with self.assertRaisesRegex(ValueError, "Club scene"):
             pair(self.runs, 2, lake=True)
