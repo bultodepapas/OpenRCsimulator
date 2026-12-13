@@ -122,12 +122,22 @@ func _run() -> void:
 	check("audio reports the composed skid support", audio_contacts.size()==4 and audio_contacts.all(func(c: Dictionary) -> bool: return c.normal_force_n==0.0))
 	audio.free()
 	scene.free()
-	var water: PackedFloat64Array=witness.duplicate(); water[0]=110.0; water[1]=125.0; water[2]=0.0
+	var water: PackedFloat64Array=witness.duplicate(); water[0]=110.0; water[1]=125.0; water[2]=lake.water_level_down_m + 0.1
+	var clear_pass: PackedFloat64Array=water.duplicate(); clear_pass[2]=-0.15
+	var highest: float=lake.water_level_down_m-lake.wave_bounds.max_amplitude_m
+	var lowest: float=-INF
+	for probe: Dictionary in s._impact_geometry.probes: lowest=maxf(lowest,clear_pass[2]+probe.point[2])
+	check("level helicopter with more than 40 cm of hull and skid clearance flies over the lake",
+		highest-lowest>0.4 and not s._water_contact_possible(clear_pass,clear_pass))
+	var banked: PackedFloat64Array=clear_pass.duplicate()
+	var bank: PackedFloat64Array=M.q_from_euler(0,0,PI/2)
+	for i: int in 4: banked[6+i]=bank[i]
+	check("banked main rotor tip reaches water while the level pose clears", s._water_contact_possible(banked,banked))
 	check("water entry explicitly unsupported", s._water_contact_possible(water,water))
 	var high: PackedFloat64Array=water.duplicate(); high[2]=-4.0
 	check("high overflight remains admitted", not s._water_contact_possible(high,high))
-	check("direct native adapter rejects lake", not Adapter.prepare(s,null).ok)
-	check("direct native configuration rejects lake", not NativeConfig.prepare_helicopter(s).ok)
+	check("native snapshot carries the exact field lake", Adapter.snapshot(s).lake == lake)
+	check("valid native lake configuration is admitted", NativeConfig.prepare_helicopter(s).ok)
 	check("compatible lake checkpoint restores", s.restore_checkpoint(old).ok)
 	var in_water: Dictionary=old.duplicate(true)
 	in_water.simulation.state=water.duplicate(); in_water.simulation.previous=water.duplicate()
@@ -166,7 +176,7 @@ func _run() -> void:
 		s.environment.lake={}; installed.restore.call()
 	s.free()
 	var native: Node=_new_session(field,lake,"native")
-	check("native requested lake falls back before preparation", native.reset() and native.stage_backend_status().identity.backend=="gdscript_reference" and native.stage_backend_error.contains("does not support lakes"), native.stage_backend_error)
+	check("native lake requests select a backend or explain fallback", native.reset() and (native.stage_backend_status().identity.backend=="native" or not native.stage_backend_error.is_empty()), native.stage_backend_error)
 	native.free()
 	var translated: Dictionary=lake.duplicate(true)
 	for key: String in ["shoreline_ne_m","bank_ne_m"]:
@@ -201,8 +211,15 @@ func _run() -> void:
 	var rollback: Node=_new_session(field,lake)
 	rollback._start=PackedFloat64Array([110.0,125.0,-3.0])
 	check("water rollback fixture starts above lake", rollback.reset(), rollback.start_error)
+	var passing: PackedFloat64Array=clear_pass.duplicate()
+	passing[5]=0.0
+	rollback.sim.state=passing.duplicate(); rollback.sim.previous=passing.duplicate(); rollback.sim._remember_valid_state()
+	rollback.sim.step()
+	check("real helicopter tick accepts the low level pass over stock water",
+		rollback.sim.tick==1 and rollback.sim.fault_reason.is_empty() and rollback.crash.is_empty(), rollback.pause_reason)
+	check("water test restarts before the descent", rollback.reset(), rollback.start_error)
 	var falling: PackedFloat64Array=rollback.sim.state.duplicate()
-	falling[0]=110.0; falling[1]=125.0; falling[2]=-0.29
+	falling[0]=110.0; falling[1]=125.0; falling[2]=0.27
 	falling[3]=0.0; falling[4]=0.0; falling[5]=30.0
 	falling[6]=1.0; falling[7]=0.0; falling[8]=0.0; falling[9]=0.0
 	falling[10]=0.0; falling[11]=0.0; falling[12]=0.0

@@ -94,9 +94,20 @@ func _run() -> void:
 	file.store_string("{not json")
 	file.close()
 	var corrupt := RaceRecords.load_file(path)
-	var aside := RaceRecords.set_aside(path)
+	var aside := path + ".unreadable-" + FileAccess.get_sha256(path)
+	file = FileAccess.open(aside, FileAccess.WRITE)
+	file.store_string("existing archive")
+	file.close()
+	_check("a damaged book cannot be replaced before its exact bytes are preserved",
+		RaceRecords.save_snapshot(first.records, path, corrupt.revision).error != OK and FileAccess.get_file_as_string(path) == "{not json"
+		and FileAccess.get_file_as_string(aside) == "existing archive")
+	DirAccess.remove_absolute(aside)
+	var repaired := RaceRecords.save_snapshot(first.records, path, corrupt.revision)
 	_check("an unreadable book reports itself and is kept aside, never overwritten", not corrupt.ok and corrupt.records.is_empty()
-		and not aside.is_empty() and FileAccess.file_exists(aside) and not FileAccess.file_exists(path), aside)
+		and repaired.error == OK and FileAccess.get_file_as_string(aside) == "{not json", aside)
+	_check("a stale writer cannot replace a newer book", RaceRecords.save_snapshot(crash.records, path, corrupt.revision).error == ERR_BUSY
+		and RaceRecords.load_file(path).revision == repaired.revision)
+	DirAccess.remove_absolute(path)
 	_check("a missing book is an empty book", RaceRecords.load_file(path).ok and RaceRecords.load_file(path).records.is_empty())
 	var partial := {"format": RaceRecords.FORMAT, "courses": {"good": {"best_total_s": 60.0, "best_lap_s": 20.0, "medal": "bronze",
 		"best_laps": [20.0, 20.0, 20.0]}, "bad": {"best_total_s": "fast"}}}

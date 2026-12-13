@@ -3,6 +3,7 @@
 extends Node3D
 const AircraftLights=preload("res://render/world/aircraft_lights.gd")
 const Indicator=preload("res://render/lighting/equipment_indicator.gd")
+const ScenePolicy=preload("res://render/lighting/scene_light_policy.gd")
 const LightingPolicy=preload("res://render/lighting/lighting_policy.gd")
 const LightState=preload("res://render/world/aircraft_light_state.gd")
 const Exposure=preload("res://render/world/exposure.gd")
@@ -82,7 +83,8 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
  _beacon.visible=active_mode!="off" and armed
  _landing.visible=active_mode=="all"
  # Two small, outward-facing lobes keep each navigation colour on its own side.
- var nav_energy: float=minf(.04,.09/safe_exposure)*factor if active_mode!="off" and LightingPolicy.quality!="low" else 0.0
+ var nav_allowed: bool=LightingPolicy.quality!="low" if ScenePolicy.level==0 else ScenePolicy.aircraft_spill_limit(LightingPolicy.quality)>=2
+ var nav_energy: float=minf(.04,.09/safe_exposure)*factor if active_mode!="off" and nav_allowed else 0.0
  for spot: SpotLight3D in _nav_spots:
   spot.light_energy=nav_energy
   spot.visible=nav_energy>0.0

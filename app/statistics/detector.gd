@@ -97,6 +97,14 @@ func configure(profile: Dictionary, air_start: bool = false) -> void:
 	_clear_hop()
 
 
+func last_observed_tick() -> int:
+	return _last_tick
+
+
+func continuity_lost() -> bool:
+	return _continuity_lost
+
+
 func observe(sample: Dictionary) -> Array[Dictionary]:
 	_accepted_observation_edge = false
 	_accepted_component_events.clear()

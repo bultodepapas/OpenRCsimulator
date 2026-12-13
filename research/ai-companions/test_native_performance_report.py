@@ -48,6 +48,21 @@ class WorkloadAcceptance(unittest.TestCase):
             return assess(self.frames, self.fixture, 1, platform="Linux", renderer="forward_plus",
                           window="1920x1080", player_backend="native", companion_backend="native", checked=checked)["valid_active_workload"]
         self.assertTrue(check())
+        fixture_args = self.fixture["arguments"]
+        fixture_args.append("--planning-arm=two-workers")
+        checked["command"].append(fixture_args[-1])
+        stats = {"p50_us": 20, "p95_us": 32, "p99_us": 50, "max_us": 83}
+        self.fixture["planning"] = {"arm": "two-workers", "complete": True, "batches_since_launch": 4200,
+                                    "held": {k: dict(stats, ticks=10800) for k in ("fleet", "prepare")},
+                                    "planning": {k: dict(stats, ticks=3600) for k in ("fleet", "prepare")}}
+        self.fixture["batch_sha256"] = "a" * 64
+        self.assertTrue(check())
+        self.fixture["planning"]["held"]["fleet"]["ticks"] -= 1
+        self.assertFalse(check())
+        self.fixture.pop("planning")
+        self.assertFalse(check())
+        fixture_args.pop()
+        checked["command"].pop()
         checked["counts"]["error"] = 1
         self.assertFalse(check())
         checked["counts"]["error"] = 0

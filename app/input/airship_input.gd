@@ -23,6 +23,15 @@ var message := ""
 var source_generation := 0
 
 
+## A raw transmitter supplies a Pause action only when the pilot assigned one.
+static func pause_binding(profile: Dictionary) -> Dictionary:
+	if not bool(profile.get("configured", false)):
+		return {}
+	if profile.get("kind", "") != "gamepad" and not profile.get("actions", {}).has("pause"):
+		return {}
+	return preload("res://input/controller_actions.gd").effective_bindings(profile, {}).get("pause", {})
+
+
 func connect_first_device() -> void:
 	for id: int in Input.get_connected_joypads():
 		if not radio.connected:

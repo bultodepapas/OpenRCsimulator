@@ -64,6 +64,10 @@ func _test_read_rate() -> void:
 		every_frame = every_frame and AutoCalibration.reads_timings(false, 1000 + frame * 3000, 1000 + (frame - 1) * 3000)
 	_check("Safe reads the timings every frame", every_frame)
 	var step := AutoCalibration.SEPARATE_READ_INTERVAL_USEC
+	_check("slow frames extend active sampling until the evidence floor", not AutoCalibration.sampling_finished(20.0, 240)
+		and AutoCalibration.sampling_finished(25.0, 300))
+	_check("missing timings end with an incomplete verdict at the deadline", AutoCalibration.sampling_finished(AutoCalibration.MAX_SAMPLE_S, 0)
+		and not AutoCalibration.evaluate(PackedFloat64Array()).complete)
 	_check("Separate reads the first frame", AutoCalibration.reads_timings(true, 5000, 0))
 	_check("Separate skips frames inside the read interval", not AutoCalibration.reads_timings(true, 5000 + step - 1, 5000))
 	_check("Separate reads again once the interval has passed", AutoCalibration.reads_timings(true, 5000 + step, 5000))

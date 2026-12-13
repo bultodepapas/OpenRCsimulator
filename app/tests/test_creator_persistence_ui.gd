@@ -201,6 +201,7 @@ func _run() -> void:
 		await _settle(3)
 
 	await _inventory_text_reopen()
+	await _orient_text_reopen()
 	Creator.reap_abandoned_imports()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_glb_path))
 	_remove_tree(ProjectSettings.globalize_path(_root_path))
@@ -257,6 +258,68 @@ func _inventory_text_reopen() -> void:
 		check("reopening shows the rejected text and its error again", edit != null and edit.text == "not-a-number"
 			and wizard.document().is_item_invalid("item_wing_airframe", "mass") and (error == null or error.visible)
 			and not wizard.document().compile().ok)
+	wizard.free()
+	await _settle(3)
+	_remove_tree(ProjectSettings.globalize_path(path))
+
+
+func _orient_text_reopen() -> void:
+	var path := _root_path + "-orient"
+	var source: RefCounted = Importer.inspect_bytes(Fixtures.airplane_glb(), "orient.glb").value
+	var wizard := Creator.new()
+	wizard.store_root = path
+	root.add_child(wizard)
+	var doc: Authoring = AuthoringFixture.populated(source)
+	wizard._adopt_document(doc, "orient_size")
+	doc.set_axis("nose_axis", "+z")
+	doc.set_axis("up_axis", "+y")
+	doc.set_datum([])
+	await _settle()
+	var span := _find(wizard, "KnownWingspan") as LineEdit
+	var x := _find(wizard, "DatumX") as LineEdit
+	var y := _find(wizard, "DatumY") as LineEdit
+	await _enter(span, "1.20")
+	await _enter(x, "0.50")
+	check("an incomplete coordinate saves", wizard._save_draft() and not wizard.has_unsaved_changes())
+	_type(y, "0.25")
+	check("an unsubmitted coordinate is dirty", wizard.has_unsaved_changes())
+	wizard._write_backup()
+	var backup: Dictionary = wizard._store.load_recovery(doc.draft_id)
+	check("an unsubmitted coordinate is in the recovery record", backup.ok
+		and backup.value.snapshot.get("datum_texts") == ["0.50", "0.25", ""])
+	check("Escape restores the clean edit and retires its backup", wizard._restore_edit(y) and not wizard.has_unsaved_changes()
+		and not _has_backup_in(path, doc.draft_id))
+	var before := doc.revision
+	await _enter(y, "0.25")
+	check("a second incomplete coordinate revises the draft", doc.revision > before and wizard.has_unsaved_changes())
+	check("both incomplete coordinates save", wizard._save_draft())
+	var loaded: Dictionary = wizard._store.load_draft(doc.draft_id)
+	check("the same draft reopens", loaded.ok and wizard._finish_open("draft", loaded.value, source))
+	await _settle()
+	doc = wizard.document()
+	check("the player sees the exact unfinished orientation", span.text == "1.20" and x.text == "0.50" and y.text == "0.25"
+		and doc.placement().datum.is_empty() and not wizard.has_unsaved_changes())
+	await _enter(_find(wizard, "DatumZ") as LineEdit, "-1")
+	doc.set_axis("nose_axis", "+x")
+	var bounds := doc.placed_bounds()
+	check("reorientation preserves known width", not bounds.is_empty() and is_equal_approx(bounds.max[1] - bounds.min[1], 1.2))
+	var legacy := doc.snapshot()
+	legacy.erase("wingspan_text")
+	var old := Authoring.new()
+	var scale := float(doc.placement().unit_scale)
+	check("a legacy draft reopens", old.restore(legacy, source).ok)
+	old.set_axis("nose_axis", "+z")
+	check("a legacy draft retains its accepted scale", old.wingspan_text().is_empty() and old.placement().unit_scale == scale)
+	await _enter(span, "1..3")
+	check("a rejected span can be saved", wizard._save_draft())
+	loaded = wizard._store.load_draft(doc.draft_id)
+	check("a rejected span reopens", loaded.ok and wizard._finish_open("draft", loaded.value, source))
+	await _settle()
+	check("invalid span stays visible and blocks flight", span.text == "1..3" and not wizard.document().compile().ok
+		and (_find(wizard, "TestFly") as Button).disabled)
+	await _choose(_find(wizard, "Units") as OptionButton, "m")
+	wizard.document().set_axis("nose_axis", "+z")
+	check("explicit units discard invalid span and hold scale", span.text.is_empty() and wizard.document().placement().unit_scale == 1.0)
 	wizard.free()
 	await _settle(3)
 	_remove_tree(ProjectSettings.globalize_path(path))

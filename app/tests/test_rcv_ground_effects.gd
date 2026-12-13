@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GroundSceneLights := preload("res://render/lighting/scene_light_policy.gd")
+
 const Model := preload("res://vehicles/ground/mt8_model.gd")
 const MODEL_SOURCE := "res://assets/vehicles/mt8-bisonte/MT8_Bisonte.glb"
 const SMOKE_SOURCE := "res://assets/crash/smoke.png"
@@ -130,6 +132,15 @@ func _run() -> void:
 		check(brake_beam.is_visible_in_tree() and brake_beam.light_energy > 0.0 and brake_beam.light_color.r > 0.9
 			and brake_beam.light_color.g < 0.05 and not reverse_beam.visible and reverse_beam.light_energy == 0.0,
 			"both brake apertures emit red and both reverse emitters stay dark")
+	var saved_light_level := GroundSceneLights.level
+	GroundSceneLights.level = 1
+	GroundSceneLights.revision += 1
+	effects.update_render(0.05, telemetry, {"brake": 1.0}, road, false, 0.0)
+	check(not effects._brake_beams[0].visible and effects._tail_materials[0].emission_energy_multiplier > 2.0,
+		"Essential keeps the MT8 brake lens and withdraws its rear spill")
+	GroundSceneLights.level = saved_light_level
+	GroundSceneLights.revision += 1
+	effects.update_render(0.05, telemetry, {"brake": 1.0}, road, false, 0.0)
 	var day_dust_color: Color = effects._emitters[0].color
 	var day_lights: Dictionary = effects.diagnostic_snapshot()
 	check(day_lights.brake_lights and not day_lights.reverse_lights

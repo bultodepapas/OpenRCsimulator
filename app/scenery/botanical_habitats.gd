@@ -25,6 +25,11 @@ const CORN_OMITTED_CELLS := [
 ]
 const WHEAT_EXTENSION_SEED_START := 100000
 const DOWNLOADED_GRASS_SEED_START := 200000
+const NETTLE_ID := "polyhaven_nettle_cards"
+const NETTLE_SEED_START := 300000
+# Isolated pockets between the wire and the north hedge, clear of its 14 m opening.
+const NETTLE_CENTRES := [Vector2(240.7, -236), Vector2(240.8, -205), Vector2(241.0, -80),
+	Vector2(240.7, 206), Vector2(241.0, 254)]
 const DOWNLOADED_GRASS_PATCHES := [
 	{zone = "club", north = -49.0, east = 16.0, radius_n = 1.4, radius_e = 2.2},
 	{zone = "meadow", north = 57.0, east = 100.0, radius_n = 1.8, radius_e = 2.6},
@@ -53,6 +58,7 @@ const SHORE_BANK_ASSETS := [
 ]
 
 const HEIGHT_RANGES := {
+	NETTLE_ID: Vector2(0.30, 0.60),
 	"grass_lolipop_small": Vector2(0.22, 0.38),
 	"grass_lolipop_tall": Vector2(0.40, 0.65),
 	"forest_leafy_shrub": Vector2(0.65, 0.95),
@@ -83,8 +89,8 @@ const FLOWER_PATCHES := [
 ]
 
 const GRASS_PATCHES := [
-	{zone = "club", north = -52.0, east = -23.0, radius_n = 1.2, radius_e = 2.5,
-		assets = ["grass_common_short", FERN_ASSET_ID]},
+	{zone = "club", north = -51.3, east = -24.4, radius_n = 0.3, radius_e = 0.6, assets = ["grass_common_short"]},
+	{zone = "club", north = -52.0, east = -22.3, radius_n = 0.55, radius_e = 1.0, assets = [FERN_ASSET_ID]},
 	{zone = "club", north = -54.0, east = 7.0, radius_n = 1.2, radius_e = 2.5,
 		assets = ["grass_common_short", FERN_ASSET_ID]},
 	{zone = "club", north = -29.5, east = -54.0, radius_n = 1.4, radius_e = 3.0,
@@ -162,6 +168,11 @@ static func layout(field: Dictionary, scenery: Dictionary, quality: String, lake
 		_append_cluster(plants, field, land_exclusions, surface_rects, lake, downloaded_grass_sequence,
 			"understory", pilot_north + float(patch.north), pilot_east + float(patch.east),
 			0.35, 0.5, ["forest_leafy_shrub"], quality, land_exclusion_grid)
+	var nettle_sequence := {"next": NETTLE_SEED_START}
+	for centre: Vector2 in NETTLE_CENTRES:
+		_append_cluster(plants, field, land_exclusions, surface_rects, lake, nettle_sequence,
+			"hedge_foot", centre.x, centre.y, 0.32, 2.0, [NETTLE_ID, NETTLE_ID, NETTLE_ID],
+			quality, land_exclusion_grid)
 	return plants
 
 

@@ -9,6 +9,7 @@ extends PanelContainer
 
 const Widgets := preload("res://ui/widgets.gd")
 const UpdateCheck := preload("res://app_state/update_check.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
 
 ## Download was pressed: `url` is the trusted release page (app_state/update_check.gd notice).
 signal download_requested(url: String)
@@ -18,8 +19,6 @@ signal hide_requested(tag: String)
 ## Later was pressed: the card is hidden for this session; nothing is remembered.
 signal later_requested(tag: String)
 
-const MARGIN := 24
-
 var info := {}
 var label: Label
 ## The download size line; hidden when the release has no known package size for this platform.
@@ -27,6 +26,8 @@ var detail: Label
 var download_button: Button
 var later_button: Button
 var hide_button: Button
+var _row := HFlowContainer.new()
+var _texts := VBoxContainer.new()
 
 
 func _init() -> void:
@@ -34,22 +35,23 @@ func _init() -> void:
 	theme_type_variation = "Notice"
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	offset_top = MARGIN
-	offset_right = -MARGIN
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	add_child(row)
-	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 2)
-	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(texts)
+	_row.add_theme_constant_override("h_separation", 10)
+	_row.add_theme_constant_override("v_separation", 6)
+	add_child(_row)
+	_texts.add_theme_constant_override("separation", 2)
+	_texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_row.add_child(_texts)
 	label = Widgets.label("", "SecondaryLabel", false, false) # built with tr()
 	label.name = "Text"
-	texts.add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_PASS # the full version is available in the tooltip
 	detail = Widgets.label("", "SecondaryLabel", false, false)
 	detail.name = "Size"
 	detail.visible = false
-	texts.add_child(detail)
+	for line: Label in [label, detail]:
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.max_lines_visible = 3
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_texts.add_child(line)
 	download_button = Widgets.button("Download", "", "Download")
 	download_button.pressed.connect(func() -> void: download_requested.emit(str(info.get("url", ""))))
 	later_button = Widgets.button("Later", "", "Later")
@@ -58,9 +60,8 @@ func _init() -> void:
 	hide_button.pressed.connect(_on_hide)
 	var buttons: Array[Button] = [download_button, later_button, hide_button]
 	for index in buttons.size():
-		buttons[index].add_theme_font_size_override("font_size", 16)
 		buttons[index].size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(buttons[index])
+		_row.add_child(buttons[index])
 	for index in buttons.size():
 		if index > 0:
 			buttons[index].focus_neighbor_left = buttons[index].get_path_to(buttons[index - 1])
@@ -76,6 +77,32 @@ func show_release(release: Dictionary) -> void:
 	visible = true
 
 
+## Let the actions wrap next to the active page. Return the width Home must reserve for the card.
+func fit_into(available_width: float, right_margin: float, top: float) -> float:
+	var padding := get_theme_stylebox("panel").get_minimum_size().x
+	var text_width := 0.0
+	for line: Label in [label, detail]:
+		if line.visible:
+			var font := line.get_theme_font("font")
+			text_width = maxf(text_width, ceilf(font.get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				line.get_theme_font_size("font_size")).x))
+	var actions_width := 0.0
+	var button_font_size := UiTheme._font_size(16)
+	for button: Button in [download_button, later_button, hide_button]:
+		if button.get_theme_font_size("font_size") != button_font_size:
+			button.add_theme_font_size_override("font_size", button_font_size)
+		var button_width := button.get_combined_minimum_size().x
+		available_width = maxf(available_width, button_width + padding)
+		actions_width += button_width + _row.get_theme_constant("h_separation")
+	_texts.custom_minimum_size.x = minf(text_width, available_width - padding)
+	var width := minf(available_width, _texts.custom_minimum_size.x + actions_width + padding)
+	offset_left = -right_margin - width
+	offset_right = -right_margin
+	offset_top = top
+	offset_bottom = top
+	return width
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and label != null:
 		_update_texts()
@@ -83,6 +110,7 @@ func _notification(what: int) -> void:
 
 func _update_texts() -> void:
 	label.text = tr("Update available: %s") % str(info.get("version", ""))
+	label.tooltip_text = label.text
 	var size := int(info.get("size", 0))
 	detail.visible = size > 0
 	detail.text = tr("Download: %s") % UpdateCheck.format_bytes(size) if size > 0 else ""

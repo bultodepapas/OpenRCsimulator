@@ -316,6 +316,33 @@ func _ready() -> void:
 	_focus_resume.call_deferred()
 
 
+static func keyboard_help(nitro_engine: bool) -> String:
+	if nitro_engine:
+		return TranslationServer.translate("W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue")
+	return TranslationServer.translate("W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue")
+
+
+static func controls_help(nitro_engine: bool, current: Dictionary) -> String:
+	if current.is_empty():
+		return keyboard_help(nitro_engine)
+	var text: String
+	var family := Prompts.resolve_family("auto", current)
+	var rt := "R2" if family == "playstation" else ("ZR" if family == "nintendo" else "RT")
+	var lt := "L2" if family == "playstation" else ("ZL" if family == "nintendo" else "LT")
+	var reverse := _button_name(JOY_BUTTON_B, current)
+	var camera_button := _button_name(JOY_BUTTON_X, current)
+	var recover_button := _button_name(JOY_BUTTON_Y, current)
+	var start := _button_name(JOY_BUTTON_START, current)
+	if not nitro_engine:
+		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, reverse, rt, camera_button, recover_button, start]
+	else:
+		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, camera_button, recover_button, start]
+	text += TranslationServer.translate("\n%s: restart · %s: headlights") % [_button_name(JOY_BUTTON_BACK, current), _button_name(JOY_BUTTON_LEFT_SHOULDER, current)]
+	if nitro_engine:
+		text += TranslationServer.translate(" · %s: auxiliary lights") % _button_name(JOY_BUTTON_RIGHT_SHOULDER, current)
+	return text
+
+
 func set_controllers(devices: Array, selected: int, needs_selection: bool) -> void:
 	controller_choice.clear()
 	_controller_ids = [-1]
@@ -335,37 +362,19 @@ func set_controllers(devices: Array, selected: int, needs_selection: bool) -> vo
 		controller_choice.select(controller_choice.item_count - 1)
 	else:
 		controller_choice.select(maxi(0, _controller_ids.find(selected)))
-	var family := Prompts.resolve_family("auto", current)
-	var rt := "R2" if family == "playstation" else ("ZR" if family == "nintendo" else "RT")
-	var lt := "L2" if family == "playstation" else ("ZL" if family == "nintendo" else "LT")
-	var reverse := _button_name(JOY_BUTTON_B, current)
-	var camera_button := _button_name(JOY_BUTTON_X, current)
-	var recover_button := _button_name(JOY_BUTTON_Y, current)
-	var start := _button_name(JOY_BUTTON_START, current)
+	control_hint.text = controls_help(nitro, current)
 	if _using_gamepad:
-		control_hint.text = words("Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue",
-			"Palanca izquierda: girar · %s: acelerar · %s: frenar · Mantén %s + %s: reversa\n%s: cámara · %s: recuperar · %s: garaje / continuar") % [rt, lt, reverse, rt, camera_button, recover_button, start]
+		var start := _button_name(JOY_BUTTON_START, current)
 		resume_button.text = words("DRIVE · ", "CONDUCIR · ") + start
 		_menu_button.text = words("Garage · ", "Garaje · ") + start
 	else:
-		control_hint.text = words("W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue",
-			"W/S o ↑/↓: avanzar / reversa · A/D o ←/→: girar · Espacio: frenar\nC: cámara · R: recuperar · Esc: garaje · Enter: continuar")
 		resume_button.text = words("DRIVE · Enter", "CONDUCIR · Enter")
 		_menu_button.text = words("Garage · Esc", "Garaje · Esc")
-	if nitro:
-		if _using_gamepad:
-			control_hint.text = words("Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue", "Palanca izquierda: girar · %s: acelerar · %s: frenar · Sin reversa\n%s: cámara · %s: recuperar · %s: garaje / continuar") % [rt, lt, camera_button, recover_button, start]
-		else:
-			control_hint.text = words("W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue", "W / ↑: acelerar · A/D / ←/→: girar · Espacio / S / ↓: frenar · Sin reversa\nC: cámara · R: recuperar · Esc: garaje · Enter: continuar")
-	if _using_gamepad:
-		control_hint.text += words("\n%s: restart · %s: headlights", "\n%s: reiniciar · %s: faros") % [_button_name(JOY_BUTTON_BACK, current), _button_name(JOY_BUTTON_LEFT_SHOULDER, current)]
-		if nitro:
-			control_hint.text += words(" · %s: auxiliary lights", " · %s: luces auxiliares") % _button_name(JOY_BUTTON_RIGHT_SHOULDER, current)
 	controller_choice.tooltip_text = words("This selection only controls the car. Aircraft settings are preserved.", "Esta selección controla solo el carro. Los ajustes de vuelo se conservan.")
 	update_input_status(false, needs_selection, true)
 
 
-func _button_name(button: JoyButton, device: Dictionary) -> String:
+static func _button_name(button: JoyButton, device: Dictionary) -> String:
 	return str(Prompts.prompt({"type": "button", "button": button}, "auto", device).text)
 
 
@@ -489,7 +498,7 @@ func show_checkpoint_inspection(info: Dictionary, reveal: bool = false) -> void:
 		"compatible": checkpoint_notice.text = tr("This saved run matches the current setup.")
 		"refused": checkpoint_notice.text = tr("Restore was not completed.")
 	checkpoint_notice.visible = true
-	if not reveal and restore_button.has_focus(): _reveal_checkpoint_notice.call_deferred()
+	if not reveal and restore_button.has_focus(): _after_checkpoint_layout.call_deferred(_reveal_checkpoint_notice)
 	if reveal or checkpoint_review.visible:
 		checkpoint_review.visible = true
 		var lines: Array[String] = []
@@ -515,12 +524,15 @@ func show_checkpoint_inspection(info: Dictionary, reveal: bool = false) -> void:
 			if focused == checkpoint_review_button:
 				close_checkpoint_button.grab_focus()
 				focused = close_checkpoint_button
-			_reveal_checkpoint_start.call_deferred(focused)
+			_after_checkpoint_layout.call_deferred(_reveal_checkpoint_start.bind(focused))
+
+
+func _after_checkpoint_layout(reveal: Callable) -> void:
+	if is_inside_tree() and not get_tree().process_frame.is_connected(reveal):
+		get_tree().process_frame.connect(reveal, CONNECT_ONE_SHOT)
 
 
 func _reveal_checkpoint_notice() -> void:
-	if not is_inside_tree(): return
-	await get_tree().process_frame
 	if not is_inside_tree() or not checkpoint_notice.visible or not restore_button.has_focus(): return
 	var viewport_rect := menu_scroll.get_global_rect()
 	var notice_rect := checkpoint_notice.get_global_rect()
@@ -530,8 +542,6 @@ func _reveal_checkpoint_notice() -> void:
 
 
 func _reveal_checkpoint_start(expected_focus: Control) -> void:
-	if not is_inside_tree(): return
-	await get_tree().process_frame
 	if not is_inside_tree() or not checkpoint_review.visible \
 			or root_control.get_viewport().gui_get_focus_owner() != expected_focus: return
 	var viewport_rect := menu_scroll.get_global_rect()

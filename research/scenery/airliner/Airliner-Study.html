@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High passes · OpenRC airliner study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f0;color:#172f39;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1230px;margin:0 auto;padding:30px 28px}
+header,.bar,.sub,.ruler{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding-bottom:20px;border-bottom:1px solid #c7d2d0;margin-bottom:22px}
+h1{font-size:clamp(26px,3.3vw,42px);line-height:1.08;letter-spacing:-1.5px;margin:5px 0}
+h2{font-size:17px;line-height:1.22;margin:0 0 10px}
+.small,.tag,label{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:700}
+.small,label{color:#4a676d}
+.tag{padding:7px 12px;border:1px solid #b8c9c8;border-radius:30px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 276px;gap:24px}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#4f90c0}
+.side{display:flex;flex-direction:column;gap:15px}
+.card{background:white;border:1px solid #dce4df;border-radius:12px;padding:15px}
+.sub{margin:0 0 9px;align-items:baseline}
+.controls{padding:15px 0}
+button,select{font:600 14px system-ui;cursor:pointer;border:1px solid #bdcbc8;background:#fff;color:inherit;border-radius:6px;padding:10px}
+button{min-width:95px;background:#154556;color:white;border-color:#154556}
+select{width:100%;margin:5px 0 10px}
+input[type=range]{width:100%;accent-color:#15706c;cursor:pointer;margin:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d1822b}
+p{margin:0 0 12px}
+.note,.ruler,footer{font-size:13px;color:#496369}
+strong,.reading{font-variant-numeric:tabular-nums}
+.reading{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #cddad7;border-radius:10px;overflow:hidden}
+.reading div{padding:12px 14px}
+.reading div+div{border-left:1px solid #cddad7}
+.reading b{font-size:clamp(15px,1.7vw,23px);display:block}
+.reading span{font-size:12px;color:#4a676d}
+#details{font-size:14px;margin:15px 0 4px}
+.lens{overflow:hidden;border-radius:10px;margin-bottom:9px}
+#zoom{transform:scale(8)}
+.lensbar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.lensbar button{font-size:12px;min-width:0;padding:8px}
+footer{border-top:1px solid #c7d2d0;margin-top:24px;padding-top:13px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}main{padding:18px}.tag{display:none}}
+@media(max-width:550px){.side{grid-template-columns:1fr}.reading div{padding:9px 7px}.reading span{font-size:10px}.small{letter-spacing:1px}.tag{display:none}header{margin-bottom:15px}.card{padding:13px}}
+</style>
+<main>
+<header><div><div class="small">OpenRC Simulator &nbsp; / &nbsp; Sky study 02</div><h1>High passes</h1></div><div class="tag">Offline design study</div></header>
+<div class="layout">
+<div>
+<div class="sub"><strong id="label">Distant crossing</strong><span class="small">50° vertical · 1080p</span></div>
+<canvas id="view" width="1920" height="1080" aria-label="Passenger jet and fading condensation trail at a 50 degree field of view"></canvas>
+<div class="controls">
+<div class="bar"><button id="play">Play 8×</button><input id="time" type="range" min="-180" max="270" step=".1" value="38" aria-label="Seconds from closest approach"><strong id="clock" style="min-width:64px;text-align:right"></strong></div>
+<div class="ruler"><span>Approach</span><span>Closest at 0 s</span><span>Trail fades</span></div>
+</div>
+<div class="reading">
+<div><span>True slant range</span><b id="range"></b></div>
+<div><span>Elevation</span><b id="elev"></b></div>
+<div><span>Fuselage at 1080p</span><b id="px"></b></div>
+</div>
+<p id="details"></p>
+</div>
+<div class="side">
+<div class="card">
+<div class="sub"><strong>Tracking lens</strong><span class="small">6° vertical</span></div>
+<div class="lens"><canvas id="zoom" width="1920" height="1080" aria-label="Narrow tracking view of the same pass"></canvas></div>
+<div class="lensbar"><button id="crop">See full lens</button><button id="parcel">Follow ice from +132 s</button></div>
+<p class="note" id="tracknote"></p>
+</div>
+<div class="card"><h2>Compare the same flight</h2>
+<label for="where">View</label>
+<select id="where"><option value="24">Distant · 24 km north</option><option value="9">High · 9 km north</option><option value="pilot">Fixed field · pilot_north</option></select>
+<label for="type">Condensation</label>
+<select id="type"><option value="gap">Broken trail</option><option value="none">Clear air</option><option value="short">Short · 12 seconds</option><option value="long">Long · 90 seconds</option></select>
+<label for="wind">Upper wind</label>
+<select id="wind"><option value="-12">12 m/s south</option><option value="0">Still air</option><option value="25">25 m/s north</option></select>
+<label for="direction">Direction</label>
+<select id="direction"><option value="1">Eastbound</option><option value="-1">Westbound</option></select>
+<button id="center">Closest approach</button>
+</div>
+</div></div>
+<footer>Original scale illustration. The main camera is fixed. The inspection lens follows the jet or an ice parcel. Both render at 1920 × 1080 and scale to your screen. The lens starts with an 8× center crop. The sky, colors and coverage are illustrative. Actual clouds, terrain, antialiasing and GPU cost need in-game tests.</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s), PI=Math.PI,rad=PI/180,TAS=231.5,H=10668-1.7;
+const clamp=x=>Math.max(0,Math.min(1,x));
+function ramp(a,b,x){let u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
+const body=t=>1-ramp(150,180,Math.abs(t));
+let t=38,run=false,last=0,raf=0,followIce=false,crop=true;
+function camera(w,h,pitch,yaw,fov){
+ const c=Math.cos(pitch),s=Math.sin(pitch),u=Math.cos(yaw),v=Math.sin(yaw),f=h/2/Math.tan(fov*rad/2);
+ return (n,e,z=H)=>{
+  const forward=n*u+e*v,depth=c*forward+s*z;
+  return [w/2+f*(u*e-v*n)/depth,h/2-f*(c*z-s*forward)/depth,depth];
+ };
+}
+function sky(c,w,h,pitch,fov){
+ const f=h/2/Math.tan(fov*rad/2), horizon=h/2+f*Math.tan(pitch);
+ const g=c.createLinearGradient(0,0,0,h);
+ for(let i=0;i<=12;i++){
+  let a=pitch+Math.atan((.5-i/12)*h/f),p=1-Math.pow(clamp(Math.sin(a)),.57);
+  g.addColorStop(i/12,'rgb('+Math.round(26+193*p)+','+Math.round(98+138*p)+','+Math.round(159+82*p)+')');
+ }
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ if(horizon<1.22*h){
+  for(let i=0;i<4;i++){
+   c.fillStyle=['#b3cad0','#8fadb9','#7797a2','#50747d'][i];c.beginPath();c.moveTo(0,h);
+   for(let x=0;x<=w;x+=2){
+    let q=14*x/w+3*i;
+    let y=horizon+(.036*i-.077+.031*Math.sin(q)+.014*Math.cos(q*1.6)+.006*Math.sin(q*7)+.002*Math.cos(q*21))*h;
+    c.lineTo(x,y)
+   }
+   c.lineTo(w,h);c.closePath();c.fill()
+  }
+ }
+}
+function draw(id,zoom){
+ const cv=$(id),c=cv.getContext('2d'),w=cv.width,h=cv.height;
+ const where=$('where').value,n=where==='9'?9000:24000,u=+$('wind').value;
+ const east=+$('direction').value*Math.sqrt(TAS*TAS-u*u),e=east*t;
+ const distance=Math.hypot(n,e,H),el=Math.atan2(H,Math.hypot(n,e));
+ const targetN=followIce?n+u*Math.max(0,t-132):n,targetE=followIce?east*132:e;
+ const pitch=zoom?Math.atan2(H,Math.hypot(targetN,targetE)):where==='pilot'?Math.atan2(6.3,300):Math.atan2(H,n);
+ const yaw=zoom?Math.atan2(targetE,targetN):0,fov=zoom?6:50;
+ const Q=camera(w,h,pitch,yaw,fov),p=Q(n,e);
+ sky(c,w,h,pitch,fov);
+ const mode=$('type').value,life=mode==='none'?0:mode==='short'?12:90;
+ const parcel=a=>Q(n+u*a,e-east*a);
+ const gap=34.1/TAS;
+ c.save();c.lineCap='butt';
+ if(life>0){
+  for(let i=0;i<400;i++){
+   const a=gap+(life-gap)*i/400,b=gap+(life-gap)*(i+1)/400,m=(a+b)/2;
+   const first=parcel(a),second=parcel(b),source=t-m;
+   const humidity=mode==='gap'?ramp(6,10,Math.abs(source)):1;
+   const opacity=body(source)*humidity*ramp(gap,.85,m)*(1-ramp(.55*life,life,m));
+   if(opacity<=0||Math.min(first[2],second[2])<1) continue;
+   const size=(7+.58*m)*h/(2*Math.tan(fov*rad/2)*first[2]);
+   for(const [k,f] of [[2.2,.10],[1,.44]]){
+    const width=Math.max(1,size*k);
+    c.globalAlpha=f*opacity*Math.min(1,size*k/width)*Math.sqrt(7/(7+.58*m));
+    c.lineWidth=width;c.strokeStyle='#fffcf2';c.beginPath();c.moveTo(first[0],first[1]);c.lineTo(second[0],second[1]);c.stroke();
+   }
+  }
+ }
+ c.restore();
+ const point=(x,y,z=0)=>Q(n+(-u*x+east*y)/TAS,e+(east*x+u*y)/TAS,H+z);
+ const head=point(18.785,0),tail=point(-18.785,0),len=Math.hypot(head[0]-tail[0],head[1]-tail[1]);
+ function part(outline,color){
+  c.beginPath();
+  for(const node of outline){let a=point(...node);c.lineTo(a[0],a[1])}
+  c.closePath();c.fillStyle=color;c.fill()
+ }
+ if(body(t)>0&&p[2]>1&&p[0]>-100&&p[0]<w+100&&p[1]>-100&&p[1]<h+100){
+  const l=point(0,-17.05),r=point(0,17.05);
+  const extent=Math.max(len,Math.hypot(l[0]-r[0],l[1]-r[1]));
+  const detail=ramp(3,6,extent),small=(1-detail)*body(t)*clamp((extent/1.35)**2);
+  c.save();
+  if(small>0){
+   // A softened line conserves fractional coverage in the distant image.
+   c.globalAlpha=.61*small*Math.min(1,len/2.6);c.lineWidth=1;c.strokeStyle='#eaf2f1';
+   c.beginPath();c.moveTo(tail[0],tail[1]);c.lineTo(head[0],head[1]);c.stroke();
+   c.globalAlpha=.68*small;c.fillStyle='#304b60';c.fillRect(p[0]-.42,p[1]-.38,.84,.76)
+  }
+  if(detail>0){
+   c.globalAlpha=detail*body(t);
+   for(const sign of [-1,1]){
+    part([[5,0],[-5,17.05*sign],[-7.3,17.05*sign],[-2.8,0]],'#43596c');
+    part([[-12,0],[-17.3,6*sign],[-18,6*sign],[-15,0]],'#4d6878')
+   }
+   part([[-18.785,0],[-10,-1.9],[14,-1.9],[18.785,0],[14,1.9],[-10,1.9]],'#f5f5ed');
+   part([[-14,0],[-18,0,5],[-16,0,5],[-10,0]],'#28435c')
+  }
+  c.restore()
+ }
+ return {distance,el,len:len*1080/h,life,visible:p[0]>=0&&p[0]<=w&&p[1]>=0&&p[1]<=h&&p[2]>0&&body(t)>0};
+}
+function render(){
+ const p=draw('view',false),q=draw('zoom',true);
+ $('time').value=t;
+ $('label').textContent=$('where').value==='pilot'?'Pilot looking north':$('where').value==='9'?'High crossing':'Distant crossing';
+ $('clock').textContent=(t>0?'+':'')+t.toFixed(1)+' s';
+ $('range').textContent=(p.distance/1000).toFixed(2)+' km';$('elev').textContent=(p.el/rad).toFixed(1)+'°';
+ $('px').textContent=p.visible?p.len.toFixed(2)+' px':'Outside';
+ let note=body(t)>0?'At 1080p the same fuselage would span '+q.len.toFixed(1)+' px through this lens.':'The jet has left the pass. Only surviving trail sections can remain.';
+ if(followIce){
+  const age=t-132,drift=age*(+$('wind').value);
+  note=!q.life?'Clear air. No ice forms.':age<0?'Waiting for emission at +132 s.':age>=q.life?'The tracked ice has faded at +'+(132+q.life)+' s.':age<=34.1/TAS?'The exhaust is mixing with cold air.':'Ice age '+age.toFixed(1)+' s. Drift '+Math.abs(drift).toFixed(0)+' m'+(drift<0?' south':drift>0?' north':'')+'. Expiry at +'+(132+q.life)+' s.';
+ }
+ $('tracknote').textContent=(crop?'8× crop. ':'Full lens. ')+note;
+ $('details').textContent=($('type').value==='gap'?'The jet crosses dry air near 0 s. Watch the gap travel with the air as the jet moves on. ':$('type').value==='none'?'No trail forms in this pass. ':'Older sections spread and fade. ')+(p.visible?'The small size is intentional.':'The jet is outside the main image or has finished its pass.');
+}
+function stop(){run=false;cancelAnimationFrame(raf);$('play').textContent='Play 8×'}
+function frame(now){
+ if(!run)return;
+ t=Math.min(270,t+Math.min(.2,(now-last)/1000)*8);last=now;render();
+ if(t>=270)stop();else raf=requestAnimationFrame(frame)
+}
+$('play').onclick=()=>{if(run){stop();return}if(t>=270)t=-180;run=true;last=performance.now();$('play').textContent='Pause';raf=requestAnimationFrame(frame)};
+$('time').oninput=()=>{stop();t=+$('time').value;render()};
+function setIce(on){followIce=on;$('parcel').textContent=on?'Follow jet':'Follow ice from +132 s'}
+$('crop').onclick=()=>{crop=!crop;$('zoom').style.transform=crop?'scale(8)':'none';$('crop').textContent=crop?'See full lens':'8× center crop';render()};
+$('parcel').onclick=()=>{stop();setIce(!followIce);if(followIce)t=$('type').value==='short'?138:192;else if(t>=180)t=38;render()};
+$('center').onclick=()=>{stop();setIce(false);t=0;render()};
+for(const id of ['where','type','wind','direction'])$(id).onchange=render;
+render();
+</script>
+</html>

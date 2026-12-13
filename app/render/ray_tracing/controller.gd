@@ -36,16 +36,23 @@
 ## fails only on `engine_error`). `owns_aircraft()` (which hides the projected Sun cue) follows the engine's
 ## per-instance answers for the aircraft's largest casters, one query per frame with hysteresis; the projected cues
 ## of SHARED static sources follow the same rule, one query per frame.
+##
+## VQ-RT-N2b: the package reports the light capacity for its supported interface, and while
+## the engine scene traces specular rays with hit colours the aircraft's lit lamps and LED strips are emission-only
+## casters that glow in the reflections (render/ray_tracing/emissive_casters.gd).
 extends Node
 
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
 const Composite := preload("res://render/ray_tracing/shadow_composite.gd")
 const SelfTest := preload("res://render/ray_tracing/self_test.gd")
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Lights := preload("res://render/ray_tracing/light_selection.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
+const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
+const MotionProxies := preload("res://render/ray_tracing/motion_proxies.gd")
 ## Group of the field shadow policy's hook (render/shadow_field_policy.gd RT_WORLD_OWNERS).
 const WORLD_OWNER_GROUP := &"ray_tracing_world_owners"
 ## The field's projected-cue manager (render/field_projected_shadows.gd).
@@ -64,11 +71,27 @@ const MAX_CONFIRM_ATTEMPTS := 3
 const MIN_SHADOW_OPACITY := 0.001
 const SHADOW_OPACITY_MARGIN := 1e-6
 ## Frames between rescans of the lamp candidates: the night kit, LED spill and field lamps can appear in flight.
+## A light entering the tree, or a listed one freed or taken out of it, rescans before the next frame instead.
 const LAMP_RESCAN_FRAMES := 120
-## Owner of the aircraft's night lights (render/world/aircraft_lights.gd).
+## Owner of the aircraft's night lights (render/world/aircraft_lights.gd). Every carried light is under it: landing
+## beams as children, aperture lights (lamp mesh), strip spill (strip mesh) and the lamp wash as internal children.
 const NIGHT_KIT := ^"NightKit"
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
+## VQ-RT-N2 role names set by the lighting code (not edited here): render/world/aircraft_lights.gd _landing_beam
+## ("landing_light", "landing_light_right"); render/lighting/lighting_vfx.gd _apply_tip ("nav_spill", "strobe_spill")
+## and _create_spill_lights ("strip_spill_<side>"); render/lighting/lamp_wash.gd NAME.
+const LANDING_PREFIX := "landing_light"
+const NAV_NAME := "nav_spill"
+const STROBE_NAME := "strobe_spill"
+const STRIP_PREFIX := "strip_spill_"
 ## World children that own field lamps (render/world/world.gd): floods, clubhouse fittings and the campfire.
-const FIELD_LAMP_OWNERS: Array[String] = ["FieldLights", "AirfieldLighting", "Campfire"]
+const FIELD_LAMP_OWNERS: Array[String] = ["FieldLights", "AirfieldLighting", "Campfire", "Fireflies"]
+## Lamp owners inside the field (`world_root`): the shelters' work lights and the flagpole beacon
+## (render/landscape_upgrade/club_fixtures.gd), which hang on the scenery placements they light.
+const SCENERY_LAMP_OWNERS: Array[String] = ["Scenery/ClubFixtures"]
+## Frames a camera view is kept for the lamps' view score (light_selection.gd view_contribution): the list follows the
+## pilot's gaze at this cadence and by the selection's hysteresis, not frame by frame.
+const LAMP_VIEW_FRAMES := 8
 
 enum State { IDLE, BINDING, READY, ACTIVE, SUSPENDED, FAILED, RETIRED }
 
@@ -95,7 +118,11 @@ var ambient_range_m := 1.5
 ## VQ-RT-R0: rays for the ray-traced specular occlusion on seam B; zero leaves it off. Developer-only.
 var specular_samples := 0
 var specular_range_m := 2.5
-var specular_max_roughness := 0.35
+## VQ-RT-S7 D4: the traced term fades out from 0.75 × this roughness up to it. At 0.35 the MT8's bronze rims
+## (roughness 0.28, metallic) took a reflection cone too wide for one ray per pixel and showed dark blotches; at 0.25
+## glass (0.08), chrome (0.10) and the aircraft's glossy film (0.20) keep it and rougher surfaces keep the engine's
+## own reflection.
+var specular_max_roughness := 0.25
 ## Lane patch 0010: the specular term shows the colour of what it hits (the engine default); developer-only off switch.
 var specular_hit_color := true
 ## Optional: returns the cosine-weighted mean sky radiance (linear RGB) that lights an upward surface, for
@@ -105,6 +132,11 @@ var sky_ambient: Callable
 var sun_to_ambient_override := Vector3.ZERO
 ## VQ-RT-S5: trace the static world of `world_root` (the flight's field node) too. Set before `configure`; developer-only.
 var world_casters := false
+## Whole field (the full mode; static_casters.gd header): with the engine's shadow ownership (lane patch 0011) the
+## field's exclusive casters (cue cells that also draw people, pit shelters, the policy's people, decal-cued prop
+## batches) are traced while the projected cues are shown too, and a cue is hidden once the engine confirms everything
+## it draws traced. False, or without that ownership, the static world is exactly as before. Set before `configure`.
+var trace_whole_field := false
 var world_root: Node3D
 
 var _model: Node3D
@@ -122,8 +154,10 @@ var _confirmed_from := -1
 var _confirm_attempts := 0
 var _connected := false
 var _frames_submitted := 0
-## Set by `yield_ownership` until `resume`: the aircraft must stay in the shadow maps.
+## Set by `yield_ownership` until the matching `resume`: the aircraft must stay in the shadow maps.
 var _held := false
+## Open `yield_ownership` calls; `_held` is true while it is positive.
+var _hold_depth := 0
 ## Whether this controller's scene is handed to the engine (seam B) or its composite is enabled (seam A2).
 var _scene_live := false
 ## The sun light whose direction the last submitted frame carried; null for a lamps-only frame.
@@ -132,11 +166,36 @@ var _submitted_light: DirectionalLight3D
 var _bounds := AABB()
 var _lamp_api := false
 var _lights_live := false
-var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop}
+var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop, id, dynamic}
+## VQ-RT-N2 status: candidates per role at the last scan, lit candidates per role in the last selection, carried lights
+## of no known role (listed by today's rule: a spot as a landing beam, an omni as a wash).
+var _native_neighbors: Dictionary = {}
+var _neighbors_initialized := false
+var _lamps_ambiguous := 0
+var _ambiguous_fixtures := PackedStringArray()
+var _lamp_role_candidates := PackedInt32Array()
+var _lamp_role_lit := PackedInt32Array()
+var _lamps_unclassified := 0
+var _lamp_scans := 0
+## The SceneTree whose node_added signal requests a rescan; null while lamps are not traced.
+var _lamp_watch: SceneTree = null
 var _lamp_scan_in := 0
+## VQ-RT-N2: the camera view the lamps' view score uses (light_selection.gd view_volume), refreshed every
+## LAMP_VIEW_FRAMES frames; empty without a perspective camera.
+var _lamp_view := {}
+var _lamp_view_in := 0
 var _lamps: Array[Dictionary] = [] # the last submitted selection, for describe()
 var _lamp_ids: Array = [] # FW-95: ids of the last selection, for the selection's hysteresis
 var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for describe()
+## VQ-RT-N2b: the list length the engine traces (status `max_lights`, read at configure), the engine's `lights_matched`
+## at the last describe() and the describe() reads that found fewer matched than listed.
+var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
+var _native_light_sources := false
+var _scanned_maximum := false
+var _lamps_matched := -1
+var _lamps_unmatched_reads := 0
+## VQ-RT-N2b: the emissive lamps and strips; null without the engine's emission API or in script mode.
+var _emissive: RefCounted = null
 var _lamp_frames := 0
 ## Lane-engine calls actually dispatched; stays zero on the official engine.
 var _engine_calls := 0
@@ -146,6 +205,8 @@ var _specular_api := false
 ## the projector sources whose cues hide while owned, the meshes owned now and the manager whose cues are hidden.
 var _static_plan := {}
 var _static_nodes: Array[Dictionary] = []
+## VQ-RT-S9: rigid stand-ins for the windsock's sock and the flags (Full mode only); null otherwise.
+var _motion_proxies: RefCounted = null
 var _static_sources: Array[WeakRef] = []
 var _static_owned: Array = [] # MeshInstance3D; untyped so a freed one is skipped, not an error
 var _static_manager: WeakRef = null
@@ -168,6 +229,8 @@ var _world_held := 0
 ## Whether the last take included the exclusive objects (see `_exclusive_wanted`).
 var _static_exclusive_taken := false
 static var _world_generation := 0
+var _generation := 0
+var _publication_epoch := 0
 ## The once-per-second check of the admitted nodes' transforms and tree state (a few microseconds on the Club field).
 const STATIC_CHECK_MS := 1000
 
@@ -193,12 +256,22 @@ var _engine_ownership := false
 ## Ownership mode: the aircraft casters asked about (WeakRef, largest first), the next one, consecutive traced answers
 ## and the verdict owns_aircraft() reports.
 var _aircraft_sample: Array = []
+## The flight shell's largest silhouette instances (RID), asked about while the shell draws the airframe.
+var _shell_sample: Array[RID] = []
 var _aircraft_cursor := 0
 var _aircraft_streak := 0
 var _aircraft_traced := false
 ## Ownership mode: per SHARED static source {source: WeakRef, nodes: [WeakRef], cursor, streak, hidden}, the next one.
 var _source_states: Array[Dictionary] = []
 var _source_cursor := 0
+## VQ-RT-S7: frames left in which up to SOURCE_BURST_QUERIES distinct cue sources are asked per frame instead of one. Without
+## it a field with ten sources of up to thirty nodes needed hundreds of frames before a cue hid, and the traced shadow
+## and the cue showed together meanwhile. Reset whenever the sources' confirmations restart.
+var _source_burst_left := 0
+## VQ-RT-S9: lamp hardware nodes added to the static set (`_add_fixture_casters`).
+var _fixture_casters := 0
+const SOURCE_BURST_FRAMES := 240
+const SOURCE_BURST_QUERIES := 16
 var _traced_queries := 0
 ## Ownership mode health: the first engine_error text, the health checks that saw one (a warning: the affected
 ## instances keep their shadow-map shadow), consecutive checks with an empty TLAS while casters are marked, and the
@@ -224,8 +297,13 @@ static var _no_spheres := PackedVector4Array()
 
 ## Starts binding `airplane` (the builder's Dictionary, already tagged for shadow articulation).
 ## Returns false with `reason` set when the request cannot proceed; nothing is retained in that case.
+## Any vehicle can be bound: one without a builder dictionary passes `{"root": node}`. `rotors` lists pivots whose
+## blades a blur rig hides while they spin and that the dictionary does not name (a helicopter's rotors, a
+## multirotor's propellers): their blades cast only while shown (Projected.tag_rotor), the blur discs never.
+## An aircraft drawn through the flight shell is admitted only into the engine-owned scene with engine shadow
+## ownership (lane patches 0006 and 0011); otherwise the request is refused with `flight_shell`.
 func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, environment: Environment,
-		sample_count: int = 16) -> bool:
+		sample_count: int = 16, rotors: Array = []) -> bool:
 	_model = airplane.get("root") as Node3D
 	_camera = camera
 	_sun = sun
@@ -239,20 +317,34 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		return _refuse("renderer_unsupported")
 	# The staged startup path may reach here before the flight has bound its own cue.
 	Projected.tag_articulation(airplane)
-	var shape := Projected.collect(_model)
-	if shape.is_empty():
-		return _refuse("aircraft has no casting geometry")
-	_bounds = shape.get("bounds", AABB())
+	for rotor: Variant in rotors:
+		if rotor is Node3D and is_instance_valid(rotor):
+			Projected.tag_rotor(rotor as Node3D)
 	integrated = _engine(&"openrc_rt_is_available") == true
 	_lamp_api = integrated and _engine_has(&"openrc_rt_set_lights")
 	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
 	_specular_api = integrated and _engine_has(&"openrc_rt_set_specular")
 	var engine_owned := _resolve_caster_scene()
+	var shape := {}
+	if not EngineScene.shell_batches(_model).is_empty():
+		# The flight shell hides the separate meshes and casts through its own silhouettes: only the engine can take
+		# those out of the shadow maps, per instance and frame. The shape is not copied to the CPU (about a million
+		# triangles on the Extra 300 electric); the bounds come from the mesh boxes.
+		if not (engine_owned and _engine_ownership):
+			return _refuse("flight_shell")
+		_bounds = EngineScene.caster_bounds(_model, EngineScene.aircraft_casters(_model))
+	else:
+		shape = Projected.collect(_model)
+		if shape.is_empty():
+			return _refuse("aircraft has no casting geometry")
+		_bounds = shape.get("bounds", AABB())
+	_read_light_limit()
 	_prepare_static()
 	state = State.BINDING
 	reason = "preparing"
 	_claim = weakref(self)
 	_world_generation += 1
+	_generation = _world_generation
 	if engine_owned:
 		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
 		_engine_scene = EngineScene.new()
@@ -263,7 +355,17 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		RenderingServer.call_on_render_thread(_bind.bind(_registry, shape, _static_plan, _world_generation))
 	RenderingServer.frame_pre_draw.connect(_pre_draw)
 	_connected = true
+	_watch_lamps()
 	return true
+
+
+## Read the actual package's light interface and capacity once on configure.
+func _read_light_limit() -> void:
+	# Early lane builds installed each Light3D directly on RenderingServer and left
+	# the public base RID empty. Those builds can still submit the positional interface.
+	_native_light_sources = _lamp_api and _engine_has(&"openrc_rt_set_light_sources") \
+		and is_instance_valid(_sun) and _sun.get_base().is_valid()
+	_max_lights = Lights.engine_limit(_engine_status(), _native_light_sources) if _lamp_api else 0
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -299,22 +401,31 @@ func owns_aircraft() -> bool:
 
 
 ## Hands the aircraft back to the shadow maps without ending the flight's ray tracing, and keeps it there until
-## `resume`. Call before anything that reads or copies the aircraft's cast settings (shadow rebind, wreck duplicate).
+## `resume`. Call before anything that reads or copies the aircraft's cast settings (shadow rebind, wreck duplicate)
+## or draws the aircraft in a view without the composite (the magnifier inset). Holds nest: each yield needs its own
+## resume. Nothing is traced while held, so no frame shows the traced and the shadow-map shadow together.
 func yield_ownership() -> void:
 	if state == State.RETIRED or state == State.FAILED:
 		return
+	_hold_depth += 1
 	_held = true
 	if state == State.ACTIVE:
 		_restore_casting()
 		_stop_tracing()
 		state = State.SUSPENDED
 		reason = "yielded"
+	elif _scene_live:
+		_stop_tracing()
 	if _engine_scene != null:
 		_engine_scene.unmark_all() # VQ-RT-E4: the yield releases every mark, whatever the state
 
 
-## Ends the hold of `yield_ownership`; the aircraft leaves the shadow maps again only after a new confirmation.
+## Ends one `yield_ownership`. After the last one the aircraft leaves the shadow maps again only after a new
+## confirmation. An unmatched call is harmless.
 func resume() -> void:
+	_hold_depth = maxi(_hold_depth - 1, 0)
+	if _hold_depth > 0:
+		return
 	_held = false
 	_confirmed_from = -1
 	if state == State.SUSPENDED and reason == "yielded":
@@ -335,6 +446,7 @@ func retire() -> void:
 	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
+	_free_motion_proxies() # VQ-RT-S9: after every mark is gone
 	_stop_tracing()
 	if _effect != null:
 		_effect.registry = null
@@ -352,6 +464,7 @@ func retire() -> void:
 	_registry = null
 	_effect = null
 	_lamp_candidates.clear()
+	_unwatch_lamps()
 	_release_claim()
 	state = State.RETIRED
 	reason = "retired"
@@ -365,9 +478,11 @@ func describe() -> Dictionary:
 			"reason": _caster_scene_reason},
 		"engine_scene": _engine_scene.describe(status) if _engine_scene != null else {},
 		"engine_ownership": _describe_ownership(),
-		"engine_status": status, "lights": _describe_lamps(),
+		"engine_status": status, "lights": _describe_lamps(status),
+		"emission": _emissive.describe(status) if _emissive != null else {"api": false},
 		"owned_meshes": _owned.size(), "registry": _registry.describe() if _registry != null else {},
 		"static": _describe_static(status),
+		"motion_proxies": _motion_proxies.describe() if _motion_proxies != null else {},
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
 		"sun_to_ambient": [_effect.sun_to_ambient.x, _effect.sun_to_ambient.y, _effect.sun_to_ambient.z] if _effect != null else [],
 		"sky_ambient": sky_ambient.call() if sky_ambient.is_valid() else Vector3.ZERO,
@@ -496,6 +611,7 @@ func _begin_engine_scene() -> bool:
 		return false
 	_engine_scene.multimesh = _multimesh_api
 	_engine_scene.colors = _engine_has(EngineScene.COLOR) # lane patch 0010: a colour per marked caster
+	_engine_scene.shell_casters = _engine_ownership # the flight shell's silhouettes need the engine's ownership
 	if _engine_ownership:
 		_restore_stale_priors() # nothing may stay Off from an earlier owner: the engine now chooses per frame
 	_engine_scene.enable(_model.get_world_3d())
@@ -505,6 +621,11 @@ func _begin_engine_scene() -> bool:
 	_take_aircraft_sample()
 	_engine_check_due_ms = 0
 	_engine_pending_checks = 0
+	if _engine_has(Emissive.EMISSION):
+		_emissive = Emissive.new()
+		_emissive.engine = _engine
+		_emissive.excluded = _engine_scene.is_marked
+		_engine_scene.emissive = _emissive
 	return true
 
 
@@ -526,6 +647,7 @@ func _prepare_static() -> void:
 	_static_sources.clear()
 	_static_batches.clear()
 	_source_states.clear()
+	_source_burst_left = SOURCE_BURST_FRAMES
 	if not world_casters:
 		return
 	if not is_instance_valid(world_root) or not world_root.is_inside_tree():
@@ -536,8 +658,8 @@ func _prepare_static() -> void:
 		else world_root.global_position
 	var started := Time.get_ticks_usec()
 	# VQ-RT-E4: MultiMesh batches only for an engine-owned scene that traces them; the engine rules in engine mode.
-	_static_plan = StaticCasters.prepare(StaticCasters.collect(world_root, _multimesh_api, _engine_rules), observer,
-		StaticCasters.WORLD_REACH_M, _engine_rules)
+	_static_plan = StaticCasters.prepare(StaticCasters.collect(world_root, _multimesh_api, _engine_rules,
+		_whole_field()), observer, StaticCasters.WORLD_REACH_M, _engine_rules)
 	_static_collect_ms = (Time.get_ticks_usec() - started) / 1000.0
 	if str(_static_plan.get("error", "")) != "":
 		_static_bind_error = str(_static_plan.error)
@@ -547,7 +669,9 @@ func _prepare_static() -> void:
 	for entry: Dictionary in _static_plan.nodes:
 		var node := entry.node as MeshInstance3D
 		_static_nodes.append({"node": weakref(node), "exclusive": bool(entry.exclusive),
-			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform})
+			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform,
+			"whole_field": bool(entry.get("whole_field", false)), "people_cue": entry.get("cue_source") != null,
+			"moving": MotionProxies.moves_with_wind(node)}) # VQ-RT-S9: a windsock's basket turns with the wind
 		# visibility_changed also reaches a node when an ancestor is hidden; tree_exiting when it or an ancestor leaves.
 		node.visibility_changed.connect(_on_static_visibility_changed)
 		node.tree_exiting.connect(_on_static_tree_exiting)
@@ -563,12 +687,63 @@ func _prepare_static() -> void:
 		_static_batches.append({"node": weakref(batch), "exclusive": bool(entry.exclusive),
 			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform,
 			"multimesh": entry.multimesh, "mesh": entry.mesh, "instance_count": int(entry.instance_count),
-			"visible_count": int(entry.visible_count)})
+			"visible_count": int(entry.visible_count), "whole_field": bool(entry.get("whole_field", false)),
+			"auto_only": bool(entry.get("auto_only", false))})
 		batch.visibility_changed.connect(_on_batch_visibility_changed)
 		batch.tree_exiting.connect(_on_batch_tree_exiting)
+	# Whole field: a cue cell with people is confirmed like a shared source, over its meshes and the people it draws.
+	for people_source: Dictionary in _static_plan.get("people_sources", []):
+		var drawn: Array = []
+		for node: Variant in (people_source.nodes as Array) + (people_source.batches as Array):
+			drawn.append(weakref(node))
+		_source_states.append({"source": weakref(people_source.source), "nodes": drawn, "cursor": 0, "streak": 0,
+			"hidden": false, "people": true})
+	_build_motion_proxies()
+	_add_fixture_casters(observer)
 	if not _static_nodes.is_empty() or not _static_batches.is_empty():
 		add_to_group(WORLD_OWNER_GROUP)
 		_static_check_due_ms = Time.get_ticks_msec() + STATIC_CHECK_MS
+
+
+## VQ-RT-S9: the field lamps' solid hardware (light masts, flood heads' housings, the runway fixture rail) lives under
+## the lamp owners beside the field (FIELD_LAMP_OWNERS), which the field collector never walks. Engine scene with
+## ownership only: a part that casts natively is handed over like a shared prop, one that does not is traced only.
+## Lamp faces and glows (quads, sprites, unshaded or blended surfaces) and anything animated stay out.
+func _add_fixture_casters(observer: Vector3) -> void:
+	_fixture_casters = 0
+	if not (_engine_rules and _engine_ownership and world_casters) or not is_instance_valid(_sun):
+		return
+	var world: Node = _sun.get_parent()
+	if world == null:
+		return
+	var shader_cache := {}
+	for owner_name: String in FIELD_LAMP_OWNERS:
+		var lamp_owner := world.get_node_or_null(owner_name)
+		if lamp_owner == null:
+			continue
+		for found: Node in lamp_owner.find_children("*", "MeshInstance3D", true, false):
+			var node := found as MeshInstance3D
+			if node.mesh == null or node.mesh is QuadMesh or not node.is_visible_in_tree() \
+					or MotionProxies.moves_with_wind(node) or StaticCasters.animated_reason(node, world) != "":
+				continue
+			var solid := false
+			var refused := false
+			for surface in node.mesh.get_surface_count():
+				var why := StaticCasters.surface_reason(node, surface, shader_cache)
+				if why == "":
+					solid = true
+				elif why != "blended":
+					refused = true
+			var box: AABB = node.global_transform * node.mesh.get_aabb()
+			if not solid or refused or box.size.y < StaticCasters.FLAT_M \
+					or box.get_center().distance_to(observer) > StaticCasters.WORLD_REACH_M + box.size.length() * 0.5:
+				continue
+			_static_nodes.append({"node": weakref(node), "exclusive": false,
+				"traced_only": node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+				"transform": node.global_transform, "whole_field": false, "people_cue": false, "moving": false})
+			node.visibility_changed.connect(_on_static_visibility_changed)
+			node.tree_exiting.connect(_on_static_tree_exiting)
+			_fixture_casters += 1
 
 
 ## Render thread. Rebuilds the TLAS from the main thread's snapshot. On seam B it then hands the frame's scene and
@@ -578,14 +753,16 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 	if registry == null:
 		return
 	var built: bool = registry.commit(instances, frame_spheres)
+	if int(frame.get("epoch", _publication_epoch)) != _publication_epoch or not _current_generation():
+		return
 	if not built:
 		_commit_failed = true
 	if frame.is_empty():
 		return
 	if built:
 		_engine(&"openrc_rt_set_scene", [registry.tlas, frame.direction, frame.tan_radius, frame.samples, frame.spheres, 0])
-		if frame.has("lights"):
-			_engine(&"openrc_rt_set_lights", [frame.lights, frame.light_samples])
+		if frame.has("lamp_arguments"):
+			_engine(frame.lamp_method, frame.lamp_arguments)
 		if frame.has("ambient"):
 			_engine(&"openrc_rt_set_ambient", [frame.ambient, frame.ambient_range, 1.0])
 		if frame.has("specular"):
@@ -628,6 +805,11 @@ func _pre_draw() -> void:
 		return
 	if not is_instance_valid(_model) or not is_instance_valid(_camera) or not is_instance_valid(_sun):
 		_fail("flight objects were freed")
+		return
+	if _held:
+		# A yield keeps the aircraft in the shadow maps: tracing as well would darken its shadow twice.
+		if _scene_live:
+			_stop_tracing()
 		return
 	# Ray tracing refines the native sun shadow; it does not override the player's shadow choice.
 	var caster: DirectionalLight3D = ShadowSettings.casting_sun(_sun.get_world_3d()) if _sun.is_inside_tree() else null
@@ -721,6 +903,7 @@ func _recheck_engine_scene() -> void:
 		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
 		if _ownership_health(status):
 			_engine_scene.refresh(_static_nodes, _static_batches)
+			_retake_shell_sample()
 		return
 	_check_batches(status)
 	var verdict: String = EngineScene.verdict(status)
@@ -764,7 +947,7 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 		_update_light()
 		_effect.enabled = true
 		return
-	var frame := {"spheres": PackedVector4Array(snapshot.spheres)}
+	var frame := {"spheres": PackedVector4Array(snapshot.spheres), "epoch": _publication_epoch}
 	if caster != null:
 		# The direction of the very light that casts this frame: the engine applies the traced term to the
 		# directional light whose direction matches it.
@@ -778,8 +961,8 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 		frame.tan_radius = 0.0
 		frame.samples = 1
 	if not lamps.is_empty() or _lights_live:
-		frame.lights = Lights.pack(lamps)
-		frame.light_samples = Lights.light_samples(samples)
+		frame.lamp_method = _lamp_method()
+		frame.lamp_arguments = _lamp_arguments(lamps, Lights.light_samples(samples))
 		_lights_live = not lamps.is_empty()
 	if not lamps.is_empty():
 		_lamp_frames += 1
@@ -799,6 +982,8 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	if _motion_proxies != null:
+		_motion_proxies.update() # VQ-RT-S9: the cloth's stand-ins follow this frame's shape before the TLAS build
 	_engine_scene.mark_all(_static_nodes, _reconcile_static(), _static_batches)
 	_scene_live = true
 	_submitted_light = caster
@@ -811,7 +996,7 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 		_engine(&"openrc_rt_set_scene", [RID(),
 			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, 0])
 	if not lamps.is_empty() or _lights_live:
-		_engine(&"openrc_rt_set_lights", [Lights.pack(lamps), Lights.light_samples(samples)])
+		_engine(_lamp_method(), _lamp_arguments(lamps, Lights.light_samples(samples)))
 		_lights_live = not lamps.is_empty()
 	if not lamps.is_empty():
 		_lamp_frames += 1
@@ -819,7 +1004,14 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 		_engine(&"openrc_rt_set_ambient", [ambient_samples, ambient_range_m, 1.0])
 	if _specular_api:
 		_engine(&"openrc_rt_set_specular", _specular_arguments())
+	if _emissive != null:
+		_emissive.update(_model, _emission_wanted())
 	_lamps = lamps
+
+
+## VQ-RT-N2b: the emission reaches the image only through specular rays that show hit colours (patch 0010).
+func _emission_wanted() -> bool:
+	return _specular_api and specular_samples > 0 and specular_hit_color and _engine_has(EngineScene.COLOR)
 
 
 ## The arguments of openrc_rt_set_specular: the fifth (hit colour, patch 0010) only when the engine has the colour API.
@@ -835,13 +1027,21 @@ func _ambient_wanted() -> bool:
 	return (_ambient_api and ambient_samples > 0) or (_specular_api and specular_samples > 0)
 
 
-## Turns tracing off: seam B's scene and lamps (the lamp list is cleared once), or seam A2's composite.
+func _current_generation() -> bool:
+	return _generation == _world_generation
+
+
+## Turns tracing off for the current owner. A delayed retire cannot clear the next flight.
 func _stop_tracing() -> void:
+	_publication_epoch += 1
 	_scene_live = false
 	_submitted_light = null
 	_lamps = []
 	_lamp_ids = []
 	if integrated:
+		if not _current_generation():
+			_lights_live = false
+			return
 		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
 		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
 		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, 0])
@@ -859,84 +1059,340 @@ func _stop_tracing() -> void:
 		_effect.enabled = false
 
 
+func _lamp_method() -> StringName:
+	return &"openrc_rt_set_light_sources" if _native_light_sources else &"openrc_rt_set_lights"
+
+
+func _lamp_arguments(lamps: Array, rays: int) -> Array:
+	if not _native_light_sources:
+		return [Lights.pack(lamps), rays]
+	var ids := PackedInt64Array()
+	var stops := PackedFloat32Array()
+	for lamp: Dictionary in lamps:
+		ids.append(lamp.base_id)
+		stops.append(lamp.stop)
+	return [ids, stops, rays]
+
+
 func _lamps_supported() -> bool:
 	return integrated and trace_lights and _lamp_api
 
 
-## This frame's lamps by the VQ-RT-N1 priority (render/ray_tracing/light_selection.gd). Reads only the short
-## candidate list; the candidates are rescanned every LAMP_RESCAN_FRAMES frames and after one was freed.
+## VQ-RT-N2: rescan the lamp candidates before the next traced frame (a light was created, re-parented or freed).
+func request_lamp_rescan() -> void:
+	_lamp_scan_in = 0
+
+
+## Watches the tree for new lights while lamps are traced, so a light created lazily (an aperture light at its first
+## strobe pulse) is listed in the frame it first shines. Nothing is connected while lamps are not traced.
+func _watch_lamps() -> void:
+	if _lamp_watch != null or not _lamps_supported() or not is_instance_valid(_model) or not _model.is_inside_tree():
+		return
+	_lamp_watch = _model.get_tree()
+	_lamp_watch.node_added.connect(_on_node_added)
+
+
+func _unwatch_lamps() -> void:
+	if _lamp_watch != null and is_instance_valid(_lamp_watch) and _lamp_watch.node_added.is_connected(_on_node_added):
+		_lamp_watch.node_added.disconnect(_on_node_added)
+		if _lamp_watch.node_removed.is_connected(_on_neighbor_removed):
+			_lamp_watch.node_removed.disconnect(_on_neighbor_removed)
+	_lamp_watch = null
+	_neighbors_initialized = false
+	_native_neighbors.clear()
+
+
+func _on_neighbor_removed(node: Node) -> void:
+	if node is SpotLight3D or node is OmniLight3D:
+		_native_neighbors.erase(node.get_instance_id())
+
+
+func _on_node_added(node: Node) -> void:
+	if node is Light3D:
+		_lamp_scan_in = 0
+		if _neighbors_initialized and (node is SpotLight3D or node is OmniLight3D):
+			_native_neighbors[node.get_instance_id()] = weakref(node)
+
+
+## Patch 0002 matches by position across every positional light in the draw. Keep neighbors
+## beyond the eligible fixture owners so an unselected lamp cannot inherit another lamp's ray.
+func _prepare_neighbors() -> void:
+	if _neighbors_initialized:
+		return
+	_lamp_scan_in = 0
+	for node: Node in _model.get_tree().root.find_children("*", "Light3D", true, false):
+		if node is SpotLight3D or node is OmniLight3D:
+			_native_neighbors[node.get_instance_id()] = weakref(node)
+	if _lamp_watch != null:
+		_lamp_watch.node_removed.connect(_on_neighbor_removed)
+	_neighbors_initialized = true
+
+
+static func _render_transform(node: Node3D) -> Transform3D:
+	if node.is_physics_interpolated_and_enabled():
+		return node.get_global_transform_interpolated()
+	return node.global_transform
+
+
+static func _ambiguous(position: Vector3, instance: int, neighbors: Dictionary) -> bool:
+	for other: int in neighbors:
+		if other != instance and position.distance_squared_to(neighbors[other]) <= Lights.MATCH_DISTANCE_SQUARED:
+			return true
+	return false
+
+
+## This frame's lamps by the VQ-RT-N2 policy (render/ray_tracing/light_selection.gd). Reads only the short candidate
+## list; it is rescanned every LAMP_RESCAN_FRAMES frames and on request. Lights read here were updated by the frame's
+## process step, so a strobe lit this frame is listed this frame and a dark one costs no slot.
 func _select_lamps() -> Array[Dictionary]:
 	if not _model.is_inside_tree():
 		return []
+	if _lamp_watch == null:
+		_watch_lamps() # the aircraft entered the tree after configure
+	var managed := SceneLightPolicy.level > 0
+	var neighbor_positions := {}
+	if managed:
+		_prepare_neighbors()
+	if managed and not _native_light_sources:
+		var scenario := _model.get_world_3d()
+		for instance: int in _native_neighbors:
+			var neighbor := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
+			if is_instance_valid(neighbor) and neighbor.is_visible_in_tree() and neighbor.get_world_3d() == scenario:
+				neighbor_positions[instance] = _render_transform(neighbor).origin
+	elif not managed and _neighbors_initialized:
+		if _lamp_watch != null and _lamp_watch.node_removed.is_connected(_on_neighbor_removed):
+			_lamp_watch.node_removed.disconnect(_on_neighbor_removed)
+		_neighbors_initialized = false
+		_native_neighbors.clear()
+		_lamp_scan_in = 0
+	_lamps_ambiguous = 0
+	_ambiguous_fixtures.clear()
 	_lamp_scan_in -= 1
-	if _lamp_scan_in <= 0:
+	if _lamp_scan_in <= 0 or _scanned_maximum != (SceneLightPolicy.level == 5):
+		_scanned_maximum = SceneLightPolicy.level == 5
 		_scan_lamps()
 	var candidates: Array = []
+	_lamp_role_lit.resize(Lights.Kind.size())
+	_lamp_role_lit.fill(0)
+	var to_model := Transform3D.IDENTITY
+	var metres_per_unit := 0.0
 	for entry: Dictionary in _lamp_candidates:
 		var light := (entry.light as WeakRef).get_ref() as Light3D
-		if light == null:
-			_lamp_scan_in = 0
+		if light == null or not light.is_inside_tree():
+			_lamp_scan_in = 0 # freed or taken out of the tree: rescan before the next frame
 			continue
-		if light.is_inside_tree() and light.is_visible_in_tree() and light.light_energy > 0.0:
+		if light.is_visible_in_tree() and light.light_energy > 0.0:
 			# The rendered origin: read after every presentation update, as the engine matches it within 2 cm.
 			var spot := light as SpotLight3D
-			candidates.append({"kind": entry.kind, "stop": entry.stop, "position": light.global_transform.origin,
-				"active": true, "id": entry.id, "energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
+			var transform := _render_transform(light) if managed else light.global_transform
+			var position := transform.origin
+			_lamp_role_lit[int(entry.kind)] += 1
+			if managed and not _native_light_sources and _ambiguous(position, light.get_instance_id(), neighbor_positions):
+				_lamps_ambiguous += 1
+				_ambiguous_fixtures.append(str(light.get_meta("scene_light_fixture_id", entry.id)))
+				continue
+			var fixture_id := str(entry.id)
+			var binding_revision := 0
+			var id := fixture_id
+			if managed:
+				fixture_id = str(light.get_meta("scene_light_fixture_id", entry.id))
+				binding_revision = int(light.get_meta("scene_light_binding_revision", 0))
+				id = "%s/%s@%d:%d" % [entry.id, fixture_id, light.get_instance_id(), binding_revision]
+			var stop := float(entry.stop)
+			if managed and int(entry.kind) == Lights.Kind.FIELD:
+				stop = Lights.field_stop(Lights.field_family(str(light.get_meta("role", "")), str(light.name)))
+			if entry.dynamic:
+				# The wash moves with the lamps that are lit (a flash pulls it to the strobe): stop from this frame's place.
+				if metres_per_unit <= 0.0:
+					to_model = (_render_transform(_model) if managed else _model.global_transform).affine_inverse()
+					metres_per_unit = _metres_per_unit()
+				stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
+			candidates.append({"kind": entry.kind, "stop": stop, "position": position,
+				"active": true, "id": id, "base_id": light.get_base().get_id(), "fixture_id": fixture_id, "binding_revision": binding_revision,
+				"energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
 				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
-				"direction": (-light.global_transform.basis.z).normalized() if spot != null else Vector3.ZERO,
+				"direction": (-transform.basis.z).normalized() if spot != null else Vector3.ZERO,
 				"cone_deg": spot.spot_angle if spot != null else 0.0})
 	# Scored at the observer (the camera) and at the aircraft.
-	var observer: Variant = _camera.global_position if is_instance_valid(_camera) and _camera.is_inside_tree() else null
-	var result := Lights.select_ranked(candidates, _model.global_transform.origin, observer, _lamp_ids)
+	var observer: Variant = null
+	if is_instance_valid(_camera) and _camera.is_inside_tree():
+		observer = _render_transform(_camera).origin if managed else _camera.global_position
+	var aircraft := _render_transform(_model).origin if managed else _model.global_position
+	_lamp_view_in -= 1
+	if _lamp_view_in <= 0:
+		_lamp_view_in = LAMP_VIEW_FRAMES
+		_lamp_view = _camera_view(managed)
+	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5)
 	_lamp_ids = result.ids
-	_lamps_dropped = int(result.dropped)
+	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
 	chosen.assign(result.list)
 	return chosen
 
 
-## Rebuilds the lamp candidates: spot (landing) and omni (LED spill) lights under the aircraft's night kit, and the
-## omni and spot lights of the field's lamp owners. Carried lamps get their stop distance here, from the bind-time
-## bounds, so the ray toward a lamp inside the airframe stops outside it.
+## VQ-RT-N2: the flight camera's view volume for the lamps' view score, or {} when it is not a perspective camera in
+## the tree. Read at most every LAMP_VIEW_FRAMES frames.
+func _camera_view(managed: bool) -> Dictionary:
+	if not is_instance_valid(_camera) or not _camera.is_inside_tree() or _camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return {}
+	var size := _camera.get_viewport().get_visible_rect().size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return {}
+	var aspect := size.x / size.y
+	# Camera3D.fov is the vertical angle unless the camera keeps its width.
+	var fov_y := _camera.fov
+	if _camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		fov_y = rad_to_deg(2.0 * atan(tan(deg_to_rad(_camera.fov) * 0.5) / aspect))
+	return Lights.view_volume(_render_transform(_camera) if managed else _camera.global_transform, fov_y, aspect)
+
+
+func _metres_per_unit() -> float:
+	var model_scale := _model.global_transform.basis.get_scale().abs()
+	return (model_scale.x + model_scale.y + model_scale.z) / 3.0
+
+
+## Rebuilds the lamp candidates: every omni and spot light under the aircraft's night kit (internal children included),
+## by role (`carried_role`), and the omni and spot lights of the field's lamp owners. Stops are set here from the
+## bind-time bounds and the lamp hardware, except the wash's, which moves (see `_select_lamps`).
 func _scan_lamps() -> void:
 	_lamp_scan_in = LAMP_RESCAN_FRAMES
+	_lamp_view_in = 0 # new candidates are scored against the camera's view of this frame
+	_lamp_scans += 1
 	_lamp_candidates.clear()
+	_lamp_role_candidates.resize(Lights.Kind.size())
+	_lamp_role_candidates.fill(0)
+	_lamps_unclassified = 0
 	var kit := _model.get_node_or_null(NIGHT_KIT) if is_instance_valid(_model) and _model.is_inside_tree() else null
 	if kit != null:
 		var to_model := _model.global_transform.affine_inverse()
-		var model_scale := _model.global_transform.basis.get_scale().abs()
-		var metres_per_unit := (model_scale.x + model_scale.y + model_scale.z) / 3.0
+		var metres_per_unit := _metres_per_unit()
 		for node: Node in kit.find_children("*", "Light3D", true, false):
 			var light := node as Light3D
-			var spot := light is SpotLight3D
-			if not light.is_inside_tree() or not (spot or light is OmniLight3D):
+			if not light.is_inside_tree() or not (light is SpotLight3D or light is OmniLight3D):
 				continue
-			var local := to_model * light.global_transform
-			var forward := (local.basis * Vector3.FORWARD).normalized() if spot else Vector3.ZERO
-			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()),
-				"kind": Lights.Kind.LANDING if spot else Lights.Kind.SPILL,
-				"stop": Lights.carried_stop(local.origin, forward, _bounds, metres_per_unit)})
+			var role := carried_role(light)
+			var kind := role if role >= 0 else (Lights.Kind.LANDING if light is SpotLight3D else Lights.Kind.WASH)
+			if role < 0:
+				_lamps_unclassified += 1
+			var stop := 0.0
+			if role == Lights.Kind.NAV or role == Lights.Kind.STROBE:
+				stop = Lights.aperture_stop(_aperture_offset(light))
+			elif role == Lights.Kind.STRIP:
+				stop = Lights.strip_stop(_strip_width(light))
+			else: # landing beams along their axis, the wash and unknown omni lights to the nearest face
+				var local := to_model * light.global_transform
+				var forward := (local.basis * Vector3.FORWARD).normalized() if light is SpotLight3D else Vector3.ZERO
+				stop = Lights.carried_stop(local.origin, forward, _bounds, metres_per_unit)
+			_lamp_role_candidates[kind] += 1
+			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()), "kind": kind, "stop": stop,
+				"dynamic": role == Lights.Kind.WASH})
 	var world: Node = _sun.get_parent() if is_instance_valid(_sun) else null
 	if world == null:
 		return
+	var lamp_owners: Array[Node] = []
 	for owner_name: String in FIELD_LAMP_OWNERS:
-		var lamp_owner := world.get_node_or_null(owner_name)
+		lamp_owners.append(world.get_node_or_null(owner_name))
+	if is_instance_valid(world_root) and world_root.is_inside_tree():
+		for owner_path: String in SCENERY_LAMP_OWNERS:
+			lamp_owners.append(world_root.get_node_or_null(owner_path))
+	for lamp_owner: Node in lamp_owners:
 		if lamp_owner == null:
 			continue
 		for node: Node in lamp_owner.find_children("*", "Light3D", true, false):
 			if node is SpotLight3D or node is OmniLight3D:
+				_lamp_role_candidates[Lights.Kind.FIELD] += 1
 				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
-					"stop": Lights.field_stop(str(node.get_meta("role", "")))})
+					"stop": Lights.field_stop(Lights.field_family(str(node.get_meta("role", "")), str(node.name))),
+					"dynamic": false})
+
+	if _neighbors_initialized:
+		# Managed fixtures attached to decorative scenery can live outside the field's legacy owners.
+		var known := {}
+		for entry: Dictionary in _lamp_candidates:
+			var source := (entry.light as WeakRef).get_ref() as Light3D
+			if is_instance_valid(source):
+				known[source.get_instance_id()] = true
+		for instance: int in _native_neighbors:
+			if known.has(instance):
+				continue
+			var source := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
+			if not is_instance_valid(source) or (not _scanned_maximum and not source.has_meta("scene_light_fixture_id")) or source.get_world_3d() != _model.get_world_3d():
+				continue
+			_lamp_role_candidates[Lights.Kind.FIELD] += 1
+			_lamp_candidates.append({"light": weakref(source), "id": str(source.get_path()), "kind": Lights.Kind.FIELD,
+				"stop": Lights.field_stop(Lights.field_family(str(source.get_meta("role", "")), str(source.name))),
+				"dynamic": false})
 
 
-func _describe_lamps() -> Dictionary:
+## VQ-RT-N2: the role of a light carried in the night kit, from the names the lighting code gives it, or -1.
+static func carried_role(light: Light3D) -> int:
+	var label := str(light.name)
+	if light is SpotLight3D and label.begins_with(LANDING_PREFIX):
+		return Lights.Kind.LANDING
+	if label == NAV_NAME:
+		return Lights.Kind.NAV
+	if label == STROBE_NAME:
+		return Lights.Kind.STROBE
+	if label.begins_with(STRIP_PREFIX):
+		return Lights.Kind.STRIP
+	if light is OmniLight3D and label == LampWash.NAME:
+		return Lights.Kind.WASH
+	return -1
+
+
+## Height of an aperture light above its lamp's seat in metres: the light is placed at the seat plus the outward normal
+## times the lamp's aperture offset (lighting_vfx.gd _sample_aperture), so the distance measures it at any model scale.
+static func _aperture_offset(light: Light3D) -> float:
+	var lamp := light.get_parent() as Node3D
+	if lamp == null:
+		return 0.0
+	var offset := light.global_position.distance_to(lamp.global_position)
+	return offset if is_finite(offset) else float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
+
+
+## Width of the tape a strip spill light belongs to, as lighting_vfx.gd _spill_mount reads it; 0 when unknown.
+static func _strip_width(light: Light3D) -> float:
+	var strip := light.get_parent() as MeshInstance3D
+	if strip == null:
+		return 0.0
+	var width: Variant = strip.get_meta("lighting_width_m") if strip.has_meta("lighting_width_m") else null
+	if width == null:
+		var material := strip.get_active_material(0) as ShaderMaterial
+		width = material.get_shader_parameter("width_m") if material != null else null
+	return float(width) if width is float or width is int else 0.0
+
+
+## VQ-RT-N2 status: per role the candidates at the last scan, the lit ones, the chosen and the lit ones dropped.
+## VQ-RT-N2b: the limit in use and, from `status` (patch 0016), the lights the engine's last render matched to the list.
+## A listed light outside every rendered view is not matched either, and the render may predate the last list, so a
+## count below the list is a warning (`unmatched_reads`), not a failure; a steady shortfall means the 2 cm match failed.
+func _describe_lamps(status: Dictionary = {}) -> Dictionary:
+	if status.has("lights_matched"):
+		_lamps_matched = int(status.lights_matched)
+		if _lamps_matched < _lamps.size():
+			_lamps_unmatched_reads += 1
 	var listed := []
+	var chosen := PackedInt32Array()
+	chosen.resize(Lights.Kind.size())
 	for lamp: Dictionary in _lamps:
-		listed.append({"class": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.01),
+		chosen[int(lamp.kind)] += 1
+		listed.append({"role": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.001),
 			"distance_m": snappedf(float(lamp.distance), 0.01), "score": snappedf(float(lamp.get("score", 0.0)), 0.001),
+			"view_score": snappedf(float(lamp.get("view_score", 0.0)), 0.00001),
+			"fixture_id": lamp.get("fixture_id", lamp.get("id", "")), "binding_revision": lamp.get("binding_revision", 0),
 			"reserved": bool(lamp.get("reserved", false))})
-	return {"enabled": _lamps_supported(), "count": _lamps.size(), "dropped": _lamps_dropped, "samples": Lights.light_samples(samples),
-		"frames": _lamp_frames, "candidates": _lamp_candidates.size(), "list": listed}
+	var roles := {}
+	for kind in Lights.Kind.size():
+		var candidates := _lamp_role_candidates[kind] if kind < _lamp_role_candidates.size() else 0
+		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
+		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
+			"dropped": maxi(lit - chosen[kind], 0)}
+	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources, "count": _lamps.size(), "dropped": _lamps_dropped,
+		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
+		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
+		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
+		"view": not _lamp_view.is_empty(), "view_radius_m": Lights.VIEW_RADIUS_M,
+		"list": listed}
 
 
 func _attach_effect() -> void:
@@ -1034,6 +1490,12 @@ func resume_world_casters() -> void:
 		_take_static()
 
 
+## Whether the whole field is traced beside the projected cues (`trace_whole_field`): only with the engine's shadow
+## ownership, which keeps every caster in the shadow maps until it is traced and needs no cast setting switched.
+func _whole_field() -> bool:
+	return trace_whole_field and world_casters and _engine_ownership
+
+
 ## Chunks traced only while the projected field cues are off: their objects' cues cannot be hidden without hiding
 ## something that is not traced (static_casters.gd, EXCLUSIVE). Read from what the field policy has actually applied
 ## (drawn now), not from the requested technique, so a paused tree or a missed hand-over cannot get ahead of it.
@@ -1047,6 +1509,8 @@ func _exclusive_wanted() -> bool:
 ## the previous take owned nothing.
 func _reconcile_static() -> bool:
 	var exclusive := _exclusive_wanted()
+	if _engine_scene != null:
+		_engine_scene.whole_field = _whole_field()
 	if _static_active and exclusive != _static_exclusive_taken and _world_held == 0 and not _engine_ownership:
 		_restore_static()
 		_take_static()
@@ -1106,6 +1570,7 @@ func _restore_static() -> void:
 	for source_state: Dictionary in _source_states:
 		source_state.streak = 0
 		source_state.hidden = false
+	_source_burst_left = SOURCE_BURST_FRAMES
 
 
 ## Lane patch 0011: an engine_error only means its instances keep their shadow-map shadow; recorded and warned once.
@@ -1159,8 +1624,21 @@ func _restart_engine_scene(why: String) -> bool:
 
 
 ## Lane patch 0011: the aircraft casters asked about, the largest TRACED_SAMPLE by triangles.
+## VQ-RT-E4 (review of 12 December): a rebuilt flight shell has new silhouette instances. Probes that name freed
+## ones never confirm, which would leave the projected cue beside the traced shadow, so the sample is retaken when
+## the marked silhouette set changed.
+var _shell_sample_generation := 0
+
+
+func _retake_shell_sample() -> void:
+	if _engine_scene != null and int(_engine_scene.shell_generation) != _shell_sample_generation:
+		_shell_sample_generation = int(_engine_scene.shell_generation)
+		_take_aircraft_sample()
+
+
 func _take_aircraft_sample() -> void:
 	_aircraft_sample.clear()
+	_shell_sample.clear()
 	_aircraft_cursor = 0
 	_aircraft_streak = 0
 	_aircraft_traced = false
@@ -1168,26 +1646,68 @@ func _take_aircraft_sample() -> void:
 		return
 	for node: MeshInstance3D in _engine_scene.aircraft_sample(TRACED_SAMPLE):
 		_aircraft_sample.append(weakref(node))
+	_shell_sample = _engine_scene.shell_sample(TRACED_SAMPLE)
 
 
 ## Lane patch 0011, main thread while ACTIVE: at most one aircraft query and one static-source query per frame (each
 ## waits for the render thread). TRACED_CONFIRM consecutive traced answers hide the cue; one untraced answer shows it.
+## With a flight shell the probes are the largest separate meshes and the largest silhouettes; only the form drawn
+## now is asked about (the other is hidden and cannot be traced), and with nothing to ask the cue shows.
 func _poll_traced() -> void:
-	if not _aircraft_sample.is_empty():
-		var node := (_aircraft_sample[_aircraft_cursor % _aircraft_sample.size()] as WeakRef).get_ref() as GeometryInstance3D
-		_aircraft_cursor = (_aircraft_cursor + 1) % _aircraft_sample.size()
-		if _is_traced(node):
-			_aircraft_streak += 1
-		else:
-			_aircraft_streak = 0
-		_aircraft_traced = _aircraft_streak >= maxi(TRACED_CONFIRM, _aircraft_sample.size())
+	var probes := _aircraft_sample.size() + _shell_sample.size()
+	if probes > 0:
+		var shell_draws: bool = not _shell_sample.is_empty() and _engine_scene.shell_active()
+		var asked := false
+		var traced := false
+		for _attempt in probes:
+			var index := _aircraft_cursor % probes
+			_aircraft_cursor = (_aircraft_cursor + 1) % probes
+			if index < _aircraft_sample.size():
+				var node := (_aircraft_sample[index] as WeakRef).get_ref() as GeometryInstance3D
+				if shell_draws and _engine_scene.shell_covers(node):
+					continue
+				traced = _is_traced(node)
+			else:
+				var silhouette := _shell_sample[index - _aircraft_sample.size()]
+				if not shell_draws or not _engine_scene.shell_marked(silhouette):
+					continue
+				_traced_queries += 1
+				traced = _engine(EngineScene.IS_TRACED, [silhouette]) == true
+			asked = true
+			break
+		_aircraft_streak = _aircraft_streak + 1 if asked and traced else 0
+		_aircraft_traced = _aircraft_streak >= maxi(TRACED_CONFIRM, probes)
 	if _source_states.is_empty() or not _static_active or _world_held > 0:
 		return
+	var queries := 1
+	if _source_burst_left > 0:
+		_source_burst_left -= 1
+		if _source_states.any(func(entry: Dictionary) -> bool: return not bool(entry.hidden)):
+			# Distinct sources only: a streak counts frames in which the engine traced a source, so a source is asked
+			# at most once per frame.
+			queries = mini(SOURCE_BURST_QUERIES, _source_states.size())
+	var changed := false
+	for _query in queries:
+		changed = _poll_source() or changed
+	if changed:
+		_apply_cue_suppression()
+
+
+## Capture support: true once every projected field cue has been handed over (hidden because its casters are traced)
+## or the confirmation burst has ended, so a capture shows the steady state, not a traced shadow beside its cue.
+func cues_settled() -> bool:
+	if not _engine_ownership or _source_states.is_empty() or not _static_active or _world_held > 0 or _source_burst_left == 0:
+		return true
+	return _source_states.all(func(entry: Dictionary) -> bool: return bool(entry.hidden))
+
+
+## One confirmation question for the next cue source in turn. True when its hidden state changed.
+func _poll_source() -> bool:
 	var source_state := _source_states[_source_cursor % _source_states.size()]
 	_source_cursor = (_source_cursor + 1) % _source_states.size()
 	var nodes: Array = source_state.nodes
 	if nodes.is_empty():
-		return
+		return false
 	var node := (nodes[int(source_state.cursor) % nodes.size()] as WeakRef).get_ref() as GeometryInstance3D
 	source_state.cursor = (int(source_state.cursor) + 1) % nodes.size()
 	var was_hidden := bool(source_state.hidden)
@@ -1197,8 +1717,7 @@ func _poll_traced() -> void:
 	else:
 		source_state.streak = 0
 		source_state.hidden = false
-	if bool(source_state.hidden) != was_hidden:
-		_apply_cue_suppression()
+	return bool(source_state.hidden) != was_hidden
 
 
 func _is_traced(node: GeometryInstance3D) -> bool:
@@ -1246,6 +1765,7 @@ func _describe_ownership() -> Dictionary:
 	for source_state: Dictionary in _source_states:
 		hidden += 1 if bool(source_state.hidden) else 0
 	return {"enabled": true, "aircraft_traced": _aircraft_traced, "streak": _aircraft_streak, "sample": sample,
+		"shell_sample": _shell_sample.size(),
 		"queries": _traced_queries, "sources": _source_states.size(), "hidden_sources": hidden,
 		"remarks": _engine_scene.remarks if _engine_scene != null else 0, "engine_error": _engine_error_seen,
 		"error_checks": _engine_error_checks, "restarts": _scene_restarts}
@@ -1259,6 +1779,47 @@ func _on_static_visibility_changed() -> void:
 func _on_static_tree_exiting() -> void:
 	if _static_dirty.is_empty():
 		_static_dirty = "left_tree"
+
+
+## VQ-RT-S9, flight load (whole field only): rigid proxies for the windsocks whose cue this scene traces and for every
+## flag, marked like traced-only static nodes. A windsock's proxies join its cue source, so the soft cue hides only
+## once its support, basket and sock proxies are all traced; they are marked only while the projected cues are shown
+## (`auto_only`: under the Native technique the sock casts natively). A flag's proxies are always traced (no flag
+## casts natively or has a cue).
+func _build_motion_proxies() -> void:
+	_free_motion_proxies()
+	if not _whole_field() or not is_instance_valid(world_root):
+		return
+	var traced_socks: Array = []
+	for state_entry: Dictionary in _source_states:
+		var source: Node = (state_entry.source as WeakRef).get_ref()
+		if MotionProxies.is_windsock(source):
+			traced_socks.append(source)
+	_motion_proxies = MotionProxies.new()
+	if _motion_proxies.build(world_root, self, traced_socks) == 0:
+		_free_motion_proxies()
+		return
+	for record: Dictionary in _motion_proxies.windsocks:
+		var root: Node = (record.root as WeakRef).get_ref()
+		for state_entry: Dictionary in _source_states:
+			if (state_entry.source as WeakRef).get_ref() == root:
+				for piece: MeshInstance3D in record.pieces:
+					(state_entry.nodes as Array).append(weakref(piece))
+		for piece: MeshInstance3D in record.pieces:
+			_static_nodes.append({"node": weakref(piece), "exclusive": false, "traced_only": true,
+				"transform": piece.global_transform, "whole_field": true, "auto_only": true, "moving": true,
+				"people_cue": false, "proxy": true})
+	for record: Dictionary in _motion_proxies.flags:
+		for piece: MeshInstance3D in record.pieces:
+			_static_nodes.append({"node": weakref(piece), "exclusive": false, "traced_only": true,
+				"transform": piece.global_transform, "whole_field": false, "moving": true, "people_cue": false,
+				"proxy": true})
+
+
+func _free_motion_proxies() -> void:
+	if _motion_proxies != null:
+		_motion_proxies.free_all()
+	_motion_proxies = null
 
 
 ## Main thread, before every frame. The traced chunks are a snapshot of flight load: if an admitted node was hidden,
@@ -1287,6 +1848,8 @@ func _static_change() -> String:
 		var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
 		if node == null or not node.is_inside_tree():
 			return "left_tree"
+		if bool(entry.get("moving", false)):
+			continue # VQ-RT-S9: the windsock's basket and the motion proxies move by design; the engine follows them
 		if not node.is_visible_in_tree():
 			return "hidden"
 		if not node.global_transform.is_equal_approx(entry.transform):
@@ -1341,6 +1904,7 @@ func _on_batch_tree_exiting() -> void:
 func _drop_batches(why: String = "") -> void:
 	if _engine_scene != null:
 		_engine_scene.unmark_batches()
+	_drop_people_cues()
 	_restore_meshes(_batches_owned)
 	_batches_owned.clear()
 	for entry: Dictionary in _static_batches:
@@ -1357,6 +1921,25 @@ func _drop_batches(why: String = "") -> void:
 		_batches_dropped = why
 	if _static_nodes.is_empty() and is_in_group(WORLD_OWNER_GROUP):
 		remove_from_group(WORLD_OWNER_GROUP)
+
+
+## Whole field: without the batches the people of a cue cell are no longer traced, so its cue shows again for good
+## and its meshes go back to the old exclusive rule (traced only while the cues are off).
+func _drop_people_cues() -> void:
+	var dropped := false
+	for index in range(_source_states.size() - 1, -1, -1):
+		if bool(_source_states[index].get("people", false)):
+			_source_states.remove_at(index)
+			dropped = true
+	if not dropped:
+		return
+	_source_cursor = 0
+	for entry: Dictionary in _static_nodes:
+		if bool(entry.get("people_cue", false)):
+			entry.whole_field = false
+	_apply_cue_suppression()
+	if _engine_scene != null:
+		_engine_scene.invalidate_gates()
 
 
 ## The static world takes no further part in this flight: casts and cues are restored, the signals disconnected and
@@ -1394,9 +1977,23 @@ func _describe_static(status: Dictionary = {}) -> Dictionary:
 		static_spheres.append([snappedf(sphere.x, 0.01), snappedf(sphere.y, 0.01), snappedf(sphere.z, 0.01),
 			snappedf(sphere.w, 0.01)])
 	var exclusive_nodes := 0
+	var whole_nodes := 0
 	for entry: Dictionary in _static_nodes:
 		exclusive_nodes += 1 if bool(entry.exclusive) else 0
-	return {"requested": true, "admitted_nodes": _static_nodes.size(), "exclusive_nodes": exclusive_nodes,
+		whole_nodes += 1 if bool(entry.exclusive) and bool(entry.get("whole_field", false)) else 0
+	var whole_batches := 0
+	var people_cues := 0
+	var people_cues_hidden := 0
+	for entry: Dictionary in _static_batches:
+		whole_batches += 1 if bool(entry.get("whole_field", false)) else 0
+	for source_state: Dictionary in _source_states:
+		if bool(source_state.get("people", false)):
+			people_cues += 1
+			people_cues_hidden += 1 if bool(source_state.hidden) else 0
+	return {"requested": true, "admitted_nodes": _static_nodes.size(), "fixture_nodes": _fixture_casters, "exclusive_nodes": exclusive_nodes,
+		"whole_field": {"requested": trace_whole_field, "live": _whole_field(), "nodes": whole_nodes,
+			"batches": whole_batches, "people_cues": people_cues, "people_cues_hidden": people_cues_hidden,
+			"people_cues_kept": int((plan.get("whole_field", {}) as Dictionary).get("people_cues_kept", 0))},
 		"exclusive_live": _exclusive_wanted(), "owned": _static_owned.size(), "owns_static": owns_static(),
 		"hidden_cues": _static_hidden_cues, "held": _world_held, "chunks": (plan.get("chunks", []) as Array).size(),
 		"triangles": int(plan.get("triangles", 0)), "collect_ms": snappedf(_static_collect_ms, 0.1),
@@ -1431,6 +2028,7 @@ func _fail(why: String) -> void:
 	_restore_casting()
 	_drop_static()
 	_stop_tracing()
+	_unwatch_lamps()
 	_release_claim()
 	state = State.FAILED
 	reason = why

@@ -50,7 +50,7 @@ func _run() -> void:
 	await ui.settle()
 	check("queued initial Pause focus preserves a newer selection", app.pause_menu.restart_button.has_focus())
 	for replacement: int in [-1, 16]:
-		for hide_before_close: bool in [true, false]:
+		for refresh_order: String in ["before_close", "on_show", "after_return"]:
 			devices.assign([device(15), device(16), device(17)])
 			app.controllers.refresh()
 			check("original flight controller is selected", app.controllers.select_devices(17, 15))
@@ -58,7 +58,7 @@ func _run() -> void:
 			app.controllers.refresh()
 			await ui.settle()
 			var pause: Node = app.pause_menu
-			pause.set_process(false) # deterministically exercise both production refresh orderings
+			pause.set_process(false) # isolate the status refresh from the periodic timer
 			pause.refresh()
 			pause.focus_controller_recovery()
 			check("lost flight device exposes focused recovery on Pause", session._controller_lost and pause.controller_recovery_button.has_focus())
@@ -72,19 +72,24 @@ func _run() -> void:
 			var index: int = setup.flight_device_picker.get_item_index(replacement)
 			setup.flight_device_picker.select(index)
 			setup.flight_device_picker.item_selected.emit(index)
+			var screen: Control = pause.get_node("Screen")
+			var on_show := Callable(pause, "_on_screen_visibility_changed")
+			if refresh_order == "after_return":
+				screen.visibility_changed.disconnect(on_show)
 			setup.profile_saved.connect(func(_profile: Dictionary) -> void:
 				session._poll_controller(false)
-				if hide_before_close:
+				if refresh_order == "before_close":
 					pause.refresh())
 			var frozen := var_to_bytes([session.sim.tick, session.sim.state, session.sim.continuous])
 			setup.save_button.grab_focus()
 			await ui.joy_button(JOY_BUTTON_A)
 			check("Save recovers the flight role and retains the menu pad", app.screens.is_top("pause") and not session._controller_lost and app.controllers.registry.selected_device_id("flight") == replacement and app.controllers.registry.selected_device_id("ui") == 15)
-			if not hide_before_close:
+			if refresh_order == "after_return":
+				screen.visibility_changed.connect(on_show)
 				check("late refresh starts with the visible recovery opener focused", pause.controller_recovery_button.has_focus())
 				pause.refresh()
 			await ui.settle()
-			check("recovery hides the shortcut and focuses Resume (%s, before=%s)" % [replacement, hide_before_close], not pause.controller_recovery_button.visible and pause.continue_button.has_focus())
+			check("recovery hides the shortcut and focuses Resume (%s, %s)" % [replacement, refresh_order], not pause.controller_recovery_button.visible and pause.continue_button.has_focus())
 			check("recovery never resumes or advances flight", session.sim.paused and session.holds.has("menu") and var_to_bytes([session.sim.tick, session.sim.state, session.sim.continuous]) == frozen)
 			for pressed: bool in [true, false]:
 				var other_pad := InputEventJoypadButton.new()

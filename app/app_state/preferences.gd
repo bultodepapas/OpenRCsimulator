@@ -12,6 +12,7 @@ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Conditions := preload("res://render/world/conditions.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
 const OverlaySettings := preload("res://render/overlays/overlay_settings.gd")
@@ -40,6 +41,7 @@ const LANGUAGES := Languages.NAMES
 const DEFAULTS := {
 	language = "en",
 	first_flight_hint_seen = false,
+	first_flight_hints = {},
 	# UI-16: Home may ask GitHub once a day whether a newer release is published ([updates] check in the file).
 	check_updates = true,
 	# DT-UPD-04a: additive [updates] channel: "stable", "preview" or "" (follow the running build). An older build
@@ -60,8 +62,7 @@ const DEFAULTS := {
 	fuel_fill = 1.0,
 	# The FW Home preset remains an additive schema-1 field; selecting astronomical lighting clears it to "day".
 	time_of_day = "evening",
-	# UI-06d: only fresh interactive preferences use gentle moving air; technical routes remain calm by default.
-	weather_config = WeatherSettings.GENTLE_PRACTICE,
+	weather_config = WeatherPresets.NORMAL,
 	latency_marker = false,
 	# A separate, visual-only selection. Its default preserves the original fixed daylight image.
 	lighting_config = TimeOfDay.DEFAULTS,
@@ -72,8 +73,9 @@ const DEFAULTS := {
 	night_field_lighting = "club",
 	night_campfire = false,
 	night_field_activation = "auto",
-	# FW-78: additive visual selection. Old preferences retain the exact classic sky.
+	# FW-78: the concrete appearance is independent of the Home startup choice.
 	sky_config = SkyConfig.DEFAULTS,
+	random_sky_on_start = true,
 	# EM-09: optional injected failures are off until the player opts in.
 	failure_config = {"probability_percent": 0, "include_catastrophic": false, "notify": true},
 	# D6-TRIM-01: natural out-of-trim airframes are off until the player opts in ([trim_practice] section, additive).
@@ -88,12 +90,14 @@ const DEFAULTS := {
 	# Stock paint per RC car ([vehicle_skins] section, render/vehicle_paint.gd). Additive: no schema change. The
 	# delivered paint keeps no entry; an ID the car no longer offers is dropped on load.
 	vehicle_skins = {},
+	# An absent key allows a random paint. An empty value pins factory paint.
+	paint_favorites = {},
 }
 
 
 ## Returns the preferences: the DEFAULTS keys plus `writable` (false for a newer file or an unreadable file that
 ## could not be preserved) and `note` (what happened to an unusable file, "" when all is well).
-static func load_from(path: String) -> Dictionary:
+static func load_from(path: String, starting_home := false) -> Dictionary:
 	var lock_error := PreferencesFile._acquire(path)
 	if lock_error != OK:
 		var unavailable := DEFAULTS.duplicate(true)
@@ -101,8 +105,27 @@ static func load_from(path: String) -> Dictionary:
 		unavailable.note = "Settings are in use or unavailable. Saved settings were kept."
 		return unavailable
 	var loaded := _load_locked(path)
+	if starting_home:
+		_resolve_home_sky(path, loaded)
 	PreferencesFile._release(path)
 	return loaded
+
+
+## Remember the opening sky separately so starting Home never commits unrelated preferences.
+static func _resolve_home_sky(path: String, prefs: Dictionary) -> void:
+	var history_path := path + ".last-sky"
+	var previous := FileAccess.get_file_as_string(history_path) if FileAccess.file_exists(history_path) else ""
+	if prefs.random_sky_on_start:
+		var choices := SkyConfig.EXPECTED_PRESET_IDS.duplicate()
+		choices.erase(previous)
+		var rng := RandomNumberGenerator.new()
+		var selected := SkyConfig.for_preset(choices[rng.randi_range(0, choices.size() - 1)], prefs.sky_config)
+		if not selected.is_empty():
+			prefs.sky_config = selected
+	if prefs.writable and previous != prefs.sky_config.preset:
+		var history := FileAccess.open(history_path, FileAccess.WRITE)
+		if history != null:
+			history.store_string(prefs.sky_config.preset)
 
 
 static func _load_locked(path: String) -> Dictionary:
@@ -135,6 +158,16 @@ static func _load_locked(path: String) -> Dictionary:
 	var hint_seen: Variant = cfg.get_value("ui", "first_flight_hint_seen", DEFAULTS.first_flight_hint_seen)
 	if typeof(hint_seen) == TYPE_BOOL:
 		prefs.first_flight_hint_seen = hint_seen
+	var seen: Variant = cfg.get_value("ui", "first_flight_hints", {})
+	if seen is Dictionary:
+		for family: String in ["airplane", "rotorcraft"]:
+			for source: String in ["keyboard", "gamepad", "radio"]:
+				var key := family + "/" + source
+				if typeof(seen.get(key)) == TYPE_BOOL:
+					prefs.first_flight_hints[key] = seen[key]
+	# The old card only appeared for keyboard flight. Preserve its dismissal for both families.
+	if prefs.first_flight_hint_seen and prefs.first_flight_hints.is_empty():
+		prefs.first_flight_hints = {"airplane/keyboard": true, "rotorcraft/keyboard": true}
 	var check_updates: Variant = cfg.get_value("updates", "check", DEFAULTS.check_updates)
 	if typeof(check_updates) == TYPE_BOOL:
 		prefs.check_updates = check_updates
@@ -225,8 +258,12 @@ static func _load_locked(path: String) -> Dictionary:
 	var night_field_lighting: Variant = cfg.get_value("night", "field_lighting", DEFAULTS.night_field_lighting)
 	if cfg.has_section_key("sky", "config"):
 		var checked_sky: Dictionary = SkyConfig.validate(cfg.get_value("sky", "config"))
+		# Older versions also wrote the stock classic config on unrelated saves.
+		prefs.random_sky_on_start = false
 		if checked_sky.ok:
 			prefs.sky_config = checked_sky.config
+			var random_start: Variant = cfg.get_value("sky", "random_on_start", checked_sky.config == SkyConfig.DEFAULTS)
+			prefs.random_sky_on_start = typeof(random_start) == TYPE_BOOL and random_start
 		else:
 			prefs.note = _append_note(prefs.note, "invalid sky settings; using classic clouds")
 	if typeof(night_field_lighting) == TYPE_STRING and NIGHT_FIELD_LIGHTING_CHOICES.has(night_field_lighting):
@@ -268,7 +305,21 @@ static func _load_locked(path: String) -> Dictionary:
 			var skin: Variant = cfg.get_value("vehicle_skins", vehicle_id)
 			if _valid_vehicle_skin(vehicle_id, skin):
 				prefs.vehicle_skins[vehicle_id] = skin
+	if cfg.has_section("paint_favorites"):
+		for vehicle: String in cfg.get_section_keys("paint_favorites"):
+			var paint: Variant = cfg.get_value("paint_favorites", vehicle)
+			if _valid_paint_favorite(vehicle, paint):
+				prefs.paint_favorites[vehicle] = paint
 	return prefs
+
+
+static func _valid_paint_favorite(vehicle: Variant, paint: Variant) -> bool:
+	if not vehicle is String or not paint is String:
+		return false
+	if VehicleRoster.is_activity(vehicle):
+		return (VehicleRoster.family(vehicle) == VehicleRoster.GROUND and VehicleRoster.resolve_skin(vehicle, paint) == paint) \
+			or (VehicleRoster.family(vehicle) == VehicleRoster.AIRSHIP and AirshipCatalog.contains(paint))
+	return Catalog.is_player_selectable(vehicle) and (paint.is_empty() or ModelManifest.is_livery_id(paint))
 
 
 ## A non-default stock paint that the RC car still offers.
@@ -317,7 +368,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		return ERR_INVALID_DATA
 	var time_of_day: Variant = prefs.get("time_of_day", DEFAULTS.time_of_day)
 	var checked_sky: Dictionary = SkyConfig.validate(prefs.get("sky_config", SkyConfig.DEFAULTS))
-	if not checked_sky.ok:
+	if not checked_sky.ok or typeof(prefs.get("random_sky_on_start", DEFAULTS.random_sky_on_start)) != TYPE_BOOL:
 		return ERR_INVALID_DATA
 	var checked_failures: Dictionary = FailureConfig.validate(
 		prefs.get("failure_config", FailureConfig.defaults())
@@ -355,6 +406,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("meta", "schema", schema)
 	cfg.set_value("ui", "language", prefs.language)
 	cfg.set_value("ui", "first_flight_hint_seen", prefs.get("first_flight_hint_seen", false))
+	cfg.set_value("ui", "first_flight_hints", prefs.get("first_flight_hints", {}))
 	cfg.set_value("updates", "check", prefs.get("check_updates", DEFAULTS.check_updates))
 	var update_channel := str(prefs.get("update_channel", DEFAULTS.update_channel))
 	cfg.set_value("updates", "channel", update_channel if update_channel in ["stable", "preview"] else "")
@@ -384,6 +436,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("night", "campfire", checked_night.options.campfire)
 	cfg.set_value("night", "field_activation", checked_night.options.field_activation)
 	cfg.set_value("sky", "config", checked_sky.config)
+	cfg.set_value("sky", "random_on_start", prefs.get("random_sky_on_start", DEFAULTS.random_sky_on_start))
 	cfg.set_value("failures", "config", checked_failures.config.duplicate(true))
 	cfg.set_value("trim_practice", "config", checked_trim.config.duplicate(true))
 	cfg.set_value("moon", "config", checked_moon.config)
@@ -422,6 +475,13 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		for vehicle_id: Variant in vehicle_ids:
 			if _valid_vehicle_skin(vehicle_id, vehicle_skins[vehicle_id]):
 				cfg.set_value("vehicle_skins", vehicle_id, vehicle_skins[vehicle_id])
+	var favorites: Variant = prefs.get("paint_favorites", {})
+	if not favorites is Dictionary:
+		return ERR_INVALID_DATA
+	for vehicle: Variant in favorites:
+		if not _valid_paint_favorite(vehicle, favorites[vehicle]):
+			return ERR_INVALID_DATA
+		cfg.set_value("paint_favorites", vehicle, favorites[vehicle])
 	var error := PreferencesFile.save(path, cfg)
 	if error == OK and commit_aircraft:
 		prefs.erase("_retained_aircraft")

@@ -36,6 +36,7 @@ func _run() -> void:
 
 func _check_weather(locale: String, text_scale: float) -> void:
 	var weather := WeatherDialog.new()
+	weather.sky_controls.show_startup_choice(true)
 	root.add_child(weather)
 	await _settle()
 	for pixels: Vector2i in SIZES:
@@ -69,6 +70,7 @@ func _check_weather(locale: String, text_scale: float) -> void:
 
 func _check_time_and_sky(locale: String, text_scale: float) -> void:
 	var dialog := TimeOfDayDialog.new(null, null, false, SkyConfig.defaults())
+	dialog.sky_controls.show_startup_choice(true)
 	root.add_child(dialog)
 	await _settle()
 	for pixels: Vector2i in SIZES:

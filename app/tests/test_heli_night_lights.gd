@@ -1,5 +1,7 @@
 # HELI-30: real-model kit, daylight isolation, modes, phase and lighting bounds.
 extends SceneTree
+const ScenePolicy=preload("res://render/lighting/scene_light_policy.gd")
+const AircraftPolicy=preload("res://render/lighting/lighting_policy.gd")
 const Model=preload("res://aircraft/hx700_model.gd")
 const Lights=preload("res://render/rotor/heli_night_lights.gd")
 const Rotor=preload("res://render/rotor/heli_night_rotor.gd")
@@ -36,6 +38,28 @@ func run() -> void:
  check("landing cone aims forward and down",(-kit._landing.basis.z).y<-.5 and (-kit._landing.basis.z).z<-.5 and not kit._landing.shadow_enabled)
  check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy*2000<=.09001))
  check("canopy strip follows multiple surface stations",kit.get_node("canopy_port").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()>=72)
+ var saved_level:=ScenePolicy.level
+ var saved_inherited:=ScenePolicy.inherited_aircraft_quality
+ var saved_quality:=AircraftPolicy.quality
+ AircraftPolicy.quality="low"
+ ScenePolicy.inherited_aircraft_quality=true
+ ScenePolicy.level=1
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("Essential reserves the landing spot and preserves the navigation and electronics optics",
+  kit._landing.visible and kit.get_node("nav_port").visible and kit._indicator._material.emission_enabled and not kit._indicator._lights[0].visible
+  and kit._nav_spots.all(func(s: SpotLight3D)->bool:return not s.visible and s.light_energy==0.0))
+ ScenePolicy.level=2
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("inherited Low permits both nav spills at Nearby",kit._nav_spots.all(func(s: SpotLight3D)->bool:return s.visible and s.light_energy>0))
+ ScenePolicy.level=5
+ ScenePolicy.inherited_aircraft_quality=false
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
+ check("explicit Low suppresses navigation and electronics spills at Maximum with the beam still lit",kit._landing.visible
+  and kit._nav_spots.all(func(s: SpotLight3D)->bool:return not s.visible) and not kit._indicator._lights[0].visible)
+ ScenePolicy.level=saved_level
+ ScenePolicy.inherited_aircraft_quality=saved_inherited
+ AircraftPolicy.quality=saved_quality
+ kit.update_visual(-20,2000,state,1.2,2.4,true)
  var main: Node3D=kit.get_node("MainBladeLeds")
  var main_upper: PackedVector3Array=main._top_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
  var main_lower: PackedVector3Array=main._bottom_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

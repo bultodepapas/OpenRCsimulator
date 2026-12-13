@@ -24,6 +24,7 @@ func _run() -> void:
 	settings.time_of_day = "day"
 	settings.language = "en"
 	settings.check_updates = false
+	settings.random_sky_on_start = false
 	settings.sky_config = SkyConfig.for_preset("fair_cumulus")
 	check("fixture preferences save", Preferences.save_to(PREFS, settings) == OK)
 	var app: Node = load("res://app_root.tscn").instantiate()
@@ -39,10 +40,27 @@ func _run() -> void:
 	check("Home cancel leaves preferences and presentation untouched", FileAccess.get_file_as_string(PREFS) == before_file \
 		and app.home.sky_config == settings.sky_config and Atmosphere.appearance_config() == settings.sky_config)
 	app.open_weather()
-	app.weather_dialog.sky_controls.select_preset("clear")
+	app.weather_dialog.sky_controls.random_on_start.button_pressed = true
+	app.weather_dialog._on_apply()
+	check("Home can restore random skies for the next startup", Preferences.load_from(PREFS).random_sky_on_start)
+	await ui.close_app(app)
+	app = load("res://app_root.tscn").instantiate()
+	app.user_args = PackedStringArray()
+	app.preferences_path = PREFS
+	root.add_child(app)
+	await _settle()
+	check("Home presents the startup draw", app.home.sky_config == app.preferences.sky_config
+		and app.home.sky_config.preset != settings.sky_config.preset
+		and Atmosphere.appearance_config() == app.home.sky_config)
+	app.open_weather()
+	var controls: VBoxContainer = app.weather_dialog.sky_controls
+	check("the startup choice is accessible in the sky editor", controls.random_on_start.button_pressed
+		and controls.focus_controls().has(controls.random_on_start))
+	controls.select_preset("clear")
 	app.weather_dialog._on_apply()
 	await _settle()
 	check("Home apply persists and renders clear", Preferences.load_from(PREFS).sky_config.preset == "clear" \
+		and not Preferences.load_from(PREFS).random_sky_on_start
 		and app.home.sky_config.preset == "clear" and Atmosphere.appearance_config().preset == "clear")
 	check("Home sky apply preserves time and weather", app.preferences.lighting_config == settings.lighting_config \
 		and app.preferences.weather_config == settings.weather_config and app.preferences.time_of_day == "day")
@@ -54,6 +72,7 @@ func _run() -> void:
 	var lighting: Dictionary = flight.lighting_config.duplicate(true)
 	app.open_time_of_day()
 	app.time_of_day_dialog.sky_controls.select_preset("electrical_storm")
+	app.time_of_day_dialog.sky_controls.random_on_start.button_pressed = true
 	app.time_of_day_dialog._on_apply()
 	check("paused sky apply commits and stays paused", app.time_of_day_dialog == null and app.pause_menu != null \
 		and flight.session.sim.paused and flight.sky_config.preset == "electrical_storm")
@@ -65,7 +84,8 @@ func _run() -> void:
 	check("production storm routes every thunder voice through its flight mix", thunder_routed
 		and AudioServer.get_bus_send(AudioServer.get_bus_index(soundscape.environment_bus())) == soundscape.output_bus())
 	check("paused sky preserves full physics and lighting", var_to_bytes(flight.session.checkpoint()) == physical and flight.lighting_config == lighting)
-	check("paused sky selection persists", Preferences.load_from(PREFS).sky_config == flight.sky_config)
+	check("paused sky selection and startup choice persist", Preferences.load_from(PREFS).sky_config == flight.sky_config
+		and Preferences.load_from(PREFS).random_sky_on_start)
 	app.open_time_of_day()
 	app.time_of_day_dialog.sky_controls.select_preset("classic")
 	app.time_of_day_dialog._on_cancel()
@@ -89,6 +109,7 @@ func _run() -> void:
 	flight.recorder.recording = false
 	await ui.close_app(app)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS + ".last-sky"))
 	print("sky route checks=%d failures=%d" % [checks, failures])
 	quit(1 if failures else 0)
 

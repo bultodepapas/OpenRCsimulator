@@ -288,6 +288,7 @@ func _build(field: Dictionary, requested: Dictionary) -> Dictionary:
 	candidate_plant.graded_impacts = str(opts.crash_model) == "graded"
 	var captured_env := candidate_env
 	candidate_plant.environment = captured_env
+	candidate_plant.water_lake = candidate_env.lake
 	candidate_plant.ground = contact_ground(captured_env)
 	var exact_ground := func(n: float, e: float) -> PackedFloat64Array: return captured_env.ground(n, e)
 	var radius := _airframe_radius(doc)
@@ -327,11 +328,6 @@ func _build(field: Dictionary, requested: Dictionary) -> Dictionary:
 		return _refused("multirotor start refused: the start is over or beside the lake and water contact is a crash")
 	var gate_frames: Array = _frame_proxies(race_course.get("frames", []))
 	_install_obstacle_queries(candidate_plant, gate_frames, radius)
-	if not candidate_env.lake.is_empty():
-		# R2: water is adjudicated in the plant's endpoint transition, so the drive is cut like any crash.
-		var lake: Dictionary = candidate_env.lake
-		candidate_plant.water_contact = func(body: PackedFloat64Array, time_s: float) -> bool:
-			return _water_contact(lake, body, radius, time_s)
 	var frame := _start_frame(framer, doc, candidate_env, start)
 	var kernel: Node = Sim.new()
 	kernel.process_mode = Node.PROCESS_MODE_DISABLED
@@ -375,7 +371,7 @@ static func _install_lake(env: SimEnvironment, opts: Dictionary) -> String:
 	if lake.is_empty():
 		opts.erase("lake")
 		return ""
-	if not LakeSurface.is_valid_definition(lake):
+	if not LakeSurface.is_valid_definition(lake) or not LakeSurface.has_valid_waves(lake):
 		return "option lake is not a valid lake definition"
 	var identity: String = LakeLoader.identity(lake)
 	if identity.is_empty() or identity != str(lake.get("identity", "")):
@@ -388,19 +384,6 @@ static func _install_lake(env: SimEnvironment, opts: Dictionary) -> String:
 static func _start_near_water(lake: Dictionary, start: Dictionary, radius: float) -> bool:
 	var distance: float = LakeSurface.shore_distance_validated(lake, float(start.north_m), float(start.east_m))
 	return not is_finite(distance) or distance > -(radius + WATER_START_MARGIN_M)
-
-
-## True when the airframe bounding sphere (centre `body[0..2]`, NED) touches the lake water at `time_s`: the sphere's
-## lowest point is at or below the wave-displaced surface over the water polygon. Cheap gates first: no lake, or the
-## sphere clear of the highest possible surface, costs a comparison.
-static func _water_contact(lake: Dictionary, body: PackedFloat64Array, radius: float, time_s: float) -> bool:
-	if lake.is_empty() or body.size() < 3:
-		return false
-	var bottom: float = body[2] + radius
-	if bottom < float(lake.water_level_down_m) - float(lake.wave_bounds.max_amplitude_m):
-		return false
-	var surface: float = LakeSurface.water_height_down(lake, body[0], body[1], time_s)
-	return is_finite(surface) and bottom >= surface
 
 
 ## The detached, normalized lake composed into this session's terrain ({} = dry).

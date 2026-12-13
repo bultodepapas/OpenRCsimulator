@@ -36,6 +36,57 @@ var vehicle_label := "RC BLIMP 5.0 m"
 var _message_until_usec := 0
 var _next_readout_usec := 0
 var _readout_camera := ""
+var _help_profile := {}
+var _help_device := {}
+
+
+static func controls_help(profile: Dictionary = {}, device: Dictionary = {}) -> String:
+	var lines := PackedStringArray()
+	if profile.is_empty():
+		for line: String in [
+			"RC BLIMP CONTROLS (Mode 2)",
+			"Throttle (left stick up / W-S): main thrust",
+			"Pitch stick back (right stick down / Down arrow): vector thrust up, nose up",
+			"Pitch stick forward: elevators nose down, stern thrust lifts the tail",
+			"Yaw (left stick sides / A-D): stern thruster + rudders",
+			"Roll (right stick sides / Left-Right): differential side thrust",
+		]:
+			lines.append(TranslationServer.translate(line))
+	else:
+		lines.append(TranslationServer.translate("RC blimp"))
+		var names := {"throttle": "Throttle", "pitch": "Pitch", "yaw": "Yaw", "roll": "Roll"}
+		var gamepad: bool = profile.get("kind") == "gamepad"
+		var family := str(profile.get("presentation", {}).get("glyph_family", "auto"))
+		for channel: String in names:
+			var axis: Dictionary = profile.get(channel, {})
+			var shown: String = preload("res://render/overlays/controls_guide.gd").axis_text(axis, gamepad, family, device) if int(axis.get("axis", -1)) >= 0 else TranslationServer.translate("Unbound")
+			lines.append("%s · %s" % [TranslationServer.translate(names[channel]), shown])
+		var pause := preload("res://input/airship_input.gd").pause_binding(profile)
+		if not pause.is_empty() and pause.get("type", "unbound") != "unbound":
+			lines.append("%s · %s" % [TranslationServer.translate("Pause"), preload("res://ui/controller_prompts.gd").prompt(pause, family, device, profile).text])
+	for line: String in [
+		"Full back stick vectors past vertical: brake and hover",
+		"P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help",
+		"F10: start/stop the flight log (.orfl)   F11: log marker",
+		"Resume needs the throttle low and the yaw stick centred.",
+		"", "A blimp keeps drifting: reduce thrust early, brake with vectoring.",
+		"It is only marginally stable, like a real airship: keep correcting with small rudder.",
+	]:
+		lines.append(TranslationServer.translate(line))
+	return "\n".join(lines)
+
+
+func set_help_controls(profile: Dictionary, device: Dictionary) -> void:
+	_help_profile = profile
+	_help_device = device
+	if help != null and menu_help != null:
+		help.text = controls_help(profile, device)
+		menu_help.text = help.text
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		set_help_controls(_help_profile, _help_device)
 
 
 func _ready() -> void:
@@ -79,20 +130,7 @@ func _ready() -> void:
 	help.offset_right = -24
 	help.offset_top = 24
 	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	help.text = "\n".join(PackedStringArray([
-		"RC BLIMP CONTROLS (Mode 2)",
-		"Throttle (left stick up / W-S): main thrust",
-		"Pitch stick back (right stick down / Down arrow): vector thrust up, nose up",
-		"Pitch stick forward: elevators nose down, stern thrust lifts the tail",
-		"Yaw (left stick sides / A-D): stern thruster + rudders",
-		"Roll (right stick sides / Left-Right): differential side thrust",
-		"Full back stick vectors past vertical: brake and hover",
-		"P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help",
-		"F10: start/stop the flight log (.orfl)   F11: log marker",
-		"Resume needs the throttle low and the yaw stick centred.",
-		"", "A blimp keeps drifting: reduce thrust early, brake with vectoring.",
-		"It is only marginally stable, like a real airship: keep correcting with small rudder.",
-	]))
+	help.text = controls_help()
 	root_control.add_child(help)
 	_build_menu(ui_scale)
 

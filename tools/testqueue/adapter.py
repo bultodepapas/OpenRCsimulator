@@ -98,6 +98,13 @@ def main(directory: Path) -> int:
             ok = complete and result["ok"] is True
             verdict.update(ok=ok, complete=complete, checked=result)
             code = 0 if ok else 1
+        elif preset == "suite" and request.get("environment", {}).get("OPENRC_TEST_PART") == "publication-rebind":
+            from tools.godot.collect_publication_rebind import run_admitted_collection
+            if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
+                raise ValueError("publication-rebind takes no arguments or additional suite settings")
+            evidence = run_admitted_collection(directory, request["manifest"]["commit"])
+            verdict.update(ok=True, complete=True, evidence=evidence)
+            code = 0
         elif preset == "aircraft-screenshot":
             from tools.godot.run_checked import run_checked
             command = [os.environ["OPENRC_GODOT"], "--path", str(ROOT / "app"),

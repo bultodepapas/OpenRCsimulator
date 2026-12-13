@@ -16,9 +16,11 @@ const MIN_CHANNEL := 0.02
 ## paint_factor / paint_texture: the Timber foam shader (procedural_skin.gd TIMBER_SHADER);
 ## albedo_color / albedo_texture: scenery shaders; base_color: scenery and ground shaders;
 ## white: the dominant livery colour of the Extra 300S, P-51 and Twin Porter finish shaders.
+## base_texture: the outfit atlas of the people's shader (scenery/population_person.gdshader, VQ-RT-M1a).
 const COLOR_PARAMETERS: Array[StringName] = [&"openrc_paint_factor", &"paint_factor", &"albedo_color", &"base_color",
 	&"white"]
-const TEXTURE_PARAMETERS: Array[StringName] = [&"openrc_paint_texture", &"paint_texture", &"albedo_texture"]
+const TEXTURE_PARAMETERS: Array[StringName] = [&"openrc_paint_texture", &"paint_texture", &"albedo_texture",
+	&"base_texture"]
 const CACHE_LIMIT := 256
 
 ## Texture RID -> average linear Color, or null for an unreadable texture.

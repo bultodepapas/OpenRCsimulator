@@ -4,6 +4,7 @@ extends RefCounted
 
 const RGB_LAMP_SHADER := preload("res://render/lighting/rgb_lamp.gdshader")
 const Patterns := preload("res://render/lighting/lighting_patterns.gd")
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SceneBudget := preload("res://render/lighting/lighting_scene_budget.gd")
@@ -192,6 +193,12 @@ func drive_stock(model: Node3D, kit: Node3D, seconds: float, exposure: float, di
 	_refresh_scene_budget()
 
 
+func _spill_allowed() -> bool:
+	if SceneLightPolicy.level > 0:
+		return SceneLightPolicy.aircraft_spill_limit(LightingPolicy.quality) > 0
+	return LightingPolicy.quality != "low"
+
+
 func set_mode(mode: String, gain := 1.0) -> void:
 	if mode not in ["all", "nav", "off"] or not is_finite(gain):
 		return
@@ -201,7 +208,7 @@ func set_mode(mode: String, gain := 1.0) -> void:
 	for binding: Dictionary in _spills:
 		var spill: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if is_instance_valid(spill):
-			binding["wants_visible"] = show_all and LightingPolicy.quality != "low" and _spill_fade > 0.0 \
+			binding["wants_visible"] = (SceneLightPolicy.level == 0 or SceneLightPolicy.level >= 4) and show_all and _spill_allowed() and _spill_fade > 0.0 \
 				and _update_spill_attachment(binding)
 	for pool: Dictionary in _effects:
 		var instance: MultiMeshInstance3D = pool.get("instance") if is_instance_valid(pool.get("instance")) else null
@@ -209,7 +216,7 @@ func set_mode(mode: String, gain := 1.0) -> void:
 			pool["wants_visible"] = show_all and LightingPolicy.effects_allowed()
 	if not show_all:
 		_clear_transients()
-	_wash.set_wanted(_mode, _gain, LightingPolicy.quality != "low" and _spill_fade > 0.0)
+	_wash.set_wanted(_mode, _gain, _spill_allowed() and _spill_fade > 0.0)
 	_refresh_scene_budget()
 
 
@@ -225,7 +232,7 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 	_budget_priority = clampi(int(telemetry.get("lighting_priority", 0)), -1000, 1000)
 	_update_projected_lod()
 	_spill_fade = 1.0 - _smoothstep(SPILL_FULL_DISTANCE_M, SPILL_OFF_DISTANCE_M, distance)
-	if LightingPolicy.quality == "low": _spill_fade = 0.0
+	if not _spill_allowed(): _spill_fade = 0.0
 	var vfx_distance := minf(distance, _inset_view_distance_m) if _inset_view_distance_m >= 0.0 else distance
 	_distance_fade = 1.0 - _smoothstep(VFX_FULL_DISTANCE_M, VFX_OFF_DISTANCE_M, vfx_distance)
 	var maneuver := _number_or(telemetry.get("maneuver", 0.0), 0.0, 0.0, 1.0)
@@ -455,7 +462,7 @@ func apply_scene_budget(grant: Dictionary) -> void:
 		light.visible = bool(binding.get("wants_visible", false)) and spill_left > 0 and _spill_source_live(binding)
 		# Budget revocations precede grants. Only a granted High spill may draw
 		# native positional shadows, subject to the user's native-shadow setting.
-		var casts_shadow := light.visible and _supports_spill_shadows and LightingPolicy.quality == "high" \
+		var casts_shadow := light.visible and _supports_spill_shadows and SceneLightPolicy.admits_detail(5) and LightingPolicy.quality == "high" \
 			and ShadowSettings.native_enabled()
 		if light.shadow_enabled != casts_shadow:
 			light.shadow_enabled = casts_shadow
@@ -495,7 +502,11 @@ func apply_scene_budget(grant: Dictionary) -> void:
 
 
 func _tip_requested(source: Dictionary) -> bool:
-	if not _raster_navigation or _last_seconds < 0.0 or _mode == "off" or _gain <= 0.0 or _spill_fade <= 0.0 or LightingPolicy.quality == "low":
+	if source.strobe and SceneLightPolicy.level > 0 and not SceneLightPolicy.aircraft_strobe_allowed(LightingPolicy.quality):
+		return false
+	if source.tail and SceneLightPolicy.level in [1, 2, 3]:
+		return false
+	if not _raster_navigation or _last_seconds < 0.0 or _mode == "off" or _gain <= 0.0 or _spill_fade <= 0.0 or not _spill_allowed():
 		return false
 	var lamp: MeshInstance3D = source.lamp if is_instance_valid(source.lamp) else null
 	return lamp != null and lamp.mesh != null and lamp.mesh.get_instance_id() == int(source.mesh_id) \
@@ -527,7 +538,7 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 	if light.light_color != source.color: light.light_color = source.color
 	var energy := LampWash.exposure_cap(_tip_exposure) * _spill_fade * minf(source.power, LampWash.MAX_EMISSION)
 	if not is_equal_approx(light.light_energy, energy): light.light_energy = energy
-	var casts_shadow := energy > 0.0 and _supports_spill_shadows and LightingPolicy.quality == "high" and ShadowSettings.native_enabled()
+	var casts_shadow := energy > 0.0 and _supports_spill_shadows and SceneLightPolicy.admits_detail(5) and LightingPolicy.quality == "high" and ShadowSettings.native_enabled()
 	if light.shadow_enabled != casts_shadow: light.shadow_enabled = casts_shadow
 	if light.visible != (energy > 0.0): light.visible = energy > 0.0
 	return true
@@ -1129,7 +1140,7 @@ func _update_trail(pool: Dictionary, seconds: float, exposure: float, distance_f
 func _update_spills(seconds: float, telemetry: Dictionary, exposure: float) -> void:
 	for binding: Dictionary in _spills:
 		var light: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
-		if light == null or _mode != "all" or _gain <= 0.0 or _spill_fade <= 0.0 or not _kit.visible \
+		if light == null or SceneLightPolicy.level in [1, 2, 3] or _mode != "all" or _gain <= 0.0 or _spill_fade <= 0.0 or not _kit.visible \
 				or not _update_spill_attachment(binding):
 			binding["wants_visible"] = false
 			if light != null and light.light_energy != 0.0: light.light_energy = 0.0

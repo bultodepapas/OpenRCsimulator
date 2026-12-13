@@ -107,6 +107,35 @@ func _test_removable_packages() -> void:
 	_check("removal retains only factory optics and one beam per declared landing aperture",
 		stock.get_child_count() == 5 and stock_nav.mesh is QuadMesh and stock_nav.basis.y.is_equal_approx(Vector3.LEFT)
 		and is_equal_approx(beam_l.light_energy + beam_r.light_energy, Lights.LANDING_ENERGY))
+	# Exercise both builders through attach() with a valid body and two factory apertures.
+	wing.mesh = BoxMesh.new()
+	(wing.mesh as BoxMesh).size = Vector3(0.9, 0.04, 0.18)
+	plane.remove_meta("lighting_layout")
+	for installation: String in ["legacy", "fitted", "none"]:
+		for paired: bool in [true, false]:
+			var anchors: Dictionary = plane.get_meta("light_anchors")
+			anchors.landing_right.enabled = paired
+			stock = Lights.attach(plane, {}, installation)
+			var primary := stock.get_node("landing_light") as SpotLight3D
+			var bound: Array = stock.get_meta("light_bindings").landing
+			var spots := bound.filter(func(node: Node3D) -> bool: return node is SpotLight3D)
+			var expected := 2 if paired else 1
+			_check("%s binds %d installed landing beams" % [installation, expected], spots.size() == expected)
+			for spot: SpotLight3D in spots:
+				_check("%s %s shares the rated output and beam shape" % [installation, spot.name],
+					is_equal_approx(spot.light_energy, 0.02 / expected) and is_equal_approx(spot.spot_attenuation, 2.0)
+					and is_equal_approx(spot.spot_range, 80.0) and is_equal_approx(spot.spot_angle, 16.0))
+			Lights.set_mode(stock, "nav")
+			_check(installation + " NAV switches off the landing aperture", not primary.is_visible_in_tree())
+			stock.free()
+	plane.set_meta("light_anchors", {"landing": {"position": Vector3.ZERO}})
+	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
+		{"id": "landing_right", "node_path": ".", "position_m": [0.35, 1.0, 0.0], "gear_gated": false}]})
+	stock = Lights.attach(plane, {}, "fitted")
+	_check("rejecting an unsupported second seat leaves the installed beam at full power",
+		stock.get_node_or_null("landing_light_right") == null
+		and stock.get_meta("layout_warnings").has("landing_lamp_right omitted: no supported LED seat")
+		and is_equal_approx((stock.get_node("landing_light") as SpotLight3D).light_energy, 0.02))
 	plane.free()
 
 

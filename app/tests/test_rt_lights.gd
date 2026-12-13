@@ -3,23 +3,61 @@ extends SceneTree
 ## guards (single owner, shadow-opacity proxy, yield hold) and its lane-engine call guard. Headless, no GPU: the
 ## engine methods exist only on the ray-tracing lane build.
 
+const VisualEvidence := preload("res://render/visual_evidence.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Lights := preload("res://render/ray_tracing/light_selection.gd")
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
+const Airplane := preload("res://render/airplane.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Projected := preload("res://render/projected_shadow.gd")
+const KitLights := preload("res://render/world/aircraft_lights.gd")
+const Vfx := preload("res://render/lighting/lighting_vfx.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
+const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
+const Profile := preload("res://render/lighting/lighting_profile.gd")
+const Policy := preload("res://render/lighting/lighting_policy.gd")
+const ShaderClock := preload("res://render/shader_clock.gd")
+## The capture route's ticks (test_lighting_lamp_wash.gd): 1922/240 s is inside the first 60 ms strobe pulse,
+## 2040/240 s between pulses.
+const FLASH_S := 1922.0 / 240.0
+const BETWEEN_S := 2040.0 / 240.0
 
 var checks := 0
 var failures := 0
+
+
+## VQ-RT-N2b: a controller whose engine status is `status` (patch 0016 adds max_lights and lights_matched).
+class FakeStatusController extends "res://render/ray_tracing/controller.gd":
+	var status := {}
+	var reads := 0
+	var source_api := false
+
+	func _engine_has(method: StringName) -> bool:
+		return source_api if method == &"openrc_rt_set_light_sources" else super(method)
+
+	func _engine_status() -> Dictionary:
+		reads += 1
+		return status.duplicate()
+
+
+class RecordingController extends "res://render/ray_tracing/controller.gd":
+	var calls: Array[StringName] = []
+
+	func _engine(method: StringName, _arguments: Array = []) -> Variant:
+		calls.append(method)
+		return null
 
 
 func _initialize() -> void:
 	run.call_deferred()
 
 
-func check(label: String, ok: bool) -> void:
+func check(label: String, ok: bool, detail := "") -> void:
 	checks += 1
 	if not ok:
 		failures += 1
-		printerr("FAIL ", label)
+		printerr("FAIL ", label, (" (" + detail + ")") if not detail.is_empty() else "")
 
 
 func run() -> void:
@@ -32,7 +70,19 @@ func run() -> void:
 	_test_yield_hold()
 	_test_engine_guard()
 	_test_scan()
+	_test_managed_bindings()
 	_test_pilot_station_stop()
+	_test_club_fixtures_in_view()
+	_test_lamps_off()
+	_test_sixteen_limit()
+	var saved_quality: String = Policy.quality
+	var saved_flashes: bool = Policy.reduced_flashes
+	ShaderClock.register()
+	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
+	_test_stock_kit_roles()
+	_test_rgb_rig_roles(false)
+	_test_rgb_rig_roles(true)
+	Policy.apply({"aircraft_lighting_quality": saved_quality, "aircraft_lighting_reduced_flashes": saved_flashes})
 	Controller._claim = null
 	print("RT lights: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
@@ -52,13 +102,13 @@ func _test_select() -> void:
 	var aircraft := Vector3(5, 2, 0)
 	var picked := Lights.select([
 		_candidate(Lights.Kind.FIELD, aircraft + Vector3(10, 0, 0)),
-		_candidate(Lights.Kind.SPILL, aircraft + Vector3(0.4, 0, 0), 0.1),
+		_candidate(Lights.Kind.WASH, aircraft + Vector3(0.4, 0, 0), 0.1),
 		_candidate(Lights.Kind.FIELD, aircraft + Vector3(3, 0, 0)),
 		_candidate(Lights.Kind.LANDING, aircraft + Vector3(0.5, 0, -0.2), 0.4),
 		_candidate(Lights.Kind.LANDING, aircraft + Vector3(-0.3, 0, -0.2), 0.35),
 	], aircraft)
 	var kinds := picked.map(func(entry: Dictionary) -> int: return entry.kind)
-	check("classes in priority order", kinds == [Lights.Kind.LANDING, Lights.Kind.LANDING, Lights.Kind.SPILL,
+	check("classes in priority order", kinds == [Lights.Kind.LANDING, Lights.Kind.LANDING, Lights.Kind.WASH,
 		Lights.Kind.FIELD, Lights.Kind.FIELD])
 	check("nearest first within a class", picked[0].stop == 0.35 and is_equal_approx(picked[3].distance, 3.0))
 	check("distance to the aircraft is reported", is_equal_approx(picked[4].distance, 10.0))
@@ -66,7 +116,7 @@ func _test_select() -> void:
 		_candidate(Lights.Kind.FIELD, aircraft + Vector3(0, 0, 60.5)),
 		_candidate(Lights.Kind.FIELD, aircraft + Vector3(0, 0, 59.5)),
 		_candidate(Lights.Kind.LANDING, aircraft + Vector3(0, 0, 80)),
-		_candidate(Lights.Kind.SPILL, aircraft, 0.1, false),
+		_candidate(Lights.Kind.WASH, aircraft, 0.1, false),
 		_candidate(Lights.Kind.FIELD, Vector3(NAN, 0, 0)),
 		{"kind": Lights.Kind.FIELD, "active": true},
 	], aircraft)
@@ -76,8 +126,8 @@ func _test_select() -> void:
 	for index in 12:
 		many.append(_candidate(Lights.Kind.FIELD, aircraft + Vector3(12 - index, 0, 0)))
 	many.append(_candidate(Lights.Kind.LANDING, aircraft + Vector3(0, -0.1, 0), 0.4))
-	var capped := Lights.select(many, aircraft)
-	check("at most eight lights", capped.size() == Lights.MAX_LIGHTS)
+	var capped := Lights.select(many, aircraft, null, [], 8)
+	check("selector honors the supplied test capacity", capped.size() == 8)
 	check("the cap keeps the aircraft's lamp and the nearest field lamps",
 		capped[0].kind == Lights.Kind.LANDING and is_equal_approx(capped[7].distance, 7.0))
 	var tie := Lights.select([_candidate(Lights.Kind.FIELD, aircraft + Vector3(2, 0, 0), 0.21),
@@ -322,12 +372,12 @@ func _test_scan() -> void:
 	check("candidates: kit lamps and the field owners' lights only", controller._lamp_candidates.size() == 6)
 	var picked: Array[Dictionary] = controller._select_lamps()
 	var kinds := picked.map(func(entry: Dictionary) -> int: return entry.kind)
-	check("landing, spill, then field lamps within reach and lit",
-		kinds == [Lights.Kind.LANDING, Lights.Kind.SPILL, Lights.Kind.FIELD, Lights.Kind.FIELD])
+	check("landing, strip spill, then field lamps within reach and lit",
+		kinds == [Lights.Kind.LANDING, Lights.Kind.STRIP, Lights.Kind.FIELD, Lights.Kind.FIELD])
 	check("the landing light stops where its beam leaves the airframe box", picked.size() > 0
 		and is_equal_approx(picked[0].stop, 0.3 / cos(0.0) + Lights.CARRIED_MARGIN_M))
-	check("the spill light stops just outside the nearest face", picked.size() > 1
-		and is_equal_approx(picked[1].stop, Lights.CARRIED_MIN_STOP_M))
+	check("N2: the strip spill (internal child of the strip) gets the strip stop, not the airframe box's", picked.size() > 1
+		and is_equal_approx(picked[1].stop, Lights.strip_stop(Lights.STRIP_DEFAULT_WIDTH_M)))
 	check("field lamps use the field stop", picked.size() > 3 and picked[2].stop == Lights.FIELD_STOP_M
 		and is_equal_approx(picked[2].distance, near_flood.global_position.distance_to(plane.global_position)))
 	check("the listed position is the rendered one", picked.size() > 0
@@ -343,7 +393,7 @@ func _test_scan() -> void:
 	check("hidden kit lamps are not listed", picked.size() == 2 and picked[0].kind == Lights.Kind.FIELD)
 	controller._lamps = picked
 	var listed: Array = controller._describe_lamps().list
-	check("describe lists class, stop and distance", listed.size() == 2 and listed[0]["class"] == "field"
+	check("describe lists role, stop and distance", listed.size() == 2 and listed[0]["role"] == "field"
 		and is_equal_approx(listed[0].stop_m, 0.2) and listed[0].has("distance_m"))
 	near_flood.free()
 	picked = controller._select_lamps()
@@ -352,6 +402,112 @@ func _test_scan() -> void:
 	check("the rescan drops the freed lamp", controller._lamp_candidates.size() == 5)
 	controller.free()
 	world.free()
+
+
+func _test_managed_bindings() -> void:
+	var previous_level := ScenePolicy.level
+	ScenePolicy.level = 3
+	var world := Node3D.new()
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var field := Node3D.new()
+	field.name = "FieldLights"
+	world.add_child(field)
+	var spot := _light(SpotLight3D.new(), Vector3.ZERO)
+	field.add_child(spot)
+	ScenePolicy.bind_fixture(spot, "threshold/north")
+	var internal := _light(OmniLight3D.new(), Vector3.ZERO)
+	internal.hide()
+	world.add_child(internal, false, Node.INTERNAL_MODE_BACK)
+	var controller := RecordingController.new()
+	controller._model = world
+	controller._sun = sun
+	controller.integrated = true
+	controller._lamp_api = true
+	var first := controller._select_lamps()
+	check("a managed binding records the applied fixture and revision", first.size() == 1
+		and first[0].fixture_id == "threshold/north" and first[0].binding_revision == 1)
+	internal.show()
+	check("a preexisting internal neighbor is included in the managed scan", controller._select_lamps().is_empty())
+	var isolated_view := SubViewport.new()
+	isolated_view.own_world_3d = true
+	get_root().add_child(isolated_view)
+	var isolated_root := Node3D.new()
+	isolated_view.add_child(isolated_root)
+	internal.reparent(isolated_root)
+	check("a native light at the same position in an independent World3D cannot collide", controller._select_lamps().size() == 1)
+	internal.reparent(world)
+	check("moving that neighbor back into the traced world immediately restores the conflict",
+		controller._select_lamps().is_empty() and controller._describe_lamps().ambiguous_fixtures == PackedStringArray(["threshold/north"]))
+	internal.free()
+	isolated_view.free()
+	var probe := _light(OmniLight3D.new(), Vector3.ONE, 0)
+	world.add_child(probe, false, Node.INTERNAL_MODE_BACK)
+	world.set_meta("scene_light_budget", {"ok": true, "grants": {"threshold/north": true}, "external_spot_omni": Vector2i(1, 2)})
+	var evidence := VisualEvidence.scene_lights(world)
+	check("capture reports effective level, visible and powered native bindings and a detached field receipt",
+		evidence.effective_level == 3 and evidence.native_lit == {"spot": 1, "omni": 0}
+		and evidence.native_visible == {"spot": 1, "omni": 1} and evidence.bindings[0].fixture_id == "threshold/north"
+		and evidence.field_receipts[0].external_spot_omni == [1, 2]
+		and world.get_meta("scene_light_budget").external_spot_omni is Vector2i)
+	probe.free()
+	var adjacent := _light(OmniLight3D.new(), Vector3(0.02, 0, 0))
+	world.add_child(adjacent)
+	check("an unselected native neighbor at the inclusive 2 cm shader boundary prevents tracing",
+		controller._select_lamps().is_empty() and controller._lamps_ambiguous == 1)
+	adjacent.position.x = 0.0201
+	check("outside the shader match radius the fixture traces again", controller._select_lamps().size() == 1)
+	adjacent.hide()
+	adjacent.position = Vector3.ZERO
+	check("a hidden colocated neighbor does not participate", controller._select_lamps().size() == 1)
+	ScenePolicy.bind_fixture(spot, "threshold/south")
+	spot.set_meta("role", "pilot_station")
+	var rebound := controller._select_lamps()
+	check("a reused native lamp immediately replaces the old identity, hysteresis and stop",
+		rebound.size() == 1 and rebound[0].id != first[0].id and rebound[0].fixture_id == "threshold/south"
+		and rebound[0].binding_revision == 2 and rebound[0].stop == Lights.BARE_LAMP_STOP_M
+		and not controller._lamp_ids.has(first[0].id))
+	adjacent.show()
+	ScenePolicy.bind_fixture(adjacent, "shelter/west")
+	controller.request_lamp_rescan()
+	check("opposed eligible lights at one origin both retain raster visibility", controller._select_lamps().is_empty()
+		and controller._lamps_ambiguous == 2 and spot.visible and adjacent.visible)
+	controller._native_light_sources = true
+	controller._max_lights = 1024
+	ScenePolicy.level = 5
+	var distant := _light(OmniLight3D.new(), Vector3(0, 1, 500))
+	world.add_child(distant)
+	var maximum := controller._select_lamps()
+	var arguments := controller._lamp_arguments(maximum, 2)
+	check("Maximum lists both coincident lamps and an untagged distant source by native RID",
+		controller._lamps_ambiguous == 0 and maximum.size() == 3 and controller._lamp_method() == &"openrc_rt_set_light_sources"
+		and arguments[0].size() == 3 and arguments[0].has(distant.get_base().get_id())
+		and arguments[1].size() == 3 and arguments[2] == 2)
+	distant.hide()
+	check("an unpowered source leaves the native selection immediately", controller._select_lamps().size() == 2)
+	distant.free()
+	ScenePolicy.level = 3
+	controller._native_light_sources = false
+	adjacent.free()
+	check("deleting an unselected neighbor drops its ambiguity immediately", controller._select_lamps().size() == 1)
+	controller._lights_live = true
+	controller._generation = Controller._world_generation - 1
+	controller._stop_tracing()
+	check("a delayed stop from an obsolete generation leaves the engine untouched",
+		controller.calls.is_empty() and not controller._lights_live)
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch})
+	check("a failed late publication cannot clear a successor's lights or report a current build failure",
+		controller.calls.is_empty() and not controller._commit_failed)
+	controller._generation = Controller._world_generation
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch - 1})
+	check("a queued draw invalidated by stop remains unpublished", controller.calls.is_empty() and not controller._commit_failed)
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch})
+	check("a failed current publication clears the adapter's scene and traced lights", controller._commit_failed
+		and controller.calls == [&"openrc_rt_set_scene", &"openrc_rt_set_lights"])
+	controller.free()
+	world.free()
+	ScenePolicy.level = previous_level
 
 
 ## FW-93: a field lamp carrying role "pilot_station" gets the bare-lamp stop; another field lamp keeps the field stop.
@@ -380,3 +536,399 @@ func _test_pilot_station_stop() -> void:
 		and stops.get(str(pilot.get_path())) == Lights.BARE_LAMP_STOP_M and stops.get(str(flood.get_path())) == Lights.FIELD_STOP_M)
 	controller.free()
 	world.free()
+
+
+## VQ-RT-N2 (review of 2026-12-12): the clubhouse's and shelters' lamps are candidates with their family stops, and
+## are listed while the camera looks at them with the aircraft far away; the view is re-read at a bounded cadence.
+func _test_club_fixtures_in_view() -> void:
+	var world := Node3D.new()
+	world.name = "World"
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var plane := Node3D.new()
+	plane.position = Vector3(0, 30, -300)
+	world.add_child(plane)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 1.7, 0)
+	world.add_child(camera)
+	camera.look_at(Vector3(0, 1.9, 18.7), Vector3.UP)
+	var field := Node3D.new()
+	field.name = "Field"
+	world.add_child(field)
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	field.add_child(scenery)
+	var fixtures := Node3D.new()
+	fixtures.name = "ClubFixtures"
+	scenery.add_child(fixtures)
+	var shelter := Node3D.new()
+	shelter.name = "pit_shelter_0"
+	fixtures.add_child(shelter)
+	var lamps := {}
+	for spec: Array in [["WorkLight", Vector3(-7, 2.81, 18.5)], ["WorkLight2", Vector3(7, 2.81, 18.5)]]:
+		var work := SpotLight3D.new()
+		work.name = spec[0]
+		work.position = spec[1]
+		work.rotation.x = -PI / 2.0
+		work.spot_range = 7.0
+		work.spot_angle = 65.0
+		work.light_energy = 2.0
+		shelter.add_child(work, true)
+		lamps[spec[0]] = work
+	var pole := Node3D.new()
+	pole.name = "flagpole_0"
+	fixtures.add_child(pole)
+	var beacon := OmniLight3D.new()
+	beacon.name = "FlagBeacon"
+	beacon.position = Vector3(2, 8.06, 16.25)
+	beacon.omni_range = 2.3
+	beacon.light_energy = 0.9
+	pole.add_child(beacon)
+	var clubhouse := Node3D.new()
+	clubhouse.name = "AirfieldLighting"
+	world.add_child(clubhouse)
+	var pavilion := Node3D.new()
+	pavilion.name = "PavilionLighting_7"
+	clubhouse.add_child(pavilion)
+	var veranda := OmniLight3D.new()
+	veranda.name = "VerandaPool_West"
+	veranda.position = Vector3(-4.18, 1.95, 18.68)
+	veranda.omni_range = 8.0
+	veranda.light_energy = 0.032
+	pavilion.add_child(veranda)
+	var fire := Node3D.new()
+	fire.name = "Campfire"
+	world.add_child(fire)
+	var flame := OmniLight3D.new()
+	flame.name = "WarmFireLight"
+	flame.position = Vector3(5, 0.62, 24)
+	flame.omni_range = 4.2
+	flame.light_energy = 0.05
+	fire.add_child(flame)
+
+	var controller: Node = Controller.new()
+	controller._model = plane
+	controller._sun = sun
+	controller._camera = camera
+	controller._max_lights = 16
+	controller._scan_lamps()
+	check("N2 view: without the field node the shelters' and flagpole's lamps are not candidates",
+		controller._lamp_candidates.size() == 2)
+	controller.world_root = field
+	controller._scan_lamps()
+	var stops := {}
+	for candidate: Dictionary in controller._lamp_candidates:
+		stops[str((candidate.light as WeakRef).get_ref().name)] = candidate.stop
+	check("N2 view: the field's ClubFixtures lamps are candidates beside the clubhouse and campfire lamps",
+		controller._lamp_candidates.size() == 5 and stops.has("WorkLight") and stops.has("WorkLight2") and stops.has("FlagBeacon"))
+	check("N2 view: each fixture family gets its stop", stops.get("WorkLight") == Lights.WORK_LIGHT_STOP_M
+		and stops.get("WorkLight2") == Lights.WORK_LIGHT_STOP_M and stops.get("FlagBeacon") == Lights.BEACON_STOP_M
+		and stops.get("VerandaPool_West") == Lights.FIELD_STOP_M and stops.get("WarmFireLight") == Lights.FIELD_STOP_M)
+	var volume: Dictionary = controller._camera_view(false)
+	check("N2 view: the flight camera gives a view volume along its gaze", not volume.is_empty()
+		and (volume.forward as Vector3).dot(Vector3(0, 0, 1)) > 0.99 and (volume.origin as Vector3).is_equal_approx(camera.global_position)
+		and float(volume.tan_x) > 0.0 and is_equal_approx(float(volume.tan_y), tan(deg_to_rad(camera.fov) * 0.5) * Lights.VIEW_MARGIN))
+	var picked: Array[Dictionary] = controller._select_lamps()
+	check("N2 view: looking at the clubhouse lists all five lamps although the aircraft is 300 m away", picked.size() == 5
+		and picked.all(func(entry: Dictionary) -> bool: return float(entry.view_score) > 0.0 and float(entry.near_score) == 0.0))
+	controller._lamps = picked
+	var described: Dictionary = controller._describe_lamps()
+	check("N2 view: the status reports the view and each lamp's view score", described.view == true
+		and described.view_radius_m == Lights.VIEW_RADIUS_M and described.list.size() == 5 and float(described.list[0].view_score) > 0.0)
+	# Turning away: the view is kept for LAMP_VIEW_FRAMES selections, then the lamps behind the camera leave the list.
+	camera.look_at(Vector3(0, 1.7, -50), Vector3.UP)
+	var kept := 0
+	for frame in Controller.LAMP_VIEW_FRAMES - 1:
+		if controller._select_lamps().size() == 5:
+			kept += 1
+	check("N2 view: the view is re-read at a bounded cadence, not every frame", kept == Controller.LAMP_VIEW_FRAMES - 1)
+	check("N2 view: after the refresh the lamps behind the camera cost no slot", controller._select_lamps().is_empty())
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	check("N2 view: an orthogonal camera gives no view volume", controller._camera_view(false).is_empty())
+	controller._camera = null
+	check("N2 view: no camera gives no view volume", controller._camera_view(false).is_empty())
+	controller.free()
+	world.free()
+
+
+## VQ-RT-N2: with ray tracing or trace_lights off, no tree watch is connected and no lamp is scanned or listed.
+func _test_lamps_off() -> void:
+	var world := Node3D.new()
+	get_root().add_child(world)
+	var plane := Node3D.new()
+	world.add_child(plane)
+	var controller: Node = Controller.new()
+	controller._model = plane
+	for setup: Array in [[false, true, true], [true, false, true], [true, true, false]]:
+		controller.integrated = setup[0]
+		controller._lamp_api = setup[1]
+		controller.trace_lights = setup[2]
+		controller._watch_lamps()
+		controller._submit_frame(null)
+		check("N2: lamps off %s: no watch, no scan, nothing listed" % str(setup), controller._lamp_watch == null
+			and not node_added.is_connected(controller._on_node_added) and controller._lamp_scans == 0
+			and controller._lamp_candidates.is_empty() and controller._lamps.is_empty())
+	controller.integrated = true
+	controller._lamp_api = true
+	controller.trace_lights = true
+	controller._watch_lamps()
+	check("N2: traced lamps watch the tree once", node_added.is_connected(controller._on_node_added)
+		and controller._describe_lamps().watching)
+	controller._lamp_scan_in = 50
+	var added := OmniLight3D.new()
+	world.add_child(added)
+	check("N2: a light entering the tree requests a rescan", controller._lamp_scan_in == 0)
+	controller._lamp_scan_in = 50
+	world.add_child(Node3D.new())
+	check("N2: other nodes do not", controller._lamp_scan_in == 50)
+	controller.retire()
+	check("N2: retire disconnects the watch", not node_added.is_connected(controller._on_node_added) and controller._lamp_watch == null)
+	controller.free()
+	world.free()
+
+
+## VQ-RT-N2b: the list length is the engine's `max_lights` (16 with patch 0016), 8 without it; the engine's matched
+## count is reported beside the listed one, and a shortfall is a warning counter.
+func _test_sixteen_limit() -> void:
+	var world := Node3D.new()
+	world.name = "World"
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var plane := Node3D.new()
+	world.add_child(plane)
+	var floods := Node3D.new()
+	floods.name = "FieldLights"
+	world.add_child(floods)
+	for index in 20:
+		floods.add_child(_light(OmniLight3D.new(), Vector3(2.0 + index, 2, 0)))
+	var controller := FakeStatusController.new()
+	controller._model = plane
+	controller._sun = sun
+	controller.status = {"max_lights": 16}
+	controller._read_light_limit()
+	check("N2b: without the lamp API there is no capacity or status read", controller._max_lights == 0
+		and controller.reads == 0)
+	controller._lamp_api = true
+	controller._read_light_limit()
+	check("N2b: the limit is read from the engine status", controller._max_lights == 16 and controller.reads == 1)
+	# A package can implement the RID method while its Light3D fails to expose the base RID.
+	var original_base: RID = sun.get_base()
+	sun.set_base(RID())
+	controller.source_api = true
+	controller.status.max_light_sources = 1024
+	controller._read_light_limit()
+	check("an empty Light3D base keeps the usable positional interface", not controller._native_light_sources
+		and controller._max_lights == 16 and controller._lamp_method() == &"openrc_rt_set_lights")
+	sun.set_base(original_base)
+	controller.source_api = false
+	var picked: Array[Dictionary] = controller._select_lamps()
+	check("N2b: 20 lit field lamps give 16 listed, 4 dropped", picked.size() == 16 and controller._lamps_dropped == 4)
+	controller._lamps = picked
+	controller.status = {"max_lights": 16, "lights_matched": 16}
+	controller.integrated = true # describe() reads the status on the lane engine only
+	var described: Dictionary = controller.describe().lights
+	check("N2b: status shows the limit and the engine's matched count", described.max == 16 and described.count == 16
+		and described.matched == 16 and described.unmatched_reads == 0, str(described))
+	described = controller._describe_lamps({"lights_matched": 14})
+	check("N2b: fewer matched than listed is a warning counter", described.matched == 14 and described.unmatched_reads == 1)
+	controller.status = {}
+	controller._read_light_limit()
+	picked = controller._select_lamps()
+	check("N2b: an engine without max_lights keeps 8", controller._max_lights == Lights.LEGACY_POSITION_ABI_CAPACITY and picked.size() == 8)
+	controller._lamps = picked
+	described = controller._describe_lamps({})
+	check("N2b: without lights_matched nothing is counted", described.matched == 14 and described.unmatched_reads == 1
+		and described.max == 8)
+	controller.free()
+	world.free()
+
+
+## A night flight's scene: world (sun's parent), the aircraft built from the catalog, and a controller that traces lamps.
+func _night_scene(model: Node3D) -> Dictionary:
+	var world := Node3D.new()
+	world.name = "World"
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	world.add_child(model)
+	var controller: Node = Controller.new()
+	controller._model = model
+	controller._sun = sun
+	controller._bounds = Projected.collect(model).get("bounds", AABB())
+	controller.integrated = true
+	controller._lamp_api = true
+	controller._watch_lamps()
+	return {"world": world, "controller": controller}
+
+
+func _roles(controller: Node) -> Dictionary:
+	var roles := {}
+	for entry: Dictionary in controller._lamp_candidates:
+		var light := (entry.light as WeakRef).get_ref() as Light3D
+		if light != null:
+			roles[str(light.name) + "@" + str(light.get_parent().name)] = Lights.KIND_NAMES[int(entry.kind)]
+	return roles
+
+
+func _entry(controller: Node, light: Node) -> Dictionary:
+	for entry: Dictionary in controller._lamp_candidates:
+		if (entry.light as WeakRef).get_ref() == light:
+			return entry
+	return {}
+
+
+func _listed(picked: Array, light: Node) -> Dictionary:
+	for entry: Dictionary in picked:
+		if str(entry.id) == str(light.get_path()):
+			return entry
+	return {}
+
+
+## VQ-RT-N2 on the stock Ugly Stik and its real NightKit: the raster aperture lights (lighting_vfx.gd drive_stock), the
+## lamp wash (lamp_wash.gd drive) and the landing beam (aircraft_lights.gd) are told apart by role.
+func _test_stock_kit_roles() -> void:
+	var built: Dictionary = Airplane.build(Catalog.DEFAULT_ID)
+	if not built.get("root") is Node3D:
+		check("N2: the stock Ugly Stik builds", false)
+		return
+	var model: Node3D = built.root
+	var scene := _night_scene(model)
+	var controller: Node = scene.controller
+	var kit: Node3D = KitLights.attach(model)
+	var raster := Vfx.new()
+	raster.drive_stock(model, kit, BETWEEN_S, 8.0, 5.0, 1.0, 100)
+	var picked: Array[Dictionary] = controller._select_lamps()
+	var roles := _roles(controller)
+	check("N2: stock ALL between flashes: landing beam and two nav apertures by role, none unclassified",
+		roles.get("landing_light@NightKit") == "landing" and roles.get("nav_spill@nav_left") == "nav"
+		and roles.get("nav_spill@nav_right") == "nav" and controller._lamps_unclassified == 0, str(roles))
+	var port := kit.get_node_or_null("nav_left/nav_spill") as SpotLight3D
+	var tip: Dictionary = {}
+	for source: Dictionary in raster._tip_sources:
+		if source.lamp == kit.get_node("nav_left"):
+			tip = source
+	if port != null and not tip.is_empty():
+		var stop := float(_entry(controller, port).get("stop", -1.0))
+		check("N2: a nav aperture stops just past its lens: the lighting code's own aperture offset",
+			is_equal_approx(stop, Lights.aperture_stop(float(tip.offset))) and stop < Lights.CARRIED_MIN_STOP_M, str(stop))
+	var beam := kit.get_node("landing_light") as SpotLight3D
+	check("N2: the landing beam keeps the airframe-box stop", float(_entry(controller, beam).get("stop", 0.0)) >= Lights.CARRIED_MIN_STOP_M)
+	check("N2: steady nav lights are listed", not _listed(picked, port).is_empty())
+
+	# The first pulse creates the strobe aperture light lazily; it is listed in that same frame.
+	controller._lamp_scan_in = 50
+	raster.drive_stock(model, kit, FLASH_S, 8.0, 5.0, 1.0, 100)
+	var strobes := kit.find_children("strobe_spill", "SpotLight3D", true, false)
+	check("N2: the lit strobe's light entering the tree requests a rescan", strobes.size() == 1 and controller._lamp_scan_in == 0)
+	picked = controller._select_lamps()
+	var flash: Dictionary = _listed(picked, strobes[0]) if strobes.size() == 1 else {}
+	check("N2: the strobe is traced in the frame it first lights, as a reserved strobe with the aperture stop",
+		not flash.is_empty() and int(flash.kind) == Lights.Kind.STROBE and bool(flash.reserved)
+		and float(flash.stop) <= Lights.APERTURE_MAX_STOP_M)
+	var steady_ids: Array = picked.filter(func(entry: Dictionary) -> bool: return int(entry.kind) != Lights.Kind.STROBE) \
+		.map(func(entry: Dictionary) -> String: return str(entry.id))
+	raster.drive_stock(model, kit, BETWEEN_S, 8.0, 5.0, 1.0, 100)
+	picked = controller._select_lamps()
+	check("N2: between pulses the dark strobe costs no slot and the steady lights stay",
+		strobes.size() == 1 and _listed(picked, strobes[0]).is_empty()
+		and picked.map(func(entry: Dictionary) -> String: return str(entry.id)) == steady_ids)
+	raster.drive_stock(model, kit, FLASH_S + 1.0, 8.0, 5.0, 1.0, 100)
+	picked = controller._select_lamps()
+	check("N2: the next pulse reuses the listed light without a rescan", strobes.size() == 1
+		and not _listed(picked, strobes[0]).is_empty() and controller._lamp_scan_in > 0)
+	var described: Dictionary = controller._describe_lamps()
+	controller._lamps = picked
+	described = controller._describe_lamps()
+	check("N2: status counts per role and names the roles", int(described.roles.strobe.chosen) == 1
+		and int(described.roles.nav.candidates) >= 2 and int(described.roles.landing.lit) >= 0 and described.unclassified == 0
+		and described.list.any(func(entry: Dictionary) -> bool: return entry.role == "strobe"), JSON.stringify(described.roles))
+
+	# Traced flight hands the stock kit to the wash (main.gd); disposing the raster lights rescans.
+	raster.dispose()
+	picked = controller._select_lamps()
+	check("N2: freed aperture lights are skipped and rescan", controller._lamp_scan_in <= 0)
+	var wash := LampWash.new()
+	wash.drive(model, kit, FLASH_S, 8.0, 5.0)
+	picked = controller._select_lamps()
+	var listed_wash: Dictionary = _listed(picked, wash.light) if wash.light != null else {}
+	check("N2: the lamp wash (internal child of the kit) is a WASH", _roles(controller).get("lamp_wash@NightKit") == "wash"
+		and not _roles(controller).has("nav_spill@nav_left") and not listed_wash.is_empty())
+	var to_model: Transform3D = model.global_transform.affine_inverse()
+	if wash.light != null and not listed_wash.is_empty():
+		check("N2: the wash stop follows this frame's place", is_equal_approx(float(listed_wash.stop),
+			Lights.carried_stop(to_model * wash.light.global_position, Vector3.ZERO, controller._bounds, 1.0)))
+		wash.drive(model, kit, BETWEEN_S, 8.0, 5.0)
+		picked = controller._select_lamps()
+		listed_wash = _listed(picked, wash.light)
+		check("N2: after the flash the wash moves and its stop is recomputed", not listed_wash.is_empty()
+			and is_equal_approx(float(listed_wash.stop), Lights.carried_stop(to_model * wash.light.global_position,
+				Vector3.ZERO, controller._bounds, 1.0)))
+
+	# Re-parenting a carried light out of the kit drops it at the rescan it requests; putting it back lists it again.
+	kit.remove_child(beam)
+	model.add_child(beam)
+	check("N2: a re-parented light requests a rescan", controller._lamp_scan_in == 0)
+	picked = controller._select_lamps()
+	check("N2: a light outside the kit is not carried", _entry(controller, beam).is_empty())
+	model.remove_child(beam)
+	kit.add_child(beam)
+	picked = controller._select_lamps()
+	check("N2: back in the kit it is a landing light again", int(_entry(controller, beam).get("kind", -1)) == Lights.Kind.LANDING)
+	wash.release()
+	controller.retire()
+	controller.free()
+	(scene.world as Node).free()
+
+
+## VQ-RT-N2 on an RGB rig (Neon RGB preset): legacy strips spill through omni lights, fitted ones through spots with
+## aperture lights at the lenses. Every light of the rig is classified; none is taken for a landing beam.
+func _test_rgb_rig_roles(fitted: bool) -> void:
+	var built: Dictionary = Airplane.build(Catalog.DEFAULT_ID)
+	if not built.get("root") is Node3D:
+		check("N2: the stock Ugly Stik builds", false)
+		return
+	var model: Node3D = built.root
+	var scene := _night_scene(model)
+	var controller: Node = scene.controller
+	var profile: Dictionary = Profile.preset("neon_rgb")
+	if fitted:
+		profile.version = 2
+		profile["installation"] = "fitted"
+	var rig := Rig.new()
+	(scene.world as Node).add_child(rig)
+	var configured: Dictionary = rig.configure(model, profile)
+	var label := "fitted" if fitted else "legacy"
+	check("N2: %s Neon RGB rig configures" % label, bool(configured.get("ok", false)), str(configured.get("errors", [])))
+	rig.set_mode("all", 1.0)
+	var telemetry := {"exposure": 1.0, "distance_m": 0.0, "effects_allowed": false}
+	rig.advance(BETWEEN_S, telemetry)
+	rig.advance(BETWEEN_S, telemetry)
+	var picked: Array[Dictionary] = controller._select_lamps()
+	var roles := _roles(controller)
+	var strips: Array = roles.keys().filter(func(key: String) -> bool: return key.begins_with("strip_spill_"))
+	var landing: Array = roles.keys().filter(func(key: String) -> bool: return roles[key] == "landing")
+	check("N2: %s rig: strip spill lights are STRIP, only landing beams are landing" % label, strips.size() >= 1
+		and strips.all(func(key: String) -> bool: return roles[key] == "strip")
+		and landing.all(func(key: String) -> bool: return key.begins_with("landing_light"))
+		and controller._lamps_unclassified == 0, str(roles))
+	if fitted:
+		check("N2: fitted rig: the aperture lights are NAV", roles.keys().any(func(key: String) -> bool: return roles[key] == "nav"), str(roles))
+	var kit := model.get_node("NightKit") as Node3D
+	for node: Node in kit.find_children("strip_spill_*", "Light3D", true, false):
+		var entry := _entry(controller, node)
+		var strip := node.get_parent() as MeshInstance3D
+		check("N2: %s %s stops one tape width out" % [label, node.name], not entry.is_empty()
+			and is_equal_approx(float(entry.stop), Lights.strip_stop(float(strip.get_meta("lighting_width_m", 0.0)))))
+	var traced := picked.filter(func(entry: Dictionary) -> bool: return int(entry.kind) == Lights.Kind.STRIP)
+	check("N2: %s rig: lit strips are traced" % label, traced.size() >= 1)
+	rig.dispose()
+	picked = controller._select_lamps()
+	picked = controller._select_lamps()
+	check("N2: %s rig disposed: its lights leave the candidates" % label, not _roles(controller).keys().any(
+		func(key: String) -> bool: return key.begins_with("strip_spill_") or key.begins_with("nav_spill")))
+	rig.free()
+	controller.retire()
+	controller.free()
+	(scene.world as Node).free()

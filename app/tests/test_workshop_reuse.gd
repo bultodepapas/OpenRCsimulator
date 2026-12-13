@@ -44,7 +44,10 @@ func run() -> void:
 	check("reusable source saves once", not id.is_empty())
 	if id.is_empty(): editor.free(); quit(1); return
 	var source_revision: int = editor.get("_saved_variant_revision")
-	editor.set_aircraft("gp-extra-300s-60", true)
+	var target_id := "gp-extra-300s-60"
+	editor.set_aircraft(target_id, true)
+	# Exercise the saved stock profile whose upgrade the review must disclose.
+	editor.set_presentation(Presentation.defaults(Customization.describe(target_id).bindings, Presentation.LEGACY_VERSION))
 	editor.set_recipe({control_multiplier = 1.1})
 	var target_before: Dictionary = editor.get_presentation()
 	var recipe_before: Dictionary = editor.get_recipe()

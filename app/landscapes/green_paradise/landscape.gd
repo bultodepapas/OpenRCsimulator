@@ -10,7 +10,8 @@ const FIELD_PATH: String = "res://landscapes/green_paradise/field.json"
 const GROUND_SUBDIVISIONS: int = 63
 
 
-static func build(field: Dictionary, lighting: Dictionary = {}) -> Node3D:
+static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dictionary = {},
+		_standalone_ambience := true) -> Node3D:
 	var result: Node3D = Node3D.new()
 	result.name = "Field"
 

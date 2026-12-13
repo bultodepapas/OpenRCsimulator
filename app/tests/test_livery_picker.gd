@@ -100,6 +100,11 @@ func _run() -> void:
 	root.size = Vector2i(1920,1080)
 	UiTheme.text_scale = 1.0
 	var fallback := Picker.new([{id = "", label = "Original"}, {id = "named", label = "Named paint"}], "named", "Fixture", {}, null, true)
+	var favorite_requests: Array = []
+	fallback.favorite_changed.connect(func(id: Variant) -> void:
+		favorite_requests.append(id)
+		fallback.set_favorite(id))
+	fallback.selected.connect(fallback.mark_selected)
 	root.add_child(fallback)
 	for frame in 6: await process_frame
 	check("text-only skins allocate no image or caption controls", fallback._images.is_empty() and fallback._labels.is_empty()
@@ -110,11 +115,27 @@ func _run() -> void:
 	check("current named skin is marked and focused", fallback.buttons[1].has_focus() and fallback.buttons[1].text.contains(tr("Selected")))
 	await driver.tap(KEY_UP)
 	check("Up reaches the preceding named skin", fallback.buttons[0].has_focus())
+	await driver.tap(KEY_ENTER)
+	fallback.favorite_button.grab_focus()
+	await driver.tap(KEY_ENTER)
+	check("favoriting the factory paint keeps its empty ID and keyboard focus", favorite_requests == [""]
+		and fallback.favorite_button.has_focus() and fallback.buttons[0].accessibility_name.contains(tr("Favorite")))
+	fallback.buttons[1].pressed.emit()
+	check("trying another paint preserves the favorite", fallback.buttons[0].text.contains("★")
+		and fallback.favorite_button.text == "Add favorite" and favorite_requests == [""])
+	fallback.favorite_button.pressed.emit()
+	check("a new favorite replaces the factory paint", favorite_requests == ["", "named"]
+		and not fallback.buttons[0].text.contains("★") and fallback.buttons[1].text.contains("★"))
+	fallback.favorite_button.pressed.emit()
+	check("unfavoriting emits null and keeps the current selection", favorite_requests == ["", "named", null]
+		and not fallback.buttons[1].text.contains("★") and fallback.buttons[1].text.contains(tr("Selected")))
 	fallback.free()
-	var mixed := Picker.new([{id = "named", label = "Named paint"}, choices[1]], "", "Fixture", cache)
+	var mixed := Picker.new([{id = "named", label = "Named paint"}, choices[1]], "", "Fixture", cache, null, false, "")
 	root.add_child(mixed)
 	check("mixed gallery binds thumbnails to their original choice", mixed._images.size() == 1
 		and mixed._images[1].texture == cache[choices[1].thumbnail] and mixed.buttons[0].text.contains("Named paint"))
+	check("an empty favorite restores the named factory card", mixed.buttons[0].text.contains("★")
+		and mixed.favorite_button.text == "Remove favorite")
 	mixed.free()
 	var long_list: Array = []
 	for index in 15:

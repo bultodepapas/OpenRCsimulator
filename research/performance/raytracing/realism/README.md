@@ -1,0 +1,62 @@
+# VQ-RTL measurement tools
+
+Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. The Python tools run offline.
+
+## Analytic controls
+
+```sh
+python3 research/performance/raytracing/realism/preflight.py
+python3 research/performance/raytracing/realism/preflight.py --width 3840 --height 2160 --rays 16
+python3 -B -m unittest discover -s research/performance/raytracing/realism -v
+```
+
+[preflight.py](preflight.py) prints JSON. Compare **linear** isolated terms before tonemapping, fog or camera exposure. Use the [signal reference](../../../../docs/research/ray-tracing/VQ-RTL-01/signals.md) to interpret the differences.
+
+- A Lambertian 18% card under unit radiance returns 0.18. Replace a 45° cone around its normal with a black cap and the result is 0.09. A green cap gives (0.09, 0.18, 0.09). This catches both missing π factors and directional sampling errors.
+- For smooth air to water at index 1.333, compare 0°, 60° and 80° with the analytic values. The shader's direct-lobe parameter fit is a separate calculation. The true Fresnel curve depends on angle.
+- At 100 m an opaque vertical strip spanning 0.10–0.30 m to the right of the solar axis covers 0.245235 of a uniform projected disc. The centre ray misses. Compare raw blockage, or 0.754765 for visibility. Disable limb darkening and use a plane perpendicular to the axis for this fixture.
+
+The illustrative payload is four simultaneous half-width, half-height RGBA16F images plus 64 hero and 128 scenery **BC7 layers**. Each mip is rounded to whole 4×4 blocks. Use `--hero` and `--scenery` for total layer counts, `--surfaces` for image count, and `--rays` for primary queries per eligible pixel. Every pixel is eligible in the example. A second BC7 map per material doubles the layer counts. Other formats need a separate ledger.
+
+| Example | Half-size pixels | Primary queries | Images and layers |
+| --- | ---: | ---: | ---: |
+| 1920×1080, four rays | 518,400 | 2,073,600 | 47.83 MiB |
+| 3840×2160, sixteen rays | 2,073,600 | 33,177,600 | 95.29 MiB |
+
+This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, live and retired acceleration structures, vertex and material buffers, other guides, histories, SDK allocations and staging. Count shared resources once and confirm aliasing with a trace. The reported remainder is arithmetic headroom before those items. It cannot qualify a tier or predict milliseconds.
+
+## Paired GPU cost
+
+[paired_cost.py](paired_cost.py) analyzes a supplied CSV. V2 must produce or adapt **completed** GPU duration records. No exporter is assumed. Do not substitute CPU frame intervals, wall time or the historical summary tables.
+
+```sh
+python3 research/performance/raytracing/realism/paired_cost.py timings.csv --samples 3600 --rounds 3
+```
+
+The example represents a planned 3,600 deterministic render samples per arm per round, with 21,600 rows in total. Use the actual planned counts. Size the tape for at least 60 s on the faster arm. Run both to completion. If that duration falls short, repeat the full series with a longer tape. The exact header and first pair of a synthetic example follow. These two rows alone must fail the completeness check.
+
+```csv
+round,arm,workload,variant,sample,sample_id,gpu_ms
+1,control,club-noon-1080p-v1,lane-off,1,t2400-p0-camera1-frame1,4.000
+1,candidate,club-noon-1080p-v1,lane-full,1,t2400-p0-camera1-frame1,4.100
+```
+
+- Use one workload ID linked to a manifest of shared inputs, device and timing boundaries. Give each arm a distinct, stable variant ID linked to the build and treatment. Record effective settings and actual counter state beside the CSV.
+- Exclude warmup before numbering. Use consecutive 1-based round and sample numbers. Derive each unique sample ID from actual rendered input including frame, accepted state, presentation fraction, view and seed. Match it across both arms and every round. Do not pair unrelated uncapped flights by row number. Keep live pacing separate.
+- Export positive finite milliseconds only after resolving timestamp availability, queue domain, valid bits, wrap and period. Retain the raw receipts. The tool rejects malformed, mixed, missing, shifted or duplicate records. It cannot verify hardware provenance, warmup, duration, clock synchronization, alternation or the truth of labels.
+- Evaluate `candidate_minus_control_ms.p95` per round. The tool subtracts first, ranks second, preserves negative differences and reports the cross-round range. In the [test counterexample](test_paired_cost.py) both arms have p95 of 14 ms yet the p95 difference is 10 ms because the slow frames differ. Report inconclusive runs. Never pool away a failing round.
+
+## Renderer-owned surface table (H0)
+
+Build the pinned Linux editor with the [ordered lane](../../../../tools/graphics/raytracing/README.md), then apply [the experimental H0 patch](h0-surface-table.patch) to that engine tree and rebuild with the same flags. Keep a copy of the original executable as control. The experimental patch lives outside the lane build list.
+
+Copy the F2 `project.godot`, [the parent hit-colour fixture](../r0b_hit_color_probe.gd) and [the H0 fixture](h0_surface_table_probe.gd) into a fresh directory, retaining the relative script layout. Add these lines under the existing `[rendering]` section and launch the H0 fixture with the [guarded runner](../README.md#guarded-runner), Vulkan Forward+ at 1920×1080 and a fresh output directory.
+
+```ini
+openrc/ray_tracing/scene_queries=true
+openrc/ray_tracing/surface_table_probe=true
+```
+
+The fixture toggles diagnostic bit 4. A reflected red caster should turn blue and a blue caster should turn red only when the fragment shader reads the table. The two colours trade places, one caster leaves, both leave, and two visible MultiMesh items enter alongside a regular mesh. Raising the visible batch to 4,096 should preserve ordinary packed colours for the entire 4,097-entry scene. Reducing it to two items should restore the lookup. Each capture checks the traced population, published row count, allocated table bytes or colour as applicable. Clearing the bit must release the table and restore the original reflection. For a negative control, run the same fixture on the baseline executable. To test admission on the candidate, remove the second startup setting, add `--expect-table-disabled` after the engine's `--` and require the packed colours in every frame captured.
+
+For valid-geometry F2 checks pass `--surface-validation` to the F2 script. On Vulkan, request `--gpu-validation --verbose` and retain loader output proving the Khronos layer was inserted into the Godot process. Keep the swapped-UV control in a disposable project. The [hardware record](../../../../docs/research/ray-tracing/VQ-RTL-H0/README.md) identifies the measured configurations and remaining gates.

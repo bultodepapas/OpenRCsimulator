@@ -1,0 +1,202 @@
+{
+  "commit": "4fc49ee98ff42a9d0cbdc671def793badf8d0161",
+  "snapshot_digest": "4b9e699c7f3d5daac4f1532d0bbb2ca81be3a4c58b4574a6f326b35b19a17746",
+  "fixed_wing_runs": [
+    {
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "arm": "serial",
+      "actor_backends": [
+        "native",
+        "gdscript_reference"
+      ],
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "window": [
+        1920,
+        1080
+      ],
+      "warmup_s": 10.003665,
+      "sample_s": 20.00847,
+      "frames": 1592,
+      "frame_ms": {
+        "p50": 11.215,
+        "p95": 25.613,
+        "p99": 36.081,
+        "max": 81.061
+      },
+      "sim_wall": 0.995866,
+      "planning_phase": {
+        "fleet": {
+          "max_us": 7060,
+          "p50_us": 3290,
+          "p95_us": 4480,
+          "p99_us": 5482,
+          "ticks": 1196
+        },
+        "prepare": {
+          "max_us": 1651,
+          "p50_us": 760,
+          "p95_us": 1103,
+          "p99_us": 1312,
+          "ticks": 1196
+        }
+      },
+      "held_fleet_p95_us": 3342,
+      "ticks": [
+        2154.0,
+        6934.0
+      ],
+      "capture": "4014b68a-797c-4747-87e7-a35de450f137",
+      "sha256": {
+        "frames.json": "7ba8ba40e0d2e6defc7b01c0402fbdda13d34dbe23f9e5dc5b6c3d8ddfd0d60a",
+        "fixture.json": "efd9205038b08cb3bc1b0354b33442a92c02db27497b4a64f65fed9d0ccc02d7",
+        "report.json": "26e89729ec507e93048e114bdc2f7259bb5f083e475fd38ccd7f8a06c92b8ee6"
+      }
+    },
+    {
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "arm": "two-workers",
+      "actor_backends": [
+        "native",
+        "gdscript_reference"
+      ],
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "window": [
+        1920,
+        1080
+      ],
+      "warmup_s": 10.003466,
+      "sample_s": 20.002325,
+      "frames": 1844,
+      "frame_ms": {
+        "p50": 11.482,
+        "p95": 13.287,
+        "p99": 16.505,
+        "max": 17.76
+      },
+      "sim_wall": 1.000351,
+      "planning_phase": {
+        "fleet": {
+          "max_us": 3896,
+          "p50_us": 3112,
+          "p95_us": 3305,
+          "p99_us": 3449,
+          "ticks": 1201
+        },
+        "prepare": {
+          "max_us": 621,
+          "p50_us": 477,
+          "p95_us": 513,
+          "p99_us": 588,
+          "ticks": 1201
+        }
+      },
+      "held_fleet_p95_us": 2629,
+      "ticks": [
+        2256.0,
+        7054.0
+      ],
+      "capture": "5bb79d4f-4b7c-4ba6-9841-8794d2563f11",
+      "sha256": {
+        "frames.json": "cfd26e2f55a66a8c353a45fe82a34b95943f945d014369083e6da805f773188a",
+        "fixture.json": "d340330e3ec5c826f8aa5db83d42aaaf47dd400a071f9962c61643290f99e049",
+        "report.json": "6e5ea19deb7cc203d2c055f285d7bdd3cc7215d666ebca0cd3623d09f56cfc13"
+      }
+    },
+    {
+      "aircraft": "f4u-corsair-250",
+      "arm": "two-workers",
+      "actor_backends": [
+        "native",
+        "gdscript_reference"
+      ],
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "window": [
+        1920,
+        1080
+      ],
+      "warmup_s": 10.007045,
+      "sample_s": 6.009594,
+      "frames": 447,
+      "frame_ms": {
+        "p50": 11.928,
+        "p95": 27.251,
+        "p99": 36.577,
+        "max": 58.271
+      },
+      "sim_wall": 0.997017,
+      "ticks": [
+        2401.0,
+        3839.0
+      ],
+      "capture": "5f4d0878-c76b-414b-8cf5-62b1787b9440",
+      "sha256": {
+        "frames.json": "58f47b1c71a103c072efcdffb8f352efe56410fb233424183e809ed648b155f3",
+        "fixture.json": "8096622987086ba70c0b533a7e34c423a60843b48b2ba87dc130dc6c36402fb7",
+        "report.json": "922c230c0efe7d377a9d3c777f2ff1ba60cff65adecb8661dcdd7cb9b6f65e6e"
+      },
+      "scope": "Common pre-impact interval, from tick 2400 through tick 3840. Full capture rejected after pylon impact.",
+      "impact_tick": 3934
+    },
+    {
+      "aircraft": "f4u-corsair-250",
+      "arm": "serial",
+      "actor_backends": [
+        "native",
+        "gdscript_reference"
+      ],
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "window": [
+        1920,
+        1080
+      ],
+      "warmup_s": 10.00715,
+      "sample_s": 5.993023,
+      "frames": 435,
+      "frame_ms": {
+        "p50": 12.26,
+        "p95": 26.682,
+        "p99": 31.676,
+        "max": 35.627
+      },
+      "sim_wall": 0.999774,
+      "ticks": [
+        2400.0,
+        3838.0
+      ],
+      "capture": "2f650a6d-2af5-4ca1-85fd-6f9036b5fcca",
+      "sha256": {
+        "frames.json": "eccd1ec4424c43ea461e8a41f045266da8e78005800adf495a090665c50f5a6f",
+        "fixture.json": "4a9f371199d1a12c566b578eec70c142f5f881ab882cbb772c76a4bfd47f0160",
+        "report.json": "863311d32db7590a590ea5f71dbe951309d9455a83847c2dfcc5ae8d93c39516"
+      },
+      "scope": "Common pre-impact interval, from tick 2400 through tick 3840. Full capture rejected after pylon impact.",
+      "impact_tick": 3934
+    }
+  ],
+  "activity_runs": [
+    {
+      "first_tick": 12,
+      "focused": true,
+      "frames": 179,
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "has_companion_manager": false,
+      "last_tick": 1441,
+      "scene": "res://helicopter_main.gd",
+      "vehicle": "xcell-60-research",
+      "wall_ms": 6002,
+      "engine_log_sha256": "9dc75dccfa4071ed8e79df82339d85828df4981fd393f3d5a816dd971dfe28d8"
+    },
+    {
+      "first_tick": 1,
+      "focused": true,
+      "frames": 36,
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "has_companion_manager": false,
+      "last_tick": 431,
+      "scene": "res://vehicles/ground/ground_scene.gd",
+      "vehicle": "mt8-bisonte",
+      "wall_ms": 6025,
+      "engine_log_sha256": "a9e8b32668578a02e9bb495d888a9ec176bb405799723ab37dc441413c925187"
+    }
+  ]
+}

@@ -204,7 +204,7 @@ class CommandTests(unittest.TestCase):
 
     def test_runs_lists_newest_first_with_verdicts_and_latest_reports_it(self):
         with tempfile.TemporaryDirectory() as work:
-            root = Path(work)
+            root = Path(work).resolve()
             older, newer = root / "a-run", root / "b-run"
             artifacts(older, rendered=False)
             artifacts(newer, rendered=False)

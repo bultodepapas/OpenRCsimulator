@@ -1,0 +1,107 @@
+{
+	"adapter": "Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+	"driver": "opengl3",
+	"engine": "4.8-beta2 (official)",
+	"max_fps": 0,
+	"msaa": 2,
+	"os": "Linux",
+	"passes": [
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 4.30999994277954,
+			"wall_median_ms": 5.012,
+			"wall_p95_ms": 5.656
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "detailed",
+			"triangles": 1524,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 4.31500005722046,
+			"wall_median_ms": 5.012,
+			"wall_p95_ms": 5.622
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "detailed",
+			"triangles": 1524,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 4.30499982833862,
+			"wall_median_ms": 5.017,
+			"wall_p95_ms": 5.703
+		},
+		{
+			"distance_m": 580.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "flight-line",
+			"viewport_gpu_median_ms": 4.35300016403198,
+			"wall_median_ms": 5.12,
+			"wall_p95_ms": 5.847
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "close",
+			"viewport_gpu_median_ms": 5.15100002288818,
+			"wall_median_ms": 6.03,
+			"wall_p95_ms": 6.836
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 5.55800008773804,
+			"wall_median_ms": 6.356,
+			"wall_p95_ms": 7.135
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 5.61299991607666,
+			"wall_median_ms": 6.412,
+			"wall_p95_ms": 7.452
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "close",
+			"viewport_gpu_median_ms": 5.38199996948242,
+			"wall_median_ms": 6.17,
+			"wall_p95_ms": 8.015
+		}
+	],
+	"renderer": "gl_compatibility",
+	"samples_per_pass": 90,
+	"scale_3d": 1.0,
+	"viewport_px": [
+		1920,
+		1080
+	],
+	"vsync": 0,
+	"warmup_per_pass": 30
+}

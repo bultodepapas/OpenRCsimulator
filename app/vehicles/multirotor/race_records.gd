@@ -22,7 +22,7 @@ const MAX_BEST_LAPS := 64
 
 ## The record book at `path`: {ok, records: {course identity: entry}, dropped (invalid entries left out), error,
 ## recovered}. A missing file is an empty book; an unreadable one, or one with dropped entries, is reported (the caller
-## keeps it aside rather than overwrite it). Audit A13: a missing or unreadable book with a readable previous copy
+## preserves it at publication). Audit A13: a missing or unreadable book with a readable previous copy
 ## (PREVIOUS_SUFFIX) is recovered from it (recovered = true).
 static func load_file(path: String) -> Dictionary:
 	var current := _read_book(path)
@@ -37,12 +37,14 @@ static func load_file(path: String) -> Dictionary:
 
 static func _read_book(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
-		return {ok = true, records = {}, dropped = 0, error = ""}
+		return {ok = true, records = {}, dropped = 0, error = "", revision = ""}
 	# A JSON instance reports a parse error by its return value (JSON.parse_string would also log an engine error).
 	var json := JSON.new()
-	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	var text := FileAccess.get_file_as_string(path)
+	var revision := text.sha256_text()
+	var parsed: Variant = json.data if json.parse(text) == OK else null
 	if typeof(parsed) != TYPE_DICTIONARY or str(parsed.get("format", "")) != FORMAT or typeof(parsed.get("courses")) != TYPE_DICTIONARY:
-		return {ok = false, records = {}, dropped = 0, error = "unreadable record book %s" % path}
+		return {ok = false, records = {}, dropped = 0, error = "unreadable record book %s" % path, revision = revision}
 	var records := {}
 	var dropped := 0
 	for identity: Variant in parsed.courses:
@@ -51,7 +53,7 @@ static func _read_book(path: String) -> Dictionary:
 			records[identity] = entry
 		else:
 			dropped += 1
-	return {ok = true, records = records, dropped = dropped, error = ""}
+	return {ok = true, records = records, dropped = dropped, error = "", revision = revision}
 
 
 ## Audit A16: every value apply() reads must be present with its type and bounds; an empty or partial entry is
@@ -84,10 +86,40 @@ static func _non_negative(value: Variant) -> bool:
 ## -> Error) is a fault-injection seam for the final rename. Failure model: errors and interruption of this process;
 ## no fsync, so not a power-loss guarantee.
 static func save_file(records: Dictionary, path: String, publish := Callable()) -> Error:
+	return save_snapshot(records, path, null, publish).error
+
+
+## Serialize cooperating writers. A stale session cannot overwrite records accepted by another process.
+## An interrupted writer retains its previous copy and lock; an unknown owner's lock is never reclaimed.
+static func save_snapshot(records: Dictionary, path: String, expected_revision: Variant, publish := Callable()) -> Dictionary:
 	var made: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if made != OK:
-		return made
-	var expected := (JSON.stringify({format = FORMAT, courses = records}, "\t", true) + "\n").to_utf8_buffer()
+		return {error = made}
+	var lock := path + ".lock"
+	if DirAccess.make_dir_absolute(lock) != OK:
+		return {error = ERR_BUSY}
+	var text := JSON.stringify({format = FORMAT, courses = records}, "\t", true) + "\n"
+	var error := _write_locked(text.to_utf8_buffer(), path, expected_revision, publish)
+	DirAccess.remove_absolute(lock)
+	return {error = error, revision = text.sha256_text()}
+
+
+static func _write_locked(expected: PackedByteArray, path: String, expected_revision: Variant, publish: Callable) -> Error:
+	if expected_revision != null and load_file(path).revision != expected_revision:
+		return ERR_BUSY
+	var current := _read_book(path)
+	var had_book: bool = FileAccess.file_exists(path) and current.ok and int(current.dropped) == 0
+	if FileAccess.file_exists(path) and not had_book:
+		# Keep even a partly readable book byte-for-byte before replacing it. A failed copy must be retriable.
+		var digest := FileAccess.get_sha256(path)
+		if digest.is_empty(): return ERR_FILE_CANT_READ
+		var aside := path + ".unreadable-" + digest
+		if not FileAccess.file_exists(aside):
+			var copied := DirAccess.copy_absolute(path, aside)
+			if copied != OK:
+				return copied
+		if FileAccess.get_sha256(aside) != digest:
+			return ERR_FILE_CORRUPT
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
@@ -100,7 +132,6 @@ static func save_file(records: Dictionary, path: String, publish := Callable()) 
 		DirAccess.remove_absolute(temporary)
 		return written if written != OK else ERR_FILE_CORRUPT
 	var previous := path + PREVIOUS_SUFFIX
-	var had_book: bool = FileAccess.file_exists(path) and _read_book(path).ok
 	if had_book:
 		var original := FileAccess.get_file_as_bytes(path)
 		var copied: Error = DirAccess.copy_absolute(path, previous)
@@ -115,19 +146,6 @@ static func save_file(records: Dictionary, path: String, publish := Callable()) 
 	if FileAccess.file_exists(temporary):
 		DirAccess.remove_absolute(temporary)
 	return error
-
-
-## Keep an unreadable book aside (never overwritten): returns the path it was moved to, or "".
-static func set_aside(path: String) -> String:
-	if not FileAccess.file_exists(path):
-		return ""
-	var stamp := Time.get_datetime_string_from_system(true).replace(":", "")
-	var aside := "%s.unreadable-%s" % [path, stamp]
-	var n := 1
-	while FileAccess.file_exists(aside) and n < 100:
-		n += 1
-		aside = "%s.unreadable-%s-%d" % [path, stamp, n]
-	return aside if not FileAccess.file_exists(aside) and DirAccess.rename_absolute(path, aside) == OK else ""
 
 
 ## Medal target totals (s) for a prepared course ({gates[{c}], pad {north, east, down}, laps}): {distance_m, gold,

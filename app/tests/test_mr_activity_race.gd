@@ -4,6 +4,7 @@
 # aborted record to the (isolated) results folder. Headless: no rendering, pacing or latency claim.
 extends SceneTree
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Scene := preload("res://vehicles/multirotor/multirotor_scene.gd")
 const Fixtures := preload("res://tests/mr_fixtures.gd")
 const FC := preload("res://physics/multirotor/flight_controller.gd")
@@ -127,6 +128,24 @@ func _run() -> void:
 		cv.chevron.visible and cv.gate_light.visible == (cv.night >= cv.GATE_LIGHT_NIGHT) and cv.path.visible and cv.path.multimesh.visible_instance_count > 2
 		and cv.chevron.position.distance_to((cv.gate_frames[0].top as Vector3) + (cv.gate_frames[0].up as Vector3) * cv.CHEVRON_LIFT_M) < 1.0e-4
 		and red.r > 4.0 * red.g, "lamp %s, %d dots" % [red, cv.path.multimesh.visible_instance_count])
+	var saved_level := ScenePolicy.level
+	var countdown := {"phase": "COUNTDOWN", "countdown_s_left": 3.0}
+	ScenePolicy.level = 1
+	cv.update(0.0, countdown)
+	_check("Essential keeps the countdown lenses while withdrawing the four native start lamps",
+		cv.lamp_color(0) == red and cv._start_spots.all(func(spot: SpotLight3D) -> bool:
+			return not spot.visible and spot.light_energy == 0.0))
+	var first_id: String = cv.gate_light.get_meta("scene_light_fixture_id")
+	var first_revision: int = cv.gate_light.get_meta("scene_light_binding_revision")
+	cv.set_next(1)
+	_check("pooled gate changes traced identity when it moves", first_id != cv.gate_light.get_meta("scene_light_fixture_id")
+		and first_revision + 1 == cv.gate_light.get_meta("scene_light_binding_revision"))
+	cv.set_next(0)
+	ScenePolicy.level = 3
+	cv.update(0.0, countdown)
+	_check("Scene detail restores both banks with identical countdown and exposure",
+		cv._start_spots.all(func(spot: SpotLight3D) -> bool: return spot.visible and spot.light_energy > 0.0))
+	ScenePolicy.level = saved_level
 	_check("DR-28 the pause menu offers the field's other course", _scene.hud.course_button.visible
 		and _scene.hud.course_button.text == "Course: Practice oval 1", _scene.hud.course_button.text)
 	cv.gate_passed(3)

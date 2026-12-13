@@ -1,0 +1,93 @@
+{
+  "source_commit": "20bcf4ee9da9af30785e2258aacd141047ebf6c1",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "platform": "Linux x86_64, headless, Dummy audio",
+  "behavior_sources_verified": 16,
+  "main_before": "8239ae7e9f314e68e671a9ac952a04790aaf88441eb1f0401040b7b2e92fe1ba",
+  "main_after": "bf731d7d5b181759c82eab64f527fa11aa5909e293aa316ce5975360dd911629",
+  "manifest_before": "412d00f62035405bc50882b1ec81bb89477cea95877850913395f25f7a8f9c63",
+  "manifest_after": "912f2590ca4d97cf046ad4e7c131df6895f03e5d8c15f624688fd104ec209b9c",
+  "solver_unchanged": "5d69012751ca2f5d5c51572417b5236562b615bb27de399521879ebdf960339a",
+  "checks": {
+    "test_companions_behavior_manifest": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "test_companions_profiles": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "strict_shell": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 3
+      },
+      "log_sha256": "97f9a86d047579f69e8e247f7de9576b5ca9c9a0ceab474e5942ea4581dd9987"
+    },
+    "test_companions_manager": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "test_companions_record": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "a05f348482584338ea441a0d42ddf91d71b9b638ff0945730e6f5aa04c14cc7e"
+    },
+    "test_companions_lifecycle": {
+      "required_text": [
+        "0 failed"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f"
+    },
+    "production-verified": {
+      "required_text": [
+        "COMPANION PRODUCTION CHECK COMPLETE"
+      ],
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e"
+    }
+  },
+  "strict_shell": "Repository shell test with the accept_current_solver_for_tests() call removed to exercise normal admission. Three imported scenery resources resolved their texture by path after a UID warning.",
+  "production": {
+    "previous_report": "docs/research/native-kernel/NK-3/fleet-collision-world-2026-12-12-hedge/verification.json",
+    "comparison": "All fields equal to live_companions.",
+    "sha256": "f877288fd57dfd55222afba5f7cb388a069e52539b9181b81ffc033844c1605d",
+    "ticks": 28800,
+    "count": 3,
+    "min_clearance_m": 34.5677852280569,
+    "world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664"
+  }
+}

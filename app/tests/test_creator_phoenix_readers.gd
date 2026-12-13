@@ -1160,6 +1160,35 @@ func _import_hardening() -> void:
 	doc.set_units("cm")
 	check("a size change after set-up blocks flight with a clear note", doc.phoenix_size_changed()
 		and _has_message(doc.compile(), Authoring.PHOENIX_RESIZED))
+	var source_width: float = source.bounds_max()[0] - source.bounds_min()[0]
+	doc.set_scale_from_wingspan(source_width * 1.02)
+	var review := doc.revision
+	doc.set_raw("wing/dihedral_deg", "3.25")
+	var measured := doc.add_item("Measured label")
+	doc.set_item_raw(measured, "mass", "0.001")
+	doc.set_item_kind(measured, "measured")
+	var before_repair := doc.snapshot()
+	check("a stale confirmation preserves the edited draft",
+		not doc.apply_clearview_setup(proposed.value, review).ok and doc.snapshot() == before_repair)
+	var repaired := doc.apply_clearview_setup(proposed.value, doc.revision)
+	check("repair updates derived packages and wing geometry", repaired.ok and not doc.phoenix_size_changed()
+		and is_equal_approx(float(doc.value("wing/span")), 1.53) and doc.definition().power_package != power)
+	check("repair preserves manual dihedral and measured inventory", doc.value("wing/dihedral_deg") == 3.25
+		and not doc.is_estimated("wing/dihedral_deg") and doc.inventory().any(func(item: Dictionary) -> bool:
+			return item.id == measured and item.kind == "measured" and item.mass == 0.001))
+	var restored := Authoring.new()
+	check("a resized Phoenix draft reopens and compiles", restored.restore(doc.snapshot(), source).ok
+		and restored.compile().ok and restored.definition().power_package == doc.definition().power_package)
+	doc.set_scale_from_wingspan(source_width * 0.8)
+	repaired = doc.apply_clearview_setup(proposed.value, doc.revision)
+	check("resizing across classes selects the flown span's package", repaired.ok
+		and PhoenixPhysics.parse_id(doc.definition().airframe_package).base == Authoring.PARKFLYER_AIRFRAME
+		and is_equal_approx(float(doc.value("wing/span")), 1.2))
+	doc.set_units("m")
+	repaired = doc.apply_clearview_setup(proposed.value, doc.revision)
+	check("returning to the original class keeps the chosen unit", repaired.ok and doc.units() == "m"
+		and is_equal_approx(float(doc.value("wing/span")), 1.5)
+		and PhoenixPhysics.parse_id(doc.definition().airframe_package).base == Authoring.AIRFRAME_PACKAGE)
 	# A draft whose derivation an earlier version made reopens on its base packages and asks for set-up again.
 	var stale: Dictionary = snapshot.duplicate(true)
 	for key: String in ["power_package", "airframe_package"]:

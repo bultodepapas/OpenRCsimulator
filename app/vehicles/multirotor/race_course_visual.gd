@@ -22,6 +22,7 @@
 ## shaded, not modelled.
 extends RefCounted
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Frames = preload("res://render/frames.gd")
 const Track = preload("res://sim/race/track.gd")
 const GateShader = preload("res://vehicles/multirotor/race_gate.gdshader")
@@ -131,6 +132,7 @@ var _flash: Array[float] = []
 var _lamp_lit := -1
 var _lamp_colour := Color()
 var _lamp_comp := -1.0
+var _start_spill_allowed := false
 var _energy_night := -1.0
 ## Lamp k -> its instance indices in the lamp MultiMesh, and the colour it shows (kept here: the rendering server
 ## owns the instance buffer, and a headless one keeps none).
@@ -499,6 +501,7 @@ func _build_lamps(transforms: Array[Transform3D]) -> void:
 		var lens: Transform3D = transforms[i]
 		var spot := SpotLight3D.new()
 		spot.name = "StartLampSpill"
+		ScenePolicy.bind_fixture(spot, "%s/start/%d" % [course_identity, i])
 		spot.position = lens.origin + lens.basis.z * LAMP_RADIUS_M
 		spot.basis = Basis.looking_at(lens.basis.z, lens.basis.y)
 		spot.spot_angle = 68.0
@@ -671,6 +674,7 @@ func _apply_light() -> void:
 ## pad for the first gate of a lap) to it, on a Hermite curve leaving and entering along the gates' pass directions.
 func _place_guidance(next: int) -> void:
 	var racing: bool = next >= 0 and next < gate_frames.size()
+	ScenePolicy.bind_fixture(gate_light, "%s/gate/%d" % [course_identity, next] if racing else "inactive")
 	chevron.visible = racing
 	path.visible = racing
 	_apply_light()
@@ -777,16 +781,18 @@ func _update_lamps(race: Dictionary) -> void:
 		"FINISHED":
 			lit = LAMPS_PER_SIDE if floori(_visual_clock * 4.0) % 2 == 0 else 0
 			colour = Color(1, 1, 1)
-	if lit == _lamp_lit and colour == _lamp_colour and _lamp_comp == exposure_comp:
+	var allow_spill := ScenePolicy.admits_detail(3)
+	if lit == _lamp_lit and colour == _lamp_colour and _lamp_comp == exposure_comp and _start_spill_allowed == allow_spill:
 		return
+	_start_spill_allowed = allow_spill
 	_lamp_lit = lit
 	_lamp_colour = colour
 	_lamp_comp = exposure_comp
 	var level := exposure_comp * (1.0 + 2.0 * night)
 	for spot: SpotLight3D in _start_spots:
-		spot.visible = lit > 0
+		spot.visible = lit > 0 and allow_spill
 		spot.light_color = colour
-		spot.light_energy = 0.18 * exposure_comp * float(lit) / LAMPS_PER_SIDE
+		spot.light_energy = 0.18 * exposure_comp * float(lit) / LAMPS_PER_SIDE if spot.visible else 0.0
 	_lamp_shown.resize(_lamp_instances.size())
 	for k in _lamp_instances.size():
 		# An unlit lens is a dark surface: compensated twice (exposure ^ -1 at the default gamma 0.5), so it stays dark.

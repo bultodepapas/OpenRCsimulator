@@ -28,6 +28,12 @@
 /app/assets/landscape/vegetation/models/** -text
 /app/assets/landscape/vegetation/LICENSE.txt -text whitespace=-blank-at-eol,cr-at-eol
 /app/assets/landscape/vegetation/catalog.json text eol=lf
+/assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt text eol=lf
+/app/assets/landscape/vegetation/LICENSE_HEDGE_TREES.txt text eol=lf
+/assets/landscape/vegetation/source/nettle_plant/** -text
+/assets/landscape/vegetation/derived/nettle_plant/** -text
+/app/assets/landscape/vegetation/LICENSE_NETTLE.txt -text
+/app/assets/landscape/vegetation/club_hedge/twig_cluster.obj -text
 # The field-tree catalog is generated as LF and its published provenance pins exact bytes.
 /app/assets/landscape/trees/catalog.json text eol=lf
 /app/landscapes/kyoto_pontocho/buildings.json text eol=lf
@@ -334,6 +340,7 @@
 /tools/graphics/metalfx/*.py text eol=lf
 /research/engine-upgrade/metalfx/*.gd text eol=lf
 /research/engine-upgrade/metalfx/alpha_qualification_experiment.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h0-surface-table.patch text eol=lf -whitespace
 /app/render/frame_generation*.gd text eol=lf
 /app/render/frame_generation*.gd.uid text eol=lf
 /app/tests/test_frame_generation*.gd text eol=lf

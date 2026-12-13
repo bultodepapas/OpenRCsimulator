@@ -1,0 +1,414 @@
+OpenRC ray-tracing lane, patch 0017: foliage does not shadow foliage (VQ-RT-M1b, quality fix)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0011 and 0013-0016 (there is no 0012).
+
+Why: with trees traced as partially covering casters (0015, 0016), every leaf card is shadowed by the cards around it
+(coverage 0.16-0.36 per card, many layers), so whole canopies turn uniformly dark and flat and lose the sunlit sparkle
+and translucent look of the game's foliage shaders. Those shaders were authored for the normal renderer, where trees
+cast no shadow at all. The ground, buildings, people and the aircraft must keep the leaf shadows.
+
+Rule: a receiver whose instance has a coverage mark below 1 (a foliage instance, plain or MultiMesh: the same
+instances that are partially covering casters) traces its sun and positional-light shadow rays against opaque casters
+only. Leaves and trunks are still shadowed by buildings, the terrain, the aircraft and trunks (solid surfaces stay
+opaque casters under 0015), not by leaf cards. Every other receiver is unchanged. Ambient and specular rays keep their
+rule (openrc_rt_set_coverage_rays).
+
+API:
+- RenderingServer.openrc_rt_set_coverage_self_shadow(strength): 0.0 (default) the rule above, 1.0 the full
+  self-shadowing of 0015/0016, in between a blend. Clamped to 0..1; a non-finite value is ignored.
+- openrc_rt_get_status() adds coverage_self_shadow.
+
+Per-instance signal: bit 0 of the instance data flags (InstanceData.flags, read by the scene shader as
+instances.data[instance_index].flags), unused at the pin, becomes INSTANCE_DATA_FLAG_OPENRC_RT_FOLIAGE.
+_fill_render_list() already rebuilds the flags of every drawn instance each frame from base_flags; it sets the bit
+when the lane is available and the instance's 0015 coverage mark has a level (bits 0-7 of the packed mark, non-zero
+only below coverage 1). A MultiMesh batch has one InstanceData, so every item follows its instance's mark. Instanced
+repeats read their own InstanceData, so the bit does not affect batching. The fragment shader reads the word once per
+fragment, in the traced receiver block of fragment_shader(), only in pipelines with sc_openrc_rt_coverage(): no new
+buffer, texture or binding.
+
+One traversal per ray: a foliage receiver picks per shadow ray whether it meets foliage, before the ray is traced. A
+ray that does not keeps 0015's opaque-only form (cull mask 0x01, gl_RayFlagsOpaqueEXT, a traversal loop that ends at the
+first rayQueryProceedEXT()); one that does is traced as before. The rays that meet foliage are stratified: sun ray i of
+N per pixel, lamp ray k*4+lane of 4N per 2x2 quad (the quad that 0009 already shares), with an offset hashed from the
+pixel or quad and no frame index, so floor(s*N) or ceil(s*N) of them do, and the pattern is fixed in screen space. At 0
+and 1 nothing is chosen: every foliage ray takes the opaque-only or the full path. In between the cost lies between the
+two; tracking opaque and foliage hits separately in one full traversal was rejected because such a ray cannot stop at
+its first foliage hit, so it would cost more than strength 1. Lamps with one sample per pixel and no quad mean show the
+stratification as a 2x2 dither at intermediate strengths.
+
+Cost control: openrc_rt_shadow_ray_type() returns the ray type unchanged without sc_openrc_rt_coverage(), so scenes
+without partially covering casters compile to the code of 0016 (re-spirv folds the flag read and the choice away).
+With them, a non-foliage receiver pays one flag read per fragment; a foliage receiver at the default strength traces
+opaque-only rays, which is cheaper than 0016.
+
+Shadow-map ownership (0011) is unchanged: it depends on which casters are traced, which 0017 does not change; the
+game's foliage has cast_shadow off, so it has no shadow-map shadow to hand over.
+
+Parameter block: debug_pad1 (offset 632) becomes coverage_self_shadow; the block stays 1152 bytes (static_assert).
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the flag bit is set only while the lane is
+available, the shader code is behind OPENRC_RT_QUERY and the setter returns before it touches the block.
+
+Evidence (Linux, RTX 3060 Ti, editor build of the pin with 0001-0011, 0013-0016 and this patch, 2026-12-12):
+- Build exit 0; no new compiler warnings (the one -Wenum-conversion in renderer_scene_cull.cpp is 0011's).
+- 0001-0017 apply in order with git apply --check to a pristine export of the pin; the result equals the built tree.
+- F2 known-answer fixture 90 passed, 0 failed. Feature off: game capture SHA-256 c178b714...ac07d9, equal for the
+  official engine and this build.
+- research/performance/raytracing/m1_foliage_probe.gd, 1920x1080, 61 checks pass (the 39 of 0015 with the same
+  numbers: 0.504/0.258/0.500/1.000/0.502), also with --gpu-validation (no VUID, no error line). Foliage receivers,
+  darkness relative to a coverage-marked card under an opaque slab, at strength 0 / 0.5 / 1: a coverage-marked card
+  under a coverage 0.5 leaf card 0.000 / 0.249 / 0.500, a coverage-marked MultiMesh 0.000 / 0.250 / 0.503; an opaque
+  box under a leaf card 0.500 / 0.501 / 0.501 and the floor 0.504 / 0.502 / 0.501 of the opaque quad's floor shadow;
+  the card under the slab 0.635 darkness at every strength (floor under the opaque quad 0.630). A listed lamp 2 m over
+  a leaf card above a foliage card: at strength 0 the card is as bright as with lamp rays passing foliage for everyone
+  (0.4781 both); at strength 1 it loses 0.498 of the lamp's light.
+- Unchanged probes pass on this build: n3_emission (33 checks, same numbers as 0016), n1_light, n2_lamp_grain (station,
+  engine scene), r0_specular, r0b_hit_color, e4_engine_scene, e4_multimesh, e4_ownership, e4_bounds, s1 integrated
+  with --gpu-validation (no VUID).
+- Game (the vegetation application: 26 coverage instances, 266 coverage TLAS instances, every term traced), 1920x1080,
+  official / this lane before 0017 / with 0017 at the default strength: mean linear luminance of the canopy in the
+  `trees` view (rows 380-640) 0.1601 / 0.1382 / 0.1601, of the grove canopy in the `hedge` view 0.1796 / 0.1672 /
+  0.1785; in the ground band under that grove, pixels more than 10% darker than official 6314 before and 5660 with
+  0017 (of 33600): the trees' ground shadows stay. docs/research/ray-tracing/VQ-RT-M1/foliage-receivers-2026-12-12.jpg.
+- Cost, scripted flight at 1920x1080, every term traced (--rt=aircraft_shadows --rt_scene=engine --rt_world=on
+  --rt_ambient=4 --rt_specular=1), alternating pairs against the build before this patch. Vegetation traced: p50
+  2.129 / 2.085 ms before, 3.713 / 4.118 ms after, but frames per second 172 / 174 before and 303 / 267 after (mean
+  frame 5.81 / 5.76 ms against 3.30 / 3.74 ms): with trees in view the frame median falls from 9-21 ms to 4-5 ms per
+  1.5 s of flight, so the per-frame p50 of the build before counts mostly its cheap seconds away from the trees; away
+  from them the medians match (1.84 / 1.77 / 2.15 against 1.83 / 1.79 / 2.13 ms in the first pair). Vegetation off
+  (no partially covering caster, the specialization folds 0017 away): p50 3.102 / 3.153 ms before, 3.104 / 3.160 ms
+  after.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 58485cc..9d811f8 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -2059,7 +2059,7 @@
+ 			<description>
+ 				Makes the ray-traced caster [param instance] partially covering, like foliage: in the engine-owned caster scene a ray that reaches one of its triangles is blocked only on a fixed fraction [param coverage] of the triangle's area. Each triangle is divided into [param cells] × [param cells] equal cells ([code]1[/code] to [code]16[/code]), and each cell blocks or passes by a hash of the instance, the triangle and the cell, so the pattern is fixed on the object: the same every frame and for every kind of ray, with no temporal noise. Neighbouring pixels see one consistent dappled pattern, which the sun's disc samples soften. The covered cells at a lower coverage are a subset of those at a higher one. No texture is read: the pattern does not follow the leaves of an alpha texture.
+ 				The call also sets a coverage mark that admits the instance's alpha-tested surfaces (alpha scissor or alpha hash in the shadow pass), which are otherwise left out: they are traced in place of their alpha test. With a [param coverage] of [code]1.0[/code] or more every traced surface, alpha-tested ones included, is opaque (for example people whose alpha cut removes only small parts). Below [code]1.0[/code], [param coverage] is stored in steps of 1/256 (values that round below 1/256 are raised to it); if the mesh has alpha-tested surfaces, those take the coverage while its solid surfaces stay opaque (a trunk with leaf cards), otherwise every traced surface takes it. Here a surface whose shader uses [code]discard[/code] counts as alpha-tested (leaf cards cut in a shader beside bark in one mesh); it is counted in [code]discard_traced_coverage[/code] of [method openrc_rt_get_status]. Without a coverage mark, or with a coverage of [code]1.0[/code], such surfaces are traced solid. A negative [param coverage] removes the mark: the instance is an opaque caster without its alpha-tested surfaces again (the default). A [MultiMesh] instance gives every item the same coverage and cells, each with its own pattern. Surfaces are traced in their rest pose: vertex motion in a shader (wind) is not followed.
+-				Partially covering casters carry instance mask [code]0x02[/code] and are non-opaque; rays of the kinds that [method openrc_rt_set_coverage_rays] lists meet them, the others pass through. [method openrc_rt_get_status] reports [code]coverage_instances[/code] (scene instances with a partially covering surface in the last build; a [MultiMesh] batch counts once), [code]coverage_tlas_instances[/code] (their acceleration-structure instances), and the alpha-tested surfaces of the traced scene instances (each [MultiMesh] batch counts its mesh's surfaces once) in [code]alpha_tested_traced_solid[/code] (coverage [code]1.0[/code]) and [code]alpha_tested_traced_coverage[/code] (coverage below [code]1.0[/code]); unmarked alpha-tested surfaces are still counted in [code]skipped_alpha_tested[/code]. The value stays with the instance when its base or scenario changes, independently of [method instance_set_openrc_rt_caster].
++				Partially covering casters carry instance mask [code]0x02[/code] and are non-opaque; rays of the kinds that [method openrc_rt_set_coverage_rays] lists meet them, the others pass through. [method openrc_rt_get_status] reports [code]coverage_instances[/code] (scene instances with a partially covering surface in the last build; a [MultiMesh] batch counts once), [code]coverage_tlas_instances[/code] (their acceleration-structure instances), and the alpha-tested surfaces of the traced scene instances (each [MultiMesh] batch counts its mesh's surfaces once) in [code]alpha_tested_traced_solid[/code] (coverage [code]1.0[/code]) and [code]alpha_tested_traced_coverage[/code] (coverage below [code]1.0[/code]); unmarked alpha-tested surfaces are still counted in [code]skipped_alpha_tested[/code]. The value stays with the instance when its base or scenario changes, independently of [method instance_set_openrc_rt_caster]. A coverage below [code]1.0[/code] also makes the instance a foliage receiver: by default its own surfaces are not shadowed by partially covering casters (see [method openrc_rt_set_coverage_self_shadow]).
+ 				[b]Note:[/b] Only the Forward+ renderer uses it, and only for instances traced in the engine-owned caster scene. A ray that meets partially covering casters costs one shader step per candidate triangle it passes, which a dense canopy multiplies.
+ 			</description>
+ 		</method>
+@@ -3087,7 +3087,7 @@
+ 			<return type="Dictionary" />
+ 			<description>
+ 				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]specular_samples[/code], [code]specular_range[/code], [code]specular_max_roughness[/code], [code]specular_strength[/code], [code]specular_hit_color[/code] ([bool]), [code]frame_index[/code], [code]tan_angular_radius[/code], [code]sun_direction[/code], [code]max_lights[/code] (entries [method openrc_rt_set_lights] uses), [code]lights_matched[/code], [code]max_emissions[/code] (distinct caster emissions per build) and [code]emission_active[/code] ([bool], whether the next frame's colour pipelines read caster emissions).
+-				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code]. Partially covering casters (see [method instance_set_openrc_rt_caster_coverage]) add [code]coverage_instances[/code], [code]coverage_tlas_instances[/code], [code]alpha_tested_traced_solid[/code], [code]alpha_tested_traced_coverage[/code], [code]coverage_rays[/code] and [code]coverage_rays_active[/code]. Emissive casters (see [method instance_set_openrc_rt_caster_emission]) add [code]emission_slots[/code] (distinct emissions in the last build), [code]emission_instances[/code], [code]emission_tlas_instances[/code], [code]emission_only_instances[/code] and [code]emission_dropped[/code].
++				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code]. Partially covering casters (see [method instance_set_openrc_rt_caster_coverage]) add [code]coverage_instances[/code], [code]coverage_tlas_instances[/code], [code]alpha_tested_traced_solid[/code], [code]alpha_tested_traced_coverage[/code], [code]coverage_rays[/code], [code]coverage_rays_active[/code] and [code]coverage_self_shadow[/code] (see [method openrc_rt_set_coverage_self_shadow]). Emissive casters (see [method instance_set_openrc_rt_caster_emission]) add [code]emission_slots[/code] (distinct emissions in the last build), [code]emission_instances[/code], [code]emission_tlas_instances[/code], [code]emission_only_instances[/code] and [code]emission_dropped[/code].
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_instance_is_traced" qualifiers="const" experimental="OpenRC engine patch.">
+@@ -3124,6 +3124,15 @@
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code].
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_set_coverage_self_shadow" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="strength" type="float" />
++			<description>
++				Sets how much partially covering casters (see [method instance_set_openrc_rt_caster_coverage]) shadow foliage itself. A receiver whose instance has a coverage mark below [code]1.0[/code] (a plain or [MultiMesh] instance) traces a fraction [param strength] (clamped to [code]0..1[/code]) of its sun and positional-light shadow rays against every caster, and the others against opaque casters only. With the default [code]0.0[/code] leaves and their trunks are still shadowed by opaque casters (buildings, terrain, aircraft, trunks) but not by leaf cards, as foliage shaded without shadows expects; [code]1.0[/code] gives the full self-shadowing of the other receivers. Every ray is traced once: in between, the rays that meet foliage are stratified over the sun's disc samples per pixel, and over the 2×2 pixel quad for positional lights, with an offset that does not change from frame to frame. Other receivers, and the ambient and specular rays chosen with [method openrc_rt_set_coverage_rays], are unaffected; a ray type without its bit there passes foliage for every receiver. A non-finite value is ignored.
++				[method openrc_rt_get_status] reports [code]coverage_self_shadow[/code].
++				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code].
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_debug_flags" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="flags" type="int" />
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 3ad5017..a8eb50e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -989,6 +989,11 @@ void RenderForwardClustered::_fill_render_list(RenderListType p_render_list, con
+ 		uint32_t depth_layer = CLAMP(int(inst->depth * 16 / z_max), 0, 15);
+ 
+ 		uint32_t flags = inst->base_flags; //fill flags if appropriate
++		// OpenRC (0017): a foliage instance (coverage mark below 1, plain or MultiMesh) traces its sun and lamp shadows
++		// past other foliage; the scene shader reads the bit only while partially covering casters are traced.
++		if (openrc_rt.available && (inst->openrc_rt_caster_coverage & 0xFFu) != 0) {
++			flags |= INSTANCE_DATA_FLAG_OPENRC_RT_FOLIAGE;
++		}
+ 
+ 		if (inst->non_uniform_scale) {
+ 			flags |= INSTANCE_DATA_FLAGS_NON_UNIFORM_SCALE;
+@@ -4094,6 +4099,7 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
+ 	status["coverage_rays"] = (int64_t)openrc_rt.coverage_rays; // 0015: requested; coverage_rays_active is what the shader uses.
+ 	status["coverage_rays_active"] = (int64_t)openrc_rt.ubo.coverage_rays;
++	status["coverage_self_shadow"] = openrc_rt.ubo.coverage_self_shadow; // 0017.
+ 	status["max_emissions"] = (int)OPENRC_RT_MAX_EMISSIONS; // 0016.
+ 	status["emission_active"] = _openrc_rt_is_active() && _openrc_rt_emission_active();
+ 	_openrc_rt_engine_status(status);
+@@ -5661,6 +5667,14 @@ void RenderForwardClustered::openrc_rt_set_coverage_rays(int p_ray_types) {
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
++void RenderForwardClustered::openrc_rt_set_coverage_self_shadow(float p_strength) {
++	if (!openrc_rt.available || !Math::is_finite(p_strength)) {
++		return;
++	}
++	openrc_rt.ubo.coverage_self_shadow = CLAMP(p_strength, 0.0f, 1.0f);
++	openrc_rt.ubo_dirty = true;
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_init() {
+ 	// Only with the startup setting on (openrc_rt.available) is anything here done; otherwise the mesh storage
+ 	// creates its buffers exactly as before.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index fe7ab57..7b927b0 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -274,6 +274,9 @@ private:
+ 
+ 	// When changing any of these enums, remember to change the corresponding enums in the shader files as well.
+ 	enum {
++		// OpenRC (0017): set for an instance with a coverage mark below 1 (foliage) while the ray-tracing lane is
++		// available. Bits 0 and 1 are otherwise unused at the pin.
++		INSTANCE_DATA_FLAG_OPENRC_RT_FOLIAGE = 1 << 0,
+ 		INSTANCE_DATA_FLAG_MULTIMESH_INDIRECT = 1 << 2,
+ 		INSTANCE_DATA_FLAGS_DYNAMIC = 1 << 3,
+ 		INSTANCE_DATA_FLAGS_NON_UNIFORM_SCALE = 1 << 4,
+@@ -969,7 +972,10 @@ private:
+ 		// 0015: ray types that meet partially covering casters (bits 1 sun, 2 positional lights, 4 ambient, 8 specular);
+ 		// derived at upload: 0 while the TLAS has no partially covering instance, so every ray stays opaque-only.
+ 		uint32_t coverage_rays;
+-		uint32_t debug_pad[2];
++		// 0017: fraction of a foliage receiver's sun and lamp shadow rays that meet partially covering casters (0 = they
++		// pass every one, 1 = full self-shadowing); set with openrc_rt_set_coverage_self_shadow(), 0 by default.
++		float coverage_self_shadow;
++		uint32_t debug_pad[1];
+ 		// 0016: emissions of the engine scene's emissive casters (linear colour times energy in xyz; w 0), named by the slot
+ 		// in bits 8-15 of an opaque TLAS instance's shader binding table record offset. The shader adds the exposure.
+ 		float emissions[32][4];
+@@ -977,6 +983,7 @@ private:
+ 	// 0016: lights[] grew from 8 to 16 entries (+128 bytes) and emissions[] was appended (+512 bytes).
+ 	static_assert(sizeof(OpenRCRayTracingUBO) == 1152, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 	static_assert(offsetof(OpenRCRayTracingUBO, lights) == 304 && offsetof(OpenRCRayTracingUBO, ambient_samples) == 560 && offsetof(OpenRCRayTracingUBO, emissions) == 640, "OpenRCRayTracingUBO offsets must match std140.");
++	static_assert(offsetof(OpenRCRayTracingUBO, coverage_self_shadow) == 632, "0017: coverage_self_shadow must match std140.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+@@ -1099,6 +1106,7 @@ public:
+ 	virtual Dictionary openrc_rt_get_status() override;
+ 	virtual void openrc_rt_set_debug_flags(int p_flags) override;
+ 	virtual void openrc_rt_set_coverage_rays(int p_ray_types) override;
++	virtual void openrc_rt_set_coverage_self_shadow(float p_strength) override;
+ 
+ 	RenderForwardClustered();
+ 	~RenderForwardClustered();
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 18d0d50..bb0795b 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -914,7 +914,7 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	vec4 caster_bound; // Encloses every caster sphere (centre xyz, radius w); each term tests it before the spheres.
+ 	uint debug_flags; // Bit 0: every early-out by bounds passes (developer check of their conservativeness).
+ 	uint coverage_rays; // Ray types that meet partially covering casters: 1 sun, 2 positional lights, 4 ambient, 8 specular.
+-	uint debug_pad1;
++	float coverage_self_shadow; // 0017: fraction of a foliage receiver's sun and lamp rays that meet partially covering casters.
+ 	uint debug_pad2;
+ 	// 0016: emissions of emissive casters (linear colour times energy in xyz), named by slot (index + 1) in bits 8-15 of
+ 	// an opaque TLAS instance's shader binding table record offset; multiplied by the exposure where they are reflected.
+@@ -1177,6 +1177,30 @@ bool openrc_rt_cell_covered(uint packed, uint primitive, vec2 barycentrics) {
+ 		} \
+ 	}
+ 
++// OpenRC (0017): whether the current receiver belongs to a foliage instance (a coverage mark below 1, plain or
++// MultiMesh). Written once per fragment in fragment_shader(); always false without sc_openrc_rt_coverage().
++bool openrc_rt_receiver_foliage = false;
++
++// Ray type to trace for shadow ray `stratum` of `strata` (sun or lamp) from the current receiver: `ray_type`, so that
++// coverage_rays decides as before, or 0 (opaque casters only, the single-step traversal) for a ray of a foliage receiver
++// that passes other foliage. A foliage receiver sends a fraction coverage_self_shadow of its rays to meet foliage: none
++// at 0 (the default), all at 1; in between the strata are offset by a hash fixed per `offset_seed` (a pixel or a quad, no
++// frame index), so floor(s * strata) or ceil(s * strata) of them meet foliage and each ray is still traced once.
++uint openrc_rt_shadow_ray_type(uint ray_type, uint stratum, uint strata, uint offset_seed) {
++	if (!sc_openrc_rt_coverage() || !openrc_rt_receiver_foliage) {
++		return ray_type;
++	}
++	float strength = openrc_rt.coverage_self_shadow;
++	if (strength <= 0.0) {
++		return 0u;
++	}
++	if (strength >= 1.0) {
++		return ray_type;
++	}
++	float offset = float(openrc_rt_hash(offset_seed) >> 8u) * (1.0 / 16777216.0);
++	return fract(offset + float(stratum) / float(strata)) < strength ? ray_type : 0u;
++}
++
+ // Fraction of the solar disc visible from a receiver, traced against the application's TLAS.
+ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
+ 	if (openrc_rt.enabled == 0u) {
+@@ -1218,6 +1242,8 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 	vec3 disc_x = normalize(cross(abs(sun_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), sun_dir));
+ 	vec3 disc_y = cross(sun_dir, disc_x);
+ 
++	uint stratum_seed = pixel.x ^ openrc_rt_hash(pixel.y ^ 0x27D4EB2Fu); // 0017: fixed per pixel.
++
+ 	float lit = 0.0;
+ 	for (uint i = 0u; i < sample_count; i++) {
+ 		// Vogel spiral on the solar disc.
+@@ -1225,8 +1251,9 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 		float disc_angle = float(i) * 2.3999632 + rotation;
+ 		vec3 ray_dir = normalize(sun_dir + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius);
+ 
++		uint ray_type = openrc_rt_shadow_ray_type(OPENRC_RT_RAY_SUN, i, sample_count, stratum_seed);
+ 		rayQueryEXT ray_query;
+-		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_SUN, gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(OPENRC_RT_RAY_SUN), origin, 0.0, ray_dir, 4000.0);
++		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(ray_type, gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(ray_type), origin, 0.0, ray_dir, 4000.0);
+ 		OPENRC_RT_TRAVERSE(ray_query)
+ 		if (rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
+ 			lit += 1.0;
+@@ -1242,7 +1269,8 @@ vec3 openrc_rt_receiver_normal = vec3(0.0, 1.0, 0.0);
+ float openrc_rt_receiver_distance = 0.0;
+ 
+ // One shadow ray from `origin` toward `target` that stops `skip` metres short of it; true when nothing is hit.
+-bool openrc_rt_light_ray(vec3 origin, vec3 target, float skip) {
++// `ray_type` is OPENRC_RT_RAY_LIGHT, or 0 for a foliage receiver's ray that passes partially covering casters (0017).
++bool openrc_rt_light_ray(vec3 origin, vec3 target, float skip, uint ray_type) {
+ 	vec3 to_target = target - origin;
+ 	float to_target_length = length(to_target);
+ 	float ray_t_max = to_target_length - skip;
+@@ -1250,7 +1278,7 @@ bool openrc_rt_light_ray(vec3 origin, vec3 target, float skip) {
+ 		return true;
+ 	}
+ 	rayQueryEXT ray_query;
+-	rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_LIGHT, gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(OPENRC_RT_RAY_LIGHT), origin, 0.0, to_target / to_target_length, ray_t_max);
++	rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(ray_type, gl_RayFlagsTerminateOnFirstHitEXT), openrc_rt_cull_mask(ray_type), origin, 0.0, to_target / to_target_length, ray_t_max);
+ 	OPENRC_RT_TRAVERSE(ray_query)
+ 	return rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT;
+ }
+@@ -1305,18 +1333,21 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 		trace = reachable;
+ 	}
+ 
++	// 0017: a foliage receiver's rays are stratified over the 2x2 quad (4 x sample_count strata, one offset per quad).
++	uvec2 pixel = uvec2(gl_FragCoord.xy);
++	uvec2 quad = pixel >> 1u;
++	uint lane = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
++	uint stratum_seed = quad.x ^ openrc_rt_hash(quad.y ^ 0x165667B1u);
++
+ 	float visibility = 1.0;
+ 	if (trace && sample_count == 1u) {
+-		visibility = openrc_rt_light_ray(origin, light_world_position, skip) ? 1.0 : 0.0;
++		visibility = openrc_rt_light_ray(origin, light_world_position, skip, openrc_rt_shadow_ray_type(OPENRC_RT_RAY_LIGHT, lane, 4u, stratum_seed)) ? 1.0 : 0.0;
+ 	} else if (trace) {
+ 		// OpenRC (VQ-RT-N2): one Vogel spiral of 4 x sample_count targets on a disc around the light, perpendicular to
+ 		// the segment, per 2x2 pixel quad with one rotation per quad; each pixel traces every fourth target, so the
+ 		// quad together covers the whole spiral and the quad mean below is a stratified 4 x sample_count estimate.
+-		uvec2 pixel = uvec2(gl_FragCoord.xy);
+-		uvec2 quad = pixel >> 1u;
+ 		uint seed = openrc_rt_hash(quad.x ^ openrc_rt_hash(quad.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x9E3779B9u)));
+ 		float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+-		uint lane = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
+ 		float total = float(sample_count * 4u);
+ 		vec3 disc_x = normalize(cross(abs(light_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), light_dir));
+ 		vec3 disc_y = cross(light_dir, disc_x);
+@@ -1326,7 +1357,7 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 			float disc_radius = sqrt((i + 0.5) / total) * jitter_radius;
+ 			float disc_angle = i * 2.3999632 + rotation;
+ 			vec3 target = light_world_position + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius;
+-			lit += openrc_rt_light_ray(origin, target, skip) ? 1.0 : 0.0;
++			lit += openrc_rt_light_ray(origin, target, skip, openrc_rt_shadow_ray_type(OPENRC_RT_RAY_LIGHT, k * 4u + lane, sample_count * 4u, stratum_seed)) ? 1.0 : 0.0;
+ 		}
+ 		visibility = lit / float(sample_count);
+ 	}
+@@ -2212,6 +2243,8 @@ void fragment_shader(in SceneData scene_data) {
+ 		}
+ 		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
+ 		openrc_rt_receiver_distance = length(vertex);
++		// 0017: foliage receivers trace their sun and lamp shadows past other foliage (see openrc_rt_shadow_ray_type()).
++		openrc_rt_receiver_foliage = sc_openrc_rt_coverage() && bool(instances.data[instance_index].flags & INSTANCE_FLAGS_OPENRC_RT_FOLIAGE);
+ 	}
+ #endif
+ 
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+index c370468..52b7049 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+@@ -201,6 +201,8 @@ layout(constant_id = 2) const bool sc_emulate_point_size = false;
+ 
+ layout(set = 0, binding = 2) uniform sampler shadow_sampler;
+ 
++// OpenRC (0017): a foliage instance (coverage mark below 1); read only by the ray-traced shadows of OPENRC_RT_QUERY builds.
++#define INSTANCE_FLAGS_OPENRC_RT_FOLIAGE (1 << 0)
+ #define INSTANCE_FLAGS_DYNAMIC (1 << 3)
+ #define INSTANCE_FLAGS_NON_UNIFORM_SCALE (1 << 4)
+ #define INSTANCE_FLAGS_USE_GI_BUFFERS (1 << 5)
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index a46ecf6..bd26218 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1449,6 +1449,7 @@ public:
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const;
+ 	PASS1(openrc_rt_set_debug_flags, int)
+ 	PASS1(openrc_rt_set_coverage_rays, int)
++	PASS1(openrc_rt_set_coverage_self_shadow, float)
+ 
+ 	virtual void update();
+ 
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index 26a550d..903b11a 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -86,6 +86,8 @@ public:
+ 	virtual void openrc_rt_set_debug_flags(int p_flags) {}
+ 	// 0015: which ray types (bits 1 sun, 2 positional lights, 4 ambient, 8 specular) meet partially covering casters.
+ 	virtual void openrc_rt_set_coverage_rays(int p_ray_types) {}
++	// 0017: fraction of a foliage receiver's sun and lamp shadow rays that meet partially covering casters (0 to 1).
++	virtual void openrc_rt_set_coverage_self_shadow(float p_strength) {}
+ 
+ 	/* Lights matched up to Geometry Instances */
+ 	virtual uint32_t get_max_lights_total() = 0;
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 3c4a4c0..f0560c5 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -382,6 +382,7 @@ public:
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
+ 	virtual void openrc_rt_set_debug_flags(int p_flags) = 0;
+ 	virtual void openrc_rt_set_coverage_rays(int p_ray_types) = 0;
++	virtual void openrc_rt_set_coverage_self_shadow(float p_strength) = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+ 
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index fb83cfb..3079926 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3612,6 +3612,7 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_instance_is_traced", "instance"), &RenderingServer::openrc_rt_instance_is_traced);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_debug_flags", "flags"), &RenderingServer::openrc_rt_set_debug_flags);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_coverage_rays", "ray_types"), &RenderingServer::openrc_rt_set_coverage_rays);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_coverage_self_shadow", "strength"), &RenderingServer::openrc_rt_set_coverage_self_shadow);
+ 
+ #ifndef DISABLE_DEPRECATED
+ 	ClassDB::bind_method(D_METHOD("has_feature", "feature"), &RenderingServer::has_feature);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index 00309be..a166a5c 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1074,6 +1074,7 @@ public:
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
+ 	virtual void openrc_rt_set_debug_flags(int p_flags) = 0;
+ 	virtual void openrc_rt_set_coverage_rays(int p_ray_types) = 0;
++	virtual void openrc_rt_set_coverage_self_shadow(float p_strength) = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+ 	String get_current_rendering_method() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 2604364..c39ac1c 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -928,6 +928,7 @@ public:
+ 	FUNC1RC(bool, openrc_rt_instance_is_traced, RID)
+ 	FUNC1(openrc_rt_set_debug_flags, int)
+ 	FUNC1(openrc_rt_set_coverage_rays, int)
++	FUNC1(openrc_rt_set_coverage_self_shadow, float)
+ 
+ 	/* CAMERA ATTRIBUTES */
+ 

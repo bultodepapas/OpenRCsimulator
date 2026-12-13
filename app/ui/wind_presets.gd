@@ -4,10 +4,11 @@
 # Conditions, where their extra choices are visible.
 extends RefCounted
 
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 
 ## Mild to strong. "turbulent" has no qualified rotorcraft model, so helicopters skip it.
-const QUICK_IDS: Array[String] = ["calm", "gentle-practice", "steady", "crosswind", "gusty", "updraft", "turbulent"]
+const QUICK_IDS: Array[String] = ["calm", "gentle-practice", "normal", "steady", "crosswind", "gusty", "updraft", "turbulent"]
 const ROTORCRAFT_SKIPPED: Array[String] = ["turbulent"]
 ## The cycle's last stop when the player's own wind was kept for the session (AppRoot.set_wind_preset).
 const CUSTOM_ID := "custom"
@@ -22,7 +23,7 @@ static func ids(rotorcraft := false) -> Array[String]:
 
 
 static func label(id: String) -> String:
-	var entry := _entry(id)
+	var entry := WeatherPresets.entry(id)
 	return str(entry.get("label", "Custom"))
 
 
@@ -33,7 +34,7 @@ static func row_label(id: String) -> String:
 
 ## The validated weather after applying preset `id` to `current`, or {} for an unknown id or invalid result.
 static func apply(current: Variant, id: String) -> Dictionary:
-	var entry := _entry(id)
+	var entry := WeatherPresets.entry(id)
 	if entry.is_empty() or entry.get("changes_atmosphere", false):
 		return {}
 	var checked_base: Dictionary = WeatherSettings.validate(current)
@@ -108,10 +109,3 @@ static func _effective(config: Dictionary) -> Dictionary:
 	if config.get("format") == WeatherSettings.SPATIAL_FORMAT:
 		out.spatial_wind = config.get("spatial_wind")
 	return out
-
-
-static func _entry(id: String) -> Dictionary:
-	for entry: Dictionary in WeatherSettings.presets():
-		if entry.id == id:
-			return entry
-	return {}

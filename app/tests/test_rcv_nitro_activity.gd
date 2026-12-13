@@ -116,7 +116,7 @@ func _run() -> void:
 	activity.open_garage()
 	activity._process(0.0)
 	check(not activity._nitro_exhaust.emitting and activity._nitro_exhaust.speed_scale == 0.0, "pause freezes exhaust")
-	activity.handle_action("save")
+	await activity.handle_action("save")
 	check(FileAccess.file_exists(activity.checkpoint_path), "nitro save writes own checkpoint")
 	activity.handle_action("reset")
 	check(is_equal_approx(activity.session.state_snapshot()[32], fuel_before), "reset refuels")

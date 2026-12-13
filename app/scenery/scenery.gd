@@ -17,6 +17,8 @@ const ParkedAircraft = preload("res://scenery/parked_aircraft.gd")
 const Population = preload("res://scenery/population.gd")
 const ImportedVegetation = preload("res://scenery/imported_vegetation.gd")
 const VegetationPlacement = preload("res://scenery/vegetation_placement.gd")
+const PitShelterVerge = preload("res://scenery/pit_shelter_verge.gd")
+const ClubHedge = preload("res://scenery/club_hedge.gd")
 const ImportedHedge = preload("res://scenery/imported_hedge.gd")
 const SupportSurfaces = preload("res://scenery/support_surfaces.gd")
 const Palette = preload("res://scenery/palette.gd")
@@ -189,8 +191,9 @@ static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary =
 
 
 ## Resolve the same switch, layout and validation as attach; a null job is a no-op.
-static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dictionary = {}) -> _SceneryBuild:
-	var opts := options()
+static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dictionary = {},
+		grass_exclusions: Array = [], resolved_options: Dictionary = {}) -> _SceneryBuild:
+	var opts := options() if resolved_options.is_empty() else resolved_options.duplicate()
 	if not opts.enabled or not layout_file_applies(field, opts):
 		return null
 	var loaded := Loader.load_from(str(opts.file), field)
@@ -198,6 +201,7 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 		for e: String in loaded.errors:
 			push_error("scenery: " + e)
 		return null
+	opts["grass_exclusions"] = grass_exclusions
 	return begin_build(field, loaded.scenery, opts, lighting, lake)
 
 
@@ -217,9 +221,9 @@ static func pit_shelter_material() -> ShaderMaterial:
 	material.set_shader_parameter("roof_albedo", load("res://assets/landscape/pit-shelter/corrugated_iron_02_diff_2k.jpg"))
 	material.set_shader_parameter("roof_normal", load("res://assets/landscape/pit-shelter/corrugated_iron_02_nor_gl_2k.png"))
 	material.set_shader_parameter("roof_arm", load("res://assets/landscape/pit-shelter/corrugated_iron_02_arm_2k.jpg"))
-	material.set_shader_parameter("wood_albedo", load("res://assets/landscape/flightline/Wood049_1K-JPG_Color.jpg"))
-	material.set_shader_parameter("wood_normal", load("res://assets/landscape/flightline/Wood049_1K-JPG_NormalGL.jpg"))
-	material.set_shader_parameter("wood_roughness", load("res://assets/landscape/flightline/Wood049_1K-JPG_Roughness.jpg"))
+	material.set_shader_parameter("wood_albedo", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg"))
+	material.set_shader_parameter("wood_normal", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_NormalGL.jpg"))
+	material.set_shader_parameter("wood_roughness", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_Roughness.jpg"))
 	material.set_shader_parameter("slab_albedo", load("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Color.jpg"))
 	material.set_shader_parameter("slab_normal", load("res://assets/landscape/pilot-station/Concrete034_1K-JPG_NormalGL.jpg"))
 	material.set_shader_parameter("slab_roughness", load("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Roughness.jpg"))
@@ -582,9 +586,13 @@ static func _advance_group(context: _SceneryBuild) -> void:
 				kit.damage_ranges.back()["beam"] = piece
 			else: _finish_group(context)
 		"hedge":
-			var pts: Array[Vector2] = []
-			for point: Vector2 in group.points: pts.append(_xz(point))
-			var hedge := ImportedHedge.build(pts, group.height, group.width, group.seed, context.quality)
+			var hedge: Node3D
+			if group.get("planting", "") == "club_hedge":
+				hedge = ClubHedge.build(group.id, group.points, group.seed, context.quality)
+			else:
+				var pts: Array[Vector2] = []
+				for point: Vector2 in group.points: pts.append(_xz(point))
+				hedge = ImportedHedge.build(pts, group.height, group.width, group.seed, context.quality)
 			hedge.name = "ImportedHedge_" + str(group.id)
 			context.root.add_child(hedge)
 			_finish_group(context)
@@ -640,8 +648,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			kit = MeshKit.new()
 			# MeshKit bakes placement into the vertices. Keep the original horizontal
 			# frame so stains, roof panels and grain follow this building's axes.
-			pit_shelter_kits[damage_id] = {kit = kit,
-				frame = Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z)}
+			pit_shelter_kits[damage_id] = {kit = kit, xf = xf, seed = pl.seed,
+				footprint_id = "%s:%d:%s" % [group.id, placement_index, prefab]}
 		else:
 			kit = _kit(cells, _cell(pl.north, pl.east))
 	var damage_first := kit.verts.size() if kit != null else 0
@@ -651,7 +659,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		stats["farm_tractor_triangles"] = Population.triangles(tractor.mesh)
 		stats["farm_tractor_surfaces"] = tractor.mesh.get_surface_count()
 	elif VegetationPlacement.handles(prefab):
-		var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id))
+		var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id), str(group.get("tree_variant", "")))
 		var plant_xf := ImportedVegetation.fit_to_height(plant.asset_id, plant.height, xf)
 		var tone := 0.90 + 0.10 * Palette.hash01(pl.seed, 834)
 		var tint := Color(tone, minf(1.0, tone + 0.035), tone, 1.0)
@@ -671,7 +679,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			prefab_xf.origin.y += SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
 			if prefab == "person_sitting": prefab_xf.origin.y += SupportSurfaces.SEATED_OFFSET_M
 		kit.xf = prefab_xf
-		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme)
+		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme, true)
 		if quality == "low" and prefab.begins_with("person_"):
 			# Bake the normally animated arms into the same static cell instead of dropping them.
 			for part: Dictionary in moving:
@@ -680,7 +688,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 					Transform3D(Basis.IDENTITY, part.pivot))
 			moving.clear()
 		kit.xf = Transform3D.IDENTITY
-		for roof: MeshInstance3D in BuildingRoofs.create(prefab, xf, pl.seed, damage_id):
+		for roof: MeshInstance3D in BuildingRoofs.create(prefab, xf, pl.seed, damage_id, quality):
 			roof_parent.add_child(roof)
 		for part: Dictionary in moving:
 			var moving_node := _motion_node(part, xf, pl.seed)
@@ -711,7 +719,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			shadow_xf.origin.y = SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
 		var shadow_size: Vector3 = spec.size
 		if VegetationPlacement.handles(prefab):
-			var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id))
+			var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id), str(group.get("tree_variant", "")))
 			shadow_size = Vector3(plant.width, plant.height, plant.depth)
 			if plant.asset_id == "maple_tree":
 				shadow_mode = "crown"
@@ -808,6 +816,9 @@ static func _advance_fleet(context: _SceneryBuild) -> void:
 
 
 static func _build_vegetation(context: _SceneryBuild) -> void:
+	context.vegetation_triangles += PitShelterVerge.append(context.vegetation_batches,
+		context.pit_shelter_kits, context.field, context.scenery, context.lake, context.quality,
+		context.opts.get("grass_exclusions", []))
 	var vegetation := ImportedVegetation.build(context.vegetation_batches, false, {
 		tree_wind = bool(context.opts.get("tree_wind", true)),
 		tree_cell_size_m = context.opts.get("tree_cell_size_m", 0),
@@ -894,7 +905,8 @@ static func _advance_shelter(context: _SceneryBuild) -> void:
 	var shelter: Dictionary = context.pit_shelter_kits[shelter_id]
 	var kit: MeshKit = shelter.kit
 	var material := context.shelter_material.duplicate(false) as ShaderMaterial
-	material.set_shader_parameter("shelter_frame", shelter.frame)
+	var xf: Transform3D = shelter.xf
+	material.set_shader_parameter("shelter_frame", Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z))
 	var node := MeshInstance3D.new()
 	node.name = "PitShelter_" + shelter_id.replace(":", "_")
 	node.mesh = kit.to_mesh(material)

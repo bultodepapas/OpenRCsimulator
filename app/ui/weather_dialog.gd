@@ -5,6 +5,7 @@ const Screen := preload("res://ui/screen.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const FieldDiagnostic := preload("res://ui/field_diagnostic.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const SpatialWeatherControls := preload("res://ui/spatial_weather_controls.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
@@ -119,6 +120,7 @@ var cancel_button: Button
 var apply_button: Button
 var error_label: Label
 var _base_config: Dictionary
+var _rotorcraft: bool
 var applied_lighting_config: Dictionary = {}
 var applied_night_options: Dictionary = Preferences.NIGHT_DEFAULTS.duplicate(true)
 ## FW-MOON-13: the moon choices applied with the dialog (MoonConfig format).
@@ -139,8 +141,10 @@ var _inline_error: Label
 var _diagnostic_generation := 0
 
 
-func _init(initial_config: Variant = null, initial_lighting_config: Variant = null, initial_night_options: Variant = null, initial_sky_config: Variant = null) -> void:
+func _init(initial_config: Variant = null, initial_lighting_config: Variant = null, initial_night_options: Variant = null,
+		initial_sky_config: Variant = null, rotorcraft := false) -> void:
 	name = "WeatherDialog"
+	_rotorcraft = rotorcraft
 	layer = LAYER
 	var checked: Dictionary = WeatherSettings.validate(initial_config if initial_config != null else WeatherSettings.defaults())
 	_base_config = checked.config.duplicate(true) if checked.ok else WeatherSettings.defaults()
@@ -408,7 +412,7 @@ func _fill_presets() -> void:
 	var selected: int = preset_picker.selected if preset_picker.item_count > 0 else 0
 	preset_picker.clear()
 	preset_picker.add_item(tr("Custom"))
-	for entry: Dictionary in WeatherSettings.presets():
+	for entry: Dictionary in WeatherPresets.entries():
 		var caption: String = tr(entry.label)
 		if entry.get("changes_atmosphere", false):
 			caption += " · " + tr("Wind") + " + " + tr("Atmosphere")
@@ -629,13 +633,13 @@ func _update_spatial_mode_controls() -> void:
 
 ## Picker index of the stock preset equal to `config`, or 0 (Custom).
 func _matching_preset(config: Dictionary) -> int:
-	var entries: Array[Dictionary] = WeatherSettings.presets()
+	var entries: Array[Dictionary] = WeatherPresets.entries()
 	for index: int in entries.size():
 		var checked: Dictionary = WeatherSettings.validate(entries[index].config)
 		if checked.get("ok", false) and checked.config == config:
 			return index + 1
 	# UI-40q: a wind preset over the player's own air is still that preset, as Home's Wind row names it.
-	var wind_id := WindPresets.current_id(config)
+	var wind_id := WindPresets.current_id(config, _rotorcraft)
 	for index: int in entries.size():
 		if not wind_id.is_empty() and entries[index].id == wind_id:
 			return index + 1
@@ -645,7 +649,7 @@ func _matching_preset(config: Dictionary) -> int:
 func _on_preset_selected(index: int) -> void:
 	if index <= 0:
 		return
-	var entries: Array[Dictionary] = WeatherSettings.presets()
+	var entries: Array[Dictionary] = WeatherPresets.entries()
 	var preset_index: int = index - 1
 	if preset_index >= 0 and preset_index < entries.size():
 		var entry: Dictionary = entries[preset_index]
@@ -1453,10 +1457,7 @@ func _update_wind_compass() -> void:
 	var across := tr("crosswind %s m/s from the right") % String.num(absf(parts.y), 1) if parts.y > 0.05 \
 		else tr("crosswind %s m/s from the left") % String.num(absf(parts.y), 1) if parts.y < -0.05 \
 		else tr("no crosswind")
-	wind_compass_note.text = "%s %s" % [
-		tr("From %03.0f° at %s m/s.") % [fposmod(from, 360.0), String.num(speed, 1)],
-		tr("Runway start: %s, %s.") % [along, across],
-	]
+	wind_compass_note.text = tr("Runway start: %s, %s.") % [along, across]
 
 
 ## UI-40e/UI-40q: keyboard and gamepad users see the explanation a mouse user gets as a tooltip.

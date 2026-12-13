@@ -1,0 +1,261 @@
+## Primary-view consumer for the C++ fixed-size pass packet. Each subject owns
+## one cached draw. Mesh vertices, materials and audio are allocated on setup.
+extends Node3D
+
+const Art = preload("res://scenery/ambient/passes_art.gd")
+const JetShader = preload("res://scenery/ambient/passes_jet.gdshader")
+const IceShader = preload("res://scenery/ambient/passes_ice.gdshader")
+const MeteorShader = preload("res://scenery/ambient/passes_meteor.gdshader")
+const BlackbirdShader = preload("res://scenery/ambient/passes_blackbird.gdshader")
+const SolidShader = preload("res://scenery/ambient/passes_solid.gdshader")
+const Exposure = preload("res://render/world/exposure.gd")
+const Clip = preload("res://scenery/ambient/passes_pressure.wav")
+
+const ICE_OFFSET := 36
+const ICE_VERTICES := 18
+const STRIDE := 6
+const SIZE := ICE_OFFSET+ICE_VERTICES*STRIDE
+var _mask := 0
+var _jet: MeshInstance3D
+var _ice: MeshInstance3D
+var _meteor: MeshInstance3D
+var _blackbird: MeshInstance3D
+var _disc: MeshInstance3D
+var _corners := PackedVector4Array()
+var _parcels := PackedVector2Array()
+var _player: AudioStreamPlayer
+var _soundscape: Node
+var _mix_updated: Signal
+
+
+func _mesh(label: String, mesh: Mesh, shader: Shader, priority: int) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	instance.mesh = mesh
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.render_priority = priority
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.layers = _mask
+	instance.visible = false
+	add_child(instance)
+	return instance
+
+
+static func _ice_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in ICE_VERTICES:
+		st.set_uv(Vector2(i,0.))
+		st.add_vertex(Vector3(float(i%3==0),float(i%3==1),0))
+	return st.commit()
+
+
+static func _meteor_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 32:
+		for uv: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),
+				Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+			var at := Vector2((i+uv.x)/32.,uv.y)
+			st.set_uv(at)
+			st.add_vertex(Vector3(at.x,at.y,0.))
+	return st.commit()
+
+
+static func _blackbird_mesh(detailed: bool) -> Mesh:
+	if detailed:
+		var packed := load("res://data/scenery/blackbird/detailed.glb") as PackedScene
+		if packed != null:
+			var source := packed.instantiate()
+			var aircraft := source as MeshInstance3D
+			if aircraft == null:
+				aircraft = source.find_child("Blackbird", true, false) as MeshInstance3D
+			var mesh: Mesh = aircraft.mesh if aircraft != null else null
+			source.free()
+			if mesh != null:
+				return mesh
+		push_error("Detailed Blackbird mesh missing from scenery asset")
+	return Art.blackbird()
+
+
+func setup(layer_mask: int, detailed_blackbird := false) -> void:
+	if _jet != null or layer_mask<=0:
+		return
+	_mask = layer_mask
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	_jet = _mesh("Twinjet",quad,JetShader,3)
+	_ice = _mesh("HighIce",_ice_mesh(),IceShader,2)
+	_meteor = _mesh("Meteor",_meteor_mesh(),MeteorShader,1)
+	_blackbird = _mesh("ResearchAircraft",_blackbird_mesh(detailed_blackbird),BlackbirdShader,3)
+	_disc = _mesh("Disc",Art.disc(),SolidShader,3)
+	# Positions are supplied by the shader after native view culling.
+	var bounds := AABB(Vector3.ONE*-100000.,Vector3.ONE*200000.)
+	_ice.custom_aabb = bounds
+	_meteor.custom_aabb = bounds
+	_corners.resize(ICE_VERTICES)
+	_parcels.resize(ICE_VERTICES)
+
+
+func bind_sound(soundscape: Node, mix_updated: Signal) -> void:
+	_unbind_sound()
+	if not is_instance_valid(soundscape) or not soundscape.is_inside_tree():
+		return
+	if not soundscape.has_method("environment_bus") or not soundscape.has_signal("buses_releasing"):
+		return
+	var bus := StringName(soundscape.call("environment_bus"))
+	if bus==&"Master" or AudioServer.get_bus_index(bus)<0:
+		return
+	_mix_updated = mix_updated
+	_soundscape = soundscape
+	_soundscape.connect("buses_releasing",_unbind_sound)
+	_player = AudioStreamPlayer.new()
+	_player.stream = Clip
+	_player.bus = bus
+	add_child(_player)
+
+
+func _unbind_sound() -> void:
+	pause_sound(true)
+	_mix_updated = Signal()
+	if _player != null:
+		_player.queue_free()
+		_player = null
+	if is_instance_valid(_soundscape) and _soundscape.is_connected("buses_releasing",_unbind_sound):
+		_soundscape.disconnect("buses_releasing",_unbind_sound)
+	_soundscape = null
+
+
+func _exit_tree() -> void:
+	_unbind_sound()
+
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_PAUSED:
+		pause_sound(true)
+
+
+func pause_sound(paused: bool) -> void:
+	if paused:
+		if not _mix_updated.is_null() and _mix_updated.is_connected(_play_pressure):
+			_mix_updated.disconnect(_play_pressure)
+		if _player != null:
+			_player.stop()
+
+
+func hide_all() -> void:
+	if _jet != null:
+		_jet.hide()
+		_ice.hide()
+		_meteor.hide()
+		_blackbird.hide()
+		_disc.hide()
+	pause_sound(true)
+
+
+static func _vec(p: PackedFloat64Array, at: int) -> Vector3:
+	return Vector3(p[at],p[at+1],p[at+2])
+
+
+func _present_jet(p: PackedFloat64Array, camera: Camera3D) -> void:
+	var position_world := _vec(p,3)
+	var forward := _vec(p,6)
+	var right := forward.cross(Vector3.UP)
+	var view := camera.get_camera_transform()
+	var basis_world := view.basis.orthonormalized()
+	var depth := (position_world-view.origin).dot(-basis_world.z)
+	var pixels := p[27]*camera.get_camera_projection().y.y/(2.*maxf(.01,depth))
+	var body_pixels := pixels*p[13]
+	var quad_size := Vector2.ONE*(48.*body_pixels+4.)
+	_jet.global_transform = Transform3D(basis_world.scaled_local(
+		Vector3(quad_size.x/pixels,quad_size.y/pixels,1.)),position_world)
+	var mat: ShaderMaterial = _jet.material_override
+	mat.set_shader_parameter(&"quad_px",quad_size)
+	mat.set_shader_parameter(&"px_per_m",body_pixels)
+	mat.set_shader_parameter(&"along",Vector2(forward.dot(basis_world.x),forward.dot(basis_world.y)))
+	mat.set_shader_parameter(&"starboard",Vector2(right.dot(basis_world.x),right.dot(basis_world.y)))
+	mat.set_shader_parameter(&"vertical",Vector2(basis_world.x.y,basis_world.y.y))
+	mat.set_shader_parameter(&"opacity",p[9])
+	mat.set_shader_parameter(&"night",p[10])
+	mat.set_shader_parameter(&"duty",Vector2(p[11],p[12]))
+	mat.set_shader_parameter(&"exposure_gain",maxf(.0001,Exposure.last))
+	var eye_dir := view.origin-position_world
+	var azimuth := atan2(eye_dir.dot(right),eye_dir.dot(forward))
+	var side := smoothstep(-deg_to_rad(5.),deg_to_rad(5.),azimuth)
+	var aft := smoothstep(deg_to_rad(105.),deg_to_rad(115.),absf(azimuth))
+	mat.set_shader_parameter(&"sectors",Vector3((1.-side)*(1.-aft),side*(1.-aft),aft))
+
+
+func _present_ice(p: PackedFloat64Array) -> void:
+	var n := int(p[1])
+	for i in ICE_VERTICES:
+		# Collapse complete unused triangles to their last active vertex.
+		var j := ICE_OFFSET+STRIDE*mini(i,n-1)
+		_corners[i] = Vector4(p[j],p[j+1],p[j+2],p[j+4])
+		_parcels[i] = Vector2(p[j+3],p[j+5])
+	var mat: ShaderMaterial = _ice.material_override
+	mat.set_shader_parameter(&"corners",_corners)
+	mat.set_shader_parameter(&"parcels",_parcels)
+	mat.set_shader_parameter(&"local_time",p[14])
+	mat.set_shader_parameter(&"life",p[15])
+	mat.set_shader_parameter(&"gap",p[16])
+	mat.set_shader_parameter(&"sunlight",p[17])
+	mat.set_shader_parameter(&"moonlight",p[26])
+	mat.set_shader_parameter(&"night",p[10])
+
+
+func present(p: PackedFloat64Array, camera: Camera3D) -> void:
+	if _jet==null or p.size()!=SIZE or not is_instance_valid(camera):
+		hide_all()
+		return
+	var kind := int(p[0])
+	_jet.visible = kind==1
+	_blackbird.visible = kind==2
+	_disc.visible = kind==3
+	_ice.visible = p[1]>=3 and p[1]<=ICE_VERTICES
+	_meteor.visible = p[2]==1
+	if _jet.visible:
+		_present_jet(p,camera)
+	if _blackbird.visible or _disc.visible:
+		var solid := _blackbird if _blackbird.visible else _disc
+		var solid_mat: ShaderMaterial = solid.material_override
+		solid.global_position = _vec(p,3)
+		var heading := PI if p[6] < 0. else 0.
+		if _blackbird.visible:
+			# A shallow bank across the flight line separates the two nacelles
+			# from the fixed pilot eye. Ease back to level at each end.
+			var bank := -signf(p[6]) * deg_to_rad(21.) * (1. - smoothstep(150., 500., absf(p[3])))
+			solid.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, bank)
+		else:
+			solid.rotation = Vector3(0., heading, p[33])
+		solid_mat.set_shader_parameter(&"visibility_gain",p[9])
+		if _disc.visible:
+			solid_mat.set_shader_parameter(&"rim_night",p[10])
+			solid_mat.set_shader_parameter(&"rim_phase",p[32])
+			solid_mat.set_shader_parameter(&"reduced",bool(p[28]))
+	if _ice.visible:
+		_present_ice(p)
+	if _meteor.visible:
+		var mat: ShaderMaterial = _meteor.material_override
+		mat.set_shader_parameter(&"origin_dir",_vec(p,18))
+		mat.set_shader_parameter(&"tangent_dir",_vec(p,21))
+		mat.set_shader_parameter(&"age_ticks",p[24])
+		mat.set_shader_parameter(&"sky_gain",p[25])
+		mat.set_shader_parameter(&"pixel_height",p[27])
+	if p[29] > 0 and _player != null and not get_tree().paused and not _mix_updated.is_connected(_play_pressure):
+		_mix_updated.connect(_play_pressure, CONNECT_ONE_SHOT)
+
+
+func _play_pressure() -> void:
+	if _player == null or not is_instance_valid(_soundscape) or get_tree().paused:
+		return
+	var bus := AudioServer.get_bus_index(_soundscape.environment_bus())
+	if bus < 1 or AudioServer.is_bus_mute(bus) or AudioServer.is_bus_mute(0):
+		return
+	var gain := float(_soundscape.get("gain"))
+	if is_finite(gain) and gain > 0.:
+		_player.volume_db = linear_to_db(clampf(gain, 0., 1.))
+		_player.play()

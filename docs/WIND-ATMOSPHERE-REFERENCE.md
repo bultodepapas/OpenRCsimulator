@@ -10,7 +10,7 @@ The audit follows configuration → provider → session → stage airflow → l
 
 | Boundary | Current source and symbols | Responsibility |
 | --- | --- | --- |
-| Public weather configuration | [wind_config.gd](../app/physics/wind_config.gd): `validate`, `defaults`, `presets`, `upgrade_atmosphere`, `upgrade_column` | Complete versioned objects, typed finite bounds, explicit feature promotion; technical calm and interactive gentle defaults differ. |
+| Public weather configuration | [wind_config.gd](../app/physics/wind_config.gd): `validate`, `defaults`, `presets`, `upgrade_atmosphere`, `upgrade_column` | Complete versioned objects, typed finite bounds, explicit feature promotion; technical flights default to calm. |
 | Spatial admission | [wind_spatial_config.gd](../app/physics/wind_spatial_config.gd): `resolve`, `_validate_domain`, `_validate_events`, `_validate_thermal_coupling` | Canonical identity, flat datum, bounded domain, ordered agendas and law identifiers. |
 | Physical providers | [wind_field.gd](../app/physics/wind_field.gd): `sample_world`, `atmosphere`; [wind_spatial_field.gd](../app/physics/wind_spatial_field.gd): `sample_world`; [wind_thermal_field.gd](../app/physics/wind_thermal_field.gd): `_cell_velocity` | Pure queries of uniform or spatial velocity and uniform or column atmosphere. |
 | Shared environment | [environment.gd](../app/sim/environment.gd): `wind_world`, `air_world`, `wind`, `air` | Delegates weather and adds the session-owned OU sample once; physical ground/lake/course are separate queries. |
@@ -51,7 +51,9 @@ The ordinary flight tick is 240 Hz. RK stage queries use their own state and tim
 
 Legacy ranges: speed 0–15 m/s; FROM 0–360°; horizontal gust 0–8 m/s; upward gust −8…8 m/s; duration 0.5–20 s; period 0.5–120 s and at least duration; delay 0–3600 s. OU component RMS 0–3 m/s, tau 0.2–30 s, seed an exact uint32.
 
-`WindConfig.defaults()` is calm. `GENTLE_PRACTICE`, used by fresh interactive preferences, has 1.5 m/s FROM 090°, 0.6 m/s horizontal and 0.15 m/s upward gust peaks, 4 s duration, 14 s period, 3 s delay, RMS `[0.15,0.15,0.08]`, tau 3 s and seed 20261011. Direct technical flight starts from calm unless weather is supplied. These are authored inputs, not measurements.
+Fresh interactive preferences select **Normal**. On the eastbound Club runway its 1.5 m/s wind from 070° gives 1.41 m/s of headwind and 0.51 m/s from the left. The first gust starts at 2 s and repeats every 12 s. Each pulse lasts 4.5 s and adds up to 0.6 m/s horizontally and 0.15 m/s upward. Seeded turbulence has N/E/D RMS values of 0.15/0.15/0.08 m/s and a 1.7 s correlation time. These are authored practice settings. Saved weather takes precedence. Direct technical flights start in calm air unless weather is supplied. [Player presets](../app/environment/weather_presets.gd)
+
+The macOS ARM64 source editor uses the GDScript reference backend for Normal pending native qualification of this preset. [Mac native selection](../research/native-kernel/README.md#experimental-macos-arm64)
 
 ### Spatial parameters
 

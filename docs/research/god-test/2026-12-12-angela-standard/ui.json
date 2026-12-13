@@ -1,0 +1,355 @@
+{
+  "complete": true,
+  "errors": [],
+  "engine": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "graphics_auto": {
+    "format": "openrc-auto-graphics-report v1",
+    "inputs": {
+      "adapter": "Apple M1 (Apple7)",
+      "vendor": "Apple",
+      "adapter_key": "apple m1",
+      "gpu": {
+        "matched": true,
+        "id": "apple_m1",
+        "rel": 0.05995,
+        "vram_gb": 0,
+        "class": "integrated",
+        "normalized": "apple m1",
+        "provenance": "measured: M1 (7-core GPU) Forward+ and Mobile on Metal at 1080p, real route, beta2, cooled (DT-MAC-03b, 2026-11-18); not the Retina panel or fanless sustained play",
+        "family_only": false
+      },
+      "driver_info": [],
+      "os": "macOS",
+      "arm64": true,
+      "template": false,
+      "rendering_method": "mobile",
+      "rendering_driver": "metal",
+      "dynamic_resolution_supported": false,
+      "compatibility_adaptation_supported": false,
+      "metalfx_spatial_available": true,
+      "screen": [
+        2880,
+        1800
+      ],
+      "screen_scale": 2.0,
+      "refresh_hz": 60.0,
+      "window": [
+        2880,
+        1800
+      ],
+      "ram_physical_bytes": 8589934592,
+      "cpu_name": "Apple M1",
+      "cpu_threads": 8
+    },
+    "decisions": {
+      "renderer": "standard",
+      "scene_detail": "medium",
+      "first_run": {
+        "window_mode": "borderless"
+      },
+      "reasons": {
+        "renderer": "High is chosen automatically only on Windows and Linux x86_64",
+        "scene_detail": "apple_m1 (estimated 0.05× RTX 3090)"
+      }
+    },
+    "applied": {
+      "saved_renderer_mode": {
+        "mode": "auto",
+        "renderer": "",
+        "standard_method": "",
+        "high_blocked_build": "",
+        "auto_trial_build": ""
+      },
+      "scene_detail_automatic": {
+        "level": "medium",
+        "reason": "integrated GPU",
+        "detail": "apple_m1 (estimated 0.05× RTX 3090)"
+      },
+      "calibration": {}
+    }
+  },
+  "display": [
+    "macOS",
+    "Apple M1 (Apple7)",
+    "metal",
+    [
+      2880,
+      1800
+    ],
+    [
+      1920.0,
+      1200.0
+    ],
+    [
+      2880,
+      1800
+    ],
+    2.0
+  ],
+  "pause_s": 12,
+  "restored": true,
+  "birds_before": [
+    1,
+    14
+  ],
+  "birds_changed": [
+    0,
+    0
+  ],
+  "birds_reverted": [
+    1,
+    14
+  ],
+  "tree_detail": {
+    "before": "full",
+    "trial": "Off",
+    "restored": "full",
+    "registered_trees": 6
+  },
+  "launch_to_bridge_s": 22.773697292002907,
+  "script_sha256": "880f9d27b02ce76beafe7b2c83c145078545ebc18cf554a8f607250a9dd57ead",
+  "timing": "Host monotonic from bridge dispatch to semantic readiness and a subsequent Godot draw; frame rows are bridge process intervals including observer work.",
+  "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+  "shutdown": {
+    "stopped": true,
+    "pid": 73229,
+    "forced": false,
+    "launcher_exit_code": 0,
+    "crash": null,
+    "leaked_objects": 0
+  },
+  "raw_summary_sha256": "86ad5070fc49e031f305fc133a7573513a49804d0d70599133ce351e28634f15",
+  "actions": [
+    {
+      "action": "open-settings",
+      "checked": true,
+      "ready_ms": 292.968,
+      "ready_and_next_draw_ms": 348.127,
+      "frames": 6,
+      "max_ms": 225.48,
+      "p99_ms": 225.48,
+      "sample_status": "contiguous",
+      "raw_sha256": "00969852450d1ee5b98c9b9c7e8234310b33ddca56e68740153853f995ed83e7"
+    },
+    {
+      "action": "close-settings",
+      "checked": true,
+      "ready_ms": 73.782,
+      "ready_and_next_draw_ms": 123.013,
+      "frames": 6,
+      "max_ms": 25.84,
+      "p99_ms": 25.84,
+      "sample_status": "contiguous",
+      "raw_sha256": "d5352b4b0c0029c33f14ca54734cf2ee1acf3bd73068b1f277b073919e1a52c5"
+    },
+    {
+      "action": "open-controls",
+      "checked": true,
+      "ready_ms": 224.427,
+      "ready_and_next_draw_ms": 270.377,
+      "frames": 6,
+      "max_ms": 163.4,
+      "p99_ms": 163.4,
+      "sample_status": "contiguous",
+      "raw_sha256": "d423c065e9a0736051156efd60d6d64c5d902b0b6ccbf464b36ef30f63a341d2"
+    },
+    {
+      "action": "close-controls",
+      "checked": true,
+      "ready_ms": 82.966,
+      "ready_and_next_draw_ms": 129.02,
+      "frames": 6,
+      "max_ms": 36.66,
+      "p99_ms": 36.66,
+      "sample_status": "contiguous",
+      "raw_sha256": "b8131220087bfc7466411fa7773c4fb2b5e87909b8422a3b8d04e7aa2ede65fe"
+    },
+    {
+      "action": "open-help",
+      "checked": true,
+      "ready_ms": 117.66,
+      "ready_and_next_draw_ms": 163.819,
+      "frames": 6,
+      "max_ms": 67.53,
+      "p99_ms": 67.53,
+      "sample_status": "contiguous",
+      "raw_sha256": "991b33239b637fd59affcca8a36b0c67f9bbe9bf3c444cbd38dd871301f03fba"
+    },
+    {
+      "action": "close-help",
+      "checked": true,
+      "ready_ms": 70.326,
+      "ready_and_next_draw_ms": 116.29,
+      "frames": 6,
+      "max_ms": 23.48,
+      "p99_ms": 23.48,
+      "sample_status": "contiguous",
+      "raw_sha256": "e5a17809066adf4f5a5c939db44ec2d0bad9181e65e262818cd9b40379c9c885"
+    },
+    {
+      "action": "open-workshop",
+      "checked": true,
+      "ready_ms": 2728.916,
+      "ready_and_next_draw_ms": 2852.966,
+      "frames": 6,
+      "max_ms": 1396.51,
+      "p99_ms": 1396.51,
+      "sample_status": "contiguous",
+      "raw_sha256": "47e5ea666990b791aae6a3bc4ab3c7c960081d18f91f251fe7dab213673579b2"
+    },
+    {
+      "action": "close-workshop",
+      "checked": true,
+      "ready_ms": 76.741,
+      "ready_and_next_draw_ms": 119.7,
+      "frames": 6,
+      "max_ms": 27.53,
+      "p99_ms": 27.53,
+      "sample_status": "contiguous",
+      "raw_sha256": "93f1688da16d299df6eeb06d346b5ed47c85d8007ffe598028cae1f0563d3eda"
+    },
+    {
+      "action": "open-graphics-settings",
+      "checked": true,
+      "ready_ms": 154.476,
+      "ready_and_next_draw_ms": 200.395,
+      "frames": 6,
+      "max_ms": 101.03,
+      "p99_ms": 101.03,
+      "sample_status": "contiguous",
+      "raw_sha256": "db0b2aaeefc839ad8db78d166f313619ef76de0946a26269bc5bce580731c74f"
+    },
+    {
+      "action": "graphics-category",
+      "checked": true,
+      "ready_ms": 67.722,
+      "ready_and_next_draw_ms": 117.149,
+      "frames": 6,
+      "max_ms": 31.65,
+      "p99_ms": 31.65,
+      "sample_status": "contiguous",
+      "raw_sha256": "14caf9468c5f747d72b02911e020bce5b37422fb3556ff4770e3aded38b8546e"
+    },
+    {
+      "action": "birds-change",
+      "checked": true,
+      "ready_ms": 100.995,
+      "ready_and_next_draw_ms": 150.39,
+      "frames": 6,
+      "max_ms": 55.47,
+      "p99_ms": 55.47,
+      "sample_status": "contiguous",
+      "raw_sha256": "fd0332e1f7ffec00b21209b5d781c77bb5595f19981c502cc2b978e25f09f566"
+    },
+    {
+      "action": "birds-revert",
+      "checked": true,
+      "ready_ms": 131.486,
+      "ready_and_next_draw_ms": 180.713,
+      "frames": 7,
+      "max_ms": 81.31,
+      "p99_ms": 81.31,
+      "sample_status": "contiguous",
+      "raw_sha256": "a5b0b5db918dae3e2d71cb40629ef21165c2df568259685f705b86797a123349"
+    },
+    {
+      "action": "graphics-details",
+      "checked": true,
+      "ready_ms": 85.177,
+      "ready_and_next_draw_ms": 137.645,
+      "frames": 6,
+      "max_ms": 50.31,
+      "p99_ms": 50.31,
+      "sample_status": "contiguous",
+      "raw_sha256": "54f5be21961f1b8f4ad98d92773c3a453c2c60b0f5add4aaf6f5e7a4b88d0983"
+    },
+    {
+      "action": "tree-detail-change",
+      "checked": true,
+      "ready_ms": 102.395,
+      "ready_and_next_draw_ms": 148.558,
+      "frames": 6,
+      "max_ms": 56.43,
+      "p99_ms": 56.43,
+      "sample_status": "contiguous",
+      "raw_sha256": "8bfaf2e4fb77818719c36925a0321e1d9c9dc9beadb46b30dd77a9dc299df5ca"
+    },
+    {
+      "action": "tree-detail-revert",
+      "checked": true,
+      "ready_ms": 120.402,
+      "ready_and_next_draw_ms": 169.58,
+      "frames": 7,
+      "max_ms": 72.22,
+      "p99_ms": 72.22,
+      "sample_status": "contiguous",
+      "raw_sha256": "e82c852f17e3ddd00c40afc8f7d3d94796351dc050c0736a0f41d874cdc0693f"
+    },
+    {
+      "action": "close-graphics-settings",
+      "checked": true,
+      "ready_ms": 80.169,
+      "ready_and_next_draw_ms": 126.657,
+      "frames": 6,
+      "max_ms": 30.91,
+      "p99_ms": 30.91,
+      "sample_status": "contiguous",
+      "raw_sha256": "03bca8ef68a09dc841b4188dbe082591349fe53464d557afc67adc984fbde5a8"
+    },
+    {
+      "action": "select-corsair",
+      "checked": true,
+      "ready_ms": 6149.283,
+      "ready_and_next_draw_ms": 6213.437,
+      "frames": 214,
+      "max_ms": 282.11,
+      "p99_ms": 137.73,
+      "sample_status": "contiguous",
+      "raw_sha256": "e699b0fb37a9a310c5cedcc276947ba730aae398f0f4e4fbdae919e82173e91e"
+    },
+    {
+      "action": "open-skins",
+      "checked": true,
+      "ready_ms": 70.288,
+      "ready_and_next_draw_ms": 122.344,
+      "frames": 6,
+      "max_ms": 37.95,
+      "p99_ms": 37.95,
+      "sample_status": "contiguous",
+      "raw_sha256": "849e106e43aa8dfa7b49b70ea2517a1f1b8821e3c31a9253986f5916607748a0"
+    },
+    {
+      "action": "apply-skin-carbon",
+      "checked": true,
+      "ready_ms": 5491.138,
+      "ready_and_next_draw_ms": 5555.335,
+      "frames": 181,
+      "max_ms": 288.17,
+      "p99_ms": 246.02,
+      "sample_status": "contiguous",
+      "raw_sha256": "b37aa37d1dc2472610fc154686ee12c376e6ced3cdf2234352e8ef582ac2b9b0"
+    },
+    {
+      "action": "apply-skin-three_tone",
+      "checked": true,
+      "ready_ms": 5177.371,
+      "ready_and_next_draw_ms": 5220.259,
+      "frames": 169,
+      "max_ms": 284.95,
+      "p99_ms": 208.81,
+      "sample_status": "contiguous",
+      "raw_sha256": "f8d9ac98b8a8ba9cd76221f1c091eca6ea37845ebede135b824ea344783751db"
+    },
+    {
+      "action": "close-skins",
+      "checked": true,
+      "ready_ms": 70.362,
+      "ready_and_next_draw_ms": 116.841,
+      "frames": 6,
+      "max_ms": 38.3,
+      "p99_ms": 38.3,
+      "sample_status": "contiguous",
+      "raw_sha256": "356852ecc25842acb6c34e1b1054ed06c09dd4260b5e3e47f8e19e1a1d993172"
+    }
+  ]
+}

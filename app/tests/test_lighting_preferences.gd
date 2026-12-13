@@ -22,11 +22,12 @@ func _run() -> void:
 	_check("missing file uses global aircraft-lighting defaults",
 		defaults.aircraft_lighting_quality == "standard"
 		and defaults.aircraft_lighting_reduced_flashes == false
-		and defaults.aircraft_lighting_show_vfx == true)
+		and defaults.aircraft_lighting_show_vfx == true and defaults.aircraft_lighting_quality_source == "inherited")
 	_check("quality choices and config suffixes are public and stable",
 		DisplayPreferences.LIGHTING_QUALITY_LEVELS == ["low", "standard", "high"]
 		and DisplayPreferences.AIRCRAFT_LIGHTING_FILE_KEYS == {
 			"aircraft_lighting_quality": "quality",
+			"aircraft_lighting_quality_source": "quality_source",
 			"aircraft_lighting_reduced_flashes": "reduced_flashes",
 			"aircraft_lighting_show_vfx": "show_vfx",
 		})
@@ -89,6 +90,17 @@ func _run() -> void:
 		and reloaded.max_fps == 120
 		and reloaded.camera_fov == 70)
 
+	var old_quality := ConfigFile.new()
+	old_quality.set_value("meta", "schema", 1)
+	old_quality.set_value("aircraft_lighting", "quality", "low")
+	_check("old aircraft quality fixture saves", old_quality.save(PREFS) == OK)
+	var old_store := DisplayPreferences.new(PREFS)
+	var manual := old_store.config.duplicate()
+	manual.scene_lights = "5"
+	_check("Manual Maximum preserves ambiguous saved aircraft Low", old_store.save(manual) == OK
+		and DisplayPreferences.load_from(PREFS).aircraft_lighting_quality == "low"
+		and DisplayPreferences.load_from(PREFS).aircraft_lighting_quality_source == "legacy")
+
 	var invalid := ConfigFile.new()
 	invalid.set_value("meta", "schema", 1)
 	invalid.set_value("display", "window_mode", "borderless")
@@ -99,7 +111,7 @@ func _run() -> void:
 	_check("malformed lighting fixture saves", invalid.save(PREFS) == OK)
 	var recovered := DisplayPreferences.load_from(PREFS)
 	_check("bad enum and bool each fall back independently",
-		recovered.aircraft_lighting_quality == "standard"
+		recovered.aircraft_lighting_quality == "standard" and recovered.aircraft_lighting_quality_source == "legacy"
 		and recovered.aircraft_lighting_reduced_flashes == false
 		and recovered.aircraft_lighting_show_vfx == false
 		and recovered.window_mode == "borderless"

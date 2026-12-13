@@ -108,6 +108,21 @@ func _run() -> void:
 	propeller.rotate_z(-1.0)
 
 	root.add_child(plane)
+	var view := SubViewport.new()
+	root.add_child(view)
+	view.size_2d_override = Vector2i(1920, 1080)
+	view.size_2d_override_stretch = true
+	var ortho := Camera3D.new()
+	view.add_child(ortho)
+	ortho.set_orthogonal(2.0, 0.1, 100.0)
+	var model_scale := plane.global_basis.get_scale().x
+	for height: int in [1080, 1440, 2160]:
+		view.size = Vector2i(height * 16 / 9, height)
+		for render_scale: float in [1.0, 0.75]:
+			view.scaling_3d_scale = render_scale
+			var expected := 2.0 * view.mesh_lod_threshold / (height * render_scale * model_scale)
+			_expect(is_equal_approx(shell.view_error(ortho, view), expected), "orthographic LOD follows render pixels at %d × %s" % [height, render_scale])
+	view.free()
 	_view(shell, Shell.BASE_ERROR_M * 0.4)
 	await _frames(2)
 	_expect(not shell.active, "a close view draws the separate meshes")

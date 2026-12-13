@@ -1,0 +1,6 @@
+Nettle Plant — Rico Cilliers (model), Rob Tuytel (photography), Poly Haven.
+CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/
+Source https://polyhaven.com/a/nettle_plant
+Files https://api.polyhaven.com/files/nettle_plant
+Two orthographic cutouts baked from nettle_plant_tall_a_LOD0 with its original
+colour and alpha, grounded and fitted to the installed height.

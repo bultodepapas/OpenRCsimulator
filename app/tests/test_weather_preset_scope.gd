@@ -1,6 +1,7 @@
 ## A11 R01: wind presets preserve atmosphere values and pending edits through real controls.
 extends SceneTree
 
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const Weather := preload("res://physics/wind_config.gd")
 const Dialog := preload("res://ui/weather_dialog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
@@ -94,7 +95,7 @@ func _select(picker: OptionButton, index: int) -> void:
 
 
 func _preset(dialog: CanvasLayer, id: String) -> void:
-	var entries: Array[Dictionary] = Weather.presets()
+	var entries: Array[Dictionary] = WeatherPresets.entries()
 	for index: int in entries.size():
 		if entries[index].id == id:
 			await _select(dialog.preset_picker, index + 1)
@@ -124,7 +125,7 @@ func _edit(edit: LineEdit, value: String) -> void:
 func _preset_matrix() -> void:
 	var column: Dictionary = Weather.upgrade_column(_custom(), {atmosphere_mode = "standard_column"})
 	for source: Dictionary in [_custom(), column]:
-		for entry: Dictionary in Weather.presets():
+		for entry: Dictionary in WeatherPresets.entries():
 			if entry.id in COMPOSITE:
 				continue
 			var dialog: CanvasLayer = await _open(source)

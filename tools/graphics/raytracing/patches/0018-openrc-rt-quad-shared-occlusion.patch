@@ -1,0 +1,342 @@
+OpenRC ray-tracing lane, patch 0018: quad-shared ambient and specular occlusion (VQ-RT-S7 defect D3)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0011 and 0013-0017 (there is no 0012).
+It changes the Forward+ scene shader, one line of RenderForwardClustered and three descriptions.
+
+Cause (docs/research/ray-tracing/VQ-RT-S7): in the Full mode close-up on the RTX 3090 the white fin of the Ugly Stik is
+covered in single-pixel speckle. The ambient term traces 4 cosine-weighted rays per pixel with a per-pixel rotation, so
+inside the 1.5 m range of the fuselage and tailplane every pixel draws its own 4-sample estimate; the specular term
+traces 1 ray on the reflection axis, so its blocked/unblocked edge follows the per-pixel shading normal. Without
+temporal accumulation nothing filters either.
+
+The ambient and specular terms now share their rays within each 2x2 pixel quad, as 0009 does for lamp shadows:
+- At the top of each function, before any early-out, the quad's four invocations exchange their geometric normal and
+  view distance (subgroupQuadSwapHorizontal/Vertical/Diagonal) when all four are active there (subgroupBallot, the test
+  0009 uses, now openrc_rt_quad_complete()). A neighbour is a peer when both are covered pixels (helper invocations are
+  never peers), their geometric normals are within about 25 degrees (cos 0.906) and their view distances within 5 %.
+- A fragment with at least one peer traces every fourth point of one spiral of 4 x samples per quad, rotated per quad
+  (the PCG hash of the quad coordinates and frame_index, with each term's own salt), the same rays per fragment as
+  before. Specular then spreads even one sample inside its cone of tangent roughness^2, so one ray behaves like four.
+- The function no longer returns early when no caster is reachable: such a fragment contributes its exact result
+  (zero occlusion; unblocked rays, counted above the surface as before) to the quad. At the end each fragment adds its
+  peers' raw sums (openrc_rt_quad_sum(), again only when all four invocations reach the call): ambient occlusion and
+  ray count; specular blocked weight, blocked albedo, ray count and blocked emission. Dividing by the rays traced
+  together keeps the hit colour weighted by blockage, so a quad edge shows no coloured fringe.
+- A fragment with no peer (silhouette, crease, depth step, a quad split by control flow such as the roughness cut, a
+  discard or the screen edge) keeps the per-pixel sampling of 0004/0007/0010 bit for bit.
+openrc_rt_set_debug_flags() bit 1 turns the sharing off, for A/B captures; the per-pixel path is then the previous
+image exactly. The sun and lamp terms are unchanged (0009's quad mean now calls openrc_rt_quad_complete()).
+Requires the subgroup quad and ballot operations 0009 already requires. No dynamic vector index is introduced, so
+re-spirv still specializes the scene pipelines (patch 0005). Everything stays behind OPENRC_RT_QUERY and
+sc_openrc_rt_active(): with rendering/openrc/ray_tracing/scene_queries off nothing changes.
+
+Checked 13 December 2026 on Windows, RTX 3090, driver 621.40, on top of 0001-0011 and 0013-0017 (VQ-RT-S7 run 13,
+46 steps passed): the shader compiles without errors; F2 90 passed, 0 failed; feature off (--rt=off) the game capture
+equals the official engine's byte for byte; with debug flag bit 1 the Full-mode close-up equals the 0017 build's byte
+for byte; with sharing the white fin's speckle is mostly gone. Cost, scripted flight, Full High, two interleaved
+rounds, frame p50: -0.004 ms at 1080p and -0.003 ms at 4K against the same build with sharing off, +0.015 and
++0.006 ms against the 0017 build; all inside the run-to-run spread.
+Built on the Linux RTX 3060 Ti host as well, not run there.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 9d811f8..36bbb7f 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3111,7 +3111,7 @@
+ 			<param index="2" name="strength" type="float" />
+ 			<description>
+ 				Sets the ray-traced ambient visibility: geometry in the scene set with [method openrc_rt_set_scene] occludes ambient light on nearby receivers. [param samples] (clamped to [code]0..16[/code], [code]0[/code] disables it) cosine-weighted rays of length [param range_m] (clamped to [code]0.05..10[/code] meters) are traced per fragment; a hit at distance [code]t[/code] occludes by [code]1 - t / range_m[/code]. The visibility is [code]1 - strength * occlusion[/code] ([param strength] clamped to [code]0..1[/code]).
+-				It is combined with screen-space ambient occlusion by taking the minimum, so it scales the same terms as SSAO and also works with SSAO disabled. Only receivers within [param range_m] of a caster sphere are traced.
++				It is combined with screen-space ambient occlusion by taking the minimum, so it scales the same terms as SSAO and also works with SSAO disabled. Only receivers within [param range_m] of a caster sphere are traced. The four pixels of a 2×2 quad whose surfaces face alike (geometric normals within about 25°, view distances within 5%) share their rays: each traces every fourth direction of one spiral of [code]4 * samples[/code] and the occlusion is averaged over them, so the result shows a fine 2×2 texture instead of single-pixel grain at the same ray count.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+ 		</method>
+@@ -3137,7 +3137,7 @@
+ 			<return type="void" />
+ 			<param index="0" name="flags" type="int" />
+ 			<description>
+-				Developer check of the traced terms' early-outs. Every term first tests one sphere that encloses all caster spheres, then the caster spheres; with bit 0 of [param flags] set, both tests pass for every fragment, so an image traced with and without the early-outs can be compared: where shadows fall they must be identical. Other bits are ignored; the default is [code]0[/code]. It costs a full trace of every fragment while set.
++				Developer check of the traced terms' early-outs. Every term first tests one sphere that encloses all caster spheres, then the caster spheres; with bit 0 of [param flags] set, both tests pass for every fragment, so an image traced with and without the early-outs can be compared: where shadows fall they must be identical. Bit 1 turns off the 2×2 quad sharing of the ambient and specular rays, so each pixel uses only its own rays, for comparison captures. Other bits are ignored; the default is [code]0[/code]. It costs a full trace of every fragment while set.
+ 				[method openrc_rt_get_status] reports [code]debug_flags[/code], the enclosing [code]caster_bound[/code] ([Vector4], centre in [code]xyz[/code], radius in [code]w[/code]) and the published [code]caster_spheres[/code] ([PackedVector4Array]). With the engine scene, spheres that one sphere nearly contains are merged even below the limit of sixteen, the reduction runs again only when an instance's sphere changed, and [code]sphere_reduction_reused[/code] tells whether the last frame reused it.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code].
+ 			</description>
+@@ -3197,7 +3197,7 @@
+ 			<param index="3" name="strength" type="float" />
+ 			<param index="4" name="hit_color" type="bool" default="true" />
+ 			<description>
+-				Sets the ray-traced specular visibility: geometry in the scene set with [method openrc_rt_set_scene] blocks the sky and reflection-probe reflection of glossy receivers near it. For fragments whose roughness is below [param max_roughness] (clamped to [code]0.02..1[/code]), [param samples] (clamped to [code]0..4[/code], [code]0[/code] disables it) rays of length [param range_m] (clamped to [code]0.05..100[/code] meters) are traced in the direction in which the sky reflection is looked up: the view direction reflected about the shading normal and bent toward it by [code]roughness * roughness[/code]. One sample traces that axis; more samples spread inside a cone whose half-angle has the tangent [code]roughness * roughness[/code], rotated per pixel. Rays below the geometric surface are not traced. A hit within the first half of [param range_m] blocks its ray; beyond that its weight falls linearly to zero at [param range_m]. The visibility is [code]1 - strength * blocked[/code] ([param strength] clamped to [code]0..1[/code]); it fades in as the roughness falls from [param max_roughness] to [code]0.75 * max_roughness[/code].
++				Sets the ray-traced specular visibility: geometry in the scene set with [method openrc_rt_set_scene] blocks the sky and reflection-probe reflection of glossy receivers near it. For fragments whose roughness is below [param max_roughness] (clamped to [code]0.02..1[/code]), [param samples] (clamped to [code]0..4[/code], [code]0[/code] disables it) rays of length [param range_m] (clamped to [code]0.05..100[/code] meters) are traced in the direction in which the sky reflection is looked up: the view direction reflected about the shading normal and bent toward it by [code]roughness * roughness[/code]. One sample traces that axis; more samples spread inside a cone whose half-angle has the tangent [code]roughness * roughness[/code], rotated per pixel. The four pixels of a 2×2 quad whose surfaces face alike (geometric normals within about 25°, view distances within 5%) share their rays instead: each traces every fourth direction of one cone spiral of [code]4 * samples[/code] rotated per quad, and the blocked weight and hit light are averaged over the rays they traced together. Rays below the geometric surface are not traced. A hit within the first half of [param range_m] blocks its ray; beyond that its weight falls linearly to zero at [param range_m]. The visibility is [code]1 - strength * blocked[/code] ([param strength] clamped to [code]0..1[/code]); it fades in as the roughness falls from [param max_roughness] to [code]0.75 * max_roughness[/code].
+ 				The engine's specular occlusion becomes the minimum of its own value and this visibility, so a reflection that ambient occlusion already darkens is not darkened twice; where a material disables specular occlusion, the visibility applies alone. It scales only what specular occlusion scales: the base layer's sky, reflection-probe and global-illumination reflection. Direct light, ambient light, emission, screen-space reflections, fog and the clearcoat layer are unchanged, and vertex-lit materials do not receive it. Only receivers within [param range_m] of a caster sphere whose reflection cone can reach that sphere are traced.
+ 				If [param hit_color] is [code]true[/code], the blocked part of the reflection shows the caster instead of black: each blocking ray adds, with its block weight, the light of a diffuse surface with the hit caster's colour (see [method instance_set_openrc_rt_caster_color]; a grey of linear albedo [code]0.35[/code] for a TLAS set with [method openrc_rt_set_scene], whose instance custom indices are left to the application). That surface is lit by the environment's ambient light, read from the sky in the direction back along the ray, and by the sun (the directional light matched as for the sun's visibility) with a fixed Lambert factor, as its normal is unknown, and without shadowing. The base layer's reflection becomes [code]reflection * min(specular_occlusion, visibility) + hit[/code]: [code]hit[/code], the hit light averaged over the traced rays and scaled like the blocked part (by [param strength] and the roughness fade), is not darkened by specular occlusion, is weighted like the sky reflection (Fresnel and roughness), and is replaced by screen-space reflections where they have data. Per colour channel it never exceeds what a white diffuse surface in the blocked part of the reflection would add. If [param hit_color] is [code]false[/code], the blocked part stays dark.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index a8eb50e..4d7811e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5655,7 +5655,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	openrc_rt.ubo.debug_flags = (uint32_t)p_flags & 1u;
++	openrc_rt.ubo.debug_flags = (uint32_t)p_flags & 3u; // 0018: bit 1 turns off the quad sharing of ambient and specular rays.
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index bb0795b..d1eb8f4 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1283,14 +1283,55 @@ bool openrc_rt_light_ray(vec3 origin, vec3 target, float skip, uint ray_type) {
+ 	return rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT;
+ }
+ 
+-// Mean of `value` over the covered pixels of this 2x2 pixel quad, when all four of its invocations reach this call
+-// (otherwise `value`). Helper invocations take part in the exchange but not in the mean.
+-float openrc_rt_quad_mean(float value) {
++// True when all four invocations of this 2x2 pixel quad are active at this call, so quad operations made right after
++// it, at the same point of control flow, exchange defined values.
++bool openrc_rt_quad_complete() {
+ 	uvec4 present = subgroupBallot(true);
+ 	uint quad_base = gl_SubgroupInvocationID & ~3u;
+ 	// Bit extracts, not a dynamic uvec4 index: re-spirv cannot specialize OpVectorExtractDynamic.
+-	if (!(subgroupBallotBitExtract(present, quad_base) && subgroupBallotBitExtract(present, quad_base + 1u) &&
+-				subgroupBallotBitExtract(present, quad_base + 2u) && subgroupBallotBitExtract(present, quad_base + 3u))) {
++	return subgroupBallotBitExtract(present, quad_base) && subgroupBallotBitExtract(present, quad_base + 1u) &&
++			subgroupBallotBitExtract(present, quad_base + 2u) && subgroupBallotBitExtract(present, quad_base + 3u);
++}
++
++// OpenRC (0018): whether two quad neighbours may share their ambient and specular rays. Both must be covered pixels
++// (a helper invocation carries w < 0), with geometric normals within about 25 degrees (cos 0.906) and view distances
++// within 5 %, so a silhouette, a crease or a depth step keeps its own estimate. Symmetric: both sides agree.
++bool openrc_rt_quad_alike(vec4 a, vec4 b) {
++	return a.w >= 0.0 && b.w >= 0.0 && dot(a.xyz, b.xyz) > 0.906 && abs(a.w - b.w) <= 0.05 * max(a.w, b.w);
++}
++
++// OpenRC (0018): the quad neighbours this fragment shares its ambient or specular rays with: bit 0 the horizontal,
++// bit 1 the vertical, bit 2 the diagonal neighbour; 0 when the quad is not complete here or debug flag bit 1 is set.
++// Taken before any early-out, so that every fragment of a sharing quad also reaches openrc_rt_quad_sum().
++uint openrc_rt_quad_peers(vec3 world_geometric_normal, float view_distance) {
++	if ((openrc_rt.debug_flags & 2u) != 0u || !openrc_rt_quad_complete()) {
++		return 0u;
++	}
++	vec4 key = vec4(world_geometric_normal, gl_HelperInvocation ? -1.0 : view_distance);
++	vec4 key_h = subgroupQuadSwapHorizontal(key);
++	vec4 key_v = subgroupQuadSwapVertical(key);
++	vec4 key_d = subgroupQuadSwapDiagonal(key);
++	return (openrc_rt_quad_alike(key, key_h) ? 1u : 0u) | (openrc_rt_quad_alike(key, key_v) ? 2u : 0u) |
++			(openrc_rt_quad_alike(key, key_d) ? 4u : 0u);
++}
++
++// OpenRC (0018): `value` plus that of each neighbour in `peers` (openrc_rt_quad_peers()), when all four invocations of
++// the quad reach this call; otherwise `value`. A fragment with no peers still takes part in the exchange.
++vec4 openrc_rt_quad_sum(uint peers, vec4 value) {
++	if (!openrc_rt_quad_complete()) {
++		return value;
++	}
++	vec4 value_h = subgroupQuadSwapHorizontal(value);
++	vec4 value_v = subgroupQuadSwapVertical(value);
++	vec4 value_d = subgroupQuadSwapDiagonal(value);
++	return value + ((peers & 1u) != 0u ? value_h : vec4(0.0)) + ((peers & 2u) != 0u ? value_v : vec4(0.0)) +
++			((peers & 4u) != 0u ? value_d : vec4(0.0));
++}
++
++// Mean of `value` over the covered pixels of this 2x2 pixel quad, when all four of its invocations reach this call
++// (otherwise `value`). Helper invocations take part in the exchange but not in the mean.
++float openrc_rt_quad_mean(float value) {
++	if (!openrc_rt_quad_complete()) {
+ 		return value;
+ 	}
+ 	float weight = gl_HelperInvocation ? 0.0 : 1.0;
+@@ -1384,11 +1425,14 @@ float openrc_rt_positional_visibility(float light_slot) {
+ 
+ // Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at
+ // distance t within ambient_range occludes by 1 - t / ambient_range, so far occluders fade out.
++// 0018: the fragments of a 2x2 quad whose surfaces are alike share their rays: each traces every fourth direction of
++// one spiral of 4 x ambient_samples per quad and the occlusion is averaged over them, with the same rays per fragment.
+ float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
+ 	uint sample_count = min(openrc_rt.ambient_samples, 16u);
+ 	if (openrc_rt.enabled == 0u || sample_count == 0u) {
+ 		return 1.0;
+ 	}
++	uint peers = openrc_rt_quad_peers(world_geometric_normal, view_distance);
+ 
+ 	float range = openrc_rt.ambient_range;
+ 	// Same capped normal offset as the shadow queries.
+@@ -1405,35 +1449,53 @@ float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_nor
+ 			break;
+ 		}
+ 	}
+-	if (!reachable) {
+-		return 1.0;
+-	}
+-
+-	uvec2 pixel = uvec2(gl_FragCoord.xy);
+-	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x85EBCA6Bu)));
+-	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+-
+-	vec3 axis_z = world_geometric_normal;
+-	vec3 axis_x = normalize(cross(abs(axis_z.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), axis_z));
+-	vec3 axis_y = cross(axis_z, axis_x);
+ 
++	// No early return: an untraced fragment of a sharing quad still takes part with its exact zero occlusion.
+ 	float occlusion = 0.0;
+-	for (uint i = 0u; i < sample_count; i++) {
+-		// Cosine-weighted hemisphere: a Vogel point on the unit disc lifted onto the hemisphere (Malley's method).
+-		float disc_radius = sqrt((float(i) + 0.5) / float(sample_count));
+-		float disc_angle = float(i) * 2.3999632 + rotation;
+-		vec3 ray_dir = normalize((axis_x * cos(disc_angle) + axis_y * sin(disc_angle)) * disc_radius + axis_z * sqrt(max(1.0 - disc_radius * disc_radius, 0.0)));
++	if (reachable) {
++		uvec2 pixel = uvec2(gl_FragCoord.xy);
++		// Alone: one spiral of sample_count directions rotated per pixel. Sharing (0018): one spiral of
++		// 4 x sample_count rotated per quad, of which this fragment traces every fourth point from its quad position.
++		uint lane = 0u;
++		uint stride = 1u;
++		uint seed = 0u;
++		if (peers != 0u) {
++			uvec2 quad = pixel >> 1u;
++			seed = openrc_rt_hash(quad.x ^ openrc_rt_hash(quad.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x85EBCA6Bu)));
++			lane = (pixel.x & 1u) | ((pixel.y & 1u) << 1u);
++			stride = 4u;
++		} else {
++			seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x85EBCA6Bu)));
++		}
++		float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++		float total = float(sample_count * stride);
+ 
+-		// Closest hit, not the first one: the occlusion weight needs the hit distance.
+-		rayQueryEXT ray_query;
+-		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_AMBIENT, gl_RayFlagsNoneEXT), openrc_rt_cull_mask(OPENRC_RT_RAY_AMBIENT), origin, 0.0, ray_dir, range);
+-		OPENRC_RT_TRAVERSE(ray_query)
+-		if (rayQueryGetIntersectionTypeEXT(ray_query, true) != gl_RayQueryCommittedIntersectionNoneEXT) {
+-			occlusion += 1.0 - rayQueryGetIntersectionTEXT(ray_query, true) / range;
++		vec3 axis_z = world_geometric_normal;
++		vec3 axis_x = normalize(cross(abs(axis_z.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), axis_z));
++		vec3 axis_y = cross(axis_z, axis_x);
++
++		for (uint k = 0u; k < sample_count; k++) {
++			// Cosine-weighted hemisphere: a Vogel point on the unit disc lifted onto the hemisphere (Malley's method).
++			float i = float(k * stride + lane);
++			float disc_radius = sqrt((i + 0.5) / total);
++			float disc_angle = i * 2.3999632 + rotation;
++			vec3 ray_dir = normalize((axis_x * cos(disc_angle) + axis_y * sin(disc_angle)) * disc_radius + axis_z * sqrt(max(1.0 - disc_radius * disc_radius, 0.0)));
++
++			// Closest hit, not the first one: the occlusion weight needs the hit distance.
++			rayQueryEXT ray_query;
++			rayQueryInitializeEXT(ray_query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_AMBIENT, gl_RayFlagsNoneEXT), openrc_rt_cull_mask(OPENRC_RT_RAY_AMBIENT), origin, 0.0, ray_dir, range);
++			OPENRC_RT_TRAVERSE(ray_query)
++			if (rayQueryGetIntersectionTypeEXT(ray_query, true) != gl_RayQueryCommittedIntersectionNoneEXT) {
++				occlusion += 1.0 - rayQueryGetIntersectionTEXT(ray_query, true) / range;
++			}
+ 		}
+ 	}
+ 
+-	return 1.0 - openrc_rt.ambient_strength * (occlusion / float(sample_count));
++	// Occlusion and rays summed over this fragment and its peers; helper invocations add nothing.
++	float own_weight = gl_HelperInvocation ? 0.0 : 1.0;
++	vec4 sum = openrc_rt_quad_sum(peers, vec4(occlusion, float(sample_count), 0.0, 0.0) * own_weight);
++	float mean = sum.y > 0.0 ? sum.x / sum.y : occlusion / float(sample_count);
++	return 1.0 - openrc_rt.ambient_strength * mean;
+ }
+ 
+ #ifndef USE_VERTEX_LIGHTING
+@@ -1497,6 +1559,9 @@ vec3 openrc_rt_white_hit_radiance(vec3 world_facing) {
+ // `r_blocked_albedo` is the sum over traced rays of block weight times the hit caster's linear albedo, divided by the
+ // rays traced (each channel at most 1 - visibility); zero unless specular_hit_color is on. `r_blocked_emission` is the
+ // same sum of the hit casters' emissions (0016; engine scene only, before exposure), zero without emissive casters.
++// 0018: the fragments of a 2x2 quad whose surfaces are alike share their rays: each traces every fourth direction of one
++// cone spiral of 4 x specular_samples per quad, and the blocked weight, hit colour and hit emission are summed over
++// them and divided by the rays they traced together. One sample then spreads inside the cone like four.
+ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, out vec3 r_blocked_albedo, out vec3 r_blocked_emission) {
+ 	r_blocked_albedo = vec3(0.0);
+ 	r_blocked_emission = vec3(0.0);
+@@ -1504,9 +1569,11 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 	if (openrc_rt.enabled == 0u || sample_count == 0u) {
+ 		return 1.0;
+ 	}
++	uint peers = openrc_rt_quad_peers(world_geometric_normal, view_distance);
++	uint stride = peers != 0u ? 4u : 1u;
+ 
+ 	float range = openrc_rt.specular_range;
+-	float tan_cone = sample_count > 1u ? roughness * roughness : 0.0;
++	float tan_cone = sample_count * stride > 1u ? roughness * roughness : 0.0;
+ 	// Same capped normal offset as the shadow queries.
+ 	vec3 origin = world_position + world_geometric_normal * min(0.004 + 0.002 * view_distance, 0.05);
+ 
+@@ -1527,36 +1594,43 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 			break;
+ 		}
+ 	}
+-	if (!reachable) {
+-		return 1.0;
+-	}
++	// No early return: an untraced fragment of a sharing quad still takes part, its rays counted as unblocked.
+ 
+ 	float rotation = 0.0;
++	uint lane = 0u;
+ 	vec3 disc_x = vec3(0.0);
+ 	vec3 disc_y = vec3(0.0);
+-	if (sample_count > 1u) {
++	if (sample_count * stride > 1u) {
+ 		uvec2 pixel = uvec2(gl_FragCoord.xy);
+-		uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0xC2B2AE35u)));
++		// Alone: rotated per pixel. Sharing (0018): rotated per quad, this fragment taking every fourth point.
++		uvec2 cell = peers != 0u ? pixel >> 1u : pixel;
++		uint seed = openrc_rt_hash(cell.x ^ openrc_rt_hash(cell.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0xC2B2AE35u)));
+ 		rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++		lane = peers != 0u ? (pixel.x & 1u) | ((pixel.y & 1u) << 1u) : 0u;
+ 		disc_x = normalize(cross(abs(world_reflection.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), world_reflection));
+ 		disc_y = cross(world_reflection, disc_x);
+ 	}
++	float total = float(sample_count * stride);
+ 
+ 	float traced = 0.0;
+ 	float blocked = 0.0;
+ 	vec3 blocked_albedo = vec3(0.0);
+ 	vec3 blocked_emission = vec3(0.0);
+-	for (uint i = 0u; i < OPENRC_RT_SPECULAR_MAX_SAMPLES; i++) {
+-		if (i >= sample_count) {
++	for (uint k = 0u; k < OPENRC_RT_SPECULAR_MAX_SAMPLES; k++) {
++		if (k >= sample_count) {
+ 			break;
+ 		}
+-		float disc_radius = sqrt((float(i) + 0.5) / float(sample_count)) * tan_cone;
+-		float disc_angle = float(i) * 2.3999632 + rotation;
++		float i = float(k * stride + lane);
++		float disc_radius = sqrt((i + 0.5) / total) * tan_cone;
++		float disc_angle = i * 2.3999632 + rotation;
+ 		vec3 ray_dir = normalize(world_reflection + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius);
+ 		if (dot(ray_dir, world_geometric_normal) <= 0.0) {
+ 			continue; // Below the geometric surface (normal maps at grazing angles): no information.
+ 		}
+ 		traced += 1.0;
++		if (!reachable) {
++			continue; // No caster within reach of this cone: the ray is unblocked.
++		}
+ 
+ 		// Closest hit, not the first one: the fade near the end of the range needs the hit distance.
+ 		rayQueryEXT ray_query;
+@@ -1583,11 +1657,20 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 		}
+ 	}
+ 
+-	if (traced > 0.0) {
+-		r_blocked_albedo = blocked_albedo / traced;
+-		r_blocked_emission = blocked_emission / traced;
++	// Sums over this fragment and its peers; helper invocations add nothing. Dividing by the rays traced together keeps
++	// the hit colour weighted by blockage, so a quad edge shows no coloured fringe.
++	float own_weight = gl_HelperInvocation ? 0.0 : 1.0;
++	vec4 sum_blocked = openrc_rt_quad_sum(peers, vec4(blocked, blocked_albedo) * own_weight);
++	vec4 sum_traced = openrc_rt_quad_sum(peers, vec4(traced, blocked_emission) * own_weight);
++	if (sum_traced.x <= 0.0) {
++		sum_blocked = vec4(blocked, blocked_albedo);
++		sum_traced = vec4(traced, blocked_emission);
++	}
++	if (sum_traced.x > 0.0) {
++		r_blocked_albedo = sum_blocked.yzw / sum_traced.x;
++		r_blocked_emission = sum_traced.yzw / sum_traced.x;
+ 	}
+-	return traced > 0.0 ? 1.0 - blocked / traced : 1.0;
++	return sum_traced.x > 0.0 ? 1.0 - sum_blocked.x / sum_traced.x : 1.0;
+ }
+ #endif // !USE_VERTEX_LIGHTING
+ #endif // OPENRC_RT_QUERY

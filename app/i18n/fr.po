@@ -1054,6 +1054,18 @@ msgstr "Heure de la journée : %s"
 msgid "Day"
 msgstr "Jour"
 
+msgid "Mountain rainbow"
+msgstr "Arc-en-ciel sur les montagnes"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "Des arcs-en-ciel pourront apparaître au-dessus des crêtes du Club lors du prochain vol. Essayez Midi d’hiver nordique avec un ciel dégagé."
+
+msgid "Northern winter noon"
+msgstr "Midi d’hiver nordique"
+
+msgid "Winter noon"
+msgstr "Midi d’hiver"
+
 msgid "Golden hour"
 msgstr "Heure dorée"
 
@@ -3147,6 +3159,9 @@ msgstr "Trim des ailerons : %+.1f%%"
 
 msgid "Aileron trim: left / right"
 msgstr "Trim des ailerons : gauche / droite"
+
+msgid "Random sky at startup"
+msgstr "Ciel aléatoire au démarrage"
 
 msgid "Sky & clouds"
 msgstr "Ciel et nuages"
@@ -5931,6 +5946,9 @@ msgstr "Rechercher des configurations enregistrées"
 
 msgid "Favorites only"
 msgstr "Favoris uniquement"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Ajoutez cette peinture aux favoris pour l’utiliser au démarrage. Sans favori, le jeu choisit une peinture au hasard."
 
 msgid "Add favorite"
 msgstr "Ajouter aux favoris"
@@ -15003,8 +15021,11 @@ msgstr "Qualité du ray tracing"
 msgid "Aircraft shadows"
 msgstr "Ombres de l’avion"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "Expérimental. Calcule l’ombre solaire de l’avion par ray tracing sur les cartes graphiques compatibles. Les graphismes automatiques ne l’activent jamais. Les modifications s’appliquent au prochain vol."
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Expérimental. « Ombres de l’avion » calcule l’ombre solaire de l’avion par ray tracing sur les cartes graphiques compatibles. « Complet » calcule aussi le terrain, la végétation, les lumières de nuit, l’ombrage ambiant et les reflets ; il nécessite la version avec ray tracing et, sans elle, ne calcule que l’ombre de l’avion. Les graphismes automatiques ne l’activent jamais. Les modifications s’appliquent au prochain vol."
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "Cette version ne contient pas le moteur de ray tracing ; seule l’ombre de l’avion est calculée par ray tracing."
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "Une qualité supérieure trace plus de rayons pour des bords d’ombre plus doux et utilise plus de temps GPU."
@@ -15116,3 +15137,222 @@ msgstr "Tous les feux"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "Installez le kit amovible pour utiliser ses LED."
+
+msgid "Scene lights"
+msgstr "Éclairage de la scène"
+
+msgid "Current lighting"
+msgstr "Éclairage actuel"
+
+msgid "1 Essential"
+msgstr "1 Essentiel"
+
+msgid "2 Nearby"
+msgstr "2 Proximité"
+
+msgid "3 Balanced"
+msgstr "3 Équilibré"
+
+msgid "4 Decorative"
+msgstr "4 Décoratif"
+
+msgid "5 Maximum"
+msgstr "5 Maximum"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "En mode automatique, l’éclairage de la scène régit la lumière projetée par l’avion. Choisissez Faible pour conserver uniquement les LED et les phares d’atterrissage."
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "Éclairage de la scène : demandé %s → actif %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "Cette session utilise l’éclairage de scène d’origine."
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "L’éclairage de l’avion est réglé sur Faible. Choisissez Automatique dans Éclairage pour permettre à l’avion d’éclairer son environnement."
+
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "Les lumières existantes dépassent la limite. Le terrain utilise son éclairage d’origine."
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "Budget du terrain · Spots %d/%d · Lumières ponctuelles %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "Une surface éclairée a atteint sa limite de lumières."
+
+msgid "Show first-flight hints again"
+msgstr "Réafficher les conseils du premier vol"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "Impossible d’enregistrer les records personnels et les médailles (%s)."
+
+msgid "Cyclic roll"
+msgstr "Roulis cyclique"
+
+msgid "Cyclic pitch"
+msgstr "Tangage cyclique"
+
+msgid "Collective"
+msgstr "Pas collectif"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "COMMANDES DU DIRIGEABLE RC (Mode 2)"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "Gaz (manche gauche vers le haut / W-S) : poussée principale"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "Manche de profondeur en arrière (manche droit vers le bas / flèche bas) : poussée vers le haut, nez en l’air"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "Manche de profondeur en avant : la gouverne abaisse le nez, la poussée arrière soulève la queue"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "Lacet (manche gauche latéral / A-D) : propulseur arrière et gouvernes de direction"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "Roulis (manche droit latéral / gauche-droite) : poussée latérale différentielle"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "Manche à fond en arrière : la poussée dépasse la verticale pour freiner et faire du surplace"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P ou Esc : pause   R : recommencer   C / Shift+C : changer de vue   H : cette aide"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10 : démarrer/arrêter le journal de vol (.orfl)   F11 : ajouter un repère"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "Pour reprendre, baissez les gaz et centrez le manche de lacet."
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "Le dirigeable continue sur sa lancée. Réduisez la poussée à l’avance et orientez-la pour freiner."
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "Comme un vrai dirigeable, il est peu stable. Corrigez régulièrement avec de petits débattements de gouverne."
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑ : accélérer · A/D / ←/→ : diriger · Espace / S / ↓ : freiner · Pas de marche arrière\nC : caméra · R : remettre sur roues · Esc : garage · Entrée : continuer"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S ou ↑/↓ : avancer / reculer · A/D ou ←/→ : diriger · Espace : freiner\nC : caméra · R : remettre sur roues · Esc : garage · Entrée : continuer"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Stick gauche : diriger · %s : accélérer · %s : freiner · Maintenir %s + %s : reculer\n%s : caméra · %s : remettre sur roues · %s : garage / continuer"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "Stick gauche : diriger · %s : accélérer · %s : freiner · Pas de marche arrière\n%s : caméra · %s : remettre sur roues · %s : garage / continuer"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s : recommencer · %s : phares"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s : feux auxiliaires"
+
+msgid "GPU changed · Preview new settings"
+msgstr "GPU changé · Essayer les nouveaux réglages"
+
+msgid "Preview new GPU settings"
+msgstr "Essayer les nouveaux réglages GPU"
+
+msgid "Undo GPU settings change"
+msgstr "Annuler les changements de réglages GPU"
+
+msgid "Landing practice"
+msgstr "Entraînement à l’atterrissage"
+
+msgid "Fly eastbound"
+msgstr "Voler vers l’est"
+
+msgid "Fly westbound"
+msgstr "Voler vers l’ouest"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Posez l’Ugly Stik et immobilisez-le sur la piste du club. Vent calme, 12 m/s à 6 m de hauteur."
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "Prêt en finale. Choisissez Reprendre pour prendre les commandes."
+
+msgid "Retry same conditions"
+msgstr "Réessayer dans les mêmes conditions"
+
+msgid "Free flight"
+msgstr "Vol libre"
+
+msgid "Full stop. You held the runway."
+msgstr "Arrêt complet. Vous êtes resté sur la piste."
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "Toucher-décoller. Essayez de poursuivre le roulage."
+
+msgid "The model left the runway again."
+msgstr "Le modèle a de nouveau quitté la piste."
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "Arrêt complet, mais une roue est sortie de piste. Visez l’axe."
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "L’avion s’est arrêté sans appui maîtrisé confirmé."
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "L’avion s’est écrasé. Examinez l’incident avant de réessayer."
+
+msgid "An incident interrupted the landing."
+msgstr "Un incident a interrompu l’atterrissage."
+
+msgid "Attempt interrupted."
+msgstr "Essai interrompu."
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "Toucher à %.1f m du seuil et %+.1f m à droite de l’axe."
+
+msgid "Landing practice needs writable local flight history."
+msgstr "L’entraînement nécessite un historique de vol local accessible en écriture."
+
+msgid "Flight log incomplete"
+msgstr "Journal de vol incomplet"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "Enregistrement arrêté. Le fichier reste sur le disque. Les paquets complets peuvent être récupérables."
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "Journal de vol incomplet. Le fichier reste dans %s. Choisissez de nouveau Vol d’essai pour continuer."
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "Trace REC %.1f s · T pour arrêter"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "L’option de lancement fixe l’éclairage de l’aperçu et du vol."
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "Entrée de commande invalide. Vérifiez le périphérique et sélectionnez-le à nouveau dans Commandes."
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "Entrée de commande invalide. Sélectionnez à nouveau les commandes avant de reprendre."
+
+msgid "Configure the selected controller before flying."
+msgstr "Configurez le périphérique sélectionné avant le vol."
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "Pour le pas collectif de l’hélicoptère, choisissez un profil à commande incrémentale au manche ou un profil de radiocommande calibrée."
+
+msgid "Invalid controller profile."
+msgstr "Profil de commande invalide."
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "Centrez les manches et relâchez les gâchettes avant de reprendre."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "La configuration recalcule les valeurs estimées et l’inventaire pour la nouvelle taille. Les mesures et les saisies manuelles sont conservées."
+
+msgid "Hot air balloon"
+msgstr "Montgolfière"
+
+msgid "Lightweight"
+msgstr "Modèle léger"
+
+msgid "Detailed 3D"
+msgstr "3D détaillée"
+
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "Sur le terrain du club, désactivez le circuit RC et volez en avion par temps calme ou avec un vent horizontal constant allant jusqu’à 5 m/s. Le mode automatique désactive la montgolfière au niveau Faible, utilise le modèle léger au niveau Moyen et le modèle 3D détaillé aux niveaux Élevé et Extrême. La montgolfière nécessite le moteur natif de physique de vol."

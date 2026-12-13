@@ -11,8 +11,8 @@ This index covers the task specifications and supporting design notes under `doc
 | Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
 | Wind and light-aircraft handling | [Airfield wind, gusts, thermals and crosswind landing experiments](rc-airfield-wind.md) |
 | Ground contact and accidents | [Ground, takeoff and landing physics](advanced-ground-flight-physics.md) · [Recoverable contacts and crash presentation](crash-realism.md) · [Damage assessment and repair costs](crash-damage-economics.md) |
+| Recreational fixed-wing accessories | [Toy parachute flight and qualification](toy-parachute-drop.md) |
 | Ugly Stik handling or installations | [High-speed pull-up and aerodynamic polars](ugly-stik-pullup.md) · [Glow and electric stock variants](ugly-stik-two-variants.md) |
-| Recreational fixed-wing accessories | [Universal toy parachute drop — proposed design and qualification](toy-parachute-drop.md) |
 | Other vehicle families | [Helicopter](helicopter.md) · [FPV racing quad](drone-racing.md) · [RC truck and courses](rc-monster-truck.md) · [RC blimp](rc-airship.md) |
 
 ## Aircraft authoring and import
@@ -31,17 +31,17 @@ This index covers the task specifications and supporting design notes under `doc
 | Controller behavior and setup | [Shared input and device qualification](controller-support.md) · [Setup and calibration interface](controls-setup-ux.md) · [Physical EdgeTX controls](edgetx-airplane-controls.md) · [EdgeTX firmware menus and trainer](radio-display-edgetx.md) · [JETI](jeti-support.md) |
 | Practice and flight records | [Natural Random scenarios](natural-random-flight.md) · [Emergency practice](failure-mode.md) · [AI companions](ai-flight-companions.md) · [Flight statistics](flight-statistics.md) |
 | Views and instruments | [Camera views](camera-views.md) · [FPV mounts, gimbals and OSD](universal-fpv.md) · [Flight overlays](flight-overlays.md) · [Selectable transmitter faceplates](transmitter-faceplates.md) · [Rain, impact and grime on the lens](lens-screen-effects.md) |
-| Menus and transitions | [Menu redesign](menu-redesign.md) · [Menu and paused-flight performance](menu-performance.md) · [Home-to-flight loading and cancellation](home-to-flight-loading.md) · [Loading feedback and timing](loading-screen-responsiveness.md) |
+| Menus and transitions | [Menu redesign](menu-redesign.md) · [Menu and paused-flight performance](menu-performance.md) · [Fast vehicle and skin switching on Home](instant-home-vehicle-switching.md) · [Home-to-flight loading and cancellation](home-to-flight-loading.md) · [Loading feedback and timing](loading-screen-responsiveness.md) |
 
 ## Graphics, landscapes and sound
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Proposed optional ray tracing](optional-ray-tracing.md) |
+| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Proposed optional ray tracing](optional-ray-tracing.md) · [Proposed ray-traced realism](ray-traced-realism.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
-| Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
-| Scene-wide light importance, automatic quality and raster/RT budgets | [Adaptive scene lighting budget](adaptive-lighting-budget.md) |
-| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
+| Sky and night lighting | [Ambient delivery order](../SCENERY-PLAN.md#native-sky-passes) · [Clouds and storms](sky-clouds-weather.md) · [Rainbows](solar-rainbows.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) · [Ambient sky at night](ambient-night-lighting.md) |
+| Scene-wide light limits | [Adaptive scene lighting budget](adaptive-lighting-budget.md) |
+| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Club Field hedge and verges](club-field-hedgerow/README.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Fireflies at dusk](fireflies.md) · [Ambient balloon](ambient-balloon.md) · [Distant airliner](ambient-airliner.md) · [Rare crossing](ambient-flyby.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
 | Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](smoke-system-overhaul.md) |
 | Sound | [Engine audio and mix qualification](audio-realism.md) · [Field ambience](field-ambience.md) |
 

@@ -155,9 +155,9 @@ var foliage_near: Callable = Callable()
 var prop_disc_contact: Callable = Callable()
 ## Immutable scenery sweep for an individual spinning prop on the candidate path.
 var swept_prop_contact: Callable = Callable()
-## CR-AUD-01/R2: water_contact(body, time_s) -> true when the airframe touches an enabled lake's water; unset =
-## no water. Terminal in the endpoint transition (no water force model): the drive is cut, nothing is settled.
-var water_contact: Callable = Callable()
+## Detached, validated field geometry. Water strikes cut drive at the accepted endpoint.
+var water_lake: Dictionary = {}
+var _water_reach := 0.0
 var _hover_speed := 0.0
 ## DR-19e (§19.4): the frame's collision box (FRD, from the CG): x/y across the motor hubs, z from the hull's top point
 ## to the feet (the declared contact geometry, the same the ground sees). Centre and half extents.
@@ -208,6 +208,7 @@ static func create(data: Dictionary, rates_profile: Dictionary, throttle_policy:
 			torque_coefficient_n_m_s2 = float(data.rotor_law.torque_coefficient_n_m_s2),
 			rotor_drag_n_s2_per_m = float(data.rotor_law.rotor_drag_n_s2_per_m), inertia_kg_m2 = float(rotor.inertia_kg_m2)})
 	plant._prepare_frame_box()
+	plant._water_reach = plant.scenery_sweep_radius()
 	var allocator: Dictionary = Allocator.prepare(data.rotors, PackedFloat64Array([kappa, kappa, kappa, kappa]),
 		PackedFloat64Array([4.0 * top_thrust, 2.0 * top_thrust * reach_y, 2.0 * top_thrust * reach_x, 2.0 * top_thrust * kappa]),
 		data.controller.allocator_weights)
@@ -315,6 +316,8 @@ func build() -> VehicleModel:
 		bus = (BUS_DAMPED if _braking else ElectricBus.LAW) if electric else "ideal-supply", data = str(prepared.identity.get("data_sha256", "")),
 		variant = str(prepared.identity.get("variant", "")), throttle_policy = int(config.throttle_policy),
 		impacts = IMPACT_GRADED if graded_impacts and electric else IMPACT_STRICT}
+	if not water_lake.is_empty():
+		vehicle.identity.water_contact = "swept-frame-and-props-v1"
 	vehicle.sample_tick = sample_tick
 	vehicle.stage_sampled = stage_sampled
 	vehicle.endpoint_transition = endpoint_transition
@@ -763,9 +766,12 @@ func endpoint_transition(_previous: Dictionary, candidate: Dictionary, context: 
 				scenery_part = {part = "frame", obstacle_id = hit.obstacle_id}
 			else:
 				reason = crash_reason(_previous.body, candidate.body, continuous, frame_contact.is_valid())
-		if reason.is_empty() and water_contact.is_valid() \
-				and bool(water_contact.call(candidate.body, float(context.time_s))):
-			reason = WATER_CRASH_REASON
+		if reason.is_empty() and not water_lake.is_empty():
+			var wet := _water_contact(_previous.body, candidate.body, float(context.time_s), float(context.dt))
+			if wet == WaterSweep.Result.UNRESOLVED:
+				return {} # Refuse the candidate. Only a penetrating witness can crash the vehicle.
+			if wet == WaterSweep.Result.HIT:
+				reason = WATER_CRASH_REASON
 		if not reason.is_empty():
 			terminal = true
 			modes[FC.MODE_MOTOR] = FC.MOTOR_CRASHED
@@ -1047,6 +1053,7 @@ const TOUCHDOWN_RESPONSE := "frangible_impulse"
 const OBSTACLE_NORMAL_STEP_M := 0.005
 ## DR-19e: half thickness (m) of a spinning prop disc (blade pitch envelope; the model's blades span 5 mm).
 const PROP_DISC_HALF_THICKNESS_M := 0.003
+const WaterSweep := preload("res://physics/lake_shape_sweep.gd")
 const WATER_CRASH_REASON := "Water contact"
 ## Normal component (body axes) below which a box contact point blends from an edge to the face centre, so a face that
 ## is nearly parallel to the surface does not jump between its edges.
@@ -1105,6 +1112,18 @@ func scenery_sweep_radius() -> float:
 		var r := 0.5 * float(rotor.diameter_m)
 		radius = maxf(radius, M.norm(rotor.hub_frd) + M.norm(M.v3(r, r, PROP_DISC_HALF_THICKNESS_M)))
 	return radius
+
+
+func _water_contact(previous: PackedFloat64Array, body: PackedFloat64Array, t: float, dt: float) -> WaterSweep.Result:
+	if WaterSweep.clear_of_lake(water_lake, previous, body, _water_reach):
+		return WaterSweep.Result.CLEAR
+	var sweep := WaterSweep.new(water_lake, previous, body, t - dt, t)
+	var result := sweep.box(_frame_box_centre, _frame_box_half)
+	if result != WaterSweep.Result.CLEAR: return result
+	for rotor: Dictionary in prepared.rotors:
+		result = sweep.disc(rotor.hub_frd, M.v3(0, 0, -1), 0.5 * rotor.diameter_m, PROP_DISC_HALF_THICKNESS_M)
+		if result != WaterSweep.Result.CLEAR: return result
+	return WaterSweep.Result.CLEAR
 
 
 ## Support (m) of the frame box along the body-axes unit normal `nb` (its extent from the box centre toward -nb), and

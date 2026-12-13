@@ -1,6 +1,7 @@
 extends SceneTree
 const Workshop := preload("res://ui/workshop.gd")
 const DraftStore := preload("res://workshop/draft_store.gd")
+const Trial := preload("res://workshop/trial.gd")
 const Store := preload("res://workshop/store.gd")
 const Compiler := preload("res://workshop/compiler.gd")
 var failures := 0
@@ -138,12 +139,56 @@ func run() -> void:
 	reviewer.free()
 	restore_reviewer.free()
 	await settle()
+	await test_palette_recovery()
 	await test_clean_recovery()
 	await test_legacy_surface_override_recovery()
 	await test_empty_recovery_discard()
 	_remove_tree(ProjectSettings.globalize_path(scratch))
 	print("Workshop recovery UI: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+func test_palette_recovery() -> void:
+	for pending: bool in [false, true]:
+		var directory := scratch.path_join("palette_%s" % pending)
+		var editor := make_editor(directory + "/library", directory + "/recovery")
+		await settle()
+		editor.set_variant_name("Step four")
+		editor.call("_set_page", "smoke")
+		var page: Node = editor.get("_page_nodes").smoke
+		page.apply_preset(5) # Rainbow Burst on the tail emitter.
+		page._select_palette_step(3)
+		var expected: Dictionary = editor.get_presentation().duplicate(true)
+		var text_value: String = "#894DA1FF" if pending else expected.smoke[0].palette[3]
+		page._custom_color.text = text_value
+		page._custom_color.text_changed.emit(text_value)
+		check("Step 4 draft saved", editor._autosave_draft())
+		editor.free()
+		editor = make_editor(directory + "/library", directory + "/recovery")
+		await settle()
+		editor._request_recovery_restore()
+		page = editor.get("_page_nodes").smoke
+		check("reopened Step 4 keeps accepted palette and raw input", page.get_editor_state().palette_step == 3
+			and page._custom_color.text == text_value and editor.get_presentation() == expected
+			and page.has_pending_color() == pending and editor._trial_button.disabled == pending)
+		var invalid: Dictionary = page.get_editor_state()
+		invalid.palette_step = expected.smoke[0].palette.size()
+		check("absent step refuses without redirecting input", not page.restore_editor_state(invalid)
+			and page.get_editor_state().palette_step == 3)
+		if pending:
+			page.apply_color()
+			expected.smoke[0].palette[3] = text_value
+		editor.save_named_variant()
+		var saved_id: String = editor._saved_variant_id
+		check("restored palette saves as a named build", not saved_id.is_empty())
+		if not saved_id.is_empty():
+			editor._load_variant_snapshot(saved_id)
+			var trials: Array[Dictionary] = []
+			editor.trial_requested.connect(func(payload: Dictionary) -> void: trials.append(Trial.freeze(payload)))
+			editor._request_trial()
+			check("reloaded build freezes every intended palette entry", trials.size() == 1
+				and trials[0].get("ok", false) and trials[0].presentation_profile == expected)
+		editor.free()
+		await settle()
 
 func test_clean_recovery() -> void:
 	# AE-03c-R1: exercise the real debounce, not only explicit autosave calls.

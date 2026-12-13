@@ -73,6 +73,13 @@ class TextureRequest extends Node:
 		requested = false
 		_finish(texture)
 
+	func _exit_tree() -> void:
+		# Collectors outlive field changes. Only tree shutdown can end normal
+		# polling with a request still owned; collect it without publishing.
+		if requested:
+			ResourceLoader.load_threaded_get(descriptor.front_path)
+			requested = false
+
 	func _finish(texture: Texture2D) -> void:
 		var flag: Node = target.get_ref()
 		if is_instance_valid(flag):

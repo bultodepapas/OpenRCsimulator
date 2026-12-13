@@ -94,6 +94,12 @@ Its Normal gamepad rudder uses ±12° travel before trim and a brief progressive
 
 Adjust elevator trim with **Page Up / Page Down** (Spanish keyboards: **RePág / AvPág**). Establish the desired speed and flight path with the sticks and throttle, then adjust trim to relieve the held elevator command. This is a fixed surface offset, not altitude hold; changes in power or speed may need another adjustment. The transmitter overlay shows the resulting trim. **R** restores the starting trim, unless trim practice keeps your trims (below). Trim keys are ignored while paused or replaying recorded inputs.
 
+### Landing practice (current source)
+
+On Home, open **Practice → Landing practice**, choose a runway direction, then select **Resume** when your controls are ready. The stock Ugly Stik starts on final at Club field in calm air, 94 m before the runway, 6 m high and trimmed for 12 m/s. Your normal aircraft and field choices stay saved.
+
+Aim for a controlled full stop on the runway. After the landing episode resolves, Pause shows the outcome and the first observed touchdown position when available. Positive lateral distance means right of the centerline in the selected direction. Choose **Retry same conditions** for another approach, **Free flight** to fly your usual setup, or **End flight** to return Home.
+
 ### Trim practice (current source)
 
 **Home → Practice → Trim practice** starts airplanes naturally out of trim, as a newly built model is: it rolls, climbs, dives or turns with the sticks centred until you trim it out. Tick **Start with a naturally out-of-trim airplane** and choose the **intensity**: 0 % is perfectly trimmed, 100 % gives noticeable but realistic tendencies. Each airplane reacts with its own aerodynamics, so a sensitive aerobatic or jet model shows the same rigging error more than a stable trainer. The simulator never moves your trims.
@@ -252,7 +258,7 @@ Pause groups secondary actions under **Session options** and **Exit options**. E
 
 **Aircraft Workshop (Workbench).** Open it from Home or Pause to create experimental local builds, save revisions and test them from an airborne start. Adjustments depend on the aircraft's supported capabilities. [Workflow, current limits and development plan](AIRCRAFT-WORKSHOP.md).
 
-Fresh Home preferences select Club field, gentle wind/gusts/turbulence, **Evening (time passing)**, scenery, birds, engine shadows and the live diagnostic marker. Saved choices take precedence. **Quick Flight** (`--quick-flight`) defaults to the Club field runway; add `--start=airborne` for airborne practice or `--landscape=green_paradise` for the flat grass landscape with an airborne start. Direct command-line flights ignore saved settings and use calm/reference weather and fixed daylight. Traces and captures retain their airborne reference start unless `--quick-flight` or `--start` is supplied.
+Fresh Home preferences select Club field, **Normal** wind (a light headwind from the left with gusts and turbulence), **Evening (time passing)**, scenery, birds, engine shadows and the live diagnostic marker. Saved choices take precedence. **Quick Flight** (`--quick-flight`) defaults to the Club field runway; add `--start=airborne` for airborne practice or `--landscape=green_paradise` for the flat grass landscape with an airborne start. Direct command-line flights ignore saved settings and use calm/reference weather and fixed daylight. Traces and captures retain their airborne reference start unless `--quick-flight` or `--start` is supplied.
 
 **Flight overlays.** Home flights show data (speed, height, vertical speed, throttle, distance and time), transmitter sticks/trims, brief warnings, local wind and a **Control guide**. The guide opens by default with keyboard shortcuts or the selected controller's axes, remapped buttons and AUX assignments. Close overlays with ×. Choose units in **Pause → Session options → Flight overlays**. **F2** cycles presets and **F3** toggles the developer panels. Choices save under `[hud]` in `settings.cfg`. Direct command-line flights keep legacy text unless `--hud=overlays`. [Plan](plans/flight-overlays.md).
 

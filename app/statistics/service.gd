@@ -7,6 +7,9 @@ const Rules := preload("res://statistics/rules.gd")
 const StoreSchema := preload("res://statistics/schema.gd")
 const FlightEvent := preload("res://statistics/flight_event.gd")
 
+const Reducer := preload("res://statistics/reducer.gd")
+
+signal home_summaries_ready
 signal changed
 ## One detached ordered batch after classifier output is ingested. Subscribers
 ## share this service's classifier; they must not instantiate parallel timers.
@@ -24,6 +27,7 @@ var persistent := false
 var _session: Node
 var _aircraft_id := ""
 var _aircraft_name := ""
+var landing_attempt: RefCounted
 var _metadata: Dictionary = {}
 var _active_record: Dictionary = {}
 var _generation := ""
@@ -36,6 +40,9 @@ var _branch := false
 var _closed := false
 var _query_cache: Dictionary = {}
 var _summary_cache: Dictionary = {}
+var _home_worker: Thread
+var _home_target_cache: Dictionary
+var _home_active_baseline: Dictionary
 var _query_bucket := -1
 var _retry_after_msec := 0
 var _writer: RefCounted
@@ -130,6 +137,7 @@ func begin_activity(session: Node, aircraft_id: String, aircraft_name: String, m
 	_session = session
 	_aircraft_id = aircraft_id
 	_aircraft_name = aircraft_name
+	landing_attempt = null
 	_metadata = metadata.duplicate(true)
 	_generation = _uuid()
 	_clear_failure_observation()
@@ -226,10 +234,50 @@ func invalidate_launch_context(scenario_only: bool = false) -> void:
 			_metadata.erase(key)
 
 
+func interrupt_landing_practice() -> void:
+	if landing_attempt == null or not is_instance_valid(_session) or not landing_attempt.result.is_empty():
+		return
+	landing_attempt.interrupt(detector.last_observed_tick())
+	_store_landing_result(landing_attempt.result)
+	_update_active()
+	_mark_dirty()
+
+
+## Keep an interruption before air-start classification on the session, without
+## inventing a flight or changing counters. The last two such attempts are retained.
+func _store_landing_result(result: Dictionary) -> void:
+	if not _active_record.is_empty():
+		_active_record.metadata.landing_result = result.duplicate(true)
+		return
+	for index in range(data.sessions.size() - 1, -1, -1):
+		if data.sessions[index].id != data.current_session:
+			continue
+		var entry: Dictionary = data.sessions[index].duplicate(true)
+		var meta: Dictionary = entry.get("metadata", {})
+		var attempts: Array = meta.get("early_landing_attempts", [])
+		if attempts.size() >= 2:
+			attempts.pop_front()
+		attempts.append({config_hash = _metadata.config_hash, field_id = _metadata.field_id,
+			aircraft_id = _aircraft_id, setup = _metadata.landing_practice.duplicate(true), result = result.duplicate(true)})
+		meta.early_landing_attempts = attempts
+		entry.metadata = meta
+		data.sessions[index] = entry
+		break
+
+
 func _observe(sample: Dictionary) -> void:
 	if not _may_observe():
 		return
-	_ingest(detector.observe(sample))
+	var events: Array = detector.observe(sample)
+	if landing_attempt != null and landing_attempt.result.is_empty():
+		if detector.continuity_lost():
+			landing_attempt.interrupt(detector.last_observed_tick())
+		else:
+			landing_attempt.observe(_session, adapter.profile, sample, events)
+		if not landing_attempt.result.is_empty():
+			_store_landing_result(landing_attempt.result)
+			_mark_dirty()
+	_ingest(events)
 	if not _pending_failure.is_empty() and str(detector.get("_phase")) == "terminal":
 		_pending_failure = {}
 	var bucket: int = int(sample.get("tick", 0)) / 24
@@ -406,7 +454,7 @@ func _mark_dirty() -> void:
 	_dirty = true
 	revision += 1
 	_query_cache.clear()
-	_summary_cache.clear()
+	_summary_cache = {}
 	changed.emit()
 
 
@@ -419,6 +467,9 @@ func _lifecycle(receipt: Dictionary) -> void:
 	if operation <= _last_operation or not receipt.get("success", false):
 		return
 	_last_operation = operation
+	if landing_attempt != null:
+		interrupt_landing_practice()
+		landing_attempt.reset()
 	var cause: String = str(receipt.get("cause", "restart"))
 	if cause == "checkpoint_restore":
 		_ingest(detector.end("interrupted"))
@@ -491,7 +542,7 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 				revision += 1
 				last_delete_outcome = {status = "completed", note = note, available = true, revision = revision}
 				_query_cache.clear()
-				_summary_cache.clear()
+				_summary_cache = {}
 				changed.emit()
 			var previous_idle_data: Dictionary = data.duplicate(true)
 			_close_session_record()
@@ -501,7 +552,7 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 			# Cancel must leave this still-running session open, even with no active flight.
 			data = previous_idle_data
 			_query_cache.clear()
-			_summary_cache.clear()
+			_summary_cache = {}
 			return false
 		return true
 	var previous_data: Dictionary = data.duplicate(true)
@@ -509,6 +560,8 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 	var previous_detector: Dictionary = detector.snapshot()
 	var previous_failure := {seen = _failure_seen_generation, pending = _pending_failure.duplicate(true),
 		closed_generation = _last_closed_generation, closed_id = _last_closed_record_id, closed_tick = _last_closed_tick}
+	if landing_attempt != null and landing_attempt.result.is_empty():
+		_store_landing_result(landing_attempt.interrupted_result(int(_session.sim.tick)))
 	if detector != null:
 		_ingest(detector.end(reason))
 	data.active_context = {}
@@ -524,7 +577,7 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 		_last_closed_record_id = previous_failure.closed_id
 		_last_closed_tick = previous_failure.closed_tick
 		_query_cache.clear()
-		_summary_cache.clear()
+		_summary_cache = {}
 		return false
 	if adapter != null:
 		adapter.detach()
@@ -535,13 +588,14 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 		if _session.sim.paused_changed.is_connected(_paused):
 			_session.sim.paused_changed.disconnect(_paused)
 	_session = null
+	landing_attempt = null
 	adapter = null
 	detector = null
 	_active_record = {}
 	_clear_failure_observation()
 	data.active_context = {}
 	_query_cache.clear()
-	_summary_cache.clear()
+	_summary_cache = {}
 	if discard_unsaved:
 		_flush_requested = false
 		_dirty = false
@@ -557,6 +611,15 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 
 
 func _process(_delta: float) -> void:
+	if _home_worker != null and not _home_worker.is_alive():
+		var results: Dictionary = _home_worker.wait_to_finish()
+		_home_worker = null
+		# An event, reset, recovery or rollback replaces the cache while the worker runs.
+		if is_same(_summary_cache, _home_target_cache):
+			for id: String in results:
+				_summary_cache[id + ":lifetime"] = _summary_entry(results[id], id, _home_active_baseline)
+		_home_target_cache = {}
+		home_summaries_ready.emit()
 	if _writer != null:
 		_accept_write(_writer.poll())
 	if _flush_requested and Time.get_ticks_msec() >= _retry_after_msec:
@@ -656,6 +719,33 @@ func query(aircraft_id: String = "", period: String = "session") -> Dictionary:
 	return _query_cache[key].duplicate(true)
 
 
+## Home retries the current selection on completion. At most one job owns a snapshot.
+func prepare_home_summaries(aircraft_id: String) -> bool:
+	if _summary_cache.has(":lifetime") and _summary_cache.has(aircraft_id + ":lifetime"):
+		return true
+	if _home_worker != null:
+		return false
+	_update_active()
+	_home_active_baseline = {"id": str(_active_record.get("id", "")), "aircraft_id": _aircraft_id,
+		"seconds": float(_active_record.get("airborne_seconds", 0.0))}
+	_home_target_cache = _summary_cache
+	_home_worker = Thread.new()
+	var snapshot := _write_snapshot() if not data.is_empty() else {}
+	if _home_worker.start(Reducer.lifetime_summaries.bind(snapshot, aircraft_id), Thread.PRIORITY_LOW) != OK:
+		_home_worker = null
+		_home_target_cache = {}
+		for id: String in ["", aircraft_id]:
+			_summary_cache[id + ":lifetime"] = _summary_entry({"available": false}, id, {})
+		return true
+	return false
+
+
+func _summary_entry(result: Dictionary, aircraft_id: String, baseline: Dictionary) -> Dictionary:
+	var included := aircraft_id.is_empty() or AircraftIdentity.matches(aircraft_id, str(baseline.get("aircraft_id", "")))
+	return {"result": result, "active_id": str(baseline.get("id", "")) if included else "",
+		"seconds": float(baseline.get("seconds", 0.0)) if included else 0.0}
+
+
 ## HUD summaries retain the event rollup, adding only current-flight scalar deltas.
 ## The complete ledger is not validated/copied for every rendered HUD refresh.
 func summary(aircraft_id: String = "", period: String = "session") -> Dictionary:
@@ -664,9 +754,8 @@ func summary(aircraft_id: String = "", period: String = "session") -> Dictionary
 	if not _summary_cache.has(key):
 		_update_active()
 		var result: Dictionary = load("res://statistics/reducer.gd").query(data, aircraft_id, period, "", false)
-		var included := not _active_record.is_empty() and (aircraft_id.is_empty() or AircraftIdentity.matches(aircraft_id, _aircraft_id))
-		_summary_cache[key] = {"result": result, "active_id": str(_active_record.get("id", "")) if included else "",
-			"seconds": float(_active_record.get("airborne_seconds", 0.0)) if included else 0.0}
+		_summary_cache[key] = _summary_entry(result, aircraft_id, {"id": str(_active_record.get("id", "")),
+			"aircraft_id": _aircraft_id, "seconds": float(_active_record.get("airborne_seconds", 0.0))})
 	var cached: Dictionary = _summary_cache[key]
 	var result: Dictionary = cached.result.duplicate(true)
 	if detector != null and not detector.flight.is_empty() and not str(cached.active_id).is_empty() \
@@ -713,7 +802,7 @@ func reset_counters(scope: String, aircraft_id: String = "") -> bool:
 		return false
 	data = store.data.duplicate(true) if persistent else candidate
 	_query_cache.clear()
-	_summary_cache.clear()
+	_summary_cache = {}
 	revision += 1
 	changed.emit()
 	return true
@@ -727,7 +816,7 @@ func delete_history(aircraft_id: String = "") -> bool:
 		revision += 1
 		last_delete_outcome = {status = "refused", note = note, available = _available, revision = revision}
 		_query_cache.clear()
-		_summary_cache.clear()
+		_summary_cache = {}
 		changed.emit()
 		return false
 	if not persistent:
@@ -736,7 +825,7 @@ func delete_history(aircraft_id: String = "") -> bool:
 		revision += 1
 		last_delete_outcome = {status = "refused", note = note, available = _available, revision = revision}
 		_query_cache.clear()
-		_summary_cache.clear()
+		_summary_cache = {}
 		changed.emit()
 		return false
 	var had_open_session: bool = not str(data.get("current_session", "")).is_empty() and not bool(data.get("clean_exit", true))
@@ -754,7 +843,7 @@ func delete_history(aircraft_id: String = "") -> bool:
 		# Admission required a clean ledger, so no unsaved observation is lost.
 		_flush_requested = false
 	_query_cache.clear()
-	_summary_cache.clear()
+	_summary_cache = {}
 	revision += 1
 	last_delete_outcome["revision"] = revision
 	changed.emit()
@@ -777,6 +866,9 @@ func close() -> void:
 	if _closed:
 		return
 	_closed = true
+	if _home_worker != null:
+		_home_worker.wait_to_finish()
+		_home_worker = null
 	_finish_write()
 	end_activity("interrupted", true)
 	if store != null:

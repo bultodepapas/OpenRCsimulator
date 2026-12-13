@@ -2,6 +2,7 @@
 ## No simulation state, geometry or shared material is modified.
 extends Node3D
 
+const SceneLights := preload("res://render/lighting/scene_light_policy.gd")
 const GROUPS := {
 	"head": ["Faros"],
 	"running": ["Faros_Diurna", "Faros_Direccional", "Marcadores_Ambar"],
@@ -15,6 +16,7 @@ const RED := Color(1.0, 0.012, 0.018)
 const NEON := Color(0.12, 1.0, 0.028)
 const LIGHT_BUDGET := 5
 
+var _scene_light_revision := -1
 var headlights: Array[SpotLight3D] = []
 var _lights: Array[SpotLight3D] = []
 var _auxiliary: SpotLight3D
@@ -144,9 +146,10 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	var brake: bool = typeof(brake_value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(brake_value)) and float(brake_value) >= 0.08
 	var shown := _body.is_visible_in_tree()
 	_last_night = night
-	if heads == _last_heads and auxiliary == _last_aux \
+	if _scene_light_revision == SceneLights.revision and heads == _last_heads and auxiliary == _last_aux \
 			and neon == _last_neon and brake == _last_brake and shown == _last_visible:
 		return
+	_scene_light_revision = SceneLights.revision
 	_last_heads = heads
 	_last_aux = auxiliary
 	_last_neon = neon
@@ -160,9 +163,9 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	_set_group("neon", 2.4 if neon else 0.0)
 	_set_group("accent", 0.35 if neon else 0.0)
 	for light in headlights: _set_light(light, 2.1 if heads and shown else 0.0)
-	_set_light(_auxiliary, 3.2 if auxiliary and shown else 0.0)
-	_set_light(_underglow, 0.65 if neon and shown else 0.0)
-	_set_light(_stop_spill, (0.65 if brake else 0.07 if heads else 0.0) if shown else 0.0)
+	_set_light(_auxiliary, 3.2 if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
+	_set_light(_underglow, 0.65 if neon and shown and SceneLights.admits_detail(4) else 0.0)
+	_set_light(_stop_spill, (0.65 if brake else 0.07 if heads else 0.0) if shown and SceneLights.admits_detail(2) else 0.0)
 
 
 func _set_group(group: String, energy: float) -> void:

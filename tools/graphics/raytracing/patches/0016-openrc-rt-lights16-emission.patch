@@ -1,0 +1,917 @@
+OpenRC ray-tracing lane, patch 0016: sixteen traced lights and emissive casters in reflections (VQ-RT-N2, engine side)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0011 and 0013-0015 (there is no 0012).
+
+Why: an aircraft's coloured lights (navigation lamps, strobes, RGB LED strips, landing lights) on a lit club field are
+more than the 8 lights 0002 can trace, and at night a reflection that meets a caster shows 0010's caster colour lit by
+sky and sun, which is black, so a glowing LED strip or lamp lens seen in the covering film, canopy or wet ground reflects
+as a black shape.
+
+API:
+- RenderingServer.openrc_rt_set_lights() uses up to 16 entries (was 8), with the same 2 cm match (first entry wins) and
+  stop distance. openrc_rt_get_status() adds max_lights (16) and lights_matched (omni and spot lights the last render
+  matched to the list).
+- RenderingServer.instance_set_openrc_rt_caster_emission(instance, emission, energy, emission_only = false). emission is
+  sRGB-encoded like BaseMaterial3D.emission and made linear; energy is the material's emission energy
+  (emission_energy_multiplier, times emission_intensity with physical light units). When a specular ray of the engine
+  scene is blocked by the caster, the blocked part of the reflection shows weight * linear(emission) * energy *
+  emissive_exposure_normalization in addition to 0010's lit caster colour: the units and exposure of the scene's own
+  EMISSION, before the reflection's Fresnel/roughness (DFG) weight, as frag_color adds EMISSION to the lit colour. An
+  energy <= 0 or a black colour clears it. emission_only = true gives the instance mask 0x04, met only by specular rays:
+  no traced sun or lamp shadow, no traced ambient occlusion, never counted as traced for 0011's shadow ownership; traced
+  opaque even with a coverage mark. Both values stay with the instance across base and scenario changes. Status adds
+  max_emissions (32), emission_active, emission_slots, emission_instances, emission_tlas_instances,
+  emission_only_instances and emission_dropped.
+- 0015's coverage rule: with a coverage mark below 1, a surface whose shader uses discard (ShaderData::uses_discard)
+  counts as alpha-tested: in a mesh with such surfaces they take the coverage and the other surfaces stay opaque (leaf
+  cards cut with discard beside bark). Status adds discard_traced_coverage. Without a coverage mark, or at coverage 1,
+  discard surfaces are traced solid as before.
+
+Light matching: 0002 searched the list per clustered light and fragment (a view-to-world transform and up to 8 distance
+tests, every light that reaches the fragment). LightStorage::update_light_buffers() now does the match once per render
+on the CPU and writes the slot + 1 (0 = not listed) into LightData::pad[0], which the engine leaves unused; the shader
+reads it from the light it already loads and indexes lights[slot - 1]. An unlisted light costs one compare however long
+the list is. The write happens only after the Forward+ renderer enabled it at startup with the setting on; otherwise
+LightStorage leaves pad untouched. Every render (each viewport, reflection probe) rewrites the slots for its own sorted
+lights. The match uses the light instance's world origin instead of the round trip through view space.
+
+Where the emission travels: per engine-scene build, equal emissions share one entry of a 32-entry table (linear colour
+times energy) appended to the parameter block; an instance names its entry by slot (index + 1) in bits 8-15 of the
+record offset of its opaque TLAS instances. 0015 uses the record offset of partially covering instances only (bits 0-7,
+the coverage level, are never 0 there), so the shader reads a slot only where bits 0-7 are 0. Partially covering
+surfaces carry no emission (counted in emission_dropped), as do instances beyond the table. A MultiMesh batch gives
+every item its emission; its cached TLAS instances are keyed by record offset and mask. The TLAS is rebuilt every frame,
+so a strobe changing its energy every frame costs nothing extra.
+
+Parameter block (std140, binding 40): 512 -> 1152 bytes. lights[8] -> lights[16] (offset 304, +128 bytes; everything
+after moves by 128: ambient 560, specular 576, specular_hit_color 592, caster_bound 608, debug/coverage 624);
+specular_pad0 becomes emission_count (596); vec4 emissions[32] appended at 640. static_asserts check size and offsets.
+
+Cost control: a third specialization bit, sc_openrc_rt_emission() (packed_1 bit 10), is set only while the engine
+scene's last build has an emissive TLAS instance, the specular term traces and hit colours are on. Without it the
+emission lookup is removed. Specular rays use cull mask 0x05 (0x07 with partially covering casters meeting them): in an
+application TLAS, instances with mask bit 0x04 are now reflected.
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the shader code is behind OPENRC_RT_QUERY,
+LightStorage does not touch pad, the setter only stores the values and no TLAS is built.
+
+Evidence (Linux, RTX 3060 Ti, editor build of the pin with 0001-0011, 0013-0015 and this patch, 2026-12-12):
+- Build exit 0; no new compiler warnings (the one -Wenum-conversion in renderer_scene_cull.cpp is 0011's).
+- 0001-0016 apply in order with git apply --check to a pristine export of the pin.
+- F2 known-answer fixture 90 passed, 0 failed. Feature off: game capture SHA-256 834952a5...d030174, equal for the
+  official engine and this build.
+- research/performance/raytracing/n3_emission_probe.gd, 1920x1080, 33 checks pass, also with --gpu-validation (no VUID,
+  no error line). 16 coloured omni and spot lamps over cubes: with 0, 8, 12 and 16 listed exactly the listed cells are
+  in shadow (shadowed/unshadowed ratio at most 0.138 of the cell's untraced ratio, untraced at least 1.77), and
+  lights_matched is 0, 8, 12 and 16 with the 16 entries reversed and 1 cm off. At night a polished metal floor and ball
+  reflect a blue, a red and a green (MultiMesh) emitter dark without the mark (luminance < 0.001) and in the emitter's
+  colour with it: dominant channel 0.81 (floor) and 0.76-0.77 (ball) of the emitter's own pixels. A cleared emission
+  gives a byte-identical capture to the unmarked one; emission on two cubes leaves a capture with lamps, sun and traced
+  ambient byte-identical; an emission-only red box is still reflected unchanged; an emission-only cube casts no lamp
+  shadow (cell ratio 1.88, as untraced) while every other cell stays byte-identical; an emission-only slab casts no sun
+  shadow or ambient occlusion (floor 1.000 of open floor; the ordinary slab 0.025). A mesh with an opaque trunk surface
+  and a discard-shader card at coverage 0.5: shadow ratio to an opaque quad 1.000 (trunk) and 0.507 (card),
+  discard_traced_coverage 1.
+- Unchanged probes pass on this build: n1_light, n2_lamp_grain (station, engine scene), r0_specular, r0b_hit_color (same
+  numbers as before), m1_foliage (39 checks, also with --gpu-validation; ratios 0.504/0.258/0.500/1.000/0.502 as with
+  0015), e4_engine_scene, e4_multimesh, e4_ownership, e4_bounds, s1 integrated with --gpu-validation (no VUID).
+- Cost, nothing emissive, the game's own light list: scripted flight at 1920x1080, every term traced (--rt=aircraft_shadows
+  --rt_scene=engine --rt_world=on --rt_ambient=4 --rt_specular=1), four alternating pairs against the same tree without
+  this patch: p50 3.262/3.290/3.278/3.208 ms before, 3.114/3.087/3.132/3.107 ms after (mean -0.150 ms); p95 3.88 ->
+  3.61 ms. The pairs ran before the discard rule was added; that rule changes only the CPU build of instances with a
+  coverage mark. Night capture (night_dark, club field lighting on, campfire, runway, closeup, aircraft shadows, world
+  and engine scene) exits by itself in 49 s with 7 lights listed by the application out of 14 candidates.
+- An independent review of the diff found no blocking defect; an emission entry taken by an instance that then failed to
+  join the TLAS is now returned, and emission-only alpha-tested surfaces count as solid.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 03fb015..58485cc 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -2058,11 +2058,24 @@
+ 			<param index="2" name="cells" type="int" />
+ 			<description>
+ 				Makes the ray-traced caster [param instance] partially covering, like foliage: in the engine-owned caster scene a ray that reaches one of its triangles is blocked only on a fixed fraction [param coverage] of the triangle's area. Each triangle is divided into [param cells] × [param cells] equal cells ([code]1[/code] to [code]16[/code]), and each cell blocks or passes by a hash of the instance, the triangle and the cell, so the pattern is fixed on the object: the same every frame and for every kind of ray, with no temporal noise. Neighbouring pixels see one consistent dappled pattern, which the sun's disc samples soften. The covered cells at a lower coverage are a subset of those at a higher one. No texture is read: the pattern does not follow the leaves of an alpha texture.
+-				The call also sets a coverage mark that admits the instance's alpha-tested surfaces (alpha scissor or alpha hash in the shadow pass), which are otherwise left out: they are traced in place of their alpha test. With a [param coverage] of [code]1.0[/code] or more every traced surface, alpha-tested ones included, is opaque (for example people whose alpha cut removes only small parts). Below [code]1.0[/code], [param coverage] is stored in steps of 1/256 (values that round below 1/256 are raised to it); if the mesh has alpha-tested surfaces, those take the coverage while its solid surfaces stay opaque (a trunk with leaf cards), otherwise every traced surface takes it. A negative [param coverage] removes the mark: the instance is an opaque caster without its alpha-tested surfaces again (the default). A [MultiMesh] instance gives every item the same coverage and cells, each with its own pattern. Surfaces are traced in their rest pose: vertex motion in a shader (wind) is not followed.
++				The call also sets a coverage mark that admits the instance's alpha-tested surfaces (alpha scissor or alpha hash in the shadow pass), which are otherwise left out: they are traced in place of their alpha test. With a [param coverage] of [code]1.0[/code] or more every traced surface, alpha-tested ones included, is opaque (for example people whose alpha cut removes only small parts). Below [code]1.0[/code], [param coverage] is stored in steps of 1/256 (values that round below 1/256 are raised to it); if the mesh has alpha-tested surfaces, those take the coverage while its solid surfaces stay opaque (a trunk with leaf cards), otherwise every traced surface takes it. Here a surface whose shader uses [code]discard[/code] counts as alpha-tested (leaf cards cut in a shader beside bark in one mesh); it is counted in [code]discard_traced_coverage[/code] of [method openrc_rt_get_status]. Without a coverage mark, or with a coverage of [code]1.0[/code], such surfaces are traced solid. A negative [param coverage] removes the mark: the instance is an opaque caster without its alpha-tested surfaces again (the default). A [MultiMesh] instance gives every item the same coverage and cells, each with its own pattern. Surfaces are traced in their rest pose: vertex motion in a shader (wind) is not followed.
+ 				Partially covering casters carry instance mask [code]0x02[/code] and are non-opaque; rays of the kinds that [method openrc_rt_set_coverage_rays] lists meet them, the others pass through. [method openrc_rt_get_status] reports [code]coverage_instances[/code] (scene instances with a partially covering surface in the last build; a [MultiMesh] batch counts once), [code]coverage_tlas_instances[/code] (their acceleration-structure instances), and the alpha-tested surfaces of the traced scene instances (each [MultiMesh] batch counts its mesh's surfaces once) in [code]alpha_tested_traced_solid[/code] (coverage [code]1.0[/code]) and [code]alpha_tested_traced_coverage[/code] (coverage below [code]1.0[/code]); unmarked alpha-tested surfaces are still counted in [code]skipped_alpha_tested[/code]. The value stays with the instance when its base or scenario changes, independently of [method instance_set_openrc_rt_caster].
+ 				[b]Note:[/b] Only the Forward+ renderer uses it, and only for instances traced in the engine-owned caster scene. A ray that meets partially covering casters costs one shader step per candidate triangle it passes, which a dense canopy multiplies.
+ 			</description>
+ 		</method>
++		<method name="instance_set_openrc_rt_caster_emission" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="instance" type="RID" />
++			<param index="1" name="emission" type="Color" />
++			<param index="2" name="energy" type="float" />
++			<param index="3" name="emission_only" type="bool" default="false" />
++			<description>
++				Gives the ray-traced caster [param instance] its own light in reflections: when a ray of the specular term (see [method openrc_rt_set_specular] with [code]hit_color[/code] on) is blocked by it in the engine-owned caster scene, the blocked part of the reflection shows [param emission] times [param energy] in addition to the caster's lit colour (see [method instance_set_openrc_rt_caster_color]), as the renderer adds a material's [code]EMISSION[/code] to its lit colour. Pass the values of the instance's [StandardMaterial3D]: [param emission] as its [member BaseMaterial3D.emission] (sRGB-encoded; made linear here, alpha ignored) and [param energy] as the energy its shader receives ([member BaseMaterial3D.emission_energy_multiplier], times [member BaseMaterial3D.emission_intensity] with physical light units). The camera's exposure normalization is applied as for [code]EMISSION[/code], so a reflected lamp lens is as bright as the lens itself, before the reflection's Fresnel and roughness weights. An [param energy] of [code]0.0[/code] or less, or a black [param emission], clears the emission.
++				Shadow, lamp and ambient rays never read the emission. If [param emission_only] is [code]true[/code], only specular rays meet the instance (it carries instance mask [code]0x04[/code]): it casts no traced shadow, does not darken traced ambient light, and keeps its shadow-map shadow (it never counts as traced for [method openrc_rt_set_engine_shadow_ownership]); use it for thin emitters such as LED tape whose shadow is not wanted. The mark is independent of the emission: call with [code]0.0[/code] energy and [param emission_only] [code]false[/code] to return the instance to an ordinary caster. An emission-only instance is traced opaque even with a coverage mark (see [method instance_set_openrc_rt_caster_coverage]).
++				Equal emissions share one entry of a table of [code]max_emissions[/code] (see [method openrc_rt_get_status]) per build; instances beyond it, and partially covering surfaces, reflect without their emission and are counted in [code]emission_dropped[/code]. A [MultiMesh] instance gives every item the same emission. Both values stay with the instance when its base or scenario changes. Changing the energy every frame (a strobe) costs nothing beyond the TLAS the engine scene rebuilds every frame anyway; the first emissive caster compiles the colour pipelines' emission variant once.
++				[b]Note:[/b] Only the Forward+ renderer uses it, and only for instances traced in the engine-owned caster scene. Specular rays use cull mask [code]0x05[/code] (or [code]0x07[/code] with partially covering casters), so in a TLAS set with [method openrc_rt_set_scene] instances with mask bit [code]0x04[/code] are reflected too.
++			</description>
++		</method>
+ 		<method name="instance_set_pivot_data">
+ 			<return type="void" />
+ 			<param index="0" name="instance" type="RID" />
+@@ -3073,8 +3086,8 @@
+ 		<method name="openrc_rt_get_status" experimental="OpenRC engine patch.">
+ 			<return type="Dictionary" />
+ 			<description>
+-				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]specular_samples[/code], [code]specular_range[/code], [code]specular_max_roughness[/code], [code]specular_strength[/code], [code]specular_hit_color[/code] ([bool]), [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
+-				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code]. Partially covering casters (see [method instance_set_openrc_rt_caster_coverage]) add [code]coverage_instances[/code], [code]coverage_tlas_instances[/code], [code]alpha_tested_traced_solid[/code], [code]alpha_tested_traced_coverage[/code], [code]coverage_rays[/code] and [code]coverage_rays_active[/code].
++				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]specular_samples[/code], [code]specular_range[/code], [code]specular_max_roughness[/code], [code]specular_strength[/code], [code]specular_hit_color[/code] ([bool]), [code]frame_index[/code], [code]tan_angular_radius[/code], [code]sun_direction[/code], [code]max_lights[/code] (entries [method openrc_rt_set_lights] uses), [code]lights_matched[/code], [code]max_emissions[/code] (distinct caster emissions per build) and [code]emission_active[/code] ([bool], whether the next frame's colour pipelines read caster emissions).
++				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code]. Partially covering casters (see [method instance_set_openrc_rt_caster_coverage]) add [code]coverage_instances[/code], [code]coverage_tlas_instances[/code], [code]alpha_tested_traced_solid[/code], [code]alpha_tested_traced_coverage[/code], [code]coverage_rays[/code] and [code]coverage_rays_active[/code]. Emissive casters (see [method instance_set_openrc_rt_caster_emission]) add [code]emission_slots[/code] (distinct emissions in the last build), [code]emission_instances[/code], [code]emission_tlas_instances[/code], [code]emission_only_instances[/code] and [code]emission_dropped[/code].
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_instance_is_traced" qualifiers="const" experimental="OpenRC engine patch.">
+@@ -3145,7 +3158,7 @@
+ 			<param index="0" name="lights" type="PackedVector4Array" />
+ 			<param index="1" name="samples" type="int" />
+ 			<description>
+-				Chooses positional lights ([OmniLight3D] and [SpotLight3D]) whose shadow is ray traced against the scene set with [method openrc_rt_set_scene]. Each entry holds a light's world-space position in [code]xyz[/code] and, in [code]w[/code], the distance in meters by which each ray stops short of the light, so the lamp's own housing does not occlude it. At most eight entries are used; an empty array disables positional lights. A light is selected when its rendered position lies within 0.02 meters of an entry, so pass the interpolated position the renderer draws.
++				Chooses positional lights ([OmniLight3D] and [SpotLight3D]) whose shadow is ray traced against the scene set with [method openrc_rt_set_scene]. Each entry holds a light's world-space position in [code]xyz[/code] and, in [code]w[/code], the distance in meters by which each ray stops short of the light, so the lamp's own housing does not occlude it. At most sixteen entries are used ([code]max_lights[/code] in [method openrc_rt_get_status]); an empty array disables positional lights. A light is selected when its rendered position lies within 0.02 meters of an entry, so pass the interpolated position the renderer draws; the first such entry is used. The renderer matches every omni and spot light to the list once per render, so lights that are not listed cost the same however many entries there are; [code]lights_matched[/code] in [method openrc_rt_get_status] counts the omni and spot lights the last render matched.
+ 				[param samples] (clamped to [code]1..8[/code]) rays are traced per fragment. One sample targets the light's centre and gives a hard shadow. With more, the rays target a disc of radius [code]min(w, 0.05)[/code] around the light: the four pixels of each 2×2 quad trace interleaved points of one spiral of [code]4 * samples[/code] targets and share their mean, so a soft shadow shows a fine 2×2 texture instead of single-pixel grain. The result is combined with the light's shadow map, if any, and applied at the light's shadow opacity, or at full opacity when the light has no shadow map. Only fragments whose segment toward the light can touch one of the caster spheres are traced.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+diff --git a/servers/rendering/renderer_geometry_instance.h b/servers/rendering/renderer_geometry_instance.h
+index 5e41010..efda4da 100644
+--- a/servers/rendering/renderer_geometry_instance.h
++++ b/servers/rendering/renderer_geometry_instance.h
+@@ -80,6 +80,9 @@ public:
+ 	virtual void set_openrc_rt_caster_color(uint32_t p_packed_srgb) {}
+ 	// OpenRC: coverage mark packed as RendererSceneCull::instance_set_openrc_rt_caster_coverage() describes; 0 = none.
+ 	virtual void set_openrc_rt_caster_coverage(uint32_t p_packed) {}
++	// OpenRC (0016): linear emission times energy (black = none) and the emission-only mark, as
++	// RendererSceneCull::instance_set_openrc_rt_caster_emission() describes.
++	virtual void set_openrc_rt_caster_emission(const Color &p_linear_emission, bool p_emission_only) {}
+ };
+ 
+ // Base implementation of RenderGeometryInstance shared by internal renderers.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 3bf4021..3ad5017 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -2284,6 +2284,8 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 	base_specialization.openrc_rt_active = _openrc_rt_is_active() && openrc_rt_engine.render_traced;
+ 	// 0015: the candidate step and the per-ray-type masks exist only while partially covering casters are traced.
+ 	base_specialization.openrc_rt_coverage = base_specialization.openrc_rt_active && openrc_rt_engine.enabled && openrc_rt_engine.coverage_tlas_instances > 0 && openrc_rt.coverage_rays != 0;
++	// 0016: the emission lookup of specular hits exists only while the engine scene traces emissive casters.
++	base_specialization.openrc_rt_emission = base_specialization.openrc_rt_active && _openrc_rt_emission_active();
+ 
+ 	RENDER_TIMESTAMP("Render Opaque Pass");
+ 
+@@ -3948,6 +3950,8 @@ void RenderForwardClustered::_openrc_rt_update_resources() {
+ 		// 0015: only the engine scene marks partially covering instances. Without one in its TLAS every ray keeps the
+ 		// opaque-only traversal of the earlier patches (an application TLAS included).
+ 		openrc_rt.ubo.coverage_rays = openrc_rt_engine.enabled && openrc_rt_engine.coverage_tlas_instances > 0 ? openrc_rt.coverage_rays : 0u;
++		// 0016: emission slots exist only in the engine scene's TLAS (an application TLAS uses its record offsets as it likes).
++		openrc_rt.ubo.emission_count = openrc_rt_engine.enabled ? openrc_rt_engine.emission_count : 0u;
+ 		_openrc_rt_update_caster_bound(); // From whichever spheres are set, the application's or the engine's.
+ 		rd->buffer_update(openrc_rt.uniform_buffer, 0, sizeof(OpenRCRayTracingUBO), &openrc_rt.ubo);
+ 		openrc_rt.ubo_dirty = false;
+@@ -4005,7 +4009,7 @@ void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_li
+ 
+ 	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
+ 
+-	// Lights are matched by world position in the shader; entries that are not finite are dropped.
++	// Lights are matched by world position (see below); entries that are not finite are dropped.
+ 	uint32_t light_count = 0;
+ 	for (int i = 0; i < (int)p_lights.size() && light_count < (uint32_t)OPENRC_RT_MAX_LIGHTS; i++) {
+ 		const Vector4 &light = p_lights[i];
+@@ -4027,6 +4031,14 @@ void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_li
+ 	ubo.light_count = light_count;
+ 	ubo.light_samples = (uint32_t)CLAMP(p_samples, 1, 8);
+ 
++	// 0016: the light storage matches every omni and spot light of a render to this list once on the CPU and stores the
++	// slot in the light's own data, so the shader no longer searches the list per light and fragment.
++	RendererRD::LightStorage *light_storage = RendererRD::LightStorage::get_singleton();
++	light_storage->openrc_rt_light_count = light_count;
++	for (uint32_t i = 0; i < (uint32_t)OPENRC_RT_MAX_LIGHTS; i++) {
++		light_storage->openrc_rt_light_positions[i] = Vector3(ubo.lights[i][0], ubo.lights[i][1], ubo.lights[i][2]);
++	}
++
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+@@ -4067,6 +4079,8 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["sphere_count"] = (int)openrc_rt.ubo.sphere_count;
+ 	status["light_count"] = (int)openrc_rt.ubo.light_count;
+ 	status["light_samples"] = (int)openrc_rt.ubo.light_samples;
++	status["max_lights"] = (int)OPENRC_RT_MAX_LIGHTS; // 0016.
++	status["lights_matched"] = (int64_t)RendererRD::LightStorage::get_singleton()->openrc_rt_lights_matched;
+ 	status["ambient_samples"] = (int)openrc_rt.ubo.ambient_samples;
+ 	status["ambient_range"] = openrc_rt.ubo.ambient_range;
+ 	status["ambient_strength"] = openrc_rt.ubo.ambient_strength;
+@@ -4080,6 +4094,8 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
+ 	status["coverage_rays"] = (int64_t)openrc_rt.coverage_rays; // 0015: requested; coverage_rays_active is what the shader uses.
+ 	status["coverage_rays_active"] = (int64_t)openrc_rt.ubo.coverage_rays;
++	status["max_emissions"] = (int)OPENRC_RT_MAX_EMISSIONS; // 0016.
++	status["emission_active"] = _openrc_rt_is_active() && _openrc_rt_emission_active();
+ 	_openrc_rt_engine_status(status);
+ 	return status;
+ }
+@@ -5433,6 +5449,13 @@ void RenderForwardClustered::_update_shader_quality_settings() {
+ 
+ static constexpr uint8_t OPENRC_RT_SURFACE_CASTS_SOLID = 1; // A shadow-pass material of the surface does not alpha-test.
+ static constexpr uint8_t OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED = 2; // A shadow-pass material alpha-tests (scissor or hash).
++static constexpr uint8_t OPENRC_RT_SURFACE_CASTS_DISCARD = 4; // 0016: a shadow-pass shader may discard (with SOLID set).
++
++// 0016: what a MultiMesh batch's cached TLAS instances depend on besides the BLAS: the record offset (coverage, or the
++// emission slot) and the instance mask (opaque, partially covering, emission-only).
++static uint32_t _openrc_rt_surface_key(const RD::AccelerationStructureInstance &p_instance) {
++	return (p_instance.hit_sbt_record_offset_bias & 0xFFFFFF) | ((uint32_t)p_instance.mask << 24);
++}
+ 
+ // 0015: a packed coverage (see RendererSceneCull::instance_set_openrc_rt_caster_coverage()) with its 12-bit pattern seed
+ // mixed with p_salt (a surface index, or an item index offset by 0x10000); coverage and cells are kept.
+@@ -5789,6 +5812,12 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	engine.coverage_tlas_instances = 0;
+ 	engine.alpha_tested_traced_solid = 0;
+ 	engine.alpha_tested_traced_coverage = 0;
++	engine.discard_traced_coverage = 0;
++	engine.emission_count = 0;
++	engine.emission_instances = 0;
++	engine.emission_tlas_instances = 0;
++	engine.emission_only_instances = 0;
++	engine.emission_dropped = 0;
+ 	engine.multimesh_batches = 0;
+ 	engine.multimesh_items_traced = 0;
+ 	engine.multimesh_items_dropped = 0;
+@@ -5989,6 +6018,12 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["coverage_tlas_instances"] = (int64_t)engine.coverage_tlas_instances;
+ 	r_status["alpha_tested_traced_solid"] = (int64_t)engine.alpha_tested_traced_solid;
+ 	r_status["alpha_tested_traced_coverage"] = (int64_t)engine.alpha_tested_traced_coverage;
++	r_status["discard_traced_coverage"] = (int64_t)engine.discard_traced_coverage;
++	r_status["emission_slots"] = (int64_t)engine.emission_count;
++	r_status["emission_instances"] = (int64_t)engine.emission_instances;
++	r_status["emission_tlas_instances"] = (int64_t)engine.emission_tlas_instances;
++	r_status["emission_only_instances"] = (int64_t)engine.emission_only_instances;
++	r_status["emission_dropped"] = (int64_t)engine.emission_dropped;
+ 	r_status["instances"] = (int64_t)engine.marked;
+ 	r_status["tlas_instances"] = (int64_t)engine.tlas_instances;
+ 	r_status["blas_count"] = (int64_t)engine.blas_count;
+@@ -6031,7 +6066,7 @@ void RenderForwardClustered::_openrc_rt_engine_add_multimesh(GeometryInstanceFor
+ 	const uint32_t cached_items = MIN(p_count, OPENRC_RT_ENGINE_MAX_MULTIMESH_INSTANCES / surface_count);
+ 	bool current = batch->version == p_version && batch->count == p_count && batch->transform == p_ginstance->transform && batch->blas.size() == surface_count && batch->coverage.size() == surface_count;
+ 	for (uint32_t s = 0; current && s < surface_count; s++) {
+-		current = batch->blas[s] == engine.multimesh_surfaces[s].blas && batch->coverage[s] == engine.multimesh_surfaces[s].hit_sbt_record_offset_bias;
++		current = batch->blas[s] == engine.multimesh_surfaces[s].blas && batch->coverage[s] == _openrc_rt_surface_key(engine.multimesh_surfaces[s]);
+ 	}
+ 	if (!current) {
+ 		batch->entries.resize(cached_items * surface_count);
+@@ -6056,7 +6091,7 @@ void RenderForwardClustered::_openrc_rt_engine_add_multimesh(GeometryInstanceFor
+ 				RD::AccelerationStructureInstance &entry = batch->entries[i * surface_count + s];
+ 				entry = engine.multimesh_surfaces[s];
+ 				entry.transform = placed * engine.multimesh_surfaces[s].transform;
+-				if (entry.hit_sbt_record_offset_bias != 0) {
++				if (entry.mask == OPENRC_RT_MASK_COVERAGE) {
+ 					// 0015: the same coverage and cells for every item, with its own pattern.
+ 					entry.hit_sbt_record_offset_bias = _openrc_rt_coverage_reseed(entry.hit_sbt_record_offset_bias, 0x10000 + i);
+ 				}
+@@ -6066,7 +6101,7 @@ void RenderForwardClustered::_openrc_rt_engine_add_multimesh(GeometryInstanceFor
+ 		batch->coverage.resize(surface_count);
+ 		for (uint32_t s = 0; s < surface_count; s++) {
+ 			batch->blas[s] = engine.multimesh_surfaces[s].blas;
+-			batch->coverage[s] = engine.multimesh_surfaces[s].hit_sbt_record_offset_bias;
++			batch->coverage[s] = _openrc_rt_surface_key(engine.multimesh_surfaces[s]);
+ 		}
+ 		batch->version = p_version;
+ 		batch->count = p_count;
+@@ -6181,6 +6216,12 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.coverage_tlas_instances = 0;
+ 	engine.alpha_tested_traced_solid = 0;
+ 	engine.alpha_tested_traced_coverage = 0;
++	engine.discard_traced_coverage = 0;
++	engine.emission_count = 0;
++	engine.emission_instances = 0;
++	engine.emission_tlas_instances = 0;
++	engine.emission_only_instances = 0;
++	engine.emission_dropped = 0;
+ 	engine.caster_traced_ready = false;
+ 	engine.caster_traced.resize(p_caster_count);
+ 	if (p_caster_count > 0) {
+@@ -6246,6 +6287,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 			}
+ 			const bool alpha_tested = surface_cache->shader != nullptr && surface_cache->shader->uses_alpha_clip;
+ 			engine.surface_flags[surface_cache->surface_index] |= alpha_tested ? OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED : OPENRC_RT_SURFACE_CASTS_SOLID;
++			// 0016: shaders that cut leaves with discard; only a coverage mark below 1 reads this (see below).
++			engine.surface_flags[surface_cache->surface_index] |= (!alpha_tested && surface_cache->shader != nullptr && surface_cache->shader->uses_discard) ? OPENRC_RT_SURFACE_CASTS_DISCARD : 0;
+ 		}
+ 
+ 		OpenRCRTMeshBLAS *mesh_blas = engine.meshes.getptr(mesh);
+@@ -6262,10 +6305,37 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		const bool coverage_mark = ginstance->openrc_rt_caster_coverage != 0;
+ 		const uint32_t coverage = ginstance->openrc_rt_caster_coverage & 0xFFFFFF; // 0: opaque.
+ 		bool coverage_alpha_only = false;
++		// 0016: with a coverage below 1, a surface whose shader discards counts as alpha-tested here (leaf cards cut with
++		// discard beside bark in one mesh): it takes the coverage and the other surfaces stay opaque. Without a coverage
++		// mark, or with a coverage of 1, discard surfaces are traced solid as before.
++		const bool discard_cuts = coverage != 0 && !ginstance->openrc_rt_emission_only;
+ 		for (uint32_t j = 0; coverage_mark && j < (uint32_t)surface_count; j++) {
+-			coverage_alpha_only = coverage_alpha_only || engine.surface_flags[j] == OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED;
++			coverage_alpha_only = coverage_alpha_only || engine.surface_flags[j] == OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED || (discard_cuts && (engine.surface_flags[j] & OPENRC_RT_SURFACE_CASTS_DISCARD));
+ 		}
+ 		uint32_t alpha_tested_traced = 0;
++		uint32_t discard_traced = 0;
++
++		// 0016: an emissive instance names its emission by slot (index + 1 into the table, shared by equal emissions) in
++		// bits 8-15 of the record offset of its opaque TLAS instances, whose bits 0-7 (0015's coverage) are 0. Partially
++		// covering TLAS instances use the whole offset for their coverage and carry no emission. Emission-only instances
++		// carry mask 0x04, which only specular rays include, and are traced opaque.
++		const bool emission_only = ginstance->openrc_rt_emission_only;
++		const Color &emission = ginstance->openrc_rt_caster_emission;
++		uint32_t emission_slot = 0;
++		const uint32_t emission_count_before = engine.emission_count; // Restored if the instance does not join the TLAS.
++		const bool emission_wanted = emission.r > 0.0f || emission.g > 0.0f || emission.b > 0.0f;
++		if (emission_wanted) {
++			for (uint32_t k = 0; k < engine.emission_count; k++) {
++				if (engine.emissions[k] == emission) {
++					emission_slot = k + 1;
++					break;
++				}
++			}
++			if (emission_slot == 0 && engine.emission_count < (uint32_t)OPENRC_RT_MAX_EMISSIONS) {
++				engine.emissions[engine.emission_count++] = emission;
++				emission_slot = engine.emission_count;
++			}
++		}
+ 
+ 		// An instance joins the TLAS only once every traced surface has its BLAS.
+ 		const uint32_t first = engine.instances.size();
+@@ -6274,7 +6344,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		for (uint32_t j = 0; j < (uint32_t)surface_count; j++) {
+ 			const uint8_t casts = engine.surface_flags[j];
+ 			const bool admitted_alpha_tested = coverage_mark && casts == OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED;
+-			const bool partial = coverage != 0 && (coverage_alpha_only ? admitted_alpha_tested : (casts & OPENRC_RT_SURFACE_CASTS_SOLID) != 0);
++			const bool discard_cut = discard_cuts && (casts & OPENRC_RT_SURFACE_CASTS_DISCARD) && (casts & OPENRC_RT_SURFACE_CASTS_SOLID);
++			const bool partial = !emission_only && coverage != 0 && (coverage_alpha_only ? (admitted_alpha_tested || discard_cut) : (casts & OPENRC_RT_SURFACE_CASTS_SOLID) != 0);
+ 			if (!(casts & OPENRC_RT_SURFACE_CASTS_SOLID) && !admitted_alpha_tested) {
+ 				if (casts & OPENRC_RT_SURFACE_CASTS_ALPHA_TESTED) {
+ 					engine.skipped_alpha_tested++;
+@@ -6298,6 +6369,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				continue;
+ 			}
+ 			alpha_tested_traced += admitted_alpha_tested ? 1 : 0;
++			discard_traced += discard_cut ? 1 : 0;
+ 
+ 			RD::AccelerationStructureInstance as_instance;
+ 			as_instance.transform = is_multimesh ? surface.position_transform : ginstance->transform * surface.position_transform;
+@@ -6312,6 +6384,9 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				as_instance.mask = OPENRC_RT_MASK_COVERAGE;
+ 				as_instance.flags.set_flag(RD::ACCELERATION_STRUCTURE_INSTANCE_FORCE_NO_OPAQUE_BIT);
+ 				as_instance.hit_sbt_record_offset_bias = _openrc_rt_coverage_reseed(coverage, j);
++			} else {
++				as_instance.mask = emission_only ? OPENRC_RT_MASK_EMISSION_ONLY : OPENRC_RT_MASK_OPAQUE;
++				as_instance.hit_sbt_record_offset_bias = emission_slot << 8; // 0016: 0 without emission, as before.
+ 			}
+ 			as_instance.blas = surface.blas;
+ 			(is_multimesh ? engine.multimesh_surfaces : engine.instances).push_back(as_instance);
+@@ -6326,21 +6401,35 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		if (!complete) {
+ 			engine.instances.resize(first);
+ 			engine.instances_partial++; // A failed or pending surface: all or nothing per instance.
++			engine.emission_count = emission_count_before; // 0016: its new emission entry, if any, is not used.
++		} else if (engine.instances.size() == first) {
++			engine.emission_count = emission_count_before;
+ 		} else if (engine.instances.size() > first) {
+ 			// The custom index of every TLAS instance of this scene instance carries its caster colour (0 = not set) for
+ 			// the hits of the specular term, in place of the index written above.
+ 			uint32_t coverage_entries = 0;
++			uint32_t emission_entries = 0;
+ 			for (uint32_t k = first; k < engine.instances.size(); k++) {
+ 				engine.instances[k].id = ginstance->openrc_rt_caster_color;
+-				coverage_entries += engine.instances[k].hit_sbt_record_offset_bias != 0 ? 1 : 0;
++				const bool partial_entry = engine.instances[k].mask == OPENRC_RT_MASK_COVERAGE;
++				coverage_entries += partial_entry ? 1 : 0;
++				emission_entries += !partial_entry && (engine.instances[k].hit_sbt_record_offset_bias >> 8) != 0 ? 1 : 0;
+ 			}
+ 			engine.coverage_tlas_instances += coverage_entries;
+ 			engine.coverage_instances += coverage_entries > 0 ? 1 : 0;
+-			(coverage != 0 ? engine.alpha_tested_traced_coverage : engine.alpha_tested_traced_solid) += alpha_tested_traced;
++			engine.emission_tlas_instances += emission_entries;
++			engine.emission_instances += emission_entries > 0 ? 1 : 0;
++			engine.emission_only_instances += emission_only ? 1 : 0;
++			// Wanted but not carried by every TLAS instance: the table was full, or surfaces are partially covering.
++			engine.emission_dropped += emission_wanted && emission_entries < engine.instances.size() - first ? 1 : 0;
++			(coverage != 0 && !emission_only ? engine.alpha_tested_traced_coverage : engine.alpha_tested_traced_solid) += alpha_tested_traced; // 0016: emission-only is traced solid.
++			engine.discard_traced_coverage += discard_traced;
+ 			engine.spheres.push_back(_openrc_rt_sphere_from_box(ginstance->transform, ginstance->data->aabb));
+ 			// Traced in full, so the engine may own its sun shadow; a batch with dropped items keeps its native shadow too, and
+ 			// so does a partially covering instance while sun rays pass through it (0015).
+ 			engine.caster_traced[i] = whole && (coverage_entries == 0 || (openrc_rt.coverage_rays & 1u)) ? 1 : 0;
++			// 0016: sun rays do not meet an emission-only instance, so it keeps its shadow-map shadow.
++			engine.caster_traced[i] = emission_only ? 0 : engine.caster_traced[i];
+ 			engine.instances_partial += whole ? 0 : 1;
+ 		}
+ 	}
+@@ -6418,6 +6507,14 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		openrc_rt.ubo.caster_spheres[i][2] = (float)sphere.z;
+ 		openrc_rt.ubo.caster_spheres[i][3] = (float)sphere.w;
+ 	}
++	// 0016: the emission table of this build; entries beyond emission_count are zero.
++	for (uint32_t i = 0; i < (uint32_t)OPENRC_RT_MAX_EMISSIONS; i++) {
++		const Color emission = i < engine.emission_count ? engine.emissions[i] : Color(0, 0, 0, 0);
++		openrc_rt.ubo.emissions[i][0] = emission.r;
++		openrc_rt.ubo.emissions[i][1] = emission.g;
++		openrc_rt.ubo.emissions[i][2] = emission.b;
++		openrc_rt.ubo.emissions[i][3] = 0.0f;
++	}
+ 
+ 	_openrc_rt_engine_publish();
+ 
+@@ -6505,6 +6602,8 @@ RenderForwardClustered::RenderForwardClustered() {
+ 					if (scene_shader.shader.replace_fragment_template_text("#version 450", "#version 460")) {
+ 						defines += "\n#define OPENRC_RT_QUERY\n";
+ 						openrc_rt.available = true;
++						// 0016: from now on every omni and spot light's LightData::pad[0] holds its list slot (0 = not listed).
++						RendererRD::LightStorage::get_singleton()->openrc_rt_light_slots = true;
+ 					} else {
+ 						ERR_PRINT("OpenRC ray tracing: the scene shader's fragment #version line was not found; scene queries are disabled.");
+ 					}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 344db99..fe7ab57 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -605,6 +605,8 @@ private:
+ 		SelfList<GeometryInstanceForwardClustered> dirty_list_element;
+ 		uint32_t openrc_rt_caster_color = 0; // OpenRC: TLAS instance custom index in the engine caster scene; 0 = not set.
+ 		uint32_t openrc_rt_caster_coverage = 0; // OpenRC (0015): packed coverage mark; 0 = none (alpha-tested surfaces skipped).
++		Color openrc_rt_caster_emission = Color(0, 0, 0, 0); // OpenRC (0016): linear emission times energy; black = none.
++		bool openrc_rt_emission_only = false; // OpenRC (0016): only specular rays meet the instance.
+ 
+ 		GeometryInstanceForwardClustered() :
+ 				dirty_list_element(this) {}
+@@ -612,6 +614,10 @@ private:
+ 		virtual void _mark_dirty() override;
+ 		virtual void set_openrc_rt_caster_color(uint32_t p_packed_srgb) override { openrc_rt_caster_color = p_packed_srgb; }
+ 		virtual void set_openrc_rt_caster_coverage(uint32_t p_packed) override { openrc_rt_caster_coverage = p_packed; }
++		virtual void set_openrc_rt_caster_emission(const Color &p_linear_emission, bool p_emission_only) override {
++			openrc_rt_caster_emission = p_linear_emission;
++			openrc_rt_emission_only = p_emission_only;
++		}
+ 
+ 		virtual void set_transform(const Transform3D &p_transform, const AABB &p_aabb, const AABB &p_transformed_aabb) override;
+ 		virtual void reset_motion_vectors() override;
+@@ -826,7 +832,9 @@ private:
+ 		uint32_t count = 0;
+ 		Transform3D transform;
+ 		LocalVector<RID> blas;
+-		LocalVector<uint32_t> coverage; // 0015: per traced surface, its packed coverage (0 = opaque).
++		// 0015: per traced surface, its shader binding table record offset (coverage, or 0016's emission slot) and, from
++		// 0016, its instance mask in bits 24-31.
++		LocalVector<uint32_t> coverage;
+ 		LocalVector<RD::AccelerationStructureInstance> entries;
+ 		uint64_t last_update = 0;
+ 	};
+@@ -891,6 +899,15 @@ private:
+ 		uint32_t coverage_tlas_instances = 0; // Their non-opaque TLAS instances.
+ 		uint32_t alpha_tested_traced_solid = 0; // Alpha-tested surfaces traced opaque (coverage mark of 1), per scene instance.
+ 		uint32_t alpha_tested_traced_coverage = 0; // Alpha-tested surfaces traced with a coverage below 1, per scene instance.
++		uint32_t discard_traced_coverage = 0; // 0016: surfaces whose shader discards, traced with a coverage below 1 in place of the solid ones.
++		// 0016: emissive casters in the last build. emissions[] holds the distinct emissions (linear times energy), at most
++		// OPENRC_RT_MAX_EMISSIONS; a TLAS instance names its entry by slot (index + 1).
++		Color emissions[32];
++		uint32_t emission_count = 0;
++		uint32_t emission_instances = 0; // Scene instances (a MultiMesh batch counts once) carrying an emission slot.
++		uint32_t emission_tlas_instances = 0; // Their TLAS instances with an emission slot.
++		uint32_t emission_only_instances = 0; // Scene instances met only by specular rays.
++		uint32_t emission_dropped = 0; // Emissive scene instances whose emission was not carried (table full, or partially covering).
+ 		// 0013: the sphere reduction runs again only when an instance sphere changed.
+ 		LocalVector<Vector4> sphere_inputs;
+ 		LocalVector<Vector4> sphere_outputs;
+@@ -932,7 +949,7 @@ private:
+ 		uint32_t light_count;
+ 		uint32_t light_samples;
+ 		uint32_t light_pad[2]; // std140: lights[] starts on a 16-byte boundary.
+-		float lights[8][4]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
++		float lights[16][4]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
+ 		uint32_t ambient_samples; // 0 disables ray-traced ambient visibility.
+ 		float ambient_range;
+ 		float ambient_strength;
+@@ -945,27 +962,37 @@ private:
+ 		// indices are its own), 2 shade with the caster colour in the instance custom index (engine scene).
+ 		// Derived in _openrc_rt_update_resources() from OpenRCRayTracing::specular_hit_color.
+ 		uint32_t specular_hit_color;
+-		uint32_t specular_pad[3]; // std140: the block size is a multiple of 16.
++		uint32_t emission_count; // 0016: entries of emissions[] in use; 0 outside the engine scene.
++		uint32_t specular_pad[2]; // std140: the block size is a multiple of 16.
+ 		float caster_bound[4]; // Encloses every caster sphere (centre xyz, radius w); derived at upload.
+ 		uint32_t debug_flags; // Bit 0: every early-out by bounds passes.
+ 		// 0015: ray types that meet partially covering casters (bits 1 sun, 2 positional lights, 4 ambient, 8 specular);
+ 		// derived at upload: 0 while the TLAS has no partially covering instance, so every ray stays opaque-only.
+ 		uint32_t coverage_rays;
+ 		uint32_t debug_pad[2];
++		// 0016: emissions of the engine scene's emissive casters (linear colour times energy in xyz; w 0), named by the slot
++		// in bits 8-15 of an opaque TLAS instance's shader binding table record offset. The shader adds the exposure.
++		float emissions[32][4];
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 512, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	// 0016: lights[] grew from 8 to 16 entries (+128 bytes) and emissions[] was appended (+512 bytes).
++	static_assert(sizeof(OpenRCRayTracingUBO) == 1152, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(offsetof(OpenRCRayTracingUBO, lights) == 304 && offsetof(OpenRCRayTracingUBO, ambient_samples) == 560 && offsetof(OpenRCRayTracingUBO, emissions) == 640, "OpenRCRayTracingUBO offsets must match std140.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+ 		OPENRC_RT_UBO_BINDING = 40,
+ 		OPENRC_RT_MAX_SPHERES = 16,
+-		OPENRC_RT_MAX_LIGHTS = 8,
++		OPENRC_RT_MAX_LIGHTS = 16, // 0016: was 8. Equal to RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS.
++		OPENRC_RT_MAX_EMISSIONS = 32, // 0016: distinct caster emissions per engine-scene build.
+ 		// 0015: TLAS instance masks. Rays always include opaque casters; partially covering ones only for ray types listed
+ 		// in coverage_rays.
+ 		OPENRC_RT_MASK_OPAQUE = 0x01,
+ 		OPENRC_RT_MASK_COVERAGE = 0x02,
++		OPENRC_RT_MASK_EMISSION_ONLY = 0x04, // 0016: met only by specular rays.
+ 		OPENRC_RT_COVERAGE_RAYS_DEFAULT = 0x3, // Sun and positional lights; ambient and specular rays pass through.
+ 	};
++	static_assert(sizeof(OpenRCRTEngineScene::emissions) / sizeof(Color) == OPENRC_RT_MAX_EMISSIONS && sizeof(OpenRCRayTracingUBO::emissions) / sizeof(float[4]) == OPENRC_RT_MAX_EMISSIONS, "0016: one emission table size.");
++	static_assert(sizeof(OpenRCRayTracingUBO::lights) / sizeof(float[4]) == OPENRC_RT_MAX_LIGHTS && (uint32_t)OPENRC_RT_MAX_LIGHTS == RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS, "0016: one light list size.");
+ 
+ 	struct OpenRCRayTracing {
+ 		bool available = false; // The scene shader was built with OPENRC_RT_QUERY.
+@@ -981,6 +1008,8 @@ private:
+ 	void _openrc_rt_update_resources();
+ 	// Value of the openrc_rt_active specialization bit for the next colour passes. Without caster spheres every
+ 	// query returns 1.0 at its early-out, so the ray-query code can stay compiled out.
++	// 0016: the engine scene traces emissive casters and the specular term shades its hits with caster colours.
++	bool _openrc_rt_emission_active() const { return openrc_rt.available && openrc_rt_engine.enabled && openrc_rt_engine.emission_tlas_instances > 0 && openrc_rt.specular_hit_color && openrc_rt.ubo.specular_samples != 0; }
+ 	bool _openrc_rt_is_active() const { return openrc_rt.available && openrc_rt.scene_tlas.is_valid() && openrc_rt.ubo.enabled != 0 && openrc_rt.ubo.sphere_count != 0; }
+ 
+ protected:
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index bbb9383..634d8d7 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -132,6 +132,7 @@ public:
+ 				uint32_t material_feedback : 1;
+ 				uint32_t openrc_rt_active : 1; // OpenRC: ray-traced visibility is active (OPENRC_RT_QUERY builds only).
+ 				uint32_t openrc_rt_coverage : 1; // OpenRC (0015): the traced TLAS holds partially covering casters.
++				uint32_t openrc_rt_emission : 1; // OpenRC (0016): the traced TLAS holds emissive casters.
+ 			};
+ 		};
+ 
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 9565e6e..18d0d50 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -898,7 +898,7 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint light_samples;
+ 	uint light_pad0;
+ 	uint light_pad1;
+-	vec4 lights[8]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
++	vec4 lights[16]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
+ 	uint ambient_samples; // 0 disables ray-traced ambient visibility.
+ 	float ambient_range;
+ 	float ambient_strength;
+@@ -908,7 +908,7 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	float specular_max_roughness;
+ 	float specular_strength;
+ 	uint specular_hit_color; // 0 only occlude, 1 shade hits with the default grey, 2 with the instance's caster colour.
+-	uint specular_pad0;
++	uint emission_count; // Entries of emissions[] in use (engine scene only).
+ 	uint specular_pad1;
+ 	uint specular_pad2;
+ 	vec4 caster_bound; // Encloses every caster sphere (centre xyz, radius w); each term tests it before the spheres.
+@@ -916,6 +916,9 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint coverage_rays; // Ray types that meet partially covering casters: 1 sun, 2 positional lights, 4 ambient, 8 specular.
+ 	uint debug_pad1;
+ 	uint debug_pad2;
++	// 0016: emissions of emissive casters (linear colour times energy in xyz), named by slot (index + 1) in bits 8-15 of
++	// an opaque TLAS instance's shader binding table record offset; multiplied by the exposure where they are reflected.
++	vec4 emissions[32];
+ }
+ openrc_rt;
+ #endif
+@@ -1090,7 +1093,7 @@ layout(location = 2) out vec2 motion_vector;
+ 
+ #ifdef OPENRC_RT_QUERY
+ // OpenRC: defined below; called from light_process_omni() and light_process_spot().
+-float openrc_rt_positional_visibility(vec3 light_view_position);
++float openrc_rt_positional_visibility(float light_slot);
+ #endif
+ 
+ #include "../scene_forward_gi_inc.glsl"
+@@ -1128,11 +1131,13 @@ bool openrc_rt_bounds_off() {
+ // Cull mask of a ray type: partially covering casters only for the types listed in coverage_rays. Without the
+ // sc_openrc_rt_coverage() specialization (no such caster traced) every ray keeps the constant mask and flags, and the
+ // opaque-only single-step traversal, of the earlier patches.
++// 0016: specular rays also meet emission-only casters (instance mask 0x04); no other ray type does.
+ uint openrc_rt_cull_mask(uint ray_type) {
++	uint emission_only = ray_type == OPENRC_RT_RAY_SPECULAR ? 0x04u : 0x00u;
+ 	if (!sc_openrc_rt_coverage()) {
+-		return 0x01u;
++		return 0x01u | emission_only;
+ 	}
+-	return (openrc_rt.coverage_rays & ray_type) != 0u ? 0x03u : 0x01u;
++	return ((openrc_rt.coverage_rays & ray_type) != 0u ? 0x03u : 0x01u) | emission_only;
+ }
+ 
+ // Ray flags of a ray type: forced opaque unless it may meet partially covering casters.
+@@ -1334,23 +1339,16 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ }
+ 
+ // Ray-traced visibility of a positional light from the current receiver, or 1.0 when the light is not listed.
+-// Lights are identified by world-space position (within 0.02 m), not by index.
+-float openrc_rt_positional_visibility(vec3 light_view_position) {
+-	if (openrc_rt.enabled == 0u || openrc_rt.light_count == 0u) {
++// Lights are identified by world-space position (within 0.02 m), not by index. 0016: the renderer matches each omni and
++// spot light to the list once per render on the CPU and stores the slot + 1 (0 = not listed) in the light's own data
++// (LightData.pad[0]), so an unlisted light costs one comparison however long the list is.
++float openrc_rt_positional_visibility(float light_slot) {
++	uint slot = uint(light_slot);
++	if (openrc_rt.enabled == 0u || slot == 0u || slot > min(openrc_rt.light_count, 16u)) {
+ 		return 1.0;
+ 	}
+-
+-	// inv_view_matrix holds the rows of the view-to-world transform.
+-	vec3 light_world_position = vec4(light_view_position, 1.0) * scene_data_block.data.inv_view_matrix;
+-	uint light_count = min(openrc_rt.light_count, 8u);
+-	for (uint i = 0u; i < light_count; i++) {
+-		vec4 entry = openrc_rt.lights[i];
+-		vec3 delta = entry.xyz - light_world_position;
+-		if (dot(delta, delta) <= 0.0004) {
+-			return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
+-		}
+-	}
+-	return 1.0;
++	vec4 entry = openrc_rt.lights[slot - 1u];
++	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
+ }
+ 
+ // Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at
+@@ -1466,9 +1464,11 @@ vec3 openrc_rt_white_hit_radiance(vec3 world_facing) {
+ // A hit within the first half of specular_range blocks its ray; beyond that its weight falls linearly to zero at the
+ // range, so far occluders fade out. Rays below the geometric surface are not traced; with none traced, 1.0.
+ // `r_blocked_albedo` is the sum over traced rays of block weight times the hit caster's linear albedo, divided by the
+-// rays traced (each channel at most 1 - visibility); zero unless specular_hit_color is on.
+-float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, out vec3 r_blocked_albedo) {
++// rays traced (each channel at most 1 - visibility); zero unless specular_hit_color is on. `r_blocked_emission` is the
++// same sum of the hit casters' emissions (0016; engine scene only, before exposure), zero without emissive casters.
++float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, out vec3 r_blocked_albedo, out vec3 r_blocked_emission) {
+ 	r_blocked_albedo = vec3(0.0);
++	r_blocked_emission = vec3(0.0);
+ 	uint sample_count = min(openrc_rt.specular_samples, OPENRC_RT_SPECULAR_MAX_SAMPLES);
+ 	if (openrc_rt.enabled == 0u || sample_count == 0u) {
+ 		return 1.0;
+@@ -1514,6 +1514,7 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 	float traced = 0.0;
+ 	float blocked = 0.0;
+ 	vec3 blocked_albedo = vec3(0.0);
++	vec3 blocked_emission = vec3(0.0);
+ 	for (uint i = 0u; i < OPENRC_RT_SPECULAR_MAX_SAMPLES; i++) {
+ 		if (i >= sample_count) {
+ 			break;
+@@ -1537,12 +1538,23 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 				// Only the engine scene stores caster colours in the custom index; mode 1 shades every hit grey.
+ 				uint custom_index = openrc_rt.specular_hit_color == 2u ? uint(rayQueryGetIntersectionInstanceCustomIndexEXT(ray_query, true)) : 0u;
+ 				blocked_albedo += weight * openrc_rt_caster_albedo(custom_index);
++				// 0016: an emissive caster's own light, added to its lit colour as the raster adds EMISSION. The slot lives in
++				// bits 8-15 of the record offset of opaque instances (bits 0-7, 0015's coverage, are 0); partially covering
++				// instances carry none. Removed by the specialization while no emissive caster is traced.
++				if (sc_openrc_rt_emission() && openrc_rt.specular_hit_color == 2u) {
++					uint record = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(ray_query, true);
++					uint slot = (record & 0xFFu) == 0u ? (record >> 8u) & 0xFFu : 0u;
++					if (slot != 0u && slot <= min(openrc_rt.emission_count, 32u)) {
++						blocked_emission += weight * openrc_rt.emissions[slot - 1u].rgb;
++					}
++				}
+ 			}
+ 		}
+ 	}
+ 
+ 	if (traced > 0.0) {
+ 		r_blocked_albedo = blocked_albedo / traced;
++		r_blocked_emission = blocked_emission / traced;
+ 	}
+ 	return traced > 0.0 ? 1.0 - blocked / traced : 1.0;
+ }
+@@ -2763,13 +2775,18 @@ void fragment_shader(in SceneData scene_data) {
+ 				float openrc_rt_fade = 1.0 - smoothstep(0.75 * openrc_rt.specular_max_roughness, openrc_rt.specular_max_roughness, roughness);
+ 				vec3 openrc_rt_reflection_unit = openrc_rt_reflection * inversesqrt(openrc_rt_reflection_length_sq);
+ 				vec3 openrc_rt_blocked_albedo;
+-				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, openrc_rt_blocked_albedo);
++				vec3 openrc_rt_blocked_emission;
++				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, openrc_rt_blocked_albedo, openrc_rt_blocked_emission);
+ 				float openrc_rt_weight = openrc_rt.specular_strength * openrc_rt_fade;
+ 				openrc_rt_specular = mix(1.0, openrc_rt_visibility, openrc_rt_weight);
+ 				if (openrc_rt_weight > 0.0 && max(openrc_rt_blocked_albedo.r, max(openrc_rt_blocked_albedo.g, openrc_rt_blocked_albedo.b)) > 0.0) {
+ 					// Per channel at most (1 - openrc_rt_specular) times a white Lambertian hit: albedo <= 1 per ray.
+ 					openrc_rt_hit_light = openrc_rt_weight * openrc_rt_blocked_albedo * openrc_rt_white_hit_radiance(-openrc_rt_reflection_unit);
+ 				}
++				if (sc_openrc_rt_emission()) {
++					// 0016: in the units of the scene's own EMISSION, which fragment_shader() scales by the same exposure.
++					openrc_rt_hit_light += openrc_rt_weight * openrc_rt_blocked_emission * scene_data.emissive_exposure_normalization;
++				}
+ 			}
+ 		}
+ #endif
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+index e740dba..c370468 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+@@ -165,6 +165,11 @@ bool sc_openrc_rt_active() {
+ bool sc_openrc_rt_coverage() {
+ 	return ((sc_packed_1() >> 9) & 1U) != 0;
+ }
++
++// OpenRC (0016): true only while the traced TLAS holds emissive casters; otherwise specular hits read no emission.
++bool sc_openrc_rt_emission() {
++	return ((sc_packed_1() >> 10) & 1U) != 0;
++}
+ #endif
+ 
+ float sc_luminance_multiplier() {
+diff --git a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+index 29e554a..a7e9f2e 100644
+--- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+@@ -630,7 +630,7 @@ void light_process_omni(uint idx, vec3 vertex, hvec3 eye_vec, hvec3 normal, vec3
+ 	// OpenRC (Forward+ only): ray-traced visibility for listed lights, combined with the native shadow by min
+ 	// at the light's shadow opacity (full opacity when the light has no shadow map).
+ 	if (sc_openrc_rt_active() && omni_attenuation > HALF_FLT_MIN) {
+-		float openrc_rt_visibility = openrc_rt_positional_visibility(omni_lights.data[idx].position);
++		float openrc_rt_visibility = openrc_rt_positional_visibility(omni_lights.data[idx].pad[0]); // 0016: list slot + 1.
+ 		if (openrc_rt_visibility < 1.0) {
+ 			float openrc_rt_opacity = omni_lights.data[idx].shadow_opacity > 0.001 ? omni_lights.data[idx].shadow_opacity : 1.0;
+ 			shadow = min(shadow, half(mix(1.0, openrc_rt_visibility, openrc_rt_opacity)));
+@@ -895,7 +895,7 @@ void light_process_spot(uint idx, vec3 vertex, hvec3 eye_vec, hvec3 normal, vec3
+ 	// OpenRC (Forward+ only): ray-traced visibility for listed lights, combined with the native shadow by min
+ 	// at the light's shadow opacity (full opacity when the light has no shadow map).
+ 	if (sc_openrc_rt_active() && spot_attenuation > HALF_FLT_MIN) {
+-		float openrc_rt_visibility = openrc_rt_positional_visibility(spot_lights.data[idx].position);
++		float openrc_rt_visibility = openrc_rt_positional_visibility(spot_lights.data[idx].pad[0]); // 0016: list slot + 1.
+ 		if (openrc_rt_visibility < 1.0) {
+ 			float openrc_rt_opacity = spot_lights.data[idx].shadow_opacity > 0.001 ? spot_lights.data[idx].shadow_opacity : 1.0;
+ 			shadow = min(shadow, half(mix(1.0, openrc_rt_visibility, openrc_rt_opacity)));
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+index 9904926..152cae6 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+@@ -737,6 +737,7 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 
+ 	omni_light_count = 0;
+ 	spot_light_count = 0;
++	openrc_rt_lights_matched = 0; // OpenRC (0016).
+ 	area_light_count = 0;
+ 	uint32_t directional_contact_shadows_count = 0;
+ 
+@@ -1084,6 +1085,20 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 		light_data.position[1] = pos.y;
+ 		light_data.position[2] = pos.z;
+ 
++		if (openrc_rt_light_slots && type != RSE::LIGHT_AREA) {
++			// OpenRC (0016): the list slot + 1 of the first listed position within 0.02 m, else 0, read by the Forward+
++			// scene shader; the same rule its per-fragment search applied before.
++			uint32_t slot = 0;
++			for (uint32_t k = 0; k < openrc_rt_light_count; k++) {
++				if (openrc_rt_light_positions[k].distance_squared_to(light_transform.origin) <= (real_t)0.0004) {
++					slot = k + 1;
++					break;
++				}
++			}
++			light_data.pad[0] = (float)slot;
++			openrc_rt_lights_matched += slot != 0 ? 1 : 0;
++		}
++
+ 		Vector3 direction = inverse_transform.basis.xform(light_transform.basis.xform(Vector3(0, 0, -1))).normalized();
+ 
+ 		light_data.direction[0] = direction.x;
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.h b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+index 8df2444..1d92f26 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+@@ -834,6 +834,16 @@ public:
+ 
+ 	void free_light_data();
+ 	void set_max_lights(const uint32_t p_max_lights);
++	/* OpenRC (0016): positional lights with ray-traced visibility, matched to this render's omni and spot lights */
++	static constexpr uint32_t OPENRC_RT_MAX_LIGHTS = 16;
++	// Set by the Forward+ renderer only while its ray-traced visibility is available: update_light_buffers() then writes
++	// into LightData::pad[0] of every omni and spot light the slot + 1 of the first listed position within 0.02 m of the
++	// light's origin (0 = not listed), which the scene shader reads in place of searching the list. Otherwise pad is untouched.
++	bool openrc_rt_light_slots = false;
++	uint32_t openrc_rt_light_count = 0;
++	Vector3 openrc_rt_light_positions[OPENRC_RT_MAX_LIGHTS]; // World space, as listed with openrc_rt_set_lights().
++	uint32_t openrc_rt_lights_matched = 0; // Omni and spot lights given a slot by the last update_light_buffers().
++
+ 	RID get_omni_light_buffer() { return omni_light_buffer; }
+ 	RID get_spot_light_buffer() { return spot_light_buffer; }
+ 	RID get_area_light_buffer() { return area_light_buffer; }
+diff --git a/servers/rendering/renderer_scene_cull.cpp b/servers/rendering/renderer_scene_cull.cpp
+index 5de3975..6cbaae5 100644
+--- a/servers/rendering/renderer_scene_cull.cpp
++++ b/servers/rendering/renderer_scene_cull.cpp
+@@ -783,6 +783,7 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
+ 				geom->geometry_instance->set_cast_double_sided_shadows(instance->cast_shadows == RSE::SHADOW_CASTING_SETTING_DOUBLE_SIDED);
+ 				geom->geometry_instance->set_openrc_rt_caster_color(instance->openrc_rt_caster_color); // OpenRC.
+ 				geom->geometry_instance->set_openrc_rt_caster_coverage(instance->openrc_rt_caster_coverage); // OpenRC.
++				geom->geometry_instance->set_openrc_rt_caster_emission(instance->openrc_rt_caster_emission, instance->openrc_rt_emission_only); // OpenRC.
+ 				if (instance->lightmap_sh.size() == 9) {
+ 					geom->geometry_instance->set_lightmap_capture(instance->lightmap_sh.ptr());
+ 				}
+@@ -1271,6 +1272,32 @@ void RendererSceneCull::instance_set_openrc_rt_caster_coverage(RID p_instance, f
+ 	}
+ }
+ 
++void RendererSceneCull::instance_set_openrc_rt_caster_emission(RID p_instance, const Color &p_emission, float p_energy, bool p_emission_only) {
++	Instance *instance = instance_owner.get_or_null(p_instance);
++	ERR_FAIL_NULL(instance);
++
++	// 0016: the emission as a StandardMaterial3D gives it to EMISSION: the colour is sRGB-encoded and made linear, then
++	// multiplied by the energy. The renderer adds the camera's exposure normalization, as for EMISSION. A non-finite or
++	// non-positive energy, or a black colour, clears the emission. The emission-only mark is kept independently of the
++	// emission. Both stay with the instance across base and scenario changes.
++	Color emission(0, 0, 0, 0);
++	if (Math::is_finite(p_energy) && p_energy > 0.0f && Math::is_finite(p_emission.r) && Math::is_finite(p_emission.g) && Math::is_finite(p_emission.b)) {
++		const Color linear = Color(CLAMP(p_emission.r, 0.0f, 1.0f), CLAMP(p_emission.g, 0.0f, 1.0f), CLAMP(p_emission.b, 0.0f, 1.0f)).srgb_to_linear();
++		emission = Color(linear.r * p_energy, linear.g * p_energy, linear.b * p_energy, 0.0f);
++		if (!Math::is_finite(emission.r) || !Math::is_finite(emission.g) || !Math::is_finite(emission.b) || MAX(emission.r, MAX(emission.g, emission.b)) <= 0.0f) {
++			emission = Color(0, 0, 0, 0);
++		}
++	}
++	instance->openrc_rt_caster_emission = emission;
++	instance->openrc_rt_emission_only = p_emission_only;
++
++	if ((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK && instance->base_data) {
++		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
++		ERR_FAIL_NULL(geom->geometry_instance);
++		geom->geometry_instance->set_openrc_rt_caster_emission(instance->openrc_rt_caster_emission, instance->openrc_rt_emission_only);
++	}
++}
++
+ void RendererSceneCull::instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) {
+ 	Instance *instance = instance_owner.get_or_null(p_instance);
+ 	ERR_FAIL_NULL(instance);
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index f9b0a37..a46ecf6 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -458,6 +458,10 @@ public:
+ 
+ 		uint32_t openrc_rt_caster_color = 0; // OpenRC: packed caster colour, 0 = not set; kept across base changes.
+ 		uint32_t openrc_rt_caster_coverage = 0; // OpenRC: packed coverage mark, 0 = none; kept across base changes.
++		// OpenRC (0016): linear emission times energy seen by specular rays (black = none) and whether only specular rays
++		// meet the instance; kept across base changes.
++		Color openrc_rt_caster_emission = Color(0, 0, 0, 0);
++		bool openrc_rt_emission_only = false;
+ 
+ 		Instance *lightmap = nullptr;
+ 		Rect2 lightmap_uv_scale;
+@@ -1439,6 +1443,7 @@ public:
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled);
+ 	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color);
+ 	virtual void instance_set_openrc_rt_caster_coverage(RID p_instance, float p_coverage, int p_cells);
++	virtual void instance_set_openrc_rt_caster_emission(RID p_instance, const Color &p_emission, float p_energy, bool p_emission_only);
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled);
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled);
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const;
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index c7c2212..3c4a4c0 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -376,6 +376,7 @@ public:
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
+ 	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color) = 0;
+ 	virtual void instance_set_openrc_rt_caster_coverage(RID p_instance, float p_coverage, int p_cells) = 0;
++	virtual void instance_set_openrc_rt_caster_emission(RID p_instance, const Color &p_emission, float p_energy, bool p_emission_only) = 0;
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled) = 0;
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 0127b27..fb83cfb 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3606,6 +3606,7 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster", "instance", "enabled"), &RenderingServer::instance_set_openrc_rt_caster);
+ 	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster_color", "instance", "color"), &RenderingServer::instance_set_openrc_rt_caster_color);
+ 	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster_coverage", "instance", "coverage", "cells"), &RenderingServer::instance_set_openrc_rt_caster_coverage);
++	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster_emission", "instance", "emission", "energy", "emission_only"), &RenderingServer::instance_set_openrc_rt_caster_emission, DEFVAL(false));
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_scene", "scenario", "enabled"), &RenderingServer::openrc_rt_set_engine_scene);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_shadow_ownership", "enabled"), &RenderingServer::openrc_rt_set_engine_shadow_ownership);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_instance_is_traced", "instance"), &RenderingServer::openrc_rt_instance_is_traced);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index ec80597..00309be 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1068,6 +1068,7 @@ public:
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
+ 	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color) = 0;
+ 	virtual void instance_set_openrc_rt_caster_coverage(RID p_instance, float p_coverage, int p_cells) = 0;
++	virtual void instance_set_openrc_rt_caster_emission(RID p_instance, const Color &p_emission, float p_energy, bool p_emission_only) = 0;
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 	virtual void openrc_rt_set_engine_shadow_ownership(bool p_enabled) = 0;
+ 	virtual bool openrc_rt_instance_is_traced(RID p_instance) const = 0;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 97512e4..2604364 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -922,6 +922,7 @@ public:
+ 	FUNC2(instance_set_openrc_rt_caster, RID, bool)
+ 	FUNC2(instance_set_openrc_rt_caster_color, RID, const Color &)
+ 	FUNC3(instance_set_openrc_rt_caster_coverage, RID, float, int)
++	FUNC4(instance_set_openrc_rt_caster_emission, RID, const Color &, float, bool)
+ 	FUNC2(openrc_rt_set_engine_scene, RID, bool)
+ 	FUNC1(openrc_rt_set_engine_shadow_ownership, bool)
+ 	FUNC1RC(bool, openrc_rt_instance_is_traced, RID)

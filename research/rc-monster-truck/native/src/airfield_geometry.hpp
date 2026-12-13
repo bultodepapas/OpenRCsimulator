@@ -107,7 +107,7 @@ inline void edge_value_slope(double value, double &out, double &slope) {
 }
 
 inline std::array<double, 3> sample_terrain(double north, double east,
-		const double *surfaces, std::size_t size) {
+		const double *surfaces, std::size_t size, double (*sine)(double), double (*cosine)(double)) {
 	if (size == 0) return {0.0, 0.0, 0.0};
 	const std::size_t rows = size / kSurfaceStride;
 	const std::size_t last = (rows - 1) * kSurfaceStride;
@@ -152,8 +152,8 @@ inline std::array<double, 3> sample_terrain(double north, double east,
 		const double direction_north = term[2];
 		const double direction_east = term[3];
 		const double phase = kTau * (direction_north * north + direction_east * east) / wavelength + term[4];
-		wave += weight * ::sin(phase);
-		const double slope_scale = weight * kTau / wavelength * ::cos(phase);
+		wave += weight * sine(phase);
+		const double slope_scale = weight * kTau / wavelength * cosine(phase);
 		wave_north += slope_scale * direction_north;
 		wave_east += slope_scale * direction_east;
 	}

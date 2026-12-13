@@ -82,7 +82,7 @@ func _run() -> void:
 	_check("Conditions Apply is the primary action", dialog != null and dialog.apply_button.theme_type_variation == "PrimaryButton")
 	# --- UI-36 SC-6, SC-8: the stock weather is named, and the wind intro stays on the Wind page.
 	_check("default weather opens on its stock preset", dialog != null
-		and dialog.preset_picker.get_item_text(dialog.preset_picker.selected) == tr("Gentle breeze"),
+		and dialog.preset_picker.get_item_text(dialog.preset_picker.selected) == tr("Normal"),
 		dialog.preset_picker.get_item_text(dialog.preset_picker.selected) if dialog != null else "")
 	if dialog != null:
 		dialog.tab_container.current_tab = 1

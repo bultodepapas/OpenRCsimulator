@@ -146,12 +146,43 @@ func _check_home_route(initial_auto_accept: bool) -> void:
 	app.extra_recorder = null
 	settings.close()
 	await ui.settle()
+	var field_loop := AudioStreamPlayer.new()
+	app.add_child(field_loop)
+	field_loop.stream = AudioStreamGenerator.new()
+	field_loop.play()
+	var water_loop := AudioStreamPlayer3D.new()
+	app.add_child(water_loop)
+	water_loop.stream = AudioStreamGenerator.new()
+	water_loop.play()
+	await physics_frame
+	await physics_frame
+	_check("field and spatial loops own mixer playbacks before Quit",
+		field_loop.has_stream_playback() and water_loop.has_stream_playback())
 	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	await process_frame
 	await _wait_final_quit(app)
 	_check("same-frame Window close requests coalesce on Home", app.quit_requests == 1, str(app.quit_requests))
 	_check("committed Quit emits one closing cue", app.menu_audio.cue_count(&"quit") == 1)
+	_check("committed Quit retires field and spatial audio before terminating",
+		not field_loop.has_stream_playback() and not water_loop.has_stream_playback()
+		and int(app.last_quit_audio_retirement.get("captured_playbacks", 0)) >= 2
+		and app.last_quit_audio_retirement.get("complete", false), str(app.last_quit_audio_retirement))
+	# The final process exit is mocked. A stalled staged Home must also retire an active loop.
+	app.quit_requests = 0
+	app._quit_audio_pending = false
+	app.home_build_pending = true
+	app._home_build_cancelled = false
+	field_loop.process_mode = Node.PROCESS_MODE_ALWAYS
+	field_loop.play()
+	app.quit_app()
+	_check("first close asks the staged Home to cancel", app._home_build_cancelled and app.quit_requests == 0)
+	app.quit_app()
+	await _wait_final_quit(app)
+	_check("second close drains active audio independently of the stalled Home build",
+		app.quit_requests == 1 and not field_loop.has_stream_playback()
+		and int(app.last_quit_audio_retirement.get("captured_playbacks", 0)) > 0
+		and app.menu_audio.cue_count(&"quit") == 1, str(app.last_quit_audio_retirement))
 	await ui.close_app(app)
 	_check("AppRoot restores the host close policy after Home removal", auto_accept_quit == initial_auto_accept)
 	_remove_prefs(HOME_PREFS)
@@ -205,6 +236,8 @@ func _check_direct_recording_and_failed_save(initial_auto_accept: bool) -> void:
 		"CSV lines=%d" % trace_csv.get_slice_count("\n"))
 	await _wait_final_quit(app)
 	_check("successful close reaches the final quit seam once", app.quit_requests == 1, str(app.quit_requests))
+	_check("glow flight releases its mixer playbacks before Quit",
+		app.last_quit_audio_retirement.get("complete", false), str(app.last_quit_audio_retirement))
 	if not saved_trace_path.is_empty() and FileAccess.file_exists(saved_trace_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_trace_path))
 	var trace_dir := ProjectSettings.globalize_path(SCRATCH_TRACE_DIR)
@@ -491,6 +524,9 @@ func _check_workshop_suspended_recording() -> void:
 		and app._trace_recovery.pending_count() == 0 and app._trace_recovery.discarded_count() == 1
 		and app.quit_requests == 1,
 		"trial=%d retained=%d" % [trial_recorder.stop_calls, retained_recorder.stop_calls])
+
+	_check("Workshop trial releases its mixer playbacks before Quit",
+		app.last_quit_audio_retirement.get("complete", false), str(app.last_quit_audio_retirement))
 
 	# Final quit is mocked above; allow the separate Return workflow to run on this retained fixture.
 	app._quit_audio_pending = false

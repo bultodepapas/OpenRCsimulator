@@ -171,7 +171,10 @@ func _test_field_builder_mask_integration(field: Dictionary, scenery: Dictionary
 	var lake: Dictionary = LakeWorld.resolve(field, Scenery.options()).get("lake", {})
 	var production_masks := ImportedNearGrass.exclusions_for(source_definition, lake)
 	production_masks.append_array(light_exclusions)
-	var imported_expected := ImportedNearGrass.layout(field, "high", production_masks)
+	# The furnished production field includes the occupied companion pilot pads.
+	var furnished_layout := field.duplicate(true)
+	furnished_layout.flight_cues.append_array(source_definition.get("pilot_stations", []))
+	var imported_expected := ImportedNearGrass.layout(furnished_layout, "high", production_masks)
 	var imported_unmasked := ImportedNearGrass.layout(field, "high")
 	var imported_placements: Array = grass_node.get_meta("cpu_placements", []) if grass_node != null else []
 	var imported_indices: Dictionary = {}
@@ -185,7 +188,7 @@ func _test_field_builder_mask_integration(field: Dictionary, scenery: Dictionary
 		unmasked_indices[int(plant.get("row_index", -1))] = true
 	var imported_clear := grass_node != null and bool(grass_node.get_meta("imported", false))
 	for plant: Dictionary in imported_placements:
-		imported_clear = imported_clear and NearGrass.accepts(float(plant.north), float(plant.east), field, production_masks)
+		imported_clear = imported_clear and NearGrass.accepts(float(plant.north), float(plant.east), furnished_layout, production_masks)
 	_check("production NearGrass batches only downloaded clumps allowed by attached exclusions",
 		imported_clear and imported_indices == expected_indices and imported_placements.size() == imported_expected.size()
 		and _multimesh_count(grass_node) == imported_expected.size()

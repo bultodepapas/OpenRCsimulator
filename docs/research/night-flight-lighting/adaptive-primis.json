@@ -1,0 +1,673 @@
+{
+  "format": "openrc-adaptive-scene-light-primis v1",
+  "date_utc": "2026-12-12",
+  "source_commit": "2de1674ff560618f917f644851ec3b62c1a1e15b",
+  "track": "FW LB-02, LB-04, LB-09",
+  "host": "PRIMIS CT405, Debian 13 x86_64, Intel Core i5-9500T, UHD Graphics 630 (CFL GT2), Mesa 25.0.7",
+  "engine": {
+    "version": "Godot 4.8.beta2.official.cafc17a19",
+    "sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "checked_method": "Portable source snapshots from the indicated commit plus the installed Linux native package. The host agent retained a per-job import report, check log and teardown receipt. Rendered checks run on the real Intel iGPU in a 1920x1080 Weston virtual output. The 8/9 receiver fixture samples its own 256x128 viewport.",
+  "checked": [
+    {
+      "request_id": "aslb2-24322c8403-landing_approach_lighting-opengl3",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "b54b0b7270f8390ebc022e5aeebc328a00b5b4dece4774ea636dc494448e5e37",
+      "completion": "Landing approach pixels: 109 checks, 0 failed",
+      "station_rows": 35,
+      "cases": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 2,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "fitted",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        }
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-landing_approach_lighting-vulkan",
+      "script": "res://tests/test_landing_approach_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "INFRA_FAILED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "f85515c7f46cd1314c1e5c67b142fbe7821d6855d5569615c562d45d309dfa35",
+      "completion": "Landing approach pixels: 109 checks, 3 failed",
+      "teardown_note": "All 35 rows and all 109 assertions finished. Godot then stalled on Wayland shutdown. The host runner timed out, confirmed cleanup and marked its GPU stage incomplete. The separate Godot profile log identifies the Intel UHD 630.",
+      "godot_profile_log_sha256": "3faa111faeacf594a21e9d94dbeccee050f9fc2a42e9811795ba815540f390e5",
+      "station_rows": 35,
+      "cases": [
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 5,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "blue_hour",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "auto",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "fixed_sdr",
+          "field_activation": "auto",
+          "max_resolved_m": 0,
+          "newly_clipped_at_2m": 0
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 8
+        },
+        {
+          "aircraft": "turbo-lumber-evolution",
+          "installation": "legacy",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 9
+        },
+        {
+          "aircraft": "jensen-das-ugly-stik-60",
+          "installation": "fitted",
+          "sky": "night",
+          "exposure": "adaptive",
+          "field_activation": "off",
+          "max_resolved_m": 40,
+          "newly_clipped_at_2m": 5
+        }
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-landscape_lighting-opengl3",
+      "script": "res://tests/test_landscape_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "bf5ea1178eabbb41b77bddc67fbd01377758bc3c776a610f677a3ee144fe6099",
+      "completion": "107 checks, 0 failed",
+      "receiver_measurements": [
+        "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+        "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-landscape_lighting-vulkan",
+      "script": "res://tests/test_landscape_lighting.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "5edf6df18275c187aaff766bf959f72e55128e2c018f201f324c6f062539db19",
+      "completion": "107 checks, 0 failed",
+      "receiver_measurements": [
+        "Runway threshold linear increments outward/inward (0.00946, 0.466547, 0.090363) (0.590666, 0.035041, 0.026721)",
+        "Runway threshold doubled-distance measured/predicted fraction 0.22911401640327 / 0.23113656843254"
+      ]
+    },
+    {
+      "request_id": "aslb2-24322c8403-lighting_scene_budget-headless",
+      "script": "res://tests/test_lighting_scene_budget.gd",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "24322c8403b4a14d8634be42cc97e87e533a107a03cb8066ab339f038e4e77a1",
+      "engine_log_sha256": "49e82b3e9a0609d300dc6987b0c8594018c0f226a6c356af8d94efb082e91065",
+      "completion": "lighting scene budget checks=70 failures=0"
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-rcv38_lights-vulkan",
+      "script": "res://tests/test_rcv38_lights.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "7133c33375b65d64f301dd30357f648b838a76d44f39c1063930f7fcb6ffe757",
+      "completion": "RCV-38 lights: 111 checks, 0 failures"
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-rcv_ground_effects-vulkan",
+      "script": "res://tests/test_rcv_ground_effects.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "436919fbcd610129dfbb12fcd6828fd8275f12425b236027b25a87e6029c5862",
+      "completion": "RCV ground effects: 106 checks, 0 failures",
+      "receiver_measurements": [
+        "MT8 rear receiver linear RGB (gray, factory orange): [[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)], [(0.155926, 0.000304, 0.0), (0.502887, 0.000304, 0.0)], [(0.116971, 0.135633, 0.174647), (0.381326, 0.068478, 0.007499)], [(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]]"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-scene_light_receivers-opengl3",
+      "script": "res://tests/test_scene_light_receivers.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "c21fc20b15a8ba1ae4e5e7c7a73870deb9ab4389c8f5bc22104c8b033a9e15b2",
+      "completion": "Scene light receivers: failures=0",
+      "receiver_measurements": [
+        "Independent receiver red increment 0.59607845544815"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-scene_light_receivers-vulkan",
+      "script": "res://tests/test_scene_light_receivers.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "de04100e451743ef517542ab2f1aef959886cda6416d42645e51f07613c87c9e",
+      "completion": "Scene light receivers: failures=0",
+      "receiver_measurements": [
+        "Independent receiver red increment 0.6000000089407"
+      ]
+    },
+    {
+      "request_id": "aslb2-9eb5e4aa76-world_field_lights-headless",
+      "script": "res://tests/test_world_field_lights.gd",
+      "driver": "headless",
+      "outcome": "INFRA_FAILED",
+      "teardown": "CONFIRMED",
+      "source_archive_sha256": "9eb5e4aa7605e1017ad178ea3f6fa6beb78019641cba7e57b6d6cea914f14d82",
+      "engine_log_sha256": "34dcd7d913bc9af69fbdb53c56f217524be741bea7d200e52bc676efa0614ee4",
+      "completion": ""
+    }
+  ],
+  "checked_scope": "The landing-approach fixture exercises the installed default allocation. Both threshold cards and the separate 8/9 receiver fixture explicitly switch Managed levels. The approach series samples 40, 20, 10, 5 and 2 m; compare landing-approach-2026-12-12.json for the prior Forward+ clipping result.",
+  "asset_complete_world_check": {
+    "commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "script": "res://tests/test_world_field_lights.gd",
+    "completion": "93 checks, 0 failed",
+    "report_sha256": "fa9cb5d356922424970011c92ef4f29a8ac758ea135d8a2d7e56eee7b50dc6ce",
+    "engine_log_sha256": "8ed30ed9761afba7a703e89e602b0957c413386385264706cc4b1391b66c1dcb",
+    "stage": "full source under exclusive host lock; headless functional preflight"
+  },
+  "rendered_performance": {
+    "source_commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "scope": "Club field, stationary runway start, no control input. Intended timing window after startup and warmup on a virtual output under shared host scheduling. Neither control completed that window. No GPU utilization percentage, inset view or pilot judgement was collected.",
+    "method": "Native direct Quick Flight, default Ugly Stik, calm night, low scene detail, field forced on, campfire off, VSync off, no FPS cap, native reconstruction, 0x MSAA. The measurements use Compatibility / OpenGL on 1920x1080 Weston/Xwayland. All arms share these controls. Separate capture processes record installed light counts.",
+    "comparison": "Planned six matched adjacent triples, alternating Legacy/Auto/Maximum and Maximum/Auto/Legacy. Each Auto sample participates in both contrasts. Consecutive Legacy controls bracket the series. Percentiles use all sampled frame intervals. GPU poll freshness is unverified on this engine.",
+    "captures": [
+      {
+        "arm": "1",
+        "effective_level": 1,
+        "lit": {
+          "omni": 0,
+          "spot": 1
+        },
+        "visible": {
+          "omni": 0,
+          "spot": 1
+        },
+        "field_grants": [
+          {}
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "6ba4445455902d96eb7fea3656b1ac712a50c0e2bea7e6b7938022cd4b151bf1",
+        "image_sha256": "504c4ccf25b9cf8b8713338553fa1cedd5b6369d3ab0395a29e1050b01a7f3ca",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "5",
+        "effective_level": 5,
+        "lit": {
+          "omni": 4,
+          "spot": 8
+        },
+        "visible": {
+          "omni": 4,
+          "spot": 8
+        },
+        "field_grants": [
+          {
+            "flood/flood_east": true,
+            "flood/flood_inner_east": true,
+            "flood/flood_inner_west": true,
+            "flood/flood_west": true,
+            "flood/windsock_flood": true,
+            "pilot": true,
+            "prop:flagpole:00/flag": true,
+            "prop:pit-shelters:00/work/-7": true,
+            "prop:pit-shelters:00/work/7": true,
+            "veranda/0": true,
+            "veranda/1": true
+          }
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "e0fe14567c820dce9b05f224f092a38727953cab401f5c32e5714de851a6ec12",
+        "image_sha256": "6a6ae0f7a0762301b1b739e8d0e7391d3a84486eb396f54c341a801ea363ca9d",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "auto",
+        "effective_level": 1,
+        "lit": {
+          "omni": 0,
+          "spot": 1
+        },
+        "visible": {
+          "omni": 0,
+          "spot": 1
+        },
+        "field_grants": [
+          {}
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "6ba4445455902d96eb7fea3656b1ac712a50c0e2bea7e6b7938022cd4b151bf1",
+        "image_sha256": "504c4ccf25b9cf8b8713338553fa1cedd5b6369d3ab0395a29e1050b01a7f3ca",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "legacy",
+        "effective_level": 0,
+        "lit": {
+          "omni": 4,
+          "spot": 10
+        },
+        "visible": {
+          "omni": 4,
+          "spot": 10
+        },
+        "field_grants": [],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "2ae8a905a50f45febc8c4daab7c5dc1c4740d601e2e145b34f1a36bd500a212e",
+        "image_sha256": "c18c719cf3b67f0363e92cc3474f0982c7f33ef5db019989ed48802d32a3ddbe",
+        "physics_backend": "native"
+      }
+    ],
+    "arms": [],
+    "native_package": {
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "mirrored_sources": 145,
+      "checkout_eol_paths": 25,
+      "verification": "All mirrored byte hashes matched the installed receipt after reproducing CRLF for 25 paths whose Git-normalized contents match the commit."
+    },
+    "status": "not qualified: thermal guard stopped both attempts at the six-core Legacy control before its first 60 s sample completed",
+    "thermal_guard": {
+      "threshold_c": 80,
+      "minimum_node_memory_before_launch_kib": 4194304,
+      "cores_available_during_timing": 6,
+      "repeat_start_c": 63,
+      "repeat_stop_c": 80,
+      "repeat_stop_utc": "2026-12-12T21:42:31Z",
+      "repeat_stop_mem_available_kib": 3153932,
+      "trace_sha256": "0eb21b826b81e7e04a1bcd045fa53b3134fe08d95bfacb6e0d03b401f7d9a8f6",
+      "attempts": [
+        {
+          "trial": 1,
+          "workload": "Legacy with six available cores",
+          "native_backend": "native",
+          "matched_args_sha256": "567f071d49df43a6ae83e2278a7f2a2eca8c19d55328bfe6c76944901d5adf2c",
+          "engine_profile_log_sha256": "d1001e4ac50cf3580ad90572e8a3a496245b84fb0e69795de0c89c6037e5223c",
+          "completed_frame_report": false
+        },
+        {
+          "trial": 2,
+          "workload": "Legacy with six available cores",
+          "native_backend": "native",
+          "matched_args_sha256": "567f071d49df43a6ae83e2278a7f2a2eca8c19d55328bfe6c76944901d5adf2c",
+          "engine_profile_log_sha256": "d1001e4ac50cf3580ad90572e8a3a496245b84fb0e69795de0c89c6037e5223c",
+          "completed_frame_report": false
+        }
+      ],
+      "complete_arms": 0,
+      "teardown": "Both owned engines and compositor exited; remote admission returned idle with no quarantine."
+    },
+    "interpretation": "The functional captures establish a change in the active native source count at this pose. These captures used one CPU core to prepare the images. Both timing attempts used the ordinary six-core CT after cooling. No valid duration, noise controls, paired performance estimate or automatic frame-target qualification resulted.",
+    "reproduction": {
+      "source_commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+      "engine_options": [
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--render-thread",
+        "safe",
+        "--disable-vsync",
+        "--max-fps",
+        "0",
+        "--fullscreen",
+        "--resolution",
+        "1920x1080",
+        "--audio-driver",
+        "Dummy"
+      ],
+      "environment": {
+        "OPENRC_MSAA": "0"
+      },
+      "game_options": [
+        "--quick-flight",
+        "--start=runway",
+        "--time_of_day=night",
+        "--field-lighting=club",
+        "--field-activation=on",
+        "--weather=calm",
+        "--campfire=off",
+        "--scene_detail=low",
+        "--physics-backend=native",
+        "--autozoom=0",
+        "--view=pilot",
+        "--failure-seed=1729",
+        "--failures=0"
+      ],
+      "capture_options": [
+        "--capture",
+        "--t=0",
+        "--out=<new.png>"
+      ],
+      "frame_options": [
+        "--frametimes=<new.json>",
+        "--warmup=10",
+        "--t=60",
+        "--frame-diagnostics"
+      ],
+      "levels": {
+        "Legacy": [],
+        "Auto": [
+          "--managed-scene-lights"
+        ],
+        "Manual 1": [
+          "--managed-scene-lights",
+          "--scene-lights=1"
+        ],
+        "Maximum": [
+          "--managed-scene-lights",
+          "--scene-lights=5"
+        ]
+      }
+    }
+  },
+  "moving_external_receivers": {
+    "source_commit": "e18feb74ae6a12951cedce2a29372589c3201822",
+    "source_archive_sha256": "9f7479bfe30d823a660dacdbce0d0fb1c2974bb395f64594ef157607cd46815d",
+    "fixture": "The 256x128 paired-card fixture adds a visible zero-energy external spot and moves it onto the saturated card and back. It checks world occupancy, receiver grants and motion invalidation. The independent card readback measures the ninth authored spot. The landscape fixture exercises the installed field and threshold receivers under each renderer.",
+    "checked": [
+      {
+        "request_id": "aslb2-9f7479bfe3-landscape_lighting-opengl3",
+        "checked_capture_id": "ee2a8463-a6b4-44c2-acd5-f6c71a6cd215",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "343a2b1d3519b692b41987f87b6360050427996ccbd39b32847623323ffdb757",
+        "result": "112 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-landscape_lighting-vulkan",
+        "checked_capture_id": "36785c33-f36e-4c8b-8bed-10a5b74f356b",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "1669a41246eed14ee23e37dad0c98cd964fedd808d19862af220ab7c4e3123c7",
+        "result": "114 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.00946, 0.466547, 0.090363) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22911401640327 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-scene_light_receivers-opengl3",
+        "checked_capture_id": "98fa47a8-7b6b-4c57-a7db-a9243a5efdc6",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "c21fc20b15a8ba1ae4e5e7c7a73870deb9ab4389c8f5bc22104c8b033a9e15b2",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.59607845544815"
+        ]
+      },
+      {
+        "request_id": "aslb2-9f7479bfe3-scene_light_receivers-vulkan",
+        "checked_capture_id": "7e615a4f-dbb5-4788-9f61-ea71deafea1c",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "de04100e451743ef517542ab2f1aef959886cda6416d42645e51f07613c87c9e",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.6000000089407"
+        ]
+      }
+    ]
+  },
+  "first_draw_external_receivers": {
+    "source_commit": "27b1e76ab5debbef4fa2d59155895bbba642947d",
+    "source_archive_sha256": "d030b43b150775c94cec2f281aa61f1e148ed77e2df589b6cadd66b03908cafd",
+    "fixture": "The 256x128 paired-card fixture adds a visible zero-energy external spot and moves it onto the saturated card and back. The green-channel readback measures the first draw after a late peer move and after recovery. The same fixture also checks mixed omni/spot reservations when one receiver type is full. The independent card readback measures the ninth authored spot. The landscape fixture exercises the installed field and threshold receivers under each renderer.",
+    "checked": [
+      {
+        "request_id": "aslb2-d030b43b15-landscape_lighting-opengl3",
+        "checked_capture_id": "34fec715-de0d-4598-8400-d2f86e2d67f6",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "343a2b1d3519b692b41987f87b6360050427996ccbd39b32847623323ffdb757",
+        "result": "112 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-d030b43b15-landscape_lighting-vulkan",
+        "checked_capture_id": "0b08f995-8d13-4c57-949e-1f203b901fbf",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "1669a41246eed14ee23e37dad0c98cd964fedd808d19862af220ab7c4e3123c7",
+        "result": "114 checks, 0 failed",
+        "receiver_measurements": [
+          "Runway threshold linear increments outward/inward (0.00946, 0.466547, 0.090363) (0.590666, 0.035041, 0.026721)",
+          "Runway threshold doubled-distance measured/predicted fraction 0.22911401640327 / 0.23113656843254"
+        ]
+      },
+      {
+        "request_id": "aslb2-d030b43b15-scene_light_receivers-opengl3",
+        "checked_capture_id": "e561ac1c-f9a3-417f-b2c7-12d450390e13",
+        "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "94c9508020fa2a084253c6d221018ec5f5362c46b705926a28093db591e2e1d3",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.59607845544815",
+          "First-card green before, blocked, restored: [0.59607845544815, 0.0, 0.59607845544815]"
+        ]
+      },
+      {
+        "request_id": "aslb2-d030b43b15-scene_light_receivers-vulkan",
+        "checked_capture_id": "d6fec68f-735f-4821-9339-81a6fffea09e",
+        "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "engine_log_sha256": "1ca2794e293bf0f8465085d26278451109031c0a7d0e10d846b6b8d1b4b57522",
+        "result": "Scene light receivers: failures=0",
+        "receiver_measurements": [
+          "Independent receiver red increment 0.6000000089407",
+          "First-card green before, blocked, restored: [0.81176471710205, 0.20784313976765, 0.81176471710205]"
+        ]
+      }
+    ]
+  },
+  "packaged_forward_plus_limit": {
+    "source_commit": "6a3d5ded1",
+    "request_id": "aslb2-c84ab5e385-lighting_scene_budget-vulkan",
+    "driver": "Vulkan, Intel UHD 630",
+    "checks": 72,
+    "failures": 0,
+    "log_sha256": "f0ba18f73b338f1b0579eb3f061e1d3720ae6040e00f376f5e0f4d49a71b07fd",
+    "cleanup": "CONFIRMED",
+    "scope": "Policy-level check at Maximum with the clustered-element setting reduced to 32; capacity is bounded separately at 32 spots and 32 omnis. This fixture changes the policy input after engine startup."
+  },
+  "field_switch_and_stake_handoff": {
+    "source_commit": "c1b7e729b",
+    "scope": "A different threshold stake within the same ranking cell reprices the pooled pair. A Green Paradise world clears the Club metering and field owner. Discarding it restores the retained powered Club before teardown.",
+    "runs": [
+      {
+        "request_id": "aslb2-97307d57d6-landscape_lighting-opengl3",
+        "rendering_driver": "opengl3",
+        "checks": 118,
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "engine_log_sha256": "553edfab5e80beab5db69ea0486d97ab35674d79c5dba280cdf62e395e26234c"
+      },
+      {
+        "request_id": "aslb2-97307d57d6-landscape_lighting-vulkan",
+        "rendering_driver": "vulkan",
+        "checks": 120,
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "engine_log_sha256": "8b64314515697bdcbcb83be431c4c985b4ac1165d1126cbfab1708edb97baedb"
+      }
+    ]
+  },
+  "full_manual_capacity": {
+    "source_commit": "039395b2a",
+    "scope": "Policy verification with injected package settings. Forward+ Maximum follows both 32 and 512 and Decorative remains at 32. Compatibility Maximum reads the package world and per-object settings including a receiver setting of 12. These checks do not measure scene FPS.",
+    "runs": [
+      {
+        "request_id": "aslb2-957e00f8be-lighting_scene_budget-opengl3",
+        "renderer": "opengl3",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "checks": 72,
+        "engine_log_sha256": "7e5dab9b7e4f79dba46117715903e91c2a5c771c9603b1e7407e0b809de7e1b7"
+      },
+      {
+        "request_id": "aslb2-957e00f8be-lighting_scene_budget-vulkan",
+        "renderer": "vulkan",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "checks": 74,
+        "engine_log_sha256": "cc9929dc3725faaa55a34f8b5631f40517a632465d2dd2435699db2bd636c6af"
+      }
+    ]
+  }
+}

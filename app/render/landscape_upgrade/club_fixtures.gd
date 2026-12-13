@@ -1,5 +1,6 @@
 extends Node3D
 ## Work lights and a red pole beacon on the actual, damageable scenery placements.
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
@@ -16,6 +17,9 @@ var _clock_s := 0.0
 var _candidates := {} # mount -> existing GeometryInstance3D nodes
 var _candidates_ready := false
 var _casters: Array[GeometryInstance3D] = []
+var _managed := false
+var _grants: Dictionary = {}
+var damage_revision := 0
 var _supports_shadows := false
 var _shadow_active := false
 var _shadow_revision := -1
@@ -75,8 +79,11 @@ func _work_light(mount: Node3D, x: float) -> void:
 	light.distance_fade_shadow = 35.0
 	light.distance_fade_begin = 55.0
 	light.distance_fade_length = 20.0
+	var fixture_id := "%s/work/%d" % [mount.get_meta("damage_id"), int(x)]
+	ScenePolicy.bind_fixture(light, fixture_id)
+	light.set_meta("scene_light_club_owner", get_instance_id())
 	mount.add_child(light, true)
-	_fixtures.append({light = light, material = face.material_override})
+	_fixtures.append({id = fixture_id, light = light, material = face.material_override})
 
 
 func _flag_beacon(mount: Node3D) -> void:
@@ -105,8 +112,11 @@ func _flag_beacon(mount: Node3D) -> void:
 	light.distance_fade_begin = 55.0
 	light.distance_fade_shadow = 35.0
 	light.distance_fade_length = 20.0
+	var fixture_id := "%s/flag" % mount.get_meta("damage_id")
+	ScenePolicy.bind_fixture(light, fixture_id)
+	light.set_meta("scene_light_club_owner", get_instance_id())
 	mount.add_child(light)
-	_beacons.append({light = light, material = face.material_override})
+	_beacons.append({id = fixture_id, light = light, material = face.material_override})
 
 
 func _mesh(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: Color) -> MeshInstance3D:
@@ -120,6 +130,28 @@ func _mesh(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: Color) -
 	node.material_override = mat
 	parent.add_child(node)
 	return node
+
+
+func append_budget_groups(groups: Array) -> void:
+	for fixture: Dictionary in _fixtures:
+		if fixture.light.get_parent().visible:
+			groups.append({id = fixture.id, light = fixture.light, importance = 3, minimum = 3, costs = {"world/spot": 1}})
+	for fixture: Dictionary in _beacons:
+		if fixture.light.get_parent().visible:
+			groups.append({id = fixture.id, light = fixture.light, importance = 2, minimum = 2, costs = {"world/omni": 1}})
+
+
+func set_direct_grants(managed: bool, grants: Dictionary) -> void:
+	_managed = managed
+	_grants = grants
+	# Revoke outgoing direct and shadow bindings before the owner powers any new ones.
+	if managed:
+		for fixtures: Array in [_fixtures, _beacons]:
+			for fixture: Dictionary in fixtures:
+				if not grants.has(fixture.id):
+					fixture.light.visible = false
+					fixture.light.shadow_enabled = false
+	_refresh_shadows(true)
 
 
 func set_power(factor: float, exposure: float, view_gain: float) -> void:
@@ -152,7 +184,7 @@ func _drive(fixture: Dictionary, energy: float) -> void:
 	var light: Light3D = fixture.light
 	var mat: StandardMaterial3D = fixture.material
 	light.light_energy = energy
-	light.visible = energy > 0.0
+	light.visible = energy > 0.0 and (not _managed or _grants.has(fixture.id))
 	light.shadow_enabled = _shadow_active and light.visible and (light.get_parent() as Node3D).visible
 	mat.emission_enabled = energy > 0.0
 	mat.emission = light.light_color
@@ -160,6 +192,7 @@ func _drive(fixture: Dictionary, energy: float) -> void:
 
 
 func apply_damage(damage: Dictionary) -> void:
+	damage_revision += 1
 	for mount: Node3D in get_children():
 		mount.visible = damage.get(mount.get_meta("damage_id"), {}).get("state", "") != "broken"
 	_refresh_shadows(true)
@@ -207,12 +240,20 @@ func _batch_in_range(fleet: Node3D, batch: MultiMeshInstance3D, mount: Node3D) -
 	return false
 
 
+func _mount_granted(mount: Node3D) -> bool:
+	for fixtures: Array in [_fixtures, _beacons]:
+		for fixture: Dictionary in fixtures:
+			if fixture.light.get_parent() == mount and _grants.has(fixture.id):
+				return true
+	return false
+
+
 func _refresh_shadows(force := false) -> void:
 	if _supports_shadows and _shadow_revision != ShadowSettings.revision:
 		var state := ShadowSettings.effective()
 		_quality_allows_shadows = state.native and (state.quality in ["high", "ultra"] or (state.quality == "current" and state.high_profile))
 		_shadow_revision = ShadowSettings.revision
-	var active := _quality_allows_shadows and _base_energy > 0.0
+	var active := _quality_allows_shadows and _base_energy > 0.0 and (not _managed or ScenePolicy.admits_detail(5))
 	if active == _shadow_active and not force: return
 	_shadow_active = active
 	if active and not _candidates_ready:
@@ -221,7 +262,7 @@ func _refresh_shadows(force := false) -> void:
 	var requested: Array[GeometryInstance3D] = []
 	if active:
 		for mount: Node3D in _candidates:
-			if mount.visible:
+			if mount.visible and (not _managed or _mount_granted(mount)):
 				for caster: GeometryInstance3D in _candidates[mount]:
 					if is_instance_valid(caster) and caster not in requested: requested.append(caster)
 	FieldPolicy.apply_fixture_casters(_casters, requested)

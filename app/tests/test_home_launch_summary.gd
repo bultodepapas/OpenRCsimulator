@@ -159,6 +159,11 @@ func _run() -> void:
 	for setup: Array in [["moonrunner-x99", "club_field", "hand_launch"], ["jensen-das-ugly-stik-60", "green_paradise", "airborne"], ["xcell-60-research", "green_paradise", "airborne"]]:
 		app.set_aircraft(setup[0])
 		app.set_landscape(setup[1])
+		if app.home_build_pending:
+			app.home._on_fly()
+			check("a Fly request under the field loading screen leaves Home ready to retry", not app.home._fly_sent and not app._loading_active)
+		check("selected field returns to Home before launch", await ui.wait_until(
+			func() -> bool: return not app.home_build_pending and app.screens.is_top("home"), 60000))
 		app.home.set_start_choice("runway")
 		app.home._select_page(1)
 		await settle()

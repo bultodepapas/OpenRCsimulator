@@ -4,6 +4,8 @@ VQ-01c CPU attribution and native-frame reduction; VQ-02a read-only import inven
 The [implementation plan](../../docs/plans/global-performance-visual-quality.md) owns order and gates.
 These tools do not change aircraft data, simulation, graphics settings or user preferences.
 
+[Home switch cases](home_switch.py) read the stock catalog and print settled cache estimates. Run `python3 -B research/performance/test_home_switch.py` from the repository root, then `python3 -B research/performance/home_switch.py --suite stock` for all stock looks, `--suite paint` for repeated gallery try-ons, or `--favorites` for the private control profile's factory choices. No game process or settings writes are involved. [Suites, assumptions and expected counts](../../docs/research/menu-investigations/2026-12-13-vehicle-switch-studies.md#offline-control) · [Rendered test plan](../../docs/plans/instant-home-vehicle-switching.md)
+
 [Menu rendering observers](menu_idle/README.md) cover settled Home, Pause, Workshop and input to the first changed focus frame.
 
 [2026-11-19 audit reproduction](audit-2026-11-19/README.md) runs isolated, source-hashed event/calibration counterexamples and the existing 54-check solver control. These are baseline correctness/policy observations, not a performance benchmark; the [full audit](../../docs/research/performance-audit-2026-11-19/README.md) owns findings and limits.

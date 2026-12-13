@@ -34,6 +34,9 @@ func _run() -> void:
 	var expected: Array[int] = [106619, 211348, 316077]
 	var material := Atmosphere.sky_material()
 	var pending := Cache.diagnostics()
+	var ground_seed: int = ground.get_shader_parameter("appearance_shadow_seed")
+	check("ground shares the selected shadow layer with the sky",
+		expected.has(ground_seed) and pending.required_seeds.ground == [ground_seed])
 	check("actual layer seeds are requested, not the base seed", pending.required_seeds.sky == expected
 		and not pending.required_seeds.sky.has(config.seed))
 	for slot in expected.size():
@@ -45,7 +48,8 @@ func _run() -> void:
 	var old_token: int = pending_tiles[0].token
 	check("pending cloudy preset transitions to clear", Atmosphere.configure_appearance(SkyConfig.for_preset("clear")))
 	Atmosphere.update_sky_material(material)
-	check("the live ground consumer keeps the shared pending tiles", Cache._tiles.size() == expected.size())
+	check("only the tile still used by the ground survives the sky change",
+		Cache._tiles.keys() == [ground_seed] and Cache._tiles[ground_seed].status == "pending")
 	Atmosphere.update_ground_material(ground)
 	check("clear cancels every pending tile when the final consumer leaves", Cache._tiles.is_empty()
 		and Cache.diagnostics().requested == {ground = true, sky = true})

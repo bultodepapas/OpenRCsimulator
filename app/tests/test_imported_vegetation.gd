@@ -52,16 +52,16 @@ func _initialize() -> void:
 func _test_catalog_and_parts() -> void:
 	var data := ImportedVegetation.catalog()
 	var counts: Dictionary = data.get("counts", {})
-	_check("thirteen retained tree variants", counts.get("trees", 0) == 13)
+	_check("fifteen retained tree variants", counts.get("trees", 0) == 15)
 	_check("three downloaded shrubs", counts.get("shrubs", 0) == 3)
-	_check("seven downloaded grass and herb assets", counts.get("grass_and_herbs", 0) == 7)
+	_check("eight downloaded grass and herb assets", counts.get("grass_and_herbs", 0) == 8)
 	_check("four downloaded flowering assets", counts.get("flowers", 0) == 4)
 	_check("two downloaded crops", counts.get("crops", 0) == 2)
 	_check("one downloaded reed clump", counts.get("reeds", 0) == 1)
-	_check("all pinned sources are cataloged", data.get("sources", []).size() == 10)
+	_check("all pinned sources are cataloged", data.get("sources", []).size() == 12)
 
 	var assets: Array = data.get("assets", [])
-	_check("30 assets are cataloged", assets.size() == 30)
+	_check("33 assets are cataloged", assets.size() == 33)
 	for asset_value in assets:
 		var asset: Dictionary = asset_value
 		var asset_id := str(asset.get("id", ""))

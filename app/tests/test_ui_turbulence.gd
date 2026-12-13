@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Preferences := preload("res://app_state/preferences.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 
@@ -60,7 +61,7 @@ func _config_contract() -> void:
 func _preferences_contract() -> void:
 	_remove_prefs()
 	var prefs: Dictionary = Preferences.load_from(PREFS)
-	_check("fresh preferences use the gentle turbulent breeze", prefs.weather_config == WeatherSettings.GENTLE_PRACTICE)
+	_check("fresh preferences use Normal turbulent wind", prefs.weather_config == WeatherPresets.NORMAL)
 	prefs.weather_config = WeatherSettings.defaults() # explicit calm fixture still verifies v1 persistence
 	_check("legacy weather preferences save", Preferences.save_to(PREFS, prefs) == OK)
 	var schema_file: ConfigFile = ConfigFile.new()

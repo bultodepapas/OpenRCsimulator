@@ -1,0 +1,744 @@
+{
+  "format": "openrc-scene-lights-maximum-windows-v1",
+  "date_utc": "2026-12-12",
+  "device": "DEVIL GeForce RTX 3090, Windows, Vulkan Forward+",
+  "scene": {
+    "size_px": [
+      1920,
+      1080
+    ],
+    "field": "Default Club at dark night with field lamps and campfire on; fitted stock flight lighting at its night setting",
+    "view": "runway start, closeup",
+    "scene_lights": "5 Maximum",
+    "rendering": "Windowed 1920x1080, VSync off, frame cap disabled. Native raster on the official Godot engine and Full RT High (engine caster scene and world enabled) on the patched engine.",
+    "comparison": "Light counts are a capture at simulation tick 2040; a separate uncapped quick flight collected 60 seconds of frame times after 10 seconds of warmup on the same installation.",
+    "authority": "Exclusive X1 Windows desktop reservation and private checkout on D:.",
+    "archive_contents": "Windows evidence ZIP retains PNG, capture metadata, unaggregated frame times, engine and console logs, checked diagnostics and application arguments."
+  },
+  "prior_control": {
+    "source_commit": "f114f5f8b934c07c195959417fd35de37e564799",
+    "sessions": [
+      {
+        "name": "raster",
+        "package_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "renderer": "forward_plus",
+        "size_px": [
+          1920,
+          1080
+        ],
+        "physics": {
+          "identity": "gdscript_reference",
+          "reason": "native stage library not installed"
+        },
+        "image_sha256": "b015539e22d1dd96b081bd3c4fb873ce461428bbeba8e80d0810dab6e30c1e72",
+        "active_level": 5,
+        "native_visible": {
+          "omni": 5,
+          "spot": 12
+        },
+        "native_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "field": {
+          "decision_count": 13,
+          "granted": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "denied": {},
+          "external_spot_omni": [
+            3,
+            1
+          ],
+          "limits": {
+            "world/omni": 64,
+            "world/spot": 64
+          }
+        },
+        "diagnostics": {
+          "error": 0,
+          "warning": 0
+        },
+        "tick": 2040,
+        "timing": {
+          "fps_mean": 192.54,
+          "frame_ms": {
+            "p50": 4.885,
+            "p95": 6.521,
+            "p99": 7.71
+          },
+          "device_medians": {
+            "render_gpu_ms": 1.87,
+            "render_cpu_ms": 0.505,
+            "draw_calls": 510.0,
+            "render_video_memory_bytes": 1075384048.0
+          },
+          "warmup_s": 10.0,
+          "sample_s": 60.0,
+          "frames": 11553,
+          "render_scale": 1.0,
+          "sim_wall": 1.0,
+          "frames_sha256": "7339854de1aa4e0ad1dbf565e8b20792914c97978c35a5e61383dc50716681ff",
+          "simulation": {
+            "end_tick": 16819,
+            "end_time_s": 70.0791666666667,
+            "scope": "first sampled frame end through last sampled frame end; excludes the first sampled interval",
+            "start_tick": 2419,
+            "start_time_s": 10.0791666666667,
+            "ticks": 14400
+          },
+          "physics_requested": "native",
+          "physics_backend": "gdscript_reference",
+          "physics_reason": "native stage library not installed",
+          "route": "live-input"
+        }
+      },
+      {
+        "name": "rt0017",
+        "package_sha256": "73901d0f991ba36974d8df296d332d2d59bcc83c481e4c8c0ed43e4235a19764",
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "renderer": "forward_plus",
+        "size_px": [
+          1920,
+          1080
+        ],
+        "physics": {
+          "identity": "gdscript_reference",
+          "reason": "native stage library not installed"
+        },
+        "image_sha256": "101a10c256b547c000df6f9c0aa302d85c4ca8ec10dd6077341fb76401900920",
+        "active_level": 5,
+        "native_visible": {
+          "omni": 5,
+          "spot": 12
+        },
+        "native_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "field": {
+          "decision_count": 13,
+          "granted": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "denied": {},
+          "external_spot_omni": [
+            3,
+            1
+          ],
+          "limits": {
+            "world/omni": 64,
+            "world/spot": 64
+          }
+        },
+        "diagnostics": {
+          "error": 0,
+          "warning": 0
+        },
+        "tick": 2040,
+        "rt": {
+          "available": true,
+          "enabled": true,
+          "active": true,
+          "engine_scene": true,
+          "tlas_instances": 849,
+          "light_count": 16,
+          "lights_matched": 14,
+          "max_lights": 16,
+          "light_samples": 4,
+          "ambient_samples": 4,
+          "specular_samples": 1,
+          "reason": "native_shadows_inactive",
+          "state": "SUSPENDED",
+          "seam": "integrated",
+          "frames_submitted": 0,
+          "selection": {
+            "ambiguous": 0,
+            "candidates": 19,
+            "count": 16,
+            "dropped": 1,
+            "enabled": true,
+            "frames": 240,
+            "matched": 14,
+            "max": 16,
+            "samples": 4,
+            "scans": 2,
+            "unclassified": 0,
+            "unmatched_reads": 1,
+            "view": true,
+            "watching": true
+          }
+        },
+        "timing": {
+          "fps_mean": 158.37,
+          "frame_ms": {
+            "p50": 6.571,
+            "p95": 7.465,
+            "p99": 8.349
+          },
+          "device_medians": {
+            "render_gpu_ms": 3.504,
+            "render_cpu_ms": 0.603,
+            "draw_calls": 510.0,
+            "render_video_memory_bytes": 1131952288.0
+          },
+          "warmup_s": 10.0,
+          "sample_s": 60.0,
+          "frames": 9502,
+          "render_scale": 1.0,
+          "sim_wall": 1.0,
+          "frames_sha256": "b7696e68eb158db7891111fe3ad60f43ccf99141fc544b023f026d51b31e94f2",
+          "simulation": {
+            "end_tick": 16429,
+            "end_time_s": 68.4541666666667,
+            "scope": "first sampled frame end through last sampled frame end; excludes the first sampled interval",
+            "start_tick": 2031,
+            "start_time_s": 8.4625,
+            "ticks": 14398
+          },
+          "physics_requested": "native",
+          "physics_backend": "gdscript_reference",
+          "physics_reason": "native stage library not installed",
+          "route": "live-input"
+        }
+      }
+    ],
+    "raw_archive": {
+      "path": "D:\\OpenRC\\evidence\\scene-light-maximum-3090\\initial.zip",
+      "sha256": "65d71cf028576fc4aab99cf99f4a0cd8ad6264994d4717248f700e76bb27b0aa",
+      "size_bytes": 4662133
+    },
+    "notes": "Prior 0017 control. Both flights used reference physics because the scratch install lacked the Windows native descriptor. The real-time simulations completed their measured intervals. Native allocation and RT candidate counts are reported separately."
+  },
+  "maximum_candidate": {
+    "source_commit": "851598a403d07d48895c54640af8105482a07765",
+    "sessions": [
+      {
+        "name": "raster",
+        "package_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "renderer": "forward_plus",
+        "size_px": [
+          1920,
+          1080
+        ],
+        "physics": {
+          "identity": "native",
+          "reason": ""
+        },
+        "image_sha256": "b015539e22d1dd96b081bd3c4fb873ce461428bbeba8e80d0810dab6e30c1e72",
+        "active_level": 5,
+        "native_visible": {
+          "omni": 5,
+          "spot": 12
+        },
+        "native_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "field": {
+          "decision_count": 13,
+          "granted": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "denied": {},
+          "external_spot_omni": [
+            3,
+            1
+          ],
+          "limits": {
+            "world/omni": 512,
+            "world/spot": 512
+          }
+        },
+        "diagnostics": {
+          "error": 0,
+          "warning": 0
+        },
+        "tick": 2040,
+        "timing": {
+          "fps_mean": 372.92,
+          "frame_ms": {
+            "p50": 2.63,
+            "p95": 3.185,
+            "p99": 3.427
+          },
+          "device_medians": {
+            "render_gpu_ms": 1.73,
+            "render_cpu_ms": 0.494,
+            "draw_calls": 510.0,
+            "render_video_memory_bytes": 1075384048.0
+          },
+          "warmup_s": 10.0,
+          "sample_s": 60.0,
+          "frames": 22376,
+          "render_scale": 1.0,
+          "sim_wall": 0.9999,
+          "frames_sha256": "348d9855dabc9ed26b7bf59eb559ab464171c5fb478abe5484ea9b0dde5f016a",
+          "simulation": {
+            "end_tick": 16814,
+            "end_time_s": 70.0583333333333,
+            "scope": "first sampled frame end through last sampled frame end; excludes the first sampled interval",
+            "start_tick": 2415,
+            "start_time_s": 10.0625,
+            "ticks": 14399
+          },
+          "physics_requested": "native",
+          "physics_backend": "native",
+          "physics_reason": "",
+          "route": "live-input",
+          "session_at_report": {
+            "crashed": false,
+            "holds": [],
+            "pause_reason": "",
+            "scope": "end of collection only; not pause history",
+            "window_focused": true
+          },
+          "simulation_paused": false,
+          "accepted_timing_arm": "raster-timing"
+        }
+      },
+      {
+        "name": "rt0019",
+        "package_sha256": "253410dfd2ac0431eefceadb8b6d395b8768ec2192b4ea4855daed5078b0f377",
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "renderer": "forward_plus",
+        "size_px": [
+          1920,
+          1080
+        ],
+        "physics": {
+          "identity": "gdscript_reference",
+          "reason": "native stage requires the exact verified Godot executable; reinstall after verification"
+        },
+        "image_sha256": "2dd37b0cdbae67aa7f13a689f7dde9a5de0cb8d5713be35d665394963c5f1e49",
+        "active_level": 5,
+        "native_visible": {
+          "omni": 5,
+          "spot": 12
+        },
+        "native_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "field": {
+          "decision_count": 13,
+          "granted": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "denied": {},
+          "external_spot_omni": [
+            3,
+            1
+          ],
+          "limits": {
+            "world/omni": 512,
+            "world/spot": 512
+          }
+        },
+        "diagnostics": {
+          "error": 0,
+          "warning": 0
+        },
+        "tick": 2040,
+        "rt": {
+          "available": true,
+          "enabled": true,
+          "active": true,
+          "engine_scene": true,
+          "tlas_instances": 849,
+          "light_count": 17,
+          "lights_matched": 14,
+          "max_light_sources": 1024,
+          "max_lights": 16,
+          "light_samples": 4,
+          "ambient_samples": 4,
+          "specular_samples": 1,
+          "reason": "native_shadows_inactive",
+          "state": "SUSPENDED",
+          "seam": "integrated",
+          "frames_submitted": 0,
+          "selection": {
+            "ambiguous": 0,
+            "candidates": 19,
+            "count": 17,
+            "dropped": 0,
+            "enabled": true,
+            "frames": 240,
+            "matched": 14,
+            "max": 1024,
+            "native_light_sources": true,
+            "samples": 4,
+            "scans": 2,
+            "unclassified": 0,
+            "unmatched_reads": 1,
+            "view": true,
+            "watching": true
+          }
+        },
+        "timing": {
+          "fps_mean": 164.04,
+          "frame_ms": {
+            "p50": 5.687,
+            "p95": 7.136,
+            "p99": 8.061
+          },
+          "device_medians": {
+            "render_gpu_ms": 3.587,
+            "render_cpu_ms": 0.592,
+            "draw_calls": 510.0,
+            "render_video_memory_bytes": 1131690144.0
+          },
+          "warmup_s": 10.0,
+          "sample_s": 60.0,
+          "frames": 9843,
+          "render_scale": 1.0,
+          "sim_wall": 1.0,
+          "frames_sha256": "044f749c09b4e245f160f7ab676b2c4adfcbfbb8e1b478c2f4457c8911a04328",
+          "simulation": {
+            "end_tick": 16385,
+            "end_time_s": 68.2708333333333,
+            "scope": "first sampled frame end through last sampled frame end; excludes the first sampled interval",
+            "start_tick": 1986,
+            "start_time_s": 8.275,
+            "ticks": 14399
+          },
+          "physics_requested": "native",
+          "physics_backend": "gdscript_reference",
+          "physics_reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+          "route": "live-input",
+          "session_at_report": {
+            "crashed": false,
+            "holds": [],
+            "pause_reason": "",
+            "scope": "end of collection only; not pause history",
+            "window_focused": true
+          },
+          "simulation_paused": false,
+          "accepted_timing_arm": "rt0019-timing"
+        }
+      }
+    ],
+    "whole_club_view": {
+      "all_origins_in_frustum": 16,
+      "actual_lit": {
+        "omni": 4,
+        "spot": 12
+      },
+      "engine_listed": 16,
+      "matched": 12,
+      "camera_center": "(-4.445553, 6.012435, 4.144011)",
+      "orthographic_size_m": 99.8911056518555,
+      "fixture_point_px": "(1920, 1080)",
+      "image_sha256": "a5e33241bcdbdb456a3a27711303462c05e6222d44ff14130f12d862a1ad2460",
+      "fixture_script_sha256": "4fc9cc70da3c89805832c04ca864b4db072a087a9727fa23f80e7cfda35506d2",
+      "ok": true
+    },
+    "native_binding_probe": {
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "ok": true,
+      "repeat_delta": 0.0,
+      "samples": [
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 31,
+          "matched": 31,
+          "red_mean": 1.0,
+          "requested": 31
+        },
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 32,
+          "matched": 32,
+          "red_mean": 0.0,
+          "requested": 32
+        },
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 0,
+          "matched": 0,
+          "red_mean": 1.0,
+          "requested": 0
+        }
+      ],
+      "shadow_delta": 1.0
+    },
+    "build": {
+      "pinned_source": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+      "sha256": "253410dfd2ac0431eefceadb8b6d395b8768ec2192b4ea4855daed5078b0f377",
+      "patch_series": [
+        {
+          "name": "0018-openrc-rt-quad-shared-occlusion.patch",
+          "sha256": "954e64770e0abba8d92abbbd24e9bb47877b700dfeaad81740af11cd2c319417"
+        },
+        {
+          "name": "0019-openrc-rt-native-light-sources.patch",
+          "sha256": "11ec1991eb80820054d29dbbfa68126fa960087296053e1271e71fe476203f6f"
+        }
+      ],
+      "time": 1797118463.7991633
+    },
+    "pre_fix_probe": {
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "ok": false,
+      "repeat_delta": 0.0,
+      "samples": [
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 0,
+          "matched": 0,
+          "red_mean": 1.0,
+          "requested": 31
+        },
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 0,
+          "matched": 0,
+          "red_mean": 1.0,
+          "requested": 32
+        },
+        {
+          "active": true,
+          "capacity": 1024,
+          "listed": 0,
+          "matched": 0,
+          "red_mean": 1.0,
+          "requested": 0
+        }
+      ],
+      "shadow_delta": 0.0
+    },
+    "near_overhead_view": {
+      "all_origins_in_frustum": 17,
+      "actual_lit": {
+        "omni": 5,
+        "spot": 12
+      },
+      "native_sources_selected": 17,
+      "engine_listed": 17,
+      "matched": 17,
+      "camera_origin": "(-4.445553, 23.75, 4.143811)",
+      "orthographic_size_m": 99.8911056518555,
+      "image_sha256": "7be39ea6055b9c2b5b6537cdcbdf15240d9d80b7823d520d0f9c4029ab57e940",
+      "fixture_fades": [
+        {
+          "camera_distance": 23.8169288635254,
+          "fade_begin": 55.0,
+          "fade_end": 75.0,
+          "fixture": "prop:flagpole:00/flag"
+        },
+        {
+          "camera_distance": 49.4574699401855,
+          "fade_begin": 55.0,
+          "fade_end": 75.0,
+          "fixture": "prop:pit-shelters:01/work/7"
+        },
+        {
+          "camera_distance": 38.1256561279297,
+          "fade_begin": 55.0,
+          "fade_end": 75.0,
+          "fixture": "prop:pit-shelters:01/work/-7"
+        },
+        {
+          "camera_distance": 32.0436058044434,
+          "fade_begin": 55.0,
+          "fade_end": 75.0,
+          "fixture": "prop:pit-shelters:00/work/7"
+        },
+        {
+          "camera_distance": 42.075138092041,
+          "fade_begin": 55.0,
+          "fade_end": 75.0,
+          "fixture": "prop:pit-shelters:00/work/-7"
+        }
+      ],
+      "fixture_script_sha256": "cd3f32794acd244851c6a94b115ed6661871bba6ad3188d272df84cd802ce305",
+      "tick": 2042,
+      "ok": true
+    },
+    "raw_archive": {
+      "path": "D:\\OpenRC\\evidence\\scene-light-maximum-3090\\qualified.zip",
+      "sha256": "617349c7294ea623940dea4cb19226c3ab68da59ca32b7b6120936e3a68a74f6",
+      "size_bytes": 5614824
+    },
+    "notes": "Patched RT uses the reference physics backend because the qualified native package records the official engine identity. Each arm records the actual backend and timed ticks."
+  },
+  "patched_rt_off_control": {
+    "source_commit": "851598a403d07d48895c54640af8105482a07765",
+    "sessions": [
+      {
+        "name": "patched-off",
+        "package_sha256": "253410dfd2ac0431eefceadb8b6d395b8768ec2192b4ea4855daed5078b0f377",
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "renderer": "forward_plus",
+        "size_px": [
+          1920,
+          1080
+        ],
+        "physics": {
+          "identity": "gdscript_reference",
+          "reason": "native stage requires the exact verified Godot executable; reinstall after verification"
+        },
+        "image_sha256": "b015539e22d1dd96b081bd3c4fb873ce461428bbeba8e80d0810dab6e30c1e72",
+        "active_level": 5,
+        "native_visible": {
+          "omni": 5,
+          "spot": 12
+        },
+        "native_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "field": {
+          "decision_count": 13,
+          "granted": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "denied": {},
+          "external_spot_omni": [
+            3,
+            1
+          ],
+          "limits": {
+            "world/omni": 512,
+            "world/spot": 512
+          }
+        },
+        "diagnostics": {
+          "error": 0,
+          "warning": 0
+        },
+        "tick": 2040,
+        "timing": {
+          "fps_mean": 187.0,
+          "frame_ms": {
+            "p50": 5.016,
+            "p95": 6.59,
+            "p99": 7.558
+          },
+          "device_medians": {
+            "render_gpu_ms": 1.938,
+            "render_cpu_ms": 0.517,
+            "draw_calls": 510.0,
+            "render_video_memory_bytes": 1076378144.0
+          },
+          "warmup_s": 10.0,
+          "sample_s": 60.0,
+          "frames": 11220,
+          "render_scale": 1.0,
+          "sim_wall": 1.0,
+          "frames_sha256": "a13ee3ae64dec7488d374887acecd6c702957c6b139e4a440fd4e4a505ee73a8",
+          "simulation": {
+            "end_tick": 16817,
+            "end_time_s": 70.0708333333333,
+            "scope": "first sampled frame end through last sampled frame end; excludes the first sampled interval",
+            "start_tick": 2418,
+            "start_time_s": 10.075,
+            "ticks": 14399
+          },
+          "physics_requested": "native",
+          "physics_backend": "gdscript_reference",
+          "physics_reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+          "route": "live-input",
+          "session_at_report": {
+            "crashed": false,
+            "holds": [],
+            "pause_reason": "",
+            "scope": "end of collection only; not pause history",
+            "window_focused": true
+          },
+          "simulation_paused": false,
+          "accepted_timing_arm": "patched-off-timing"
+        }
+      }
+    ],
+    "raw_archive": {
+      "path": "D:\\OpenRC\\evidence\\scene-light-maximum-3090\\matched.zip",
+      "sha256": "3803295cc597743918c4393436e338f1e5b806269cd2b4423be34ee0d4a80962",
+      "size_bytes": 2369022
+    },
+    "notes": "RT Off control on the same 0019 executable, reference physics, scene-query capability, camera, resolution, active fixtures and frame sampling as the Full RT arm.",
+    "full_minus_off_ms": {
+      "p50": 0.671,
+      "p95": 0.546,
+      "p99": 0.503,
+      "median_gpu": 1.649
+    }
+  },
+  "retained_windows_engine": {
+    "tested_windows_engine": "D:\\OpenRC\\evidence\\scene-light-maximum-3090\\Godot-4.8-beta2-OpenRC-RT-0019-253410dfd2ac.exe",
+    "engine_sha256": "253410dfd2ac0431eefceadb8b6d395b8768ec2192b4ea4855daed5078b0f377",
+    "source_commit": "851598a403d07d48895c54640af8105482a07765"
+  },
+  "verification": {
+    "cleanup": "Desktop reservations released, owned scheduled tasks and scratch removed. The reusable custom engine and three SHA-256-verified archives are on D:. The default engine remains the official installation.",
+    "light_matching": "The engine reports matches while updating light buffers for the most recent render. The stock close-up selected all 17 powered lights and matched 14. A low overhead camera covering the 17 active lights within fixture draw distances matched all 17. The far overhead camera observed a different beacon phase and faded shelter spots. The independent receiver exercise verified actual GPU shadowing by light 32.",
+    "timing": "Each reported candidate arm completed a separate uninterrupted 60-second live simulation sample after warmup. The initial 0019 attempt had zero native light IDs; the 31/32/0 pre-fix probe is retained in the candidate archive. The paused timing attempt was discarded."
+  }
+}

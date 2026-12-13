@@ -1,5 +1,6 @@
 extends SceneTree
 
+const BuildingRoofs := preload("res://scenery/building_roofs.gd")
 const Prefabs = preload("res://scenery/prefabs.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 const Palette = preload("res://scenery/palette.gd")
@@ -98,7 +99,7 @@ func _initialize() -> void:
 					timber_axis_triangles[1] += 1
 				elif color.b > 0.7 and color.r == 0.0 and color.g == 0.0:
 					timber_axis_triangles[2] += 1
-			_check("pit_shelter has folded roof faces and a separate metal underside",
+			_check("pit_shelter has folded steel roof faces and a separate timber lining",
 				roof_top_triangles >= 300 and roof_under_triangles == 2,
 				"top=%d underside=%d" % [roof_top_triangles, roof_under_triangles])
 			_check("pit_shelter maps wood grain along beams, rafters and posts",
@@ -111,7 +112,21 @@ func _initialize() -> void:
 		builds[id] = {"triangles": kit.triangle_count(), "bounds": bounds}
 		print("     %s: %d triangles; min=%s max=%s" % [id, kit.triangle_count(), bounds.position, bounds.end])
 
-	var pavilion_delta: int = int(builds.pavilion.triangles) - LEGACY_BASELINE_TRIANGLES.pavilion
+	# Production moves the outer caps into the fitted slate surface. Count them there,
+	# together with the shallow folded bedding that still casts the ridge shadow.
+	var core := MeshKit.new()
+	Prefabs.build("pavilion", core, SHELTER_SEED, "temperate", true)
+	var skins := BuildingRoofs.create("pavilion", Transform3D.IDENTITY, SHELTER_SEED, "audit", "low")
+	var hip := skins[0].mesh as ArrayMesh
+	var cap_triangles := hip.surface_get_array_len(0) / 3 - 6 # Two sloped quads and two end triangles.
+	var production_pavilion := core.triangle_count() + cap_triangles
+	_check("fitted slate owns the visible caps once and the cell keeps five folded shadow beds",
+		cap_triangles > 20 and production_pavilion == int(builds.pavilion.triangles) + 20,
+		"standalone=%d cell=%d caps=%d" % [builds.pavilion.triangles, core.triangle_count(), cap_triangles])
+	print("     fitted pavilion: %d cell triangles and %d mapped cap triangles" % [core.triangle_count(), cap_triangles])
+	for skin: MeshInstance3D in skins:
+		skin.free()
+	var pavilion_delta: int = production_pavilion - LEGACY_BASELINE_TRIANGLES.pavilion
 	var shelter_delta: int = int(builds.pit_shelter.triangles) - structural_shelter_baseline
 	var default_layout_delta := pavilion_delta + 2 * shelter_delta
 	_check("structural additions stay under the 5.8k default-layout triangle budget",

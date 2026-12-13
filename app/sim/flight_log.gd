@@ -19,6 +19,8 @@ var recording := false
 var note := ""
 var path := ""
 var failure := ""
+## Only a file opened by this recording can be offered for prefix recovery.
+var created_file := false
 var header: Dictionary = {}
 var rows_written := 0
 var observer_usec := 0
@@ -82,6 +84,7 @@ func start(destination := "") -> Error:
 	if recording:
 		return ERR_ALREADY_IN_USE
 	failure = ""
+	created_file = false
 	# Reject malformed reported backends before checkpoint() reads the same value.
 	var stage_backend: Variant = _stage_backend_identity()
 	if not stage_backend is Dictionary:
@@ -107,6 +110,7 @@ func start(destination := "") -> Error:
 	_file = FileAccess.open(path, FileAccess.WRITE)
 	if _file == null:
 		return _failed("Cannot open flight log (%d)." % FileAccess.get_open_error(), ERR_CANT_CREATE)
+	created_file = true
 	_rows.clear()
 	_events.clear()
 	_row_bytes = PackedByteArray()

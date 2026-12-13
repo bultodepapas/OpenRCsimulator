@@ -1,0 +1,323 @@
+{
+  "platform": "Windows x86_64",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "driver": "621.40",
+  "renderer": "Vulkan Forward+",
+  "display": [
+    1920,
+    1080
+  ],
+  "engine_pin": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "source_through_0020": "0cee66fb8059c6415e6d07e45d6fa48017d7bd66",
+  "source_sha256": {
+    "realism/h0-surface-table.patch": "d2c2eb7045bc5d84a326f65aa3d357bca1e60076b832cb89423f62e5ca4a86b5",
+    "realism/h0_surface_table_probe.gd": "f76ca0bf7c90d4c5fe66ffd356434ca314b2a90724738abebe5d721ac7acea3b",
+    "f2_known_answer/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
+    "r0b_hit_color_probe.gd": "296a7fa7ed087471360621c7c05176c6bbbb566cb239560e8299cc30887bdb0c"
+  },
+  "validation": "requested, layer insertion unverified",
+  "controls": {
+    "h0-h0": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "checks": 54,
+      "failed": 0
+    },
+    "h0-nogate": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "checks": 54,
+      "failed": 0
+    },
+    "h0-f2": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "passed": 91,
+      "failed": 0,
+      "uv_mismatches": 0
+    },
+    "h0-charts": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 1,
+      "diagnostics": [],
+      "passed": 90,
+      "failed": 1,
+      "uv_mismatches": 225
+    },
+    "h0-blocker": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "checks": 14,
+      "failed": 0,
+      "png_sha256": {
+        "hit_color": "822aa43f42f11b9dbfaf4b3901adc766444814438bc4aed47021dde97434e033",
+        "blocked_hit_color": "5399fe19008e4e52b971e064fff50808673d5717c198ee1eb676e2515ff6ee5e"
+      },
+      "face_luminance": {
+        "lit": 0.183676742438972,
+        "ok": true,
+        "shaded": 0.0992645623054355
+      }
+    },
+    "h0-miss": {
+      "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
+      "engine_exit": 1,
+      "diagnostics": [],
+      "checks": 8,
+      "failed": 6
+    },
+    "base-h0": {
+      "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
+      "engine_exit": 1,
+      "diagnostics": [],
+      "checks": 54,
+      "failed": 35
+    },
+    "base-f2": {
+      "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "passed": 91,
+      "failed": 0,
+      "uv_mismatches": 0
+    },
+    "base-blocker": {
+      "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
+      "engine_exit": 0,
+      "diagnostics": [],
+      "checks": 14,
+      "failed": 0,
+      "png_sha256": {
+        "hit_color": "822aa43f42f11b9dbfaf4b3901adc766444814438bc4aed47021dde97434e033",
+        "blocked_hit_color": "5399fe19008e4e52b971e064fff50808673d5717c198ee1eb676e2515ff6ee5e"
+      },
+      "face_luminance": {
+        "lit": 0.183676742438972,
+        "ok": true,
+        "shaded": 0.0992645623054355
+      }
+    }
+  },
+  "captures": {
+    "off": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.1412,
+        0.1574,
+        0.206
+      ],
+      "right_rgb": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "png_sha256": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127"
+    },
+    "occlusion": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "right_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "png_sha256": "7ac811fca17637620a38c83ac46feb69ddbe1ccafe20ba24d0c59eb99c98fc47"
+    },
+    "hit_default": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0561,
+        0.0619,
+        0.0796
+      ],
+      "right_rgb": [
+        0.056,
+        0.0612,
+        0.0788
+      ],
+      "png_sha256": "1a32a178924127cb1aad5139532269bedca0c4496ea37659fed97f6e8d4fad95"
+    },
+    "hit_color": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0974,
+        0.0012,
+        0.0012
+      ],
+      "right_rgb": [
+        0.126,
+        0.1389,
+        0.1783
+      ],
+      "png_sha256": "87c85a5607be4db473b61c1b4d408fb89cbf636302980cd5c6ca1bf02288780e"
+    },
+    "table": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 2,
+      "surface_table_count": 2,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0007,
+        0.0012,
+        0.137
+      ],
+      "right_rgb": [
+        0.0963,
+        0.0012,
+        0.0011
+      ],
+      "png_sha256": "3f53e527f35d2845e5d237142bf9559066b88508438f9f413d933639a890bad5"
+    },
+    "recolored": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 2,
+      "surface_table_count": 2,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0974,
+        0.0012,
+        0.0012
+      ],
+      "right_rgb": [
+        0.0006,
+        0.0012,
+        0.1359
+      ],
+      "png_sha256": "f6f2384e741278d9eb439786ad391b64f391536427e570ba10371a14b363043b"
+    },
+    "right_only": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 1,
+      "surface_table_count": 1,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.1412,
+        0.1574,
+        0.206
+      ],
+      "right_rgb": [
+        0.0006,
+        0.0012,
+        0.1359
+      ],
+      "png_sha256": "9c5407a0ac16ccffdba06e53c549960800bf3901864f4d997700c34ef978fa18"
+    },
+    "empty": {
+      "surface_table_reason": "empty",
+      "tlas_instances": 0,
+      "surface_table_count": 0,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.1412,
+        0.1574,
+        0.206
+      ],
+      "right_rgb": [
+        0.1413,
+        0.1574,
+        0.206
+      ],
+      "png_sha256": "fe4a03753a3c75b026db270fefa34b8f04abf75476d10861437af1002b94e446"
+    },
+    "batch": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 3,
+      "surface_table_count": 3,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 2,
+      "left_rgb": [
+        0.0974,
+        0.0012,
+        0.0012
+      ],
+      "right_rgb": [
+        0.0006,
+        0.0012,
+        0.1359
+      ],
+      "png_sha256": "dc99fe8f09d98d5921827f4d1354e1b4bba78c82ec9e0508adc9cedfe3edc8fe"
+    },
+    "overflow": {
+      "surface_table_reason": "capacity_exceeded",
+      "tlas_instances": 4097,
+      "surface_table_count": 0,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 4096,
+      "left_rgb": [
+        0.0007,
+        0.0012,
+        0.137
+      ],
+      "right_rgb": [
+        0.0963,
+        0.0012,
+        0.0011
+      ],
+      "png_sha256": "250753ff7c42a32afd3befbaef30a050990fe7f73aec82a108c0426aea6f8dfd"
+    },
+    "recovered": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 3,
+      "surface_table_count": 3,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 2,
+      "left_rgb": [
+        0.0974,
+        0.0012,
+        0.0012
+      ],
+      "right_rgb": [
+        0.0006,
+        0.0012,
+        0.1359
+      ],
+      "png_sha256": "dc99fe8f09d98d5921827f4d1354e1b4bba78c82ec9e0508adc9cedfe3edc8fe"
+    },
+    "restored": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "left_rgb": [
+        0.0974,
+        0.0012,
+        0.0012
+      ],
+      "right_rgb": [
+        0.126,
+        0.1389,
+        0.1783
+      ],
+      "png_sha256": "87c85a5607be4db473b61c1b4d408fb89cbf636302980cd5c6ca1bf02288780e"
+    }
+  }
+}

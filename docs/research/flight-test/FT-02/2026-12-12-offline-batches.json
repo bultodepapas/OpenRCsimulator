@@ -1,0 +1,317 @@
+{
+  "experiment": "FT-02 / multicore 3.3, headless catalog rudder-step throughput",
+  "date": "2026-12-12",
+  "source": {
+    "base_commit": "7b39a680cf5c129303f151e2de8190d3b80eb760",
+    "frozen_app": "Unmodified tracked app from the base revision, with copied import cache and local extension installations.",
+    "candidate_sha256": {
+      "run.py": "58d22a3b2a53448842b77ea1d393a3f6419b8f4d41da4c50c5798dbebac754d8",
+      "flight_test.gd": "5db380f378b6c68919702a18b04c81d3b225047d85bf0e574aa7933652603c7d"
+    },
+    "verifier_sha256": "118f5c5350b56662f8c025f4d0ae831d047e0740c53c16f529b1fb30f87432b9",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "installed_extension_sha256": {
+      "libopenrc_ground_vehicle.so": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d",
+      "libopenrc_native_kernel.so": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1"
+    }
+  },
+  "environment": {
+    "host": "vscode-megatron Linux x86_64 KVM, Intel Core i5-10500 as reported to guest",
+    "guest_vcpus": 12,
+    "process_cpu_affinity": [
+      0,
+      1
+    ],
+    "campaign_memory_max_bytes": 2147483648,
+    "backend": "Stock catalog flight card, reference session default. Native evaluation was not requested or measured.",
+    "sound": "Dummy",
+    "renderer": "headless",
+    "cache": "Preimported assets, shared warm OS file cache, private campaign user data. Every runner invocation starts fresh Godot processes.",
+    "limitations": "Shared VM. Physical host scheduling, power and thermal state unavailable. Peak sampled summed RSS includes shared pages."
+  },
+  "workload": {
+    "aircraft_input_sha256": {
+      "jensen-das-ugly-stik-60": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+      "stik-electric-6s": "830137e2daaf43295c404ad0af6676ac44a8fb0102c2d2b81c2c0b4a395337e6",
+      "p51d-mustang-120": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
+      "gp-extra-300s-60": "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
+    },
+    "card": "ft-card-v5",
+    "only": "rudder_step",
+    "full_traces": true,
+    "cases_per_command": 4,
+    "directions_per_aircraft": 2,
+    "ticks_per_trace": [
+      0,
+      720
+    ],
+    "command": "python3 research/flight-test/run.py --aircraft jensen-das-ugly-stik-60,stik-electric-6s,p51d-mustang-120,gp-extra-300s-60 --only rudder_step --full-traces --out NEW_DIR --jobs J --batch-size N"
+  },
+  "method": {
+    "clock": "Monotonic time around the whole command, including launch, summary, exit and observation. Cases per wall hour = 14400 / elapsed_s.",
+    "cpu": "GNU time user and system seconds for the command and its waited-for children.",
+    "memory": "Maximum summed RSS (KiB) across the command session, sampled approximately every 200 ms with ps --sid. Same sampler in every arm.",
+    "ordering": "Chronological rows. Labels aa1/aa2 repeat fresh parallel, p1\u2013p5 alternate fresh/reused order. Serial s1/s2 run in opposite orders.",
+    "comparison": "Pairwise wall time change is 100 * (reused / fresh - 1). Median throughput is cases per wall hour at the median elapsed time of the designated arm.",
+    "retries": 0,
+    "equality": "Complete sorted-by-request summary, readable profiles, JSON profiles (omit per-test wall_s), and all full-rate CSV bytes (normalize only created_utc value).",
+    "timed_host_controls": "systemd-run --user --scope --property=MemoryMax=2G around the whole campaign. Each timed command inherited taskset -c 0,1. Four explicit catalog IDs avoid a listing subprocess."
+  },
+  "observations": [
+    {
+      "arm": "2-1-aa1",
+      "elapsed_s": 24.656,
+      "peak_session_rss_kib": 1077984,
+      "user_cpu_s": 43.71,
+      "system_cpu_s": 1.78,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 46.101
+    },
+    {
+      "arm": "2-1-aa2",
+      "elapsed_s": 23.004,
+      "peak_session_rss_kib": 1050708,
+      "user_cpu_s": 40.75,
+      "system_cpu_s": 1.54,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 42.419
+    },
+    {
+      "arm": "1-1-s1",
+      "elapsed_s": 37.249,
+      "peak_session_rss_kib": 565724,
+      "user_cpu_s": 35.46,
+      "system_cpu_s": 1.48,
+      "exit": 0,
+      "jobs": 1,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 37.018
+    },
+    {
+      "arm": "1-4-s1",
+      "elapsed_s": 25.332,
+      "peak_session_rss_kib": 566452,
+      "user_cpu_s": 24.56,
+      "system_cpu_s": 0.75,
+      "exit": 0,
+      "jobs": 1,
+      "batch_size": 4,
+      "processes": 1,
+      "summed_child_wall_s": 25.052
+    },
+    {
+      "arm": "2-1-p1",
+      "elapsed_s": 23.408,
+      "peak_session_rss_kib": 1052252,
+      "user_cpu_s": 42.03,
+      "system_cpu_s": 1.76,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 43.844
+    },
+    {
+      "arm": "2-2-p1",
+      "elapsed_s": 16.296,
+      "peak_session_rss_kib": 1050672,
+      "user_cpu_s": 26.65,
+      "system_cpu_s": 0.75,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 2,
+      "processes": 2,
+      "summed_child_wall_s": 27.448
+    },
+    {
+      "arm": "2-2-p2",
+      "elapsed_s": 15.671,
+      "peak_session_rss_kib": 1080532,
+      "user_cpu_s": 25.31,
+      "system_cpu_s": 0.72,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 2,
+      "processes": 2,
+      "summed_child_wall_s": 25.925
+    },
+    {
+      "arm": "2-1-p2",
+      "elapsed_s": 20.444,
+      "peak_session_rss_kib": 1081200,
+      "user_cpu_s": 37.12,
+      "system_cpu_s": 1.32,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 38.499
+    },
+    {
+      "arm": "2-1-p3",
+      "elapsed_s": 18.968,
+      "peak_session_rss_kib": 1069652,
+      "user_cpu_s": 34.53,
+      "system_cpu_s": 1.25,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 35.782
+    },
+    {
+      "arm": "2-2-p3",
+      "elapsed_s": 14.576,
+      "peak_session_rss_kib": 1050000,
+      "user_cpu_s": 24.0,
+      "system_cpu_s": 0.64,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 2,
+      "processes": 2,
+      "summed_child_wall_s": 24.62
+    },
+    {
+      "arm": "2-2-p4",
+      "elapsed_s": 16.052,
+      "peak_session_rss_kib": 1071116,
+      "user_cpu_s": 26.65,
+      "system_cpu_s": 0.67,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 2,
+      "processes": 2,
+      "summed_child_wall_s": 27.379
+    },
+    {
+      "arm": "2-1-p4",
+      "elapsed_s": 19.345,
+      "peak_session_rss_kib": 1067032,
+      "user_cpu_s": 34.91,
+      "system_cpu_s": 1.19,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 36.233
+    },
+    {
+      "arm": "2-1-p5",
+      "elapsed_s": 19.63,
+      "peak_session_rss_kib": 1054836,
+      "user_cpu_s": 35.38,
+      "system_cpu_s": 1.3,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 36.9
+    },
+    {
+      "arm": "2-2-p5",
+      "elapsed_s": 15.169,
+      "peak_session_rss_kib": 1051572,
+      "user_cpu_s": 24.66,
+      "system_cpu_s": 0.7,
+      "exit": 0,
+      "jobs": 2,
+      "batch_size": 2,
+      "processes": 2,
+      "summed_child_wall_s": 25.33
+    },
+    {
+      "arm": "1-4-s2",
+      "elapsed_s": 18.682,
+      "peak_session_rss_kib": 537084,
+      "user_cpu_s": 18.29,
+      "system_cpu_s": 0.3,
+      "exit": 0,
+      "jobs": 1,
+      "batch_size": 4,
+      "processes": 1,
+      "summed_child_wall_s": 18.519
+    },
+    {
+      "arm": "1-1-s2",
+      "elapsed_s": 39.79,
+      "peak_session_rss_kib": 563568,
+      "user_cpu_s": 38.21,
+      "system_cpu_s": 1.36,
+      "exit": 0,
+      "jobs": 1,
+      "batch_size": 1,
+      "processes": 4,
+      "summed_child_wall_s": 39.638
+    }
+  ],
+  "common_output_fingerprints": {
+    "card": "ft-card-v5",
+    "godot": "4.8.beta2.official.cafc17a19",
+    "summary": "ea9c0b833146c5f0f09de191d30c7ae2111e0cccf119d731f7e66621c476b8fb",
+    "jensen-das-ugly-stik-60/profile.json": "6fdf08eca75bdf230c8e82fa0f9ad66fc5a72a20d25ceb414d458b978b26295f",
+    "jensen-das-ugly-stik-60/profile.md": "ddf743ee150f3377f6d5f1f61814db149fd577d8a89ce413f1d7328b6f4f115b",
+    "jensen-das-ugly-stik-60/rudder_step_left.csv": "db64c0379c528830d460d10cec4405b79638bccad63afcc01d381053ed183700",
+    "jensen-das-ugly-stik-60/rudder_step_right.csv": "368a87c4cd89e2f8ae3b1aaf0c96dd576c70379ea3447282217beecf008e696c",
+    "stik-electric-6s/profile.json": "55081583f9c47fa80bafaf40984633c0b9aaaab0b4845beb4a4d603ce8d86f66",
+    "stik-electric-6s/profile.md": "0056834227abeceacba5327ae985a55a19b263b84ce44886f57bf3370fd48968",
+    "stik-electric-6s/rudder_step_left.csv": "18c647ceab963a707a3da2d34ff8b4d8d88687a1e1baf4181211242492042aa4",
+    "stik-electric-6s/rudder_step_right.csv": "b16bc10613405a61511c2ab35e251a4f1460ad2b567b7f2a9fedeb4aa40146ac",
+    "p51d-mustang-120/profile.json": "0f883dca5170daf247c79d4d31a888c37ae1ca07149a0ba4ff358d29addd3dc7",
+    "p51d-mustang-120/profile.md": "63776ed45524d7aae423a2da4013caae752fc2e746654e9c563eb0fc6b0c0f01",
+    "p51d-mustang-120/rudder_step_left.csv": "dbaeac714dcd75328718ff3a2a1ce0d1edfea67d43456d019d47cffc2ea81230",
+    "p51d-mustang-120/rudder_step_right.csv": "5ccd1b3f83efaead9b434792642d03eeeffeea5ff32a4d16fe647e2e3e2a2cd8",
+    "gp-extra-300s-60/profile.json": "f69af41d7d9919fa45447885e468d67c1b46ba13614d4fb06cfc084a1abb2583",
+    "gp-extra-300s-60/profile.md": "c38286a546ca99284c4a5a453494af99b6d24f07c2cf0620c9b8018c6f3dca9a",
+    "gp-extra-300s-60/rudder_step_left.csv": "2c92890844b0f302c07ab368df7c2ab0b0966d899e6cefb6fce9838049d8126c",
+    "gp-extra-300s-60/rudder_step_right.csv": "f93cd0c22d6d462ad418ce7c53f2a44402d5c2744ead448a332d40f669558e81"
+  },
+  "results": {
+    "parallel_pair_change_pct": [
+      -30.38,
+      -23.35,
+      -23.15,
+      -17.02,
+      -22.73
+    ],
+    "median_parallel_pair_change_pct": -23.15,
+    "fresh_parallel_aa_change_pct": -6.7,
+    "arms": {
+      "1-1": {
+        "repetitions": 2,
+        "median_elapsed_s": 38.52,
+        "cases_per_wall_hour": 373.8
+      },
+      "1-4": {
+        "repetitions": 2,
+        "median_elapsed_s": 22.007,
+        "cases_per_wall_hour": 654.3
+      },
+      "2-1": {
+        "repetitions": 5,
+        "median_elapsed_s": 19.63,
+        "cases_per_wall_hour": 733.6
+      },
+      "2-2": {
+        "repetitions": 5,
+        "median_elapsed_s": 15.671,
+        "cases_per_wall_hour": 918.9
+      }
+    }
+  },
+  "correctness_controls": [
+    "Four catalog profiles with valid rudder_step, eight traces with ticks 0 through 720 on each of 16 runs. All normalized outputs matched the fresh serial control.",
+    "Forward and reversed two-aircraft batches matched fresh processes for trim_sweep, modes and rudder_step. modes consumes the preceding trim result.",
+    "A partial process ending at the X-Cell rotorcraft kept the completed Stik outside the accepted output. The subsequent electric Stik completed and was the only aircraft in the summary.",
+    "Fresh serial final outputs matched a run of the original unmodified card runner on the same revision.",
+    "The verifier rejected a mutated candidate containing a changed time in one telemetry sample and a comparison missing the warm and parallel controls."
+  ],
+  "raw_local_outputs": "tmp/ft-multicore-0uh5sF/frozen/<arm>/"
+}

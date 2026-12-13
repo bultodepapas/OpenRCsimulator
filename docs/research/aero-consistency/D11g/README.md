@@ -429,3 +429,7 @@ historical provenance remain unchanged. The [qualification receipt](2026-12-11-r
 retains source and checked-log identities; its [candidate report](2026-12-11-release-v053/candidate-report.json)
 and linked baseline retain the numerical comparison. This establishes sampled
 Linux model consistency, not physical or native-platform qualification.
+
+### 2026-12-13 audit inventory renewal
+
+The generator and strict updater admitted the historical Stik derivatives on the pinned Linux engine after all 153 baseline source entries were matched to the qualified v0.5.3 revision. The new 154-entry inventory includes changes to the lake, quad, ground vehicle, wind and project configuration. The aircraft bytes, trim, unrounded and rounded derivatives, four sensitivity rows and generated provenance match the baseline exactly. A separate physics-source edit and a project-version change each caused both guards to refuse historical provenance. Restoring the files reproduced the same report byte for byte. [Source inventory and checks](2026-12-13-audit-inventory.json)

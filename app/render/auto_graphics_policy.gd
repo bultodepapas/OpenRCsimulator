@@ -47,7 +47,7 @@ const BASIC_SETTINGS := {
 # and Automatic flags (Basic at Low detail) stay: on a UHD 630 at 1080p each costs less than the 1 ms a bracketed
 # ladder resolves, in flight and in Home (docs/research/god-test/2026-12-04-automatic-defaults-uhd630-rtx3060ti.md).
 const LIGHTWEIGHT_SETTINGS := {
-	"scene_detail": "low", "tree_detail": "simple", "ground_detail": "simple",
+	"scene_detail": "low", "tree_detail": "simple", "ground_detail": "simple", "mountain_rainbow": false,
 	"shadow_distance": "near", "shadow_softness": "hard",
 	"aircraft_lighting_quality": "low", "aircraft_lighting_show_vfx": false,
 	"lens_effects": "off", "lens_rain": "off", "lens_grime": "off", "impact_effects": "off",

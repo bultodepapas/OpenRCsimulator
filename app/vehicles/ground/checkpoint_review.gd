@@ -86,12 +86,10 @@ static func _classify(active: Node, candidate: Dictionary) -> Dictionary:
 			or typeof(candidate.get("checkpoint_sha256")) != TYPE_STRING \
 			or active._checkpoint_hash(candidate) != candidate.checkpoint_sha256:
 		return unreadable
-	if candidate.get("format") != Session.FORMAT: return incompatible
+	if candidate.get("format") not in [Session.FORMAT, Session.LEGACY_FORMAT]: return incompatible
 	var saved_tick: Variant = candidate.get("tick")
-	var tape: Variant = candidate.get("control_tape")
 	if typeof(saved_tick) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(saved_tick)) \
-			or float(saved_tick) < 0.0 or floor(float(saved_tick)) != float(saved_tick) \
-			or typeof(tape) != TYPE_ARRAY or float(saved_tick) != float(tape.size()) / 4.0:
+			or float(saved_tick) < 0.0 or floor(float(saved_tick)) != float(saved_tick):
 		return unreadable
 	var identities: Dictionary = active.identities_snapshot()
 	var vehicle: Variant = candidate.get("vehicle_id", "mt8-bisonte")

@@ -52,6 +52,7 @@ signal multirotor_requested
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
+signal landing_practice_requested(direction: String)
 signal natural_random_requested(from: Control)
 signal failures_requested(from: Control)
 ## D6-TRIM-01: open the out-of-trim (trim practice) settings for the next flight.
@@ -66,9 +67,13 @@ signal help_requested(from: Control)
 signal controls_requested(from: Control)
 ## The player asked to open Settings (the owner restores focus to `from` when it closes).
 signal settings_requested(from: Control)
+signal gpu_review_requested(from: Control)
 signal statistics_requested(from: Control, aircraft_id: String)
 var statistics_service: Node
 var _statistics_card_revision := -1
+var _last_statistics_vehicle := ""
+var _last_aircraft_text := ""
+var _last_pilot_text := ""
 var statistics_button: Button
 var aircraft_statistics_button: Button
 var _statistics_aircraft_summary: Label
@@ -147,6 +152,7 @@ var airship_skin_id := AirshipCatalog.DEFAULT_SKIN
 ## Stock paint per RC car id ([vehicle_skins] preferences); a missing entry is the delivered paint.
 var ground_skins := {}
 var workshop_button: Button
+var landing_practice_button: Button
 var natural_random_button: Button
 var failures_button: Button
 var failure_summary_label: Label
@@ -173,6 +179,7 @@ var controller_prompt_label: Label
 var keys_legend: GridContainer
 var note_label: Label
 var basic_graphics_notice: Label
+var gpu_review_button: Button
 var stock_selection_notice: Label
 var _retained_stock_id := ""
 var launch_warning: Label
@@ -188,7 +195,7 @@ var aircraft_status_label: Label
 var aircraft_preview_label: Label
 var limits_label: Label
 ## UI-16: the update card (ui/update_notice.gd), created the first time show_update() is called.
-var update_notice: Control
+var update_notice: UpdateNotice
 var _fly_sent := false
 ## UI-06d-R1: frames before the column's scroll follows the keyboard focus (see _process).
 var _settle_frames := 3
@@ -254,7 +261,7 @@ var _catalog_preview_label: Label
 ## UI-34b (UI-30 HN-3): off the Flight page, the pinned FLY says which aircraft it launches.
 var _fly_caption: Label
 ## UI-34b (UI-30 SP-1, AS-2): beside the catalog on desktop layouts, what the selected aircraft is and its limits.
-var _catalog_detail: PanelContainer
+var _catalog_detail: ScrollContainer
 var _detail_name_label: Label
 var _detail_capability_label: Label
 var _detail_summary_label: Label
@@ -639,6 +646,8 @@ func _init() -> void:
 	add_child(_preview_paint_slot)
 	_livery_row = VBoxContainer.new()
 	_livery_row.name = "AircraftPaint"
+	# Its wrapped caption can shrink after the first layout of a newly opened Hangar.
+	_livery_row.minimum_size_changed.connect(_update_hangar_bottom)
 	_left_layout.add_child(_livery_row)
 	_left_layout.move_child(_livery_row, _scroll.get_index())
 	_livery_row.visible = false
@@ -726,10 +735,14 @@ func _init() -> void:
 	statistics_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	statistics_button.pressed.connect(func() -> void: statistics_requested.emit(statistics_button, ""))
 	practice_page.add_child(statistics_button)
-	var practice_row := VBoxContainer.new()
-	practice_row.name = "PracticeActions"
-	practice_row.add_theme_constant_override("separation", 6)
-	practice_page.add_child(practice_row)
+	landing_practice_button = _button("Landing practice", "HomeChoice")
+	landing_practice_button.name = "LandingPractice"
+	landing_practice_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	landing_practice_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	landing_practice_button.custom_minimum_size.y = 42
+	Widgets.mark_row(landing_practice_button, "open")
+	landing_practice_button.pressed.connect(show_landing_briefing)
+	practice_page.add_child(landing_practice_button)
 	natural_random_button = _button("Natural Random", "HomeChoice")
 	natural_random_button.name = "NaturalRandom"
 	natural_random_button.alignment = HORIZONTAL_ALIGNMENT_LEFT # UI-33 (UI-30 HN-6): a row that opens a screen
@@ -738,7 +751,7 @@ func _init() -> void:
 	natural_random_button.custom_minimum_size.y = 42
 	natural_random_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	natural_random_button.pressed.connect(func() -> void: natural_random_requested.emit(natural_random_button))
-	practice_row.add_child(natural_random_button)
+	practice_page.add_child(natural_random_button)
 	failures_button = _button("Failure practice", "HomeChoice")
 	failures_button.name = "Failures"
 	failures_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -747,7 +760,7 @@ func _init() -> void:
 	failures_button.custom_minimum_size.y = 42
 	failures_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	failures_button.pressed.connect(func() -> void: failures_requested.emit(failures_button))
-	practice_row.add_child(failures_button)
+	practice_page.add_child(failures_button)
 	failure_summary_label = _label("", "SecondaryLabel", false)
 	failure_summary_label.name = "FailureSummary"
 	failure_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -784,6 +797,12 @@ func _init() -> void:
 	basic_graphics_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basic_graphics_notice.hide()
 	_launch_notices.add_child(basic_graphics_notice)
+	gpu_review_button = _button("GPU changed · Preview new settings", "QuietButton")
+	gpu_review_button.name = "GpuReview"
+	gpu_review_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gpu_review_button.hide()
+	gpu_review_button.pressed.connect(func() -> void: gpu_review_requested.emit(gpu_review_button))
+	_launch_notices.add_child(gpu_review_button)
 	_launch_notices.add_child(stock_selection_notice)
 	launch_warning = _label("", "SecondaryLabel", false)
 	launch_warning.name = "LaunchConditionsNotice"
@@ -856,15 +875,21 @@ func _init() -> void:
 
 
 func _build_catalog_detail() -> void:
-	_catalog_detail = PanelContainer.new()
+	_catalog_detail = ScrollContainer.new()
 	_catalog_detail.name = "AircraftDetails"
-	_catalog_detail.theme_type_variation = "Card"
-	_catalog_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_catalog_detail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_catalog_detail.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
 	_catalog_detail.visible = false
 	add_child(_catalog_detail)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "Card"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_catalog_detail.add_child(card)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
-	_catalog_detail.add_child(lines)
+	card.add_child(lines)
 	_detail_name_label = _label("", "CardTitle", false)
 	_detail_capability_label = _label("", "SectionLabel", false)
 	_detail_summary_label = _label("", "SecondaryLabel", false)
@@ -1178,8 +1203,11 @@ func _update_catalog_selection() -> void:
 	var shown_id := _requested_aircraft_id if not _requested_aircraft_id.is_empty() else selected_id()
 	var index := _catalog_ids.find(shown_id)
 	var row: Button = _catalog_buttons[index] if index >= 0 else null
-	if _pressed_catalog_row != null and _pressed_catalog_row != row:
-		_pressed_catalog_row.set_pressed_no_signal(false)
+	if _pressed_catalog_row != row:
+		if _catalog_detail != null:
+			_catalog_detail.scroll_vertical = 0
+		if _pressed_catalog_row != null:
+			_pressed_catalog_row.set_pressed_no_signal(false)
 	_pressed_catalog_row = row
 	if row != null:
 		row.set_pressed_no_signal(true) # pressing the already-selected toggle must leave it selected
@@ -1240,7 +1268,7 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_apply_responsive_layout()
 	_select_page(0)
-	var page_first_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+	var page_first_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 	for index in _page_buttons.size():
 		var tab := _page_buttons[index]
 		tab.focus_neighbor_top = tab.get_path_to(_page_buttons[posmod(index - 1, _page_buttons.size())])
@@ -1258,7 +1286,7 @@ func _ready() -> void:
 	wind_button.focus_neighbor_top = wind_button.get_path_to(landscape_button)
 	# Practice can scroll at compact heights. Keep its controls in visual order
 	# so keyboard and the selected UI controller reveal every action.
-	var practice_actions: Array[Button] = [statistics_button, natural_random_button, failures_button, trim_practice_button]
+	var practice_actions: Array[Button] = [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]
 	for index in practice_actions.size():
 		var action: Button = practice_actions[index]
 		if index > 0: action.focus_neighbor_top = action.get_path_to(practice_actions[index - 1])
@@ -1304,7 +1332,7 @@ func _select_page(index: int) -> void:
 		primary_action.focus_neighbor_top = primary_action.get_path_to(action_previous)
 		if selected == 0 and not fly_button.disabled:
 			start_button.focus_neighbor_bottom = start_button.get_path_to(fly_button)
-		var first_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+		var first_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 		_page_buttons[selected].focus_neighbor_bottom = _page_buttons[selected].get_path_to(first_controls[selected])
 		# Only a paint row inside the list comes first; the corner paint is reached from FLY (UI-40c).
 		if selected == 1 and _livery_row.get_parent() == _pages[1] and livery_button.is_visible_in_tree():
@@ -1317,7 +1345,7 @@ func _select_page(index: int) -> void:
 
 
 ## UI-34a (UI-30 AS-1): Pause's Change aircraft lands here, with the aircraft just flown focused.
-func open_aircraft_catalog() -> void:
+func open_aircraft_catalog(flown_id := "") -> void:
 	if not is_inside_tree():
 		return
 	# UI-40o: a filter or search left from an earlier visit must not hide the aircraft just flown.
@@ -1325,7 +1353,7 @@ func open_aircraft_catalog() -> void:
 		hangar_search.text = ""
 	set_hangar_filter("all")
 	_select_page(1)
-	var selected := _catalog_ids.find(selected_id())
+	var selected := _catalog_ids.find(selected_id() if flown_id.is_empty() else flown_id)
 	if selected >= 0 and _catalog_buttons[selected].visible:
 		_catalog_buttons[selected].grab_focus()
 	_schedule_selected_aircraft_reveal()
@@ -1333,7 +1361,9 @@ func open_aircraft_catalog() -> void:
 
 func _reveal_selected_aircraft() -> void:
 	if not is_inside_tree() or not _pages[1].visible: return
-	var selected := _catalog_ids.find(selected_id())
+	var selected := _catalog_buttons.find(get_viewport().gui_get_focus_owner())
+	if selected < 0:
+		selected = _catalog_ids.find(selected_id())
 	if selected >= 0:
 		if _hangar_mode and _hangar_scroll.is_ancestor_of(_catalog_buttons[selected]):
 			if _catalog_buttons[selected].is_visible_in_tree():
@@ -1414,7 +1444,7 @@ func _apply_responsive_layout() -> void:
 		_navigation_in_scroll = navigation_in_scroll
 		if restore_navigation_focus:
 			focused.grab_focus()
-		var first_page_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+		var first_page_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 		for index in _page_buttons.size():
 			_page_buttons[index].focus_neighbor_bottom = _page_buttons[index].get_path_to(first_page_controls[index])
 	_update_livery_row()
@@ -1422,9 +1452,9 @@ func _apply_responsive_layout() -> void:
 	# Long concurrent notices can otherwise force the pinned actions below the viewport. Put the whole
 	# notice group at the start of the existing scroll body; the corrective action and Fly stay pinned.
 	# An empty visible container still reserves the parent's separation and can overflow Practice.
-	_launch_notices.visible = basic_graphics_notice.visible or stock_selection_notice.visible or note_label.visible \
+	_launch_notices.visible = basic_graphics_notice.visible or gpu_review_button.visible or stock_selection_notice.visible or note_label.visible \
 		or launch_warning.visible or failure_launch_notice.visible
-	var notices_in_scroll := basic_graphics_notice.visible or stock_selection_notice.visible or note_label.visible
+	var notices_in_scroll := basic_graphics_notice.visible or gpu_review_button.visible or stock_selection_notice.visible or note_label.visible
 	var notices_parent: Node = _page_host if notices_in_scroll else _primary_actions
 	var restore_notice_focus := _scroll.has_focus() and not notices_in_scroll
 	if _launch_notices.get_parent() != notices_parent:
@@ -1440,7 +1470,7 @@ func _apply_responsive_layout() -> void:
 	# Large text needs room to wrap inside the bounded rail. Save each button's authored wrap mode so a live
 	# return to normal text restores its original presentation, including after a language change.
 	for button: Button in find_children("*", "Button", true, false):
-		if button == language_button or button == settings_button:
+		if button == language_button or button == settings_button or (update_notice != null and update_notice.is_ancestor_of(button)):
 			continue
 		if not button.has_meta(HOME_AUTOWRAP_META):
 			button.set_meta(HOME_AUTOWRAP_META, button.autowrap_mode)
@@ -1499,7 +1529,7 @@ func _apply_responsive_layout() -> void:
 		_catalog_detail.offset_left = detail_left
 		_catalog_detail.offset_right = detail_left + detail_width
 		_catalog_detail.offset_top = maxf(88.0 if compact else 108.0, header_top + header_height + 16.0)
-		_catalog_detail.offset_bottom = _catalog_detail.offset_top
+		_catalog_detail.offset_bottom = viewport_size.y - 24.0
 		_update_catalog_detail_visibility()
 	_left_layout.offset_top = maxf(88.0 if compact else 108.0, header_top + header_height + 16.0)
 	_left_layout.offset_bottom = -24.0
@@ -1512,11 +1542,22 @@ func _apply_responsive_layout() -> void:
 	_practice_title.visible = not practice_compact
 	_practice_intro.visible = not practice_compact
 	_pages[2].add_theme_constant_override("separation", 2 if practice_compact else 6)
+	# At enlarged text on short windows, a translated flight summary can leave less
+	# than one action visible. Keep the summary after the Practice actions, before Fly.
+	var caption_parent: Node = _pages[2] if _pages[2].visible and large_text and compact else _primary_actions
+	if _fly_caption.get_parent() != caption_parent:
+		_fly_caption.reparent(caption_parent, false)
+		if caption_parent == _primary_actions:
+			_primary_actions.move_child(_fly_caption, fly_button.get_index())
 	for action: Button in [start_button, landscape_button, _landscape_import_button, wind_button, weather_button,
 		time_button, _details_button]:
 		_set_compact_action_density(action, compact_action_density)
-	for action: Button in [statistics_button, natural_random_button, failures_button, trim_practice_button]:
+	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]:
 		_set_compact_action_density(action, practice_compact)
+		if practice_compact:
+			_set_responsive_font(action, 20)
+		else:
+			action.remove_theme_font_size_override("font_size")
 	for button in _nav_buttons:
 		if button.get_parent() != _navigation:
 			continue # UI-40p: Radio & controls sits in the utility row on compact and enlarged-text layouts
@@ -1548,8 +1589,21 @@ func _apply_responsive_layout() -> void:
 		aircraft_name_label.text = _aircraft_display_name()
 		_left_layout.queue_sort()
 		_scroll.queue_sort()
-	if update_notice != null:
-		update_notice.offset_top = maxf(112.0, _header_actions.get_global_rect().end.y + 16.0)
+	_place_update_notice()
+
+
+func _place_update_notice() -> void:
+	if update_notice == null or not update_notice.visible or not is_inside_tree():
+		return
+	var occupied: Control = _hangar_panel if is_hangar_shown() else _left_layout
+	if _catalog_detail.visible:
+		occupied = _catalog_detail
+	var right_margin := -_header_actions.offset_right
+	var width := size.x - right_margin - occupied.get_rect().end.x - 16.0
+	var notice_width := update_notice.fit_into(maxf(0.0, width), right_margin, maxf(112.0, _header_actions.get_rect().end.y + 16.0))
+	if _catalog_detail.visible:
+		# At enlarged scales the longest translated button can need part of the detail column.
+		_catalog_detail.offset_right = minf(_catalog_detail.offset_right, size.x - right_margin - notice_width - 16.0)
 
 
 ## UI-40p: Radio & controls is a destination in the rail on the desktop layout, with the input chip in the header.
@@ -1627,9 +1681,12 @@ func _update_notice_focus_links() -> void:
 	if previous == action:
 		previous = _page_buttons[selected - 1] if selected > 0 else language_button
 	if _launch_notices.get_parent() == _page_host:
-		action.focus_neighbor_top = action.get_path_to(_scroll)
+		var notice_focus: Control = gpu_review_button if gpu_review_button.visible else _scroll
+		action.focus_neighbor_top = action.get_path_to(notice_focus)
+		notice_focus.focus_neighbor_top = notice_focus.get_path_to(_scroll if gpu_review_button.visible else previous)
+		notice_focus.focus_neighbor_bottom = notice_focus.get_path_to(action)
 		_scroll.focus_neighbor_top = _scroll.get_path_to(previous)
-		_scroll.focus_neighbor_bottom = _scroll.get_path_to(action)
+		_scroll.focus_neighbor_bottom = _scroll.get_path_to(gpu_review_button if gpu_review_button.visible else action)
 		_scroll.focus_next = _scroll.get_path_to(action) if _scroll.has_focus() and _notice_scroll_from_action else NodePath()
 	else:
 		action.focus_neighbor_top = action.get_path_to(previous)
@@ -1763,12 +1820,21 @@ func _process(_delta: float) -> void:
 ## Shows `id` on the card and enables Fly only for an aircraft that can fly. Unknown IDs fall back to the default
 ## (a stale preference must never leave Home without a valid airplane).
 func _refresh_statistics_summary() -> void:
-	if statistics_service == null or not is_instance_valid(_statistics_aircraft_summary):
+	if not _active or statistics_service == null or not is_instance_valid(_statistics_aircraft_summary):
 		return
 	var vehicle_id := selected_id()
 	var supported := Catalog.has(vehicle_id) and not Catalog.is_rotorcraft(vehicle_id)
-	# The card shows scalars only. summary() keeps them without the per-record history, which query() copies on
-	# every call (12 ms at 1,000 flights, 103 ms at 10,000); both validate the ledger and apply availability.
+	if not statistics_service.home_summaries_ready.is_connected(_refresh_statistics_summary):
+		statistics_service.home_summaries_ready.connect(_refresh_statistics_summary)
+	aircraft_statistics_button.disabled = not supported
+	if not statistics_service.prepare_home_summaries(vehicle_id if supported else ""):
+		var pending := tr("Loading…")
+		_statistics_pilot_summary.text = pending if _last_pilot_text.is_empty() else _last_pilot_text + " · " + pending
+		if supported:
+			_statistics_aircraft_summary.text = _last_aircraft_text + " · " + pending if _last_statistics_vehicle == vehicle_id and not _last_aircraft_text.is_empty() else pending
+		else:
+			_statistics_aircraft_summary.text = tr("Flight statistics are not available for this activity.")
+		return
 	if supported:
 		var own: Dictionary = statistics_service.summary(vehicle_id, "lifetime")
 		_statistics_aircraft_summary.text = tr("Lifetime · %s airborne · %d completed · %d crashes") % [
@@ -1776,14 +1842,15 @@ func _refresh_statistics_summary() -> void:
 			if bool(own.get("available", true)) else tr("Statistics unavailable")
 	else:
 		_statistics_aircraft_summary.text = tr("Flight statistics are not available for this activity.")
-	if is_instance_valid(aircraft_statistics_button):
-		aircraft_statistics_button.disabled = not supported
 	if is_instance_valid(_statistics_pilot_summary):
 		var all: Dictionary = statistics_service.summary("", "lifetime")
 		_statistics_pilot_summary.text = tr("Pilot total · %s airborne · %d completed · best streak %d") % [
 			_statistics_time(float(all.get("airborne_seconds", 0.0))), int(all.get("completed", 0)), int(all.get("best_streak", 0))]
 		if not bool(all.get("available", true)):
 			_statistics_pilot_summary.text = tr("Statistics unavailable")
+	_last_statistics_vehicle = vehicle_id
+	_last_aircraft_text = _statistics_aircraft_summary.text
+	_last_pilot_text = _statistics_pilot_summary.text
 	_statistics_card_revision = statistics_service.revision
 
 
@@ -1791,7 +1858,8 @@ func _refresh_statistics_summary() -> void:
 func set_active(active: bool) -> void:
 	var returning := active and not _active
 	super(active)
-	if returning and statistics_service != null and statistics_service.revision != _statistics_card_revision:
+	if returning and statistics_service != null and (statistics_service.revision != _statistics_card_revision
+			or selected_id() != _last_statistics_vehicle):
 		_refresh_statistics_summary()
 
 
@@ -1986,6 +2054,10 @@ func _show_start_choice(choice: String) -> void:
 		launch_setup_changed.emit()
 
 
+func supports_imported_runway() -> bool:
+	return _airplane_selected() and Catalog.runway_supported(selected_id())
+
+
 func _open_landscape_import() -> void:
 	if _landscape_import == null:
 		_landscape_import = LandscapeImport.new()
@@ -1995,6 +2067,7 @@ func _open_landscape_import() -> void:
 		_landscape_import.visibility_changed.connect(func() -> void:
 			if not _landscape_import.visible and _landscape_import_button.is_visible_in_tree():
 				_landscape_import_button.grab_focus())
+	_landscape_import.runway_airplane_selected = supports_imported_runway()
 	_landscape_import.open_browser()
 
 
@@ -2249,6 +2322,9 @@ func _focus_launch_action() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_statistics_card_revision = -1
+		_last_aircraft_text = ""
+		_last_pilot_text = ""
 		_update_catalog_row_labels()
 		_refresh_statistics_summary()
 		set_landscape(landscape_id)
@@ -2300,9 +2376,10 @@ func set_note(text: String) -> void:
 		_queue_responsive_layout()
 
 
-func set_basic_graphics_notice(active: bool) -> void:
-	if active != basic_graphics_notice.visible:
+func set_basic_graphics_notice(active: bool, review_gpu := false) -> void:
+	if active != basic_graphics_notice.visible or review_gpu != gpu_review_button.visible:
 		basic_graphics_notice.visible = active
+		gpu_review_button.visible = review_gpu
 		_queue_responsive_layout()
 
 
@@ -2440,25 +2517,30 @@ func show_update(info: Dictionary) -> void:
 		update_notice.download_requested.connect(func(url: String) -> void: update_download_requested.emit(url))
 		update_notice.hide_requested.connect(_on_update_hidden)
 		update_notice.later_requested.connect(_on_update_later)
+		update_notice.hidden.connect(_queue_responsive_layout)
 		add_child(update_notice)
-		update_notice.offset_top = maxf(112.0, _header_actions.get_global_rect().end.y + 16.0)
 	update_notice.show_release(info)
+	_apply_responsive_layout()
 
 
 func hide_update() -> void:
 	if update_notice != null:
+		var focused := get_viewport().gui_get_focus_owner()
+		var restore_focus := focused != null and update_notice.is_ancestor_of(focused)
 		update_notice.visible = false
+		if restore_focus:
+			_focus_launch_action()
 
 
 ## Hide leaves no focused control behind: the keyboard goes back to Fly (or the next arrow for a preview).
 func _on_update_hidden(tag: String) -> void:
 	update_hidden.emit(tag)
-	(fly_button if not fly_button.disabled else next_button).grab_focus()
+	_focus_launch_action()
 
 
 func _on_update_later(tag: String) -> void:
 	update_later.emit(tag)
-	(fly_button if not fly_button.disabled else next_button).grab_focus()
+	_focus_launch_action()
 
 
 ## The interface language in use, as a Preferences.LANGUAGES code ("en" when the locale is not one of ours).
@@ -2569,6 +2651,7 @@ func _update_weather_text() -> void:
 		])
 	weather_button.text = "%s\n%s" % [tr("Conditions"), weather_brief]
 	var time_brief := tr("Evening") if time_of_day == "evening" else tr(Conditions.HOME_LABELS[time_of_day])
+	if compact and time_of_day == "winter_noon": time_brief = tr("Winter noon")
 	if compact and time_of_day == "night": time_brief = tr("Full moon")
 	if compact and time_of_day == "moonrise": time_brief = tr("Moonrise") # FW-MOON-11
 	if compact and time_of_day == "night_dark": time_brief = tr("New moon")
@@ -2653,8 +2736,35 @@ func _update_control() -> void:
 	controller_prompt_label.visible = _controller_state_received
 
 
+func show_landing_briefing(error := "") -> void:
+	if has_node("LandingBriefing"):
+		return
+	var briefing := ConfirmationDialog.new()
+	briefing.name = "LandingBriefing"
+	briefing.title = tr("Landing practice")
+	var device := _flight_device_name if not _flight_device_name.is_empty() else tr("Keyboard")
+	briefing.dialog_text = tr("Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high.") + "\n" + tr("Flight input: %s") % device
+	if not error.is_empty():
+		briefing.dialog_text += "\n" + error
+	briefing.exclusive = true
+	briefing.get_ok_button().text = tr("Fly eastbound")
+	briefing.add_button(tr("Fly westbound"), true, "west")
+	add_child(briefing)
+	var launch := func(direction: String) -> void:
+		if briefing.is_queued_for_deletion(): return
+		briefing.hide()
+		remove_child(briefing)
+		briefing.queue_free()
+		landing_practice_requested.emit(direction)
+	briefing.confirmed.connect(launch.bind("east"))
+	briefing.custom_action.connect(func(action: StringName) -> void:
+		if action == &"west": launch.call("west"))
+	briefing.canceled.connect(briefing.queue_free)
+	briefing.popup_centered_clamped(Vector2i(540, 180))
+
+
 func _on_fly() -> void:
-	if _fly_sent:
+	if not _active or _fly_sent:
 		return
 	if not activity_id.is_empty():
 		# UI-39: AppRoot starts the activity in its exclusive slot (and keeps this Home usable if it cannot).

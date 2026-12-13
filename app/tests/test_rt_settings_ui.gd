@@ -11,6 +11,7 @@ const ShadowSettings := preload("res://render/shadow_settings.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 const Admission := preload("res://render/ray_tracing/admission.gd")
+const Languages := preload("res://i18n/languages.gd")
 const PREFS := "user://test_rt_settings_ui.cfg"
 
 
@@ -44,6 +45,7 @@ func _run() -> void:
 	_remove_fixture()
 	_preference_cases()
 	_automatic_cases()
+	_wording_cases()
 	_remove_fixture()
 	await _hidden_cases()
 	_remove_fixture()
@@ -51,7 +53,10 @@ func _run() -> void:
 	_remove_fixture()
 	await _latch_cases()
 	_remove_fixture()
+	await _full_cases()
+	_remove_fixture()
 	RayTracingSettings.test_delivered_modes = null
+	RayTracingSettings.test_scene_queries = null
 	Admission.state_dir_override = ""
 	for name: String in DirAccess.get_files_at(_state_dir):
 		DirAccess.remove_absolute(_state_dir.path_join(name))
@@ -145,8 +150,38 @@ func _automatic_cases() -> void:
 		and store.config.ray_tracing == "aircraft_shadows" and DisplayPreferences.load_from(PREFS).ray_tracing == "aircraft_shadows")
 
 
+## VQ-RT-S3: the row tells the player the option is experimental, needs a ray-tracing graphics card and changes only
+## the aircraft's shadow, and every row and reason sentence has a translation in each interface language.
+func _wording_cases() -> void:
+	var tooltip: String = SettingsScreen.RAY_TRACING_TOOLTIP
+	_check("the row says experimental, a ray-tracing graphics card and the aircraft's sun shadow",
+		tooltip.begins_with("Experimental.") and tooltip.contains("graphics cards that support ray tracing")
+		and tooltip.contains("the aircraft's sun shadow") and tooltip.contains("Changes apply at the next flight."))
+	_check("the row says what Full adds and that it needs the ray-tracing build", tooltip.contains("Full also traces")
+		and tooltip.contains("it needs the ray-tracing build") and tooltip.contains("otherwise traces only the aircraft shadow"))
+	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Full", "Ray-tracing quality", tooltip,
+		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED,
+		"Ray tracing: Requested %s → Active %s", "Changes apply at the next flight."]
+	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS:
+		sentences.append(RayTracingSettings.reason_text(code))
+	for code: String in RayTracingSettings.NOTES:
+		sentences.append(RayTracingSettings.note_text(code))
+	for locale: String in Languages.NAMES:
+		if locale == "en":
+			continue
+		var catalog := TranslationServer.get_translation_object(locale)
+		var missing: Array[String] = []
+		for sentence: String in sentences:
+			if catalog == null or str(catalog.get_message(sentence)).is_empty():
+				missing.append(sentence)
+		_check("%s translates every ray-tracing row and reason sentence %s" % [locale, str(missing)], missing.is_empty())
+
+
 func _hidden_cases() -> void:
-	RayTracingSettings.test_delivered_modes = null
+	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line;
+	# the cases below stand in for the list through the test seam either way.
+	_check("this build delivers exactly these modes", RayTracingSettings.DELIVERED_MODES == ["aircraft_shadows", "full"])
+	RayTracingSettings.test_delivered_modes = []
 	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	selected.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}, true)
 	_check("hidden-row fixture saves", DisplayPreferences.save_to(PREFS, selected) == OK)
@@ -209,8 +244,8 @@ func _delivered_cases() -> void:
 	mode.grab_focus()
 	await process_frame
 	_check("the request picker takes focus", mode.has_focus())
-	_check("the choices are Off and Aircraft shadows", mode.item_count == 2 and mode.get_item_text(0) == "Off"
-		and mode.get_item_text(1) == "Aircraft shadows" and quality.item_count == 3)
+	_check("the choices are Off, Aircraft shadows and Full", mode.item_count == 3 and mode.get_item_text(0) == "Off"
+		and mode.get_item_text(1) == "Aircraft shadows" and mode.get_item_text(2) == "Full" and quality.item_count == 3)
 	_check("Off: quality is disabled and the info states the request", quality.disabled
 		and info.text == "Ray tracing: Requested Off → Active Off")
 	_select(settings, "RayTracing", "aircraft_shadows")
@@ -290,6 +325,61 @@ func _latch_cases() -> void:
 	Admission.close_latch()
 	private.queue_free()
 	await process_frame
+
+
+## "Full": on a build without the ray-tracing engine the info says that only the aircraft shadow is traced; on the
+## lane engine a fresh profile and Restore graphics defaults both show Full.
+func _full_cases() -> void:
+	RayTracingSettings.test_delivered_modes = ["aircraft_shadows", "full"]
+	RayTracingSettings.test_scene_queries = false
+	Admission.device_override = {"supports_ray_query": true, "supports_raytracing_pipeline": true,
+		"needs_pipeline_workaround": true, "adapter_name": "NVIDIA GeForce RTX 3060 Ti", "adapter_vendor": "NVIDIA",
+		"adapter_type": "discrete", "driver_name": "NVIDIA", "driver_version": "620.70.10", "vram_mib": 8192,
+		"required_mib": 32}
+	_check("full fixture saves", DisplayPreferences.save_to(PREFS, DisplayPreferences.DEFAULTS) == OK)
+	var settings := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(settings)
+	await process_frame
+	settings._show_category(3)
+	(settings.find_child("ShadowGroupToggle", true, false) as Button).button_pressed = true
+	await process_frame
+	var mode: OptionButton = settings.find_child("RayTracing", true, false)
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	_check("official engine: the saved default shows Off", mode.get_item_metadata(mode.selected) == "off")
+	_select(settings, "RayTracing", "full")
+	_check("choosing Full drafts it", settings._draft.ray_tracing == "full")
+	_check("official engine: the info names Full as the request, never as active, and shows the note",
+		info.text.begins_with("Ray tracing: Requested Full → Active ") and not info.text.contains("Active Full")
+		and info.text.contains("This build has no ray-tracing engine; only the aircraft shadow is ray traced."))
+	TranslationServer.set_locale("es")
+	await process_frame
+	_check("the Full caption and the note follow the language", mode.get_item_text(2) == "Completo"
+		and info.text.contains("Esta compilación no incluye el motor de trazado de rayos"))
+	TranslationServer.set_locale("en")
+	await process_frame
+	settings.keep_changes()
+	_check("Keep saves the Full request", DisplayPreferences.load_from(PREFS).ray_tracing == "full")
+	settings._restore_graphics_defaults()
+	_check("official engine: Restore graphics defaults returns to Off", settings._draft.ray_tracing == "off"
+		and mode.get_item_metadata(mode.selected) == "off")
+	RayTracingSettings.test_scene_queries = true
+	settings._restore_graphics_defaults()
+	_check("lane engine: Restore graphics defaults returns to Full", settings._draft.ray_tracing == "full"
+		and settings._draft.ray_tracing_quality == "high" and mode.get_item_metadata(mode.selected) == "full")
+	_check("lane engine: the info carries no build note", not info.text.contains("This build has no ray-tracing engine"))
+	settings.queue_free()
+	await process_frame
+	_remove_fixture()
+	var fresh := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(fresh)
+	await process_frame
+	var fresh_mode: OptionButton = fresh.find_child("RayTracing", true, false)
+	_check("lane engine: a fresh profile shows Full", fresh_mode.get_item_metadata(fresh_mode.selected) == "full"
+		and DisplayPreferences.graphics_profile(DisplayPreferences.load_from(PREFS)) == "current_default")
+	fresh.queue_free()
+	await process_frame
+	RayTracingSettings.test_scene_queries = null
+	Admission.device_override = {}
 
 
 func _select(settings: CanvasLayer, node_name: String, value: String) -> void:

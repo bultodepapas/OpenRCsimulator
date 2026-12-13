@@ -197,14 +197,20 @@ func _run() -> void:
 	var previous_profile: Dictionary = controller.radio.profile.duplicate(true)
 	var previous_device: int = controller.radio.device_id
 	var previous_connected: bool = controller.radio.connected
-	var previous_lost: bool = controller._controller_lost
 	var previous_calibration_generation: int = controller._calibration_generation
-	check("malformed profile preserves the prior keyboard route while pausing", not previous_connected \
+	check("malformed profile keeps the reader detached and requires explicit control selection", not previous_connected \
 		and previous_device == -1 \
 		and not controller.apply_controller_selection(991, {"name": "audit joystick", "known": false}, invalid_profile) \
 		and controller.radio.profile == previous_profile and controller.radio.device_id == previous_device \
-		and controller.radio.connected == previous_connected and controller._controller_lost == previous_lost \
+		and controller.radio.connected == previous_connected and controller._controller_lost and not controller.can_resume() \
 		and controller._calibration_generation == previous_calibration_generation and controller.sim.paused)
+	check("an unconfigured helicopter radio cannot start the aircraft", not controller.apply_controller_selection(991, {"name": "audit radio"}, {}) \
+		and controller._controller_lost and not controller.can_resume() and controller.sim.paused)
+	var rejection: String = controller.pause_reason
+	check("reset with a rejected radio stays paused at tick zero with its explanation", controller.reset() \
+		and controller.sim.tick == 0 and controller.sim.paused and controller.pause_reason == rejection)
+	check("explicit keyboard selection releases the rejection without resuming", controller.apply_controller_selection(-1, {}, {}) \
+		and not controller._controller_lost and controller.can_resume() and controller.sim.paused)
 	var valid_profile: Dictionary = ControllerProfile.defaults("gamepad", "mode2")
 	check("validated stick-rate profile connects", controller.apply_controller_selection(992, registry.device_for_id(992), valid_profile) and controller.radio.profile_error.is_empty() and not controller._controller_lost)
 	var active_profile: Dictionary = controller.radio.profile.duplicate(true)

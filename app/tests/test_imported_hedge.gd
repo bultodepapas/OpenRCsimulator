@@ -1,6 +1,8 @@
 extends SceneTree
 
 const ImportedHedge := preload("res://scenery/imported_hedge.gd")
+const ClubHedge := preload("res://scenery/club_hedge.gd")
+const Profile := preload("res://scenery/club_hedge_profile.gd")
 const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
 const ATLAS_PATH := "res://assets/landscape/vegetation/impostors/bush_common_flowers_4view.png"
 const MANIFEST_PATH := "res://assets/landscape/vegetation/impostors/bush_common_flowers_4view.json"
@@ -13,6 +15,7 @@ func _initialize() -> void:
 	_test_source_atlas()
 	_test_stable_layouts()
 	_test_batched_build()
+	_test_club_boundary()
 	print("%d imported-hedge checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -321,3 +324,46 @@ func _is_card_record(record: Dictionary) -> bool:
 	return record.get("type") == "source_impostor" and record.get("source_asset_id") == ImportedHedge.BUSH_SOURCE_ID \
 		and record.get("asset_id") == ImportedHedge.BUSH_ATLAS_ASSET_ID \
 		and int(record.get("source_triangles", -1)) == ImportedHedge.CARD_TRIANGLES
+
+
+func _test_club_boundary() -> void:
+	var texture := load("res://assets/landscape/vegetation/club_hedge/hedge_clumps.png") as Texture2D
+	var atlas := texture.get_image() if texture != null else null
+	_check("club clump bake has its full atlas", atlas != null and atlas.get_size() == Vector2i(1024, 1024))
+	if atlas != null and atlas.get_size() == Vector2i(1024, 1024):
+		for variant in range(4):
+			for view in range(2):
+				var origin := Vector2i((variant % 2) * 512 + 4, ((variant >> 1) * 3 + view) * 160 + 4)
+				var leaves := 0
+				var samples := 0
+				# Nominal 1.8 m high woody face, sampled between 0.3 and 1.0 m above ground.
+				for y in range(68, 127, 4):
+					for x in range(0, 504, 4):
+						if atlas.get_pixelv(origin + Vector2i(x, y)).a >= 0.35:
+							leaves += 1
+						samples += 1
+				_check("every club clump covers the lower shrub band", leaves >= samples * 0.85)
+	var west := [Vector2(242, -300), Vector2(243.5, -150), Vector2(241.5, 40), Vector2(242, 58)]
+	var east := [Vector2(242, 72), Vector2(244, 180), Vector2(242.5, 300)]
+	for group_id: String in ["hedge-north-w", "hedge-north-e"]:
+		var points: Array = west if group_id == "hedge-north-w" else east
+		var spans := Profile.spans(group_id, points)
+		var base_vertices := PackedVector3Array()
+		for quality: String in ["low", "balanced", "high"]:
+			var hedge := ClubHedge.build(group_id, points, 2412, quality)
+			var body := hedge.get_node("ContinuousShrubs") as MeshInstance3D
+			var mesh: ArrayMesh = body.mesh
+			var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			_check("every woody span has two faces and an overhead view", vertices.size() == spans.size() * 18)
+			if quality == "low":
+				base_vertices = vertices
+				_check("low keeps only the full continuous hedge", hedge.get_child_count() == 1)
+			else:
+				_check("quality retains identical base geometry", base_vertices == vertices)
+				_check("close detail adds real leaf clusters", hedge.get_child_count() > 1)
+			var gap_clear := true
+			for vertex in vertices:
+				if vertex.x > 58.001 and vertex.x < 71.999:
+					gap_clear = false
+			_check("14 m opening contains no woody face", gap_clear)
+			hedge.free()

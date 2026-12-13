@@ -125,11 +125,12 @@ func _run() -> void:
 	_refuses(wizard, mixed, source, "selected-law carrier cannot use old raw")
 	var owned_store: RefCounted = wizard._store
 	var generation: int = owned_store.generation()
-	wizard._wingspan_problem = "invalid typed wingspan"
+	var saved_units := str(wizard._doc.units())
+	wizard._doc.set_wingspan_text("invalid typed wingspan")
 	wizard._on_publish_pressed()
 	check("direct publish obeys invalid UI-owned text", owned_store.generation() == generation
 		and wizard._doc.published_revision == 2)
-	wizard._wingspan_problem = ""
+	wizard._doc.set_units(saved_units)
 	wizard._on_publish_pressed()
 	check("editor publishes the captured next version", wizard._doc.published_revision == 3)
 	var published: Dictionary = owned_store.load_aircraft(a.aircraft_uuid(), 3)
@@ -149,13 +150,14 @@ func _run() -> void:
 
 func _refuses(wizard: Control, value: Dictionary, source: RefCounted, label: String) -> void:
 	var current: RefCounted = wizard._doc
+	var state: Dictionary = current.snapshot()
+	current.set_wingspan_text("retain typed text")
 	var before: Dictionary = current.snapshot()
 	var revision: int = current.published_revision
-	wizard._wingspan_problem = "retain typed text"
 	check(label, not wizard._finish_open("aircraft", value, source) and wizard._doc == current
 		and current.snapshot() == before and current.published_revision == revision
-		and wizard._wingspan_problem == "retain typed text")
-	wizard._wingspan_problem = ""
+		and current.wingspan_text() == "retain typed text")
+	check(label + " restores test state", current.restore(state, source).ok)
 
 
 func _finish() -> void:

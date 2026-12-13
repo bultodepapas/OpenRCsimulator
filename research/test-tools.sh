@@ -15,12 +15,15 @@ for test in \
   native-kernel/ledger/test_instrument.py \
   native-kernel/ledger/test_reduce.py \
   native-kernel/ledger/test_switch_ab.py \
+  flight-test/test_run.py \
   performance/test_session_baseline.py \
   performance/test_package_flight_summary.py \
   performance/test_app_cpu_per_sim.py \
   performance/test_observer_cadence_bench.py \
   performance/test_native_summary.py \
   performance/test_frame_diagnose.py \
+  performance/raytracing/realism/test_paired_cost.py \
+  performance/raytracing/realism/test_preflight.py \
   performance/test_texture_inventory.py \
   validation/weighing/test_reduce.py \
   validation/inertia/test_reduce.py \

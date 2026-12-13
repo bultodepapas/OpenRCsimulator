@@ -15,7 +15,9 @@ const VehicleModel := preload("res://sim/vehicle_model.gd")
 const SimEnvironment := preload("res://sim/environment.gd")
 const NitroDynamics := preload("res://physics/ground_vehicle/nitro_dynamics.gd")
 
-const FORMAT := "openrc-ground-vehicle-checkpoint v3"
+const FORMAT := "openrc-ground-vehicle-checkpoint v4"
+const LEGACY_FORMAT := "openrc-ground-vehicle-checkpoint v3"
+const CHECKPOINT_CHUNK_TICKS := 4096
 const RECORDING_FORMAT := "openrc-ground-vehicle-recording v4"
 const FIXED_HZ := 240
 const DT := 1.0 / float(FIXED_HZ)
@@ -799,6 +801,11 @@ func _replay_validated(controls: Array[Dictionary], actions: Array[Dictionary]) 
 
 
 func checkpoint() -> Dictionary:
+	return encode_checkpoint_snapshot(checkpoint_snapshot())
+
+
+## Capture one accepted revision on the owning thread. The worker receives only detached metadata and tape.
+func checkpoint_snapshot() -> Dictionary:
 	if not prepared or not _active_backend_matches_prepared() \
 			or not _state_is_valid(_state) or _control_tape.size() != tick * 4:
 		return {}
@@ -806,7 +813,6 @@ func checkpoint() -> Dictionary:
 	if not _damage.valid_snapshot(damage_state): return {}
 	var damage_bytes := damage_state.to_byte_array()
 	var state_bytes := _state.to_byte_array()
-	var control_bytes := _control_tape.to_byte_array()
 	var last_control_bytes := _controls_to_packed(_last_controls).to_byte_array()
 	var applied_control_bytes := _controls_to_packed(_last_effective_controls).to_byte_array()
 	# Normalize event values for JSON storage. Their digest is computed from the
@@ -832,9 +838,6 @@ func checkpoint() -> Dictionary:
 		"damage_state": _json_canonical_variant(_json_value(damage_state)),
 		"damage_state_f64_base64": _base64_bytes(damage_bytes),
 		"damage_state_sha256": _hash_bytes(damage_bytes),
-		"control_tape": _json_canonical_variant(_json_value(_control_tape)),
-		"control_tape_f64_base64": _base64_bytes(control_bytes),
-		"control_tape_sha256": _hash_bytes(control_bytes),
 		"last_controls": _json_canonical_variant(_json_value(_last_controls)),
 		"last_controls_f64_base64": _base64_bytes(last_control_bytes),
 		"last_controls_sha256": _hash_bytes(last_control_bytes),
@@ -849,15 +852,35 @@ func checkpoint() -> Dictionary:
 	if typeof(canonical_candidate) != TYPE_DICTIONARY:
 		return {}
 	canonical_candidate["event_tape_sha256"] = _hash_variant(canonical_candidate.get("event_tape", []))
-	canonical_candidate["checkpoint_sha256"] = _checkpoint_hash(canonical_candidate)
-	return canonical_candidate
+	return {metadata = canonical_candidate, tape = _control_tape.duplicate()}
+
+
+static func encode_checkpoint_snapshot(snapshot: Dictionary) -> Dictionary:
+	if snapshot.is_empty(): return {}
+	var candidate: Dictionary = snapshot.metadata.duplicate()
+	var tape: PackedFloat64Array = snapshot.tape
+	var chunks: Array[String] = []
+	var digest := HashingContext.new()
+	if digest.start(HashingContext.HASH_SHA256) != OK: return {}
+	for start in range(0, tape.size(), 4 * CHECKPOINT_CHUNK_TICKS):
+		var bytes := tape.slice(start, start + 4 * CHECKPOINT_CHUNK_TICKS).to_byte_array()
+		if digest.update(bytes) != OK: return {}
+		chunks.append(Marshalls.raw_to_base64(bytes))
+	candidate.control_tape_f64_chunks = chunks
+	candidate.control_tape_sha256 = digest.finish().hex_encode()
+	candidate.checkpoint_sha256 = _checkpoint_hash(candidate)
+	return candidate
 
 
 func can_restore_checkpoint(candidate: Variant) -> bool:
+	return _validate_checkpoint(candidate, null)
+
+
+func _validate_checkpoint(candidate: Variant, restored_tape: Variant) -> bool:
 	if not prepared or not _active_backend_matches_prepared() \
 			or recording or _has_unexported_recording() or typeof(candidate) != TYPE_DICTIONARY:
 		return false
-	if candidate.get("format") != FORMAT or candidate.get("fixed_hz") != FIXED_HZ \
+	if candidate.get("format") not in [FORMAT, LEGACY_FORMAT] or candidate.get("fixed_hz") != FIXED_HZ \
 			or candidate.get("control_layout") != CONTROL_LAYOUT \
 			or typeof(candidate.get("dt")) not in [TYPE_FLOAT, TYPE_INT] \
 			or absf(float(candidate.dt) - DT) > 1.0e-15:
@@ -895,20 +918,11 @@ func can_restore_checkpoint(candidate: Variant) -> bool:
 		return false
 	if not _checkpoint_float_array_mirror_matches(candidate.get("state"), candidate_state):
 		return false
-	var controls_value: Variant = candidate.get("control_tape")
 	var actions_value: Variant = candidate.get("recovery_actions")
 	var events_value: Variant = candidate.get("event_tape")
-	var packed_controls := _decode_float64_blob(candidate.get("control_tape_f64_base64"), int(candidate.tick) * 4)
-	if int(candidate.tick) == 0 and str(candidate.get("control_tape_f64_base64", "")) != "":
-		return false
-	if (packed_controls.is_empty() and int(candidate.tick) > 0) \
-			or packed_controls.size() != int(candidate.tick) * 4 \
-			or typeof(actions_value) != TYPE_ARRAY or typeof(events_value) != TYPE_ARRAY:
-		return false
-	if not _checkpoint_float_array_mirror_matches(controls_value, packed_controls):
-		return false
-	if not _expand_control_tape(packed_controls).ok:
-		return false
+	if typeof(actions_value) != TYPE_ARRAY or typeof(events_value) != TYPE_ARRAY: return false
+	var tape := _validate_checkpoint_tape(candidate, restored_tape)
+	if not tape.ok: return false
 	var last_control_tape := _decode_float64_blob(candidate.get("last_controls_f64_base64"), 4)
 	if last_control_tape.size() != 4 \
 			or _hash_bytes(last_control_tape.to_byte_array()) != str(candidate.get("last_controls_sha256", "")):
@@ -916,14 +930,13 @@ func can_restore_checkpoint(candidate: Variant) -> bool:
 	var parsed_last_controls := _controls_from_packed(last_control_tape)
 	if parsed_last_controls.is_empty() \
 			or not _checkpoint_controls_mirror_matches(candidate.get("last_controls"), parsed_last_controls) \
-			or not _last_controls_match_tape(parsed_last_controls, packed_controls, actions_value, int(candidate.tick)):
+			or not _last_controls_match_tape(parsed_last_controls, tape.last, actions_value, int(candidate.tick)):
 		return false
 	if not _actions_are_valid(actions_value, int(candidate.tick), str(candidate.spawn_id)) \
 			or not _events_are_valid(events_value, int(candidate.tick)) \
 			or not _recovery_history_is_consistent(actions_value, events_value):
 		return false
-	if _hash_bytes(packed_controls.to_byte_array()) != str(candidate.get("control_tape_sha256", "")) \
-			or _hash_variant(events_value) != str(candidate.get("event_tape_sha256", "")):
+	if _hash_variant(events_value) != str(candidate.get("event_tape_sha256", "")):
 		return false
 	if typeof(candidate.get("run_valid")) != TYPE_BOOL or typeof(candidate.get("braking_run")) != TYPE_DICTIONARY:
 		return false
@@ -943,7 +956,8 @@ func can_restore_checkpoint(candidate: Variant) -> bool:
 
 
 func restore_checkpoint(candidate: Variant) -> bool:
-	if not can_restore_checkpoint(candidate):
+	var restored_tape := {}
+	if not _validate_checkpoint(candidate, restored_tape):
 		return false
 	var next_state := _decode_float64_blob(candidate.state_f64_base64, _state_size_for_model(_model))
 	var restored_controls := _controls_from_packed(_decode_float64_blob(candidate.last_controls_f64_base64, 4))
@@ -959,7 +973,7 @@ func restore_checkpoint(candidate: Variant) -> bool:
 		return false
 	_damage = next_damage
 	spawn_id = str(candidate.spawn_id)
-	_control_tape = _decode_float64_blob(candidate.control_tape_f64_base64, int(candidate.tick) * 4)
+	_control_tape = restored_tape.values
 	_last_controls = restored_controls
 	_last_effective_controls = restored_effective_controls
 	_recovery_actions = _event_array(candidate.recovery_actions)
@@ -1528,9 +1542,7 @@ func _parse_controls(value: Dictionary, read_arming: bool) -> Dictionary:
 	if typeof(value.get("reverse")) != TYPE_BOOL:
 		return {"ok": false, "error": "control reverse must be boolean"}
 	parsed.reverse = value.reverse
-	if float(parsed.throttle) < 0.0 or float(parsed.throttle) > 1.0 \
-			or float(parsed.steering) < -1.0 or float(parsed.steering) > 1.0 \
-			or float(parsed.brake) < 0.0 or float(parsed.brake) > 1.0:
+	if not _normalized_controls(parsed.throttle, parsed.steering, parsed.brake):
 		return {"ok": false, "error": "control is outside its normalized range"}
 	var neutral := float(parsed.throttle) <= NEUTRAL_EPSILON and absf(float(parsed.steering)) <= NEUTRAL_EPSILON \
 		and float(parsed.brake) <= NEUTRAL_EPSILON and not bool(parsed.reverse)
@@ -1540,6 +1552,10 @@ func _parse_controls(value: Dictionary, read_arming: bool) -> Dictionary:
 			return {"ok": false, "error": "input armed flag must be boolean"}
 		armed = bool(value.get("armed", false))
 	return {"ok": true, "controls": parsed, "neutral": neutral, "armed": armed}
+
+
+static func _normalized_controls(throttle: float, steering: float, brake: float) -> bool:
+	return throttle >= 0.0 and throttle <= 1.0 and steering >= -1.0 and steering <= 1.0 and brake >= 0.0 and brake <= 1.0
 
 
 func _append_control(controls: Dictionary) -> void:
@@ -1595,6 +1611,50 @@ func _decode_float64_blob(encoded: Variant, expected_count: int) -> PackedFloat6
 	return values
 
 
+## Retain the packed values only for restore. Review validates one bounded chunk at a time.
+func _validate_checkpoint_tape(candidate: Dictionary, restored: Variant) -> Dictionary:
+	var refused := {ok = false}
+	var ticks := int(candidate.tick)
+	if ticks < 0 or ticks > 0x7fffffff / 4: return refused
+	var chunks: Array
+	var chunk_ticks := CHECKPOINT_CHUNK_TICKS
+	if candidate.format == LEGACY_FORMAT:
+		var mirror: Variant = candidate.get("control_tape")
+		if typeof(mirror) != TYPE_ARRAY or mirror.size() != ticks * 4: return refused
+		if typeof(candidate.get("control_tape_f64_base64")) != TYPE_STRING: return refused
+		chunks = [candidate.control_tape_f64_base64]
+		chunk_ticks = maxi(1, ticks)
+	else:
+		if candidate.has("control_tape") or candidate.has("control_tape_f64_base64") \
+				or typeof(candidate.get("control_tape_f64_chunks")) != TYPE_ARRAY: return refused
+		chunks = candidate.control_tape_f64_chunks
+		if chunks.size() != ceili(float(ticks) / float(chunk_ticks)): return refused
+	var digest := HashingContext.new()
+	if digest.start(HashingContext.HASH_SHA256) != OK: return refused
+	var last := PackedFloat64Array()
+	var tape := PackedFloat64Array()
+	var read_ticks := 0
+	for encoded: Variant in chunks:
+		var count := 4 * mini(chunk_ticks, ticks - read_ticks)
+		if typeof(encoded) != TYPE_STRING or encoded.length() != 4 * ceili(float(count * 8) / 3.0): return refused
+		var values := _decode_float64_blob(encoded, count)
+		if values.size() != count: return refused
+		if candidate.format == LEGACY_FORMAT and not _checkpoint_float_array_mirror_matches(candidate.control_tape, values):
+			return refused
+		for i in range(0, count, 4):
+			var reverse_flag := values[i + 3]
+			if not _normalized_controls(values[i], values[i + 1], values[i + 2]) or (reverse_flag != 0.0 and reverse_flag != 1.0):
+				return refused
+		if count > 0:
+			if digest.update(values.to_byte_array()) != OK: return refused
+			last = values.slice(count - 4)
+			if restored != null: tape.append_array(values)
+		read_ticks += count >> 2
+	if digest.finish().hex_encode() != candidate.get("control_tape_sha256"): return refused
+	if restored != null: restored.values = tape
+	return {ok = true, last = last}
+
+
 func _controls_to_packed(value: Variant) -> PackedFloat64Array:
 	if typeof(value) != TYPE_DICTIONARY:
 		return PackedFloat64Array()
@@ -1619,7 +1679,7 @@ func _controls_from_packed(value: Variant) -> Dictionary:
 	return parsed.controls if parsed.ok else {}
 
 
-func _last_controls_match_tape(controls: Dictionary, packed_tape: PackedFloat64Array,
+func _last_controls_match_tape(controls: Dictionary, last: PackedFloat64Array,
 		actions: Array, at_tick: int) -> bool:
 	var expected := _neutral_controls()
 	var recovered_at_current_tick := false
@@ -1627,14 +1687,13 @@ func _last_controls_match_tape(controls: Dictionary, packed_tape: PackedFloat64A
 		if typeof(action) == TYPE_DICTIONARY and int(action.get("tick", -1)) == at_tick:
 			recovered_at_current_tick = true
 	if at_tick > 0 and not recovered_at_current_tick:
-		var offset := (at_tick - 1) * 4
-		if offset + 3 >= packed_tape.size():
+		if last.size() != 4:
 			return false
 		expected = {
-			"throttle": float(packed_tape[offset]),
-			"steering": float(packed_tape[offset + 1]),
-			"brake": float(packed_tape[offset + 2]),
-			"reverse": float(packed_tape[offset + 3]) == 1.0,
+			"throttle": float(last[0]),
+			"steering": float(last[1]),
+			"brake": float(last[2]),
+			"reverse": float(last[3]) == 1.0,
 		}
 	return float(controls.get("throttle", NAN)) == float(expected.throttle) \
 		and float(controls.get("steering", NAN)) == float(expected.steering) \
@@ -2165,8 +2224,10 @@ func _braking_state_is_valid(braking: Dictionary, at_tick: int) -> bool:
 	return true
 
 
-func _checkpoint_hash(value: Dictionary) -> String:
-	var content := value.duplicate(true)
+static func _checkpoint_hash(value: Dictionary) -> String:
+	var content := value.duplicate()
+	# The v4 stream is authenticated by its inner digest, which remains part of the metadata hash.
+	if content.get("format") == FORMAT: content.erase("control_tape_f64_chunks")
 	content.erase("checkpoint_sha256")
 	return _hash_variant(content)
 
@@ -2210,11 +2271,11 @@ func _integer_value_is_valid(value: Variant) -> bool:
 	return floor(float(value)) == float(value)
 
 
-func _hash_variant(value: Variant) -> String:
+static func _hash_variant(value: Variant) -> String:
 	return _hash_bytes(JSON.stringify(value, "", true, true).to_utf8_buffer())
 
 
-func _hash_bytes(value: PackedByteArray) -> String:
+static func _hash_bytes(value: PackedByteArray) -> String:
 	if value.is_empty():
 		return SHA256_EMPTY_HEX
 	var digest := HashingContext.new()

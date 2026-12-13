@@ -6,11 +6,13 @@ const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const UiTheme = preload("res://ui/ui_theme.gd")
 signal selected(id: String)
+signal favorite_changed(id: Variant)
 signal close_requested
 signal create_skin_requested
 signal load_skin_requested
 var buttons: Array[Button] = []
 var cancel_button: Button
+var favorite_button: Button
 var panel: PanelContainer
 var scroll: ScrollContainer
 var grid: GridContainer
@@ -26,10 +28,12 @@ var _font_size := -1
 var _focus_columns := 0
 var _skin_actions: Array[Button] = []
 var _current := ""
+var _favorite_id: Variant
 var _choice_labels: Dictionary[int, String] = {}
 var _scroll_body: VBoxContainer
 
-func _init(choices: Array = [], current := "", aircraft_name := "", previews: Dictionary = {}, shared_theme: Theme = null, custom_skins := false) -> void:
+func _init(choices: Array = [], current := "", aircraft_name := "", previews: Dictionary = {}, shared_theme: Theme = null,
+		custom_skins := false, favorite_id: Variant = null) -> void:
 	name = "LiveryPicker"
 	layer = 12
 	_previews = previews
@@ -78,9 +82,8 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 			_selected_index = index
 			_current = str(choice.id)
 		_choice_labels[index] = str(choice.label)
-		var button := Widgets.button(str(choice.label), "PrimaryButton" if active else "", "Skin_" + str(choice.id))
+		var button := Widgets.button(str(choice.label), "", "Skin_" + str(choice.id))
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		button.text = str(choice.label) + ("\n" + tr("Selected") if active else "")
 		button.tooltip_text = str(choice.label)
 		button.set_meta("livery_id", str(choice.id))
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -94,7 +97,7 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 			button.theme_changed.connect(_fit_named_choice.bind(button))
 		else:
 			_paths[index] = path
-			_add_thumbnail(index, button, ("✓ " if active else "") + str(choice.label))
+			_add_thumbnail(index, button, str(choice.label))
 		button.pressed.connect(_choose.bind(str(choice.id)))
 		grid.add_child(button)
 		buttons.append(button)
@@ -108,9 +111,20 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 		import_skin.pressed.connect(func() -> void: load_skin_requested.emit())
 		actions.add_child(import_skin)
 		_skin_actions.assign([create, import_skin])
+	var footer := HBoxContainer.new()
+	shell.add_child(footer)
+	favorite_button = Widgets.button("", "", "FavoritePaint")
+	favorite_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	favorite_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	favorite_button.tooltip_text = "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+	favorite_button.disabled = choices.is_empty()
+	favorite_button.pressed.connect(func() -> void: favorite_changed.emit(null if _favorite_id == _current else _current))
+	footer.add_child(favorite_button)
 	cancel_button = Widgets.button("Done", "PrimaryButton", "Done")
+	cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel_button.pressed.connect(func() -> void: close_requested.emit())
-	shell.add_child(cancel_button)
+	footer.add_child(cancel_button)
+	set_favorite(favorite_id)
 	_screen.resized.connect(_resize)
 	_screen.theme_changed.connect(_resize)
 	grid.sort_children.connect(_reveal_focused_choice, CONNECT_DEFERRED)
@@ -232,6 +246,8 @@ func _resize() -> void:
 
 func _sync_focus() -> void:
 	var footer: Array[Button] = _skin_actions.duplicate()
+	if not favorite_button.disabled:
+		footer.append(favorite_button)
 	footer.append(cancel_button)
 	for index in buttons.size():
 		var button := buttons[index]
@@ -245,6 +261,8 @@ func _sync_focus() -> void:
 		footer[index].focus_next = footer[index].get_path_to(footer[index + 1] if index + 1 < footer.size() else buttons[0] if not buttons.is_empty() else footer[0])
 		footer[index].focus_previous = footer[index].get_path_to(footer[index - 1] if index > 0 else buttons.back() if not buttons.is_empty() else cancel_button)
 	if not buttons.is_empty():
+		favorite_button.focus_neighbor_right = favorite_button.get_path_to(cancel_button)
+		cancel_button.focus_neighbor_left = cancel_button.get_path_to(favorite_button)
 		cancel_button.focus_neighbor_top = cancel_button.get_path_to(buttons.back())
 		cancel_button.focus_next = cancel_button.get_path_to(buttons[0])
 
@@ -254,18 +272,33 @@ func _choose(id: String) -> void:
 	selected.emit(id)
 
 
+func set_favorite(id: Variant) -> void:
+	_favorite_id = null if id == null else _card_id(id)
+	mark_selected(_current)
+
+
+## Aircraft rendering identifies the factory scheme as "" even when its catalog card has a named ID.
+func _card_id(id: String) -> String:
+	return str(buttons[0].get_meta("livery_id")) if id.is_empty() and not buttons.is_empty() else id
+
+
 ## Marks `id` as the paint on the aircraft (after the owner applied it) and keeps the focus where the pilot is.
 func mark_selected(id: String) -> void:
-	_current = id
+	_current = _card_id(id)
+	favorite_button.text = "Remove favorite" if _favorite_id == _current else "Add favorite"
 	for index in buttons.size():
 		var button := buttons[index]
-		var active := str(button.get_meta("livery_id", "")) == id
+		var paint_id: String = button.get_meta("livery_id")
+		var active := paint_id == _current
+		var favorite: bool = _favorite_id == paint_id
 		if active:
 			_selected_index = index
 		button.theme_type_variation = "PrimaryButton" if active else ""
 		var label: String = _choice_labels.get(index, "")
-		button.text = label + ("\n" + tr("Selected") if active else "")
+		var caption := ("★ " if favorite else "") + label
+		button.text = caption + ("\n" + tr("Selected") if active else "")
+		button.accessibility_name = label + (" · " + tr("Favorite") if favorite else "") + (" · " + tr("Selected") if active else "")
 		if _images.has(index):
 			var caption_index := _images.keys().find(index)
 			if caption_index >= 0 and caption_index < _labels.size():
-				_labels[caption_index].text = ("✓ " if active else "") + label
+				_labels[caption_index].text = ("✓ " if active else "") + caption

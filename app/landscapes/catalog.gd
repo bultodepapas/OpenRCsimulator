@@ -57,7 +57,8 @@ static func entry(id: String) -> Dictionary:
 
 
 ## `rc_track` (RC-TRACK) reaches only the club field, the one landscape whose geometry carries the circuit.
-static func build(id: String, field: Dictionary, lighting: Dictionary = {}, rc_track: Dictionary = {}) -> Node3D:
+static func build(id: String, field: Dictionary, lighting: Dictionary = {}, rc_track: Dictionary = {},
+		standalone_ambience := true) -> Node3D:
 	if is_phoenix(id):
 		var preview := PhoenixLibrary.load_preview(id.trim_prefix(PHOENIX_PREFIX), func() -> bool: return false)
 		var calibrated: Dictionary = preview.get("calibration", {})
@@ -67,12 +68,12 @@ static func build(id: String, field: Dictionary, lighting: Dictionary = {}, rc_t
 	var adapter: Variant = _adapter(id)
 	if adapter == null:
 		return null
-	return adapter.build(field, lighting, rc_track) if _takes_rc_track(id, rc_track) else adapter.build(field, lighting)
+	return adapter.build(field, lighting, rc_track, standalone_ambience)
 
 
 ## Builders that support checkpoints yield on the main thread; simple landscapes retain their normal builder.
 static func build_staged(id: String, field: Dictionary, lighting: Dictionary, checkpoint: Callable,
-		rc_track: Dictionary = {}) -> Node3D:
+		rc_track: Dictionary = {}, standalone_ambience := true) -> Node3D:
 	if is_phoenix(id):
 		if not bool(await checkpoint.call("Preparing panorama")):
 			return null
@@ -85,11 +86,9 @@ static func build_staged(id: String, field: Dictionary, lighting: Dictionary, ch
 	if adapter == null:
 		return null
 	if adapter.has_method("build_staged"):
-		if _takes_rc_track(id, rc_track):
-			return await adapter.build_staged(field, lighting, checkpoint, rc_track)
-		return await adapter.build_staged(field, lighting, checkpoint)
+		return await adapter.build_staged(field, lighting, checkpoint, rc_track, standalone_ambience)
 	var begin := Time.get_ticks_usec()
-	var result: Node3D = adapter.build(field, lighting)
+	var result: Node3D = adapter.build(field, lighting, rc_track, standalone_ambience)
 	if result != null: result.set_meta("field_build_ms", (Time.get_ticks_usec() - begin) / 1000.0)
 	return result
 

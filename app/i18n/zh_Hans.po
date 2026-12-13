@@ -866,6 +866,18 @@ msgstr "时段：%s"
 msgid "Day"
 msgstr "白天"
 
+msgid "Mountain rainbow"
+msgstr "山间彩虹"
+
+msgid "Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky."
+msgstr "下次飞行时，俱乐部的山脊上偶尔会出现彩虹。可以尝试晴空下的“北国冬日正午”。"
+
+msgid "Northern winter noon"
+msgstr "北国冬日正午"
+
+msgid "Winter noon"
+msgstr "冬日正午"
+
 msgid "Golden hour"
 msgstr "黄金时刻"
 
@@ -2784,6 +2796,9 @@ msgstr "副翼微调：%+.1f%%"
 
 msgid "Aileron trim: left / right"
 msgstr "副翼微调：左 / 右"
+
+msgid "Random sky at startup"
+msgstr "启动时随机选择天空"
 
 msgid "Sky & clouds"
 msgstr "天空与云层"
@@ -5289,6 +5304,9 @@ msgstr "搜索已保存的飞机构型"
 
 msgid "Favorites only"
 msgstr "仅显示收藏"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "将此涂装设为最爱即可在启动游戏时使用。未设置最爱时，游戏会随机选择涂装。"
 
 msgid "Add favorite"
 msgstr "添加收藏"
@@ -14031,8 +14049,11 @@ msgstr "光线追踪质量"
 msgid "Aircraft shadows"
 msgstr "飞机阴影"
 
-msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
-msgstr "实验性功能。在支持光线追踪的显卡上为飞机计算太阳阴影。自动图形设置永远不会开启它。更改将在下次飞行时生效。"
+msgid "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "实验性功能。“飞机阴影”在支持光线追踪的显卡上为飞机计算太阳阴影。“完整”还会计算场地、植被、夜间灯光、环境遮蔽和反射；它需要光线追踪版本，否则只计算飞机阴影。自动图形设置永远不会开启它。更改将在下次飞行时生效。"
+
+msgid "This build has no ray-tracing engine; only the aircraft shadow is ray traced."
+msgstr "此版本不包含光线追踪引擎；只有飞机阴影使用光线追踪。"
 
 msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
 msgstr "质量越高，追踪的光线越多，阴影边缘越平滑，GPU 耗时也越多。"
@@ -14144,3 +14165,222 @@ msgstr "全部灯光"
 
 msgid "Fit the removable kit to use its LEDs."
 msgstr "安装可拆卸灯组后即可使用其 LED。"
+
+msgid "Scene lights"
+msgstr "场景灯光"
+
+msgid "Current lighting"
+msgstr "当前照明"
+
+msgid "1 Essential"
+msgstr "1 基本"
+
+msgid "2 Nearby"
+msgstr "2 近处"
+
+msgid "3 Balanced"
+msgstr "3 均衡"
+
+msgid "4 Decorative"
+msgstr "4 装饰"
+
+msgid "5 Maximum"
+msgstr "5 最高"
+
+msgid "Automatic lets Scene lights control aircraft spill. Select Low to keep only LEDs and landing lights."
+msgstr "自动模式下，飞机投射的光照受场景灯光设置控制。选择低档可仅保留 LED 和着陆灯。"
+
+msgid "Scene lights: Requested %s → Active %s"
+msgstr "场景灯光：请求 %s → 生效 %s"
+
+msgid "This session uses the original scene lighting."
+msgstr "此会话使用原始场景照明。"
+
+msgid "Aircraft lighting is set to Low. Choose Automatic on the Lighting page to allow aircraft spill."
+msgstr "飞机灯光已设为低。在照明页面选择自动，可允许飞机照亮周围环境。"
+
+msgid "Existing lights exceed the budget. The field uses its original lighting."
+msgstr "现有灯光数量超过上限。飞行场使用原有照明。"
+
+msgid "Field budget · Spots %d/%d · Omnis %d/%d"
+msgstr "场地光源预算 · 聚光灯 %d/%d · 点光源 %d/%d"
+
+msgid "A receiving surface has reached its light limit."
+msgstr "一个受光面已达到光源数量上限。"
+
+msgid "Show first-flight hints again"
+msgstr "再次显示首次飞行提示"
+
+msgid "Personal bests and medals could not be saved (%s)."
+msgstr "无法保存个人最佳成绩和奖牌（%s）。"
+
+msgid "Cyclic roll"
+msgstr "横滚周期变距"
+
+msgid "Cyclic pitch"
+msgstr "俯仰周期变距"
+
+msgid "Collective"
+msgstr "总距"
+
+msgid "RC BLIMP CONTROLS (Mode 2)"
+msgstr "遥控飞艇操作（模式 2）"
+
+msgid "Throttle (left stick up / W-S): main thrust"
+msgstr "油门（左摇杆向上 / W-S）：主推力"
+
+msgid "Pitch stick back (right stick down / Down arrow): vector thrust up, nose up"
+msgstr "俯仰杆后拉（右摇杆向下 / 下箭头）：推力转向上方，机头抬起"
+
+msgid "Pitch stick forward: elevators nose down, stern thrust lifts the tail"
+msgstr "俯仰杆前推：升降舵使机头下俯，尾部推力抬升机尾"
+
+msgid "Yaw (left stick sides / A-D): stern thruster + rudders"
+msgstr "偏航（左摇杆左右 / A-D）：尾部推进器和方向舵"
+
+msgid "Roll (right stick sides / Left-Right): differential side thrust"
+msgstr "横滚（右摇杆左右 / 左右箭头）：两侧推力差"
+
+msgid "Full back stick vectors past vertical: brake and hover"
+msgstr "摇杆拉到底时推力偏转超过垂直方向，可减速并悬停"
+
+msgid "P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help"
+msgstr "P 或 Esc：暂停菜单   R：重新开始   C / Shift+C：切换视角   H：此帮助"
+
+msgid "F10: start/stop the flight log (.orfl)   F11: log marker"
+msgstr "F10：开始/停止飞行日志（.orfl）   F11：添加标记"
+
+msgid "Resume needs the throttle low and the yaw stick centred."
+msgstr "恢复前请降低油门并使偏航摇杆回中。"
+
+msgid "A blimp keeps drifting: reduce thrust early, brake with vectoring."
+msgstr "飞艇会继续漂移。提前减小推力，并改变推力方向制动。"
+
+msgid "It is only marginally stable, like a real airship: keep correcting with small rudder."
+msgstr "与真实飞艇一样，其稳定性有限。请用小幅方向舵输入持续修正。"
+
+msgid "W / ↑: accelerate · A/D / ←/→: steer · Space / S / ↓: brake · No reverse\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W / ↑：加速 · A/D / ←/→：转向 · 空格 / S / ↓：制动 · 无倒挡\nC：摄像机 · R：复位 · Esc：车库 · Enter：继续"
+
+msgid "W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue"
+msgstr "W/S 或 ↑/↓：前进 / 倒车 · A/D 或 ←/→：转向 · 空格：制动\nC：摄像机 · R：复位 · Esc：车库 · Enter：继续"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左摇杆：转向 · %s：加速 · %s：制动 · 按住 %s + %s：倒车\n%s：摄像机 · %s：复位 · %s：车库 / 继续"
+
+msgid "Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue"
+msgstr "左摇杆：转向 · %s：加速 · %s：制动 · 无倒挡\n%s：摄像机 · %s：复位 · %s：车库 / 继续"
+
+msgid "\n%s: restart · %s: headlights"
+msgstr "\n%s：重新开始 · %s：前照灯"
+
+msgid " · %s: auxiliary lights"
+msgstr " · %s：辅助灯"
+
+msgid "GPU changed · Preview new settings"
+msgstr "显卡已更换 · 预览新设置"
+
+msgid "Preview new GPU settings"
+msgstr "预览新显卡设置"
+
+msgid "Undo GPU settings change"
+msgstr "撤销显卡设置更改"
+
+msgid "Landing practice"
+msgstr "着陆练习"
+
+msgid "Fly eastbound"
+msgstr "向东飞行"
+
+msgid "Fly westbound"
+msgstr "向西飞行"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "驾驶 Ugly Stik 在俱乐部跑道上着陆并停稳。无风，速度 12 米/秒，高度 6 米。"
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "已就位于最后进近航段。选择“继续”接管操纵。"
+
+msgid "Retry same conditions"
+msgstr "以相同条件重试"
+
+msgid "Free flight"
+msgstr "自由飞行"
+
+msgid "Full stop. You held the runway."
+msgstr "完全停稳。飞机始终保持在跑道上。"
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "触地复飞。试着保持滑跑直至停稳。"
+
+msgid "The model left the runway again."
+msgstr "飞机触地后又弹离了跑道。"
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "飞机已停稳，但有机轮在跑道外触地。请对准中线。"
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "飞机已停止，但未确认起落架稳定受控地接地。"
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "飞机坠毁。请先查看事故详情，再重试。"
+
+msgid "An incident interrupted the landing."
+msgstr "着陆因事故中断。"
+
+msgid "Attempt interrupted."
+msgstr "本次尝试已中断。"
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "接地点距跑道入口 %.1f 米，在中线右侧 %+.1f 米。"
+
+msgid "Landing practice needs writable local flight history."
+msgstr "着陆练习需要能写入本地飞行记录。"
+
+msgid "Flight log incomplete"
+msgstr "飞行日志不完整"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "记录已停止。文件保留在磁盘上，完整的数据包可能可以恢复。"
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "飞行日志不完整。文件保留在 %s。再次选择试飞以继续。"
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "轨迹录制 %.1f 秒 · T 停止"
+
+msgid "The launch option fixes the preview and flight lighting."
+msgstr "启动选项锁定了预览和飞行时的灯光。"
+
+msgid "Invalid controller input. Review the device and select it again in Controls."
+msgstr "控制器输入无效。请检查设备，并在控制设置中重新选择。"
+
+msgid "Invalid controller input. Select controls again before continuing."
+msgstr "控制器输入无效。请重新选择控制设备后再继续。"
+
+msgid "Configure the selected controller before flying."
+msgstr "请先配置选定的控制器再飞行。"
+
+msgid "Choose a stick-rate or calibrated radio profile for helicopter collective."
+msgstr "请为直升机总距选择摇杆增量控制配置或已校准的遥控器配置。"
+
+msgid "Invalid controller profile."
+msgstr "控制器配置无效。"
+
+msgid "Center the sticks and release the triggers before resuming."
+msgstr "请将摇杆回中并松开扳机后再继续。"
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "设置会按新尺寸重新计算估算值和部件清单。实测和手动输入的数据会保留。"
+
+msgid "Hot air balloon"
+msgstr "热气球"
+
+msgid "Lightweight"
+msgstr "轻量模型"
+
+msgid "Detailed 3D"
+msgstr "精细 3D 模型"
+
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "在俱乐部机场关闭 RC 赛道，在无风或水平风速稳定且不超过 5 米/秒的条件下飞行固定翼飞机。自动模式会在低场景细节下关闭热气球，中等时使用轻量模型，高和极高时使用精细 3D 模型。热气球需要原生飞行物理引擎。"

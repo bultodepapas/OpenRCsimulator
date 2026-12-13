@@ -67,6 +67,7 @@ const COMMANDS := {
 	"view": "name=pilot|chase|flyby|orbit|closeup|fpv: camera view (no name: the current one)",
 	"record": "action=start|stop|mark|status: the flight log (.orfl), like F10/F11",
 	"perf": "frame/physics time, fps, memory, objects, nodes, orphans, draw calls, simulation step cost",
+	"input_timing": "action=start|read|stop window=120: controller poll, accepted tick and renderer notification timestamps",
 	"frames": "window=<n> since=<frames_total cursor> epoch=<n> lean=<bool> passive=<bool> target_fps=60 stutter_factor=1.5 stutter_min_extra_ms=4 stall_ms=50 budget_tolerance_ms=0.5 hitch_ms=50 factor=3 samples=<bool> events=<n> reset=<bool>: frame pacing, lows, bounded stutter evidence",
 	"break": "expr=<expression> name=<s> pause=<bool> once=<bool> wait=<bool> | list=true | clear=<name|all>: tick watchpoint (also sees ticks that pause, e.g. a crash)",
 	"objects": "top=<n> baseline=<bool> diff=<bool>: live nodes by class/script, orphan nodes, totals (leak hunting)",
@@ -165,6 +166,8 @@ var _watch := {}
 var _rate_mark := {msec = 0, tick = -1}
 ## Frame history (PT1h-R8): wall time per frame, physics ticks per frame, and recent hitches with their context.
 const FRAME_CAPACITY := 7200
+const InputTiming := preload("res://debug/input_timing.gd")
+var _input_timing: InputTiming
 const FrameStatistics := preload("res://debug/frame_statistics.gd")
 const FramePhases := preload("res://render/frame_phases.gd")
 const BuildInfo := preload("res://app_state/build_info.gd")
@@ -282,6 +285,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _input_timing != null: _input_timing.stop("bridge stopped")
 	_finish_step(true, "bridge stopped")
 	if _ablation != null:
 		_ablation.abort()
@@ -306,6 +310,8 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
+	if _input_timing != null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_input_timing.boundary("focus lost" if what == NOTIFICATION_APPLICATION_FOCUS_OUT else "focus restored")
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT] and not _ablation_pause.is_empty():
 		_ablation_pause.interrupted = true
 
@@ -1992,6 +1998,28 @@ static func _largest_phase(split: Dictionary) -> Dictionary:
 			best = key
 			best_usec = int(split.get(key, 0))
 	return {phase = best.trim_prefix("phase_").trim_suffix("_usec"), ms = best_usec / 1000.0}
+
+
+func _cmd_input_timing(request: Dictionary) -> Dictionary:
+	var window: Variant = _number(request.get("window", 120))
+	if window == null or window != floorf(window) or window < 0 or window > InputTiming.CAPACITY:
+		return _fail("window must be an integer in 0..%d" % InputTiming.CAPACITY)
+	match str(request.get("action", "read")):
+		"start":
+			if _input_timing != null and _input_timing.active: return _fail("input timing is already active")
+			var session := _session()
+			if session == null or not is_instance_valid(session.sim): return _fail("start input timing during a flight or drive")
+			var probe := InputTiming.new()
+			if not probe.start(_vehicle(), session): return _fail("the active controller sampler already has an observer")
+			_input_timing = probe
+		"stop":
+			if _input_timing != null: _input_timing.stop("requested")
+		"read":
+			pass
+		_:
+			return _fail("use action=start, read or stop")
+	if _input_timing == null: return _fail("input timing has not started")
+	return _ok(_input_timing.report(int(window)))
 
 
 func _cmd_frames(request: Dictionary) -> Dictionary:

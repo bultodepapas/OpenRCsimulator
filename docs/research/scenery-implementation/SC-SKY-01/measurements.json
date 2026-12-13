@@ -1,0 +1,536 @@
+{
+  "habitat": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "daylight_peak": 0.33333332836628,
+    "engine": "4.8-beta2 (official)",
+    "failures": 0,
+    "fixture": "finite optical volume, fixed Sun and primary camera",
+    "foreground_peak": 0.0,
+    "height": 1080,
+    "lantern_peak": 0.760784313082695,
+    "min_wet_knot": 0.0549019575119019,
+    "renderer": "forward_plus",
+    "shade_peak": 0.0,
+    "spray_color_peak": 0.258823528885841,
+    "width": 1920,
+    "matched_frames_sha256": {
+      "daylight-rain-foreground": "6ce91efc77b5ccc4876477eb75212070b6eaed07b7d8fcbfb591f6dfcb74cf66",
+      "daylight-rain": "6523fa5b9ac7591da8e55476df64e2ca55c1a4f7fea28a670c1b0a2dbdf2e035",
+      "daylight-spray": "4359a9f7b6b96b62bba088c656684a55e699e5e6d1f9c3f5c31dc618a4a06101",
+      "dry-foreground": "47e1b4ee729e95bced99bb699b09152753ba8a7bbfb1b8759b8863441dea793c",
+      "dry": "0167c863b191835b43d8714c551b1211a540af9a4d2768186c9a5800bf6aede6",
+      "dusk-lanterns": "12548fffee6011ba93b3a210da93894690beb8acfc3580893c832b518a485f9d",
+      "reduced-flashes": "0167c863b191835b43d8714c551b1211a540af9a4d2768186c9a5800bf6aede6",
+      "shaded-rain": "0167c863b191835b43d8714c551b1211a540af9a4d2768186c9a5800bf6aede6",
+      "shaded-spray": "343b67352e10413eb7c4716b6bfd2c236c49d321e953bc7cb986bf33a07851b6"
+    },
+    "frozen_repeat": {
+      "renderer": "Forward+ / llvmpipe",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "engine_errors": 0,
+      "engine_warnings": 0,
+      "all_9_pngs_identical": true
+    }
+  },
+  "passes": {
+    "jet-normal": {
+      "nonzero_pixels": 3,
+      "peak_channel_delta_8bit": 32,
+      "bounds_exclusive": [
+        959,
+        53,
+        961,
+        55
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "86dc11cf4fd7cba71bdd6cf4965c2a06cfbe8bfed1fd6ab9493887cb7ccb5d0d"
+    },
+    "jet-zoom": {
+      "nonzero_pixels": 50,
+      "peak_channel_delta_8bit": 116,
+      "bounds_exclusive": [
+        952,
+        537,
+        968,
+        543
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "c5599b1d7c68a80b415e77d6f9c35c3edd44c9037be6faccb1530cc3af3c9842"
+    },
+    "jet-ice": {
+      "nonzero_pixels": 2629,
+      "peak_channel_delta_8bit": 64,
+      "bounds_exclusive": [
+        0,
+        52,
+        961,
+        56
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "baba73a8874103fbdb6a4f6a4ddc3b2c6eadced3f49d53604e5f164ab049c1a2"
+    },
+    "ice-behind-eye": {
+      "nonzero_pixels": 1787,
+      "peak_channel_delta_8bit": 72,
+      "bounds_exclusive": [
+        1126,
+        0,
+        1347,
+        518
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "208e8cbe7bf106245b8b0f74f4170351375618f43c3403b78adef61d23e5509d"
+    },
+    "blackbird": {
+      "nonzero_pixels": 147,
+      "peak_channel_delta_8bit": 122,
+      "bounds_exclusive": [
+        945,
+        170,
+        979,
+        178
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "4113439cea016941dbfcdbdb3e8c1fdce1d67389b155f796175df9c924c8b2e3"
+    },
+    "meteor": {
+      "nonzero_pixels": 100,
+      "peak_channel_delta_8bit": 58,
+      "bounds_exclusive": [
+        890,
+        522,
+        929,
+        544
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "58c9960099f44daba9c1624277f7ad1fb27f5a82a52a050df0b1c10269645bb4"
+    },
+    "disc": {
+      "nonzero_pixels": 22,
+      "peak_channel_delta_8bit": 93,
+      "bounds_exclusive": [
+        722,
+        496,
+        732,
+        499
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "01408fe67b9354f1e6ce4bb59d0d07cba6939541de6ac983e8471d42bd5e88b2"
+    }
+  },
+  "source_sha256": {
+    "app/tests/test_ambient_habitat.gd": "71339becf99aa3bac5e6b0f443cdfc9c6c9d74b56a6b0cbe5eaef7832f3fde8e",
+    "app/scenery/ambient/habitat_droplets.gdshaderinc": "38a728f0c871d3ebcb37a497f8099643439554515f9181002c7094536abaabdc",
+    "app/scenery/ambient/passes_meteor.gdshader": "b13498340116e04e9a226493f2d164aea69f62bd4a2832745c5620c44c363958",
+    "research/native-kernel/src/ambient_passes.hpp": "3b915363928dc5446589790ce5dbfc7e182f6ae023bacd0324f7f35ea39e1a10"
+  },
+  "traffic_fixture": {
+    "eye_render_m": [
+      0,
+      1.7,
+      0
+    ],
+    "seed": 0,
+    "clear": true,
+    "camera_near_m": 1,
+    "camera_far_m": 21000,
+    "method": "C++ sample() with a fresh State per case. Submit to passes.gd.present in an isolated 1920 x 1080 viewport. Compare to hide_all at the same pose.",
+    "day_sun_deg": 40,
+    "meteor_sun_deg": -18,
+    "case_columns": [
+      "fixture",
+      "tick",
+      "grants",
+      "vertical_fov_deg",
+      "pitch_rad"
+    ],
+    "cases": {
+      "jet-normal": [
+        "eastbound",
+        0,
+        1,
+        50,
+        0.02099691381656299
+      ],
+      "jet-zoom": [
+        "eastbound",
+        0,
+        1,
+        6,
+        0.41821157177493296
+      ],
+      "jet-ice": [
+        "eastbound",
+        0,
+        2,
+        50,
+        0.02099691381656299
+      ],
+      "ice-behind-eye": [
+        "old_ice",
+        180,
+        2,
+        70,
+        0.45
+      ],
+      "blackbird": [
+        "blackbird",
+        2880,
+        1,
+        50,
+        0.02099691381656299
+      ],
+      "meteor": [
+        "shooting_star",
+        81,
+        1,
+        50,
+        0.32
+      ],
+      "disc": [
+        "saucer",
+        960,
+        1,
+        40,
+        0.2
+      ]
+    }
+  },
+  "mac_native": {
+    "os": "Darwin arm64, macOS 27.0.1",
+    "cpu": "Apple M1",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "compile_target": "standalone C++17 model tests",
+    "verified_headers": {
+      "src/ambient_balloon.hpp": "f3ae510903d700b284e2e90b78a989374764501f446410bfec309af861fb8d23",
+      "src/ambient_balloon_transfer.hpp": "5768e409d50c1bb772141240e01c0acdf7ccfb4d6ad44a7a1ac25ccaa98e5c6f",
+      "src/ambient_habitat.hpp": "82d31165865cee1254f48ffe94883bff87b53f8727f26808e409826afbed29f4",
+      "src/ambient_passes.hpp": "3b915363928dc5446589790ce5dbfc7e182f6ae023bacd0324f7f35ea39e1a10"
+    },
+    "first_burn_tick": 2869,
+    "first_climb_tick": 4885,
+    "two_slot_handoffs": 6,
+    "suites": [
+      "ambient_balloon_test",
+      "ambient_balloon_transfer_test",
+      "ambient_habitat_test",
+      "test_ambient_passes"
+    ],
+    "extension_loaded": false,
+    "rendered": false
+  },
+  "uranio": {
+    "workload": "project import for requested GPU capture",
+    "result": "host restarted during import",
+    "capture_count": 0,
+    "gpu_cost_measured": false
+  },
+  "linux_package": {
+    "architecture": "x86_64",
+    "positive_oracles": 18,
+    "negative_control": "fail",
+    "verification_manifest_sha256": "376c0642e7916cbc177d285355653b79a3c6cd910fc60611ecc4cefa8c160756",
+    "flight_witness": {
+      "backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "8dd8239dab10db6a68c7721a6fd3ee5cfc81d93ebcf02461a911796e2cfc0d1c",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "e21e193ec6013eccae075d3e8d65238b4f7937dd4ef38e90bb8e9fe6eff98669"
+      },
+      "batches": 1,
+      "calls": 7,
+      "first_test_tick": 0,
+      "failures": 0
+    },
+    "native_session": {
+      "checks": 368,
+      "failures": 0
+    },
+    "planar_reflection": {
+      "checks": 75,
+      "failures": 0
+    },
+    "off_witness_flights": {
+      "jensen-das-ugly-stik-60": {
+        "rows": 961,
+        "rows_sha256": "08ab7f4a73a5a468ee9e7039057f9b5ad1a35bfbbcacdd7fcd49b853b8091707",
+        "metadata_and_rows_sha256_without_created_utc": "c4143f1cdca75082013c56fc5787f699964107028ce72a719f37558bd251a43d"
+      },
+      "sebart-avanti-s-a200-p100rx": {
+        "rows": 961,
+        "rows_sha256": "7fdd05fbc27028c161ed042e049afbd36bc575f54b963cd17bf61569aaf93825",
+        "metadata_and_rows_sha256_without_created_utc": "84ef27eb912088a4f853192eefab3fa0ca9e0d7f5fa9982377590acd4ec9047c"
+      }
+    },
+    "headless_transfer": {
+      "through_tick": 150732,
+      "world_identity": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+      "camera": "pilot_north",
+      "vertical_fov_degrees": 50,
+      "viewport": [
+        1920,
+        1080
+      ]
+    },
+    "combined_stock_flight": {
+      "backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "8dd8239dab10db6a68c7721a6fd3ee5cfc81d93ebcf02461a911796e2cfc0d1c",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "e21e193ec6013eccae075d3e8d65238b4f7937dd4ef38e90bb8e9fe6eff98669"
+      },
+      "balloon_visible": true,
+      "draws": 1,
+      "habitat_sites": 5,
+      "mask": 62,
+      "tick": 12,
+      "zero_allowance_draws": 0,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "renderer": "headless with an explicit SubViewport"
+    },
+    "off_combined_flights": {
+      "jensen-das-ugly-stik-60": {
+        "rows": 961,
+        "rows_sha256": "08ab7f4a73a5a468ee9e7039057f9b5ad1a35bfbbcacdd7fcd49b853b8091707",
+        "metadata_and_rows_sha256_without_created_utc": "850c5f914d621057947863d007dc8510c5f6ed9afa9f8d360867db77ad82fae3"
+      },
+      "sebart-avanti-s-a200-p100rx": {
+        "rows": 961,
+        "rows_sha256": "7fdd05fbc27028c161ed042e049afbd36bc575f54b963cd17bf61569aaf93825",
+        "metadata_and_rows_sha256_without_created_utc": "e3f1e8140ccdf9e737db885449515988b480c19ab972067f14529ce9e7cd1b9c"
+      }
+    }
+  },
+  "balloon_sky_control": {
+    "renderer": "Vulkan Forward Mobile / llvmpipe LLVM 20.1.2",
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "vertical_fov_degrees": 50,
+    "background_rgb8": [
+      130,
+      181,
+      229
+    ],
+    "comparison_crop_exclusive": [
+      1443,
+      305,
+      1563,
+      377
+    ],
+    "display_crop_scale": 2,
+    "frames": {
+      "sky-only-01-first": {
+        "tick": 0,
+        "source_png_sha256": "84a8df70d83883256269fbc26e2dd62df10d65aa4ce4e59e0ffc590e21010460",
+        "changed_bounds_exclusive": [
+          1484,
+          318,
+          1523,
+          366
+        ],
+        "projected_center": [
+          1503,
+          335
+        ],
+        "foreground_pixels_in_51x51_at_0_04": 1126
+      },
+      "sky-only-02-concealed": {
+        "tick": 114572,
+        "source_png_sha256": "e5b96d8d2c3684abd51dbaac18f48b9fc3338ea280bf78dc170856551d9477af",
+        "changed_bounds_exclusive": null
+      },
+      "sky-only-03-successor": {
+        "tick": 150732,
+        "source_png_sha256": "1c433f1c4f97b15236a26860603195f3a86c8daa5be13cca65a927e85f95d8e2",
+        "changed_bounds_exclusive": [
+          1484,
+          315,
+          1523,
+          363
+        ],
+        "projected_center": [
+          1503,
+          332
+        ],
+        "foreground_pixels_in_51x51_at_0_04": 1131
+      }
+    },
+    "final_repeat_pngs_byte_identical": true
+  },
+  "linux_render_limits": {
+    "complete_club_low_vulkan": {
+      "renderers": [
+        "forward_plus",
+        "mobile"
+      ],
+      "resolution": [
+        1920,
+        1080
+      ],
+      "native_backend_observed": true,
+      "captures": 0
+    },
+    "reduced_club_mobile_vulkan": {
+      "captures": 0,
+      "stopped_at_process_rss_gb": 4.8,
+      "available_mib_at_stop": 670
+    }
+  },
+  "club_compatibility_witness": {
+    "raster": [
+      1920,
+      1080
+    ],
+    "renderer": "OpenGL Compatibility / llvmpipe",
+    "backend": "native",
+    "tick": 240,
+    "inputs": [
+      "--capture",
+      "--time_of_day=noon",
+      "--sky=clear",
+      "--weather=calm",
+      "--scene_detail=low",
+      "--start=runway",
+      "--view=pilot",
+      "--autozoom=0",
+      "--look_az=0",
+      "--look_el=1.203",
+      "--look_alt=1.7",
+      "--t=1",
+      "--physics-backend=native",
+      "--lake=off",
+      "--landscape-upgrade=off",
+      "--birds=off",
+      "--scenery_audio=off",
+      "--farm_tractor=off",
+      "--ambient-study=witness"
+    ],
+    "changed_pixels": 2488,
+    "changed_bounds_exclusive": [
+      1201,
+      325,
+      1275,
+      390
+    ],
+    "passes": {
+      "off": {
+        "full_png_sha256": "7f1f9eaa74bc8879add4763786f5aaf13f909de7f3ffed3ea82e539346f5c009",
+        "draw_calls": 93,
+        "primitives": 108222
+      },
+      "witness": {
+        "full_png_sha256": "8bf074413cb2832506865353b088a9fddc65f4c2928428f99769f1b476c35c30",
+        "draw_calls": 94,
+        "primitives": 108223
+      }
+    },
+    "live_sample": {
+      "accepted_first": 23,
+      "accepted_last": 1103,
+      "active_frames": 90,
+      "batches": 92,
+      "calls": 92,
+      "device": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "frame_interval_ms_p50": 236.983,
+      "frame_interval_ms_p95": 336.263,
+      "frames": 90,
+      "max_draws": 1,
+      "method": "gl_compatibility",
+      "size": [
+        1920,
+        1080
+      ]
+    }
+  },
+  "club_transfer_fixture": {
+    "renderer": "OpenGL 4.5 Compatibility / Mesa llvmpipe",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "camera": "pilot_north",
+    "vertical_fov_degrees": 50,
+    "wind_mps_west": 1.5,
+    "inputs": [
+      "--scene_detail=low",
+      "--weather=calm",
+      "--lake=off",
+      "--landscape-upgrade=off",
+      "--birds=off",
+      "--scenery_audio=off",
+      "--farm_tractor=off",
+      "--require-transfer"
+    ],
+    "frames": {
+      "01-first": {
+        "tick": 0,
+        "source_png_sha256": "dcd15a9a262b443f812317364b9210f6039573fffe500ea8c885766cfc5a0d61",
+        "projected_center": [
+          1503,
+          335
+        ],
+        "foreground_pixels_in_51x51_at_0_04": 1119,
+        "bounds_vs_concealed_exclusive": [
+          1484,
+          318,
+          1523,
+          366
+        ],
+        "nonzero_pixels_vs_concealed": 1138
+      },
+      "02-concealed": {
+        "tick": 114572,
+        "source_png_sha256": "14a57879b7e22327f574e8c145be3fc787f646f97b6ab2e77004802ea4e90f13"
+      },
+      "03-successor": {
+        "tick": 150732,
+        "source_png_sha256": "bb6025454c00404522842d1b83a5215ae5d750e8af3d34ac13a1c75651fc881b",
+        "projected_center": [
+          1503,
+          332
+        ],
+        "foreground_pixels_in_51x51_at_0_04": 1131,
+        "bounds_vs_concealed_exclusive": [
+          1484,
+          315,
+          1523,
+          363
+        ],
+        "nonzero_pixels_vs_concealed": 1143
+      }
+    }
+  }
+}

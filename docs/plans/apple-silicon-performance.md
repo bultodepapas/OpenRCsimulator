@@ -30,6 +30,7 @@ Declare the collection cadence and sample cap before a run. Compare the early an
 
 | Dated evidence | Result and limit |
 | --- | --- |
+| [December 12 Ángela standard graphics baseline](../research/god-test/2026-12-12-angela-standard/README.md) | Production Automatic on the built-in M1 display. Includes Home, paint changes and ground takeoff through water impact by day and full moon. |
 | [December 12 M1 raster coverage and pipeline counters](../research/god-test/2026-12-12-angela-metal-raster.md) | Reduced transparent coverage in the pilot and lens optics. Includes paired moving tests and pipeline counts before water impact. |
 | [December 12 M1 maneuvers and camera optics](../research/god-test/2026-12-12-angela-maneuvers.md) | Phase-level draw intervals for runway, lake crossing, water impact, drone and Bisonte, with isolated Metal optics comparisons. |
 | [December 12 cloud-layer changes on Ángela](../research/god-test/2026-12-12-angela-metal-weather.md) | Native M1 measurements of frame intervals and time until cloud layers are ready during an in-flight weather edit. |
@@ -45,7 +46,7 @@ The [November 28 source tour on angela](../research/god-test/2026-11-28-m1-nativ
 
 ## Native admission after a world change
 
-DT-MAC-04n-R1 protects the screened stock collision domain. A field/scenery/light change can invalidate the pin and send a healthy flight to reference. The November 18 renewal passed the hosted virtual M1 default route. Its [evidence record](../research/native-kernel/DT-MAC-04n-R1/README.md) leaves the matching physical-M1 check open. Earlier private R10 results apply to their earlier world.
+DT-MAC-04n-R1 protects the screened stock collision domain. A field/scenery/light change can invalidate the pin and send a healthy flight to reference. The December 12 Club pilot-bay renewal passed the normal Home flight on Ángel with a matching macOS 27.2.1 native install. The stock Ugly Stik and the airborne Corsair both selected native. The [renewal record](../research/native-kernel/DT-MAC-04n-R1/README.md#december-12--club-pilot-bays) binds the hardware, source, world and replay checks. The later Club hedge changed the inventory to 6,214 proxies and passed both source routes on Ángel after its own renewal. [Hedge inventory and qualification](../research/native-kernel/NK-3/fleet-collision-world-2026-12-12-hedge/README.md#installed-source-routes)
 
 1. Run the [portable world guard](../../app/tests/test_native_macos_domain_world.gd) and obtain the new portable fingerprint and proxy count. Obtain the ARM64 `world_identity` and count from `MACOS_DOMAIN_STOCK_GUARD_DIAGNOSTIC` in the [native Mac job](../../.github/workflows/native-macos.yml). Floating-point geometry makes the identity platform-specific.
 2. Update the [Mac domain pins](../../app/sim/native_macos_domain.gd) and portable test together. Follow [companion solver rebinding](../../tools/companions/rebind.py) for a changed simulation identity and rebuild the applicable platform receipts. Data, engine and library identity changes can invalidate a previous install.

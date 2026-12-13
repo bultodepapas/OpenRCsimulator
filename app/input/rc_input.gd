@@ -34,6 +34,9 @@ const GAMEPAD_PROFILE := {
 const RADIO_NAMES := ["edgetx", "opentx", "frsky", "radiomaster", "jumper", "taranis", "betafpv", "flysky", "ethos"]
 
 var profile: Dictionary = DEFAULT_PROFILE.duplicate(true)
+## Optional local debug observer of a completed, integrating controller poll.
+var poll_observer := Callable()
+var connection_generation := 0
 var connected := false
 var device_id := -1
 var device_key := ""
@@ -47,6 +50,8 @@ var profile_rejection_error := ""
 var profile_error := ""
 var input_error := ""
 var armed := false
+## A replacement pad after a lost selection must be centered until the pilot explicitly resumes.
+var recovery_center_required := false
 var axes := PackedFloat64Array()
 var smoke_aux = SmokeAux.new()
 ## These are input requests, not simulated flap/gear actuator positions. D6-UX-01: "arm" and "flight_mode" are the
@@ -85,6 +90,7 @@ func _init() -> void:
 
 ## info: {guid,name,vendor_id,product_id,known}; saved may be a V2 or legacy profile.
 func connect_device(id: int, info: Dictionary, saved: Dictionary = {}) -> void:
+	connection_generation += 1
 	connected = true
 	_verified_gamepad_poll_used = false
 	device_id = id
@@ -173,6 +179,7 @@ func use_profile(candidate: Dictionary, source: String) -> bool:
 
 
 func disconnect_device() -> void:
+	connection_generation += 1
 	connected = false
 	_verified_gamepad_poll_used = false
 	device_id = -1
@@ -401,7 +408,7 @@ func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), in
 				channel.sample_switch(positions)
 	if is_gamepad():
 		if live_gamepad:
-			armed = true
+			armed = not recovery_center_required or _fresh_neutral_sample()
 		else:
 			_update_neutral_gate(dt)
 		if is_rate_throttle() and armed and integrate:
@@ -425,6 +432,8 @@ func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), in
 			elif _throttle_low_seen:
 				armed = true
 				input_error = ""
+
+	if integrate and poll_observer.is_valid(): poll_observer.call()
 
 
 ## Direct-flight calibration needs raw readings even without a trusted mapping.
@@ -667,7 +676,7 @@ func _update_neutral_gate(dt: float) -> void:
 
 
 func _revoke_paused_gamepad_readiness() -> void:
-	if can_confirm_gamepad_poll():
+	if not recovery_center_required and can_confirm_gamepad_poll():
 		return
 	if is_gamepad() and armed and not _auxiliary_enabled and not _fresh_neutral_sample():
 		armed = false

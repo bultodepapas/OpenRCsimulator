@@ -18,6 +18,7 @@ const VisualEvidence := preload("res://render/visual_evidence.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const UpdateCheck := preload("res://app_state/update_check.gd")
 const TARGET_FLIGHT_TIME_S: float = 1.5
@@ -121,7 +122,7 @@ func _run() -> void:
 		prefs.weather_config = WeatherSettings.defaults()
 		prefs.latency_marker = false
 		if weather_preset != "":
-			var flight_weather: Dictionary = WeatherSettings.preset(weather_preset)
+			var flight_weather: Dictionary = WeatherPresets.preset(weather_preset)
 			if flight_weather.is_empty():
 				push_error("Unknown UI capture weather preset '%s'" % weather_preset)
 				quit(ERR_INVALID_PARAMETER)
@@ -238,7 +239,7 @@ func _run() -> void:
 		var prefs: Dictionary = Preferences.DEFAULTS.duplicate(true)
 		prefs.language = lang
 		prefs.first_flight_hint_seen = true
-		prefs.weather_config = WeatherSettings.preset(weather_preset) if weather_preset != "" else WeatherSettings.preset("turbulent")
+		prefs.weather_config = WeatherPresets.preset(weather_preset) if weather_preset != "" else WeatherPresets.preset("turbulent")
 		if prefs.weather_config.is_empty():
 			push_error("Unknown UI capture weather preset '%s'" % weather_preset)
 			quit(ERR_INVALID_PARAMETER)
@@ -346,7 +347,7 @@ func _run() -> void:
 			home_ui.set_start_choice(start_choice)
 			var weather_config: Dictionary = WeatherSettings.defaults()
 			if weather_preset != "":
-				weather_config = WeatherSettings.preset(weather_preset)
+				weather_config = WeatherPresets.preset(weather_preset)
 				if weather_config.is_empty():
 					push_error("Unknown UI capture weather preset '%s'" % weather_preset)
 					quit(ERR_INVALID_PARAMETER)

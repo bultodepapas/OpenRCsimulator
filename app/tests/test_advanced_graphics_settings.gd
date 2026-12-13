@@ -4,6 +4,7 @@ extends SceneTree
 
 const UiDriver := preload("res://tests/ui_driver.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const NvidiaReflex := preload("res://render/nvidia_reflex.gd")
@@ -79,6 +80,62 @@ func _run() -> void:
 		and not settings._resolution_picker.disabled)
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
+	settings._show_category(3)
+	var rainbow: CheckButton = settings.find_child("MountainRainbow", true, false)
+	_check("mountain rainbows are enabled on a new profile", rainbow.button_pressed and FieldDetail.mountain_rainbow)
+	rainbow.button_pressed = false
+	settings.keep_changes()
+	_check("disabling the mountain rainbow is saved for the next flight",
+		not FieldDetail.mountain_rainbow and not DisplayPreferences.load_from(PREFS + ".display").mountain_rainbow)
+	var balloon_picker: OptionButton = settings.find_child("BalloonModel", true, false)
+	_check("the Club balloon defaults to Automatic", balloon_picker.get_selected_metadata() == "auto")
+	for index: int in balloon_picker.item_count:
+		balloon_picker.select(index)
+		balloon_picker.item_selected.emit(index)
+		var requested := str(balloon_picker.get_item_metadata(index))
+		for quality: String in ["low", "balanced", "high"]:
+			var expected := requested
+			if expected == "auto":
+				expected = {"low": "off", "balanced": "classic", "high": "detailed"}[quality]
+			_check("balloon %s at %s scenery quality" % [requested, quality],
+				FieldDetail.balloon_model(quality) == expected)
+		settings.keep_changes()
+		_check("Keep saves balloon " + requested,
+			DisplayPreferences.load_from(PREFS + ".display").balloon_model == requested)
+	settings._scene_lights_picker.select(5)
+	settings._scene_lights_picker.item_selected.emit(5)
+	_check("Maximum previews without a display trial", settings._draft.scene_lights == "5"
+		and settings._trial_deadline_msec == 0 and DisplayPreferences.load_from(PREFS + ".display").scene_lights == "auto")
+	_check("the picker names the effective preview with Details closed",
+		settings._scene_lights_caption.is_visible_in_tree() and settings._scene_lights_caption.text.contains(tr("5 Maximum")))
+	settings._refresh_scene_lights_caption(PackedStringArray(["--managed-scene-lights", "--scene-lights=3"]))
+	_check("launch override names both the saved request and the fixed lighting", settings._scene_lights_caption.text.contains(tr("5 Maximum"))
+		and settings._scene_lights_caption.text.contains(tr("3 Balanced"))
+		and settings._scene_lights_caption.text.contains(tr("The launch option fixes the preview and flight lighting.")))
+	settings._refresh_scene_lights_caption()
+	var home_field: AirfieldLighting
+	for owner in get_nodes_in_group("scene_light_consumers"):
+		if owner is AirfieldLighting and app.home_scene.is_ancestor_of(owner):
+			home_field = owner
+			break
+	_check("Home registers its scene lighting owner for the Graphics preview", is_instance_valid(home_field))
+	if is_instance_valid(home_field):
+		home_field.set_activation("on")
+		var maximum: Dictionary = home_field.get_meta("scene_light_budget")
+		_check("the Home field applies the preview before Keep", maximum.ok and not maximum.grants.is_empty()
+			and home_field.metered_light(Vector3.ZERO, 0.5) > 0.0)
+	settings._revert()
+	_check("reverting a scene-light preview selects Automatic", settings._scene_lights_picker.selected == 0)
+	settings._scene_lights_picker.select(1)
+	settings._scene_lights_picker.item_selected.emit(1)
+	if is_instance_valid(home_field):
+		await process_frame # Home can withdraw aircraft lamps in the same presentation transaction.
+		var essential: Dictionary = home_field.get_meta("scene_light_budget")
+		_check("Essential clears direct field grants and exposure on the same Home world",
+			essential.ok and essential.grants.is_empty() and is_zero_approx(home_field.metered_light(Vector3.ZERO, 0.5)))
+		home_field.set_activation("auto")
+	settings.keep_changes()
+	_check("Keep records Essential separately from Automatic", DisplayPreferences.load_from(PREFS + ".display").scene_lights == "1")
 	var reflex_status := NvidiaReflex.describe(str(settings._draft.nvidia_reflex))
 	_check("Reflex default remains selected even when unsupported",
 		settings._reflex_picker.get_item_metadata(settings._reflex_picker.selected) == "on")
@@ -102,6 +159,10 @@ func _run() -> void:
 	settings._restore_graphics_defaults()
 	settings.keep_changes()
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
+	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
+	_check("restoring graphics defaults returns the balloon to Automatic",
+		balloon_picker.get_selected_metadata() == "auto" and FieldDetail.balloon_model("low") == "off"
+		and FieldDetail.balloon_model("high") == "detailed" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "auto")
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
 	# VQ-07h-A7: the info tooltip explains Automatic's choice for this GPU and its measurement state.
 	settings._refresh_graphics_info()

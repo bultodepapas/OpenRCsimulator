@@ -17,8 +17,9 @@ static var _policy: Dictionary = {}
 static var _policy_loaded := false
 static var _device: Dictionary = {}
 ## The applied request (RayTracingSettings.normalize). AppRoot sets it with the other presentation preferences;
-## menu-launched flights read it once at start.
-static var _preference: Dictionary = RayTracingSettings.DEFAULTS.duplicate(true)
+## menu-launched flights read it once at start. Empty until it is set or first read: the default request depends
+## on the running engine, which is not asked while this class loads.
+static var _preference: Dictionary = {}
 
 
 static func set_preference(config: Dictionary) -> void:
@@ -26,6 +27,8 @@ static func set_preference(config: Dictionary) -> void:
 
 
 static func preference() -> Dictionary:
+	if _preference.is_empty():
+		_preference = RayTracingSettings.default_request()
 	return _preference.duplicate(true)
 
 
@@ -64,10 +67,12 @@ static func capability() -> Dictionary:
 	return Capabilities.evaluate(device(), policy(), state)
 
 
-## Facts for RayTracingSettings.resolve. Ray tracing applies only to the main viewport's 3D view.
+## Facts for RayTracingSettings.resolve. Ray tracing applies only to the main viewport's 3D view. `scene_queries`
+## says whether the running engine is the ray-tracing lane, which decides what the "full" mode can trace.
 static func facts(activity: String, native_sun_shadow_effective: bool) -> Dictionary:
 	return {"renderer": RenderingServer.get_current_rendering_method(), "activity": activity, "main_viewport": true,
-		"native_sun_shadow_effective": native_sun_shadow_effective, "capability": capability()}
+		"native_sun_shadow_effective": native_sun_shadow_effective, "capability": capability(),
+		"scene_queries": RayTracingSettings.engine_offers_scene_queries()}
 
 
 ## Off resolves without querying the device or reading any file.
@@ -90,10 +95,31 @@ static func may_start(resolved: Dictionary) -> bool:
 
 ## Solar-disc samples for the requested quality, also while the self-test is still pending.
 static func samples(resolved: Dictionary) -> int:
+	return int(profile(resolved).samples)
+
+
+## The mode the request stands for on this engine, whether or not it may run: the requested mode, or
+## "aircraft_shadows" for a "full" request the engine cannot trace as such (note `scene_queries_unavailable`).
+static func planned_mode(resolved: Dictionary) -> String:
+	var requested: Variant = resolved.get("requested", {})
+	var mode := str(requested.get("ray_tracing", "off")) if requested is Dictionary else "off"
+	var notes: Variant = resolved.get("notes", [])
+	if mode == "full" and notes is Array and notes.has("scene_queries_unavailable"):
+		return "aircraft_shadows"
+	return mode
+
+
+## The mode a flight starts with: the planned mode when the flight may start (also while only the self-test is
+## pending, when the effective mode is still "off"), else "off".
+static func start_mode(resolved: Dictionary) -> String:
+	return planned_mode(resolved) if may_start(resolved) else "off"
+
+
+## What the flight traces (RayTracingSettings.profile) for the planned mode and the requested quality.
+static func profile(resolved: Dictionary) -> Dictionary:
 	var requested: Variant = resolved.get("requested", {})
 	var quality := str(requested.get("ray_tracing_quality", "")) if requested is Dictionary else ""
-	return int(RayTracingSettings.SAMPLES.get(quality,
-		RayTracingSettings.SAMPLES[RayTracingSettings.DEFAULTS.ray_tracing_quality]))
+	return RayTracingSettings.profile(planned_mode(resolved), quality)
 
 
 ## Persists the controller's self-test verdict for this GPU, driver and build. An unchanged verdict is not rewritten.

@@ -1,0 +1,95 @@
+{
+  "format": "d11g-source-inventory-renewal-v1",
+  "candidate_input_commit": "b83d9d69256496c33618d89ee086a41f67089383",
+  "engine_hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "platform": "Linux x86_64",
+  "baseline_report": "2026-12-11-release-v053/candidate-report.json",
+  "baseline_report_sha256": "c0e025b9fd41e9d719d3c72acae0e17ec8050cb441f2f88ebe1737d092dace5d",
+  "baseline_commit": "b1f094e3f178b3c0cea25d086ace691f3a0e11cb",
+  "baseline_inventory_files_verified": 153,
+  "candidate_report_sha256": "7239fe944a8a2d77acbdc0010982b62038064c8a73a3c26b9cf1b549475205a9",
+  "candidate_inventory_files_verified": 154,
+  "qualified_input_sha256": "5fac28ae696f25fea2fe1d7b58c647b3cd72eaf8081297e66b89e25b7f6cef60",
+  "changed_files": {
+    "app/physics/ground_vehicle/airfield_course.gd": {
+      "baseline": "7e9bc35fc50a7099159b95e9139527a4745d2a28e342359edfb9e735b6481ae3",
+      "candidate": "1312729ae0a93b6db89dcda414f87c1366a6343205599980e633193d5c82a6e8"
+    },
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": {
+      "baseline": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46",
+      "candidate": "36b7d6be85665139977ca542abfcb5693c9865429068dde4ebb4872276148974"
+    },
+    "app/physics/lake_shape_sweep.gd": {
+      "baseline": null,
+      "candidate": "cc7d802e7f2f460fa3d278a9fe89a0c532c043335cfc77672db87929c6fd7c8d"
+    },
+    "app/physics/lake_surface.gd": {
+      "baseline": "e95a66d76275da4dc2388c8cc3c5703dabd8116d0f7253743322eb2077a602dc",
+      "candidate": "42df8ca6519f0b4f43b37d57d1eeac17e0469355c47556da1250b438897582fa"
+    },
+    "app/physics/multirotor/controlled_plant.gd": {
+      "baseline": "725ecbc9d164ea73a2b0aad574462c564279339bd6df788a131920aa071ffc4c",
+      "candidate": "92f1953eecae276a7ed88b68697c5be97e20b786e6aaf91282bf20b562a96982"
+    },
+    "app/physics/wind_spatial_config.gd": {
+      "baseline": "f7a05dc2990092aa9558e941249d50eee7b5c7d33a4e6b583c474fd3218d534d",
+      "candidate": "26891e9d25407d14dc3f376f9470f1dd5d55c62ddbcaf186f2c7ae0cefa4ca3b"
+    },
+    "app/physics/wind_spatial_field.gd": {
+      "baseline": "873800debb660a65567182f639bfa47e996b15ec67d31250e1d6b6d2d757e644",
+      "candidate": "d9f4139d65387430f3b1a423993264fae3ffd6ba54c21791d7a6115574576bb4"
+    },
+    "app/project.godot": {
+      "baseline": "b0ce0b2b9512be9293d111aa4cc2a6f06f08615fd45dc94d1efa228509b21d42",
+      "candidate": "7ae31887e517fdfe237c63a502a390776515718b1c075f7447f19e1da3a4afd3"
+    },
+    "research/aero/d11g/derive_rate_derivatives.gd": {
+      "baseline": "8f5d404fa298cff09b6c3751cd41932cf431716ec45e77669df3311c903a8a56",
+      "candidate": "2df437eb9bcd137e7dbe394e3d7cdae091ff37e0f0be59deb589ccbe4ef2af7c"
+    }
+  },
+  "aircraft_checkout_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+  "normalized_input": "a41da0a68ee0c62f7a937a73915e010cfe9d4d49a391e2548c6f8a13187b8a79",
+  "exact_match_fields": [
+    "about_arp",
+    "about_cg",
+    "aircraft_id",
+    "alpha_sensitivity_about_cg",
+    "condition",
+    "data_check",
+    "engine_hash",
+    "interpretation",
+    "law",
+    "provenance",
+    "rounded_4_significant_digits",
+    "schema"
+  ],
+  "checks": {
+    "renewed": {
+      "generator_passed": true,
+      "strict_updater_exit": 0,
+      "historical_provenance": true
+    },
+    "physics_modified": {
+      "generator_passed": false,
+      "strict_updater_exit": 1,
+      "historical_provenance": false
+    },
+    "version_modified": {
+      "generator_passed": false,
+      "strict_updater_exit": 1,
+      "historical_provenance": false
+    },
+    "restored": {
+      "generator_passed": true,
+      "strict_updater_exit": 0,
+      "historical_provenance": true
+    },
+    "checkout-filtered": {
+      "generator_passed": true,
+      "strict_updater_exit": 0,
+      "historical_provenance": true
+    }
+  },
+  "candidate_report": "2026-12-13-audit-derivatives.json"
+}

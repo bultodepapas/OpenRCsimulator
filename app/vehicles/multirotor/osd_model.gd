@@ -243,20 +243,18 @@ static func rpm_text(rad_s: float) -> String:
 static func warning(s: Dictionary) -> Dictionary:
 	var armed := bool(s.get("armed", false))
 	var cell := float(s.get("cell_v", INF))
+	if bool(s.get("crashed", false)):
+		return {text = "CRASH", severity = CRITICAL, blink = true}
+	if bool(s.get("depleted", false)):
+		return {text = "BATT EMPTY", severity = CRITICAL, blink = true}
 	if not armed and bool(s.get("arm_requested", false)):
 		var block := int(s.get("block", FC.BLOCK_NONE))
-		if bool(s.get("crashed", false)) or block == FC.BLOCK_TERMINAL:
-			return {text = "CRASH", severity = CRITICAL, blink = true}
 		if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
 			return {text = "RXLOSS", severity = WARNING, blink = false}
 		if block == FC.BLOCK_THROTTLE:
 			return {text = "THROTTLE", severity = WARNING, blink = false}
 		if block == FC.BLOCK_SWITCH:
 			return {text = "ARM SWITCH", severity = WARNING, blink = false}
-	if bool(s.get("crashed", false)):
-		return {text = "CRASH", severity = CRITICAL, blink = true}
-	if bool(s.get("depleted", false)):
-		return {text = "BATT EMPTY", severity = CRITICAL, blink = true}
 	# DR-19c graded crashes: the weakest prop's health (1 intact, 0 broken).
 	var prop := float(s.get("prop_health", 1.0))
 	if prop <= 0.0:

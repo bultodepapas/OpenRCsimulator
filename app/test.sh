@@ -546,8 +546,8 @@ for t in "${unit_tests[@]}"; do
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
     test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd|test_latency_patch_cli.gd) test_timeout=180 ;;
     test_ui_home_preview_cache.gd) test_timeout=180 ;; # F4U-20-R2: all 13 imported paints, fresh/cached light parity and eviction; 46 s natively.
-    test_ui_home_layout.gd) test_timeout=180 ;; # Nine-locale layout matrix: 3,564 checks, measured 66 s on Linux.
-    test_workshop_lighting_drafts.gd) test_timeout=180 ;; # Multiple complete Workshop drafts and recoveries reached the 60 s hosted limit.
+    test_ui_home_layout.gd|test_ui_update_notice.gd) test_timeout=180 ;; # Nine-locale layout matrices and real input routes exceed 60 s on Linux.
+    test_workshop_lighting_drafts.gd|test_workshop_recovery_ui.gd) test_timeout=180 ;; # Multiple complete Workshop drafts and recoveries reached the 60 s hosted limit.
     test_ui_modal_responsive.gd) test_timeout=600 ;; # Nine-locale modal matrix: 3,534 cases (incl. the telemetry notice), measured 309 s under shared-host load.
     test_heli_session.gd|test_heli_ground_session.gd|test_heli_ground_heading.gd) test_timeout=300 ;; # Actual hover/landing, signed ground-heading tapes, liftoff and checkpoint replay.
     test_failure_session.gd|test_failure_shutdown.gd) test_timeout=180 ;; # EM: real 20-second onsets at 240 Hz, fleet parity and replay
@@ -555,6 +555,7 @@ for t in "${unit_tests[@]}"; do
     test_creator_flow.gd) test_timeout=180 ;; # AC-11: three complete Creator trial flights through root and Main plus the wizard journey; 24 s natively on Windows.
     test_creator_store.gd) test_timeout=180 ;; # AC-13: every transaction fault stage plus two real peer processes on one lock; 18 s natively on Windows.
     test_creator_persistence_ui.gd) test_timeout=180 ;; # AC-13..17: save, publish, reopen, backup and leave-guard journeys through the wizard; 13 s natively on Windows.
+    test_landing_practice.gd) test_timeout=360 ;; # Two complete approach episodes through Home, the classifier and the save transaction.
     test_trim_throttle.gd) test_timeout=300 ;; # D6e-R4: fleet-wide cruise-trim runway starts (three glow solves) and four 40 s hands-off flights; measured 78 s on the shared VM
     # v0.1.4 CI max 53.452 s; v0.1.5 prop-strike measured 55.943 s on WSL and hit CI's 60 s cap.
     # Raise supervision only; bounded test loops and all assertion gates remain unchanged.

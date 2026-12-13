@@ -1,0 +1,193 @@
+{
+  "qualification_source": "6a5f5ad799fd90df1b13cfd64726432efc708481",
+  "tested_integrated_tree_commit": "1dab8b9c5c6df9babe2c3c4d2bd7b2a5cabfdb46",
+  "physical_install": {
+    "source": "6a5f5ad799fd90df1b13cfd64726432efc708481",
+    "binary": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+    "engine": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "mirrors": 145,
+    "oracles": 18
+  },
+  "physical_world_guards": {
+    "stock-world": {
+      "checked_ok": false,
+      "process_exit": 1,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "observed": {
+        "architecture": "arm64",
+        "fingerprint": "9c3d0edec0697d22f59855c1881b5d4fc3e3150642daa99ad0080dbfa1c9f499",
+        "os": "macOS",
+        "platform_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "proxies": 6139
+      },
+      "result": "native macOS domain world: 10 checks, 2 failures",
+      "log_sha256": "a2dc080640cd5895fe6d3557adeb820557db780598b1b8631d73498764ca2435",
+      "report_sha256": "cddf5bc7462370167fdadc09d1a88f32165c692cbbafbc845e25404b470887ac"
+    },
+    "renewed-physical-world": {
+      "checked_ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "observed": {
+        "architecture": "arm64",
+        "fingerprint": "9c3d0edec0697d22f59855c1881b5d4fc3e3150642daa99ad0080dbfa1c9f499",
+        "os": "macOS",
+        "platform_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "proxies": 6139
+      },
+      "result": "native macOS domain world: 10 checks, 0 failures",
+      "log_sha256": "8f50345525db5dc8ea6348eb23013267ecea95441b5878448e6cc941d550b66d",
+      "report_sha256": "e9bad6aa0732da9ee13639cd66fc0cf37d3b1b3ce7a376689266cf1f1c42018a"
+    }
+  },
+  "native_checks": {
+    "domain-guard": {
+      "passed": true,
+      "report_sha256": "2238974c10a056c8d4f5b6c39600835756bf34ddae18ffb6c0108c1333d326f0",
+      "log_sha256": "8791a8f8e31bbeedfac4751538f1d6211225b77f5adf49bf830113d503c490c9"
+    },
+    "installed-default-route": {
+      "passed": true,
+      "report_sha256": "6c064143f9b6bf76f1731702c4dfb2ad3d5602174958f18154e062ccabeb43ec",
+      "log_sha256": "7ce861bb8690c3dee387e74c44577e4413501e0d35904a2a01c9c818468078d1"
+    },
+    "installed-stage": {
+      "passed": true,
+      "report_sha256": "22ada72c967bd493418131ec6735527cd0e2d8b48364808c0b8915634a105a95",
+      "log_sha256": "3bd916567d6240a5a0fc73527873d62a030b34775e324509afbceefe0f9f5e31"
+    },
+    "installed-replay": {
+      "passed": true,
+      "report_sha256": "a1372c8edc6c2910c600986c6245d5953c8ce1d8a48f7933eb5574f7743725b5",
+      "log_sha256": "d37df4f2c37a9a9999c9f7f2155195d27b1bed662bfa08052f5ec93398eb9fae"
+    },
+    "import-after": {
+      "passed": true,
+      "report_sha256": "7f5736b87dee294eb97ce60833dfba46e5d075da1ce26ce63b0e5da53e0f15b0",
+      "log_sha256": "21dd471d21625b5ea5252bab45231a0c67468f100229c919685ad5658a88ad61"
+    },
+    "import-before": {
+      "passed": true,
+      "report_sha256": "f9759760b6ce907e226984b916ffec53da9ff803e69adb6cc2ac25a8b01f06dc",
+      "log_sha256": "5472df7ea5b85549bad380f4192b0ea9edcb68a94b13a8a3474736a7e82f627a"
+    },
+    "installed-lifecycle": {
+      "passed": true,
+      "report_sha256": "6c3409355d30f469eee13af405e566a35fa3a0bd88d88201437010d627981489",
+      "log_sha256": "a6d08c70cbcca1fdfa8fb6821fc14c7c97c756fca75bdce89bf1b70a292d028c"
+    }
+  },
+  "automatic_home": {
+    "checked": {
+      "ok": true,
+      "engine_diagnostics": {
+        "error": 0,
+        "warning": 0
+      },
+      "report_sha256": "e993b57697b8af59ed2e624a1f85b51bb09b4f6a1b684bc02864b1621e29a259",
+      "engine_log_sha256": "386ae6b74c594b483bc72e89610f581f7daf6cdf4c22311c31fd1c0d0abd23f2"
+    },
+    "complete": true,
+    "actual_audio": "CoreAudio",
+    "renderer": "mobile",
+    "window": [
+      2880,
+      1800
+    ],
+    "vsync_mode": 1,
+    "first_draw_tick": 15,
+    "backend": {
+      "identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+      },
+      "reason": "",
+      "requested": "native"
+    },
+    "returned_to_home": {
+      "audio_released": true,
+      "elapsed_usec": 21995,
+      "preparation_drained": true,
+      "remaining_playbacks": 0,
+      "settings_removed": true,
+      "timeout_usec": 1000000,
+      "tracked_playbacks": 2
+    },
+    "report_sha256": "c180d697791a583bea3ffefca458feddf52f407d7ea531de7b3e4c3a4fed576c"
+  },
+  "other_installation": {
+    "checked": {
+      "ok": true,
+      "engine_diagnostics": {
+        "error": 0,
+        "warning": 0
+      },
+      "report_sha256": "ba9a31fee2b35f334f27f9a0c506220d9d9c587458368c4917c5ff3b01b7af02",
+      "engine_log_sha256": "b27c6a1438f1e0521e5b531257573694525250953a341db5a1715a2cae0b2c19"
+    },
+    "aircraft": "f4u-corsair-250",
+    "context_calls": 4,
+    "domain": {
+      "aircraft": "f4u-corsair-250",
+      "battery": "ideal",
+      "ok": true,
+      "profile": "production",
+      "reason": "",
+      "start": "airborne",
+      "start_sha256": "e42a66c72a7510ccebd875bffa4fa20d822bf7860d07fe07ec6d9b99eb9b646f",
+      "weather": "calm"
+    },
+    "path": "res://data/aircraft/f4u_corsair_250.json",
+    "stage_calls": 16,
+    "status": {
+      "identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+      },
+      "reason": "",
+      "requested": "native"
+    },
+    "ticks_advanced": 4
+  },
+  "hosted_install_refused_on_physical_os": {
+    "hosted_os": "27.0.1",
+    "hosted_os_build": "26A434",
+    "hosted_binary": "3a54a12265367c7b3cbd484d6ae6d231de975e61e1ff3c4cca89aae6223665ba",
+    "first_default_attempt_log_sha256": "3aee952ea7999e93b83a1802ae98a2918ecf2b183051f432fd1df0047e0d3084",
+    "observed_reason": "native stage requires the exact verified macOS version and build"
+  },
+  "linux_local_fleet": {
+    "checks": 638,
+    "failures": 0,
+    "checked": {
+      "report_sha256": "c5db90edd2a2c79e92c7f2cf69c08d739306809adeba51d3dcd6f751fa5f5e92",
+      "log_sha256": "5b2f111181d6dbcd57fd4731e94ac2ea1a6a04d41fbc39d90a2f1adce4ced565"
+    }
+  },
+  "integrated_linux_install": {
+    "sha256": "88e0a5eae76b42dd639b3179ca93ceabd77982e2b3216880e851513c0b0db480",
+    "mirrored_sources": 145,
+    "oracle_records": 19,
+    "installation_receipt_sha256": "5bd2245cf91f9ff5c3d3d5ca041958565e5b3c6b2fd28d64544f00433b6e47d2",
+    "linux_session_checks": 368,
+    "session_pass": true,
+    "session_report_sha256": "d8679ff22e67fc0b6886d8e2141eb0229dbfaeb871efeff67677d76621ad1ffa",
+    "session_log_sha256": "a5ecdaf1e0be5e264afe023bf96e925a485c375b809c3404ed6648dc46f7f23c"
+  }
+}

@@ -1,0 +1,274 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 4d7811e..e165723 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3916,8 +3916,22 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 	const uint32_t openrc_rt_tlas_index = uniforms.size();
+ 	uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_ACCELERATION_STRUCTURE, OPENRC_RT_TLAS_BINDING, openrc_rt.scene_tlas.is_valid() ? openrc_rt.scene_tlas : openrc_rt.empty_tlas));
+ 	uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_UNIFORM_BUFFER, OPENRC_RT_UBO_BINDING, openrc_rt.uniform_buffer));
++	if (openrc_rt.surface_table_available) {
++		// A zero count prevents reads. The probe layout still requires a valid storage buffer.
++		RID surface_binding = openrc_rt.ubo.surface_table_count ? openrc_rt_engine.surface_table : scene_state.lightmap_buffer;
++		uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_STORAGE_BUFFER, OPENRC_RT_SURFACE_BINDING, surface_binding));
++	}
+ 
+ 	RID uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	if (uniform_set.is_null() && openrc_rt.ubo.surface_table_count != 0) {
++		// Retry ordinary packed hit colours on the same TLAS before giving up on the scene.
++		openrc_rt_engine.surface_table_count = 0;
++		openrc_rt_engine.surface_table_result = "binding_failed";
++		openrc_rt.ubo_dirty = true;
++		_openrc_rt_update_resources();
++		uniforms[openrc_rt_tlas_index + 2].set_id(0, scene_state.lightmap_buffer);
++		uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	}
+ 	if (uniform_set.is_null() && openrc_rt.scene_tlas.is_valid()) {
+ 		// The application freed its TLAS without clearing it: fall back to the empty TLAS.
+ 		ERR_PRINT("OpenRC ray tracing: the scene TLAS is no longer valid; ray-traced sun visibility is disabled until a new scene is set.");
+@@ -3951,6 +3965,7 @@ void RenderForwardClustered::_openrc_rt_update_resources() {
+ 	if (openrc_rt.ubo_dirty) {
+ 		// Instance custom indices are caster colours only in the engine scene; an application TLAS uses them as it likes.
+ 		// Every change of the engine scene's state publishes and so reaches this upload.
++		openrc_rt.ubo.surface_table_count = _openrc_rt_surface_table_count();
+ 		openrc_rt.ubo.specular_hit_color = openrc_rt.specular_hit_color ? (openrc_rt_engine.enabled ? 2u : 1u) : 0u;
+ 		// 0015: only the engine scene marks partially covering instances. Without one in its TLAS every ray keeps the
+ 		// opaque-only traversal of the earlier patches (an application TLAS included).
+@@ -5655,7 +5670,11 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+-	openrc_rt.ubo.debug_flags = (uint32_t)p_flags & 3u; // 0018: bit 1 turns off the quad sharing of ambient and specular rays.
++	const uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE) : 3u);
++	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE)) {
++		_openrc_rt_clear_surface_table();
++	}
++	openrc_rt.ubo.debug_flags = flags;
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+@@ -5769,6 +5788,22 @@ bool RenderForwardClustered::_openrc_rt_engine_create_sbt() {
+ 	return true;
+ }
+ 
++uint32_t RenderForwardClustered::_openrc_rt_surface_table_count() const {
++	const OpenRCRTEngineScene &engine = openrc_rt_engine;
++	return engine.enabled && engine.tlas_valid && openrc_rt.scene_tlas == engine.tlas ? engine.surface_table_count : 0;
++}
++
++void RenderForwardClustered::_openrc_rt_clear_surface_table() {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	engine.surface_table_count = 0;
++	engine.surface_table_result = "pending";
++	engine.surface_colors.reset();
++	if (engine.surface_table.is_valid()) {
++		RD::get_singleton()->free_rid(engine.surface_table); // RD retires in-flight uses.
++		engine.surface_table = RID();
++	}
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+ 	RenderingDevice *rd = RD::get_singleton();
+@@ -5790,6 +5825,7 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 		rd->free_rid(engine.tlas);
+ 		engine.tlas = RID();
+ 	}
++	_openrc_rt_clear_surface_table();
+ 	engine.tlas_capacity = 0;
+ 	engine.tlas_valid = false;
+ 	engine.sphere_count = 0;
+@@ -6025,6 +6061,29 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	}
+ 	r_status["caster_spheres"] = spheres;
+ 	r_status["debug_flags"] = (int64_t)ubo.debug_flags;
++	r_status["surface_table_requested"] = openrc_rt.surface_table_requested;
++	r_status["surface_table_available"] = openrc_rt.surface_table_available;
++	const char *reason = engine.surface_table_result;
++	if (!openrc_rt.surface_table_requested) {
++		reason = "not_requested";
++	} else if (!openrc_rt.available) {
++		reason = "scene_queries_unavailable";
++	} else if (!openrc_rt.surface_table_available) {
++		reason = "descriptor_limit";
++	} else if (!(ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE)) {
++		reason = "debug_off";
++	} else if (!engine.enabled) {
++		reason = "engine_scene_off";
++	} else if (engine.tlas_valid && engine.tlas_instances == 0) {
++		reason = "empty";
++	} else if (!engine.tlas_valid || openrc_rt.scene_tlas != engine.tlas) {
++		reason = "unpublished";
++	} else if (engine.tlas_instances > OPENRC_RT_SURFACE_CAPACITY) {
++		reason = "capacity_exceeded";
++	}
++	r_status["surface_table_reason"] = reason;
++	r_status["surface_table_count"] = (int64_t)_openrc_rt_surface_table_count();
++	r_status["surface_table_bytes"] = engine.surface_table.is_valid() ? (int64_t)(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t)) : 0;
+ 	r_status["traced_instances"] = (int64_t)engine.traced_instances;
+ 	r_status["instances_partial"] = (int64_t)engine.instances_partial;
+ 	r_status["excluded_from_shadow_maps"] = (int64_t)engine.excluded_from_shadow_maps;
+@@ -6449,6 +6508,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	}
+ 	engine.last_blas_builds = builds;
+ 	engine.tlas_instances = engine.instances.size();
++	engine.surface_table_count = 0; // Never carry a prior build's lookup into this TLAS.
+ 
+ 	// MultiMesh batches this update did not see (freed, unmarked, hidden, refused) drop their cached instances.
+ 	engine.multimesh_unused.clear();
+@@ -6487,6 +6547,25 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.tlas_valid = rd->tlas_build(engine.tlas, engine.instances) == OK;
+ 	if (!engine.tlas_valid) {
+ 		engine.error = "TLAS build failed";
++	} else if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && engine.tlas_instances > 0 && engine.tlas_instances <= OPENRC_RT_SURFACE_CAPACITY) {
++		// MultiMesh expansion and failed-surface rollback are complete. A failed upload leaves ordinary packed colour active.
++		if (engine.surface_table.is_null()) {
++			engine.surface_table = rd->storage_buffer_create(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
++		}
++		if (engine.surface_table.is_valid()) {
++			engine.surface_colors.resize(engine.tlas_instances);
++			for (uint32_t i = 0; i < engine.tlas_instances; i++) {
++				engine.surface_colors[i] = engine.instances[i].id;
++			}
++			if (rd->buffer_update(engine.surface_table, 0, engine.tlas_instances * sizeof(uint32_t), engine.surface_colors.ptr()) == OK) {
++				engine.surface_table_count = engine.tlas_instances;
++				engine.surface_table_result = "ready";
++			} else {
++				engine.surface_table_result = "upload_failed";
++			}
++		} else {
++			engine.surface_table_result = "allocation_failed";
++		}
+ 	}
+ 
+ 	// Caster spheres, at most OPENRC_RT_MAX_SPHERES. While no instance sphere changed (nothing moved), the last
+@@ -6610,12 +6689,21 @@ RenderForwardClustered::RenderForwardClustered() {
+ 			// OpenRC (experimental): the scene shader traces the sun's visibility with inline ray queries.
+ 			// Opt-in at startup; without it the scene shader and its uniform sets are unchanged.
+ 			bool openrc_rt_requested = GLOBAL_GET("rendering/openrc/ray_tracing/scene_queries");
++			openrc_rt.surface_table_requested = GLOBAL_GET("rendering/openrc/ray_tracing/surface_table_probe");
+ 			if (openrc_rt_requested) {
+ 				if (RD::get_singleton()->has_feature(RD::SUPPORTS_RAY_QUERY) && OS::get_singleton()->get_current_rendering_driver_name() == "vulkan") {
+ 					// rayQueryEXT requires GLSL 4.60 in the fragment stage.
+ 					if (scene_shader.shader.replace_fragment_template_text("#version 450", "#version 460")) {
+ 						defines += "\n#define OPENRC_RT_QUERY\n";
+ 						openrc_rt.available = true;
++						if (openrc_rt.surface_table_requested) {
++							// Forward+ declares eight SSBOs in set 0, up to four in set 1 with this probe, and one in set 2.
++							RenderingDevice *rd = RD::get_singleton();
++							if (rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE) >= 13 && rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET) >= 13) {
++								defines += "\n#define OPENRC_RT_SURFACE_TABLE\n";
++								openrc_rt.surface_table_available = true;
++							}
++						}
+ 						// 0016: from now on every omni and spot light's LightData::pad[0] holds its list slot (0 = not listed).
+ 						RendererRD::LightStorage::get_singleton()->openrc_rt_light_slots = true;
+ 					} else {
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 7b927b0..89cea0a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -849,6 +849,10 @@ private:
+ 		bool tlas_valid = false; // The TLAS was built from live BLAS only.
+ 		RID tlas;
+ 		uint32_t tlas_capacity = 0;
++		RID surface_table; // Debug-only packed colours in the final TLAS instance order.
++		LocalVector<uint32_t> surface_colors;
++		uint32_t surface_table_count = 0;
++		const char *surface_table_result = "pending";
+ 		uint32_t sphere_count = 0; // Spheres of the last update, already in the UBO.
+ 
+ 		// Stock tlas_build() refuses an instance without a hit-SBT range even for ray queries, so one minimal
+@@ -925,6 +929,8 @@ private:
+ 	void _openrc_rt_engine_finish();
+ 	bool _openrc_rt_engine_create_sbt();
+ 	void _openrc_rt_engine_release();
++	void _openrc_rt_clear_surface_table();
++	uint32_t _openrc_rt_surface_table_count() const;
+ 	void _openrc_rt_engine_publish();
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+ 	void _openrc_rt_engine_build_blas(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceBLAS &r_surface);
+@@ -975,7 +981,7 @@ private:
+ 		// 0017: fraction of a foliage receiver's sun and lamp shadow rays that meet partially covering casters (0 = they
+ 		// pass every one, 1 = full self-shadowing); set with openrc_rt_set_coverage_self_shadow(), 0 by default.
+ 		float coverage_self_shadow;
+-		uint32_t debug_pad[1];
++		uint32_t surface_table_count;
+ 		// 0016: emissions of the engine scene's emissive casters (linear colour times energy in xyz; w 0), named by the slot
+ 		// in bits 8-15 of an opaque TLAS instance's shader binding table record offset. The shader adds the exposure.
+ 		float emissions[32][4];
+@@ -988,6 +994,9 @@ private:
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+ 		OPENRC_RT_UBO_BINDING = 40,
++		OPENRC_RT_SURFACE_BINDING = 41,
++		OPENRC_RT_DEBUG_SURFACE_TABLE = 4,
++		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_MAX_SPHERES = 16,
+ 		OPENRC_RT_MAX_LIGHTS = 16, // 0016: was 8. Equal to RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS.
+ 		OPENRC_RT_MAX_EMISSIONS = 32, // 0016: distinct caster emissions per engine-scene build.
+@@ -1003,6 +1012,8 @@ private:
+ 
+ 	struct OpenRCRayTracing {
+ 		bool available = false; // The scene shader was built with OPENRC_RT_QUERY.
++		bool surface_table_requested = false;
++		bool surface_table_available = false; // The scene shader was built with OPENRC_RT_SURFACE_TABLE.
+ 		RID scene_tlas; // Application-owned; never freed here.
+ 		RID empty_tlas; // Renderer-owned fallback with no instances, created on first use.
+ 		RID uniform_buffer;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index d1eb8f4..f8006ab 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -886,6 +886,12 @@ void main() {
+ 
+ layout(set = 1, binding = 39) uniform accelerationStructureEXT openrc_rt_tlas;
+ 
++#ifdef OPENRC_RT_SURFACE_TABLE
++layout(set = 1, binding = 41, std430) readonly buffer OpenRCSurfaceTable {
++	uint colors[];
++} openrc_surface_table;
++#endif
++
+ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	vec3 sun_direction; // World space, unit length, from the surface toward the sun.
+ 	float tan_angular_radius;
+@@ -915,7 +921,7 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint debug_flags; // Bit 0: every early-out by bounds passes (developer check of their conservativeness).
+ 	uint coverage_rays; // Ray types that meet partially covering casters: 1 sun, 2 positional lights, 4 ambient, 8 specular.
+ 	float coverage_self_shadow; // 0017: fraction of a foliage receiver's sun and lamp rays that meet partially covering casters.
+-	uint debug_pad2;
++	uint surface_table_count;
+ 	// 0016: emissions of emissive casters (linear colour times energy in xyz), named by slot (index + 1) in bits 8-15 of
+ 	// an opaque TLAS instance's shader binding table record offset; multiplied by the exposure where they are reflected.
+ 	vec4 emissions[32];
+@@ -1642,7 +1648,17 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 			if (openrc_rt.specular_hit_color != 0u) {
+ 				// Only the engine scene stores caster colours in the custom index; mode 1 shades every hit grey.
+ 				uint custom_index = openrc_rt.specular_hit_color == 2u ? uint(rayQueryGetIntersectionInstanceCustomIndexEXT(ray_query, true)) : 0u;
+-				blocked_albedo += weight * openrc_rt_caster_albedo(custom_index);
++				vec3 hit_albedo = openrc_rt_caster_albedo(custom_index);
++#ifdef OPENRC_RT_SURFACE_TABLE
++				if (openrc_rt.surface_table_count > 0u) {
++					uint ordinal = uint(rayQueryGetIntersectionInstanceIdEXT(ray_query, true));
++					if (ordinal < openrc_rt.surface_table_count) {
++						// The channel swap distinguishes an actual table read from the ordinary custom-index path.
++						hit_albedo = openrc_rt_caster_albedo(openrc_surface_table.colors[ordinal]).bgr;
++					}
++				}
++#endif
++				blocked_albedo += weight * hit_albedo;
+ 				// 0016: an emissive caster's own light, added to its lit colour as the raster adds EMISSION. The slot lives in
+ 				// bits 8-15 of the record offset of opaque instances (bits 0-7, 0015's coverage, are 0); partially covering
+ 				// instances carry none. Removed by the specialization while no emissive caster is traced.
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 3079926..a5806b2 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3760,6 +3760,7 @@ void RenderingServer::init() {
+ 
+ 	// OpenRC (experimental): build the Forward+ scene shader with inline ray queries for the sun's visibility.
+ 	GLOBAL_DEF_RST("rendering/openrc/ray_tracing/scene_queries", false);
++	GLOBAL_DEF_RST("rendering/openrc/ray_tracing/surface_table_probe", false);
+ 
+ 	GLOBAL_DEF_RST("rendering/textures/default_filters/use_nearest_mipmap_filter", false);
+ 	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/textures/default_filters/anisotropic_filtering_level", PROPERTY_HINT_ENUM, String::utf8("Disabled (Fastest),2× (Faster),4× (Fast),8× (Average),16× (Slow)")), 2);

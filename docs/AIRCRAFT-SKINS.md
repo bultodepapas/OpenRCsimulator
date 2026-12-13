@@ -11,6 +11,8 @@ identifies its model and follows the browser language.
 
 ## Player flow
 
+Home picks a paint the first time you view each vehicle in a session. With several paints available, it skips the last one shown. Choose **Change skin** to try paints on the model. **Add favorite** makes the current paint the starting choice for that vehicle on future launches. Trying another paint keeps the favorite. Select the starred paint and choose **Remove favorite** to resume random selection.
+
 1. Choose a model on **Flight** or in **Vehicles**. Select **Change skin → Create a skin → Save skin template…**.
    Extract the ZIP and keep an untouched copy.
 2. Open `guide.html`. For the image route, give the assistant `kit.json`, the
@@ -24,8 +26,7 @@ identifies its model and follows the browser language.
    `python pack_image.py --output my-design.orskin --label "My design"`.
    A coding assistant with Python can package it; Blender is not required.
 5. **Change skin → Load new skin…** imports the `.orskin` and selects it. Inspect
-   Home, flight, both sides, undersides and moving surfaces. Selection persists
-   across restarts; choosing the original paint restores stock appearance.
+   Home, flight, both sides, undersides and moving surfaces. Use **Add favorite** to start with the imported paint on future launches.
    Rejected imports retain the current choice.
 
 A PNG is an image and a `.blend` is an editable project; the simulator imports

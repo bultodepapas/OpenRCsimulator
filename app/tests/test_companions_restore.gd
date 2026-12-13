@@ -41,9 +41,14 @@ func _run() -> void:
 	flight.companion_config.seed = 20261020
 	root.add_child(flight)
 	flight.set_process(false)
+	var admitted: bool = flight.companion_status().active == 1 and is_instance_valid(flight.companions)
+	_check("production Main admits a real companion (%s)" % flight.startup_error, admitted)
+	if not admitted:
+		_close(flight)
+		_finish()
+		return
 	flight.session.set_physics_process(false)
 	flight.session.sim.set_physics_process(false)
-	_check("production Main admits a real companion", flight.companion_status().active == 1)
 	flight.remove_companions_now()
 	var saved: Dictionary = flight.checkpoint()
 	_check("Remove allows a real tick-zero paired checkpoint", not saved.is_empty()
@@ -215,7 +220,8 @@ func _run() -> void:
 	_finish()
 
 func _close(flight: Node) -> void:
-	flight.recorder.detach()
+	if is_instance_valid(flight.recorder):
+		flight.recorder.detach()
 	if flight._engine_audio != null:
 		flight._engine_audio.stop()
 		flight._engine_audio.stream = null

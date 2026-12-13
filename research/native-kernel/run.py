@@ -62,7 +62,7 @@ HARNESS_OPTIONS = {
     "weather_oracle.gd": set(), "electric_oracle.gd": set(),
     "wake_oracle.gd": set(), "weather_stage_oracle.gd": {"ticks", "include-spatial"}, "glow_oracle.gd": set(),
     "wake_spatial_oracle.gd": set(),
-    "helicopter_oracle.gd": set(), "helicopter_stage_oracle.gd": {"ticks"}, "liquid_oracle.gd": set(), "gear_oracle.gd": set(),
+    "helicopter_oracle.gd": set(), "helicopter_stage_oracle.gd": {"ticks", "time-lake"}, "liquid_oracle.gd": set(), "gear_oracle.gd": set(),
     "electric_stage_oracle.gd": {"ticks"}, "liquid_stage_oracle.gd": {"ticks"}, "glow_stage_oracle.gd": {"ticks"},
     "prescribed_stage_oracle.gd": {"ticks"},
     "legacy_ground_oracle.gd": {"ticks"},

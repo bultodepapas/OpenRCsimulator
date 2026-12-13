@@ -130,8 +130,8 @@ static func prepare(session: Node, builder: Callable) -> Dictionary:
 ## Rotorcraft provide separate prepared helicopter and weather inputs. Their
 ## reference stage and lifecycle/layout are distinct from fixed-wing sessions.
 static func prepare_helicopter(session: Node) -> Dictionary:
-	if not is_instance_valid(session.environment) or not session.environment.lake.is_empty():
-		return {ok = false, reason = "native helicopter terrain does not support lakes"}
+	if not is_instance_valid(session.environment) or not session._lake_identity_valid():
+		return {ok = false, reason = "invalid helicopter lake identity"}
 	var weather: Dictionary = NativeWeather.prepare_helicopter(session)
 	if not weather.get("ok", false):
 		return {ok = false, reason = str(weather.get("reason", "helicopter weather refused"))}
@@ -139,7 +139,7 @@ static func prepare_helicopter(session: Node) -> Dictionary:
 	if session.sim.model.stage != expected_stage:
 		return {ok = false, reason = "mismatched helicopter reference stage owner"}
 	var snapshot: Dictionary = HelicopterAdapter.snapshot(session)
-	if snapshot.get("format") != "openrc-nk3-helicopter-snapshot-v1" \
+	if snapshot.get("lake", {}) != session.environment.lake \
 			or var_to_bytes(snapshot.get("context")) != var_to_bytes(session.aircraft.context) \
 			or var_to_bytes(snapshot.get("skids")) != var_to_bytes(session.aircraft.skids) \
 			or var_to_bytes(snapshot.get("surfaces")) != var_to_bytes(session.environment.surfaces):

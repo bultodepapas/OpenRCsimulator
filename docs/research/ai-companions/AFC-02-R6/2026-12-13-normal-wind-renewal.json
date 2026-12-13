@@ -1,0 +1,157 @@
+{
+  "scope": "AFC-02-R6 Club companion admission for Normal wind on Linux x86_64, headless, with Dummy audio.",
+  "source_commit": "b3491cf4559f4d9938400ca391fc3fddec0d78b9",
+  "previous_receipt": "2026-12-13-quit-audio-combined-renewal.json",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "behavior_manifest": {
+    "declared_sources": 16,
+    "changed_sources": {
+      "res://app_root.gd": {
+        "old_sha256": "456f182855cc0209210730ded66d418403416b15028c0785ea9be48ff969fd92",
+        "accepted_sha256": "3322e8708280a9458d7ca81ee2c8ce35f3c7ef9b7313be0d45bf2b349e72869c"
+      },
+      "res://main.gd": {
+        "old_sha256": "41df5aa645ec0628b2cfe2aa94ee6bf69f6168f2932e436b52b8d394504b173d",
+        "accepted_sha256": "e87795c46415601ba75309f6141427719df2fa9c20e0632c07a8d17d1ffcf4e4"
+      }
+    },
+    "prior_sha256": "e93939e6ab4c4b86c13461806bec6dc9dcc0265eec6090db12ac4887c643db7d",
+    "accepted_sha256": "adde0da2ab90bf981b5983e010291086c1284f03c7ead9e47fd93d89a415c778",
+    "accepted_profile_sha256": "cd828fef9a2373f65fe4c24878ebb3d8396f2f7e272e879bcda2a003894dc570",
+    "solver_sha256": "48f390babbe4eac9c2550629f586285353dbe6aa3bb58bd753220881cdc05dd6",
+    "weather_preset_source_sha256": "1548125f973abfb614086d34946430eda22ecd604f4cd34e83b48084ffbdde83"
+  },
+  "source_changes": "Main resolves explicit CLI wind presets from the player catalog and presents the Club mountain shower and optional balloon. AppRoot passes the aircraft family to Conditions and resolves first-run display options against the current adapter.",
+  "admission_checks": {
+    "negative_control": "The previous production profile accepted its solver and refused the changed Main and AppRoot. OPENRC_BEHAVIOR_EXPECT_REFUSAL=1 checked this source refusal. The intermediate AppRoot pin also rejected the later display change before the final run.",
+    "pre_renewal_profile_log_sha256": "a29428b32f5003b7a2615eafda4d5a0f40562e80851426c6a6cacd0a92514187",
+    "source_freeze": "All 16 manifest entries and the player preset matched the recorded commit and the frozen run inputs after verification.",
+    "runner": "python3 tools/godot/run_checked.py --require-text MARKER -- ENGINE --headless --path app --audio-driver Dummy --script SCRIPT",
+    "strict_shell": "A scratch copy of test_companions_shell.gd removed accept_current_solver_for_tests(), checked installed Normal settings on the player and each companion, and passed --weather=normal on the direct route. The restore suite also removed the editor override.",
+    "strict_shell_sha256": "c9db6e261cad6fba8512a75c4853cfcc6e527777e49cdaf634c008971fe49ef1",
+    "strict_restore_sha256": "7b9908fdddd2b33558643044b0a02c5cf1160460555d5128642557cd9e23b4d1",
+    "home_player_backend": {
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "51dbb6e67efbb74f24eca7222c21dd878614f59044a5b311e686761006da5ff2",
+      "source_sha256": "5ee52b87c2ea5567072ab7bc4c1b639a8163777dcaf08602b0f5b6913c9fd964",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+    },
+    "home_companion_backend": "gdscript_reference",
+    "rotorcraft_check": "test_wind_presets opened Conditions through AppRoot and matched the Normal label to the helicopter wind.",
+    "checks": {
+      "profiles": {
+        "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+      },
+      "manifest": {
+        "completion": "companion behavior manifest: 39 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+      },
+      "strict-shell": {
+        "completion": "Companions shell: 0 failed",
+        "warnings": 3,
+        "log_sha256": "465a16cae3694c392e0cc560dad8f735958d6afbdb8cf1d36904c03902685bbd"
+      },
+      "strict_restore": {
+        "completion": "companion restore lifecycle: 36 checks, 0 failed",
+        "warnings": 3,
+        "log_sha256": "2600fc742c9952991220a69723f07129579528ac61569677e3aba7a6997a3f7c"
+      },
+      "manager": {
+        "completion": "companions manager: 53 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+      },
+      "record": {
+        "completion": "companions record: 156 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "c5898c9722c4031b214fdbdf98151c5e0fa95ecf82710c465489d1147734f32e"
+      },
+      "seeds_timing": {
+        "completion": "companions seeds and timing: 83 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "dffcbe933a4745fad0ee5f38c77134fd0d3aca50f9ce0a1409fc2d8cdef84ef4"
+      },
+      "draft_refresh": {
+        "completion": "companions draft refresh: 60 checks, 0 failed",
+        "warnings": 3,
+        "log_sha256": "9c2ff4b89e0e90dd90b8b508a7313bc76d4c413bdbaca0c9c31373840915978c"
+      },
+      "wind-presets": {
+        "completion": "Wind presets: 191 checks, 0 failed",
+        "warnings": 3,
+        "log_sha256": "18e43ce0d995356e4071f94c4af2d05a322b7d891bce370206e176ea7bbe8132"
+      },
+      "calm": {
+        "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+        "warnings": 0,
+        "log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e"
+      },
+      "normal": {
+        "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+        "warnings": 0,
+        "log_sha256": "56755c1fce5fb3e5e159fff0d07ae2acf9a6dab45234434a0d12521bc18a5c11"
+      },
+      "pre_renewal_refusal": {
+        "completion": "companion behavior manifest: 8 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+      }
+    }
+  },
+  "production": {
+    "script": "research/ai-companions/production_probe.gd",
+    "script_sha256": "18132874839a83564d3e656990c9137de4e02be5acb78ebe176ecf8f816c60cc",
+    "arguments": [
+      "--out=<new file>",
+      "--expect-world=f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664"
+    ],
+    "companions": 3,
+    "traffic_seed": 1,
+    "tick_rate_hz": 240,
+    "minimum_required_clearance_m": 20,
+    "runs": {
+      "calm": {
+        "report_sha256": "f877288fd57dfd55222afba5f7cb388a069e52539b9181b81ffc033844c1605d",
+        "ticks": 28800,
+        "minimum_clearance_m": 34.5677852280569,
+        "matches_previous_report_bytes": true
+      },
+      "normal": {
+        "report_sha256": "2e85282efd0d6602cb2d3c7463f1d2d1fffd2bd7537100a8710776c96496ca20",
+        "ticks": 28800,
+        "minimum_clearance_m": 34.4551105509507,
+        "installed_weather": {
+          "format": "openrc-weather v2",
+          "from_deg": 70.0,
+          "gust_delay_s": 2.0,
+          "gust_duration_s": 4.5,
+          "gust_mps": 0.6,
+          "gust_period_s": 12.0,
+          "gust_up_mps": 0.15,
+          "speed_mps": 1.5,
+          "turbulence_rms_mps": [
+            0.15,
+            0.15,
+            0.08
+          ],
+          "turbulence_seed": 20261011,
+          "turbulence_tau_s": 1.7
+        },
+        "player_backend": "gdscript_reference",
+        "companion_backends": [
+          "gdscript_reference",
+          "gdscript_reference",
+          "gdscript_reference"
+        ]
+      }
+    },
+    "normal_probe": "The same probe loaded res://environment/weather_presets.gd, called player.setup_weather(preset(\"normal\")) before player.reset(), verified the installed configuration and recorded each session backend. Both runs kept the same field, lake, collision inventory, steps and clearance checks.",
+    "normal_probe_sha256": "d591a807a40086f9e17803a3b542e72073b2d71ef103fa4dceaee03993e05be6"
+  },
+  "limits": "Headless admission and flight simulation cover this Club configuration. Pilot handling, rendered scenery and hardware performance require separate evaluation."
+}

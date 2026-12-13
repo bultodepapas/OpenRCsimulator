@@ -88,7 +88,7 @@ func _run() -> void:
 	check("Pause continue displays selected controller glyph", app.pause_menu.continue_button.icon != null)
 	var session: Node = app.flight.session
 	var hint: Node = app.flight.get_node_or_null("FirstFlightHint")
-	check("controller flight hides the inapplicable keyboard flight hint", hint == null or not hint.visible)
+	check("the first-flight gamepad card waits for active flying", hint != null and hint.input_kind == "gamepad" and not hint.visible)
 	check("paused initial flight shows declared resume power", app.pause_menu.controller_value_label.visible and app.pause_menu.controller_value_label.text.contains("%.0f%%" % (session._pending_controller_start * 100.0)))
 	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
 		await ui.joy_axis(axis, 0.0)
@@ -97,6 +97,9 @@ func _run() -> void:
 	app.pause_menu.continue_button.grab_focus()
 	await button(JOY_BUTTON_A)
 	check("A Continue resumes only after arming", app.pause_menu == null and not session.sim.paused)
+	check("gamepad hint shows the installed mappings", hint.visible and hint.find_children("*", "Label", true, false).size() == 3)
+	hint.finish()
+	check("dismissing the gamepad card leaves the keyboard tutorial available", app.preferences.first_flight_hints == {"airplane/gamepad": true})
 	observe_flight_switches_off() # aircraft capabilities make its rate binding live at flight admission
 	var old_view: String = app.flight._rig.view
 	await button(JOY_BUTTON_Y, 14)
@@ -242,14 +245,32 @@ func _test_helicopter_flow() -> void:
 	app.open_controls()
 	var setup: Node = app.screens.top()
 	check("Home helicopter settings show its automatic arm binding", setup._action_bindings.helicopter_arm.get("button", -1) == JOY_BUTTON_A)
-	setup.request_close()
+	setup._apply_preset("trigger_absolute")
+	check("Home saves the fixed-wing trigger profile before a helicopter launch", setup._save_profile())
 	await ui.settle()
 	app.start_flight()
 	await ui.settle() # the shared shell opens initial Pause on a deferred call
 	check("helicopter starts through the shared shell", app.flight != null and app.pause_menu != null)
-	if app.flight == null: return
-	observe_flight_switches_off() # synthetic OFF evidence for the new activity bindings
+	if app.flight == null or app.pause_menu == null: return
 	var session: Node = app.flight.session
+	app.continue_flight()
+	await ui.settle()
+	check("rejected helicopter profile holds tick zero and explains how to recover", app.screens.is_top("pause") \
+		and session._controller_lost and session.sim.paused and session.sim.tick == 0 \
+		and app.pause_menu.controller_recovery_button.has_focus() and "collective" in app.pause_menu.status_label.text)
+	if not app.screens.is_top("pause"): return
+	var flight_bindings: Dictionary = app._controller_bindings(15, true)
+	check("rejected pad has no flight buttons while its menu role still accepts", flight_bindings.helicopter_arm.type == "unbound" \
+		and flight_bindings.helicopter_mode.type == "unbound" and flight_bindings.helicopter_trainer.type == "unbound" \
+		and flight_bindings.helicopter_hold.type == "unbound" and app._controller_bindings(15).accept.type == "button")
+	await button(JOY_BUTTON_A)
+	check("recovery action opens Controls with the same pad", app.screens.is_top("controls"))
+	if not app.screens.is_top("controls"): return
+	setup = app.screens.top()
+	setup._apply_preset("mode2")
+	check("compatible profile saves back to Pause", setup._save_profile() and app.screens.is_top("pause") \
+		and session.sim.tick == 0 and session.sim.paused and session.radio.connected and not session._controller_lost)
+	observe_flight_switches_off() # synthetic OFF evidence for the new activity bindings
 	session.set_physics_process(false)
 	session.sim.set_physics_process(false)
 	session.read_axis = func(_device: int, _axis: int) -> float: return 0.0

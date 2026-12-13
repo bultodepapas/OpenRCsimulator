@@ -1014,16 +1014,20 @@ static func view_exposure(target: Vector3, ground_share := 0.0) -> float:
 	if Atmosphere.state.is_empty():
 		return float(Spec.ATMOSPHERE.exposure)
 	var extra := 0.0
-	if not _lights.is_empty() and _night_profile != "off":
+	var activation: String = _night_options.field_activation
+	if not _lights.is_empty() and _night_profile != "off" and activation != "off":
 		var light_gain := 1.0
-		var upgraded_lights := LandscapeOptions.enabled()
-		if upgraded_lights:
-			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = float(Atmosphere.state.sun_elevation_deg)})
-		# Daylight disables both artificial-light terms; avoid the per-frame fixture scan.
+		if activation == "auto":
+			var elevation := float(Atmosphere.state.sun_elevation_deg)
+			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = elevation}) if LandscapeOptions.enabled() else float(_legacy_lights_enabled(elevation))
+		# Extinguished fixtures contribute neither target light nor runway light.
 		if light_gain != 0.0 or not is_finite(ground_share) or not target.is_finite():
-			extra = FieldLights.illuminance_point(_lights, target) + clampf(ground_share, 0.0, 1.0) * ADAPT_GROUND_WEIGHT * _ground_light
-			if upgraded_lights:
-				extra *= light_gain
+			var ground_weight := clampf(ground_share, 0.0, 1.0) * ADAPT_GROUND_WEIGHT
+			var field_helper := _night_helper.get_ref() as AirfieldLighting if _night_helper != null else null
+			if is_instance_valid(field_helper) and field_helper.manages_direct_lights:
+				extra = light_gain * field_helper.metered_light(target, ground_weight)
+			else:
+				extra = light_gain * (FieldLights.illuminance_point(_lights, target) + ground_weight * _ground_light)
 	return float(SkyState.adapt(visual_state(), extra).exposure) # FW-MOON-06d: the eye follows the frame's sky
 
 

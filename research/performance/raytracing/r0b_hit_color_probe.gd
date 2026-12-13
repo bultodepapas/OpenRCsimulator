@@ -3,7 +3,7 @@
 ## with rendering/openrc/ray_tracing/scene_queries=true:
 ##   <lane godot> --path app --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 \
 ##       --script <absolute path to this file> -- --out=<dir> [--samples=1] [--range=3.0] [--max-roughness=0.4] \
-##       [--strength=1] [--sun=0.3]
+##       [--strength=1] [--sun=0.3] [--blocker-reference]
 ## A red box and a white box hover over a glossy dark metal floor under a uniform bright sky and a weak sun. Both boxes
 ## are marked as engine-scene casters, their own shadow casting off. One view is captured four times:
 ## - off: no specular term; the floor mirrors sky everywhere;
@@ -17,6 +17,8 @@
 ## - red_face / white_face: the boxes' front faces, for reference.
 ## Expected: occlusion darkens both reflections; hit_color makes the red one red-dominant and the white one neutral and
 ## bright; hit_default makes both neutral; the controls do not change.
+## --blocker-reference requires a nonzero sun and adds two captures with a sun blocker above the red face. The current packed-colour
+## path should keep its red reflection while the directly viewed face darkens. This is the control for L1.
 extends SceneTree
 
 const SETTLE := 12
@@ -43,6 +45,9 @@ var _frame := 0
 var _step := 0
 var _wait := 0
 var _mode := "off"
+var _modes: Array[String] = MODES.duplicate()
+var _blocker_reference := false
+var _fixed_sample_frame := -1
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _red: MeshInstance3D
@@ -58,6 +63,8 @@ func _initialize() -> void:
 			_out = argument.trim_prefix("--out=")
 			if _out.ends_with(".json"):
 				_out = _out.get_base_dir()
+		elif argument == "--blocker-reference":
+			_blocker_reference = true
 		elif argument.begins_with("--samples="):
 			_samples = clampi(int(argument.trim_prefix("--samples=")), 1, 4)
 		elif argument.begins_with("--range="):
@@ -68,6 +75,12 @@ func _initialize() -> void:
 			_strength = clampf(float(argument.trim_prefix("--strength=")), 0.0, 1.0)
 		elif argument.begins_with("--sun="):
 			_sun_energy = clampf(float(argument.trim_prefix("--sun=")), 0.0, 4.0)
+
+	if _blocker_reference:
+		_fixed_sample_frame = 0
+		_modes.append_array(["blocked_off", "blocked_hit_color"])
+		if _sun_energy <= 0.0:
+			_failed = "--blocker-reference needs a nonzero --sun"
 
 
 func _process(_delta: float) -> bool:
@@ -99,28 +112,36 @@ func _process(_delta: float) -> bool:
 		_wait -= 1
 		return false
 	if _step > 0:
-		_capture(MODES[_step - 1])
+		_capture(_modes[_step - 1])
 		if _failed != "":
 			return _finish()
-	if _step >= MODES.size():
+	if _step >= _modes.size():
 		return _finish()
-	_mode = MODES[_step]
-	if _mode == "hit_color" and not _colors_set:
-		# The application's rule: the caster's diffuse albedo colour, sRGB-encoded like BaseMaterial3D.albedo_color.
-		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _red.get_instance(), RED_ALBEDO)
-		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _white.get_instance(), WHITE_ALBEDO)
-		_colors_set = true
+	_begin_mode(_modes[_step])
 	_step += 1
 	_wait = SETTLE
 	return false
 
 
+func _begin_mode(mode: String) -> void:
+	_mode = mode
+	if _mode == "blocked_off":
+		_add_sun_blocker()
+	if _mode == "hit_color" and not _colors_set:
+		# The application's rule: the caster's diffuse albedo colour, sRGB-encoded like BaseMaterial3D.albedo_color.
+		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _red.get_instance(), RED_ALBEDO)
+		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _white.get_instance(), WHITE_ALBEDO)
+		_colors_set = true
+
+
 ## The sun, samples and frame index every frame, as the application's controller does; the specular setting per mode.
 func _send_frame() -> void:
 	var toward_sun := _sun.global_transform.basis.z if _sun != null else Vector3.UP
-	RenderingServer.call(&"openrc_rt_set_scene", RID(), toward_sun, 0.004625, 4, PackedVector4Array(), _frame)
-	var samples := 0 if _mode == "off" else _samples
-	var hit_color := _mode == "hit_default" or _mode == "hit_color"
+	# Hold patch 0018's ray rotation fixed across every arm of the blocker comparison.
+	var sample_frame := _fixed_sample_frame if _fixed_sample_frame >= 0 else _frame
+	RenderingServer.call(&"openrc_rt_set_scene", RID(), toward_sun, 0.004625, 4, PackedVector4Array(), sample_frame)
+	var samples := 0 if _mode in ["off", "blocked_off"] else _samples
+	var hit_color := _mode in ["hit_default", "hit_color", "blocked_hit_color"]
 	RenderingServer.call(&"openrc_rt_set_specular", samples, _range, _max_roughness, _strength, hit_color)
 
 
@@ -186,6 +207,7 @@ func _build_scene() -> void:
 		"max_roughness": _max_roughness,
 		"strength": _strength,
 		"sun_energy": _sun_energy,
+		"fixed_sample_frame": _fixed_sample_frame if _fixed_sample_frame >= 0 else null,
 		"floor": {"metallic": polished.metallic, "roughness": polished.roughness, "albedo": polished.albedo_color.to_html(false), "size_m": FLOOR_SIZE},
 		"boxes": {"size_m": BOX_SIZE, "red": {"centre": _vector(RED_CENTRE), "albedo": RED_ALBEDO.to_html(false)}, "white": {"centre": _vector(WHITE_CENTRE), "albedo": WHITE_ALBEDO.to_html(false)}},
 		"sky": SKY_COLOR.to_html(false),
@@ -212,6 +234,18 @@ func _box(world: Node3D, centre: Vector3, albedo: Color) -> MeshInstance3D:
 	return box
 
 
+func _add_sun_blocker() -> void:
+	var blocker := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.85, 0.85, 0.06)
+	blocker.mesh = mesh
+	_red.get_parent().add_child(blocker)
+	var face := RED_CENTRE + Vector3.BACK * BOX_SIZE * 0.5
+	var basis := _sun.global_transform.basis
+	blocker.global_transform = Transform3D(basis, face + basis.z * 1.1)
+	RenderingServer.call(&"instance_set_openrc_rt_caster", blocker.get_instance(), true)
+
+
 func _capture(mode: String) -> void:
 	var image := root.get_texture().get_image()
 	if image == null:
@@ -219,7 +253,10 @@ func _capture(mode: String) -> void:
 		return
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
-		image.save_png(_out.path_join(mode + ".png"))
+		var err := image.save_png(_out.path_join(mode + ".png"))
+		if err != OK:
+			_failed = "cannot save %s capture: %s" % [mode, error_string(err)]
+			return
 	var half := BOX_SIZE * 0.5
 	var regions := {
 		"red_reflection": _mirror_point(EYE, RED_CENTRE),
@@ -301,7 +338,27 @@ func _checks() -> Dictionary:
 			var value := _rgb(mode, region)
 			worst = maxf(worst, absf(_luminance(value) - reference) if value.x >= 0.0 else INF)
 		checks[region + "_unchanged"] = {"ok": reference >= 0.0 and worst <= 0.003 + 0.03 * reference, "off": reference, "max_difference": worst}
+	if _blocker_reference:
+		var lit := _luminance(_rgb("hit_color", "red_face"))
+		var shaded := _luminance(_rgb("blocked_hit_color", "red_face"))
+		checks["blocker_shades_red_face"] = {"ok": shaded >= 0.0 and lit - shaded > 0.1 * lit,
+				"lit": lit, "shaded": shaded}
+		for region: String in ["red_reflection", "white_reflection", "white_face"]:
+			checks["packed_color_stable_" + region] = _stable_rgb("hit_color", "blocked_hit_color", region)
+		checks["receiver_stable_without_rt_specular"] = _stable_rgb("off", "blocked_off", "red_reflection")
+		var last_status: Dictionary = _report.captures.back().status
+		var before := int(_report.status_settled.get("tlas_instances", 0))
+		var after := int(last_status.get("tlas_instances", 0))
+		checks["blocker_in_traced_scene"] = {"ok": after == before + 1, "before": before, "after": after}
 	return checks
+
+
+func _stable_rgb(before_mode: String, after_mode: String, region: String) -> Dictionary:
+	var before := _rgb(before_mode, region)
+	var after := _rgb(after_mode, region)
+	var delta := (after - before).abs()
+	return {"ok": before.x >= 0.0 and after.x >= 0.0 and delta[delta.max_axis_index()] <= 0.003,
+			"before": _vector(before, 0.0001), "after": _vector(after, 0.0001)}
 
 
 ## Smallest over largest channel: 1 for neutral grey, near 0 for a saturated colour.
@@ -333,6 +390,8 @@ func _finish() -> bool:
 		if file != null:
 			file.store_string(JSON.stringify(_report, "\t") + "\n")
 			file.close()
+		else:
+			_failed = "cannot write probe.json: " + error_string(FileAccess.get_open_error())
 	var summary := PackedStringArray()
 	for capture: Dictionary in _report.get("captures", []):
 		for region: String in ["red_reflection", "white_reflection"]:
@@ -348,5 +407,5 @@ func _finish() -> bool:
 		RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
 	if RenderingServer.has_method(&"openrc_rt_set_scene"):
 		RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
-	quit(0 if _failed == "" else 1)
+	quit(0 if _failed == "" and bool(_report.get("ok", false)) else 1)
 	return true

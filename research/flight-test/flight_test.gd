@@ -64,12 +64,15 @@ const FLOOR := 60.0 # m: airborne tests stop here instead of flying into the gro
 
 
 func _initialize() -> void:
+	var batch: PackedStringArray = []
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--list":
 			_list()
 			return
 		if arg.begins_with("--aircraft="):
 			aircraft_id = arg.substr(11)
+		elif arg.begins_with("--batch="):
+			batch = arg.substr(8).split(",")
 		elif arg.begins_with("--out="):
 			out_dir = arg.substr(6)
 		elif arg.begins_with("--data="):
@@ -84,6 +87,9 @@ func _initialize() -> void:
 			diagnostics = true
 		elif arg.begins_with("--flaps="):
 			flap_fraction = clampf(float(arg.substr(8)), 0.0, 1.0)
+	if not batch.is_empty():
+		quit(_fly_batch(batch))
+		return
 	if aircraft_id.is_empty() or out_dir.is_empty():
 		push_error("usage: -- --aircraft=<catalog id> --out=<dir>")
 		quit(2)
@@ -111,21 +117,51 @@ func _initialize() -> void:
 			quit(2)
 			return
 		session.setup("workshop://flight-card", str(frozen.aircraft_id), data)
-		_start_session()
+		quit(_start_session())
 		return
+	quit(_fly_catalog())
+
+
+func _fly_batch(batch: PackedStringArray) -> int:
+	if out_dir.is_empty() or not aircraft_id.is_empty() or not record_path.is_empty() or not data_override.is_empty():
+		push_error("--batch requires an output directory and stock catalog aircraft")
+		return 2
+	var seen := {}
+	for id in batch:
+		if seen.has(id) or Catalog.entry(id).is_empty():
+			push_error("duplicate or unknown batch aircraft: " + id)
+			return 2
+		seen[id] = true
+	var output_root := out_dir
+	for id in batch:
+		var started := Time.get_ticks_usec()
+		aircraft_id = id
+		out_dir = output_root
+		results.clear()
+		order.clear()
+		var status := _fly_catalog()
+		if session != null:
+			session.free()
+			session = null
+		model = {}
+		if status != 0:
+			return status
+		print("FT-BATCH-DONE %s %d" % [id, Time.get_ticks_usec() - started])
+	return 0
+
+
+func _fly_catalog() -> int:
 	var entry: Dictionary = Catalog.entry(aircraft_id)
 	if entry.is_empty():
 		push_error("unknown catalog aircraft: " + aircraft_id)
-		quit(2)
-		return
+		return 2
 	var selected_data: String = entry.data
 	var expected_data_id := ""
 	if not data_override.is_empty():
 		var stock: Variant = JSON.parse_string(FileAccess.get_file_as_string(entry.data))
 		if not stock is Dictionary or not stock.get("id") is String or str(stock.id).is_empty():
 			push_error("cannot identify the selected catalog aircraft's data id")
-			quit(2)
-			return
+			return 2
 		expected_data_id = stock.id
 		selected_data = data_override
 	session = FlightSession.new()
@@ -133,9 +169,8 @@ func _initialize() -> void:
 	if not expected_data_id.is_empty() and session.aircraft.get("ok", false) and session.aircraft.model.id != expected_data_id:
 		push_error("--data must retain the selected catalog aircraft's data id")
 		session.free()
-		quit(2)
-		return
-	_start_session()
+		return 2
+	return _start_session()
 
 
 ## Runway tests: a catalog aircraft by its catalog support, a `--record` aircraft by its own landing gear.
@@ -145,19 +180,17 @@ func runway_supported() -> bool:
 	return FlightSession.runway_aircraft_supported(aircraft_id)
 
 
-func _start_session() -> void:
+func _start_session() -> int:
 	root.add_child(session)
 	session.input_enabled = false
 	session.crash_auto_restart = false
 	var field: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
 	if not session.aircraft.get("ok", false) or not session.start.get("ok", false) or not session.set_field(field.get("field", field)):
 		push_error("session setup failed: %s %s" % [session.start.get("message", ""), session.surface_error])
-		quit(2)
-		return
+		return 2
 	if session._weather.has_turbulence():
 		push_error("flight tests need calm, steady weather")
-		quit(2)
-		return
+		return 2
 	model = session.aircraft.model
 	v_start = float(model.start_speed)
 	a1 = float(model.envelope.get("a1", deg_to_rad(12.0)))
@@ -212,7 +245,7 @@ func _start_session() -> void:
 	# Card v5 (D6e-R3): hands-off throttle steps, appended after the v4 tests.
 	_run("power_step", func() -> Dictionary: return Power.power_step(self))
 	_write_report()
-	quit(0)
+	return 0
 
 
 ## Fixed-wing catalog aircraft: the ones whose data a FlightSession accepts with a trimmed start.
