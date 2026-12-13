@@ -15,6 +15,10 @@ const LIMITS := {"lightweight": 40000, "standard": 300000, "detailed": 620000}
 var failures := 0
 var triangle_counts := {}
 var inspected_tails := {}
+const PRINT_PANELS := {
+	"extra-300-electric": 4, "sebart-avanti-s-a200-p100rx": 4,
+	"f4u-corsair-250": 1, "moonrunner-x99": 1,
+}
 
 
 func check(value: bool, label: String) -> void:
@@ -256,6 +260,10 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		if tier != "detailed" and not pbr and mesh != null:
 			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
+		if mesh and paint.is_empty():
+			if PRINT_PANELS.has(id): _check_print(mesh, id, tier)
+			if id == "p51d-mustang-120" and tier != "lightweight":
+				check(mesh.get_surface_count() == 7, "Mustang panels, canopy and batched fittings " + tier)
 		if stik and mesh != null and not inspected_tails.has(mesh.resource_path):
 			inspected_tails[mesh.resource_path] = true
 			_check_tail(mesh, key, false)
@@ -285,6 +293,45 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		if id == "sebart-avanti-s-a200-p100rx" and mesh != null:
 			check(absf(mesh.get_aabb().position.y) <= 0.01, "Avanti wheel contact " + tier)
 	return triangle_counts[key]
+
+## A flat finish ID is only safe when all corners agree, including after
+## ImporterMesh builds the more distant LODs from the reduced C++ surface.
+func _check_print(mesh: ArrayMesh, id: String, tier: String) -> void:
+	var key := id + "/" + tier
+	var material := mesh.surface_get_material(0) as ShaderMaterial
+	check(mesh.get_surface_count() == 1 and material != null, "one print surface " + key)
+	if not material: return
+	var texture := material.get_shader_parameter("artwork") as Texture2D
+	var width: int = {"lightweight": 512, "standard": 1024, "detailed": 1536}[tier]
+	check(texture != null and texture.get_width() == width and texture.get_height() == width, "print size " + key)
+	check(material.get_shader_parameter("blue_film") == (id != "extra-300-electric"), "club dye " + key)
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	check(uv.size() == points.size(), "source UVs " + key)
+	var finishes := PackedByteArray()
+	var panels := {}
+	var leg := false
+	for i in points.size():
+		var color: Color = arrays[Mesh.ARRAY_COLOR][i]
+		var finish := roundi(color.a * 8.0)
+		finishes.append(finish)
+		if finish in [1, 2, 3, 4]: panels[finish] = true
+		var p := points[i]
+		if absf(p.x) < 0.015 and absf(p.z + 0.73) < 0.02 and p.y > 0.075 and p.y < 0.11:
+			leg = true
+	check(panels.size() == PRINT_PANELS[id], "all panels " + key)
+	check(5 in finishes, "smoked glazing " + key)
+	if id == "sebart-avanti-s-a200-p100rx": check(leg, "nose strut above the tyre " + key)
+	var imported := ImporterMesh.from_mesh(mesh)
+	for level in range(-1, imported.get_surface_lod_count(0)):
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if level < 0 else imported.get_surface_lod_indices(0, level)
+		for i in range(0, idx.size(), 3):
+			var tag := finishes[idx[i]]
+			if tag != finishes[idx[i+1]] or tag != finishes[idx[i+2]]:
+				check(false, "mixed panel triangle %s LOD %d" % [key, level])
+				return
+
 
 ## A rod or a couple of stray vertices at the tail must not qualify as a stabilizer.
 func _check_tail(mesh: ArrayMesh, key: String, coarsest: bool) -> void:

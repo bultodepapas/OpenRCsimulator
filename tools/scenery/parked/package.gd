@@ -1,6 +1,9 @@
 ## Convert reduced native buffers to shared one-surface ArrayMesh resources, with native LOD indices.
 extends SceneTree
 
+const Fittings := preload("fittings.gd")
+const Atlas := preload("print_atlas.gd")
+const PRINT := preload("res://scenery/club_parked_print.gdshader")
 const Stock = preload("res://scenery/parked_aircraft.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 const ExtraGeometry := preload("res://aircraft/extra_300s_geometry.gd")
@@ -27,9 +30,9 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 	var file := FileAccess.open(scratch.path_join(name if input_name.is_empty() else input_name), FileAccess.READ)
 	var nv := file.get_32()
 	var ni := file.get_32()
-	if nv < 3 or ni < 3 or file.get_length() != 8 + nv * 24 + ni * 4:
+	if nv < 3 or ni < 3 or file.get_length() != 8 + nv * 36 + ni * 4:
 		return false
-	var data := file.get_buffer(24 * nv).to_float32_array()
+	var data := file.get_buffer(36 * nv).to_float32_array()
 	var indices := file.get_buffer(4 * ni).to_int32_array()
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -38,14 +41,25 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 	var stem := name.get_basename().rsplit("_", true, 1)[0]
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(scratch.path_join(stem + ".json")))
 	var size: Array = info.size
+	var panels := scratch.path_join(stem)
+	var textured := FileAccess.file_exists(panels + ".panel0.png")
+	var artwork := PackedVector2Array()
 	var is_wing := name.begins_with("moonrunner-x99_")
 	for i in nv:
-		var v := Vector3(data[6*i],data[6*i+1],data[6*i+2])
+		var v := Vector3(data[9*i],data[9*i+1],data[9*i+2])
 		if is_wing:
 			v.y += CRADLE_LIFT
 		vertices.append(v)
 		normals.append(Vector3.ZERO)
-		colors.append(Color(data[6*i+3],data[6*i+4],data[6*i+5]).linear_to_srgb())
+		var color := Color(data[9*i+3],data[9*i+4],data[9*i+5]).linear_to_srgb()
+		var tag := int(data[9*i+8])
+		# Vertex alpha selects one of four print tiles or an opaque finish.
+		if tag >= 0: color.a = (tag + 1) / 8.0
+		elif tag == Atlas.GLASS: color.a = 0.625
+		elif tag == Atlas.ALLOY: color.a = 0.75
+		elif tag in [Atlas.BLADE, Atlas.TYRE]: color.a = 0.875
+		colors.append(color)
+		if textured: artwork.append(Vector2(data[9*i+6], data[9*i+7]))
 		uvs.append(Vector2(0.5 + v.x / float(size[0]), 0.5 + v.z / float(size[2])))
 	# A low-poly turbine can lose its separate main tires even when its nose wheel is
 	# intact. Retain the next independently cooked mesh if a wheel loses contact.
@@ -85,18 +99,30 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 		normals.append(kit.norms[i])
 		colors.append(kit.cols[i])
 		uvs.append(Vector2.ZERO)
+		if textured: artwork.append(Vector2.ZERO)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if textured: arrays[Mesh.ARRAY_TEX_UV2] = artwork
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var stik := stem.begins_with("jensen-das-ugly-stik-60_") or stem.begins_with("stik-electric-6s_")
 	# The posed component bake owns all Stik render tiers. Keep the contact pass below.
 	if not stik:
 		var material := ShaderMaterial.new()
-		material.shader = PAINT
+		material.shader = PRINT if textured else PAINT
+		if textured:
+			var side := 512 if name.ends_with("_low.shell") else (1024 if name.ends_with("_standard.shell") else 1536)
+			var atlas := Atlas.texture(panels, side)
+			if not atlas: return false
+			material.set_shader_parameter("artwork", atlas)
+			material.set_shader_parameter("tile_scale", 0.5 if FileAccess.file_exists(panels + ".panel1.png") else 1.0)
+			material.set_shader_parameter("blue_film", not stem.begins_with("extra-300-electric_"))
+			# Keep the sash clear of MoonRunner lettering and Corsair gear doors.
+			var stripe := 0.91 if is_wing else (0.24 if stem.begins_with("f4u-corsair-250_") else 0.37)
+			material.set_shader_parameter("stripe_center", stripe)
 		var imported := ImporterMesh.new()
 		imported.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material)
 		imported.generate_lods(25, 60, [])
@@ -104,6 +130,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 		var mesh := imported.get_mesh()
 		if ResourceSaver.save(mesh, target, ResourceSaver.FLAG_COMPRESS) != OK:
 			return false
+		if stem == "p51d-mustang-120_assembled" and name.ends_with("_high.shell"):
+			if not _mustang_metal(stem): return false
 		print("packaged ", name, " ", ni / 3, " triangles ", ImporterMesh.from_mesh(mesh).get_surface_lod_count(0), " LODs")
 	var contact_path := Stock.DIR.path_join(stem + ".json")
 	# Contact descriptions are replay inputs. Painting can change which triangles
@@ -123,6 +151,36 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			return false
 		target_file.store_string(JSON.stringify(record, "\t", true, true) + "\n")
 	return true
+
+## Keep the factory panel and rivet shaders, clear glazing and pilot in the two
+## close tiers. Batch the opaque fittings without mutating the stock snapshot.
+func _mustang_metal(stem: String) -> bool:
+	var source := Stock.mesh("p51d-mustang-120")
+	var atlas := Atlas.new("p51d-mustang-120")
+	var imported := ImporterMesh.new()
+	var fittings := SurfaceTool.new()
+	fittings.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for surface in source.get_surface_count():
+		var mat := source.surface_get_material(surface)
+		var arrays := source.surface_get_arrays(surface)
+		if not mat is BaseMaterial3D or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			imported.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat)
+			continue
+		if atlas.tile_for(mat) == Atlas.TYRE:
+			mat = mat.duplicate()
+			mat.albedo_color = Color("#272933")
+			mat.metallic = 0.0
+			mat.roughness = 0.83
+		var piece := ArrayMesh.new()
+		piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Fittings.arrays_for(arrays, mat))
+		fittings.append_from(piece, 0, Transform3D.IDENTITY)
+	var hardware := ShaderMaterial.new()
+	hardware.shader = Fittings.SHADER
+	imported.add_surface(Mesh.PRIMITIVE_TRIANGLES, fittings.commit_to_arrays(), [], {}, hardware)
+	imported.generate_lods(25, 60, [])
+	var target := DIR.path_join(stem + "_metal.res")
+	return ResourceSaver.save(imported.get_mesh(), target, ResourceSaver.FLAG_COMPRESS) == OK
+
 
 ## Lofted leg straps disappear from the legacy Extra snapshot. Preserve two closed
 ## aluminium strips after reduction using the plan's wheel axles, mount spacing and chord.
