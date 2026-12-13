@@ -1,5 +1,7 @@
 #include "stik_check.hpp"
 #include "extent.hpp"
+#include "phase_grid.hpp"
+#include <numeric>
 
 #include <algorithm>
 #include <array>
@@ -59,7 +61,7 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
 // Compare actual triangle coverage, including holes and thin components.
 enum class Layer { Combined, Aircraft, Field };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
-                        Layer layer = Layer::Combined) {
+                        Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference) {
     const int w = eye ? width : side, h = eye ? height : side;
     std::vector<Point> projected;
     projected.reserve(fixture.frames[pose].size());
@@ -85,8 +87,15 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             }
         }
         if (snap > 0) {
-            q.x = std::round(q.x*snap)/snap;
-            q.y = std::round(q.y*snap)/snap;
+            // The phase atlas uses a power-of-two viewport and an axis-aligned
+            // projection. Account for binary32 viewport rounding before snapping.
+            auto quantize=[&](double a) {
+                if (rounding==PhaseSnap::FloatEven) return std::nearbyint(float(a)*snap)/snap;
+                if (rounding==PhaseSnap::FloatUp) return std::round(float(a)*snap)/snap;
+                return std::round(a*snap)/snap;
+            };
+            q.x = quantize(q.x);
+            q.y = quantize(q.y);
         }
         if (!(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
             throw std::runtime_error("clipped Stik projection");
@@ -168,6 +177,102 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
     file.close();
 }
 } // namespace
+
+// 16 x 16 disjoint crops, each 64 x 64 actual D32 taps. Project the
+// isolated part once per setting and move only the grid phase per crop.
+PhaseAtlas::PhaseAtlas(const std::filesystem::path& path, std::string_view mode, Fixture& mesh) : asset(path) {
+    while (feature<std::size(phases::features) && mode.substr(6)!=phases::features[feature].name) ++feature;
+    if (feature==std::size(phases::features)) throw std::runtime_error("unknown phase feature");
+    Pose pose;
+    asset.positions(pose,poses[0]);
+    pose.compression[2] = 60*.001f;
+    asset.positions(pose,poses[1]);
+    const auto count = 256*phases::features[feature].count;
+    mesh.indices.resize(count);
+    std::iota(mesh.indices.begin(),mesh.indices.end(),0u);
+    mesh.surfaces.push_back({0,count,false});
+    mesh.frames.emplace_back(count);
+    std::cout << "stik_sha256=" << Asset::digest << '\n';
+}
+
+void PhaseAtlas::pack(Fixture& mesh, unsigned pass, bool collapse) {
+    constexpr int elevations[]{2,5,12,30,90};
+    const int size = 256<<((pass/10)%3), sun = elevations[(pass/2)%5];
+    const auto f = phases::features[feature];
+    const auto faces = phases::project(asset,poses.at(pass/30),f,(size==1024 ? 2. : 3.)/size,sun,pass%2);
+    const auto scores = phases::sweep(faces);
+    worst = scores.worst();
+    double u0=1e6,v0=1e6,u1=-1e6,v1=-1e6;
+    phases::Point extreme{};
+    for (const auto& t:faces) for (auto p:{t.a,t.b,t.c}) {
+        if (p.v<v0) extreme=p;
+        u0=std::min(u0,p.u); u1=std::max(u1,p.u);
+        v0=std::min(v0,p.v); v1=std::max(v1,p.v);
+    }
+    // Subtract whole texels only. Each lane retains its fractional origin.
+    const double cx=std::round((u0+u1)/128), cy=std::round((v0+v1)/128);
+    auto& dst=mesh.frames.front();
+    unsigned lane=0;
+    auto append = [&](double i,double j) {
+        size_t k=lane*f.count;
+        for (const auto& t:faces) for (auto p:{t.a,t.b,t.c}) {
+            const double x=(p.u-(collapse ? 0 : i))/64-cx, y=(p.v-j)/64-cy;
+            if (!(std::abs(x)<26 && std::abs(y)<26)) throw std::runtime_error("phase crop overlap");
+            dst.at(k++) = {float((64*(lane%16)+32+x)/512-1),.5f,float((64*(lane/16)+32+y)/512-1),float(f.role)};
+        }
+        ++lane;
+    };
+    auto probe = [&](int k) {
+        predicted.at(lane) = scores.scores[k].hits;
+        append(k/64,k%64);
+    };
+    for (int k=0; k<4096; ++k) if (k/64%32==0 || k%32==0) probe(k);
+    for (int k:worst) probe(k);
+    // Straddle a centre crossing at the minimum V vertex by 1/128 texel.
+    auto shift=[](double p) { return p-32-64*std::floor((p-32)/64); };
+    for (double d:{-.5,.5}) append(shift(extreme.u),shift(extreme.v)+d);
+    if (lane!=256) throw std::runtime_error("incomplete phase atlas");
+    // Recover the translation from the actual binary32 buffers. Check the
+    // axial set by membership, independently of the packing order.
+    std::array<bool,4096> visited{};
+    for (unsigned index=0; index<254; ++index) {
+        const auto& p=dst[index*f.count];
+        const double a=faces[0].a.u-64*(cx+512*(1+double(p.x))-64*(index%16)-32);
+        const double b=faces[0].a.v-64*(cy+512*(1+double(p.z))-64*(index/16)-32);
+        const int i=int(std::round(a)),j=int(std::round(b)),key=i*64+j;
+        if (i<0 || i>63 || j<0 || j>63 || std::abs(a-i)>.002 || std::abs(b-j)>.002 ||
+            (index<252 ? (i%32 && j%32) || visited[key] : key!=worst[index-252]))
+            throw std::runtime_error("collapsed Stik phase");
+        visited[key]=true;
+    }
+    std::cout << "part=" << f.name << " compression_mm=" << 60*(pass/30) << " size=" << size
+              << " sun=" << sun << " grid=" << 45*(pass%2) << ' ';
+}
+
+void PhaseAtlas::check(const Fixture& mesh, View v, unsigned bits, PhaseSnap snap, std::span<const float> depth) const {
+    if (bits<8 || depth.size()!=side*side) throw std::runtime_error("invalid phase device");
+    auto expected=raster(mesh,0,v,false,std::ldexp(1.,int(std::min(24u,bits))),Layer::Combined,snap);
+    std::array<int,256> taps{};
+    unsigned errors=0,empty=0,idealEmpty=0,changed=0;
+    for (int y=0;y<side;++y) for (int x=0;x<side;++x) {
+        const auto k=y*side+x;
+        if (!(depth[k]>=0 && depth[k]<=1)) throw std::runtime_error("invalid phase depth");
+        taps[(y/64)*16+x/64] += depth[k]<1;
+        errors += !(std::abs(depth[k]-expected[k].depth)<1e-6);
+    }
+    for (int i=0;i<252;++i) {
+        empty += !taps[i];
+        idealEmpty += !predicted[i];
+        changed += predicted[i]!=taps[i];
+    }
+    std::cout << " axial_empty=" << empty << " ideal_empty=" << idealEmpty << " changed=" << changed
+              << " snapped_errors=" << errors;
+    for (int i=0;i<2;++i)
+        std::cout << (i ? " excess=" : " loss=") << worst[i]/64 << "," << worst[i]%64
+                  << ":" << taps[252+i] << "/" << predicted[252+i];
+    std::cout << " crossing=" << taps[254] << "," << taps[255] << '\n';
+    if (errors) throw std::runtime_error("Stik phase raster mismatch");
+}
 
 // Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {

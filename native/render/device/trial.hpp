@@ -302,7 +302,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
         const unsigned orientation = mode=="apron-split" && view>=10 ? (view-10)/6 : view;
-        projection = stik::view(*model, i, orientation);
+        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model, i, orientation);
         auto &draw = trial.draw;
         draw.light[0] = projection.light_x;
         draw.light[1] = projection.light_y;
@@ -341,6 +341,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
     trial.draw.flags[3] = fault == "reverse-depth" ? 4u : fault == "reverse" ? 3u :
         fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
+    if (fault=="shift") trial.draw.vertices[0][2] += 1.f/2048;
     if (mode=="apron") trial.draw.flags[3] = fault=="roof" ? 5u : fault=="flat" ? 6u : 0u;
     if (mode=="apron-split") {
         trial.draw.flags[0] = model->fieldStart;
