@@ -78,6 +78,7 @@ func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Diction
 		_check_loaded_tier(root, tier)
 		var counts := SourceBudget.counts(root)
 		var triangles: int = counts.pit_shelters
+		check(counts.cells <= SourceBudget.ALLOWANCES.cells, "static cell budget " + tier)
 		check(triangles > previous and triangles <= SourceBudget.ALLOWANCES.pit_shelters,
 			"both furnished shelters grow within budget in " + tier)
 		print("Both furnished shelters ", tier, " ", triangles, " triangles")
@@ -95,6 +96,8 @@ func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Diction
 				workers += placements.size()
 				bias = batch.lod_bias
 		check(workers == (0 if tier == "lightweight" else 3), "tier selects shelter crew rendering " + tier)
+		check(root.get_meta("stats").get("static_pit_crew", 0) == (5 if tier == "lightweight" else 0),
+			"Low bakes the working and standing poses into the existing cells " + tier)
 		if tier == "standard": medium_bias = bias
 		if tier == "detailed": check(bias > medium_bias and medium_bias > 0, "High retains finer crew LOD")
 		root.free()
@@ -190,7 +193,7 @@ func _check_geometry(scenario: Dictionary, catalog: Array[String], cargo: String
 					check(mesh != null, "equipment mesh " + str(item.kind))
 					if mesh != null:
 						fixed += Population.triangles(mesh)
-						if item.kind == "heli" and tier != "lightweight":
+						if item.kind == "heli":
 							_check_rotor(mesh, tier)
 		check(bays == 1, "one waiting bay")
 		var worst := 0
@@ -213,7 +216,7 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		var mesh := Pits.Models.mesh(id, configuration, tier, paint)
 		check(mesh != null and mesh.get_surface_count() >= 1, "loaded exterior " + key)
 		var stik := id in [Pits.Catalog.DEFAULT_ID, "stik-electric-6s"]
-		var pbr := tier != "lightweight" and (stik or (id == "p51d-mustang-120" and paint.is_empty()))
+		var pbr := stik or (tier != "lightweight" and id == "p51d-mustang-120" and paint.is_empty())
 		if tier != "detailed" and not pbr and mesh != null:
 			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
@@ -221,14 +224,17 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 			inspected_tails[mesh.resource_path] = true
 			_check_tail(mesh, key, false)
 			_check_tail(mesh, key, true)
-			if tier != "lightweight" and paint == "":
+			var draw_limit: int = {"lightweight": 4, "standard": 12, "detailed": 15}[tier]
+			check(mesh.get_surface_count() <= draw_limit, "batched metal, wood and rubber " + key)
+			if paint == "":
 				var covering_size := 0
 				for surface in mesh.get_surface_count():
 					var film := mesh.surface_get_material(surface) as ShaderMaterial
 					if film and film.shader and film.shader.resource_path == "res://scenery/club_stik_covering.gdshader":
 						var print_texture := film.get_shader_parameter("covering") as Texture2D
 						if print_texture: covering_size = print_texture.get_width()
-				check(covering_size >= (1024 if tier == "detailed" else 512), "factory film atlas " + key)
+				var film_width: int = {"lightweight": 256, "standard": 512, "detailed": 1024}[tier]
+				check(covering_size >= film_width, "factory film atlas " + key)
 			if configuration == "assembled" and id == Pits.Catalog.DEFAULT_ID:
 				_check_wheels(mesh, Pits.Models.info(id).ground_wheel_contacts)
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
@@ -276,6 +282,7 @@ func _check_tail(mesh: ArrayMesh, key: String, coarsest: bool) -> void:
 func _check_rotor(mesh: ArrayMesh, tier: String) -> void:
 	var blade_bounds := {}
 	var painted := 0
+	check(mesh.get_surface_count() <= (6 if tier == "lightweight" else 15), "HX-700 material budget " + tier)
 	for s in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(s) as BaseMaterial3D
 		if not mat: continue

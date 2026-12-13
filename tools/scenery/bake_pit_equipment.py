@@ -3,7 +3,7 @@
 
 Run with the project visual Python environment. Pass --check for byte verification.
 Coordinates are metres, X along the bench, Y up. The chair and cart are club-built
-props. Medium and High use the static HX-700 visual and installed factory finish.
+props. All tiers use the static HX-700 exterior with its installed factory finish.
 """
 
 import argparse
@@ -33,9 +33,10 @@ BLUE = (58, 86, 105)
 
 
 class Prop(Geometry):
-    def __init__(self, tier):
+    def __init__(self, tier, *, contacts=False):
         super().__init__()
         self.tier = tier
+        self.contacts = contacts
         self.sides = (8, 16, 32)[tier]
         self.parts = []
 
@@ -66,7 +67,7 @@ class Prop(Geometry):
                 ]
             )
         normals = []
-        if self.tier:
+        if not self.contacts:
             # Smooth each painted panel across its duplicated vertices. Keep flat end caps.
             points = np.asarray(rings)
             for row, ring in enumerate(points):
@@ -103,7 +104,7 @@ class Prop(Geometry):
             self.face([faces[0][i], faces[0][j], faces[1][j], faces[1][i]], color)
 
 
-def helicopter(m):
+def helicopter_contacts(m):
     # The measured radius of the stock HX-700 rotor is 0.791 m. Blades rest along the worktop.
     with m.part("bench_mat"):
         m.box([0, 0.005, 0], [0.83, 0.01, 0.37], GRAPHITE)
@@ -148,13 +149,67 @@ def helicopter(m):
         m.box([0, 0.433, 0], [0.102, 0.022, 0.043], ALLOY)
 
 
+def service_mat(m):
+    """Skid contact shading and a measuring edge, all baked into the mat surface."""
+    charcoal = (51, 62, 69)
+    m.box([0, .004, 0], [.83, .008, .37], charcoal)
+    xs = [-.415, -.24, -.18, -.10, .10, .18, .24, .415]
+    zs = [-.185, -.127, -.093, -.084, -.073, 0, .073, .084, .093, .127, .185]
+    grid = []
+    for x in xs:
+        row = []
+        for z in zs:
+            shade = min(1., max(0., (.24-abs(x))/.06))
+            skid = math.exp(-((abs(z)-.084)/.018)**2)
+            value = 1. - shade * (.44*skid + .22 * max(0., 1.-abs(z)/.12))
+            row.append(m.vertex((x, .01, z), (0,1,0), rgb=tuple(round(c*value) for c in (78,92,99))))
+        grid.append(row)
+    for a,b in zip(grid, grid[1:]):
+        for j in range(len(zs)-1):
+            m.indices.extend([a[j], a[j+1], b[j+1], b[j+1], b[j], a[j]])
+    for side in (-1,1):
+        m.box((0,.009,.179*side), (.83,.005,.012), ORANGE)
+        m.box((.41*side,.009,0), (.01,.005,.345), GRAPHITE)
+    if m.tier == 0:
+        return
+    # Printed tick marks are single quads. No extra material, decal or depth pass.
+    for i in range(-40,41):
+        x = i*.01
+        length = .014 if i%10 == 0 else (.009 if i%5 == 0 else .005)
+        m.face([(x+dx,.0104,z) for dx,z in [(-.001,.171-length),(-.001,.171),
+                                             (.001,.171),(.001,.171-length)]], IVORY)
+    # Two hex drivers and a shallow magnetic fastener tray, clear of both skids.
+    for i, color in enumerate([ORANGE, TEAL]):
+        z = -.124 - i*.032
+        m.tube((.19,.022,z),(.296,.022,z),.011,.012,color,10)
+        m.tube((.19,.022,z),(.201,.022,z),.012,.012,GRAPHITE,10)
+        m.tube((.296,.022,z),(.31,.022,z),.011,.005,ALLOY,8)
+        m.tube((.31,.022,z),(.393,.022,z),.003,.003,ALLOY,6)
+        if m.tier == 2:
+            for x in (.216,.223,.23,.27,.277,.284):
+                m.tube((x,.022,z),(x+.003,.022,z),.0122,.0122,GRAPHITE,10)
+    m.box([-.324,.013,-.105],[.126,.006,.086],GRAPHITE)
+    for side in (-1,1):
+        m.box([-.324,.019,-.105+.04*side],[.126,.012,.006],ALLOY)
+        m.box([-.324+.06*side,.019,-.105],[.006,.012,.074],ALLOY)
+    if m.tier == 2:
+        for x,z in [(-.361,-.120),(-.332,-.122),(-.297,-.095),(-.343,-.087)]:
+            m.tube((x,.016,z),(x,.024,z),.008,.008,ALLOY,6)
+            m.tube((x,.024,z),(x,.0244,z),.0035,.0035,GRAPHITE,6)
+
+
 def trolley(m):
+    if not m.contacts:
+        m.sides = (12, 20, 32)[m.tier]
     for x in (-0.47, 0.47):
         for z in (-0.215, 0.215):
             with m.part(f"caster_{x}_{z}"):
                 m.tube((x, 0.076, z - 0.026), (x, 0.076, z + 0.026), 0.076, 0.076, RUBBER, m.sides)
                 m.box([x, 0.145, z], [0.062, 0.093, 0.028], ALLOY)
                 m.tube((x, 0.076, z - 0.028), (x, 0.076, z + 0.028), 0.035, 0.035, ALLOY, 8)
+                if not m.contacts and not m.tier:
+                    outside = math.copysign(.031, z)
+                    m.tube((x, .076, z), (x, .076, z + outside), .014, .014, GRAPHITE, 6)
     with m.part("tray"):
         m.box([0, 0.205, 0], [1.15, 0.047, 0.485], TEAL)
         for sign in (-1, 1):
@@ -218,6 +273,31 @@ def hull_finish(m, x, blimp):
     return angles + [math.pi] + [math.tau-a for a in angles[:0:-1]], colors + colors[::-1]
 
 
+def tie_down(m, x, profile, blimp):
+    # Wrap the crown using the hull's own angular stops. On the fuselage the
+    # forward belt runs behind the cockpit, then down to the tray rail.
+    stations, heights, vertical, lateral = zip(*profile)
+    strips = []
+    widths = (-.021, -.016, .016, .021) if m.tier else (-.021, .021)
+    for dx in widths:
+        at = x + dx
+        y, ry, rz = (np.interp(at, stations, values) for values in (heights, vertical, lateral))
+        angles = hull_finish(m, at, blimp)[0][:m.sides//4 + 1]
+        crown = [(at, y + (ry + .003) * math.cos(t), (rz + .003) * math.sin(t))
+                 for t in [-v for v in angles[:0:-1]] + angles]
+        bottom, width = (.419, .177) if blimp else (.251, .23)
+        strips.append([(at, bottom, -width)] + crown + [(at, bottom, width)])
+    for i, (left, right) in enumerate(zip(strips, strips[1:])):
+        color = ORANGE if not m.tier or i == 1 else GRAPHITE
+        for j in range(len(left) - 1):
+            m.face([left[j], left[j+1], right[j+1], right[j]], color)
+    if m.tier:
+        for sign in (-1, 1):
+            m.box([x, bottom + .014, sign * width], [.059, .031, .018], ALLOY)
+            if m.tier == 2:
+                m.box([x, bottom + .014, sign * (width + .010)], [.041, .014, .005], GRAPHITE)
+
+
 def loaded_trolley(m, blimp):
     trolley(m)
     # Clear space for the gondola or fuselage keel between two padded supports.
@@ -236,8 +316,9 @@ def loaded_trolley(m, blimp):
             (0.66, 0.55, 0.086, 0.082),
             (0.75, 0.55, 0.012, 0.012),
         ]
-        if m.tier:
-            profile = smooth_loft(profile, 3 if m.tier == 1 else 6)
+        if not m.contacts:
+            m.sides = (12, 16, 32)[m.tier]
+            profile = smooth_loft(profile, (2, 3, 6)[m.tier])
             m.body(profile, IVORY, BLUE, finish=lambda x: hull_finish(m, x, True))
         else:
             for i in range(len(profile) - 1):
@@ -280,8 +361,9 @@ def loaded_trolley(m, blimp):
             (0.81, 0.478, 0.06, 0.063),
             (0.99, 0.464, 0.013, 0.014),
         ]
-        if m.tier:
-            profile = smooth_loft(profile, 3 if m.tier == 1 else 6)
+        if not m.contacts:
+            m.sides = (12, 16, 32)[m.tier]
+            profile = smooth_loft(profile, (2, 3, 6)[m.tier])
             m.body(profile, IVORY, GRAPHITE, finish=lambda x: hull_finish(m, x, False))
         else:
             for i in range(len(profile) - 1):
@@ -319,8 +401,12 @@ def loaded_trolley(m, blimp):
         # Wing roots and carry straps are visible in profile.
         for sign in (-1, 1):
             m.box([-0.09, 0.48, sign * 0.141], [0.39, 0.051, 0.021], GRAPHITE)
-        for x in (-0.29, 0.29):
-            m.box([x, 0.63, 0], [0.034, 0.014, 0.10], TEAL)
+        if m.contacts:
+            for x in (-0.29, 0.29):
+                m.box([x, 0.63, 0], [0.034, 0.014, 0.10], TEAL)
+    if not m.contacts:
+        for x in ((-.29, .29) if blimp else (-.41, .057)):
+            tie_down(m, x, profile, blimp)
 
 
 def wing_rack(m):
@@ -406,9 +492,6 @@ def exterior_fittings(m, name):
                     for offset in (-.033, .033):
                         m.box([x, .122, z+offset], [.033,.088,.007], ALLOY)
         if m.tier == 2:
-            for x in (-.29, .29):
-                m.box([x,.382,.158], [.078,.046,.018], ALLOY)
-                m.box([x,.382,.170], [.045,.023,.006], ORANGE)
             for z in (-.16, .16):
                 m.tube((-.51,.181,z), (.51,.181,z), .012,.012, ALLOY, 12)
     elif name == "folded_chair":
@@ -436,17 +519,21 @@ def main():
     parts = {}
     outputs = {}
     builders = {
-        "heli": helicopter,
+        "heli": helicopter_contacts,
         "blimp_cart": lambda m: loaded_trolley(m, True),
         "fuselage_cart": lambda m: loaded_trolley(m, False),
         "folded_chair": chair,
         "wing_rack": wing_rack,
     }
     for name, build in builders.items():
+        # Keep the original contact model independent of the render tier.
+        proxy = Prop(0, contacts=True)
+        build(proxy)
+        parts[name] = proxy.parts
         for tier, suffix in enumerate(("", "_medium", "_detail")):
             mesh = Prop(tier)
-            if tier and name == "heli":
-                mesh.box([0, .005, 0], [.83, .01, .37], GRAPHITE)
+            if name == "heli":
+                service_mat(mesh)
                 outputs[OUT / (name + suffix + ".glb")] = bake_bench_helicopter(ROOT, mesh.glb("mat"), tier, args.gltfpack)
                 continue
             build(mesh)
@@ -472,8 +559,6 @@ def main():
                 + header
                 + binary
             )
-            if tier == 0:
-                parts[name] = mesh.parts
 
     outputs[ROOT / "app/data/club_pit_contacts.json"] = (json.dumps(parts, indent=1) + "\n").encode()
     for path, data in outputs.items():

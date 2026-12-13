@@ -86,9 +86,30 @@ The p95 rises more (2.68 to 3.25 ms at 5 m), but one of the two 5 m rounds had a
 
 **Decision:** the reach is part of the Full profile: High 5 m, Medium 3 m, Low 1.5 m (`FULL_PROFILE.ambient_range_m` in [`settings.gd`](../../../../app/render/ray_tracing/settings.gd); `--rt_ambient_range=<m>` overrides it). At 5 m the porch and the shelter floor read as covered space in every light, and the aircraft does not change. Even 5 m under-darkens: with the linear falloff a roof 2.7 m up weighs 0.46 per hit, where a real porch sees about half the sky. Run 20 confirmed that the default request applies 5 m (`engine_status.ambient_range` 5.0).
 
+## Canopy response adopted (2026-12-13)
+
+The owner reported that the main flightline barrier cast no shadow with ray tracing. The barrier is traced: it is admitted as a shared static caster, the engine confirms its surfaces, and its projected cue is hidden. By day its traced shadow shows (run 37 on Uranio). At golden hour (sun 6° up) the ray-traced frame showed nothing to the eye. The `--rt=off` frame drew the cue's long rail shadows at its fixed 40 % darkening. A contrast stretch of the traced frame found the same bands, but barely, for the flat-Lambert cause [above](#proposal-for-the-grass-plan-grazing-sun-canopy-response).
+
+The proposal is now implemented at the owner's request: [`grass_canopy.gdshaderinc`](../../../../app/render/grass_canopy.gdshaderinc) raises a lawn's direct-sun factor to at least `0.5 × grass_canopy` (default 0.9, so 0.45). That floor fades to zero as the sun reaches the horizon. It is used by `ground.gdshader` (lawn only; the soil of the RC dirt track stays Lambert) and `near_grass.gdshader`, for directional lights only. Above about 27° of sun elevation nothing changes.
+
+Matte-first comparison, RTX 3090, ray-tracing lane, 1920×1080. Runs 39 (canopy) and 40 (previous shaders) used the same views and instants, each with ray tracing on and off. Run 38 compared golden hour, day and night against run 37.
+
+| View | Ground level, before → after | Note |
+|---|---|---|
+| Day (sun 45°) | mean pixel difference 0.2 | unchanged |
+| Night, floods only | 52.4 → 52.3 (red) | unchanged; the floods' traced barrier shadow is unaffected |
+| Dawn, sun at the horizon | unchanged, both renderers | the floor has faded out |
+| Sunset | +9 % (Full), +10 % (off) | slightly warmer lawn |
+| Golden hour, looking into the sun | +19 % (Full), +26 % (off) | the barrier's traced shadows stream toward the camera across the lit grass |
+| Golden hour, barrier from the pilot | +25 % (off) | the traced rail and post shadows read clearly |
+
+![Golden hour: the barrier from the pilot with ray tracing, before (no visible shadow) and after; below, looking into the sun before and after](barrier-low-sun-canopy-2026-12-13.jpg)
+
+Checks: both shaders load; `test_field_surfaces` 29, `test_ground_terrain` 21, `test_time_of_day_render` 239, `test_time_of_day_render_update` 94, `test_rt_engine_scene` 275, `test_frame_samples` 182, `test_lake_world` and `test_visual_evidence` 97 pass. The floor value is an estimate (Ross-Nilson G = 0.5 for a spherical leaf distribution, scaled by 0.9). Not checked: back-lit translucency, a real lawn's measured low-sun reflectance, and the owner's look in flight.
+
 ## Findings for other plans
 
-- **Grass at low sun:** [proposal above](#proposal-for-the-grass-plan-grazing-sun-canopy-response), recorded in the [grass plan](../../../plans/grass-quality.md#conditional-research-queue).
+- **Grass at low sun:** [proposal above](#proposal-for-the-grass-plan-grazing-sun-canopy-response), [adopted on 2026-12-13](#canopy-response-adopted-2026-12-13) and recorded in the [grass plan](../../../plans/grass-quality.md#conditional-research-queue).
 - **Overcast still casts a firm sun shadow** in both renderers: recorded in the [sky plan](../../../plans/sky-clouds-weather.md#remaining-work-and-acceptance).
 
 ## Not shown

@@ -32,8 +32,10 @@ def bake(root, mat_glb, tier, gltfpack):
     nodes = {node["name"]: node for node in doc["nodes"]}
     body = nodes["HX-700"]
     hidden = {"Electronica", "Bateria_12S", "Motor_12S"}
-    if tier == 1:
+    if tier < 2:
         hidden.add("Tornilleria")
+    if tier == 0:
+        hidden.update({"Servos_Ciclicos", "Modulo_Transmision"})
     body["children"] = [n for n in body["children"] if doc["nodes"][n]["name"] not in hidden]
     for name in hidden:
         nodes[name].pop("mesh")
@@ -65,10 +67,11 @@ def bake(root, mat_glb, tier, gltfpack):
     doc["images"] = []
     doc["textures"] = []
     paint = root / "app/assets/vehicle-paints/hx-700"
-    limits = (0, 512, 1024)
+    limits = (256, 512, 1024)
     def texture(name):
         with Image.open(paint / name) as im:
-            im.thumbnail((limits[tier], limits[tier]), Image.Resampling.LANCZOS)
+            size = (512, 1024, 1536)[tier] if name == "original_canopy.png" else limits[tier]
+            im.thumbnail((size, size), Image.Resampling.LANCZOS)
             out = io.BytesIO()
             im.convert("RGB").save(out, "PNG", optimize=False)
         raw = out.getvalue()
@@ -94,34 +97,52 @@ def bake(root, mat_glb, tier, gltfpack):
             if doc["materials"][prim["material"]]["name"] == "Pala_Carbono":
                 prim["material"] = len(doc["materials"]) - 1
 
-    mat, mat_data = unpack(mat_glb)
-    data.extend(bytes(-len(data) % 4))
-    offset = len(data)
-    first_view = len(doc["bufferViews"])
-    first_access = len(doc["accessors"])
-    for view in mat["bufferViews"]:
-        doc["bufferViews"].append(dict(view, byteOffset=offset + view.get("byteOffset", 0)))
-    data.extend(mat_data)
-    for a in mat["accessors"]:
-        doc["accessors"].append(dict(a, bufferView=a["bufferView"] + first_view))
-    prim = mat["meshes"][0]["primitives"][0]
-    doc["materials"].append(dict(name="Work mat", pbrMetallicRoughness=dict(baseColorFactor=[.21,.23,.24,1], metallicFactor=0, roughnessFactor=.91)))
-    doc["meshes"].append(dict(primitives=[dict(
-        attributes={key: v + first_access for key, v in prim["attributes"].items() if key != "COLOR_0"},
-        indices=prim["indices"] + first_access, material=len(doc["materials"]) - 1)]))
-    doc["nodes"].append(dict(mesh=len(doc["meshes"]) - 1))
-    doc["scenes"][0]["nodes"].append(len(doc["nodes"]) - 1)
+    if tier == 0:
+        # Replace untextured hardware with one vertex-coloured finish before
+        # gltfpack merges the posed frame, skids, head and linkage.
+        finish = len(doc["materials"])
+        doc["materials"].append(dict(name="Fittings", pbrMetallicRoughness=dict(metallicFactor=.28, roughnessFactor=.45)))
+        for mesh in doc["meshes"]:
+            for prim in mesh["primitives"]:
+                pbr = doc["materials"][prim["material"]]["pbrMetallicRoughness"]
+                if "baseColorTexture" in pbr:
+                    continue
+                tint = bytes(round(255*x) for x in pbr["baseColorFactor"])
+                attrs = prim["attributes"]
+                n = doc["accessors"][attrs["POSITION"]]["count"]
+                data.extend(bytes(-len(data) % 4))
+                doc["bufferViews"].append(dict(buffer=0, byteOffset=len(data), byteLength=n*4))
+                data.extend(tint*n)
+                attrs["COLOR_0"] = len(doc["accessors"])
+                doc["accessors"].append(dict(bufferView=len(doc["bufferViews"])-1, count=n,
+                                             type="VEC4", componentType=5121, normalized=True))
+                prim["material"] = finish
     with tempfile.TemporaryDirectory() as working:
         src, dst = (Path(working) / x for x in ("posed.glb", "bench.glb"))
         src.write_bytes(pack(doc, data))
-        subprocess.run([gltfpack, "-i", str(src), "-o", str(dst), "-si", "0.27" if tier == 1 else "0.86",
-                        "-se", "0.002" if tier == 1 else "0.0007", "-noq"], check=True)
+        subprocess.run([gltfpack, "-i", str(src), "-o", str(dst), "-si", ("0.056", "0.27", "0.86")[tier],
+                        "-se", ("0.012", "0.002", "0.0007")[tier], "-noq"], check=True)
         result = dst.read_bytes()
     cooked, cooked_data = unpack(result)
     instances = [n for n in cooked["nodes"] if "mesh" in n]
     if not instances or any(set(n) - {"mesh", "name"} for n in instances):
         raise ValueError(f"Expected one transform-baked bench mesh, found {instances}")
     primitives = [p for n in instances for p in cooked["meshes"][n["mesh"]]["primitives"]]
+    # The slim graduations on the mat must survive even the coarsest aircraft reduction.
+    mat, mat_data = unpack(mat_glb)
+    cooked_data.extend(bytes(-len(cooked_data) % 4))
+    offset = len(cooked_data)
+    first_view = len(cooked["bufferViews"])
+    first_access = len(cooked["accessors"])
+    for view in mat["bufferViews"]:
+        cooked["bufferViews"].append(dict(view, byteOffset=offset + view.get("byteOffset", 0)))
+    cooked_data.extend(mat_data)
+    for a in mat["accessors"]:
+        cooked["accessors"].append(dict(a, bufferView=a["bufferView"] + first_view))
+    prim = mat["meshes"][0]["primitives"][0]
+    cooked["materials"].append(dict(name="Work mat", pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.91)))
+    primitives.append(dict(attributes={key: v + first_access for key, v in prim["attributes"].items()},
+                           indices=prim["indices"] + first_access, material=len(cooked["materials"]) - 1))
     cooked["meshes"] = [dict(name="HX-700 on mat", primitives=primitives)]
     cooked["nodes"] = [dict(name="Bench helicopter", mesh=0)]
     cooked["scenes"] = [dict(nodes=[0])]

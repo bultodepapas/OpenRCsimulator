@@ -23,6 +23,7 @@ render_mode cull_back;
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
 #include "res://render/rc_ground_detail.gdshaderinc"
+#include "res://render/grass_canopy.gdshaderinc"
 #include "res://vehicles/ground/track_surface_detail.gdshaderinc"
 
 // L15d: the same cumulus density as the sky, projected along the sun ray to a 1.5 km deck.
@@ -41,6 +42,8 @@ uniform float appearance_shadow_density = 1.0;
 uniform uint appearance_shadow_seed = 1253u;
 uniform float appearance_shadow_cluster = 0.0;
 varying float cloud_transmission;
+// How much of this fragment is lawn (1) rather than bare soil (0), for the low-sun canopy term.
+varying float grass_canopy_weight;
 
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -92,6 +95,7 @@ uniform vec4 terrain_surface_rects[32];
 uniform int terrain_surface_kinds[32];
 uniform float mown_value = 1.25;      // report 04: rough = 0.75-0.85 × mown; the top keeps the runway readable at 100 m+
 uniform float mown_desat = 0.15;      // saturation -0.05...-0.10 at this grass colour
+uniform float grass_canopy : hint_range(0.0, 1.0) = 0.9; // low-sun lawn floor, render/grass_canopy.gdshaderinc
 uniform float stripe_m = 1.5;         // one ride-on deck (1.2-1.8 m)
 uniform float stripe_amp = 0.05;      // +-(3-6 %), below half the edge step
 uniform float border_m = 0.6;         // noisy border, amplitude 0.3-0.8 m
@@ -262,6 +266,7 @@ vec3 lobe_term(vec3 d) {
 }
 
 void fragment() {
+	grass_canopy_weight = 1.0;
 	vec3 col = rough_grass_colour(world_pos.xz);
 	col = club_turf(col, world_pos.xz, club_field_detail);
 	// Evaluate derivatives before the terrain branch; suppress subpixel relief and skip all wave work beyond 80 m.
@@ -342,6 +347,7 @@ void fragment() {
 	SPECULAR = 0.0;
 	rc_soil_specular = 0.0;
 	float dirt_weight = (rc_surface_enabled && rc_track_surface) ? smoothstep(0.0, 1.0, clamp(rc_coverage, 0.0, 1.0)) : 0.0;
+	grass_canopy_weight = 1.0 - dirt_weight;
 	// Far-away photo detail and absent dirt contribute nothing to the surface.
 	if (photo_weight > 0.0 || dirt_weight > 0.0) {
 		vec2 uv_a;
@@ -392,7 +398,9 @@ void fragment() {
 // LIGHT_COLOR includes PI; the renderer applies ALBEDO after accumulating diffuse light.
 // Explicit Burley changes grazing views even with clouds disabled; see the zero-strength A/B proof.
 void light() {
-	float diffuse = max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI);
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	// A low sun still lights the blades of the lawn (render/grass_canopy.gdshaderinc); bare soil stays Lambert.
+	float diffuse = (LIGHT_IS_DIRECTIONAL ? mix(nl, grass_canopy_nl(nl, grass_canopy), grass_canopy_weight) : nl) * (1.0 / PI);
 	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * transmission;
 	// Dry soil's weak dielectric reflection, with the downloaded roughness.

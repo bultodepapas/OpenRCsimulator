@@ -4,6 +4,7 @@ render_mode cull_disabled, world_vertex_coords;
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/cloud_field.gdshaderinc"
 #include "res://render/cloud_shadow_map.gdshaderinc"
+#include "res://render/grass_canopy.gdshaderinc"
 
 global uniform float sim_clock;
 global uniform vec3 wind_vec;
@@ -35,6 +36,7 @@ uniform float fade_end_m = 30.0;
 uniform bool club_field_detail = false;
 varying vec3 world_pos;
 varying float cloud_transmission;
+uniform float grass_canopy : hint_range(0.0, 1.0) = 0.9; // low-sun lawn floor, render/grass_canopy.gdshaderinc
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -90,6 +92,8 @@ void fragment() {
 }
 
 void light() {
-	float diffuse = max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI);
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	// The blades share the lawn's up normal; a low sun still lights them (render/grass_canopy.gdshaderinc).
+	float diffuse = (LIGHT_IS_DIRECTIONAL ? grass_canopy_nl(nl, grass_canopy) : nl) * (1.0 / PI);
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0);
 }
