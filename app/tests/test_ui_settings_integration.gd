@@ -12,6 +12,13 @@ const Reconstruction := preload("res://render/reconstruction.gd")
 const PREFS := "user://test_ui_settings_integration.cfg"
 
 
+class FlagObserver extends Node:
+	var refreshes := 0
+
+	func apply_quality() -> void:
+		refreshes += 1
+
+
 class OwnedDisplayPreferences extends DisplayPreferences:
 	func _init() -> void:
 		super(PREFS + ".display")
@@ -86,6 +93,10 @@ func _run() -> void:
 	await ui.tap(KEY_ENTER)
 	var home_theme_before_volume: Theme = app.home.theme
 	var settings_theme_before_volume: Theme = settings._surface.theme
+	var flag := FlagObserver.new()
+	app.add_child(flag)
+	flag.add_to_group("landscape_flags")
+	var reconstruction_before: Dictionary = root.get_meta(Reconstruction.CONFIG_META)
 	settings._volume_slider.grab_focus()
 	await ui.tap(KEY_HOME)
 	await ui.settle()
@@ -93,6 +104,21 @@ func _run() -> void:
 		and DisplayPreferences.load_from(PREFS + ".display").menu_volume == DisplayPreferences.DEFAULTS.menu_volume)
 	_check("volume preview preserves both existing themes", app.home.theme == home_theme_before_volume
 		and settings._surface.theme == settings_theme_before_volume)
+	_check("keyboard volume preview skips viewport reconstruction and flag refresh", flag.refreshes == 0
+		and is_same(reconstruction_before, root.get_meta(Reconstruction.CONFIG_META)))
+	var mixed: Dictionary = settings._draft.duplicate(true)
+	mixed.max_fps = 30
+	mixed.menu_volume = 0.42
+	app._apply_presentation(mixed)
+	_check("mixed audio and graphics apply together", flag.refreshes == 1 and Engine.max_fps == 30
+		and is_equal_approx(app.menu_audio.get_volume(), 0.42))
+	app._apply_presentation(mixed)
+	_check("explicit reapply refreshes graphics", flag.refreshes == 2)
+	mixed.master_volume = 0.3
+	app._apply_presentation(mixed)
+	_check("master-only preview skips graphics after a mixed change", flag.refreshes == 2)
+	app._apply_presentation(settings._draft)
+	flag.free()
 	home_theme_before_volume = null
 	settings_theme_before_volume = null
 	settings._revert_button.grab_focus()

@@ -595,6 +595,12 @@ func _run() -> void:
 	_check("Home starts on the intended runway choice", original_home != null
 		and original_home.start_choice == FlightSession.START_RUNWAY)
 
+	# The previous first-flight airframe and the pilot's trim survive every uncommitted launch.
+	var flown := {unit = PackedFloat64Array([0.6, -0.4, 0.8]), intensity_percent = 60,
+		pilot_trim = PackedFloat64Array([0.02, 0.0, 0.0])}
+	app._out_of_trim_airframes[original_aircraft] = flown.duplicate(true)
+	app.preferences.out_of_trim_config = {enabled = true, mode = "first_flight", intensity_percent = 80}
+
 	# Cancel while the first presentation checkpoint is drawing, before resources or a candidate exist.
 	app.start_flight()
 	var initial_checkpoint := app._loading_active and app.screens.is_top("loading") \
@@ -665,6 +671,9 @@ func _run() -> void:
 	_check("effects checkpoint has a held real session", effects_reached
 		and is_instance_valid(candidate) and is_instance_valid(candidate_session)
 		and candidate_session.holds.has("loading") and tick_before == 0)
+	_check("reset stages the new practice intensity without replacing the flown airframe",
+		effects_reached and candidate.out_of_trim_airframes.get(original_aircraft, {}).get("intensity_percent") == 80
+		and app._out_of_trim_airframes[original_aircraft] == flown)
 	if effects_reached:
 		var cancel: Button = app._loading_screen.cancel_button
 		var focus: Control = root.gui_get_focus_owner()
@@ -694,7 +703,17 @@ func _run() -> void:
 		and app.screens.is_top("home") and app.screens.get_screen("loading") == null
 		and app.last_flight_loading.get("status", "") == "cancelled")
 
-	# OS quit during staged startup cancels the held candidate, restores Home, then reaches the quit seam.
+	_check("cancel preserves prior airframe and pilot trim", app._out_of_trim_airframes[original_aircraft] == flown)
+	app.start_flight()
+	var finishing := await _wait_phase(app, "Finishing flight", 2400)
+	if finishing:
+		app.flight.startup_error = "Injected failure after reset"
+	var final_rejected := await _wait_idle(app)
+	_check("late failure leaves the prior airframe and pilot trim available", finishing and final_rejected
+		and app.last_flight_loading.get("status") == "failed" and app._out_of_trim_airframes[original_aircraft] == flown)
+
+	# Quit also rolls back an Every flight launch over the retained First flight record.
+	app.preferences.out_of_trim_config.mode = "every_flight"
 	app.start_flight()
 	var quit_effects_reached := await _wait_phase(app, "Preparing effects", 2400)
 	var quit_candidate: Node = app.flight
@@ -703,7 +722,8 @@ func _run() -> void:
 	var quit_session_instance_id := quit_session.get_instance_id() if is_instance_valid(quit_session) else 0
 	_check("quit test reaches loading with a held candidate", quit_effects_reached
 		and is_instance_valid(quit_candidate) and is_instance_valid(quit_session)
-		and quit_session.holds.has("loading") and quit_session.sim.tick == 0)
+		and quit_session.holds.has("loading") and quit_session.sim.tick == 0
+		and quit_session.out_of_trim_status().get("mode") == "every_flight")
 	quit_candidate = null
 	quit_session = null
 	var quit_commit_finished := false
@@ -726,6 +746,9 @@ func _run() -> void:
 		and app.home == original_home and app.screens.is_top("home"))
 
 	# Retry after both cancellation and startup rejection; duplicate Fly calls still construct one candidate.
+	_check("quitting Every flight preserves the retained First flight record", app._out_of_trim_airframes[original_aircraft] == flown)
+	app.preferences.out_of_trim_config.mode = "first_flight"
+	app.preferences.out_of_trim_config.intensity_percent = 60
 	var creations_before_success := app.flight_creations
 	app.trace_flight_sound_preparation = true
 	app.scene_thread_unavailable = true # deterministic OS Thread.start failure seam
@@ -739,6 +762,11 @@ func _run() -> void:
 	_check("duplicate Fly creates one candidate and completes startup",
 		success_finished and app.flight_creations == creations_before_success + 1
 		and is_instance_valid(launched) and launched.startup_complete and is_instance_valid(session))
+	if is_instance_valid(session):
+		_check("retry restores the flown airframe and trim", app._out_of_trim_airframes[original_aircraft].unit == flown.unit
+			and is_equal_approx(session.out_of_trim_status().pilot_trim[0], 0.02))
+		_check("accepted pilot adjustments reach the shell registry", session.adjust_aileron_trim(0.02)
+			and is_equal_approx(app._out_of_trim_airframes[original_aircraft].pilot_trim[0], 0.04))
 	_check("unavailable worker records the existing synchronous fallback",
 		app.last_flight_loading.get("scene_load_fallback", "") == "thread_start_failed")
 	_check("successful flight is valid and uses Home's selected start",

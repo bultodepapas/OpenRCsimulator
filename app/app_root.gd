@@ -3789,6 +3789,7 @@ func _create_update_checker(url: String, automatic: bool) -> void:
 	update_checker.channel = str(preferences.get("update_channel", ""))
 	update_checker.automatic = automatic
 	update_checker.update_available.connect(_on_update_available)
+	update_checker.update_metadata_changed.connect(_on_update_available)
 	update_checker.update_withdrawn.connect(_on_update_withdrawn)
 	update_checker.check_started.connect(_push_update_state)
 	update_checker.check_finished.connect(func(_status: String) -> void: _push_update_state())

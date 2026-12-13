@@ -262,3 +262,7 @@ On the official Linux Godot headless build, the eight companion suites and seven
 The nine source-qualified fixed-wing tapes reproduced the same 2,881 CSV rows apiece after the ground-vehicle solver source changed. All 16 behavior sources were checked against the candidate. Main and AppRoot required new pins. Eight companion suites passed, including Home launch, pause, roster removal and restart with the production solver check enabled. A direct westbound approach with the native player and three reference companions also advanced successfully. The 28,800-tick Club report matched the previous receipt byte for byte. [Behavior checks and limits](2026-12-12-multicore-behavior-renewal.json) · [Paired solver replays](../AFC-02/rebinds/2026-12-12-8157b7f1-to-030cca40.json)
 
 The later Main presentation change required renewing the Main and manifest hashes for the serial default. Normal Home launch admitted companions on the committed source. The three-companion Club flight reproduced every field of the qualified 28,800-tick report. [Admission checks and production flight](2026-12-12-planning-default-renewal.json)
+
+### December 13 flight and Home renewal
+
+The previous Main pin refused Home flights with companions. With the renewed Main and AppRoot pins, Home launch, restart and checkpoint restore passed with production admission enabled. The three-companion Club probe reproduced every field of the qualified 28,800-tick report. [Source identities, refusal checks and flight evidence](2026-12-13-round4-behavior-renewal.json)
