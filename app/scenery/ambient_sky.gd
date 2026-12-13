@@ -1,7 +1,6 @@
 extends Node3D
 ## SC-SKY-01. Optional flight sibling. Only the owner of a verified physics
 ## flight may create it. All mutable state and resources die with this flight.
-const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const Weather := preload("res://sim/native/weather_adapter.gd")
@@ -55,14 +54,10 @@ var accepted_batches := 0
 var submitted_draws := 0
 var last_failure := ""
 
-static func install(flight: Node, args: Dictionary) -> Node3D:
+static func install(flight: Node, args: Dictionary, opts: Dictionary, model: String) -> Node3D:
 	var study := args.has("ambient-study")
 	var mode := str(args.get("ambient-study", "balloon"))
 	if not MODES.has(mode) or (study and OS.has_feature("template_release")):
-		return null
-	var opts := Scenery.options()
-	var model := FieldDetail.balloon_model(opts.quality)
-	if not study and model == "off":
 		return null
 	if flight.session == null or flight._scripted or not flight.workshop_trial.is_empty() \
 			or not flight.donor_visual.is_empty() or flight.landscape_id != "club_field" \

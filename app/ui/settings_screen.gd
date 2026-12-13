@@ -473,7 +473,7 @@ func _build() -> void:
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
 	_balloon_model_picker = _camera_picker("BalloonModel", "balloon_model", DisplayPreferences.BALLOON_MODELS)
 	_add_row(_shadow_group, "Hot air balloon", _balloon_model_picker)
-	_set_localized_tooltip(_balloon_model_picker, "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics.")
+	_set_localized_tooltip(_balloon_model_picker, "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics.")
 	_shadow_quality_picker = _shadow_picker("ShadowQuality", "shadow_quality", ShadowSettings.QUALITY)
 	_add_row(_shadow_group, "Shadow quality", _shadow_quality_picker)
 	_set_localized_tooltip(_shadow_quality_picker, "Higher shadow quality can increase GPU cost.")

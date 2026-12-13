@@ -5,7 +5,7 @@ const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 
 static var mountain_rainbow := true
-static var _balloon_model := "off"
+static var _balloon_model := "auto"
 static var _tree_detail := "full"
 static var _ground_simple := false
 static var _ground_registered := false
@@ -31,7 +31,7 @@ static func ensure_ground_global() -> void:
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
 	mountain_rainbow = bool(config.get("mountain_rainbow", true))
-	_balloon_model = str(config.get("balloon_model", "off"))
+	_balloon_model = str(config.get("balloon_model", "auto"))
 	var detail := str(config.get("tree_detail", "full"))
 	if detail != _tree_detail:
 		_tree_detail = detail
@@ -44,14 +44,17 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
 
 
-static func balloon_enabled() -> bool:
+static func balloon_requested() -> bool:
 	return _balloon_model in ["auto", "classic", "detailed"]
 
 
 ## Resolve once when the Club field is built, using its installed scenery tier.
 static func balloon_model(scenery_quality: String) -> String:
 	if _balloon_model == "auto":
-		return "detailed" if scenery_quality == "high" else "classic"
+		match scenery_quality:
+			"high": return "detailed"
+			"balanced": return "classic"
+			_: return "off"
 	return _balloon_model if _balloon_model in ["classic", "detailed"] else "off"
 
 

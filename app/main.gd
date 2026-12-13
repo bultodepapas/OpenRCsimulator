@@ -1398,8 +1398,12 @@ func _prepare_flight() -> void:
 			_mountain_shower = shower_script.new()
 			_mountain_shower.name = "MountainShower"
 			_field_node.add_child(_mountain_shower)
-	if args.has("ambient-study") or (interactive_start and FieldDetail.balloon_enabled()):
-		_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args)
+	var ambient_study := args.has("ambient-study")
+	if ambient_study or (interactive_start and FieldDetail.balloon_requested()):
+		var scenery_options := preload("res://scenery/scenery.gd").options()
+		var balloon_model := FieldDetail.balloon_model(scenery_options.quality)
+		if ambient_study or balloon_model != "off":
+			_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args, scenery_options, balloon_model)
 	if args.has("trace"):
 		if not session.aircraft.ok or not session.surface_error.is_empty():
 			# Never record a "flight" on invalid data (it would be a ballistic throw): fail the run instead.

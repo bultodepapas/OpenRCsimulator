@@ -75,7 +75,7 @@ const DEFAULTS := {
 	"ground_detail": "full",
 	"flag_animation": "auto",
 	"birds": "normal",
-	"balloon_model": "off",
+	"balloon_model": "auto",
 	"mountain_rainbow": true,
 	"runway_meadow": "on",
 	"rc_track": "auto",

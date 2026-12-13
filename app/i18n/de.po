@@ -15321,5 +15321,5 @@ msgstr "Einfaches Modell"
 msgid "Detailed 3D"
 msgstr "Detailliertes 3D-Modell"
 
-msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "Schalte auf dem Vereinsflugplatz die RC-Strecke aus und fliege ein Flugzeug bei Windstille oder gleichmäßigem horizontalem Wind bis 5 m/s. Die Automatik verwendet bei den Szenendetails Hoch und Extrem das detaillierte 3D-Modell. Der Ballon benötigt die native Flugphysik."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "Schalte auf dem Vereinsflugplatz die RC-Strecke aus und fliege ein Flugzeug bei Windstille oder gleichmäßigem horizontalem Wind bis 5 m/s. Die Automatik schaltet den Ballon bei niedrigen Szenendetails aus, verwendet bei mittleren das einfache Modell und bei hohen oder extremen das detaillierte 3D-Modell. Der Ballon benötigt die native Flugphysik."

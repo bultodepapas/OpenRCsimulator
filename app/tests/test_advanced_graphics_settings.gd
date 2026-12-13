@@ -88,8 +88,7 @@ func _run() -> void:
 	_check("disabling the mountain rainbow is saved for the next flight",
 		not FieldDetail.mountain_rainbow and not DisplayPreferences.load_from(PREFS + ".display").mountain_rainbow)
 	var balloon_picker: OptionButton = settings.find_child("BalloonModel", true, false)
-	_check("the Club balloon defaults to Off", balloon_picker.get_selected_metadata() == "off"
-		and FieldDetail.balloon_model("high") == "off")
+	_check("the Club balloon defaults to Automatic", balloon_picker.get_selected_metadata() == "auto")
 	for index: int in balloon_picker.item_count:
 		balloon_picker.select(index)
 		balloon_picker.item_selected.emit(index)
@@ -97,7 +96,7 @@ func _run() -> void:
 		for quality: String in ["low", "balanced", "high"]:
 			var expected := requested
 			if expected == "auto":
-				expected = "detailed" if quality == "high" else "classic"
+				expected = {"low": "off", "balanced": "classic", "high": "detailed"}[quality]
 			_check("balloon %s at %s scenery quality" % [requested, quality],
 				FieldDetail.balloon_model(quality) == expected)
 		settings.keep_changes()
@@ -161,8 +160,9 @@ func _run() -> void:
 	settings.keep_changes()
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
 	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
-	_check("restoring graphics defaults also turns off the balloon",
-		FieldDetail.balloon_model("high") == "off" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "off")
+	_check("restoring graphics defaults returns the balloon to Automatic",
+		balloon_picker.get_selected_metadata() == "auto" and FieldDetail.balloon_model("low") == "off"
+		and FieldDetail.balloon_model("high") == "detailed" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "auto")
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
 	# VQ-07h-A7: the info tooltip explains Automatic's choice for this GPU and its measurement state.
 	settings._refresh_graphics_info()

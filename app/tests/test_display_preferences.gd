@@ -54,7 +54,7 @@ func _run() -> void:
 	_check("legacy file preserves existing display and accessibility choices", migrated.window_mode == "borderless"
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
-		and migrated.scene_lights == "auto" and migrated.balloon_model == "off" and migrated.mountain_rainbow
+		and migrated.scene_lights == "auto" and migrated.balloon_model == "auto" and migrated.mountain_rainbow
 		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
 	_check("legacy schema stays writable without a warning", migrated.writable and migrated.note.is_empty())
 	_check("legacy settings rewrite succeeds with additive defaults", DisplayPreferences.save_to(PREFS, migrated) == OK)

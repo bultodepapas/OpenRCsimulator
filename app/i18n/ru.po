@@ -15177,5 +15177,5 @@ msgstr "Упрощённая модель"
 msgid "Detailed 3D"
 msgstr "Детальная 3D-модель"
 
-msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "На поле клуба отключите трассу RC и летайте на самолёте в штиль или при постоянном горизонтальном ветре до 5 м/с. Автоматический режим использует детальную 3D-модель при высокой и максимальной детализации сцены. Для воздушного шара требуется нативный движок физики полёта."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "На поле клуба отключите трассу RC и летайте на самолёте в штиль или при постоянном горизонтальном ветре до 5 м/с. В автоматическом режиме шар отключён при низкой детализации сцены, при средней используется облегчённая модель, а при высокой и максимальной — детальная 3D-модель. Для воздушного шара требуется нативный движок физики полёта."

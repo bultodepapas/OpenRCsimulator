@@ -15348,5 +15348,5 @@ msgstr "Modèle léger"
 msgid "Detailed 3D"
 msgstr "3D détaillée"
 
-msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
-msgstr "Sur le terrain du club, désactivez le circuit RC et volez en avion par temps calme ou avec un vent horizontal constant allant jusqu’à 5 m/s. Le mode automatique utilise le modèle 3D détaillé aux niveaux de détail de scène Élevé et Extrême. La montgolfière nécessite le moteur natif de physique de vol."
+msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
+msgstr "Sur le terrain du club, désactivez le circuit RC et volez en avion par temps calme ou avec un vent horizontal constant allant jusqu’à 5 m/s. Le mode automatique désactive la montgolfière au niveau Faible, utilise le modèle léger au niveau Moyen et le modèle 3D détaillé aux niveaux Élevé et Extrême. La montgolfière nécessite le moteur natif de physique de vol."
