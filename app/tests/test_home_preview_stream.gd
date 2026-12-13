@@ -1,0 +1,71 @@
+extends SceneTree
+
+const Stream := preload("res://ui/home_preview_stream.gd")
+const Paints := preload("res://app_state/home_paints.gd")
+var failed := 0
+
+class Broker extends Node:
+	var calls: Array = []
+	var delivery := Callable()
+	func warm_vehicle(vehicle: String, paint: String, callback: Callable, known: bool) -> bool:
+		calls.append([vehicle, paint, known])
+		delivery = callback
+		return true
+	func cancel_warm(_release: bool) -> void:
+		delivery = Callable()
+
+func expect(pass_check: bool, message: String) -> void:
+	if not pass_check:
+		failed += 1
+		printerr(message)
+
+func _initialize() -> void:
+	var stream := Stream.new()
+	var broker := Broker.new()
+	var targets := func() -> Array: return [{vehicle = "A", paint = "", known = false}, {vehicle = "B", paint = "red", known = true}]
+	stream.tick(broker, "forward", targets, 0)
+	stream.tick(broker, "forward", targets, Stream.DWELL_MSEC - 1)
+	expect(broker.calls.is_empty(), "Focus must settle before any I/O")
+	stream.tick(broker, "forward", targets, Stream.DWELL_MSEC)
+	var stale := broker.delivery
+	expect(broker.calls == [["A", "", false]], "First offer must preserve unknown paint")
+	stream.tick(broker, "reverse", targets, 500)
+	stream.tick(broker, "reverse", targets, 700)
+	stale.call(true)
+	stream.tick(broker, "reverse", targets, 800)
+	expect(broker.calls.size() == 2, "Stale work cannot advance a new direction")
+	broker.delivery.call(true)
+	stream.tick(broker, "reverse", targets, 900)
+	expect(broker.calls.back() == ["B", "red", true], "Advance one neighbor at a time")
+	broker.delivery.call(true)
+	stream.tick(broker, "reverse", targets, 1000)
+	expect(broker.calls.size() == 3, "A stationary menu must stop scheduling")
+	expect(stream.ready.size() == 1 and stream.ready[0].vehicle == "B", "Only resolved targets become candidates for construction")
+	stream.stop(broker, true)
+	expect(stream.ready.is_empty(), "Stopping drops all construction candidates")
+	var paints := Paints.new("", false)
+	var choices := [{id = "factory"}, {id = "red"}]
+	var state: int = paints._rng.state
+	expect(paints.peek_stock("plane", choices, null, false) == null, "Random paint stays unknown")
+	expect(paints.peek_stock("plane", choices, "", false) == "", "Named factory card resolves to an empty ID")
+	expect(paints.peek_stock("plane", [], null, true) == null, "Unscanned user inventory stays unknown")
+	expect(paints._current.is_empty() and state == paints._rng.state, "Prediction cannot change history or RNG")
+	var copy: RandomNumberGenerator = paints.lookahead_rng()
+	var first: Variant = paints.peek_stock("first", choices, null, false, copy)
+	var second: Variant = paints.peek_stock("second", choices, null, false, copy)
+	expect(paints._rng.state == state and paints._current.is_empty(), "Previewing two complete stock inventories has no side effects")
+	expect(first == paints.choose("first", choices, null) and second == paints.choose("second", choices, null), "Rolling stock prediction agrees with real selection order")
+	paints.remember("plane", "red")
+	expect(paints.peek_stock("plane", choices, "", false) == "red", "Session paint precedes the saved favorite")
+	var cfg := "user://stream-peek-%d" % OS.get_process_id()
+	var disk := Paints.new(cfg, true)
+	disk.remember("plane", "red")
+	var history := cfg + ".last-paint-plane"
+	var next_session := Paints.new(cfg, true)
+	expect(next_session.peek_stock("plane", choices, null, false, next_session.lookahead_rng()) == "", "Speculation respects last visit on disk")
+	expect(FileAccess.get_file_as_string(history) == "red" and next_session._current.is_empty(), "A wrong prediction leaves disk and session choices untouched")
+	expect(next_session.choose("plane", choices, null) == "", "The actual visit may write the new choice")
+	DirAccess.remove_absolute(history)
+	broker.free()
+	print("Home preview stream: %d failed" % failed)
+	quit(1 if failed else 0)

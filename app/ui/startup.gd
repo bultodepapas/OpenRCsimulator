@@ -317,6 +317,10 @@ func _input(event: InputEvent) -> void:
 func _request_skip() -> void:
 	if not _closing and not _failed:
 		_skip = true
+		if _handoff_app != null:
+			var app: Node = _handoff_app.get_ref()
+			if is_instance_valid(app) and "home_cover_warmup_usec" in app:
+				app.home_cover_warmup_usec = 0
 		intro.stop_flyby()
 
 
@@ -360,6 +364,8 @@ func _commit() -> void:
 	var staged_home := app.get("startup_progress") is Callable
 	if staged_home:
 		app.set("startup_progress", _on_home_stage)
+		if _skip and "home_cover_warmup_usec" in app:
+			app.home_cover_warmup_usec = 0
 	# AppRoot now captures the original policy and owns every later close request.
 	_release_quit_policy()
 	get_tree().root.add_child(app)

@@ -18,6 +18,7 @@ const HomePreviewResources := preload("res://ui/home_preview_resources.gd")
 const HomePreviewGeometry := preload("res://ui/home_preview_geometry.gd")
 const FlightLoading := preload("res://ui/flight_loading.gd")
 const FlightSceneLoad := preload("res://ui/flight_scene_load.gd")
+const HomePreviewStream := preload("res://ui/home_preview_stream.gd")
 const HomeFlightPreparation := preload("res://ui/home_flight_preparation.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const Landscapes = preload("res://landscapes/catalog.gd")
@@ -187,6 +188,14 @@ var home: Control:
 	get:
 		return screens.get_screen("home") as Control
 var home_scene: Node3D
+var _preview_stream := HomePreviewStream.new()
+var home_preview_lookahead := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_PREVIEW_STREAM") != "off"
+var home_cover_warmup_usec := HomePreviewStream.COVER_BUDGET_USEC
+var _next_preview_poll_msec := 0
+var _home_preview_startup := {}
+var _startup_targets := Callable()
+var _startup_selected_resource := ""
+var _startup_broker_mode := Node.PROCESS_MODE_INHERIT
 var _home_preview_resources: Node
 var _home_preview_geometry: Node
 ## Advance one selected flight after Home draws. Technical/headless routes keep preparation disabled.
@@ -589,6 +598,7 @@ func _process(_delta: float) -> void:
 	_tick_radio_menu(_delta)
 	_poll_controller_action_releases()
 	_tick_home_flight_preparation()
+	_tick_preview_stream()
 	_tick_telemetry_prompt()
 	_tick_flight_dynamic_resolution()
 	if not _home_scene_preparation_busy():
@@ -657,6 +667,113 @@ func _frame_generation_bind_flight() -> void:
 		owner.get_ref().call("bind_simulation", current_session.get("sim"))
 
 
+## Loading the next two menu entries uses the same broker as the selection.
+## Keep catalog enumeration out of the frame loop. Settle focus before looking up assets.
+func _tick_preview_stream() -> void:
+	if not home_preview_lookahead or not is_instance_valid(_home_preview_resources) or home_build_pending:
+		return
+	var now := Time.get_ticks_msec()
+	if now < _next_preview_poll_msec:
+		return
+	_next_preview_poll_msec = now + 60
+	if not has_home or _loading_active or _quit_audio_pending or _home_prefetch_suspended \
+			or not is_instance_valid(home_scene) or home == null or home_scene.preview_pending or home_scene.presentation_pending \
+			or not (screens.is_top("home") or screens.is_top("liveries")) or not _dynamic_resolution_window_ready() \
+			or (is_instance_valid(_home_flight_preparation) and _home_flight_preparation.work_pending()):
+		_preview_stream.stop(_home_preview_resources)
+		return
+	var vehicle: String = home.selected_id()
+	if screens.is_top("liveries"):
+		var picker: LiveryPicker = screens.top() as LiveryPicker
+		var index := picker.preview_card() if picker != null else -1
+		if index < 0:
+			_preview_stream.stop(_home_preview_resources)
+			return
+		var paint_key := "%d|%s|%d|%s" % [picker.get_instance_id(), vehicle, index, home.livery_id]
+		_preview_stream.tick(_home_preview_resources, paint_key, _gallery_warm_targets.bind(vehicle, index), now)
+	else:
+		var focus: String = home.preview_row()
+		var direction: int = home.focused_arrow()
+		if direction == 0: direction = home.preview_direction
+		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
+		_preview_stream.tick(_home_preview_resources, key, _roster_warm_targets.bind(vehicle, direction, focus), now)
+
+
+func _gallery_warm_targets(vehicle: String, index: int) -> Array:
+	var choices: Array = home.livery_choices()
+	var targets := []
+	for offset in mini(HomePreviewStream.LOOKAHEAD, choices.size()):
+		var card := (index + offset) % choices.size()
+		var paint := str(choices[card].id) if card != 0 or VehicleRoster.is_activity(vehicle) else ""
+		if paint != home.livery_id and not CustomSkin.is_custom_id(paint) and not home_scene.preview_cached(vehicle, paint):
+			targets.append({vehicle = vehicle, paint = paint, known = true})
+	return targets
+
+
+func _roster_warm_targets(current: String, direction: int, focused := "") -> Array:
+	var targets := []
+	var rng: RandomNumberGenerator = _home_paints.lookahead_rng()
+	var vehicle := focused if not focused.is_empty() else VehicleRoster.step(current, direction)
+	for offset in HomePreviewStream.LOOKAHEAD + HomeScene.PREVIEW_MODEL_LIMIT:
+		if vehicle.is_empty() or vehicle == current or targets.size() == HomePreviewStream.LOOKAHEAD:
+			break
+		var activity := VehicleRoster.is_activity(vehicle)
+		var choices: Array = VehicleRoster.skin_choices(vehicle) if activity else AirplaneBuilder.stock_livery_choices(vehicle)
+		var paint: Variant = _home_paints.peek_stock(vehicle, choices, preferences.paint_favorites.get(vehicle), not activity and CustomSkin.may_have_installed(vehicle), rng)
+		if paint == null: rng = null # An unknown inventory can consume the next random draw.
+		if paint == null or not home_scene.preview_cached(vehicle, str(paint)):
+			targets.append({vehicle = vehicle, paint = str(paint) if paint != null else "", known = paint != null})
+		vehicle = VehicleRoster.step(vehicle, direction)
+	return targets
+
+
+## Use frame boundaries already owned by the startup curtain. The selected
+## resource gets first access to the loader while the scenery is being built.
+func _begin_startup_preview(vehicle: String, selected_resource: String) -> void:
+	if not home_preview_lookahead or home_cover_warmup_usec <= 0:
+		return
+	_startup_selected_resource = selected_resource
+	_startup_targets = _roster_warm_targets.bind(vehicle, 1, "")
+	_startup_broker_mode = _home_preview_resources.process_mode
+	_home_preview_resources.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _tick_startup_preview() -> void:
+	if not _can_warm_startup():
+		_preview_stream.stop(_home_preview_resources)
+		return
+	if not _startup_selected_resource.is_empty():
+		if ResourceLoader.load_threaded_get_status(_startup_selected_resource) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		_startup_selected_resource = ""
+	_preview_stream.tick(_home_preview_resources, "startup", _startup_targets, Time.get_ticks_msec(), 0)
+
+
+func _can_warm_startup() -> bool:
+	return home_cover_warmup_usec > 0 and is_inside_tree() and not _home_build_cancelled and _dynamic_resolution_window_ready()
+
+
+func _finish_startup_preview() -> void:
+	if not _startup_targets.is_valid():
+		return
+	var early := _preview_stream.completed
+	var started := Time.get_ticks_usec()
+	var deadline := started + mini(home_cover_warmup_usec, HomePreviewStream.COVER_BUDGET_USEC)
+	while not _preview_stream.settled() and _can_warm_startup() and Time.get_ticks_usec() < deadline:
+		_tick_startup_preview()
+		if not _preview_stream.settled():
+			await _flight_loading_draw()
+	var staged := 0
+	for target in _preview_stream.ready:
+		if not _can_warm_startup() or Time.get_ticks_usec() >= deadline:
+			break
+		if home_scene.stage_startup_preview(target.vehicle, target.paint, deadline):
+			staged += 1
+			await _flight_loading_draw()
+	_home_preview_startup = {elapsed_usec = Time.get_ticks_usec() - started, ready_models = staged, completed_during_scenery = early,
+		offers = _preview_stream.offered, completed = _preview_stream.completed}
+
+
 func _tick_home_flight_preparation() -> void:
 	var enabled := home_flight_prefetch_mode in ["scene", "trim", "scene_trim"]
 	var eligible: bool = enabled and not _home_prefetch_suspended and not _loading_active and not _quit_audio_pending \
@@ -706,6 +823,7 @@ func _home_scene_preparation_busy() -> bool:
 
 ## Stop admissions and yield while workers drain. Safe for benchmark cleanup and muted/paused Quit.
 func shutdown_home_flight_preparation() -> void:
+	_preview_stream.stop(_home_preview_resources, true)
 	_home_prefetch_suspended = true
 	var preparation: Node = _home_flight_preparation
 	if not is_instance_valid(preparation):
@@ -784,7 +902,7 @@ func show_home() -> void:
 ## and argument routes keep the synchronous show_home().
 func _show_first_home_staged() -> void:
 	RendererGuard.confirm_hold = true
-	await _build_home_staged(startup_progress, Callable())
+	await _build_home_staged(startup_progress, Callable(), true)
 
 
 ## UI-28-R5b: ending an activity rebuilds Home in the same stages under the opaque loading surface,
@@ -821,7 +939,7 @@ func _return_home(after: Callable = Callable()) -> void:
 ## before the Home menu is pushed (the loading surface leaves first). The selected aircraft model
 ## loads on a worker meanwhile. Quit cancels at the next checkpoint; any other failure falls back to
 ## the synchronous show_home(), so Home is never left empty.
-func _build_home_staged(progress: Callable, before_install: Callable) -> void:
+func _build_home_staged(progress: Callable, before_install: Callable, first_home := false) -> void:
 	home_build_pending = true
 	_home_build_progress = progress
 	_home_build_yield_usec = Time.get_ticks_usec()
@@ -838,9 +956,12 @@ func _build_home_staged(progress: Callable, before_install: Callable) -> void:
 		_start_update_check()
 		_finish_home_build()
 		return
-	var model_path := HomePreviewResources.path_for(setup.vehicle, livery)
+	var portable_path := HomePreviewResources.path_for(setup.vehicle, livery)
+	var model_path := HomePreviewResources.NativeTextureScene.preferred(portable_path)
 	var model_requested := not model_path.is_empty() \
 		and ResourceLoader.load_threaded_request(model_path, "PackedScene", false) == OK
+	if first_home:
+		_begin_startup_preview(setup.vehicle, model_path if model_requested else "")
 	# Untyped: a coroutine aborted by a script error resumes with null, which must read as a failure.
 	var outcome: Variant = await scene.build_world_staged(_home_build_checkpoint)
 	var built: bool = outcome is bool and outcome
@@ -852,8 +973,11 @@ func _build_home_staged(progress: Callable, before_install: Callable) -> void:
 			if is_inside_tree() and not _home_build_cancelled and _home_build_progress.is_valid():
 				_home_build_progress.call("Preparing aircraft")
 			await _flight_loading_draw()
+		_startup_selected_resource = ""
 		model = ResourceLoader.load_threaded_get(model_path)
 		_home_build_yield_usec = Time.get_ticks_usec()
+	if model_path != portable_path and not model is PackedScene:
+		HomePreviewResources.NativeTextureScene.discard(portable_path)
 	if built:
 		# Present the stage before the indivisible aircraft build.
 		outcome = await _home_build_checkpoint("Preparing aircraft", true)
@@ -890,6 +1014,11 @@ func _build_home_staged(progress: Callable, before_install: Callable) -> void:
 	if not is_inside_tree():
 		_finish_home_build()
 		return
+	if first_home:
+		await _finish_startup_preview()
+		if not is_inside_tree():
+			_finish_home_build()
+			return
 	if before_install.is_valid():
 		before_install.call()
 	_install_home(setup)
@@ -901,6 +1030,12 @@ func _build_home_staged(progress: Callable, before_install: Callable) -> void:
 
 
 func _finish_home_build() -> void:
+	if _startup_targets.is_valid():
+		_startup_targets = Callable()
+		_startup_selected_resource = ""
+		_preview_stream.stop(_home_preview_resources)
+		if is_instance_valid(_home_preview_resources):
+			_home_preview_resources.process_mode = _startup_broker_mode
 	home_build_pending = false
 	_departing_world_resources.clear() # Home now references what it reused; the rest may unload
 	_home_build_cancelled = false
@@ -924,6 +1059,8 @@ func _home_build_checkpoint(stage: String, always_yield := false) -> bool:
 	if _home_build_progress.is_valid():
 		_home_build_progress.call(stage)
 	if always_yield or Time.get_ticks_usec() - _home_build_yield_usec >= 12000:
+		if _startup_targets.is_valid():
+			_tick_startup_preview()
 		await _flight_loading_draw()
 		_home_build_yield_usec = Time.get_ticks_usec()
 	return not _home_build_cancelled and is_inside_tree()
@@ -1054,6 +1191,7 @@ func _drain_activity_preparation() -> bool:
 
 ## A cancelled launch must leave Home able to finish any pending change to its backdrop.
 func _suspend_preview_for_launch() -> void:
+	_preview_stream.stop(_home_preview_resources, true)
 	_loading_restore_home_rebuild = _home_rebuild_queued
 	_home_rebuild_queued = false
 	_home_rebuild_source = null
@@ -2314,7 +2452,7 @@ func _prepare_flight_scene() -> bool:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return false
-	while is_instance_valid(_home_preview_resources) and _home_preview_resources.is_busy():
+	while is_instance_valid(_home_preview_resources) and _home_preview_resources.foreground_busy():
 		if _flight_loading_is_cancelled():
 			return false
 		await get_tree().process_frame

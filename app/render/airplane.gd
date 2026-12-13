@@ -42,7 +42,8 @@ static func _mat(color: Color) -> StandardMaterial3D:
 
 ## Returns an independently built, validated visual for a catalog physical configuration. `livery_id` selects one of
 ## the visual family's liveries (F4U-16); empty is the default paint.
-static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentation: Dictionary = {}, livery_id := "") -> Dictionary:
+static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentation: Dictionary = {},
+		livery_id := "", home_import := Callable()) -> Dictionary:
 	# BL-19c: the experimental RC blimp is not a fixed-wing catalog entry. Its presentation-only route is explicit
 	# and stays out of the airplane model registry; propeller diameter does not apply.
 	if AirshipCatalog.is_stock_id(id):
@@ -103,7 +104,11 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		push_error("Aircraft livery: " + str(livery.get("errors", [])))
 		return {}
 	# V1 builders keep their zero-argument ABI. V2 constructs imported scenes from checked bindings.
-	var airplane: Dictionary = builder.call("build", manifest, stock_livery) if manifest.version == 2 else builder.call("build")
+	var airplane := {}
+	if manifest.version == 2 and home_import.is_valid():
+		airplane = home_import.call(manifest, livery.livery)
+	if airplane.is_empty():
+		airplane = builder.call("build", manifest, stock_livery) if manifest.version == 2 else builder.call("build")
 	var verified: Dictionary = registry.validate_derived(manifest, airplane)
 	if not verified.get("ok", false):
 		if airplane.get("root") is Node:
@@ -323,6 +328,14 @@ static func _retain_surface_override_materials(model: Node3D) -> void:
 ## F4U-16: the selectable liveries of an aircraft's visual family as [{id, label}], default first; empty when the family
 ## has one paint. A menu listing read from the generated manifest; build() verifies whichever livery is chosen.
 static func livery_choices(id: String) -> Array:
+	var choices := stock_livery_choices(id)
+	if not Catalog.visual_family(id).is_empty():
+		choices.append_array(CustomSkin.choices(id))
+	return choices
+
+
+## Predicting a neighbor must never enumerate the user's skin archives.
+static func stock_livery_choices(id: String) -> Array:
 	var family: String = Catalog.visual_family(id)
 	if family.is_empty(): return []
 	var registry: Script = load("res://aircraft/model_registry.gd")
@@ -345,7 +358,6 @@ static func livery_choices(id: String) -> Array:
 		choices.append_array(stock_paints)
 	if choices.is_empty() and CustomSkin.supports(id):
 		choices.append({id = "", label = Catalog.short_name(id)})
-	choices.append_array(CustomSkin.choices(id))
 	return choices
 
 

@@ -32,13 +32,17 @@ static func mesh_bounds(root: Node3D, subtree: Node3D) -> AABB:
 	return result
 
 
-static func prepare(aircraft: Dictionary) -> Dictionary:
-	var root: Node3D = aircraft.root
+static func extend_gear(aircraft: Dictionary) -> void:
 	var rig: Dictionary = aircraft.get("gear_retraction", {})
 	if not rig.is_empty(): Retraction.apply(rig, 1.0)
 	else:
 		var builder: Script = aircraft.get("_model_builder")
 		if builder != null and builder.has_method("set_gear"): builder.call("set_gear", aircraft, 1.0)
+
+
+static func prepare(aircraft: Dictionary, gear_extended := false) -> Dictionary:
+	if not gear_extended: extend_gear(aircraft)
+	var root: Node3D = aircraft.root
 	var contacts := PackedVector3Array()
 	var skids: Dictionary = aircraft.get("skids", {})
 	if not skids.is_empty():

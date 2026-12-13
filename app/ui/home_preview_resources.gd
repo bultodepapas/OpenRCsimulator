@@ -8,6 +8,9 @@ const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const ModelOverlay := preload("res://aircraft/model_overlay_registry.gd")
+const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
+const Dependencies := preload("res://ui/home_preview_dependencies.gd")
+const Roster := preload("res://app_state/vehicle_roster.gd")
 const RESOURCE_LIMIT := 2
 var _active_path := ""
 var _active_callback := Callable()
@@ -16,15 +19,23 @@ var _queued_callback := Callable()
 var _resources: Dictionary = {}
 var _order: Array[String] = []
 var _admissions_paused := false
+var _demand_serial := 0
+var _dependencies := Dependencies.new()
+var _vehicle_callback := Callable()
 
 func _init() -> void:
 	set_process(false)
 
 ## Only a loading hint. The normal builder still checks all provenance and data.
 ## `livery` names a non-default paint scheme (F4U-16); its own GLB is preloaded instead of the default asset.
-static func path_for(id: String, livery := "") -> String:
+static func path_for(id: String, livery := "", common_only := false) -> String:
 	if VehiclePreview.handles(id): # UI-39: RC cars, FPV quad and RC blimp (livery = the blimp skin)
-		return VehiclePreview.resource_path(id, livery)
+		var scene := VehiclePreview.resource_path(id, livery)
+		if common_only and Roster.family(id) == Roster.AIRSHIP:
+			for choice: Dictionary in Roster.skin_choices(id):
+				if VehiclePreview.resource_path(id, str(choice.id)) != scene:
+					return ""
+		return scene
 	if Catalog.is_rotorcraft(id):
 		return HX700.SCENE_PATH if id == "xcell-60-research" else ""
 	var family := Catalog.visual_family(id)
@@ -38,6 +49,10 @@ static func path_for(id: String, livery := "") -> String:
 	var asset: Variant = parsed.get("asset", {})
 	if not asset is Dictionary or asset.get("kind") != "imported_glb": return ""
 	var path: String = str(asset.get("path", ""))
+	if common_only:
+		for record: Variant in parsed.get("liveries", []):
+			if record is Dictionary and record.get("path", "") != path:
+				return ""
 	# A livery GLB replaces the default asset; custom paint and stock paints (VehiclePaint) repaint it instead.
 	if not livery.is_empty() and not CustomSkin.is_custom_id(livery) and not VehiclePaint.contains(family, livery):
 		path = ""
@@ -45,7 +60,87 @@ static func path_for(id: String, livery := "") -> String:
 			if record is Dictionary and record.get("id") == livery: path = str(record.get("path", ""))
 	return path if path == path.simplify_path() and path.begins_with("res://assets/aircraft/") and path.ends_with(".glb") else ""
 
+static func home_path_for(id: String, paint := "", common_only := false) -> String:
+	return NativeTextureScene.preferred(path_for(id, paint, common_only))
+
+
+## Predict only immutable stock inputs. An unknown paint may use a GLB only when
+## every appearance shares that asset. No custom inventory or selection history is read.
+func warm_vehicle(id: String, paint: String, completed: Callable, paint_known := true) -> bool:
+	if not completed.is_valid() or not Roster.has(id) or _admissions_paused or not _active_path.is_empty() \
+			or not _vehicle_callback.is_null() or not _queued_callback.is_null():
+		return false
+	var family := _paint_family(id)
+	var paths := VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
+	var scene := home_path_for(id, paint if paint_known else "", not paint_known)
+	if not scene.is_empty() and not _resources.has(scene):
+		paths.insert(0, scene)
+	if paths.is_empty() and scene.is_empty() and not paint_known:
+		return false
+	_dependencies.begin(paths, completed, false)
+	set_process(is_busy())
+	return true
+
+
+func warm_stats() -> Dictionary:
+	return _dependencies.stats()
+
+
+func cancel_warm(release := false) -> void:
+	_dependencies.cancel_warm(release)
+	if release:
+		for path: String in _order.duplicate():
+			if path.begins_with(NativeTextureScene.ROOT):
+				_resources.erase(path)
+				_order.erase(path)
+	set_process(is_busy())
+
+
+static func _paint_family(id: String) -> String:
+	return Catalog.visual_family(id) if not VehiclePreview.handles(id) else id
+
+
+## Optional paint inputs may fall back to the normal builder. Its validation and
+## the selected model scene alone decide whether a preview can be published.
+func request_vehicle(id: String, paint: String, callback: Callable) -> void:
+	_dependencies.clear()
+	_vehicle_callback = callback
+	var source := path_for(id, paint)
+	var path := NativeTextureScene.preferred(source)
+	_request_scene(path, _vehicle_scene_ready.bind(id, paint, source, path))
+
+
+func _vehicle_scene_ready(ok: bool, id: String, paint: String, source: String, requested_path: String) -> void:
+	if not ok and _vehicle_callback.is_valid() and requested_path != source:
+		NativeTextureScene.discard(source)
+		_request_scene(source, _vehicle_scene_ready.bind(id, paint, source, source))
+		return
+	if not _vehicle_callback.is_valid() or not ok:
+		_finish_vehicle(ok)
+		return
+	_dependencies.begin(VehiclePaint.resource_paths(_paint_family(id), paint), _paint_ready, true)
+	set_process(is_busy())
+
+
+func _paint_ready(_all_retained: bool) -> void:
+	_finish_vehicle(true)
+
+
+func _finish_vehicle(ok: bool) -> void:
+	var callback := _vehicle_callback
+	_vehicle_callback = Callable()
+	if callback.is_valid():
+		callback.call(ok)
+
+
 func request(path: String, callback: Callable) -> void:
+	_vehicle_callback = Callable()
+	_dependencies.clear()
+	_request_scene(path, callback)
+
+
+func _request_scene(path: String, callback: Callable) -> void:
+	_demand_serial += 1
 	# Every new intent supersedes callbacks, including a cache hit or procedural model.
 	_active_callback = Callable()
 	_queued_callback = Callable()
@@ -54,6 +149,9 @@ func request(path: String, callback: Callable) -> void:
 		_queued_path = path
 		_queued_callback = callback
 		return
+	var predicted := _dependencies.take_scene(path)
+	if predicted != null:
+		retain_loaded(path, predicted)
 	if path.is_empty() or _resources.has(path):
 		if _resources.has(path):
 			_order.erase(path)
@@ -75,28 +173,35 @@ func retained(path: String) -> PackedScene:
 	_order.append(path)
 	return _resources[path] as PackedScene
 
+## Flight admission only waits for work issued by a foreground selection. Optional
+## tokens keep their own poll/drain lifetime and cannot hold a real Fly request.
+func foreground_busy() -> bool:
+	return not _active_path.is_empty() or not _vehicle_callback.is_null() or not _queued_callback.is_null()
+
+
 ## Includes obsolete active work: a cached/procedural intent can complete before it drains.
 func is_busy() -> bool:
-	return not _active_path.is_empty()
+	return not _active_path.is_empty() or _dependencies.busy()
 
 ## Scene preparation starts only when idle. Gate even cache/procedural callbacks:
 ## those callbacks construct previews and may synchronously load shared resources.
 func set_admissions_paused(paused: bool) -> void:
 	_admissions_paused = paused
 	if paused:
+		cancel_warm()
 		return
 	var path := _queued_path
 	var callback := _queued_callback
 	discard_queued_request()
 	if callback.is_valid():
-		request(path, callback)
+		_request_scene(path, callback)
 
 func discard_queued_request() -> void:
 	_queued_path = ""
 	_queued_callback = Callable()
 
 func _start(path: String, callback: Callable) -> void:
-	var error := ResourceLoader.load_threaded_request(path, "PackedScene", false)
+	var error := OK if _dependencies.take_token(path) else ResourceLoader.load_threaded_request(path, "PackedScene", false)
 	if error != OK:
 		if callback.is_valid(): callback.call(false)
 		return
@@ -114,8 +219,13 @@ func retain_loaded(path: String, resource: PackedScene) -> void:
 		_resources.erase(_order.pop_front())
 
 func _process(_delta: float) -> void:
+	_poll_scene()
+	_dependencies.poll()
+	set_process(is_busy())
+
+
+func _poll_scene() -> void:
 	if _active_path.is_empty():
-		set_process(false)
 		return
 	var status := ResourceLoader.load_threaded_get_status(_active_path)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
@@ -130,25 +240,34 @@ func _process(_delta: float) -> void:
 	# Obsolete completions are drained, not retained or applied.
 	if ok and callback.is_valid():
 		retain_loaded(path, resource)
+	var delivered_serial := _demand_serial
 	var next_path := _queued_path
 	var next_callback := _queued_callback
 	_queued_path = ""
 	_queued_callback = Callable()
 	if callback.is_valid(): callback.call(ok)
-	if not next_path.is_empty() and next_callback.is_valid():
-		request(next_path, next_callback)
-	set_process(not _active_path.is_empty())
+	if delivered_serial == _demand_serial and next_callback.is_valid():
+		_request_scene(next_path, next_callback)
 
 func cancel_for(owner: Object, release_resources := true) -> void:
+	if _vehicle_callback.get_object_id() == owner.get_instance_id():
+		_vehicle_callback = Callable()
+		_dependencies.clear(release_resources)
+		# The scene stage belongs to this broker on behalf of that same owner.
+		if _active_callback.get_object_id() == get_instance_id(): _active_callback = Callable()
+		if _queued_callback.get_object_id() == get_instance_id(): discard_queued_request()
 	if _active_callback.get_object_id() == owner.get_instance_id(): _active_callback = Callable()
 	if _queued_callback.get_object_id() == owner.get_instance_id():
 		_queued_callback = Callable()
 		_queued_path = ""
 	if release_resources:
+		cancel_warm(true)
 		_resources.clear()
 		_order.clear()
 
 func _exit_tree() -> void:
+	_vehicle_callback = Callable()
+	_dependencies.drain_on_exit()
 	_active_callback = Callable()
 	_queued_callback = Callable()
 	# App shutdown only: ResourceLoader has no cancellation API. Drain ownership
