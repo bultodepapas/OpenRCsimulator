@@ -31,7 +31,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var layout := Pits.selection(true, "clearance")
-	_check_shelter_tiers(field, Pits.apply(source, layout))
+	_check_shelter_tiers(field, source, layout)
 	var identities := {}
 	for cargo: String in ["blimp", "fuselage"]:
 		layout.cargo = cargo
@@ -68,12 +68,14 @@ func _initialize() -> void:
 	quit(int(failures > 0))
 
 
-func _check_shelter_tiers(field: Dictionary, scenery: Dictionary) -> void:
+func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Dictionary) -> void:
 	ShaderClock.register()
+	var scenery := Pits.apply(source, layout)
 	var previous := 0
 	var medium_bias := 0.0
 	for tier: String in LIMITS:
 		var root := Scenery.build(field, scenery, {quality = "balanced", theme = "", parked_detail = tier})
+		_check_loaded_tier(root, tier)
 		var counts := SourceBudget.counts(root)
 		var triangles: int = counts.pit_shelters
 		check(triangles > previous and triangles <= SourceBudget.ALLOWANCES.pit_shelters,
@@ -96,6 +98,23 @@ func _check_shelter_tiers(field: Dictionary, scenery: Dictionary) -> void:
 		if tier == "standard": medium_bias = bias
 		if tier == "detailed": check(bias > medium_bias and medium_bias > 0, "High retains finer crew LOD")
 		root.free()
+	var disabled := Pits.apply(source, Pits.selection(false))
+	var empty := Scenery.build(field, disabled, {quality = "balanced", theme = "", parked_detail = "detailed"})
+	_check_loaded_tier(empty, "off")
+	empty.free()
+
+
+func _check_loaded_tier(root: Node3D, tier: String) -> void:
+	var helicopter := root.get_node_or_null("ClubPit_helicopter_bench") as MeshInstance3D
+	check((helicopter == null) == (tier == "off"), "helicopter visibility " + tier)
+	check((root.get_node("ParkedAircraft").get_child_count() == 0) == (tier == "off"), "fleet visibility " + tier)
+	if helicopter:
+		var path := Pits.Equipment.mesh_path("heli", tier)
+		check(helicopter.mesh.resource_path.begins_with(path + "::"), "selected helicopter exterior " + tier)
+	# The service Stik is always present in an enabled shelter, regardless of the waiting draw.
+	for candidate: String in LIMITS:
+		var path := Pits.Models.mesh_path(Pits.Catalog.DEFAULT_ID, "service", candidate)
+		check(ResourceLoader.has_cached(path) == (candidate == tier), "service Stik residency " + tier + " " + candidate)
 
 
 func _check_roster() -> Array[String]:
@@ -198,8 +217,7 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		if tier != "detailed" and not pbr and mesh != null:
 			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
-		var basic_factory := id == Pits.Catalog.DEFAULT_ID and configuration == "assembled" and paint == ""
-		if stik and (tier != "lightweight" or basic_factory) and mesh != null and not inspected_tails.has(mesh.resource_path):
+		if stik and mesh != null and not inspected_tails.has(mesh.resource_path):
 			inspected_tails[mesh.resource_path] = true
 			_check_tail(mesh, key, false)
 			_check_tail(mesh, key, true)
@@ -207,7 +225,7 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 				var covering_size := 0
 				for surface in mesh.get_surface_count():
 					var film := mesh.surface_get_material(surface) as ShaderMaterial
-					if film and film.shader.resource_path == "res://scenery/club_stik_covering.gdshader":
+					if film and film.shader and film.shader.resource_path == "res://scenery/club_stik_covering.gdshader":
 						var print_texture := film.get_shader_parameter("covering") as Texture2D
 						if print_texture: covering_size = print_texture.get_width()
 				check(covering_size >= (1024 if tier == "detailed" else 512), "factory film atlas " + key)
@@ -260,7 +278,8 @@ func _check_rotor(mesh: ArrayMesh, tier: String) -> void:
 	var painted := 0
 	for s in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(s) as BaseMaterial3D
-		if mat and mat.albedo_texture: painted += 1
+		if not mat: continue
+		if mat.albedo_texture: painted += 1
 		var part: String = {"Pala_Carbono": "main_blades", "Tail blades": "tail_blades"}.get(mat.resource_name, "")
 		if part.is_empty(): continue
 		var points: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
