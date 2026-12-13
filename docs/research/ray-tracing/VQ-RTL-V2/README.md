@@ -87,3 +87,20 @@ Only the first launch used VSync. The second also changed warmup and cache state
 The first Off run entered its measurement window at tick 35 after a 38 s warmup. Its worst frame coincided with a 475 ms setup reading. The first rotated run started near tick 7107 and stalled near tick 20966. The adjacent render CPU sample reached 921 ms. The largest nearby GPU reading was 14.4 ms. Monitor freshness is unverified. The counters cannot isolate compilation, waiting or a particular renderer pass.
 
 The repeat pair reversed the order, held the 18/25 ms pacing limits and showed a 114 MiB engine video memory increase. The first rotated flight missed the simulation ratio floor. Keep first-use stalls open. These launches cover different tick spans. Use the fixed tape for paired viewport costs. Native physics, main-thread attribution and presentation at 60 Hz still need separate evidence.
+
+## Native Linux chase
+
+[Four flights](live-native.json) · [Run and analyze](../../../../research/performance/raytracing/realism/README.md#live-flight) · [Native editor](../VQ-RTL-H3/README.md#native-flight-editor)
+
+The Stik flew at noon on Uranio with the same source project as the native replay, RTX 3060 Ti, Forward+ Vulkan at 1920×1080 and 4× MSAA. Each arm used the normal clock with no external input, a 60 fps cap, VSync off and at least 30 s warmup followed by 60 s of frame recording. Both rotated 4/3/1 runs ended active with 166 lit instances. Each process emitted eight `OpVectorExtractDynamic` diagnostics.
+
+| Arm in launch order | Frames | p95 / p99 ms | Maximum ms | Sim / wall | Main CPU ms/frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 3552 | 16.828 / 17.056 | 400.517 | 0.988513 | 4.311 |
+| Balanced | 3601 | 16.926 / 17.147 | 19.782 | 0.999966 | 6.505 |
+| Balanced repeat | 3601 | 16.815 / 17.075 | 17.586 | 0.999968 | 4.389 |
+| Off repeat | 3601 | 16.804 / 17.034 | 17.290 | 0.999971 | 3.855 |
+
+The first Off measurement began at tick 35 after 59.48 s warmup. It included 400.5 and 393.4 ms stalls and missed the simulation ratio. Its comparison with the first balanced run covers different portions of the flight. Both repeat flights met the pacing limits. Their main-thread increase of **0.534 ms per frame exceeds the 0.25 ms allowance**. Peak engine video allocation grew by 113.5 MiB on repeat. Keep this configuration experimental.
+
+CPU time comes from Linux main-thread scheduler counters at the ends of the first and last sampled frames. It includes engine, script and simulation work. The remaining time includes frame limiting and descheduling. Renderer monitors have unverified freshness. Use the tagged tape for GPU cost. This live comparison cannot isolate individual passes or qualify presentation.

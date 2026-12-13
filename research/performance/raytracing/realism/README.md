@@ -398,6 +398,14 @@ Stage [the recorder](v2_live_probe.gd) as `res://realism/v2_live_probe.gd` in an
 
 Replace `--rt=full --rt_realism=balanced` with `--rt=off` for the control. For [Maximum](#maximum-trial) use its launch switch and `--rt=full --rt_quality=maximum` without a named realism arm. Inspect the terminal `V2 live` line for backend, RT state, counts and crash status. Check the report and log with [frame_diagnose.py](../../frame_diagnose.py). Keep first and repeat runs separate. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#real-time-chase)
 
+For [native Linux](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#native-linux-chase),
+use the [isolated editor](../../../native-kernel/README.md#isolated-vq-rtl-editor-on-linux) and substitute
+`--physics-backend=native` in the exact argument order above. Use separate guarded runner directories with
+`frames.json`, `engine.log` and `receipt.json`. Run `python3 live_cost.py OFF BALANCED BALANCED_REPEAT OFF_REPEAT`
+in launch order. The main-thread reader uses two samples of `/proc/thread-self/schedstat` and records empty
+endpoints when unavailable. The analysis requires complete diagnostics, distinct reports, matching identities,
+the expected terminal route and counters within 5 ms of both frame ends. Compare warm pairs separately.
+
 ## Sequence quality
 
 Use [the continuous flight recipe](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#continuous-frames-and-camera-cut) with a single accepted Off input log. Keep the editor, project and seed fixed. Replay combined High, balanced and rotated balanced in separate processes and output directories. Use `OPENRC_RT_QUAD_AZIMUTH=1` only on the third launch. The recorder saves the requested switch, seed, scale and MSAA state. Verify compiled support and keep the launch receipt with the data.
