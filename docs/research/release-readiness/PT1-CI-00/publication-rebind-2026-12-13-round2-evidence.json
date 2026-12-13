@@ -1,0 +1,98 @@
+{
+  "format": "OpenRC retained original publication archives v1",
+  "fixture_sha256": "6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3",
+  "receipt_sha256": "4111a4a036e26010fffff378809b84aa73f9578cb35683e30fb18498ad015dac",
+  "full_evidence_directory": "D:/OpenRC/evidence/round2-publication-20261213",
+  "linux_mirror": "/home/bulto/OpenRC-evidence/round2-publication-20261213",
+  "windows_admission": {
+    "commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+    "source_digest": "47fc36bd9b80ada6bb2eb75e1db69ea9105fe6fb3baddde7bbf73eec9f633146",
+    "manifest_digest": "947832a59b99d37ef840ae708231074aeb3d702094afd5965c55e2c562881f54",
+    "status": [
+      {
+        "path": "tools/godtest/godtest.cmd",
+        "status": " D"
+      }
+    ],
+    "deleted": [
+      "tools/godtest/godtest.cmd"
+    ],
+    "dirty": true,
+    "job": "T-6d437d0abece4ea7a0acc4875c48e50a",
+    "attempt": "A-f2db49f622a743d4acc6967c9927e644",
+    "outcome": "PASSED",
+    "cleanup": "CONFIRMED",
+    "files": 54962
+  },
+  "windows_preparation": {
+    "replaced_job": "T-8f9ab19b6e2c453ab4bf962c7ab163ec",
+    "outcome": "CANCELED",
+    "cleanup": "CONFIRMED",
+    "reason": "The shallow Git clone exceeded its preparation deadline. A complete history passed the same clone in 0.33 s. Both attempts used the same frozen snapshot."
+  },
+  "readback_app_git_tree": "f8e1dd095e88f49ce53fd5c82398fee093e5128c",
+  "readbacks": {
+    "linux": {
+      "shaft": {
+        "report_sha256": "ee63566eaa7f69068d2fac66dc17239046825388f2d3bdd5fa8bda467c0a38ca",
+        "log_sha256": "c84d76d8fa9b5537b77b7b5f98101afbc420d312e459cd195ed70c7570664286",
+        "marker": "Shaft publication: 214 checks, 0 failed"
+      },
+      "weather": {
+        "report_sha256": "c10013db303648ab0cd13f4d4207cafe43c095684c029de2ecc15f1b5e62df47",
+        "log_sha256": "90c75dd65dd30d0b2ad64c4781dfe4367ee5c1ca2baf21095ebf9fc3a2844826",
+        "marker": "Weather publication: 313 checks, 0 failed"
+      }
+    },
+    "windows": {
+      "shaft": {
+        "job": "T-6d2f6758e194480fb9505585aa31e4f6",
+        "attempt": "A-29b8d02247ec495885399e51f043c9cf",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "report_sha256": "ebc2f7f61e2e7928e884d8d62e36c10326cfedf8b990adfffd22ea4a5012d8b1",
+        "log_sha256": "2bdd0a7643ce351a34d4dedb84bb67cf75278b0df3c191129d01fc44a94b4eac",
+        "marker": "Shaft publication: 214 checks, 0 failed"
+      },
+      "weather": {
+        "job": "T-e10c6eb26eca40599f3634959a61651b",
+        "attempt": "A-f97ea85659aa4c149780338067c22fd6",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "report_sha256": "c206d7199f3ab44a1452c15415ada74199514557477b3101a3af31559a748fd1",
+        "log_sha256": "8bbcfcc39cd1adab26eacefbab659ad898419fba36ef2b3c417862757fe42619",
+        "marker": "Weather publication: 313 checks, 0 failed"
+      },
+      "snapshot": {
+        "commit": "a818784bfc6a90c2697ecdf054006aff48dc3898",
+        "source_digest": "f90966115df81e9f9827c10a8717cb897532c4e251cffae1e100acae3ed66da1",
+        "manifest_digest": "2b502230dc2a8d43f8ce324b052aa4722b27dd212c2ff2dd58c71ed3992677ed",
+        "dirty": false
+      }
+    }
+  },
+  "readback_archive_sha256": {
+    "checked-linux.tar.gz": "75e93abae6e8816030fa24a0719e3f7d9ca535302b76274960781e94691a5a3d",
+    "checked-windows.tar.gz": "426864c116c47ff8d7db2939cd615797cad641450a196383d0680d8981d94fef"
+  },
+  "artifacts": [
+    {
+      "platform": "linux",
+      "path": "pub-linux-evidence.tar.gz",
+      "bytes": 4430759,
+      "sha256": "2b0cd69ac8825c0b2fd0e858e2cbaa38ae32eed7f10d5275d1fe7f020b5d19ae",
+      "manifest_sha256": "c01173f2cb53e698dd242052f4abecc1befd813fb1b5d311503c7ea04d0dd569",
+      "retained_files": 25,
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+    },
+    {
+      "platform": "windows",
+      "path": "pub-windows-evidence.tar.gz",
+      "bytes": 4430971,
+      "sha256": "d8bc803713dc5e2e6d12cdaccf02198ff1e7e7af295f77a0d6b74108a96b3bd1",
+      "manifest_sha256": "2fe16df56a07c3e8a39971644fa0319c6c8071b70a554345b656eaf0a04e83bb",
+      "retained_files": 25,
+      "engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b"
+    }
+  ]
+}
