@@ -1,5 +1,6 @@
 #include "airborne.hpp"
 
+#include <bit>
 #include <charconv>
 #include <iomanip>
 #include <iostream>
@@ -44,21 +45,28 @@ struct Stream {
 	stik::Inputs held{};
 	double phase = 0;
 	std::array<double,3> spin{};
-	std::string deferred;
+	std::string pending_strike, deferred;
 	// In clocked view mode even stderr can be a stalled pipe. Retain only the
 	// last four refusals and report them after the session clock stops.
 	std::array<std::string,4> refusals;
 	size_t cursor = 0;
 
-	long line_limit() const { return view ? (runway ? 768 : 512) : 1600; }
+	long line_limit() const { return view ? 512 : 1600; }
 
-	void send(const std::string &line) {
+	void send(const std::string &line, bool strike = false) {
 #if defined(__unix__) || defined(__APPLE__)
 		if (live) {
-			deferred = line;
-			if (telemetry_ok) telemetry_ok = stik::write_live(deferred, view, line_limit());
+			if (strike) {
+				// The last intact pose is obsolete. Keep this full replacement
+				// ahead of any later pose or terminal hold in the same branch.
+				deferred.clear();
+				pending_strike = line;
+			} else deferred = line;
+			stik::flush_live(*this);
 			return;
 		}
+#else
+		(void)strike;
 #endif
 		std::cout << line << std::flush;
 	}
@@ -68,6 +76,8 @@ struct Stream {
 		std::ostringstream row;
 		row << std::setprecision(17);
 		if (view && publish) {
+			if (std::string_view(kind) == "reset" || std::string_view(kind) == "restore")
+				pending_strike.clear();
 			const auto state = owner.snapshot();
 			const char *header = state.guard != stik::Step::accepted ? (soft ? "STIKH2" : "STIKH1") :
 				soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
@@ -85,17 +95,28 @@ struct Stream {
 				send(row.str());
 				return;
 			}
-			for (int index : {0,1,2,6,7,8,9}) row << ' ' << state.body[index];
-			for (double angle : owner.angles()) row << ' ' << angle;
-			row << ' ' << state.inputs[3] << ' ' << owner.steering() << ' ' << phase;
-			for (double value : owner.model_cg()) row << ' ' << value;
+			// A single atomic POSIX write must fit even a 512-byte pipe.
+			// Keep the identity readable and encode the 23 runway scalars
+			// as fixed-width, most-significant-digit-first binary64 words.
+			const bool packed = live && runway;
+			if (packed) row << " @" << std::hex << std::setfill('0');
+			auto scalar = [&](double value) {
+				if (packed) row << std::setw(16) << std::bit_cast<uint64_t>(value);
+				else row << ' ' << value;
+			};
+			for (int index : {0,1,2,6,7,8,9}) scalar(state.body[index]);
+			for (double angle : owner.angles()) scalar(angle);
+			scalar(state.inputs[3]);
+			scalar(owner.steering());
+			scalar(phase);
+			for (double value : owner.model_cg()) scalar(value);
 			if (runway) {
-				for (double value : spin) row << ' ' << value;
-				for (double value : state.travel) row << ' ' << value;
-				if (soft) row << ' ' << state.strike_tick;
+				for (double value : spin) scalar(value);
+				for (double value : state.travel) scalar(value);
+				if (soft) row << std::dec << ' ' << state.strike_tick;
 			}
 			row << '\n';
-			send(row.str());
+			send(row.str(), std::string_view(kind) == "strike");
 			return;
 		}
 		row << id << (accepted ? " accepted " : " refused ") << run << ' ' << branch << ' ' << operation;
@@ -174,7 +195,7 @@ struct Stream {
 			} else if (kind == "redraw" && view && end(row)) {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
-				if (owner.can_redraw() && deferred.empty() && telemetry_ok) {
+				if (owner.can_redraw() && deferred.empty() && pending_strike.empty() && telemetry_ok) {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';

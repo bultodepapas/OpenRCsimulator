@@ -66,7 +66,13 @@ Put `--runway` (north), `--runway-east` or `--runway-west` first, before any mod
 
 The current physical endpoint commits before the next pilot request checks the hull and then the gear. At that boundary hull contact takes priority over excess spring travel. The next step is refused with `hull_contact` or `gear_limit`. Reset or restore a safe checkpoint to continue. A terminal endpoint or its restored checkpoint sends an STIKH1 hold instead of an intact pose. The status carries the common identity, guard, zero-based point index in the installed hull or gear, CG speed and tick sink rate in m/s. These values matched both reference crashes. A separate Linux live test stalled a 4,096-byte pipe for 3.6 seconds through the impact, received the hold while the clock was still running and recovered by reset. The latest complete status can supersede an earlier unread one. This channel cannot replay incidents.
 
-STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression. Clocked runway view requires at least 768 atomic pipe bytes. Use `--runway --view` on smaller pipes.
+STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression.
+
+### Atomic runway records
+
+The clocked runway profiles use one write of at most 512 bytes, including the newline. STIKG1 and STIKS1 retain the seven leading fields. In `--live-view`, the next token starts with `@` and contains exactly 23 consecutive IEEE 754 binary64 words in the usual scalar order. Each word has 16 hexadecimal digits, most significant first. STIKS1 retains a separate decimal strike tick. With five 20-digit identifiers, `restore`, the packed token, a 20-digit strike tick and newline the row uses 511 bytes. The longer `initialize` action has fixed one-digit identifiers. Holds and redraws retain their original format. Use `--view` for the original decimal pose output.
+
+The [reader test](../../../native/tests/shadows/runway_pipe.py) compares every packed word to the decimal reference, requires equal raster results for launch, step, reset and restore, and rejects malformed lengths, digits and nonfinite values before drawing. On 13 December 2026 a clocked soft approach on the M1 with a 512-byte atomic write limit reached tick 110, paused, redrew and reset with 18 ordered callbacks in a 2560×1600 window.
 
 Run the [eleven independent comparisons](verify_runway.py) after the build above.
 
@@ -84,6 +90,12 @@ On 13 December 2026 the same Linux reference matched all 57 values at all 8,602 
 The reciprocal extension added 5,400 steps each east and west. At launch, unconditional quaternion normalization had shifted the four components by one binary64 step. [Preparation](prepare.gd) now follows the squared-norm tolerance in [Simulation.prepare_reset](../../../app/sim/simulation.gd). All 19,402 steps matched with GCC 13 in both regular and sanitizer builds. The roll command uses the attitude relative to the launch heading. The aircraft is free to drift. These are calm approaches over a flat plane, without a Club runway alignment or pilot qualification.
 
 ## Soft contact and propeller strikes
+
+The clocked viewer reserves a second pending record for the blade replacement. Under backpressure this full pose goes out before the latest step or terminal hold in its branch. Reset and restore cancel an unsent replacement from the previous branch. This is a bounded ordering guarantee, with no journal or delivery acknowledgement. After generating the runway references, use the Linux [stalled reader](verify_live.py) to keep a 4096-byte pipe full through the strike at tick 2411 and the terminal hold at 2417.
+
+```sh
+python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin" --soft-hard "$work/soft-hard.bin"
+```
 
 Select `--soft`, `--soft-east` or `--soft-west` before the mode flag. These profiles reuse the stock constant-mass hull preparation and [native contact loads](../../native-kernel/src/nk_hull.hpp). The [endpoint predicates](soft.hpp) implement the flat subset of [HullContact](../../../app/physics/hull_contact.gd). A point already sliding skips the new impact energy test. Depth above 80 mm still stops flight. Check hull, gear and then the turning disc, in that order. No water, terrain, changing mass, wreck simulation or persistent incident log is included.
 

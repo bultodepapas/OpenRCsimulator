@@ -215,6 +215,8 @@ For a `coalesced` count N at operation K, the skipped operations are K−N throu
 
 ### Runway view
 
+The clocked profiles use [atomic runway records](../research/one-engine/stik/README.md#atomic-runway-records) on both hosts. The reader accepts either the compact live pose or the ordinary decimal pose. Use matching producer and viewer builds.
+
 Use [the flat runway profile](../research/one-engine/stik/README.md#flat-runway) for STIKG1. A session keeps the same profile across resets. Both paths use the same geometry for light and eye. During descent from 2.10 to 0.35 m the camera slope eases to −0.65 to expose the shadow. Its centre tracks the midpoint of the CG and its projection. Each depth tap uses the plane intersection at the texel centre. Camera fragments below the runway are discarded. The CPU comparison clips against the independently reconstructed runway depth.
 
 On 13 December 2026 the [runway check](tests/shadows/runway.py) fed roll from the last published attitude for 5,400 steps and checked 14 selected frames, including nose, right and left contact at 4,694, 4,697 and 4,698. The optional device suites passed 70/70 on Linux Vulkan lavapipe at 1920×1080 and 69/69 each on M1 Metal offscreen at 1920×1080 and 2560×1600 with API validation. Linux CPU checks passed 40/40 with ASan and UBSan. The follow-up check reset the flight, drove a dive to tick 785, received one `held=hull_contact` status and reset again. Both device suites passed with two additional submissions for the resets. These samples establish diagnostic coverage only.
