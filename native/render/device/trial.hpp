@@ -302,7 +302,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         throw std::runtime_error("wrong actor pass on eligibility change");
     trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
     trial.draw.flags[1] = stamp;
-    trial.draw.flags[2] = mode == "pcf" || fault == "color";
+    trial.draw.flags[2] = fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
     trial.draw.flags[3] = fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
     if (mode=="section") {
         if (fault=="flip") throw std::runtime_error("flip requires a standard shelter view");

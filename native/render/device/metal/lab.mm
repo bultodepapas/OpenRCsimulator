@@ -4,6 +4,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 #include "../sector_check.hpp"
+#include "../horizon_check.hpp"
 #include "../display.hpp"
 #include "tape_io.hpp"
 #include "shaders.hpp"
@@ -161,7 +162,7 @@ struct Host {
     static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
     static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
 
-    Host(const stik::Fixture* model, bool off, bool split, bool sectors, std::string_view fault) {
+    Host(const stik::Fixture* model, bool off, bool split, bool sectors, bool horizon, std::string_view fault) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -172,7 +173,7 @@ struct Host {
         if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
         eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",
-                       model ? @"stikLight" : off ? @"noShadow" : @"shelterLight");
+                       model ? @"stikLight" : horizon ? @"horizonLight" : off ? @"noShadow" : @"shelterLight");
         auto depth = [MTLDepthStencilDescriptor new];
         depth.depthCompareFunction = MTLCompareFunctionLess;
         depth.depthWriteEnabled = YES;
@@ -205,6 +206,8 @@ struct Host {
                 auto attachment = pass.colorAttachments[i];
                 attachment.texture = i == 0 ? display : i == 1 ? record : diagnostic;
                 attachment.loadAction = MTLLoadActionClear;
+                // A discarded back face must leave the diagnostic stamp empty.
+                if (i) attachment.clearColor = MTLClearColorMake(0,0,0,0);
                 attachment.storeAction = MTLStoreActionStore;
             }
         }
@@ -272,7 +275,8 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible, const std::filesystem::path& directory) {
-    const bool dark = mode == "dark", off = mode == "off" || dark;
+    const bool horizon = mode == "horizon";
+    const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
@@ -288,7 +292,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 "expected fresh absolute frames directory");
     } else if (mode == "stik" || mode == "asset" || landing) {
         require(fault.empty() || (landing ? fault == "strut" :
-                fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
+                fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
         model = mode == "asset" ? stik::articulate(path) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
@@ -296,7 +300,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else {
         require(directory.empty(),"frames require Stik input");
         require(off || split || sectors || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
-        if (sectors)
+        if (horizon)
+            require(fault.empty() || fault=="shading" || fault=="centre","unknown horizon fault");
+        else if (sectors)
             require(fault.empty() || fault=="tap" || fault=="behind","unknown sector fault");
         else
             require(fault.empty() || (cascade && (fault=="layer" || fault=="overlap")) ||
@@ -307,8 +313,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,sectors,fault);
+    Host host(model ? &*model : nullptr,off,split,sectors,horizon,fault);
     SectorCheck sector;
+    HorizonCheck lighting;
     Window window(host.device,visible);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
@@ -323,15 +330,16 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 host.mesh.install(host.device,*model,false);
         }
         if (sectors) sector.arrange(tape,i);
-        const auto& frame = sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = sectors ? 2 : model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
+        const unsigned views = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
             stik::View projection{};
             ++stamp;
+            if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actor = !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault);
+            const bool actor = !horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault);
             auto drawable = window.acquire();
             auto commands = [host.queue commandBuffer];
             require(commands != nil,"missing command buffer");
@@ -377,7 +385,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 }
                 if (fault == "readback") --trial.draw.flags[1];
                 if (fault == "depth") data[4] = .5f;
-                trial.check(frame,data.data(),off,dark);
+                if (horizon) lighting.compare(data.data(),stamp);
+                else trial.check(frame,data.data(),off,dark);
             }
             if (visible) window.confirm(stamp,drawableID,receipt);
         }

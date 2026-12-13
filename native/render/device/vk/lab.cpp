@@ -4,6 +4,7 @@
 #include "../stik_check.hpp"
 #include "../flight_pipe.hpp"
 #include "../sector_check.hpp"
+#include "../horizon_check.hpp"
 #include <vulkan/vulkan.hpp>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -251,7 +252,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
          const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
-    const bool dark = mode == "dark", off = mode == "off" || dark;
+    const bool horizon = mode == "horizon";
+    const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
@@ -370,7 +372,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
-                        model ? "stik_color" : dark ? "dark" : off ? "off" : split ? "split" : "lit", model != nullptr);
+                        model ? "stik_color" : horizon ? "horizon" : dark ? "dark" : off ? "off" : split ? "split" : "lit", model != nullptr);
     UniquePipeline shadow, inset, worldOnly;
     if (!off)
         shadow = pipeline(*device, *layout, format.format, Pass::World, nullptr, model != nullptr);
@@ -394,6 +396,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     Drain drain{*device};
     std::vector<float> samples(model || sectors ? sampleCount : 0);
     SectorCheck sector;
+    HorizonCheck lighting;
     uint32_t stamp = 0;
     const auto frames = model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
@@ -414,15 +417,16 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
         }
         if (sectors) sector.arrange(tape,i);
-        const auto &frame = sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
+        const uint32_t viewsPerPose = horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
             if (model) mesh.upload(*device, model->frames[i]);
             ++stamp;
+            if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actorPass = !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
+            const bool actorPass = !horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
             const bool wing = i != 12 && i != 13;
             glfwPollEvents();
             if (glfwWindowShouldClose(window.get()))
@@ -508,7 +512,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (fault == "readback")
                 trial.draw.flags[1]--;
             if (fault == "depth") data[4] = .5f;
-            trial.check(frame, data.data(), off, dark);
+            if (horizon) lighting.compare(data.data(),stamp);
+            else trial.check(frame, data.data(), off, dark);
         }
     }
     std::cout << "PASS " << stamp << " submissions, presentation queued, display unmeasured\n";
@@ -532,7 +537,7 @@ int main(int argc, char **argv) try {
         return 0;
     }
     const bool modelFault = landing ? fault == "strut" :
-        (fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale");
+        (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
     if ((mode == "stik" || mode == "asset" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
         auto model = mode == "asset" ? shadows::stik::articulate(argv[1]) : shadows::stik::read(argv[1], landing);
         std::cout << "stik_sha256=" << model.digest << '\n';
@@ -542,7 +547,9 @@ int main(int argc, char **argv) try {
         run({}, mode, fault, &model, directory);
         return 0;
     }
-    if (mode == "sectors") {
+    if (mode == "horizon") {
+        if (argc > 4 || (argc == 4 && fault != "shading" && fault != "centre")) return 2;
+    } else if (mode == "sectors") {
         if (argc > 4 || (argc == 4 && fault != "tap" && fault != "behind")) return 2;
     } else if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
@@ -550,9 +557,10 @@ int main(int argc, char **argv) try {
          !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
+        std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|stale or --frames=DIR]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|backlight|stale or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap]\n";
         return 2;
     }
