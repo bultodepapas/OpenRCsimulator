@@ -825,6 +825,42 @@ projects using the built library and pinned editor; it does not change the app i
 runtime tests, and checks a short production reference/native pair. Its diagnostics are retained on failure and
 release publication depends on the job. The export job then qualifies the actual release executable as described below.
 
+### Isolated VQ-RTL editor on Linux
+
+[rt_research.py](rt_research.py) stages one source-only installation for the
+[frozen lighting experiment](../../docs/research/ray-tracing/VQ-RTL-H3/README.md#native-flight-editor).
+Keep the verified official installation, its editor and all its reports intact.
+Use an idle private copy of the source tree under `tmp/` with identical project settings,
+autoloads, tools and reference sources. Import the copy without an installed kernel,
+registered extensions or project overrides. Use a separate, fresh report directory.
+Copy the original and mutant descriptors, build receipts and corresponding `lib/`
+files from the verified build into it. Do not copy prior run reports.
+
+Run the following in that copy with absolute paths in `editor` and `reports`.
+This repeats the install roster using the normal checked runner. Respect local host admission.
+
+```sh
+OPENRC_NK_TOOL_ROOT="$reports" python3 -B - "$editor" <<'PYTHON'
+import shlex, subprocess, sys
+sys.path.insert(0, "research/native-kernel")
+import build
+
+for key in build.VERIFICATIONS:
+    subprocess.run([sys.executable, "-B", "research/native-kernel/run.py",
+                    "--godot", sys.argv[1], "--script", build.ORACLE_SCRIPTS[key],
+                    *shlex.split(build.ORACLE_ARGUMENTS[key])], check=True)
+PYTHON
+```
+
+From the original checkout with the official tool root, run
+`python3 -B research/native-kernel/rt_research.py --editor "$editor" --reports "$reports" --project "$copy/app"`.
+A new `native/` directory appears only after checking the official installation,
+editor, patch series, API and negative control, library, sources, oracle coverage and logs.
+Run the stage, replay and session checks there and require their native pass markers.
+Record the full rendering project and any subsequent experiment settings separately.
+This route cannot qualify an export or another editor. Rebuilds require fresh evidence.
+Run `python3 -B research/native-kernel/test_rt_research.py` for the isolated gate regressions.
+
 ### Reuse a verified Linux CI artifact before rebuilding
 
 For a source-editor performance investigation, first check for the CI artifact
