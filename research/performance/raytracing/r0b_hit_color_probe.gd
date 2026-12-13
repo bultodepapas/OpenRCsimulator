@@ -219,7 +219,10 @@ func _capture(mode: String) -> void:
 		return
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
-		image.save_png(_out.path_join(mode + ".png"))
+		var err := image.save_png(_out.path_join(mode + ".png"))
+		if err != OK:
+			_failed = "cannot save %s capture: %s" % [mode, error_string(err)]
+			return
 	var half := BOX_SIZE * 0.5
 	var regions := {
 		"red_reflection": _mirror_point(EYE, RED_CENTRE),
@@ -333,6 +336,8 @@ func _finish() -> bool:
 		if file != null:
 			file.store_string(JSON.stringify(_report, "\t") + "\n")
 			file.close()
+		else:
+			_failed = "cannot write probe.json: " + error_string(FileAccess.get_open_error())
 	var summary := PackedStringArray()
 	for capture: Dictionary in _report.get("captures", []):
 		for region: String in ["red_reflection", "white_reflection"]:
@@ -348,5 +353,5 @@ func _finish() -> bool:
 		RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
 	if RenderingServer.has_method(&"openrc_rt_set_scene"):
 		RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
-	quit(0 if _failed == "" else 1)
+	quit(0 if _failed == "" and bool(_report.get("ok", false)) else 1)
 	return true

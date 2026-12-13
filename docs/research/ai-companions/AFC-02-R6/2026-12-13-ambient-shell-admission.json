@@ -1,0 +1,72 @@
+{
+  "scope": "Linux x86_64 headless Club flight admission with Normal wind after the changes to ambient scenery in Main.",
+  "base_commit": "8d457741754a5dcb287ff0e423692234eeea60a4",
+  "prior_receipt": "2026-12-13-normal-wind-renewal.json",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "change": "Main installs the ambient firefly component when supported and selects balloon detail from scenery quality. Both are presented from the accepted simulation clock.",
+  "manifest": {
+    "declared_sources": 16,
+    "changed_source": "res://main.gd",
+    "old_source_sha256": "e87795c46415601ba75309f6141427719df2fa9c20e0632c07a8d17d1ffcf4e4",
+    "new_source_sha256": "0984c50833c6b963aa9d9475ed2d0a9d6869340d3cef800d0a08c0f3b2375920",
+    "prior_manifest_sha256": "adde0da2ab90bf981b5983e010291086c1284f03c7ead9e47fd93d89a415c778",
+    "new_manifest_sha256": "0030c5f7fe8e8bb81ae2b783018ed4358556d055aa76919234259d0731270f6b",
+    "new_profile_sha256": "d7245667bad5a59da2f2abb81969f2ad2fead87e34cfdaf140affbc32215a864",
+    "solver_sha256": "48f390babbe4eac9c2550629f586285353dbe6aa3bb58bd753220881cdc05dd6"
+  },
+  "changed_presentation_inputs": {
+    "app/render/field_detail_preferences.gd": "593777b7cf712662946dcf8925fb71fd1da9abe6849f1a8221fcb0a53d17037d",
+    "app/scenery/ambient_sky.gd": "8f6be9db735b744a4a7a8860fc699014750e0d4f06136b99be3f37f80da68c70",
+    "app/scenery/ambient/fireflies.gd": "aa17c700cba1eb1b7b805b8f1c5d1549b99367b084d6a2e26d73aee7d3395330",
+    "app/scenery/ambient/fireflies.gdshader": "0370e1996738207648d559d0db6b36cd196c9b06b779740ccfeda39352b458dd",
+    "app/render/ray_tracing/controller.gd": "b97db470569aae8c5bbdabf5336005ad3f93a617938669b6ea8cbd84f9c21cea",
+    "app/render/ray_tracing/light_selection.gd": "9825ac95942b45a9fd7aad8242c6c3f4e4f860b989dc6f5b3cc82755d24a3b44",
+    "app/app_state/display_preferences.gd": "a48794703a461a08839a148bb97781ba4e9dd89ebd1423cf4142f241e6ed86ce"
+  },
+  "method": "The checked runner used the frozen candidate with Dummy audio. The actual profile and manifest checks enforced the production pins. The strict Home and CLI script from the prior receipt launched the native player and three reference companions in Normal wind. All 16 source hashes were checked against the working tree after the run.",
+  "strict_shell_sha256": "c9db6e261cad6fba8512a75c4853cfcc6e527777e49cdaf634c008971fe49ef1",
+  "checks": {
+    "manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "warnings": 0,
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "warnings": 0,
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "strict-shell": {
+      "completion": "Companions shell: 0 failed",
+      "warnings": 3,
+      "log_sha256": "968f1c788b6dd76c10317cc1f98772d36a76579ecaccbb0737c41f48eb768df1"
+    }
+  },
+  "flight_evidence": "The prior receipt covers two 28,800-tick Club circuits. The direct production probe constructs FlightSession and the companion manager without Main. The solver, companion sources and player weather preset matched the prior qualification.",
+  "limits": "These checks cover headless admission and shell operation. Rendered firefly and balloon appearance and timing require their own scenery evidence.",
+  "intermediate_balloon_shell": {
+    "source_commit": "e6a417c15c65ea7164f06a6233d95e505b7cbe63",
+    "changed_source": "res://main.gd",
+    "source_sha256": "a693a69a53d41d14e8aff53356df74915f0aec4425ce31bcf23e771c5b402223",
+    "candidate_manifest_sha256": "e58e47cfecef5c407d705b1ebe81dbfd16db3c03f0274ef1f30629cfb885b77e",
+    "candidate_profile_sha256": "2da4ba4c6e5bf56df8322599aac0d8564e05f20f579cca149a456769092a2a3b",
+    "checks": {
+      "profiles": {
+        "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+      },
+      "manifest": {
+        "completion": "companion behavior manifest: 39 checks, 0 failed",
+        "warnings": 0,
+        "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+      },
+      "strict-shell": {
+        "completion": "Companions shell: 0 failed",
+        "warnings": 3,
+        "log_sha256": "207982dda470a4b331f91e92968b44166526776722da1b18eb83e50f508efaf2"
+      }
+    }
+  }
+}

@@ -5340,10 +5340,12 @@ private:
 };
 
 void register_openrc_native_ambient();
+void register_openrc_native_fireflies();
 
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
 		register_openrc_native_ambient();
+		register_openrc_native_fireflies();
 		godot::ClassDB::register_class<OpenRCNativePointSampler>();
 		godot::ClassDB::register_class<OpenRCNativeKernel>();
 	}
