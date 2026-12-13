@@ -719,7 +719,9 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		var west_pit_chairs: bool = group.id == "pit-shelters" and placement_index == 0 \
 			and context.scenery.get("club_pits", {}).get("enabled", false)
 		var moving: Array = []
-		var static_worker := pit_tier == "lightweight" and prefab in ["person_working", "person_standing"]
+		# Explicit Off keeps the basic prefab. The pinned stock layout has no club_pits record.
+		var static_worker: bool = pit_tier == "lightweight" and prefab in ["person_working", "person_standing"] \
+			and context.scenery.get("club_pits", {}).get("enabled", true)
 		if static_worker and not context.pit_crew and ResourceLoader.exists(PitCrew.PATH):
 			context.pit_crew = load(PitCrew.PATH)
 		if static_worker and context.pit_crew:
