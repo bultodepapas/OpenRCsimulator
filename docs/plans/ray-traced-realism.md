@@ -74,7 +74,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
 
-[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. [Club over Off](../research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake) reached 4.13–4.20 ms at 1080p on the 3060 Ti. Reject that configuration. Reduced counts fit both measured viewport limits but increased visible grain. [Three ambient rays](../research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays) roughly halved the error against 16/4/1 at 2.07–2.09 ms over Off in Club. Keep them experimental.
+[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. [Club over Off](../research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake) reached 4.13–4.20 ms at 1080p on the 3060 Ti. Reject that configuration. Reduced counts fit both measured viewport limits but increased visible grain. [Three ambient rays](../research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays) roughly halved the error against 16/4/1 at 2.07–2.09 ms over Off in Club. [Display FLIP](../research/ray-tracing/VQ-RTL-V2/README.md#display-comparison) decreased in all six exploratory regions. Keep them experimental.
 
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
@@ -120,9 +120,11 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **E2a.** Replay ordered marks, light roles and IDs, handback, moving proxies, transforms and world generations through a native service in shadow mode. Only one path submits work. Keep tree reads on the main thread. Publish immutable changes before render-thread shadow culling. Deduplicate unchanged uploads and measure the TLAS build separately. Keep aircraft updates independent of scenery refresh.
 
-[E2a static gates](../research/ray-tracing/VQ-RTL-E2a/README.md) now compare ordered native predictions with the live GDScript submissions. Six transitions matched on Windows. [Light slot prediction](../research/ray-tracing/VQ-RTL-E2a/README.md#light-slots) matched 258 night lists and 2,048 synthetic inputs. [Buffer membership](../research/ray-tracing/VQ-RTL-E2a/README.md#last-view) traced the difference to the windsock light outside the north view. [Cloth prediction](../research/ray-tracing/VQ-RTL-E2a/README.md#cloth-transforms) matched 734 transforms. Keep GDScript in control until the remaining inputs, failure paths and costs are covered.
+[E2a static gates](../research/ray-tracing/VQ-RTL-E2a/README.md) now compare ordered native predictions with the live GDScript submissions. Six transitions matched on Windows. [Light slot prediction](../research/ray-tracing/VQ-RTL-E2a/README.md#light-slots) matched 258 night lists and 2,048 synthetic inputs. [Buffer membership](../research/ray-tracing/VQ-RTL-E2a/README.md#last-view) traced the difference to the windsock light outside the north view. [Cloth prediction](../research/ray-tracing/VQ-RTL-E2a/README.md#cloth-transforms) matched 734 transforms. [World handoff and row reuse](../research/ray-tracing/VQ-RTL-E2a/README.md#scene-handoff-and-repeated-rows) passed 24 samples per arm and preserved the lake image while skipping 35 of 77 row uploads. Keep GDScript in control until the remaining inputs, failure paths and costs are covered.
 
 **E2b.** Compare inputs, receipts and deterministic capture bytes against the GDScript control on the same device. Force incomplete batches, node replacement, load failure, return Home and a night scene with no sun. Restore native ownership on failure in that frame. Switch one family at a time. Retire the old lane path only after parity and the CPU gate. Preserve the official composite. Use one native scene service per world and measure clean registration, updates and retirement independently.
+
+[E2b flag trial](../research/ray-tracing/VQ-RTL-E2b/README.md) moves one family of transforms behind an explicit switch. All 2,048 transforms and the Club night image matched. An incomplete batch used the script on the same frame.
 
 ### 2b. Make a hit addressable
 
@@ -210,6 +212,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 [L6b on Windows](../research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion) verified one-pixel motion, dynamic coverage, disocclusion and replayed starting frames. The fixed-view experiment resets the whole view when a blocker moves.
 
 **L3b.** After L6, trial roughness 0.25 → 0.30 → 0.40 and 1/2/4 rays independently. For stochastic GGX use the reflected-direction PDF and replace the already integrated lobe only if the estimator includes its BRDF. Never weight twice. Stop at the last passing combination on bronze rims, film, chrome, moving reflections and cockpit glass.
+
+[L3b on the RTX 3090](../research/ray-tracing/VQ-RTL-L3b/README.md) retained 0.25. The bronze rim still mottled at 0.30 with four rays. All 102 images matched between control and observer over 20 warm vehicle changes per arm.
 
 ### 4b. Resolve moving shadows without history
 

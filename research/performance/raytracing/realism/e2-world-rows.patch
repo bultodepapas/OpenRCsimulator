@@ -1,0 +1,115 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 8ee2593..6a44d86 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6117,6 +6117,9 @@ void RenderForwardClustered::_openrc_rt_clear_material_table() {
+ 		engine.staging_material_table = RID();
+ 	}
+ 	engine.material_rows.reset();
++	engine.uploaded_rows[0].reset();
++	engine.uploaded_rows[1].reset();
++	engine.staging_slot = 0;
+ 	engine.caster_materials.reset();
+ 	if (engine.material_table.is_valid()) {
+ 		RD::get_singleton()->free_rid(engine.material_table);
+@@ -6638,6 +6641,7 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	}
+ 	r_status["caster_spheres"] = spheres;
+ 	r_status["debug_flags"] = (int64_t)ubo.debug_flags;
++	r_status["rt_world_generation"] = engine.enabled ? int64_t(engine.world_generation) : 0;
+ 	if (ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+ 		const auto &pair = engine.material_publication;
+ 		const bool published = engine.enabled && engine.sun_valid && pair.generation != 0;
+@@ -6645,6 +6649,10 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 		r_status["material_probe_generation"] = (int64_t)(published ? pair.generation : 0);
+ 		r_status["material_probe_attempt"] = (int64_t)engine.update_serial;
+ 		r_status["material_probe_result"] = engine.material_result;
++		r_status["material_row_reuse"] = engine.reuse_rows;
++		r_status["material_row_uploads"] = int64_t(engine.row_uploads);
++		r_status["material_row_reuses"] = int64_t(engine.row_reuses);
++		r_status["material_row_bytes_saved"] = int64_t(engine.row_bytes_saved);
+ 		if (published) {
+ 			// Bind and record the query in this render-thread callback. RD orders later slot reuse.
+ 			r_status["material_probe_tlas"] = pair.tlas;
+@@ -6829,11 +6837,26 @@ bool RenderForwardClustered::openrc_rt_set_engine_scene_enabled(bool p_enabled)
+ 	if (!engine.available) {
+ 		return false;
+ 	}
++	if (p_enabled) {
++		// SceneCull bypasses this call when reselecting the same scenario.
++		engine.world_generation++;
++		engine.reuse_rows = OS::get_singleton()->get_environment("OPENRC_RT_REUSE_ROWS") == "1";
++		engine.uploaded_rows[0].reset();
++		engine.uploaded_rows[1].reset();
++		engine.row_uploads = 0;
++		engine.row_reuses = 0;
++		engine.row_bytes_saved = 0;
++	}
+ 	if (p_enabled == engine.enabled) {
+ 		// SceneCull calls enable again on a scenario handoff. The previous world's pair is no longer eligible.
+ 		if (p_enabled) {
+ 			engine.material_publication = {};
+ 			engine.material_result = "unpublished";
++			// Keep the selected sun, but never pair it with the outgoing TLAS.
++			engine.tlas_valid = false;
++			engine.caster_traced_ready = false;
++			engine.surface_table_count = 0;
++			_openrc_rt_engine_publish();
+ 		}
+ 		return engine.enabled;
+ 	}
+@@ -7288,16 +7311,33 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 			engine.staging_material_table = rd->storage_buffer_create(OPENRC_RT_SURFACE_CAPACITY * sizeof(OpenRCRTMaterialRow) + sizeof(generation));
+ 		}
+ 		const bool inject_upload_failure = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_FAIL_UPLOAD;
++		auto &uploaded = engine.uploaded_rows[engine.staging_slot];
++		const bool identical = engine.reuse_rows && uploaded.size() == engine.tlas_instances &&
++				memcmp(uploaded.ptr(), engine.material_rows.ptr(), row_bytes) == 0;
++		// A failed or partial write poisons only this staging slot. Each publication
++		// still writes a unique trailer, including when only transforms changed.
+ 		if (engine.staging_material_table.is_valid() &&
+-				rd->buffer_update(engine.staging_material_table, 0, row_bytes, engine.material_rows.ptr()) == OK && !inject_upload_failure &&
+-				rd->buffer_update(engine.staging_material_table, row_bytes, sizeof(generation), generation) == OK) {
++				(identical || rd->buffer_update(engine.staging_material_table, 0, row_bytes, engine.material_rows.ptr()) == OK) &&
++				!inject_upload_failure && rd->buffer_update(engine.staging_material_table, row_bytes, sizeof(generation), generation) == OK) {
++			if (identical) {
++				engine.row_reuses++;
++				engine.row_bytes_saved += row_bytes;
++			} else {
++				engine.row_uploads++;
++				if (engine.reuse_rows) {
++					uploaded.resize(engine.tlas_instances);
++					memcpy(uploaded.ptr(), engine.material_rows.ptr(), row_bytes);
++				}
++			}
+ 			SWAP(engine.material_table, engine.staging_material_table);
++			engine.staging_slot ^= 1;
+ 			engine.material_publication = { engine.tlas, engine.tlas_instances, engine.update_serial };
+ 			engine.material_result = "ready";
+ 			if (openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) {
+ 				_openrc_rt_upload_lit_surfaces();
+ 			}
+ 		} else {
++			uploaded.clear();
+ 			engine.material_result = "upload_failed";
+ 		}
+ 	}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 14daaff..4536d57 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -905,6 +905,14 @@ private:
+ 		} material_publication;
+ 		const char *material_result = "empty";
+ 		LocalVector<OpenRCRTMaterialRow> material_rows;
++		// E2a. Mirror only successful writes, one payload per alternating RD slot.
++		LocalVector<OpenRCRTMaterialRow> uploaded_rows[2];
++		uint32_t staging_slot = 0;
++		bool reuse_rows = false;
++		uint64_t world_generation = 0;
++		uint64_t row_uploads = 0;
++		uint64_t row_reuses = 0;
++		uint64_t row_bytes_saved = 0;
+ 		LocalVector<OpenRCRTMaterialRow> caster_materials; // Admitted surfaces of the current caster, before expansion.
+ 		uint32_t surface_table_count = 0;
+ 		const char *surface_table_result = "pending";

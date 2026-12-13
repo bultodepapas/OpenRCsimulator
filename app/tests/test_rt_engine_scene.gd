@@ -219,6 +219,7 @@ func _run() -> void:
 	_test_fallback()
 	_test_frame_costs()
 	_test_debug_claim()
+	_test_world_audit()
 	_test_reflection_field()
 	await _test_stik_marks()
 	await _test_static_marks()
@@ -298,6 +299,22 @@ func _test_frame_costs() -> void:
 		and profile.microseconds.cloth.p95 >= profile.microseconds.cloth.p50 and profile.microseconds.cloth.p50 >= 10)
 	check("empty stages stay zero", profile.microseconds.marks.max == 0)
 	controller.free()
+
+
+func _test_world_audit() -> void:
+	var audit := Controller.WorldAudit.new()
+	audit.begin(7, 3)
+	audit.observe(7, 3)
+	audit.end(0)
+	audit.observe(8, 4)
+	audit.begin(7, 4)
+	audit.observe(7, 4)
+	check("a scene restart advances only the native sequence", audit.errors == 0 and audit.comparisons == 2)
+	audit.observe(7, 5)
+	audit.observe(8, 4)
+	audit.end(4)
+	audit.begin(7, 4)
+	check("reject external takeover, stale owner, incomplete retirement and reused generation", audit.errors == 4)
 
 
 func _test_debug_claim() -> void:

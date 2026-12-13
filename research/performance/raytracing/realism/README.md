@@ -27,6 +27,16 @@ The illustrative payload is four simultaneous half-width, half-height RGBA16F im
 
 This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, live and retired acceleration structures, vertex and material buffers, other guides, histories, SDK allocations and staging. Count shared resources once and confirm aliasing with a trace. The reported remainder is arithmetic headroom before those items. It cannot qualify a tier or predict milliseconds.
 
+## Display FLIP
+
+For the [three-ray pass](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#display-comparison) use an isolated analysis environment with `flip-evaluator==1.7` and NumPy. Capture the [V1d motion paths](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md) at High with combined, reduced and reduced plus `--rt_ambient=3` respectively. Run once per path.
+
+```sh
+python3 research/performance/raytracing/realism/pass_flip.py --ppd 60 combined reduced three
+```
+
+The reader checks repeated frames, ray hits, poses and capture settings. Verify engine identity, colour transforms and display assumptions separately. It measures the sRGB PNGs directly. Do not use it for HDR images.
+
 ## Paired GPU cost
 
 The [viewport probe](v2_viewport_probe.gd) inherits the R0b script. Run it with the minimal project, both research startup switches, 1920×1080, Vulkan and `--disable-vsync`. Keep validation off for timing. Give each admitted invocation a separate runner directory. Use `--round=1` after the separator, adding `--candidate` for the second launch. Repeat with rounds 2 and 3, reversing launch order in round 2. Use `--frames=180` only for pilot sizing. The default series uses 3,660 draws per arm. Keep the parent and fixture unchanged and inspect engine logs separately.
@@ -184,6 +194,12 @@ Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. 
 Apply [M3b](m3b-water-interface.patch) after S1. The [linear interface fixture](m3b_fresnel_probe.gd) inherits L4. Use the same admitted GPU runner. Compare the independent dielectric values in preflight.py with the two before-tonemap windows.
 
 For a still capture add bit 524288 to the L4 flags. The matched shader uses the RGB channels of a zero-weight irradiance override to carry preweighted screen colour past the lighting and fog stages. Only the lake layer with both shader overrides participates. Use 307400 and 831688 with the covering experiment for the [lake views](#lake-reflections). Compare 08:00, 17:40 and 20:00, the overhead view, and a repeat at 08:00. Check effective flags and the lake's `split_capture` diagnostic. [Results](../../../../docs/research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission)
+
+## World and material rows
+
+Build the complete series including [E2a world and row changes](e2-world-rows.patch). Run the [H1 publication test](h1_publication_probe.gd) first without overrides and then with `OPENRC_RT_REUSE_ROWS=1`. Repeat the wrong-generation mutation on the second arm. Leave reuse unset for timing other changes. Only the engine writes the lent material buffers. Read them during the reporting callback and never cache or write their RIDs.
+
+For the [lake comparison](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#scene-handoff-and-repeated-rows), use the Club capture at 1080p with `--lake_target=level --time-of-day=08:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on` and the same two environment settings. Use `--rt_gate_audit=on` separately to observe the native and controller generations in `world_audit`.
 
 ## Static caster audit
 

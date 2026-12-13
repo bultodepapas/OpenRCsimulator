@@ -40,6 +40,10 @@ var updated_frames := 0
 
 const PLAN_CLOTH := &"openrc_rt_plan_cloth"
 var audit := Callable()
+## E2b developer trial. Only flag patch transforms may come from this provider.
+var native_flag := Callable()
+var _flag_batches := 0
+var _flag_fallbacks := 0
 var _comparisons := 0
 var _errors := 0
 var _checked_pieces := 0
@@ -157,6 +161,8 @@ func free_all() -> void:
 func describe() -> Dictionary:
 	var result := {"windsocks": windsocks.size(), "flags": flags.size(), "segments": nodes().size(),
 		"updated_frames": updated_frames}
+	if native_flag.is_valid():
+		result.flag_provider = {"batches": _flag_batches, "fallbacks": _flag_fallbacks}
 	if audit.is_valid():
 		result.cloth_audit = {"comparisons": _comparisons, "errors": _errors, "pieces": _checked_pieces}
 	return result
@@ -288,6 +294,11 @@ func _update_flag(record: Dictionary, force: bool) -> bool:
 	if not valid:
 		return true
 	var points: PackedVector3Array = grid
+	if native_flag.is_valid() and not audit.is_valid():
+		if _apply_flag_batch(native_flag.call(PLAN_CLOTH, [to_world, points, true, Vector2.ZERO]), pieces):
+			_flag_batches += 1
+			return true
+		_flag_fallbacks += 1
 	var index := 0
 	for band in FLAG_BAND_ROWS.size() - 1:
 		var top := FLAG_BAND_ROWS[band]
@@ -305,6 +316,19 @@ func _update_flag(record: Dictionary, force: bool) -> bool:
 
 
 ## The point `distance` metres along the polyline `points` (of total length beyond its end: the last point).
+## Validate the entire batch before the first scene write. On failure the caller
+## evaluates the current grid in script, so no piece is left one frame behind.
+static func _apply_flag_batch(transforms: Variant, pieces: Array[MeshInstance3D]) -> bool:
+	if not transforms is Array or transforms.size() != pieces.size():
+		return false
+	for pose: Variant in transforms:
+		if not pose is Transform3D or not pose.is_finite():
+			return false
+	for index in pieces.size():
+		pieces[index].global_transform = transforms[index]
+	return true
+
+
 static func _along(points: PackedVector3Array, distance: float) -> Vector3:
 	var walked := 0.0
 	for index in range(1, points.size()):

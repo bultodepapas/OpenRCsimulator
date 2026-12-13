@@ -1,0 +1,102 @@
+[
+  {
+    "path": "level",
+    "ppd": 60.0,
+    "metric": "LDR-FLIP 1.7",
+    "pilot_sha256": [
+      "5b56274d280f5e696239a5712277c393f765fe4234fee406361a0e710f8588c2",
+      "9b52c0ab80b42439a49d59cf8ffa5d8f45502beab67bc295e374c1214ed9b8cd",
+      "46c6a2f6140502650575d85e7f130259bee8aa6f755480861dc6240938985e0c"
+    ],
+    "one": {
+      "crop": {
+        "mean": 0.055287325542190804,
+        "p95": 0.13523469865322113,
+        "worst_mean": 0.05534049426533191,
+        "worst_position": 1
+      },
+      "aircraft_window": {
+        "mean": 0.03002111329252334,
+        "p95": 0.08692291378974915,
+        "worst_mean": 0.036301477686956116,
+        "worst_position": -12
+      },
+      "foreground": {
+        "mean": 0.08758035980255911,
+        "p95": 0.1518331952393055,
+        "worst_mean": 0.08768081578716105,
+        "worst_position": 1
+      }
+    },
+    "three": {
+      "crop": {
+        "mean": 0.03482354036740918,
+        "p95": 0.08544322848320007,
+        "worst_mean": 0.0348459196552553,
+        "worst_position": 4
+      },
+      "aircraft_window": {
+        "mean": 0.018163098770736387,
+        "p95": 0.04853580519556999,
+        "worst_mean": 0.021322720627368227,
+        "worst_position": -12
+      },
+      "foreground": {
+        "mean": 0.055748507004177064,
+        "p95": 0.09659542217850677,
+        "worst_mean": 0.05591732877838326,
+        "worst_position": 11
+      }
+    }
+  },
+  {
+    "path": "bank",
+    "ppd": 60.0,
+    "metric": "LDR-FLIP 1.7",
+    "pilot_sha256": [
+      "46689ee65c0273fc8a422ff5f76a4a1fcdbdb5beb0c9fce231c15cfd57742e4f",
+      "ee89fb6ee75d0472ba876a0982edac6104fcaeff7d0eabc03d492c2f56ce538b",
+      "16d20da0cd498e2b5af18442ff2dae170ea97a458500870c27ab028b2607f235"
+    ],
+    "one": {
+      "crop": {
+        "mean": 0.07139153944827877,
+        "p95": 0.14490555226802826,
+        "worst_mean": 0.07178273210509518,
+        "worst_position": -11
+      },
+      "aircraft_window": {
+        "mean": 0.07105932879030641,
+        "p95": 0.15306083187460895,
+        "worst_mean": 0.08288678598145688,
+        "worst_position": -11
+      },
+      "foreground": {
+        "mean": 0.08695320394270528,
+        "p95": 0.15067149698734283,
+        "worst_mean": 0.08695323846322503,
+        "worst_position": 1
+      }
+    },
+    "three": {
+      "crop": {
+        "mean": 0.04470206705120124,
+        "p95": 0.09118595719337463,
+        "worst_mean": 0.04480033204150934,
+        "worst_position": -10
+      },
+      "aircraft_window": {
+        "mean": 0.04150378721732965,
+        "p95": 0.08926536552608011,
+        "worst_mean": 0.046111872152104535,
+        "worst_position": -12
+      },
+      "foreground": {
+        "mean": 0.055233157476384236,
+        "p95": 0.09568598866462708,
+        "worst_mean": 0.05523319631901727,
+        "worst_position": 1
+      }
+    }
+  }
+]

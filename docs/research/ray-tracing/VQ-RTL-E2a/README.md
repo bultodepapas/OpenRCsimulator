@@ -29,3 +29,15 @@ At both north distances, 13 of 14 listed sources reached the buffer. The missing
 The official Linux editor passed 38 module checks. The Windows lane passed 39. Two missing predictions were deliberately injected before the native sweep. All 734 native predictions matched the script transforms within Godot's approximate equality. The first rendered test counted objects before pending renderer work drained. Registering the shader clock and synchronizing before the allocation check removed that failure. The allocation assertion stayed unchanged.
 
 The stock night control and observer produced identical PNGs. Both cloth groups and all 14 pieces matched, as did all 258 light lists and 34 static actions. This compares a frozen Club image and a separate changing cloth sequence. A native ownership transfer and world retirement remain open.
+
+## Scene handoff and repeated rows
+
+[Receipts](rows.json) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#world-and-material-rows)
+
+The optional engine now invalidates the outgoing TLAS and traced answers as soon as another scenario takes over. It keeps the selected sun. Reselecting the same scenario retains its publication. The controller observer pairs each claim with the native generation at enable and checks later status reads and retirement. A restart may advance only the native counter.
+
+The two material buffers alternate independently of TLAS capacity. Each keeps a CPU copy of its last successful payload when reuse is requested. Identical bytes skip the row write. Every publication still writes its generation trailer. An upload failure invalidates the staging copy. A change of scenario or table retirement discards both. The normal TLAS build, lit atlas and per-frame generation validation remain in place.
+
+Uranio ran 24 asynchronous samples each with and without reuse under Vulkan synchronization validation. A new sun could not reactivate the old scene. The new scene published again without another sun submission. Both arms passed injected build and upload failures, motion, geometry retirement, empty and repopulated scenes, mode disable and reactivation. The wrong-generation mutation failed. The lit mirror passed 23 captures.
+
+On Windows, the 1080p lake matched byte for byte. Reuse skipped 35 of 77 row uploads (807,600 logical bytes). This is a diagnostic payload count. The extra CPU copies, end-to-end cost and live transition coverage still need measurement.

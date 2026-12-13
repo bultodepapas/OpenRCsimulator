@@ -1,0 +1,32 @@
+{
+  "engine": "e9bc8e56f480f8bded92ffdb353823744710f41e89932b960c6a540702c762c4",
+  "driver": "621.40",
+  "gpu": "RTX 3090",
+  "flagref2": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "proxies": {
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "flags": 3389128,
+    "active": true
+  },
+  "flaglive2": {
+    "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+    "proxies": {
+      "flag_provider": {
+        "batches": 1,
+        "fallbacks": 0
+      },
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "flags": 3389128,
+    "active": true
+  },
+  "transforms": "E2b flag { \"batches\": 256, \"fallbacks\": 1 } differing=0 script/native usec=[2334, 2071]"
+}
