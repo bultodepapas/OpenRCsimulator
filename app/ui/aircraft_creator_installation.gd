@@ -15,6 +15,7 @@ const SETUP := "Set up for flight automatically"
 const SETUP_HINT := "Uses the ClearView model frame, estimates the wing leading edge and fills every empty value with labelled OpenRC estimates. Nothing you entered is replaced."
 const CHOSEN := "Independent estimated OpenRC configuration selected. ClearView flight settings remain source references."
 const PHOENIX_SETUP_HINT := "Uses the Phoenix model frame, weight, balance, wing, airfoils, tail and propeller, and fills every other empty value with labelled OpenRC estimates. Nothing you entered is replaced."
+const PHOENIX_RESIZE_HINT := "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 const PHOENIX_CHOSEN := "Configuration derived from the Phoenix flight data selected. Values Phoenix does not record stay labelled OpenRC estimates."
 const Installation := preload("res://workshop/creator/source_installation.gd")
 const HeliDonor := preload("res://workshop/creator/clearview/heli_donor.gd")
@@ -111,7 +112,7 @@ func _translate() -> void:
 	_review.text = tr(REVIEW)
 	_choose.text = tr(CHOOSE)
 	_setup.text = tr(HeliDonor.OFFER if _helicopter else SETUP)
-	_setup_hint.text = tr(HeliDonor.OFFER_HINT if _helicopter else (PHOENIX_SETUP_HINT if _provider == "phoenix" else SETUP_HINT))
+	_setup_hint.text = tr(PHOENIX_RESIZE_HINT) if _resized else tr(HeliDonor.OFFER_HINT if _helicopter else (PHOENIX_SETUP_HINT if _provider == "phoenix" else SETUP_HINT))
 	_qualification.text = tr(Installation.PHOENIX_ESTIMATED_FLIGHT if _provider == "phoenix" else Installation.ESTIMATED_FLIGHT)
 
 func _label() -> Label:

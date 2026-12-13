@@ -14402,3 +14402,6 @@ msgstr "コントローラーのプロファイルが無効です。"
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "再開前にスティックを中央に戻し、トリガーを離してください。"
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "新しいサイズに合わせて推定値と搭載品の一覧を再計算します。実測値と手入力した項目は保持されます。"

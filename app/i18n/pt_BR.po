@@ -15190,3 +15190,6 @@ msgstr "Perfil de controle inválido."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Centralize os manches e solte os gatilhos antes de continuar."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "A configuração recalcula os valores estimados e o inventário para o novo tamanho. As medições e os dados inseridos manualmente são mantidos."

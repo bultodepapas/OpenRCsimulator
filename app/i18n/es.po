@@ -13941,3 +13941,6 @@ msgstr "El perfil del mando no es válido."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Centra las palancas y suelta los gatillos antes de continuar."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "La configuración vuelve a calcular los valores estimados y el inventario para el nuevo tamaño. Se conservan los datos medidos e introducidos manualmente."

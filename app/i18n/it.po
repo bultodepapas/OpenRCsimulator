@@ -15178,3 +15178,6 @@ msgstr "Profilo del controller non valido."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Centra gli stick e rilascia i grilletti prima di continuare."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "La configurazione ricalcola i valori stimati e l’inventario per le nuove dimensioni. Le misurazioni e i dati inseriti manualmente vengono conservati."

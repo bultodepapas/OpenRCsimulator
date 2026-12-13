@@ -14351,3 +14351,6 @@ msgstr "控制器配置无效。"
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "请将摇杆回中并松开扳机后再继续。"
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "设置会按新尺寸重新计算估算值和部件清单。实测和手动输入的数据会保留。"

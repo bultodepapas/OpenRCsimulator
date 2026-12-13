@@ -2568,7 +2568,8 @@ func _ask_clearview_setup(revision: int) -> void:
 		lines.append(tr(PhoenixSetup.PLANFORM_FITTED) % [String.num(float(setup.value.source_taper), 2),
 			String.num(float(setup.value.source_aspect), 1)])
 	lines.append_array([tr(PhoenixSetup.CONFIRM_FRAME if phoenix else ClearViewSetup.CONFIRM_FRAME),
-		tr(ClearViewSetup.CONFIRM_ESTIMATES), tr(Authoring.Installation.estimated_flight(_doc.source()))])
+		tr(InstallationPanel.PHOENIX_RESIZE_HINT if resizing else ClearViewSetup.CONFIRM_ESTIMATES),
+		tr(Authoring.Installation.estimated_flight(_doc.source()))])
 	_ask(tr("Set up this model for flight?"), "\n\n".join(lines), tr("Set up for flight"),
 		_apply_clearview_setup.bind(setup.value, revision))
 

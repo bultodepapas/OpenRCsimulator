@@ -15152,3 +15152,6 @@ msgstr "Некорректный профиль контроллера."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Перед продолжением верните стики в центр и отпустите курки."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "При настройке оценочные значения и состав оборудования пересчитываются для нового размера. Измеренные и введённые вручную данные сохраняются."

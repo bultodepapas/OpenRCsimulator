@@ -15323,3 +15323,6 @@ msgstr "Profil de commande invalide."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Centrez les manches et relâchez les gâchettes avant de reprendre."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "La configuration recalcule les valeurs estimées et l’inventaire pour la nouvelle taille. Les mesures et les saisies manuelles sont conservées."

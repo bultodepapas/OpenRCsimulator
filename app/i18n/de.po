@@ -15296,3 +15296,6 @@ msgstr "Ungültiges Steuerungsprofil."
 
 msgid "Center the sticks and release the triggers before resuming."
 msgstr "Bringe die Steuerknüppel in Mittelstellung und lasse die Trigger los, bevor du fortfährst."
+
+msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
+msgstr "Die Einrichtung berechnet die geschätzten Werte und das Inventar für die neue Größe erneut. Gemessene und manuell eingegebene Werte bleiben erhalten."
