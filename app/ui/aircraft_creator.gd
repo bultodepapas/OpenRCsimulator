@@ -1350,7 +1350,7 @@ func _build_paint_page(page: VBoxContainer) -> void:
 	_led_kit.name = "CreatorLedKit"
 	_led_kit.accessibility_name = tr("Removable LED kit")
 	for caption: String in ["Use aircraft default", "None", "Fit automatically"]:
-		_led_kit.add_item(tr(caption))
+		_led_kit.add_item(caption)
 	Widgets.fit_option_popup(_led_kit)
 	_led_kit.item_selected.connect(_on_led_kit)
 	kit_row.add_child(_led_kit)
@@ -1358,7 +1358,7 @@ func _build_paint_page(page: VBoxContainer) -> void:
 	_kit_power.name = "CreatorLampPower"
 	_kit_power.tooltip_text = tr("Light switch for this preview")
 	for mode: String in ["Lights off", "Navigation lights", "All lights"]:
-		_kit_power.add_item(tr(mode))
+		_kit_power.add_item(mode)
 	Widgets.fit_option_popup(_kit_power)
 	_kit_power.item_selected.connect(func(_index: int) -> void: _apply_kit_power())
 	kit_row.add_child(_kit_power)
