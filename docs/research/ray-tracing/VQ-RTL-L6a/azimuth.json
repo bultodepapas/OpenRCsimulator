@@ -1,0 +1,163 @@
+{
+  "launch": {
+    "candidate": {
+      "OPENRC_RT_QUAD_AZIMUTH": "1"
+    },
+    "baseline": {
+      "OPENRC_RT_QUAD_AZIMUTH": "0"
+    },
+    "patch_sha256": "1980905248b8a146601731f12da515d7bd5efaaf8c96d397ec2b467ac51223bc",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "msaa": 4,
+    "seed": "VQ-RTL"
+  },
+  "views": [
+    {
+      "path": "level",
+      "ppd": 60.0,
+      "metric": "LDR-FLIP 1.7",
+      "pilot_sha256": [
+        "5b56274d280f5e696239a5712277c393f765fe4234fee406361a0e710f8588c2",
+        "46c6a2f6140502650575d85e7f130259bee8aa6f755480861dc6240938985e0c",
+        "ba2bb8cdb682174f152f0d43985f4f63562acc46182db7ab7b9502536e2d1be0"
+      ],
+      "baseline": {
+        "crop": {
+          "mean": 0.03482354036740918,
+          "p95": 0.08544322848320007,
+          "worst_mean": 0.0348459196552553,
+          "worst_position": 4
+        },
+        "aircraft_window": {
+          "mean": 0.018163098770736387,
+          "p95": 0.04853580519556999,
+          "worst_mean": 0.021322720627368227,
+          "worst_position": -12
+        },
+        "foreground": {
+          "mean": 0.055748507004177064,
+          "p95": 0.09659542217850677,
+          "worst_mean": 0.05591732877838326,
+          "worst_position": 11
+        }
+      },
+      "candidate": {
+        "crop": {
+          "mean": 0.03298104641163041,
+          "p95": 0.07872917652130124,
+          "worst_mean": 0.03300643754188477,
+          "worst_position": 11
+        },
+        "aircraft_window": {
+          "mean": 0.01729192824649632,
+          "p95": 0.04805507883429527,
+          "worst_mean": 0.020112854339879926,
+          "worst_position": -12
+        },
+        "foreground": {
+          "mean": 0.052681343945240974,
+          "p95": 0.08608298003673553,
+          "worst_mean": 0.05283887409821307,
+          "worst_position": 11
+        }
+      },
+      "baseline_matches_previous_4_3_1": true,
+      "reference_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T20:20:19Z",
+        "engine_sha256": "43b628d14db084c98baa472de42074db24eb6f41d28c7e9130386bfebce752b8",
+        "engine_exit": 0
+      },
+      "baseline_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T21:25:53Z",
+        "engine_sha256": "469a5e2f93e1fe8a446dac67431fdfb864f1ead27190e6fdbbd12f90d321aa4c",
+        "engine_exit": 0
+      },
+      "candidate_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T21:20:56Z",
+        "engine_sha256": "469a5e2f93e1fe8a446dac67431fdfb864f1ead27190e6fdbbd12f90d321aa4c",
+        "engine_exit": 0
+      }
+    },
+    {
+      "path": "bank",
+      "ppd": 60.0,
+      "metric": "LDR-FLIP 1.7",
+      "pilot_sha256": [
+        "46689ee65c0273fc8a422ff5f76a4a1fcdbdb5beb0c9fce231c15cfd57742e4f",
+        "16d20da0cd498e2b5af18442ff2dae170ea97a458500870c27ab028b2607f235",
+        "47f302e75eeb972b37fae8e6d3fd803ed0e86c197537ecf764069955af4ab2ed"
+      ],
+      "baseline": {
+        "crop": {
+          "mean": 0.04470206705120124,
+          "p95": 0.09118595719337463,
+          "worst_mean": 0.04480033204150934,
+          "worst_position": -10
+        },
+        "aircraft_window": {
+          "mean": 0.04150378721732965,
+          "p95": 0.08926536552608011,
+          "worst_mean": 0.046111872152104535,
+          "worst_position": -12
+        },
+        "foreground": {
+          "mean": 0.055233157476384236,
+          "p95": 0.09568598866462708,
+          "worst_mean": 0.05523319631901727,
+          "worst_position": 1
+        }
+      },
+      "candidate": {
+        "crop": {
+          "mean": 0.04239270086580801,
+          "p95": 0.0825778916478157,
+          "worst_mean": 0.042497116135194135,
+          "worst_position": -12
+        },
+        "aircraft_window": {
+          "mean": 0.04063774078030638,
+          "p95": 0.08484116941690445,
+          "worst_mean": 0.045634443112349904,
+          "worst_position": -12
+        },
+        "foreground": {
+          "mean": 0.05207126142063029,
+          "p95": 0.08454962074756622,
+          "worst_mean": 0.052071320529912715,
+          "worst_position": 1
+        }
+      },
+      "baseline_matches_previous_4_3_1": true,
+      "reference_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T20:21:28Z",
+        "engine_sha256": "43b628d14db084c98baa472de42074db24eb6f41d28c7e9130386bfebce752b8",
+        "engine_exit": 0
+      },
+      "baseline_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T21:29:38Z",
+        "engine_sha256": "469a5e2f93e1fe8a446dac67431fdfb864f1ead27190e6fdbbd12f90d321aa4c",
+        "engine_exit": 0
+      },
+      "candidate_run": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti",
+        "driver": "620.70.10",
+        "started_utc": "2026-12-13T21:24:42Z",
+        "engine_sha256": "469a5e2f93e1fe8a446dac67431fdfb864f1ead27190e6fdbbd12f90d321aa4c",
+        "engine_exit": 0
+      }
+    }
+  ]
+}

@@ -354,3 +354,9 @@ and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-t
 ### Horizon crossing
 
 Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pass.gd` in the imported Club app. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_TERRAIN=clipmap` and `OPENRC_RT_HORIZON=off`. Use 1920×1080 at 4× MSAA, `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined` and a fresh `--out=<directory>/result.json`. Repeat with `OPENRC_RT_HORIZON=on`. The fixed scan covers 12 × 3 m centred on the 800 m seam. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing)
+
+## Three-ray azimuths
+
+With [the sampling patch](l6a-quad-azimuth.patch), set `OPENRC_RT_QUAD_AZIMUTH=1` before starting a [balanced flight](#flight-comparisons). Omit the switch for the original 4/3/1 sequence. Only filtered, fixed-frame three-ray diffuse with 4× MSAA and quad sampling allowed uses the new sequence. The four-ray combined path is unchanged.
+
+Capture both passes over the same views. Compare with `python3 pass_flip.py --ppd 60 --balanced-pair HIGH ORIGINAL ROTATED`, using 16/4/1 for HIGH. For the Club cost tape use the same environment on Off and combined with `--rt_samples=4 --rt_ambient=3` and analyse with `viewport_cost.py --reduced --ambient 3`. [Evidence](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths)

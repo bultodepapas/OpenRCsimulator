@@ -16,13 +16,23 @@ class PassInputs(unittest.TestCase):
             row["args"].append("--rt_realism=" + arm)
         self.rows[-1]["args"].append("--rt_ambient=3")
 
-    def evaluate(self):
+    def evaluate(self, balanced=False):
         with patch("pass_flip.measure", side_effect=self.rows):
-            return matched(range(3))
+            return matched(range(3), balanced)
 
     def test_matched(self):
         self.assertEqual(self.evaluate(), self.rows)
         self.assertEqual(bounds("(960, 540)"), (slice(68, 212), slice(352, 544)))
+
+    def test_paired_budget(self):
+        for row in self.rows[1:]:
+            row["args"] = ["--rt_quality=high", "--rt_realism=balanced"]
+        self.assertEqual(self.evaluate(True), self.rows)
+        with self.assertRaises(ValueError):
+            self.evaluate()
+        self.rows[-1]["args"].append("--rt_samples=8")
+        with self.assertRaises(ValueError):
+            self.evaluate(True)
 
     def test_window_clipping(self):
         with self.assertRaises(ValueError):
