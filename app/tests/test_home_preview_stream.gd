@@ -7,8 +7,13 @@ var failed := 0
 class Broker extends Node:
 	var calls: Array = []
 	var delivery := Callable()
-	func warm_vehicle(vehicle: String, paint: String, callback: Callable, known: bool) -> bool:
+	var idle_calls: Array = []
+	var trims := 0
+	func trim_warm(_suspended := false) -> void:
+		trims += 1
+	func warm_vehicle(vehicle: String, paint: String, callback: Callable, known: bool, idle: bool) -> bool:
 		calls.append([vehicle, paint, known])
+		if idle: idle_calls.append(vehicle)
 		delivery = callback
 		return true
 	func cancel_warm(_release: bool) -> void:
@@ -22,7 +27,12 @@ func expect(pass_check: bool, message: String) -> void:
 func _initialize() -> void:
 	var stream := Stream.new()
 	var broker := Broker.new()
-	var targets := func() -> Array: return [{vehicle = "A", paint = "", known = false}, {vehicle = "B", paint = "red", known = true}]
+	var targets := func(cursor: Dictionary) -> Dictionary:
+		var index := int(cursor.get("index", 0))
+		cursor.index = index + 1
+		if index == 0: return {vehicle = "A", paint = "", known = false}
+		if index == 1: return {vehicle = "B", paint = "red", known = true}
+		return {}
 	stream.tick(broker, "forward", targets, 0)
 	stream.tick(broker, "forward", targets, Stream.DWELL_MSEC - 1)
 	expect(broker.calls.is_empty(), "Focus must settle before any I/O")
@@ -39,10 +49,11 @@ func _initialize() -> void:
 	expect(broker.calls.back() == ["B", "red", true], "Advance one neighbor at a time")
 	broker.delivery.call(true)
 	stream.tick(broker, "reverse", targets, 1000)
-	expect(broker.calls.size() == 3, "A stationary menu must stop scheduling")
+	expect(broker.calls.size() == 3, "An exhausted plan must stop scheduling")
 	expect(stream.ready.size() == 1 and stream.ready[0].vehicle == "B", "Only resolved targets become candidates for construction")
 	stream.stop(broker, true)
 	expect(stream.ready.is_empty(), "Stopping drops all construction candidates")
+	_check_idle()
 	var paints := Paints.new("", false)
 	var choices := [{id = "factory"}, {id = "red"}]
 	var state: int = paints._rng.state
@@ -69,3 +80,53 @@ func _initialize() -> void:
 	broker.free()
 	print("Home preview stream: %d failed" % failed)
 	quit(1 if failed else 0)
+
+
+func _check_idle() -> void:
+	var stream := Stream.new()
+	var broker := Broker.new()
+	var visited := []
+	var targets := func(cursor: Dictionary) -> Dictionary:
+		var names := ["A", "B", "C", "D", "E"]
+		var index := int(cursor.get("index", 0))
+		if index >= names.size(): return {}
+		cursor.index = index + 1
+		visited.append(names[index])
+		return {vehicle = names[index], paint = "", known = true}
+	for time in [0, 60]:
+		stream.tick(broker, "startup", targets, time, 0)
+		broker.delivery.call(true)
+	stream.tick(broker, "startup", targets, 3000, 0)
+	expect(stream.settled() and broker.calls.size() == 2 and visited == ["A", "B"], "The cover keeps its two neighbours")
+	stream.tick(broker, "roster", targets, 4000)
+	stream.tick(broker, "roster", targets, 4200)
+	broker.delivery.call(false)
+	stream.tick(broker, "roster", targets, 4300)
+	broker.delivery.call(true)
+	var idle := 4000 + Stream.IDLE_MSEC
+	stream.tick(broker, "roster", targets, idle - 1)
+	expect(broker.calls.size() == 4 and visited.size() == 4 and not stream.settled(), "Do not scan ahead during brief focus")
+	stream.tick(broker, "roster", targets, idle)
+	broker.delivery.call(true)
+	stream.tick(broker, "roster", targets, idle + Stream.IDLE_STEP_MSEC - 1)
+	expect(broker.idle_calls == ["A"], "Retry only incomplete neighbours and pace the idle pass")
+	for step in range(1, 4):
+		stream.tick(broker, "roster", targets, idle + Stream.IDLE_STEP_MSEC * step)
+		broker.delivery.call(true)
+	stream.tick(broker, "roster", targets, 6000)
+	stream.tick(broker, "roster", targets, 20000)
+	expect(stream.settled() and broker.idle_calls == ["A", "C", "D", "E"] and broker.trims == 1,
+		"One ordered pass then only low frequency memory checks")
+	stream.tick(broker, "gallery", targets, 21000, 0)
+	broker.delivery.call(true)
+	stream.tick(broker, "gallery", targets, 21100)
+	broker.delivery.call(true)
+	stream.tick(broker, "gallery", targets, 22000)
+	var late := broker.delivery
+	stream.tick(broker, "reverse", targets, 22100)
+	late.call(true)
+	expect(stream.ready.is_empty() and broker.idle_calls.back() == "C", "A late gallery completion cannot disturb a reversal")
+	stream.suspend(broker, 22200)
+	stream.suspend(broker, 22220)
+	expect(broker.trims == 2, "Suspension trims promptly and avoids per-frame pressure checks")
+	broker.free()

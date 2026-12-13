@@ -4,6 +4,8 @@
 
 [Selection path, stock asset counts and cache replay](2026-12-13-vehicle-switching.md) covers first visits, eviction and waits behind unrelated work. [56 follow-up investigations and replay cases](2026-12-13-vehicle-switch-studies.md) · [Implementation plan](../../plans/instant-home-vehicle-switching.md) · [Staged startup, resource predictions and package checks on M1](2026-12-13-home-stream-m1/README.md) · [Reusing parked models and native textures on M1](2026-12-13-home-parked-m1/README.md) · [Sharing parked shadow geometry on M1](2026-12-13-home-flow-m1/README.md)
 
+[Idle preloading on Apple M1](2026-12-13-home-idle-m1/README.md) measures residency, first draws and idle frame gaps for sequential browsing and the stock paint gallery.
+
 ## UI-34c / VQ-07h · Home, Workshop and paused flight, 2026-12-12
 
 The menu investigation covers interrupted resolution trials, hidden UI updates, activity handoffs, and the cost of drawing a settled world. [Implementation and target-host evidence](2026-12-12-menu-performance/README.md)

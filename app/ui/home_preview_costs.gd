@@ -11,9 +11,7 @@ var _read := false
 var _entries := {}
 
 
-func charge(path: String) -> int:
-	if path.begins_with(NativeTextureScene.ROOT):
-		return NativeTextureScene.charge(path)
+func _uses_source() -> bool:
 	if not _read:
 		_read = true
 		if FileAccess.file_exists(INDEX_PATH):
@@ -22,7 +20,13 @@ func charge(path: String) -> int:
 				var data: Variant = JSON.parse_string(f.get_as_text())
 				if data is Dictionary and data.get("version") == VERSION and data.get("entries") is Dictionary:
 					_entries = data.entries
-	if not _entries.is_empty() or FileAccess.file_exists("res://project.binary") or not OS.has_feature("editor"):
+	return _entries.is_empty() and OS.has_feature("editor") and not FileAccess.file_exists("res://project.binary")
+
+
+func charge(path: String) -> int:
+	if path.begins_with(NativeTextureScene.ROOT):
+		return NativeTextureScene.charge(path)
+	if not _uses_source():
 		return int(_entries.get(path, -1))
 	return estimate_source(path, {})
 
@@ -37,36 +41,8 @@ static func estimate_source(path: String, seen: Dictionary) -> int:
 		return -1
 	seen[path] = true
 	if path.get_extension() in ["glb", "png", "jpg", "jpeg", "webp"]:
-		var remap := ConfigFile.new()
-		if remap.load(path + ".import") != OK or not remap.has_section("remap"):
-			return -1
-		if not str(remap.get_value("params", "import_script/path", "")).is_empty():
-			return -1
-		var largest := -1
-		for key in remap.get_section_keys("remap"):
-			if key != "path" and not key.begins_with("path."):
-				continue
-			var file := FileAccess.open(str(remap.get_value("remap", key)), FileAccess.READ)
-			if file == null:
-				continue
-			var size := file.get_length()
-			if path.ends_with(".glb"):
-				largest = maxi(largest, 3 * size + MIB)
-			elif file.get_buffer(4).get_string_from_ascii() == "GST2":
-				file.get_32() # version
-				var width := file.get_32()
-				var height := file.get_32()
-				if width > 0 and height > 0 and width <= 32768 and height <= 32768:
-					# Include both native import storage and decoded pixel staging.
-					var charge := 2 * size + 65536
-					charge = maxi(charge, width * height * 8)
-					largest = maxi(largest, charge)
-		if largest < 0 or not path.ends_with(".glb"):
-			return largest
-		var expanded := _glb_charge(path)
-		if expanded < 0:
-			return -1
-		return _with_dependencies(path, largest + expanded, seen)
+		var bytes := _import_bytes(path)
+		return _with_dependencies(path, bytes, seen) if bytes >= 0 and path.ends_with(".glb") else bytes
 	if path.get_extension() not in ["tres", "gdshader", "gdshaderinc"]:
 		return -1
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -78,6 +54,63 @@ static func estimate_source(path: String, seen: Dictionary) -> int:
 	if file == null:
 		return -1
 	return _with_dependencies(path, 2 * file.get_length() + 65536, seen)
+
+
+## Editor runs lack the exported price index. Scan only private file handles
+## and parsed data on a worker. Resolve Godot dependencies on the main thread.
+class SceneScan extends RefCounted:
+	var path: String
+	var task: int
+	var bytes := -1
+
+
+func scan_scene(path: String) -> SceneScan:
+	if not path.ends_with(".glb") or not path.begins_with("res://") or path != path.simplify_path() or not _uses_source():
+		return null
+	var job := SceneScan.new()
+	job.path = path
+	job.task = WorkerThreadPool.add_task(func() -> void: job.bytes = _import_bytes(path), false, "Home scene estimate")
+	return job
+
+
+static func finish_scene(job: SceneScan) -> int:
+	if job.bytes < 0:
+		return -1
+	return _with_dependencies(job.path, job.bytes, {job.path: true})
+
+
+static func _import_bytes(path: String) -> int:
+	var remap := ConfigFile.new()
+	if remap.load(path + ".import") != OK or not remap.has_section("remap"):
+		return -1
+	if not str(remap.get_value("params", "import_script/path", "")).is_empty():
+		return -1
+	var largest := -1
+	for key in remap.get_section_keys("remap"):
+		if key != "path" and not key.begins_with("path."):
+			continue
+		var file := FileAccess.open(str(remap.get_value("remap", key)), FileAccess.READ)
+		if file == null:
+			continue
+		var size := file.get_length()
+		if path.ends_with(".glb"):
+			largest = maxi(largest, 3 * size + MIB)
+		elif file.get_buffer(4).get_string_from_ascii() == "GST2":
+			file.get_32() # version
+			var width := file.get_32()
+			var height := file.get_32()
+			if width > 0 and height > 0 and width <= 32768 and height <= 32768:
+				# Include both native import storage and decoded pixel staging.
+				var charge := 2 * size + 65536
+				charge = maxi(charge, width * height * 8)
+				largest = maxi(largest, charge)
+	if largest < 0 or not path.ends_with(".glb"):
+		return largest
+	var basis: bool = remap.get_value("remap", "importer", "") == "scene" and int(remap.get_value("params", "gltf/embedded_image_handling", -1)) == 2
+	var expanded := _glb_charge(path, basis)
+	if expanded < 0:
+		return -1
+	return largest + expanded
 
 
 static func _with_dependencies(path: String, charge: int, seen: Dictionary) -> int:
@@ -95,9 +128,9 @@ static func _with_dependencies(path: String, charge: int, seen: Dictionary) -> i
 
 ## glTF source buffer bytes alone omit embedded image expansion, importer-created
 ## channel maps and geometry staging. Budget a plain embedded buffer plus all uses
-## of its PNG and JPEG textures. Other codecs, compressed/sparse geometry and data URIs
+## of its PNG and JPEG textures. Other codecs, unbounded geometry and data URIs
 ## have no certified expansion on this route and are left to a real selection.
-static func _glb_charge(path: String) -> int:
+static func _glb_charge(path: String, basis := false) -> int:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() < 28 or f.get_32() != 0x46546c67 or f.get_32() != 2 or f.get_32() != f.get_length():
 		return -1
@@ -122,18 +155,24 @@ static func _glb_charge(path: String) -> int:
 		if not extension.begins_with("KHR_materials_") and extension != "KHR_texture_transform":
 			return -1
 	var expanded := 2 * bin_size + 4096 * (doc.get("nodes", []) as Array).size()
+	var views: Array = doc.get("bufferViews", [])
 	for accessor: Dictionary in doc.get("accessors", []):
 		var count := int(accessor.get("count", -1))
-		if count < 0 or count > 4000000 or accessor.has("sparse"):
+		if count < 0 or count > 4000000:
 			return -1
 		# Allow three float32 arrays for staging and CPU/GPU copies.
 		var width := int({"SCALAR":1, "VEC2":2, "VEC3":3, "VEC4":4, "MAT2":4, "MAT3":9, "MAT4":16}.get(accessor.get("type"), 0))
 		if width == 0:
 			return -1
+		# The imported scene already stores dense morphs. Always price every
+		# vertex, even if only a handful have a non-zero displacement.
+		if accessor.has("sparse") and (not basis or not _bounded_morph(accessor, views, declared_size)):
+			return -1
 		expanded += 12 * width * count
-	var views: Array = doc.get("bufferViews", [])
 	var images: Array = doc.get("images", [])
 	var pixels: Array[int] = []
+	var largest_area := 0
+	var unreferenced := {}
 	for image: Dictionary in images:
 		var idx := int(image.get("bufferView", -1))
 		if idx < 0 or idx >= views.size() or image.has("uri"):
@@ -155,8 +194,12 @@ static func _glb_charge(path: String) -> int:
 				area = _jpeg_pixels(f, length)
 		if area <= 0:
 			return -1
+		if basis:
+			largest_area = maxi(largest_area, area)
+			unreferenced[pixels.size()] = area
+		else:
+			expanded += 16 * area
 		pixels.append(area)
-		expanded += 16 * area
 	var textures: Array = doc.get("textures", [])
 	var uses := {}
 	_count_texture_uses(doc.get("materials", []), uses)
@@ -168,8 +211,40 @@ static func _glb_charge(path: String) -> int:
 		var image := int(texture.get("source", -1))
 		if image < 0 or image >= pixels.size() or texture.has("extensions"):
 			return -1
-		expanded += 32 * pixels[image] * maxi(1, int(uses.get(index, 0)))
+		unreferenced.erase(image)
+		expanded += (8 if basis else 32) * pixels[image] * maxi(1, int(uses.get(index, 0)))
+	if basis:
+		# Imported Basis scenes already contain the converted maps. Allow
+		# an RGBA mip chain per use plus scratch for the largest transcode.
+		expanded += 8 * largest_area
+		for area: int in unreferenced.values():
+			expanded += 8 * area
 	return expanded
+
+
+static func _bounded_morph(accessor: Dictionary, views: Array, size: int) -> bool:
+	var sparse: Variant = accessor.sparse
+	if not sparse is Dictionary or accessor.get("type") != "VEC3" or accessor.get("componentType") != 5126:
+		return false
+	var count := int(sparse.get("count", -1))
+	if count < 1 or count > int(accessor.count):
+		return false
+	for kind: String in ["indices", "values"]:
+		var field: Variant = sparse.get(kind)
+		if not field is Dictionary:
+			return false
+		var index := int(field.get("bufferView", -1))
+		if index < 0 or index >= views.size() or not views[index] is Dictionary:
+			return false
+		var view: Dictionary = views[index]
+		var start := int(view.get("byteOffset", 0))
+		var length := int(view.get("byteLength", -1))
+		var offset := int(field.get("byteOffset", 0))
+		var stride := 12 if kind == "values" else int({5121: 1, 5123: 2, 5125: 4}.get(int(field.get("componentType", -1)), 0))
+		if view.get("buffer") != 0 or view.has("byteStride") or start < 0 or length < 0 or length > size - start \
+				or offset < 0 or stride == 0 or offset > length - count * stride:
+			return false
+	return true
 
 
 static func _pixels(width: int, height: int) -> int:

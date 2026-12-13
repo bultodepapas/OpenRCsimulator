@@ -8,8 +8,9 @@ const Paint := preload("res://render/vehicle_paint.gd")
 # gives them deterministic admission on every CI host and an exact two-item budget.
 class SizedInputs extends Dependencies:
 	var price := 4096
+	var capacity := 2
 	func _estimate(_path: String, _seen: Dictionary) -> int: return price
-	func _available_budget() -> int: return 2 * price
+	func _available_budget() -> int: return capacity * price
 
 var checks := 0
 var failures := 0
@@ -82,6 +83,8 @@ func _run() -> void:
 	await _paint_resources(paths)
 	await _burst_builds()
 	_check_costs()
+	_check_idle_budget()
+	await _check_scene_scan()
 	for path in paths: DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Preview resources: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
@@ -213,6 +216,70 @@ func _burst_builds() -> void:
 	broker.free()
 
 
+func _check_scene_scan() -> void:
+	var costs := Costs.new()
+	if not costs._uses_source():
+		return
+	const Broker := preload("res://ui/home_preview_resources.gd")
+	var path := Broker.home_path_for("mt8-bisonte")
+	var inputs := Dependencies.new()
+	completions.clear()
+	inputs.begin(PackedStringArray([path]), _complete.bind("speculation"), false, true)
+	_check("source scene estimates run before a loader token", inputs._scan != null
+		and inputs.busy() and inputs.stats().active_jobs == 0)
+	inputs.cancel_warm(true)
+	inputs.begin([], _complete.bind("selection"), true)
+	_check("demand bypasses the outstanding scan", completions == ["selection"])
+	inputs.drain_on_exit()
+	_check("an abandoned scan drains without admission", not inputs.busy()
+		and inputs.stats().started == 0 and completions == ["selection"])
+	var job := costs.scan_scene(path)
+	while not WorkerThreadPool.is_task_completed(job.task):
+		await process_frame
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	var expected := costs.charge(path)
+	_check("the worker and the export estimator agree", expected > 0 and Costs.finish_scene(job) == expected)
+
+
+func _check_idle_budget() -> void:
+	const MIB := Dependencies.MIB
+	var memory := {physical = 8192 * MIB, available = 4096 * MIB}
+	var integrated := {"matched": true, "class": "integrated"}
+	var discrete := {"matched": true, "class": "discrete", "vram_gb": 4}
+	_check("unreported GPU usage and unknown adapters keep the near limit",
+		Dependencies.budget(memory, integrated, 0) == Dependencies.BYTE_LIMIT
+		and Dependencies.budget(memory, {}, MIB) == Dependencies.BYTE_LIMIT)
+	_check("idle capacity is bounded by shared memory and graphics headroom",
+		Dependencies.budget(memory, integrated, 1024 * MIB) == Dependencies.IDLE_LIMIT
+		and Dependencies.budget(memory, integrated, 4096 * MIB) == 0
+		and Dependencies.budget(memory, discrete, 3072 * MIB) == 256 * MIB)
+	memory.available = 200 * MIB
+	_check("system pressure suspends new work", Dependencies.budget(memory, integrated, MIB) == 0)
+	var inputs := SizedInputs.new()
+	inputs.price = 128 * MIB
+	inputs.capacity = 3
+	inputs.begin([], _complete.bind("near"), false)
+	_check("near work cannot grow to the idle limit", inputs.stats().byte_limit == Dependencies.BYTE_LIMIT)
+	inputs.begin([], _complete.bind("idle"), false, true)
+	_check("idle opens extra headroom", inputs.stats().byte_limit == 384 * MIB)
+	for path: String in ["near", "far", "unrelated"]:
+		inputs._hold(path, inputs.price, Resource.new())
+	inputs._nearby = {"near": true, "far": true}
+	inputs.begin([], _complete.bind("reuse"), false)
+	_check("returning focus keeps the already paid set", inputs.stats().retained_items == 3)
+	inputs.cancel_warm(false)
+	inputs.begin([], _complete.bind("hover"), false)
+	_check("a short hover cannot trade the idle set for a new large scene",
+		not inputs._make_room(320 * MIB) and inputs.stats().retained_items == 3)
+	inputs._nearby = {"near": true, "far": true}
+	inputs.trim(true)
+	_check("suspending returns to the near allowance", inputs.stats().retained_bytes <= Dependencies.BYTE_LIMIT)
+	inputs.capacity = 1
+	inputs.trim()
+	_check("shrinking capacity protects the nearest target", inputs._resources.keys() == ["near"])
+	inputs.clear(true)
+
+
 func _check_costs() -> void:
 	var costs := Costs.new()
 	costs._read = true
@@ -225,8 +292,17 @@ func _check_costs() -> void:
 	_write_test_glb(path, "image/png", png)
 	_check("embedded texture expansion is reserved even in a tiny geometry buffer",
 		Costs._glb_charge(path) >= 32 * 4096 * 4096)
+	_check("an imported Basis texture pays for mip storage and transcode scratch",
+		Costs._glb_charge(path, true) == 2 * ((png.size() + 3) & ~3) + 16 * 4096 * 4096)
+	var morph := {type = "VEC3", count = 100, componentType = 5126,
+		sparse = {count = 2, indices = {bufferView = 0, componentType = 5123}, values = {bufferView = 1}}}
+	var views := [{buffer = 0, byteLength = 4}, {buffer = 0, byteOffset = 4, byteLength = 24}]
+	_check("bounded sparse positions require complete index and value ranges",
+		Costs._bounded_morph(morph, views, 28) and not Costs._bounded_morph(morph, views, 27))
+	morph.sparse.count = 3
+	_check("truncated sparse views fail closed", not Costs._bounded_morph(morph, views, 28))
 	_write_test_glb(path, "image/jpeg", png)
-	_check("a mismatched embedded MIME type fails closed", Costs._glb_charge(path) < 0)
+	_check("a mismatched embedded MIME type fails closed", Costs._glb_charge(path) < 0 and Costs._glb_charge(path, true) < 0)
 	var jpeg := Image.create(32, 64, false, Image.FORMAT_RGB8).save_jpg_to_buffer()
 	# Include a false frame marker in an APP segment before the real frame.
 	var embedded := "ffd8ffe1000dffc0000b08000100010100".hex_decode() + jpeg.slice(2)
