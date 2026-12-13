@@ -7,6 +7,23 @@
 using namespace shadows::lab;
 
 int main() try {
+    using Clock=DisplayReceipt::Clock;
+    const auto deadline=Clock::time_point{}+std::chrono::seconds(3);
+    std::promise<DisplayReceipt::Arrival> first,second;
+    DisplayReceipt a{first.get_future(),deadline}, b{second.get_future(),deadline};
+    auto fails=[](auto check) {
+        try { check(); }
+        catch (const std::runtime_error&) { return; }
+        throw std::runtime_error("missed display deadline");
+    };
+    second.set_value({{2,1.5},deadline+Clock::duration(1)});
+    if (a.available(deadline-Clock::duration(1)) || !b.available(deadline))
+        throw std::runtime_error("wrong pending display");
+    fails([&]{ a.available(deadline); });
+    fails([&]{ b.take(); });
+    first.set_value({{1,1.25},deadline});
+    if (a.take().drawable!=1) throw std::runtime_error("lost on-time callback");
+
     DisplayOrder screen;
     std::ostringstream output;
     auto reject = [&](unsigned stamp, unsigned expected, DisplaySample sample) {

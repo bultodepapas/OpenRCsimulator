@@ -57,6 +57,15 @@ id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library
 }
 
 struct Window {
+    using Receipt=DisplayReceipt;
+    using Clock=Receipt::Clock;
+    using Arrival=Receipt::Arrival;
+    struct Pending {
+        unsigned stamp;
+        NSUInteger drawable;
+        Receipt receipt;
+    };
+    std::optional<Pending> previous;
     DisplayOrder display;
     CGDirectDisplayID output{};
     NSWindow* window = nil;
@@ -126,25 +135,39 @@ struct Window {
     }
 
     // Capture no window, command buffer or mutable frame in a late callback.
-    std::future<DisplaySample> observe(id<CAMetalDrawable> drawable) {
-        auto result = std::make_shared<std::promise<DisplaySample>>();
+    Receipt observe(id<CAMetalDrawable> drawable) {
+        auto result = std::make_shared<std::promise<Arrival>>();
         auto ready = result->get_future();
         [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
-            result->set_value(DisplaySample{shown.drawableID, shown.presentedTime});
+            result->set_value(Arrival{{shown.drawableID, shown.presentedTime},Clock::now()});
         }];
-        return ready;
+        return {std::move(ready),Clock::now()+std::chrono::seconds(3)};
     }
 
-    DisplaySample feedback(std::future<DisplaySample>& receipt) {
+    DisplaySample feedback(Receipt& receipt) {
         using namespace std::chrono;
-        const auto deadline = steady_clock::now() + seconds(3);
-        while (receipt.wait_for(milliseconds(2)) != std::future_status::ready) {
+        while (!receipt.available(Clock::now())) {
+            receipt.ready.wait_for(milliseconds(2));
             pollEvents();
-            require(steady_clock::now() < deadline,"presentation callback timeout");
         }
+        const auto sample=receipt.take();
         pollEvents();
         require((window.occlusionState & NSWindowOcclusionStateVisible) != 0, "occluded output");
-        return receipt.get();
+        return sample;
+    }
+    // One mutable mesh. A GPU timeout terminates the host before reuse.
+    void submit(id<MTLCommandBuffer> command) {
+        auto done=std::make_shared<std::promise<void>>();
+        auto completed=done->get_future();
+        [command addCompletedHandler:^(id<MTLCommandBuffer>) { done->set_value(); }];
+        const auto deadline=Clock::now()+std::chrono::seconds(3);
+        [command commit];
+        while (completed.wait_for(std::chrono::milliseconds(2))!=std::future_status::ready) {
+            require(Clock::now()<deadline,"GPU completion timeout");
+            pollEvents();
+            finish(false);
+        }
+        require(command.status==MTLCommandBufferStatusCompleted,"Metal command failed");
     }
     void prepareSurface(id<MTLCommandQueue> queue) {
         // Establish presentation before assigning any flight frame to this layer.
@@ -162,9 +185,8 @@ struct Window {
             const auto w = drawable.texture.width, h = drawable.texture.height;
             auto receipt = observe(drawable);
             [command presentDrawable:drawable];
-            [command commit];
+            submit(command);
             const auto shown = feedback(receipt);
-            [command waitUntilCompleted];
             require(command.status==MTLCommandBufferStatusCompleted && shown.drawable==expected,
                     "invalid startup drawable");
             const auto precision = std::cout.precision();
@@ -172,18 +194,36 @@ struct Window {
                       << " host_seconds=" << std::setprecision(17) << shown.hostSeconds
                       << " drawable_px=" << w << 'x' << h << '\n';
             std::cout.precision(precision);
-            if (shown.hostSeconds==0) continue;
+            if (shown.hostSeconds==0) {
+                // A discarded clear can return immediately while the layer
+                // is still attaching. Give AppKit time before the next attempt.
+                if (i<2) {
+                    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.05]];
+                    pollEvents();
+                    [CATransaction flush];
+                }
+                continue;
+            }
             display.start(expected,shown);
             return;
         }
         throw std::runtime_error("no visible startup frame");
     }
-    void confirm(unsigned stamp, NSUInteger expected, std::future<DisplaySample>& receipt) {
+    void finish(bool wait=true) {
+        if (!previous) return;
+        if (!wait && !previous->receipt.available(Clock::now())) return;
+        auto& [stamp,expected,receipt]=*previous;
         const auto shown = feedback(receipt);
         if (!(shown.hostSeconds>0))
             std::cerr << "unpresented=" << stamp << " drawable=" << shown.drawable
                       << " host_seconds=" << shown.hostSeconds << '\n';
         display.confirm(std::cout, stamp, expected, shown);
+        previous.reset();
+    }
+    void confirm(unsigned stamp, NSUInteger expected, Receipt& receipt, bool overlap=false) {
+        finish();
+        previous.emplace(Pending{stamp,expected,std::move(receipt)});
+        if (!overlap) finish();
     }
 };
 
@@ -361,7 +401,7 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
-         const std::filesystem::path& directory, bool direct) {
+         const std::filesystem::path& directory, bool direct, bool overlap) {
     const bool airborne = mode=="flight" || mode=="flight-north" || mode=="flight-contact" || mode=="flight-contact-north";
     require(!direct || airborne,"direct output requires flight");
     const bool horizon = mode == "horizon";
@@ -428,7 +468,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             host.mesh.last = nullptr;
         }
         if (feed && pass) {
-            if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); } })) break;
+            if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); window.finish(false); } })) break;
             if (!feed->reusesPose()) host.mesh.last = nullptr; // Prior command buffer has completed.
             if (host.mesh.shadowCount != model->indices.size())
                 host.mesh.install(host.device,*model,false);
@@ -461,20 +501,24 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
                                            visible ? drawable.texture : window.offscreen,actor);
             if (!direct) host.copy(commands,trial,sectors);
-            std::future<DisplaySample> receipt;
+            Window::Receipt receipt;
             const auto drawableID = visible ? drawable.drawableID : 0;
             if (visible) {
+                window.finish(false);
                 receipt = window.observe(drawable);
                 [commands presentDrawable:drawable];
             }
-            [commands commit];
-            [commands waitUntilCompleted];
-            if (commands.status != MTLCommandBufferStatusCompleted)
-                throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+            if (visible) window.submit(commands);
+            else {
+                [commands commit];
+                [commands waitUntilCompleted];
+                if (commands.status != MTLCommandBufferStatusCompleted)
+                    throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+            }
             if (direct) {
                 require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
                 feed->rendered(std::cout,stamp,worldDraws,eyeDraws,actorDraws);
-                if (visible) window.confirm(stamp,drawableID,receipt);
+                if (visible) window.confirm(stamp,drawableID,receipt,overlap);
                 continue;
             }
             const float* bytes = static_cast<const float*>(host.readback.contents);
@@ -506,6 +550,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (visible) window.confirm(stamp,drawableID,receipt);
         }
     }
+    window.finish();
     std::cout << "PASS " << stamp << " submissions, "
               << (visible ? "Metal presentation callbacks verified" : "offscreen, display unmeasured") << '\n';
 }
@@ -518,9 +563,10 @@ int main(int argc, char** argv) {
             std::string_view option = argc == 4 ? argv[3] : "";
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
-            const bool direct = option=="--present" || option=="--color-only";
+            const bool overlap = option=="--overlap";
+            const bool direct = overlap || option=="--present" || option=="--color-only";
             if (argc == 4 && !direct && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,option == "--window" || option=="--present",output,direct);
+            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';
