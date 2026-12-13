@@ -18,10 +18,13 @@ find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 add_test(NAME shelter_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/admission.py"
     "$<TARGET_FILE:shadow_tests>" "${tape}")
 set_tests_properties(shelter_admission PROPERTIES FIXTURES_REQUIRED shelter_tape)
-foreach(id M01 M06 M07 M08)
+foreach(id M01 M02 M03 M04 M05 M06 M07 M08 M09 M10 M11 M12 M13 M14 M15 M16 M17)
     add_test(NAME shadow_${id} COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/math_vectors.py"
         "$<TARGET_FILE:shadow_tests>" "${PROJECT_SOURCE_DIR}/../research/native-shadows/math-vectors.json" ${id})
 endforeach()
+
+add_test(NAME shadow_math_admission COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/math_admission.py"
+    "$<TARGET_FILE:shadow_tests>" "${PROJECT_SOURCE_DIR}/../research/native-shadows/math-vectors.json")
 
 set(SHADOW_STIK_FIXTURE "" CACHE FILEPATH "Optional stock Stik comparison binary from export_stik_fixture.gd")
 if(SHADOW_STIK_FIXTURE)

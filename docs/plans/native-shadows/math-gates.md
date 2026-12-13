@@ -6,6 +6,8 @@ These six phases subdivide existing packets. Start A alongside the live-host fea
 
 ## A · Build the independent references
 
+Run the [CPU suite](../../../native/README.md#build-and-run) for all 17 rows. The [reader](../../../native/tests/shadows/math_vectors.py) passes only the named inputs to C++. The [negative controls](../../../native/tests/shadows/math_admission.py) exercise bad inventories and values, a missing measurement, swapped percentiles and repeated looks. These binary64 comparisons cover the frozen A1 cases and the synthetic statistics in A2. Live pair admission and device precision in A3 require separate evidence.
+
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
 | A1 | QA, 0.1 | Freeze the M vectors and units. Put C++20 tests under `native/tests/shadows/`. Use finite double inputs, exact integer checks, a per-case absolute tolerance and an independently computed result. Reject NaN, negative tolerances, absent IDs, duplicate rows and an unknown schema. Keep the JSON outside runtime content. |
