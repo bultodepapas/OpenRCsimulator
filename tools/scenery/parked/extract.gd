@@ -6,6 +6,7 @@ const Parked = preload("res://scenery/parked_aircraft.gd")
 const Airplane = preload("res://render/airplane.gd")
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 
+const Atlas := preload("print_atlas.gd")
 const Finish := preload("sample_finish.gd")
 
 func _initialize() -> void:
@@ -73,6 +74,7 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 	var file := FileAccess.open(stem + ".bin", FileAccess.WRITE)
 	if file == null:
 		return false
+	var atlas := Atlas.new(id)
 	var image_cache := {}
 	for surface in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(surface)
@@ -86,10 +88,18 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		var material := source_material as BaseMaterial3D
 		var base := Color.WHITE
 		var albedo: Image
+		var panel := Atlas.SOLID
 		if material != null:
-			base = material.albedo_color.srgb_to_linear()
+			var rule: Dictionary = atlas.overrides.get(material.resource_name, {})
+			base = Color(rule.get("albedo", material.albedo_color)).srgb_to_linear()
+			panel = atlas.tile_for(material)
+			if panel == Atlas.GLASS:
+				# Opaque smoked glazing conceals the stripped cockpit, including clear PETG.
+				base = Color("#314c60").srgb_to_linear()
+			elif atlas.mustang and panel == Atlas.TYRE:
+				base = Color("#272933").srgb_to_linear()
 			var tex := material.albedo_texture
-			if tex != null:
+			if tex != null and panel < 0 and not rule.has("albedo_texture"):
 				if not image_cache.has(tex):
 					image_cache[tex] = Parked._small_mip(tex, 256)
 				albedo = image_cache[tex]
@@ -99,7 +109,8 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		var vertex_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 		var stream := PackedFloat32Array()
-		stream.resize(vertices.size() * 6)
+		if panel >= 0 and uv.size() != vertices.size(): return false
+		stream.resize(vertices.size() * 9)
 		for i in vertices.size():
 			var v := vertices[i] + shift
 			var color := finish[i] if not finish.is_empty() else base
@@ -109,16 +120,24 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 			if albedo != null and uv.size() == vertices.size():
 				color *= albedo.get_pixel(posmod(floori(uv[i].x * albedo.get_width()), albedo.get_width()),
 					posmod(floori(uv[i].y * albedo.get_height()), albedo.get_height())).srgb_to_linear()
-			stream[i*6] = v.x
-			stream[i*6+1] = v.y
-			stream[i*6+2] = v.z
-			stream[i*6+3] = color.r
-			stream[i*6+4] = color.g
-			stream[i*6+5] = color.b
+			stream[i*9] = v.x
+			stream[i*9+1] = v.y
+			stream[i*9+2] = v.z
+			stream[i*9+3] = color.r
+			stream[i*9+4] = color.g
+			var tag := panel
+			if atlas.mustang and source_material is ShaderMaterial:
+				tag = Atlas.ALLOY
+			stream[i*9+5] = color.b
+			if panel >= 0:
+				stream[i*9+6] = uv[i].x
+				stream[i*9+7] = uv[i].y
+			stream[i*9+8] = tag
 		file.store_32(vertices.size())
 		file.store_32(indices.size())
 		file.store_buffer(stream.to_byte_array())
 		file.store_buffer(indices.to_byte_array())
+	if not atlas.save(stem): return false
 	var f := FileAccess.open(stem + ".json", FileAccess.WRITE)
 	if f == null:
 		return false

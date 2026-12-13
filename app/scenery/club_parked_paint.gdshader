@@ -1,4 +1,4 @@
-// Factory colours come from the posed aircraft. Two club liveries add wing and tail bands.
+// Factory colours come from the posed aircraft. Club variants reuse the same mesh.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 

@@ -15,8 +15,9 @@
 
 using Index = unsigned int;
 using V3 = std::array<float, 3>;
-struct Vertex { V3 pos, color; };
-static_assert(sizeof(Vertex) == 24 && sizeof(Index) == 4 && MESHOPTIMIZER_VERSION == 250);
+// print = source UV and panel or finish ID from print_atlas.gd.
+struct Vertex { V3 pos, color, print; };
+static_assert(sizeof(Vertex) == 36 && sizeof(Index) == 4 && MESHOPTIMIZER_VERSION == 250);
 
 static void read(std::istream& f, void* p, size_t n) {
     if (!f.read(static_cast<char*>(p), n)) throw std::runtime_error("truncated surface");
@@ -138,16 +139,60 @@ static void cook(const char* source, const char* stem, size_t light_budget) {
         if (local<0 || p[1]<welded[local].pos[1]) local=int(i);
     }
     for (int i:lowest) if (i>=0) locks[i]=meshopt_SimplifyVertex_Lock;
-    const float weights[]={0.25f,0.25f,0.25f};
+    // Protect each deployed strut, tyre and blade independently. A global
+    // extreme on a twin can preserve one propeller at the expense of the other.
+    struct Bounds { std::array<Index,3> lo, hi; };
+    std::vector<Bounds> bounds(vertices.size());
+    for (Index i=0;i<vertices.size();++i) bounds[i]={{i,i,i},{i,i,i}};
+    for (Index i=0;i<vertices.size();++i) {
+        if (remap[i]==~0u) continue;
+        auto& part=bounds[root(position_ids[i])];
+        for (int d=0;d<3;++d) {
+            if (vertices[i].pos[d]<vertices[part.lo[d]].pos[d]) part.lo[d]=i;
+            if (vertices[i].pos[d]>vertices[part.hi[d]].pos[d]) part.hi[d]=i;
+        }
+    }
+    for (Index i=0;i<vertices.size();++i) {
+        if (remap[i]==~0u || root(position_ids[i])!=i) continue;
+        const auto& part=bounds[i];
+        V3 extent;
+        for (int d=0;d<3;++d) extent[d]=vertices[part.hi[d]].pos[d]-vertices[part.lo[d]].pos[d];
+        const bool strut=vertices[part.lo[1]].pos[1]<0.10f && extent[1]>0.028f &&
+                extent[0]<0.07f && extent[2]<0.18f;
+        const float tag=vertices[i].print[2];
+        const bool rotating=(tag==-4.f || tag==-5.f) && *std::max_element(extent.begin(),extent.end())>0.035f;
+        if (!strut && !rotating) continue;
+        for (int d=0;d<3;++d) {
+            locks[remap[part.lo[d]]]=meshopt_SimplifyVertex_Lock;
+            locks[remap[part.hi[d]]]=meshopt_SimplifyVertex_Lock;
+        }
+    }
+    // A permissive collapse may join two different atlas panels sharing a
+    // position. Keep those discontinuities even on the smallest shell.
+    std::vector<Index> position(n);
+    meshopt_generatePositionRemap(position.data(),welded.front().pos.data(),n,sizeof(Vertex));
+    for (size_t i=0;i<n;++i) {
+        Index twin=position[i];
+        const auto& a=welded[twin].print;
+        const auto& b=welded[i].print;
+        if (a[2]!=b[2]) {
+            locks[i]|=meshopt_SimplifyVertex_Protect;
+            locks[twin]|=meshopt_SimplifyVertex_Protect;
+        }
+    }
+    const float weights[]={0.25f,0.25f,0.25f,0.07f,0.07f,0.025f};
     for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",14000},{"high",64000}}}) {
         std::vector<Index> dest(shell.size());
         size_t count=meshopt_simplifyWithAttributes(dest.data(),shell.data(),shell.size(),
             welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),
-            weights,3,locks.data(),std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive);
-        if (count>tier.second*3) count=meshopt_simplifySloppy(dest.data(),dest.data(),count,
-                welded.front().pos.data(),n,sizeof(Vertex),locks.data(),tier.second*3,0.05f,nullptr);
+            weights,6,locks.data(),std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive);
+        for (size_t i=0;i<count;i+=3) {
+            const float tag=welded[dest[i]].print[2];
+            if (welded[dest[i+1]].print[2]!=tag || welded[dest[i+2]].print[2]!=tag)
+                throw std::runtime_error("mixed finishes on reduced triangle");
+        }
         dest.resize(count);
-        if (dest.empty() || dest.size()>tier.second*3) throw std::runtime_error("exterior outside budget");
+        if (dest.empty() || dest.size()>tier.second*3) throw std::runtime_error(std::string(stem)+" "+tier.first+" outside budget: "+std::to_string(dest.size()/3));
         std::vector<Vertex> compact(n);
         Index nv=Index(meshopt_optimizeVertexFetch(compact.data(),dest.data(),count,welded.data(),n,sizeof(Vertex)));
         Index ni=Index(count);

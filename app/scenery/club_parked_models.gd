@@ -49,11 +49,10 @@ static func mesh_path(aircraft: String, configuration: String, detail: String, p
 	match detail:
 		"low", "lightweight", "light": tier = "low"
 		"high", "detailed", "extreme": tier = "high"
-	# In High the factory fleet can retain the original UV-mapped coverings,
-	# metal engine parts and glazing from the already shipped posed snapshot.
-	if tier == "standard" and aircraft == "p51d-mustang-120" and paint.is_empty():
-		return Stock.mesh_path(aircraft, configuration)
-	if tier == "high" and paint.is_empty() and Stock.AIRCRAFT.has(aircraft) and aircraft not in [Catalog.DEFAULT_ID, "gp-extra-300s-60"]:
+	if tier != "low" and aircraft == "p51d-mustang-120" and paint.is_empty():
+		return DIR.path_join("p51d-mustang-120_assembled_metal.res")
+	# Retain the Turbo Lumber's full material set in the High factory finish.
+	if tier == "high" and paint.is_empty() and aircraft == "turbo-lumber-evolution":
 		return Stock.mesh_path(aircraft, configuration)
 	var variant := "_honeybee" if paint == "honeybee" and aircraft == Catalog.DEFAULT_ID and configuration == "assembled" else ""
 	return "%s/%s_%s%s_%s.res" % [DIR, aircraft, configuration, variant, tier]
