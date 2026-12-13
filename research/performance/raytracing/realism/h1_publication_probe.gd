@@ -125,6 +125,24 @@ func _run() -> void:
 	RenderingServer.call_on_render_thread(_switch_world.bind(scenario, root.get_world_3d().scenario))
 	await _settle()
 	_sample("world_recovered", "ready", -1, -1, 0)
+	await process_frame
+	anchor.hide()
+	await _settle()
+	_sample("empty", "empty", -1, -1, 0)
+	await process_frame
+	anchor.show()
+	await _settle()
+	_sample("repopulated", "ready", -1, -1, 0)
+	# Finish recording the dispatch before disabling (and retiring) its inputs.
+	await process_frame
+	RenderingServer.call(&"openrc_rt_set_debug_flags", 0)
+	await _settle()
+	var disabled: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+	if disabled.has("material_probe_table") or disabled.has("material_probe_tlas"):
+		_report.errors.append("Disabled mode still exposes material handles")
+	RenderingServer.call(&"openrc_rt_set_debug_flags", ENABLE)
+	await _settle()
+	_sample("reenabled", "ready", -1, -1, 0)
 	for frame in 120:
 		await process_frame
 		if _results.size() == _requests.size():
@@ -150,15 +168,29 @@ func _switch_world(scenario: RID, original: RID) -> void:
 	var record := {"same_world_retained": retained, "engine_scene": status.get("engine_scene"), "generation": status.get("material_probe_generation", -1),
 			"count": status.get("material_probe_count", -1), "has_table": table.is_valid(), "has_tlas": tlas.is_valid(),
 			"flags": status.get("debug_flags", 0)}
+	if status.has("rt_world_generation"):
+		record.before = before.rt_world_generation
+		record.same = same.rt_world_generation
+		record.next = status.rt_world_generation
+		record.uploads = status.material_row_uploads
+		record.reuses = status.material_row_reuses
+		record.visible = status.get("enabled", true)
+		# A new sun alone must never reactivate the other world's TLAS.
+		RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
+		var lit: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+		record.visible_after_sun = lit.get("enabled", true)
 	call_deferred("_store_world_result", record)
+	# The handoff preserves the selected sun. Only the new TLAS can enable tracing.
 	RenderingServer.call(&"openrc_rt_set_engine_scene", original, true)
-	RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
 	RenderingServer.call(&"openrc_rt_set_debug_flags", ENABLE)
 	RenderingServer.free_rid(scenario)
 
 
 func _store_world_result(record: Dictionary) -> void:
 	_report.world_reselection = record
+	if record.has("next") and (record.before <= 0 or record.same != record.before or record.next != record.before + 1 \
+			or record.uploads != 0 or record.reuses != 0 or record.visible or record.visible_after_sun):
+		_report.errors.append("World handoff retained an active scene or stale row cache")
 	if not record.same_world_retained or not record.engine_scene or record.generation != 0 or record.count != 0 or record.has_table or record.has_tlas \
 			or (int(record.flags) & FAIL_BUILD) == 0:
 		_report.errors.append("World reselection kept a prior pair or lost the fault selection")
@@ -201,6 +233,12 @@ func _on_sample(ticket: int, next_flags: int) -> void:
 			"generation": int(status.get("material_probe_generation", -1)), "count": int(status.get("material_probe_count", -1)),
 			"result": str(status.get("material_probe_result", "unknown")),
 			"has_tlas": tlas.is_valid(), "has_table": table.is_valid(), "debug_flags": int(status.get("debug_flags", 0))}
+	if status.has("rt_world_generation"):
+		shot.world = status.rt_world_generation
+		shot.uploads = status.material_row_uploads
+		shot.reuses = status.material_row_reuses
+		shot.saved = status.material_row_bytes_saved
+		shot.reuse_enabled = status.material_row_reuse
 	if next_flags >= 0:
 		RenderingServer.call(&"openrc_rt_set_debug_flags", next_flags)
 	if shot.attempt < 0 or shot.result == "unknown":
@@ -265,12 +303,28 @@ func _deliver(shot: Dictionary, bytes: PackedByteArray) -> void:
 func _check_results() -> void:
 	var last_attempt := 0
 	var last_generation := 0
+	var before_disable := 0
 	for request in _requests:
 		var shot: Dictionary = _results.get(request.ticket, {})
 		if shot.is_empty():
 			_report.errors.append("No callback for %s" % request.label)
 			continue
 		shot.label = request.label
+		var reuse := OS.get_environment("OPENRC_RT_REUSE_ROWS") == "1"
+		if shot.get("reuse_enabled", false) != reuse or (reuse and not shot.has("world")):
+			_report.errors.append("Missing or unexpected row reuse at " + str(request.label))
+		if shot.has("world"):
+			if request.label == "repopulated":
+				before_disable = shot.uploads
+			if request.label == "reenabled" and shot.uploads < before_disable + 2:
+				_report.errors.append("Mode reactivation did not repopulate both slots")
+			if not reuse and (shot.reuses != 0 or shot.saved != 0):
+				_report.errors.append("Unrequested reuse")
+			if request.label in ["initial", "world_recovered"]:
+				if shot.uploads < 2 or (reuse and (shot.uploads != 2 or shot.reuses <= 0 or shot.saved != shot.reuses * shot.count * 48)):
+					_report.errors.append("Unexpected settled uploads at " + str(request.label))
+				if request.label == "world_recovered" and shot.world != _report.world_reselection.next + 1:
+					_report.errors.append("Returning to a prior scenario must start fresh")
 		shot.expected = {"result": request.result, "moving_x": request.x, "moving_material": "%016x" % int(request.material),
 				"moving_color": request.color, "anchor_x": 1, "anchor_material": "%016x" % _mats[2].get_rid().get_id()}
 		_report.captures.append(shot)
@@ -278,7 +332,10 @@ func _check_results() -> void:
 				"upload_1", "upload_2", "build_1", "build_2", "retired_1", "retired_2"]
 		var ok: bool = not shot.has("error") and shot.attempt > last_attempt and (not consecutive or shot.attempt == last_attempt + 1)
 		last_attempt = shot.attempt
-		if request.result == "absent":
+		if request.result == "empty":
+			ok = ok and shot.result == "empty" and shot.generation == 0 and shot.count == 0 \
+					and not shot.has_tlas and not shot.has_table and shot.samples.is_empty()
+		elif request.result == "absent":
 			ok = ok and (int(shot.debug_flags) & FAIL_BUILD) != 0 and shot.generation == 0 and shot.count == 0 \
 					and not shot.has_tlas and not shot.has_table and shot.samples.is_empty()
 		else:

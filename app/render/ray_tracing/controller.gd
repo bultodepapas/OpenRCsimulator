@@ -193,6 +193,42 @@ var reflect_field := false
 var request_lamp_apertures := false
 var request_lamp_strips := false
 var audit_gates := false
+## World claims include script-only flights. Pair the native sequence with each
+## engine enable instead of assuming the two counters start at the same number.
+class WorldAudit:
+	var claim := 0
+	var native := 0
+	var active := false
+	var comparisons := 0
+	var errors := 0
+	var starts := 0
+
+	func begin(owner: int, current: int) -> void:
+		if active or current <= native or (starts > 0 and owner != claim):
+			errors += 1
+		starts += 1
+		claim = owner
+		native = current
+		active = true
+
+	func observe(owner: int, current: int) -> void:
+		if not active:
+			return
+		comparisons += 1
+		if owner != claim or current != native:
+			errors += 1
+
+	func end(current: int) -> void:
+		if not active or current != 0:
+			errors += 1
+		active = false
+
+	func report() -> Dictionary:
+		return {"claim": claim, "native": native, "active": active, "starts": starts,
+			"comparisons": comparisons, "errors": errors}
+
+
+var _world_audit: WorldAudit
 var _lamp_audit: Lights.SlotAudit
 ## The global renderer override belongs to the successful claimant until retirement.
 var requested_debug_flags := -1
@@ -567,6 +603,8 @@ func describe() -> Dictionary:
 		"effect_error": _effect.last_error if _effect != null else ""}
 	if _costs != null:
 		report["cpu_profile"] = _costs.report()
+	if _world_audit != null:
+		report["world_audit"] = _world_audit.report()
 	return report
 
 
@@ -653,6 +691,8 @@ func _engine_status() -> Dictionary:
 	var status: Variant = _engine(&"openrc_rt_get_status")
 	if _costs != null:
 		_costs.add(FrameCosts.STATUS, start)
+	if _world_audit != null and _world_audit.active:
+		_world_audit.observe(_world_generation, int(status.get("rt_world_generation", -1)) if status is Dictionary else -1)
 	return status if status is Dictionary else {}
 
 
@@ -695,6 +735,12 @@ func _bind_engine() -> void:
 
 func _enable_engine_scene() -> void:
 	_engine_scene.enable(_model.get_world_3d())
+	if audit_gates:
+		var status := _engine_status()
+		if status.has("rt_world_generation"):
+			if _world_audit == null:
+				_world_audit = WorldAudit.new()
+			_world_audit.begin(_generation, int(status.rt_world_generation))
 	if not reflect_field or not _engine_scene.colors or not _engine_has(Emissive.EMISSION):
 		return
 	# Older lanes mask unsupported diagnostic bits. L2 can run with specular disabled.
@@ -730,6 +776,13 @@ func _begin_engine_scene() -> bool:
 	return true
 
 
+func _disable_engine_scene() -> void:
+	_engine_scene.disable()
+	if _world_audit != null:
+		var status: Variant = _engine(&"openrc_rt_get_status")
+		_world_audit.end(int(status.get("rt_world_generation", -1)) if status is Dictionary else -1)
+
+
 ## VQ-RT-E4: stops tracing, removes every mark and disables the engine scene; retire and fail call it before any
 ## cast setting is restored, so no frame is drawn with both the traced and the shadow-map shadow.
 func _end_engine_scene() -> void:
@@ -738,7 +791,7 @@ func _end_engine_scene() -> void:
 	_stop_tracing()
 	if _engine_ownership:
 		_engine(EngineScene.OWNERSHIP, [false])
-	_engine_scene.disable()
+	_disable_engine_scene()
 
 
 ## Main thread, flight load. Collects and merges the static world once (VQ-RT-S5); nothing walks the scene later.
@@ -1840,7 +1893,7 @@ func _restart_engine_scene(why: String) -> bool:
 	_restore_casting() # no cast setting in this mode: the cue verdicts reset and the static cues show
 	_stop_tracing()
 	_engine(EngineScene.OWNERSHIP, [false])
-	_engine_scene.disable()
+	_disable_engine_scene()
 	_enable_engine_scene()
 	_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
