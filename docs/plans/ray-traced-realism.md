@@ -1,194 +1,237 @@
 # Ray-traced realism (VQ-RTL)
 
-- **Status:** planned 2026-12-13 after the owner asked why the game still looks cartoonish with ray tracing. The owner delegated the decisions and asked for the most robust and most beautiful option in each (section 14). Nothing is implemented yet.
-- **Evidence:** [VQ-RTL-00 review](../research/ray-tracing/VQ-RTL-00/README.md) (code findings, research, official-against-Full captures) · [licensing record](../research/ray-tracing/2026-12-13-rtx-sdk-licensing.md) · [toolbox survey](../research/ray-tracing/2026-12-13-toolbox-survey.md).
-- **Owner:** Visual quality (VQ) with the ray-tracing engine lane. Work on grass, ground, sky, lighting presentation and aircraft finishes runs under those plans' gates, named per step.
-- **Relation:** [optional ray tracing (VQ-RT)](optional-ray-tracing.md) owns the lane, settings, admission and the delivered visibility tiers. This plan owns realism; it supersedes VQ-RT-R1, R2 and G1.
-- **Step IDs:** `VQ-RTL-` plus a family letter: V verify, E engine, A light inputs, M materials, H hit data, L light transport, S shadows and sky, N night, P top tier, C licensing.
+**Implementation plan · audited 13 December 2026 · proposed work.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+
+[Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
+
+Visual quality owns the image. The native renderer team owns the [engine patches](../../tools/graphics/raytracing/README.md). This plan supersedes VQ-RT-R1, R2 and G1. All step IDs below take the prefix `VQ-RTL-`. No new realism tier has been qualified. VQ-RT still owns the existing shipping and experimental routes.
 
 ## 1. Diagnosis
 
-Ray tracing today only removes light: it checks whether sun, lamps, sky and reflections are blocked. It never adds light, costs 0.34 ms on an RTX 3090 (about a tenth of a realistic budget) and changes 0.7–9.3 % of a frame's pixels. The cartoon look comes from what it multiplies:
+The [six Club views](../research/ray-tracing/VQ-RTL-00/README.md#captures-run-24) show improvements under the clubhouse roof and in the aircraft shadow. The pilot still sees a largely uniform field. At golden hour the shadow loses contrast. Close up, the wing lacks a convincing reflection of the ground. The two morning lake images differ dramatically. A change in pixel count says little about which version is more accurate.
 
-| Cause | On screen | Fixed in |
-| --- | --- | --- |
-| Constant-colour ambient (`atmosphere.gd:379-393, 900-913`) | Every shade has the same flat bluish fill | Phase 1, then 3 and 5 |
-| Sky cubemap shows haze below the horizon (`sky.gdshader:201`) | Paint and canopy reflect bright haze instead of the dark field: plastic | Phase 1 |
-| Single-colour aircraft finishes (`ugly_stik_finish.gd:20-34`) | Toy-like airframes | Phase 1 |
-| Lake probe, F0 4.5× too high, dark body colour | Black or flat grey water | Phase 1, then 3 |
-| ACES by day; procedural Lambert ground | Neon, uniform grass; faint low-sun shadows | Phase 1 (tonemap), grass plan |
-| Reflection hits are one flat colour per object (lane patch 0010) | Reflected objects look like colour patches | Phase 3 |
+| What the code actually does | Improvement to prove |
+| --- | --- |
+| The official build defaults to Off and can composite an aircraft shadow. The patched Vulkan Forward+ build requests Full by default. Patches 0010 and 0016 already return approximate reflected colour and emission. 0018 shares samples. | Shade the **actual hit**, with its normal, material and shadow. Keep the old result as a measured fallback. |
+| Time of day and appearance can select flat ambient. High restores sky reflections. The sky clamps negative elevation to the horizon. Forward+ already attenuates reflections at the horizon. | Give downward rays a field to see. Separate diffuse irradiance, directional radiance and the displayed sky. |
+| The [Stik](../../app/aircraft/ugly_stik_finish.gd) already has an atlas, film normals and propeller grain. The [ground](../../app/render/ground.gdshader) has a distinct dirt response. Some shadow meshes have no visible material. | Preserve authored detail and identify which sources survive a reflection, a flight-shell switch and distance. |
+| [Run 13](../research/ray-tracing/VQ-RT-S7/README.md#run-13-patch-0018-and-the-repairs) reported +0.340 ms at 1080p and +0.662 ms at 4K on one RTX 3090. These are differences of **frame p50** with patch 0018. | Measure matched GPU durations and whole-flight pacing separately. Run 24 is a still comparison. Neither record establishes spare GPU time. |
+
+Read the [native scene audit](../research/ray-tracing/VQ-RTL-01/geometry.md) before changing data layouts and the [signal audit](../research/ray-tracing/VQ-RTL-01/signals.md) before changing any light sum. The [shipped games review](../research/ray-tracing/VQ-RTL-01/games.md) turns nine production examples into tests.
 
 ## 2. Principles
 
-1. **Biggest return first.** Repair the inputs every renderer shares before tracing more rays; each later phase is judged on top of them.
-2. **Ray tracing adds light.** New terms return radiance (lit hits, sky along free rays, bounce), not only visibility.
-3. **Native first.** Everything new is C++ and GLSL in the engine lane, and the per-frame GDScript controller moves there. GDScript keeps settings, admission, UI and test orchestration; Python only offline tools. Godot is the host and a tool, not the place for hot code.
-4. **Open core, optional NVIDIA module.** Every build is complete with open code. NVIDIA's RTX SDKs ship only in an optional module, outside the MIT grant (section 11).
-5. **No ghosting on the aircraft.** Sun and lamp shadows of moving casters keep no history; indirect light may use world-space or motion-gated history.
-6. **Measured.** Every step is judged on fixed views, a calibration scene and a path-traced reference, with its GPU and CPU cost.
+1. **Judge from the pilot's position.** Preserve orientation, contact and motion cues first. Assess close-up finish, chase reflections and water separately. A cleaner screenshot cannot excuse a trail during a pass.
+2. **One owner per contribution.** Raster remains responsible for primary visibility. Replace a particular diffuse or specular term with a complete estimate in the same units. Keep one shadow owner per caster and light. Keep visibility, radiance and material response distinct.
+3. **Native first.** Put per-frame scene work and GPU scheduling in C++ and shading in GLSL. Keep player settings, admission, diagnostics and test orchestration in GDScript. Run offline analysis in Python. Use detached render state, the accepted simulation clock and the isolated Workshop clock. Preserve the fixed 240 Hz simulation, replay and vehicle contracts.
+4. **Protect the controls.** Preserve saved choices and effective reasons, the official Off default, lane Full default, Automatic policy, shadow settings, self-test and crash latch. No new RT work on Compatibility or Mobile. Check shared changes on those renderers, including Apple Silicon. [Metal experiments](apple-metalfx.md) remain separate.
+5. **Recover one step at a time.** Keep an open build. Every optional technique needs an independent disable path and a known lower tier. No shader compilation, full-scene discovery or texture readback in steady flight.
 
 ## 3. Phases at a glance
 
-| Phase | Goal | The player sees | Exit gate |
-| --- | --- | --- | --- |
-| 0. Measure | Baseline, tools, CPU cost of today's controller | Nothing | Baseline numbers and references recorded |
-| 1. Repair the inputs | Shared light, materials, water, colour | Aircraft reflect the field, shade lit by sky and ground, real paint, a living lake, natural greens; **official engine included** | Calibration ordering holds; FLIP against the reference lower on the close-up; owner review of the captures |
-| 2. Native foundation | Per-frame ray-tracing work in C++; surface data at hits | Nothing (same pictures, less CPU) | Byte-identical captures; main-thread cost ≤ 0.25 ms |
-| 3. Ray tracing adds light | Lit, textured reflections; traced sky light; ray-traced lake | Real reflections in paint, canopy and lake; porches and undersides lit correctly | Reference FLIP lower on every targeted view; budget held |
-| 4. Clean signal | Denoising pass, soft penumbrae, clean lamps; NVIDIA module | No grain; smooth high-aircraft shadows; DLSS Ray Reconstruction on RTX | Noise at most that of 64-ray references; no ghost behind a 30 m/s pass |
-| 5. Bounce light, foliage, night | Probe GI, real leaf alpha, many lights | Bounce light on walls and under cover; leaf-shaped shadows; every lamp counts | No light leaks; foliage and night costs inside budget |
-| 6. Top tier | Per-pixel GI, reference stills, light shafts | Best image on RTX 5090; photo-mode stills | Paired review gain over phase 5 |
+| Phase | Reviewable delivery | Exit decision |
+| --- | --- | --- |
+| 0 | Repeatable frames, analytic controls, timings and corrected hit fixture | Can a failed test distinguish bad inputs, a missed ray and a bad reconstruction? |
+| 1 | Shared sky, materials, lake diagnosis and colour, each isolated | Retain only gains that survive fixed exposure and moving pilot review. |
+| 2 | Native ownership parity and a readable surface at the nearest hit | Demonstrate correct IDs through motion, failure and material swaps. |
+| 3 | One lit reflection, then ground, skylight and water | Reproduce individual light contributions before widening coverage. |
+| 4 | Spatial filtering, optional indirect history and wider gloss | Recover detail without trails, then consider vendor alternatives. |
+| 5 | Visibility-aware probe GI, true alpha, night budgets and grass contact | Keep only effects that pass their own cost and failure tests. |
+| 6 | Maximum candidates and an offline reference mode | Admit each separately where it improves phase 5. |
 
-Phases 0 and 1 need no engine-lane work and can start at once. The licensing track (section 11) runs in parallel and must finish before any NVIDIA package is published, including today's.
+Start V1, V2 and E1 together. A0 and lake diagnosis can use the first valid frames. E2 and H0 can proceed alongside phase 1 after their baselines. Run C1/C3/C4 in parallel. The critical sequence is **V1 → H0 → H1 → H2a → L1** on one opaque target, then **H4a → L2** and **H2b/H3 → L3a → L4**. Land E2 parity before enabling the new material service in flight. L6a guide design starts in H0. Wide gloss L3b waits for L6. No SDK blocks the first lit reflection.
 
 ## 4. Phase 0: measure
 
-| Step | Content | Done when |
-| --- | --- | --- |
-| **VQ-RTL-V1** | Realism views (run 24 set) on both engines with linear EXR beside PNG; a calibration scene (18 % grey card, virtual ColorChecker, white card in sun, in shade, face-down over grass, under the porch); Cycles reference of the calibration scene and the close-up with matched sun, sky, camera and exposure, Mitsuba 3 as a spectral cross-check; FLIP 1.7 on stills, ColorVideoVDP on short motion clips; albedo gates from USGS splib07 grass, soil and water spectra; a coverage matrix of renderer × profile × time-of-day mode × ambient and reflection source; pinned seeds and frame index. | Script and references under `research/performance/raytracing/realism/`; baseline numbers recorded |
-| **VQ-RTL-V2** | Tooling on the Windows RTX 3090 and the Linux host (none installed today): Nsight Graphics 2026.4, RenderDoc, Vulkan SDK, Slang; debug-utils labels on every lane pass; scripted GPU Trace with `ngfx-capture`; a developer-only Nsight Aftermath build for device loss, never shipped. | One labelled GPU Trace per host with per-pass costs |
-| **VQ-RTL-E1** | Main-thread cost of the GDScript controller per phase (pre-draw, light selection, `mark_all`, cloth stand-ins, static reconcile), noon and night, RTX 3090 and 3060 Ti, paired against `--rt=off`. | Per-phase CPU costs recorded |
+### 0a. Reconstruct the baseline
 
-**Gates used from here on.** Lighting: open-ground shade 15–25 % of sunlit luminance at noon, scene-referred; ordering lit > up-facing shade > wall shade > underside. Reference: a step that targets a view lowers its mean FLIP against the Cycles reference. Regression: every other view stays within 1.05 × its noise floor (two seeds). Grass-albedo targets stay provisional until checked against the spectra.
+**V1a · Capture identity.** Follow the [measurement protocol](global-performance-visual-quality.md#baseline-protocol). Pin app revision, applied patch list and hashes, native backend, settings, effective route, GPU, driver, internal, traced, drawable and output sizes, camera matrices, weather, accepted tick, presentation fraction, random seed, sample index, AA, exposure and sky generation. Log selected, built, traced and rejected instances by reason. Freeze the camera and clock for stills. Wait for matching scene, sky and probe generations and GPU completion. Time out as inconclusive. Save pre-tonemap linear EXR with colour space and pre-exposure, display PNG without HUD, object masks and an independent diagnostic overlay.
+
+| Control pair | Question |
+| --- | --- |
+| Official Off vs lane Off, startup setting both ways, identical shared inputs | Does the patched engine change pixels or allocate inactive resources? |
+| Official Off vs official aircraft shadows | Is the composite calibrated on diffuse receivers, including overcast? |
+| Lane Off vs Full High, then Full vs one changed term | What does integrated RT add? What is the marginal change? |
+| Full vs the same build with hit colour, ambient, specular or quad sharing disabled individually | Does the defect enter through geometry, lighting or reconstruction? |
+
+Keep a coverage matrix of renderer × graphics profile × fixed or flowing time of day × effective ambient and reflection sources, including paused edits. Mark unavailable combinations explicitly. Use the [actual launch switches](../research/ray-tracing/VQ-RTL-01/README.md#capture-controls). For patch 0018, disabling sharing also changes sample directions. Freeze the ray stream to isolate pooling. Keep an original Off capture and a new Off capture for intentional shared changes. Compare engine identity on the **same** shared revision.
+
+**V1b · Fixed views.** Match run 24 at 1920×1080, 4× MSAA. Mask the noon and golden-hour Stik film, underside, fin, wheels and shadow, morning chase runway, 40 m morning lake and shore, afternoon clubhouse porch and wall, noon pilot grass and treeline. Add the MT8 bronze rim, an Extra 300 electric shell transition, a canopy close-up, overcast Stik, windblown flag, runway lamps and RGB strips. Repeat the chosen flight on Green. Store pose and mask definitions before evaluating variants.
+
+**V1c · Reference.** Build a neutral fixture with a diffuse grey card (0.18), white card, coloured panels, mirror, roughness ramp, thin blocker, porch and an unlit emissive stripe. Start with the [analytic checks](../../research/performance/raytracing/realism/README.md). Match camera, geometry, material lobes, lights, sky, fog, time, scene units and colour transform in Cycles. Converge independent reference batches and record residual disagreement. Use Mitsuba for a disputed material. If the field cannot be matched, use it for paired review only. Exclude the implementation under test from its own reference. Do not score a changed reference as an improvement.
+
+**V1d · Motion.** Lock the pilot camera for a 30 m/s low pass at 30, 60 and 120 Hz, then fly faster than one shadow width per frame. Include takeoff, a bank against trees, reflection outside the frustum, pilot/chase switch, pause, seek, reset and world replacement. Capture raster and TLAS poses, raw visibility, hit ID, raw and filtered light, rejection mask and final image for the same frame. Repeat with two different histories ending in the same state.
+
+### 0b. Establish where time goes
+
+**V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
+
+**E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world. **V1e.** Repair the [F2 miss read and UV coverage](../research/ray-tracing/VQ-RTL-01/geometry.md#1-repair-the-oracle-before-h0) in an isolated fixture change. Run the historical 90 cases plus new assertions before relying on surface IDs.
 
 ## 5. Phase 1: repair the inputs
 
-Largest gain for the least work; both renderers; no new ray tracing.
+### 1a. Give the sky and field separate roles
 
-**1a. Light: what the shade and the reflections see**
+- **A0.** Timebox the first comparison to two developer days. Factor ambient source (colour or sky) against lower hemisphere (haze or lit field) in four captures. Use identical sun and exposure. Record final state after [environment construction, time updates and appearance](../../app/render/atmosphere.gd) and [High](../../app/render/high_graphics_profile.gd), including sky contribution, energy and reflection source. Repeat after a paused sky edit. A control that resolved to another setting is invalid.
+- **A1.** In [the sky shader](../../app/render/sky.gdshader) use negative `EYEDIR.y` before the clamp, only in `AT_CUBEMAP_PASS`. Start with mean field diffuse reflectance times incident sun and sky irradiance divided by π. Blend at the horizon. Derive inputs independently of the cubemap being updated. Keep the displayed sky and disc intact. Separate the direct solar disc from sampled lighting where the sun is already explicit. Reuse the engine's horizon factor once. Check upper and lower hemispheres, cloud steps, seams, incremental refresh and byte-identical displayed sky with exposure frozen. Coordinate with [Sun](sun.md) and [sky](sky-clouds-weather.md).
+- **A2.** On Forward+ test `AMBIENT_SOURCE_SKY` with calibrated sky contribution. Compare upward, vertical and downward cards. The roughest environment lookup needs validation as diffuse irradiance. If it fails, compare native low-order spherical harmonics updated with the sky. Compatibility keeps colour. The official composite already reads actual colour ambient. Replace only the fitted sky estimate if it fails. Test fog and emission separately. Restore the validated native shadow route if a receiver cannot be isolated safely.
 
-| Step | Content | Owner gate | Done when |
-| --- | --- | --- | --- |
-| **VQ-RTL-A0** | Two-day probe, no merge: on the V1 views compare (a) today's constant ambient, (b) `AMBIENT_SOURCE_SKY` on Forward+ High, (c) (b) with a temporary lit-ground lower hemisphere in the cubemap. | — | Record with captures and card ratios; it fixes A1/A2's mechanism |
-| **VQ-RTL-A1** | Lit ground below the horizon in the radiance cubemap only (`AT_CUBEMAP_PASS`: mean grass albedo × (sun + sky) / π, fading into haze at the horizon; background pass and solar disc unchanged), plus horizon occlusion of specular (`h = min(1 + R·N, 1)`, × h²). | [Sun](sun.md), [sky](sky-clouds-weather.md); companion pins via [`rebind.py`](../../tools/companions/rebind.py) | Aircraft region FLIP lower in the close-up; background pixel-identical |
-| **VQ-RTL-A2** | Engine sky ambient for Forward+ (`AMBIENT_SOURCE_SKY` reads the cubemap per normal, so A1 gives ground bounce natively), energy calibrated on the cards; Compatibility keeps its colour path; the official-engine composite reads the applied ambient instead of the fixed 0.77. A native spherical-harmonic patch only if A0 shows the cubemap route fails. | FW/TOD tests; [shadows](shadows.md) S05; companion pins | Ordering and shade ratio inside the gate at noon, 25° and 6° sun |
+### 1b. Separate surface response from lighting
 
-**1b. Surfaces**
+- **M1.** Retain Stik film F0 near 0.04, atlas and normal scale. Sweep roughness 0.12–0.22 around today's 0.20 with a masked variation trial. Inspect highlights at 20/50/100 m before adding detail. Test metal, varnish, a painted composite with a single coat layer and a transparent canopy on their own parts. Check the engine roughness limiter first. Treat roughness, chrome and wear as hypotheses until matched. Preserve [aircraft contracts](../AIRCRAFT_CONTRACT.md), skin tooling and [graphics gates](advanced-graphics.md).
+- **M2, M4.** Under [grass](grass-quality.md) and [ground](ground-surface-realism.md), compare the matte control with calibrated lawn colour, macro variation beyond the near detail, blade lean and the [low-sun response](../research/ray-tracing/VQ-RT-S8/README.md). Recheck dirt separately. Trial tree roughness, treeline sheen and window glass on one asset each. Use the [data and texture shortlist](../research/ray-tracing/VQ-RTL-01/README.md#reference-assets). Hand changes to their owners.
+- **M3a.** Reproduce black water before tuning. S7 suspected early capture. Run 24 also saw it. Record first visible frame and settled result. Toggle probe, planar, transmitted background, direct, body and fog individually. Log the [probe refresh](../../app/render/lake/lake_reflection.gd), mask, camera, capture generation and [planar activation](../../app/render/lake/lake_planar_reflection.gd). A zero mask during active planar rendering prevents an override. Restore it on exit, invalid capture or failure. Fix a capture race in the harness if the settled lake is correct.
+- **M3b.** [Water](../../app/render/lake/water.gdshader) already has absorption, two wave inputs and a custom direct light. Test replacing the relighting of sampled scene colour with separate transmitted radiance, body scatter and reflection. Use underwater path length, single exposure and fog. Compare exact air–water Fresnel against the engine fit at 0°, 60° and 80°. Changing SPECULAR from 0.76 to about 0.357 matches normal incidence only. Apply Fresnel once per path. Keep wave displacement and shore fade. Trial visual detail normals on the same clock, subtracting resolved slope variance from the unresolved roughness budget. Ocean wind statistics are a sensitivity check for this sheltered lake. Verify calm, windy, dark and backlit water.
 
-| Step | Content | Owner gate | Done when |
-| --- | --- | --- | --- |
-| **VQ-RTL-M1** | Aircraft finishes from measured values (physicallybased.info): film F0 0.04, roughness 0.12–0.22 with ±0.03–0.05 variation; clearcoat on painted glass-fibre; chrome spinner metallic 1, roughness 0.05–0.1; aluminium F0 (0.91, 0.92, 0.92); canopy F0 0.04 with thin transmission; specular anti-aliasing; wear and exhaust grime. Stik first, then one other family. | [Aircraft contract](../AIRCRAFT_CONTRACT.md); `openrc-skins`; [advanced graphics](advanced-graphics.md) | Airframe FLIP lower in the close-up; no specular flicker in a 20/50/100 m pass |
-| **VQ-RTL-M3** | Lake. Repair first: it renders black on the official engine even in the morning ([run 24](../research/ray-tracing/VQ-RTL-00/README.md#captures-run-24)); find the cause in the probe capture and refresh, and keep the probe as fallback when the planar mode zeroes its mask. Then water: F0 0.02 with exact Fresnel, roughness from wind (slope variance 0.001–0.003 calm, 0.013 at 2 m/s, 0.029 at 5 m/s), 2–3 detail normal maps on the simulation clock, body colour `(1−F) × sky irradiance × 2–5 % scatter albedo`, Beer–Lambert absorption. | Lake owner (L/SC) | No black water at sunset or morning in either renderer |
+### 1c. Colour and atmosphere
 
-**1c. Colour**
+**A3.** Retain all-day AgX as the D2 candidate. Re-run the L1b sweep with [day ACES](../../app/render/atmosphere.gd) at exposure 0.6 and glow off as control. Include the [−1° switch](../../app/render/world/sky_state.gd) and [readability checks](../tools/graphics.md#compare-captures). Test white 6–16 and contrast 1.0–1.25 where supported. Verify applied values. Score a separate calibrated field photograph with a grey card, fixed white balance and matched exposure. Check the day/night transition and orientation at speed. Test Mix glow at 0.03–0.08 separately. Compare PBR Neutral if readability drops. Retain today's curve until an alternative passes. Require FW/TOD gates, the readability sweep and owner review of paired captures before promoting phase 1 changes.
 
-| Step | Content | Owner gate | Done when |
-| --- | --- | --- | --- |
-| **VQ-RTL-A3** | AgX at every hour (one curve, no colour step), white and contrast chosen by re-running the L1b readability sweep that chose Day ACES ([`sky_state.gd:78`](../../app/render/world/sky_state.gd)) over white 6–16 and contrast 1.0–1.25, scored also by grass and sky hue against a photograph of a mown field with a grey card; glow in Mix mode (0.03–0.08). Fallback: Khronos PBR Neutral in the engine's tonemap shader (lane, C++/GLSL). | FW/TOD readability tests; [Day calibration](../decisions/presentation.md#solar-glare-and-day-calibration) | Readability not worse than ACES; hues closer to the photograph |
-
-**Handed to their owners** (this plan consumes the result): **M2** ground and grass, under the [grass plan](grass-quality.md) matte-first rule and the [ground surface plan](ground-surface-realism.md): albedo re-graded toward measured lawn, macro variation and photo detail beyond 65 m, stochastic tiling, mowing stripes as blade lean, the low-sun canopy response ([S8 proposal](../research/ray-tracing/VQ-RT-S8/README.md#proposal-for-the-grass-plan-grazing-sun-canopy-response)). **M4** small scenery repairs: treeline sheen, foliage roughness maps, shaded window glass. **S3** physically based sky (Hillaire 2020 tables as the one source of sky, sun colour, ambient and haze; tables computed natively, the sky shader only samples them), under the sun and sky plans; limb darkening stays as [SUN-D2](sun.md).
+**S3.** Under the sky owner, compare a physically based atmosphere using transmittance, multiple scattering, sky view and aerial perspective tables. Share sun colour, sky and haze, including reflected paths. Keep limb darkening under SUN-D2. Recalibrate A1/A2 and revisit units only after this works. S3 is a later sky milestone. It does not block the first L1 test.
 
 ## 6. Phase 2: native foundation
 
-Same pictures, less CPU, and the data phase 3 needs. All C++ and GLSL in the lane.
+### 2a. Preserve behaviour during the port
 
-| Step | Content | Done when |
+**E2a.** Replay ordered marks, light roles and IDs, handback, moving proxies, transforms and world generations through a native service in shadow mode. Only one path submits work. Keep tree reads on the main thread. Publish immutable changes before render-thread shadow culling. Deduplicate unchanged uploads and measure the TLAS build separately. Keep aircraft updates independent of scenery refresh.
+
+**E2b.** Compare inputs, receipts and deterministic capture bytes against the GDScript control on the same device. Force incomplete batches, node replacement, load failure, return Home and a night scene with no sun. Restore native ownership on failure in that frame. Switch one family at a time. Retire the old lane path only after parity and the CPU gate. Preserve the official composite. Use one native scene service per world and measure clean registration, updates and retirement independently.
+
+### 2b. Make a hit addressable
+
+| Step | Native change | Proof before proceeding |
 | --- | --- | --- |
-| **VQ-RTL-E2** | Native ray-tracing scene service beside the renderer: caster discovery, ownership marks, light roles and camera scoring, cloth stand-ins, static reconcile and budgets, with change tracking so an unchanged world costs nothing. GDScript keeps settings, admission and reasons and makes one call per world. Ported rule by rule against the GDScript reference, which is removed once the port matches. | Same TLAS, light list and captures on the run-24 views (byte-identical); main-thread cost ≤ 0.25 ms |
-| **VQ-RTL-H0** | Probe: storage-buffer bindings and descriptor arrays in the lane's set; `VK_KHR_ray_tracing_position_fetch` and `VK_EXT_descriptor_heap` behind capability checks (both exposed on the RTX 3090, driver 621.40); memory headroom on the RTX 3060 Ti. | Binding layout for H1–H3 fixed |
-| **VQ-RTL-H1** | Material table: one SSBO entry per traced surface (linear albedo, roughness, metallic, emission, flags, texture layer, UV transform), built by the engine from the materials it already holds and indexed by the instance custom index; today's packed caster colour becomes its default. | Known-answer probe reads every field; `--rt=off` identical; F2 90/90 |
-| **VQ-RTL-H2** (stage 1) | Hit normals from position fetch (BLAS built with `ALLOW_DATA_ACCESS`), no buffers of our own; flat-normal fallback on devices without it. | Hit normals match raster normals in a probe |
+| H0 | Check actual device features, shader compiler, descriptor limits, specialization, barriers, memory and empty-scene bindings. Start with a bounded storage buffer and fixed arrays. Probe position fetch separately. Defer descriptor heaps. Specify L6 guide lifetimes here. | Forced feature absence, disabled startup, idle and teardown create no stale references. Log persistent, transient and peak-live bytes. |
+| H1 | Preserve custom index RGB, coverage, emission and masks. For engine-built scenes, map final TLAS instance ordinal to geometry span and resolved material, then use geometry and primitive indices. Keep stable instance and material generations for history. Publish or roll back TLAS and table together. | Two materials on one mesh, shared geometry with overrides, MultiMesh, swapped textures, reorder and deletion all resolve correctly. Script TLAS stays independent. |
+| H2a | Use a primitive face-normal stream. Compare optional position fetch on BLAS built for data access. Transform edges to world, handle mirrored winding and keep position decoding separate from normal transforms. Offset secondary origins along the geometric normal with a tested error bound. | Match the CPU **geometric** normal on flat, compressed and nonuniform geometry. Check struts, near contact and distant objects for acne and detached shadows. |
+| H2b, H3 | Recover indexed UVs, tangent sign and shading normals by barycentrics. Resolve override, linear colour, emission, roughness, metalness, alpha, coat and UV transform. Use explicit ray-cone mip selection. Keep packed colour for unrepresented surfaces. After E2 parity, unify the unset and unsupported greys in a separate calibrated change. | Raster and reflected decals agree on seams, mirrored UVs and mips. Distinguish unsupported, unset and black. Check a reloaded skin, Extra shell and windsock in motion. |
+
+Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 
 ## 7. Phase 3: ray tracing adds light
 
-The core of the realism tier. Order inside the phase is by visible gain.
+### 3a. Prove one lit hit before extending reach
 
-| Step | Content | Done when |
+**L1.** Begin with a mirror, a textured test card and a blocker that shadows only the reflected card. For the first opaque diffuse target use the H1 constant material and H2a normal. Compare the textured target once H2b/H3 land. At each nearest accepted hit, compute outgoing scene-linear radiance toward the receiver. In the diffuse fixture use `Le + ρd × (E_direct + E_sky) / π`. Include source colour, cosine, secondary shadow visibility and cloud transmission exactly once. Check the engine's π convention. Apply haze to the travelled segment. Do not recurse into the same gather.
+
+Replace the old hit estimate **before** quad averaging. Blend the hit and environment with complementary weights. Pass incident reflection to the existing receiver BRDF and separate coat once. A correctly shaded metal hit needs a specular response. Retain a labelled approximation until it has one. Compare emission-only, full occlusion, coat toggle and adjacent bright/dark materials with sharing off. Proceed when an unseen blocker changes only the expected reflection and the Stik close-up improves.
+
+**H4a.** Add a bounded terrain intersection for the parked wing. Use the actual field surface or a validated coarse proxy and the surface owner's linear colour. Choose the nearest of terrain and mesh hits. A caster-sphere early exit cannot reject terrain independently. Keep the lower hemisphere for misses. **H4b.** Extend coverage with a top-down clipmap, field-specific materials, terrain LOD and explicit invalid tiles. Test the bank, field edge, empty tile and camera teleport. Avoid a second ground bounce.
+
+### 3b. Replace ambient and widen the useful field
+
+- **L2, A4.** For cosine-weighted directions, the mean incoming radiance estimates irradiance divided by π. Sample directional sky on a free ray and L1 on a hit. Compare with A2 on identical geometry. Blend complete alternatives at the range boundary. Patch 0004 currently combines AO by minimum. Bypass both traced visibility and SSAO on the replaced diffuse term. Leave untraced materials on their existing path. Compare bent normals for the remaining IBL only. Test 1.5/3/5/10 m before changing limits. A 20 m request currently exceeds both app and engine caps. Test 4 samples first, then 8/16 only on measured regions. Prove a coloured underside, porch occlusion and constant-sky conservation.
+- **L3a.** Keep one narrow reflection ray and the 0.25 cutoff. Extend 2.5 m in profiled steps up to the current 100 m engine cap. Record which off-camera surfaces actually enter the scene, including ordinary scenery within its 120 m selection rule. Test explicit coverage masks for tree crowns. Fade partial coverage and out-of-range hits to valid environment lighting. Check a hangar leaving the frame, the Stik fin, chrome and pilot view. Extend limits only if measured omissions justify the extra scene. **L3b** waits for phase 4.
+
+### 3c. Make the lake a separate receiver
+
+**L4** replaces VQ-RT-R1 after M3, H4 and L3a. Trace from the actual displaced water and its wave normal, initially one ray per eligible pixel. Use the water pass or a dedicated surface-depth and normal buffer. Opaque depth sees through this surface. Sample sky on a true miss and fall back to a valid probe on unavailable data. Suppress automatic probe overwrite while traced radiance is valid. Sample the fallback explicitly per invalid pixel or hand the whole frame back and restore its mask. The static probe excludes the moving aircraft. Require that reflection on the traced path. Keep the direct sun glint in one path. Prevent feedback into the planar or probe capture.
+
+Compare probe, planar and traced water at the same wave phase. Require correct off-screen aircraft and trees, no black frames during switching, stable shore and one highlight. Measure total marginal cost against **active** planar at its actual resolution, including extra scene work and filtering. If slower or unstable, retain planar and probe. No concurrent planar render in the accepted traced path.
+
+### 3d. Spend rays where the pilot can see the result
+
+Compare the full-resolution inline path with a tile list only after the corresponding material and coverage guides exist. Instrument eligible pixels, queries per eligible pixel, hit rate, fallback fraction, queue overhead, and the error change per region. Keep a deterministic work order. Do not read GPU counts back to schedule the next frame.
+
+| View | First allocation | First reduction under pressure |
 | --- | --- | --- |
-| **VQ-RTL-L1** | Lit hits: every reflection hit gets `albedo × (sun · N·L · traced shadow ray + sky along N) + emission`, then haze by distance; the clearcoat lobe is included. | Reflected airframe parts lit and shadowed in the close-up |
-| **VQ-RTL-L2** | Traced sky light replaces scalar occlusion: cosine-weighted rays (4/8/16 by level) return sky radiance from a low-mip cubemap when free and the lit hit (L1) when blocked; also gives a bent normal and specular occlusion; reach 10–20 m for porches and the space under parked aircraft. **A4:** SSAO stops darkening the same term; multi-bounce correction by albedo. | Ordering holds; a parked wing's underside lit green by the ground; no double darkening |
-| **VQ-RTL-L3** | Wider reflections: roughness cut-off 0.25 → 0.4 with roughness-widened cones and a smooth blend to the cubemap; range from 2.5 m to the whole field for mirror-like surfaces; 1 ray stays the default. | Canopy and film reflect hangar, trees and sky; no added grain |
-| **VQ-RTL-H2** (stage 2), **H3**, **H4** | Textures at hits: geometry pool of octahedral normals and half-precision UVs per BLAS geometry; texture array of albedo and roughness (512² aircraft and hero assets, 256² scenery, BC7 through Godot's layered importer, baked on the GPU), ray-cone mip selection; custom-shader proxies; the ground as a top-down albedo clipmap and as a reflector (coarse terrain BLAS or analytic height field). | Liveries and decals readable in reflections; undersides and lake show the field; VRAM within budget |
-| **VQ-RTL-L4** | Ray-traced lake (replaces VQ-RT-R1): mirrored ray per water pixel from the water's roughness, lit hits, sky on a miss, analytic sun glint widened by the sun's radius and clamped; probe as fallback. | Trees, sky and aircraft in the lake; cost ≤ the planar path |
+| Pilot, distant aircraft | Preserve thin-part coverage and the moving shadow. Keep an off-screen aircraft in reflections where visible. | Drop broad low-confidence gloss and reduce indirect updates on distant scenery. |
+| Chase or parked | Protect the film, chrome, canopy and reflected wing. Use full resolution on mixed silhouettes. | Reduce rough-background work before lowering aircraft detail. |
+| Lake in view | Schedule visible water tiles with valid displaced-surface data. Keep off-screen reflected geometry eligible. | Test half extent away from shoreline and aircraft edges before reverting to the validated fallback. |
+| Night circuit | Preserve landing and guidance lights, housing stops and lit strip images. | Reduce decorative shadow sample counts within the chosen scene-light policy. |
+
+Test each reduction against the fixed-quality control, including transitions through the classification threshold. Never change a saved setting or reduce simulation work to meet a rendering budget.
 
 ## 8. Phase 4: clean signal
 
-| Step | Content | Done when |
-| --- | --- | --- |
-| **VQ-RTL-L6** | Native filter pass in the lane's Forward+ renderer (C++, not a script effect) after the depth and normal-roughness prepass: half-resolution sky and reflection rays with Owen-scrambled Sobol samples; open denoisers by default (AMD FidelityFX 1.1.4 shadow and reflection, MIT, plus our own à-trous filter guided by depth, normal and hit distance); bilateral upsample that keeps 4× MSAA edges; motion-gated history for static receivers only. Unlocks 2–4 reflection rays and stochastic glossy sampling. | Noise at most that of 64-ray references; no offset behind an aircraft passing at 30 m/s |
-| **VQ-RTL-S1** | Penumbrae: a closest-hit ray to the disc centre gives the occluder distance and penumbra width (≈ 0.0046 × distance per side); remaining rays any-hit; Owen-scrambled Sobol; a filter sized by the penumbra for high aircraft. | 50 m and 300 m shadows without steps against a 256-ray reference |
-| **VQ-RTL-N1** | Lamps without grain: real emitter shapes sampled with Owen-scrambled Sobol, rays by role (4 near, 1 far), filtered by L6. | Lamp-pool noise at most that of a 64-ray reference |
-| **VQ-RTL-C2** | The NVIDIA module (off by default; section 11 rules): NRD fetched at a pinned commit, compiled in through Slang, replaces the open denoisers on any GPU; Linux NVIDIA package beside the Windows one; Windows package moves to Streamline 2.14.16. | Default build identical with the module off; module builds on both systems with licence receipts |
-| **VQ-RTL-P1** | DLSS Ray Reconstruction as the Maximum-level denoiser on RTX cards: NGX Vulkan API directly, DLAA mode (input = output size; driver 580+), preset D, preset F after a cost check on the RTX 3060 Ti; it replaces MSAA while active; the propeller disc goes in as the transparency overlay. | Adopted where it shows no ghost behind a fast aircraft against L6, or stopped with the reason |
+### 4a. Supply the right data at the right time
+
+**L6a.** Keep the inline full-resolution path as reference. Request depth and normal/roughness even with SSAO disabled. Decode packed roughness and the dynamic bit before reduction. Generate a validity and surface-class mask. The current pre-opaque pass lacks current-frame motion and full material data. First implement a spatial path. For eligible opaque surfaces trace at half width and height, filter diffuse and specular separately with edge-aware à-trous passes, then upsample by depth, normal, roughness and hit distance. Preserve per-sample coverage or evaluate mixed MSAA edges inline. Give transparent layers an explicit fallback. Measure bandwidth and synchronization alongside ray savings. Keep camera-dependent buffers and generations separate for magnifier, reflection and main views.
+
+**L6b.** For indirect history, either produce guides early or delay its separate composition until valid opaque motion exists and before downstream consumers need colour. Validate velocity sign, jitter, reversed depth and exposure. Keep state per view and provider. Only static receivers may reuse screen history for indirect light. Give moving receivers the current spatial or inline result. Reject disocclusions, moving secondary hits, changing light, new instance generations and invalid coverage. Reset on resize, seek, camera cut, world or mode switch. Keep a spatial result on rejection. Use deterministic scrambled Sobol dimensions per signal. Rotate only for accumulating signals. See [pass order and rejection tests](../research/ray-tracing/VQ-RTL-01/signals.md#make-l6-feasible-before-selecting-a-filter).
+
+**L3b.** After L6, trial roughness 0.25 → 0.30 → 0.40 and 1/2/4 rays independently. For stochastic GGX use the reflected-direction PDF and replace the already integrated lobe only if the estimator includes its BRDF. Never weight twice. Stop at the last passing combination on bronze rims, film, chrome, moving reflections and cockpit glass.
+
+### 4b. Resolve moving shadows without history
+
+**S1.** Keep conservative cone bounds. A closest centre hit can estimate penumbra width. A miss does not clear the disc. Use off-axis blocker distances when needed, test multiple depths and take first-accepted hits only for binary visibility. For a perpendicular receiver the full projected diameter is `2d tan(0.265°)`. Project the footprint onto the actual receiver. Test 2/30/50/100/300 m, including the 24.52% strip fixture. Use 256 or more reference samples and check convergence. Preserve the [VQ-RT thin-part and visibility limits](optional-ray-tracing.md#5-budgets-and-gates).
+
+**N1.** [Patch 0019](../../tools/graphics/raytracing/patches/0019-openrc-rt-native-light-sources.patch) accepts omni/spot IDs, separate stop distances and one shared sample count. It skips area lights. Extend the native record with aperture geometry and a per-light count before testing 4 near and 1 far rays by role. Keep a distinct housing stop distance and the [landing-light test](../research/ray-tracing/VQ-RT-N1/README.md). Keep independent light masks. Compare edge width, bias and noise with a converged reference starting at 64 samples. Keep sun and lamp shadows spatial. Use a dedicated fixture with independent samples or offline integration for both references. The live sun override tops out at 32, patch 0019 caps lamps at 8 and repeating a frozen frame repeats the same samples.
+
+### 4c. Compare providers independently
+
+- **C2.** Begin with the open spatial filter. Test FidelityFX reflection filtering only where history and guide requirements hold. Its single-light binary temporal shadow filter cannot consume the existing continuous multisample mask unchanged. In an optional build test pinned NRD with matching distance and normal encoding, demodulation, memory receipts and zero-history SIGMA for direct shadows. Compare one provider per signal on each actual device. Use the [memory check](../research/ray-tracing/VQ-RTL-01/signals.md#provider-memory) before building a 4K preset.
+- **P1.** Treat DLSS Ray Reconstruction as a separate temporal AA and reconstruction route. Prove support through the selected API and driver, including equal input/output size if available. Feed noisy colour and matched guides. Do not stack MSAA, another upscaler or a competing filter. Composite a premultiplied prop disc once. Test withdrawal, loss of support and restoration of saved AA. Keep experimental until the D3 history question and package gates are resolved. Separate Windows Streamline upgrades from a Linux NGX Vulkan trial. No preset is prequalified.
 
 ## 9. Phase 5: bounce light, foliage and night
 
-| Step | Content | Done when |
+| Step | Experiment | Stop or expand |
 | --- | --- | --- |
-| **VQ-RTL-L5** | Probe GI (replaces VQ-RT-G1): cascaded irradiance probes around the pilot and the aircraft (16³ per cascade, 16–64 rays per probe, one cascade per frame), lit by L1 hits, previous volume for multi-bounce, probe-space hysteresis, feeding the ambient term with A2 as fallback. Open: our own probes (AMD GI-1.x and Brixelizer GI as references); module: SHaRC as the hit cache. First a lane probe that the volume can replace the engine's ambient. | Bounce light under the pavilion and on walls; no leaks in the calibration scene |
-| **VQ-RTL-H5** | Real alpha for foliage and people in the candidate loop (UV from H2, alpha from H3), a stochastic per-ray threshold for partial coverage, green-tinted leaf transmission; opacity micromaps on RTX 40/50 as a fast path; Mega Geometry only if foliage dominates the cost. | Leaf-shaped shadows; foliage cost measured on the RTX 3060 Ti |
-| **VQ-RTL-N2** | Light choice by importance: resampled importance sampling over 8–16 candidate lights per pixel, then 1–4 shadow rays (RTXDI in the module where it beats ours). | Every visible lamp contributes; cost per light measured |
-| **VQ-RTL-N3** | LED strips and neon: a proxy area light per strip, the emissive mesh for reflections. | RGB strip light on the grass with correct shadowing |
-| **VQ-RTL-S2** | Grass contact: a short screen-space contact ray (≤ 1 m) combined with the traced sun by minimum (grass stays out of the scene); re-check Godot 4.8's directional contact shadows first. | Grass reads as standing in the shadow edge |
+| L5a | Start with one fixed irradiance volume at the pavilion. Store directional irradiance and distance moments with visibility-aware weights, probe validity and relocation. Compare **replacing** L2, with A2 fallback. | Check both sides of a thin wall, doorway, changing sun and a dark room. Reject leakage and stale light. |
+| L5b | Trial snapped 16³ cascades near pilot and aircraft, 16–64 rays per updated probe. Budget updates by changed cells, distance, age and visibility. Invalidate scrolled cells. Read the previous generation only for extra bounces. Share overlap. | A complete cascade costs 65,536–262,144 primary rays before hit shading. Measure bytes and age in seconds. Test a split pilot/aircraft, strobe decay and teleport. Compare a hit cache only if repeated shading dominates. |
+| H5 | Before confirming a non-opaque candidate, sample the correct alpha mip and threshold. Use stable coverage for fractional leaves, true cutouts for people and the opaque fast path for trunks. Separate leaf transmission. | Test bark, gaps, wind, hedge and coverage self-shadow policy. Compare with today's hashed coverage. Probe micromaps only after measuring candidate cost, memory and fallback. |
+| N2 | Begin with the [scene-light policy](adaptive-lighting-budget.md) and patch 0019 light IDs. Check the 32-source fixture and legacy positional API. Profile per-cluster overlap before testing per-pixel resampling of 8–16 candidates with 1–4 fresh shadow rays. | Include every eligible contributor with nonzero probability and correct selection weights. Compare mean and variance with exhaustive lighting on a small fixture, including co-located lights, an occluded bright one and a dim coloured one. Preserve functional light priority. |
+| N3 | Use analytic strip geometry tied to an N1 omni/spot ID, or extend the area-light loop explicitly. Let the emissive surface supply its visible image. Exclude duplicate specular contributions. | Check a pulsing RGB strip over grass, a blocked lamp and its reflection separately. Keep the [night lighting](night-flight-lighting.md) owner's intensity and stops. |
+| S2 | Re-test the pinned engine's contact shadows first. Trial a ≤1 m screen ray for missing grass only. Keep off-screen tree and aircraft ownership. | Compare a minimum visibility merge with the unmodified path. Reject dark fringes, grazing-angle loss and screen-edge popping. |
 
 ## 10. Phase 6: top tier
 
-**VQ-RTL-L7** per-pixel indirect light (one diffuse ray per pixel, probes as the secondary cache, filtered by L6; RTX 5090 Maximum). **VQ-RTL-P2** accumulating reference mode for paused views and replays, matched against the Cycles reference. **VQ-RTL-S4** light shafts through Godot volumetric fog with the sun's shadow at low density, ray-traced only if the shadow-map range fails. Each lands only with a paired review gain over phase 5 and inside the top-tier budget.
+- **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.
+- **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
+- **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
 
 ## 11. Licensing track
 
-MIT allows NVIDIA's RTX SDKs beside our code; NVIDIA's licence forbids placing them under MIT or committing their source. Rules and evidence: [licensing record](../research/ray-tracing/2026-12-13-rtx-sdk-licensing.md). Owner: the [Windows NVIDIA package](../../tools/graphics/native/README.md) owner with VQ. Runs in parallel with every phase.
+C1/C3/C4 run with the [package owner](../../tools/graphics/native/README.md) before public distribution of any NVIDIA package, including the existing one. C2 is the optional implementation in phase 4. Preserve [project licensing](../../LICENSING.md) and the [licensing record](../research/ray-tracing/2026-12-13-rtx-sdk-licensing.md). Record the terms of each **actual drop**. This plan grants no redistribution permission.
 
-| Step | Content | Done when |
-| --- | --- | --- |
-| **VQ-RTL-C1** | A third-party notice that lists every non-MIT component and excludes NVIDIA's from the MIT grant, named in [LICENSING.md](../../LICENSING.md); each NVIDIA package carries NVIDIA's licence (the revision of that SDK drop) and a first-run notice. | Owner review of notice and package |
-| **VQ-RTL-C3** | Before any NVIDIA package is public, today's DLSS and Reflex package included: NVIDIA marks on splash screen, about box and credits for DLSS and Reflex and in credits for the other RTX SDKs, after NVIDIA approves mark use; the release notification; optionally a question to `nvidia-rtx-license-questions@nvidia.com`. | Attribution visible; notification and answers recorded |
-| **VQ-RTL-C4** | Scope statement: a recreational simulator, not for real-aircraft or certified training or real vehicle control; in NVIDIA package notes and the website FAQ. | Published with the first NVIDIA package |
-
-C2, the module itself, is in phase 4.
+- **C1.** Keep OpenRC and the open build independent. List component, source, version, hashes, licence revision, allowed files, notice and excluded developer tools per platform. Fetch restricted sources outside the repository. Review generated shader blobs as well as libraries and archives. Verify a clean build without vendor downloads.
+- **C3.** Review attribution, mark approval, splash, about box where present, credits, end-user terms, first-run notice and release notification per SDK. Check the [DLSS supplement](https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt) separately from [NRD](https://github.com/NVIDIA-RTX/NRD/blob/master/LICENSE.txt) and Reflex. Record answers on free distribution, mirrors and acceptance. Keep packages private while required rights or approvals are unresolved.
+- **C4.** Keep the recreational simulation scope explicit in package notes and FAQ. Exclude certified training and real vehicle control. Reopen review on a scope change.
 
 ## 12. Budgets and verification
 
-Working budgets (D5), frozen after L1 and L2 are measured; Full High costs 0.34 ms (1080p) and 0.66 ms (4K) on the RTX 3090 today.
+D5 working limits are **total added GPU time over lane Off** on the same shared inputs. Freeze after L1/L2 measurements. Start every device at actual 1920×1080 before its larger target. Retain [VQ-RT tier and Off limits](optional-ray-tracing.md#5-budgets-and-gates). A candidate pays for the work it uses, including acceleration structures and reconstruction.
 
-| Hardware | Output | Level | Added GPU time | Main spend |
-| --- | --- | --- | --- | --- |
-| RTX 3060 Ti | 1080p | High | ≤ 2.5 ms | Shadows, sky light, lit reflections at 1 ray, lake |
-| RTX 3090 | 1440p | Maximum | ≤ 4 ms | Adds probes, filter pass, 2–4 reflection rays |
-| RTX 5090 | 4K | Maximum | ≤ 6 ms | Adds per-pixel indirect light, 16 sky rays, Ray Reconstruction |
+| Device and output | Candidate | GPU p95 of paired differences | Added peak VRAM |
+| --- | --- | ---: | ---: |
+| RTX 3060 Ti 8 GiB · 1080p | High, lit near reflections, skylight and eligible lake | ≤2.5 ms | ≤256 MiB |
+| RTX 3090 · 1440p | Maximum trial with filtering and probes | ≤4 ms | ≤512 MiB |
+| RTX 5090 · 4K | Maximum experiments selected by evidence | ≤6 ms | ≤512 MiB |
 
-- Added main-thread CPU ≤ 0.25 ms per frame (VQ-RT gate). Added VRAM within the VQ-RT ceiling of 512 MiB, and 256 MiB on an 8 GiB card.
-- Every step: V1 views on both engines, calibration scene, FLIP against its baseline and, for lighting changes, against the Cycles reference; paired interleaved cost runs (three rounds); GPU and CPU cost reported.
-- Lane steps keep the VQ-RT gates: F2 known-answer, `--rt=off` byte identity, clean validation layers, Linux and Windows rows. Shared shaders run their owning plan's checks and the [AGENTS.md](../../AGENTS.md) GDScript rules.
-- Software checks, pilot acceptance and target-hardware performance are separate claims; each record says which it made.
+**Cost.** Use at least three alternating pairs on an idle host, at least 10 s warmup and 60 s measured per arm. Size the fixed sample tape in a pilot run for the faster arm to exceed 60 s. Run the same tape to completion in every arm and round. If any run is too short, extend the tape and rerun the series. Report each round and range using the [paired cost tool](../../research/performance/raytracing/realism/README.md#paired-gpu-cost). Require every valid paired p95 within budget. An overrun fails the proposed preset. Incomplete or disputed evidence stays inconclusive. Do a separate live-flight run for pacing. Report CPU main-thread delta (≤0.25 ms), render work, waits, process-loop p95/p99 (≤18/25 ms), sim/wall (0.99–1.01), stalls, memory peak and 20 warm transitions. Keep shared visual changes in the common +0.5 ms p95 allowance. A shared host cannot settle sub-0.2 ms claims. Label missing hardware rows.
+
+**Quality.** Before seeing candidates fix views, masks, exposure, viewing conditions and tolerances. Estimate repeatability from independent same-build runs and reference convergence. For each region and metric freeze an absolute tolerance equal to the larger of the observed repeat spread and change after doubling reference samples. If the spread obscures the target, improve the reference or repeat the run. For stochastic candidates use at least three independent paired seeds and compare the median of the paired metric changes. For deterministic paths verify repeat identity. Require target-region mean FLIP improvement beyond repeatability on each targeted view, with region p95, edge width and signed linear error reported. Other views stay within the predeclared repeatability band of their baseline error. Separate HDR-FLIP from display FLIP. Match colour transforms. Compare fixed-rate clips with ColorVideoVDP and inspect the worst frames. Report shadow displacement, vacated-region residual contrast and decay in milliseconds. A visible trail, lost orientation or new flicker fails regardless of the average. Use noon shade 15–25% only as a diagnostic on the same diffuse patch. Compare 25° and 6° sun, haze and overcast with their own references.
+
+**Release evidence.** Record source review, software tests, GPU results, pilot review and package checks separately. Run validation and synchronization checks, F2 and affected fixtures on Windows and Linux. Verify the same accepted simulation tape and backend with RT Off and On. Preserve [render rules](../../app/render/AGENTS.md), [verification scope](../tools/shared.md#verification-scope), [shadow ownership](shadows.md) and the display priorities in [AGENTS.md](../../AGENTS.md). Follow companion pins through [rebind.py](../../tools/companions/rebind.py) for changed presentation sources. Request blinded review of ordinary circuits before promotion.
 
 ## 13. Risks and stop rules
 
-- Phase 1 changes the calibrated daytime look that FW/TOD tests and readability metrics protect: paired candidates, owner review before merge.
-- Lighting presentation sources carry companion hash pins (A1, A2, A3, M1): regenerate with [`rebind.py`](../../tools/companions/rebind.py), never by hand.
-- VRAM over the ceiling: stop and re-plan phase 3 textures or phase 5 probes.
-- Any history that ghosts behind the aircraft: back to spatial-only.
-- Probe light leaks through thin walls: keep A2 + L2 and re-plan L5.
-- The native port (E2) not matching the GDScript captures: keep GDScript until it does; never ship both paths active.
+| Failure | Immediate action |
+| --- | --- |
+| Unknown hit, proxy or stale generation | Keep the shadow owner. Use validated colour or environment, count failures and hold the new path. |
+| Device loss, build failure, unsupported feature or scene replacement | Stop submission, restore valid ownership and effective settings, retire after fences. Exercise crash recovery and unsupported launch. |
+| Port changes a deterministic frame | Keep the reference path active alone. Compare ordered inputs before changing lighting. |
+| Temporal trail, edge loss or unstable water | Revert that signal to spatial or inline, or restore probe/planar. Check membership and raw rays first. |
+| Probe leak, energy growth or missing coverage | Revert to L2/A2. Inspect moments, ownership and stale cells. |
+| GPU or memory overrun | Reject the proposed preset. Test one reduction at a time on the offending signal. Recheck quality and preserve the user's stored override. |
 
 ## 14. Decisions
 
-Taken 2026-12-13 by the lead under the owner's delegation. Rationale and revisit conditions: [decision record](../decisions/graphics-policy.md#ray-traced-realism-adds-light).
+The [delegated decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) retain their IDs. This audit refines the implementation order and evidence required for adoption.
 
-| # | Decision |
+| ID | Direction and boundary |
 | --- | --- |
-| D1 | The constant ambient is replaced: engine sky ambient over a cubemap that contains the lit field (A1, A2), then traced sky light (L2) and probe GI (L5). A0 chooses the mechanism, not whether. Compatibility keeps its colour path. |
-| D2 | AgX at every hour, tuned by the re-run L1b readability sweep; Khronos PBR Neutral as fallback (A3). |
-| D3 | History only for indirect light: probe-space hysteresis (L5) and motion-gated history for static receivers (L6). |
-| D4 | Denoising in two layers: open on every GPU (own filters, FidelityFX 1.1.4); NVIDIA module on Windows and Linux (NRD on any GPU, Ray Reconstruction in DLAA mode on RTX; RTXDI and SHaRC where they beat ours), outside the MIT grant. |
-| D5 | Section 12 budgets are working targets, frozen after L1 and L2 are measured. |
-| D6 | No physical light units now; calibrate ratios with the grey card. Revisit when S3 lands. |
-| D7 | A Maximum ray-tracing level above High for RTX 3090-class cards and faster, recommended from measured cost. |
-| D8 | The sky moves to a physically based model (S3) under the sky plan's gates. |
-| D9 | Hit textures 512² for aircraft and hero assets, 256² for scenery. |
-| D10 | Native first: new work in C++ and GLSL in the lane; the per-frame GDScript controller moves to a native service (E1, E2); Godot is the host and a tool. |
+| D1 | Directional ambient, lit ground, traced sky and probe GI. Replace overlapping terms. |
+| D2 | All-day AgX candidate with the readability gate and PBR Neutral fallback. |
+| D3 | Probe history and motion-gated screen history on static receivers only, both for indirect light. Whole-frame temporal reconstruction needs explicit resolution before promotion. |
+| D4 | Open baseline plus optional NVIDIA components. Select filters per signal and package. Compare RTXDI for N2 and SHaRC for L5 only against a working open control. |
+| D5 | Working budgets in section 12. No performance inference from a GPU name. |
+| D6 | Relative lighting units and calibrated cards until S3. |
+| D7 | Proposed Maximum above High. Extend [settings](../../app/render/ray_tracing/settings.gd), UI, persistence, restore, capability fallback and tests together. Keep it independent of Scene lights Maximum. |
+| D8 | Physically based sky under the sky owner's gates. |
+| D9 | 512² and 256² starting texture sizes subject to measured quality and residency. |
+| D10 | C++ scene service and native GPU work with GDScript orchestration. |
 
 ## 15. Toolbox
 
-What the steps use, from the [December 2026 survey](../research/ray-tracing/2026-12-13-toolbox-survey.md), which also lists what was skipped and why (frame generation, Frame Warp, NRC, neural materials and textures, DLSS 5, FSR Ray Regeneration, real-time Open Image Denoise).
-
-| Area | Used | Steps |
-| --- | --- | --- |
-| Vulkan | Position fetch; descriptor heap behind a capability check; opacity micromaps and Mega Geometry as later fast paths; no Shader Execution Reordering on Ampere | H0–H5 |
-| Denoising and GI | FidelityFX 1.1.4 denoisers and Brixelizer GI (MIT); module: NRD, SHaRC, RTXDI, Ray Reconstruction | L5, L6, N2, P1, C2 |
-| Shader porting | Slang | C2 |
-| Profiling | Nsight Graphics, RenderDoc, debug-utils labels, developer-only Aftermath | V2 |
-| Evaluation | FLIP 1.7, ColorVideoVDP, Cycles, Mitsuba 3 | V1 |
-| Data | USGS splib07, physicallybased.info, Poly Haven and ambientCG (CC0) | V1, M1–M3 |
-| Godot | 4.8 contact shadows, multi-bounce AO, fog in sky reflections; 4.7 clearcoat energy conservation and HDR output (Windows HDR on the Vulkan lane unverified) | A3, M1, L2, S2 |
+Start with the [audit's implementation references](../research/ray-tracing/VQ-RTL-01/README.md), [GPU fixtures](../../research/performance/raytracing/README.md), [offline controls](../../research/performance/raytracing/realism/README.md) and [original survey](../research/ray-tracing/2026-12-13-toolbox-survey.md). Pin the version, licence, inputs and output identity for each adopted tool. A survey entry is a candidate. A completed test on the target build determines support.

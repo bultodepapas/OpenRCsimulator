@@ -2,6 +2,8 @@
 
 GPU fixtures for the [optional ray-tracing plan](../../../docs/plans/optional-ray-tracing.md). They run on a real Vulkan device with ray-query support. A headless run has no RenderingDevice and reports one failed case.
 
+For VQ-RTL analytic lighting controls, memory estimates and offline matched GPU duration analysis, use the [realism checks](realism/README.md).
+
 ## Guarded runner
 
 [`run_gpu_fixture.sh`](run_gpu_fixture.sh) launches one short fixture on a shared Linux NVIDIA host (step VQ-RT-F1).
