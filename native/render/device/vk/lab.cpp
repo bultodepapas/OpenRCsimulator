@@ -503,8 +503,8 @@ int main(int argc, char **argv) try {
     const bool landing = mode == "landing";
     const bool modelFault = landing ? fault == "strut" :
         (fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale");
-    if ((mode == "stik" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
-        auto model = shadows::stik::read(argv[1], landing);
+    if ((mode == "stik" || mode == "asset" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
+        auto model = mode == "asset" ? shadows::stik::articulate(argv[1]) : shadows::stik::read(argv[1], landing);
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
@@ -519,7 +519,7 @@ int main(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE stik [--fault=wire|wheel|color|stale or --frames=DIR]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|stale or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap]\n";
         return 2;
     }
