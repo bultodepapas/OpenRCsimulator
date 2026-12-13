@@ -14,11 +14,11 @@ From the repository root, run the CPU suite without a graphics SDK.
 set -eu
 work="$(mktemp -d)"
 cmake -S native -B "$work/cpu" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=none
-cmake --build "$work/cpu" --config Release --target shadow_tests
+cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The nine cases cover writing, ray hits, binary round trip, flattening the roof, malformed inputs and M01/M06–M08 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The ten cases cover [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs and M01/M06–M08 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 
@@ -33,6 +33,14 @@ cmp "$work/cpu/shelter.bin" "$work/vk/shelter.bin"
 ```
 
 For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. A device suite requires the requested execution and fails on skips, wrong diagnostics or reported validation hazards.
+
+## Bounded publication
+
+The [single-owner C++ handoff](presentation/include/handoff.hpp) and [Q17/Q29 controls](tests/shadows/handoff.cpp) exercise a detached 64-part actor. Call `checkpoint` on initialization, reset or restore. Pass the final session decision to `commit` in operation order. A refused operation leaves the current presentation valid. A conflict, unverifiable repeat or gap suspends publication until a fresh checkpoint. The last four operations retain their full incident lists for duplicate verification. A separate four-event ring allows contiguous recording through `next` and `acknowledge`. An expired reader loses its recording claim even when a complete current snapshot is available.
+
+Use `present` after final pose, view and light selection. Only the owner leases immutable snapshots via `acquire`. Two outstanding leases can span a restore. Release each stamp once after the final read. Process the returned retry immediately, including during pause. Check `update` before submission and acknowledge the actual queued write with `queued`. A skipped sequence or fresh epoch requires a full rebuild. Contiguity alone gives no guarantee of compatible assets or light projections.
+
+These are synthetic controls for the publication contract. They carry pose and view identities, a census and a diagnostic phase. The live session, complete scene data, ordered persistent recording, worker synchronization and device submission are separate integration work.
 
 ## What to inspect
 
