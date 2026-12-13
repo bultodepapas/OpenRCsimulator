@@ -124,6 +124,16 @@ func request_vehicle(id: String, paint: String, callback: Callable) -> void:
 	_request_scene(path, _vehicle_scene_ready.bind(id, paint, source, path))
 
 
+## A compatible model is already on show. Keep the normal admission gate and
+## cancellation owner, but skip scene loading and the cold-build burst delay.
+func request_repaint(id: String, paint: String, callback: Callable) -> void:
+	_dependencies.clear()
+	_build_due_msec = 0
+	_build_waiting = false
+	_vehicle_callback = callback
+	_request_scene("", _vehicle_scene_ready.bind(id, paint, "", ""))
+
+
 func _vehicle_scene_ready(ok: bool, id: String, paint: String, source: String, requested_path: String) -> void:
 	if not ok and _vehicle_callback.is_valid() and requested_path != source:
 		NativeTextureScene.discard(source)

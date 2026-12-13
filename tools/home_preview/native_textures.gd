@@ -12,6 +12,9 @@ var _seen := {}
 var _graph := HashingContext.new()
 var _textures: Array[Dictionary] = []
 var _basis := 0
+var _pool := {}
+var _aliases := {}
+var _bindings: Array[Dictionary] = []
 var _compress := false
 var _error := ""
 
@@ -76,6 +79,14 @@ func _cook(output: String, source: String, imported: String, vehicle: String, pa
 		_error = "No embedded Basis textures found."
 		return
 	receipt["converted"] = _basis
+	receipt["deduplicated"] = _aliases.size()
+	# Apply the projected aliases only after hashing every original material
+	# property. Any setter side effect must fail the fresh-process comparison.
+	for binding in _bindings:
+		binding.material.set(binding.slot, binding.texture)
+		if binding.material.get(binding.slot) != binding.texture:
+			_error = "Cannot bind shared material texture."
+			return
 	receipt["compressed_scene"] = _compress
 	var candidate := output.path_join(SCENE)
 	if ResourceSaver.save(scene, candidate, ResourceSaver.FLAG_COMPRESS if _compress else 0) != OK:
@@ -84,7 +95,7 @@ func _cook(output: String, source: String, imported: String, vehicle: String, pa
 	receipt["artifact_sha256"] = FileAccess.get_sha256(candidate)
 	_write(output.path_join(RECEIPT), receipt)
 	if _error.is_empty():
-		print("Home native textures cooked ", _basis, " embedded textures; use --verify in a new process.")
+		print("Home native textures cooked ", _basis, ", deduplicated ", _aliases.size(), ". Use --verify in a new process.")
 
 
 func _verify(output: String, source: String, imported: String, vehicle: String, paint: String) -> void:
@@ -107,7 +118,9 @@ func _verify(output: String, source: String, imported: String, vehicle: String, 
 	var actual := {}
 	var scene := _read(candidate, false, actual)
 	if not _error.is_empty(): return
-	if _basis != 0 or receipt.get("graph") != actual.graph or receipt.textures.size() != actual.textures.size():
+	# Compare the entire ordered inventory as JSON numbers, including the byte
+	# counts used for memory admission. Verification never rewrites references.
+	if _basis != 0 or receipt.get("graph") != actual.graph or receipt.get("textures") != JSON.parse_string(JSON.stringify(actual.textures)):
 		_error = "The resource graph, texture format or mip bytes differ from the original."
 		return
 	var root_node := scene.instantiate()
@@ -143,6 +156,9 @@ func _visit(value: Variant, convert: bool, path: String) -> void:
 	if not _error.is_empty(): return
 	_token(typeof(value))
 	if value is Resource:
+		if _aliases.has(value):
+			_error = "A shared texture also has a non-material reference at " + path
+			return
 		if _seen.has(value):
 			_token(_seen[value])
 			return
@@ -163,7 +179,15 @@ func _visit(value: Variant, convert: bool, path: String) -> void:
 		names.sort()
 		_token(names)
 		for name in names:
-			_visit(value.get(name), convert, path + "." + str(name))
+			if not _error.is_empty(): return
+			var child: Variant = value.get(name)
+			if convert and value is BaseMaterial3D and child is PortableCompressedTexture2D \
+					and name.ends_with("_texture") and not name.contains("/"):
+				var canonical := _material_texture(child)
+				if canonical != child:
+					_bindings.append({material = value, slot = name, texture = canonical})
+					child = canonical
+			_visit(child, convert, path + "." + str(name))
 	elif value is Array:
 		_token(value.size())
 		for i: int in value.size(): _visit(value[i], convert, path + "[%d]" % i)
@@ -187,20 +211,54 @@ func _visit(value: Variant, convert: bool, path: String) -> void:
 		_token(value)
 
 
-func _texture(texture: PortableCompressedTexture2D, convert: bool) -> void:
-	var image := texture.get_image()
-	if image == null or image.is_empty():
-		_error = "Missing renderer texture readback."
-		return
-	var data := image.get_data()
+## Restrict the exception to immutable, unscripted material textures. Compare
+## the original Basis stream (including its flags) as well as the device result.
+## The first occurrence is visited immediately and owns the inventory entry.
+func _material_texture(texture: PortableCompressedTexture2D) -> PortableCompressedTexture2D:
+	if _aliases.has(texture): return _aliases[texture]
+	if _seen.has(texture) or texture.resource_local_to_scene or texture.get_script() != null \
+			or not texture.get_meta_list().is_empty() or texture.get_compression_mode() != PortableCompressedTexture2D.COMPRESSION_MODE_BASIS_UNIVERSAL:
+		return texture
+	var source: PackedByteArray = texture.get("_data")
+	if source.is_empty():
+		_error = "Missing embedded Basis buffer."
+		return texture
+	var key := [_sha256(source), texture.resource_name, texture.size_override, texture.keep_compressed_buffer]
+	if not _pool.has(key):
+		_pool[key] = {texture = texture, index = _textures.size()}
+		return texture
+	var first: Dictionary = _pool[key]
+	if _readback(texture, texture.get_image()) != _textures[first.index]:
+		_error = "Identical Basis inputs have different renderer readbacks."
+		return texture
+	_aliases[texture] = first.texture
+	return first.texture
+
+
+func _sha256(data: PackedByteArray) -> String:
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(data)
-	# Includes mip offsets, alpha/normal channel format and every compressed byte.
-	_textures.append({"w": image.get_width(), "h": image.get_height(), "format": image.get_format(),
-		"mips": image.get_mipmap_count(), "bytes": data.size(), "sha256": hash.finish().hex_encode()})
-	_token(_textures.back())
-	_token([texture.get_format(), texture.get_width(), texture.get_height(), texture.has_alpha(), texture.get_mipmap_count()])
+	return hash.finish().hex_encode()
+
+
+func _readback(texture: PortableCompressedTexture2D, image: Image) -> Dictionary:
+	if image == null or image.is_empty():
+		_error = "Missing renderer texture readback."
+		return {}
+	var data := image.get_data()
+	# Include both the underlying mip chain and the public texture dimensions.
+	return {"w": image.get_width(), "h": image.get_height(), "format": image.get_format(),
+		"mips": image.get_mipmap_count(), "bytes": data.size(), "sha256": _sha256(data),
+		"surface": [texture.get_format(), texture.get_width(), texture.get_height(), texture.has_alpha(), texture.get_mipmap_count()]}
+
+
+func _texture(texture: PortableCompressedTexture2D, convert: bool) -> void:
+	var image := texture.get_image()
+	var info := _readback(texture, image)
+	if info.is_empty(): return
+	_textures.append(info)
+	_token(info)
 	if texture.get_compression_mode() != PortableCompressedTexture2D.COMPRESSION_MODE_BASIS_UNIVERSAL: return
 	_basis += 1
 	if not convert: return
