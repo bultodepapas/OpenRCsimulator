@@ -142,7 +142,12 @@ The lamps follow the club's night factor (profile, activation, dusk curve). Low 
 
 **Checks.** [`test_runway_lamps.gd`](../../../../app/tests/test_runway_lamps.gd) 96 checks: counts and colours from the data, threshold faces green outward and red inward, REIL placement, height and flash waveform, beacon rate, lobe and colour alternation, day/night switching and the hand-over of the pools, reduced flashes, ray-tracing owner and families. Unchanged and passing: `test_landscape_lighting` 118, `test_club_fixture_receivers`, `test_rt_lights` 149, `test_rt_light_priority` 76, `test_fireflies` 24, `test_rt_flight_session` 47.
 
-<!-- RUNWAY-CAPTURES -->
+**Captures.** RTX 3090 workstation, ray-tracing lane (Full High), 1920×1080, dark night with the club lights on, 30 m up, wind 1 m/s. Runs 32–36; every step exited by itself, except one hung run-32 start that broke on another session's half-edited scenery scripts; it was closed by hand and rerun.
+- The runway view (camera 5 m up at the pilot, looking north-east along the runway) shows each stake's own pool on the turf.
+- The REIL pair flashes at the far end; they are dark at 8.50 s and lit at 8.09 s.
+- With `--runway-lamps=off`, the stakes are bare points.
+- The beacon lens flashes white at 8.00 s and green at 10.00 s, with the eye at the pilot station, and is dark with the beams side-on.
+
 
 ## Aircraft anti-collision beacon
 
@@ -166,6 +171,9 @@ Unchanged and passing: `test_lighting_lamp_wash` 109, `test_rt_lights` 149, `tes
 - At the beacon peak (9.53 s) a red point stands on the fin top above the white tail light, with the tip strobes dark.
 - At 10.02 s the tip strobes fire with the beacon dark.
 - The close-up shows the red dome lens.
+
+![Stik at night, chase and close-up: the red fin beacon at its peak over the white tail light; the white tip strobes firing with the beacon dark; the beacon's dome lens](aircraft-beacon-2026-12-13.jpg)
+
 - Its light falls on little of its own airframe, because it sits above it, as on a real fin-top beacon.
 
 ## Owner review: tone and strength
@@ -174,7 +182,7 @@ Unchanged and passing: `test_lighting_lamp_wash` 109, `test_rt_lights` 149, `tes
 
 | Light | Before | After | Why |
 | --- | --- | --- | --- |
-| Mast floods (4) | 8,000 cd, 4,000 K | 4,000 cd, 3,500 K | The data's own sweep is 4,000–8,000 cd; its upper end washed the whole field. The windsock flood is also 3,500 K. |
+| Mast floods (4) | 8,000 cd, 4,000 K, display cap 800 | 4,000 cd, 3,500 K, display cap 400 | The data's own sweep is 4,000–8,000 cd; its upper end washed the whole field. At night exposure the art-directed cap (`RUNWAY_SPOT_DISPLAY_CAP`), not the candela, set the brightness: halving the candela alone left the field as bright (run 35), so the cap was halved too. The windsock flood is also 3,500 K. |
 | Runway edge stakes | 4,000 K | 2,850 K | The warm "aviation white" of an incandescent edge light. |
 | Threshold stakes | Green omni light | Green face toward the approach, red face toward the runway | How a real threshold/end light indicates; the stake optics already drew it. |
 | Landing light (airplanes, helicopter) | 2,000 cd (1,800 cd), about 5,700 K | 700 cd, about 4,800 K | A 3 W LED, about 150 lm, behind a 15° lens; neutral white. |
@@ -183,7 +191,11 @@ Unchanged and passing: `test_lighting_lamp_wash` 109, `test_rt_lights` 149, `tes
 
 Placement checked against the field data: the edge stakes stand 0.4 m outside the 12 m runway, at 20 m spacing along its 100 m. The threshold rows stand 1 m beyond each end. The REIL heads stand 1.2 m outboard of the edge rows and 1.5 m before the thresholds.
 
-<!-- REVIEW-CAPTURES -->
+Captures (runs 33 → 36, same view and frame, REIL lit): the floodlit field reads about a third darker and warmer (mean red level over the field 79 → 52, blue 22 → 4.5); the edge stakes stand out as warm points with their own pools; the threshold rows read green outward and red inward; the REIL heads are round.
+
+![Runway view before (run 33, left) and after the review (run 36, right), with the far runway end enlarged below](runway-lamps-review-2026-12-13.jpg)
+
+![Aerodrome beacon lens at the white flash, before (square) and after (round glow)](aerodrome-beacon-lens-2026-12-13.jpg)
 
 ## Sources
 
@@ -199,3 +211,6 @@ Placement checked against the field data: the edge stakes stand 0.4 m outside th
 - Cost not yet measured. Expected small: one native call, at most 64 quads and 4 lights per frame.
 - A close-range view (FPV or close-up through a meadow site at night) to show the flash's light on leaves and its traced occlusion.
 - The official engine shows fireflies only on native-physics flights, because the class comes from the native kernel; other flights have none.
+- Runway lamps, aircraft beacon and the tone review: owner flight review owed. Values stay estimates: floods 4,000 cd behind an art-directed display cap, landing light 700 cd, beacon 15,000 cd per beam, stake 5 cd, REIL 40 cd.
+- The fin beacon does not follow rudder deflection. It is seated on the fixed fin skin, and a model whose fin top is the rudder horn would show it beside the moving part.
+- Cost of the 34 runway lamps is not measured; the ray-tracing controller already selects the 16 it traces.

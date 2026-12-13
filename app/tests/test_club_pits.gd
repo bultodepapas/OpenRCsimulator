@@ -203,6 +203,14 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 			inspected_tails[mesh.resource_path] = true
 			_check_tail(mesh, key, false)
 			_check_tail(mesh, key, true)
+			if tier != "lightweight" and paint == "":
+				var covering_size := 0
+				for surface in mesh.get_surface_count():
+					var film := mesh.surface_get_material(surface) as ShaderMaterial
+					if film and film.shader.resource_path == "res://scenery/club_stik_covering.gdshader":
+						var print_texture := film.get_shader_parameter("covering") as Texture2D
+						if print_texture: covering_size = print_texture.get_width()
+				check(covering_size >= (1024 if tier == "detailed" else 512), "factory film atlas " + key)
 			if configuration == "assembled" and id == Pits.Catalog.DEFAULT_ID:
 				_check_wheels(mesh, Pits.Models.info(id).ground_wheel_contacts)
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
