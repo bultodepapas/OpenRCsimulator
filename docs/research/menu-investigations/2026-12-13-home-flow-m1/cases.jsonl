@@ -1,0 +1,11 @@
+{"seq": 0, "action": "setup", "vehicle": "jensen-das-ugly-stik-60", "skin": ""}
+{"seq": 1, "action": "next", "vehicle": "stik-electric-6s", "skin": ""}
+{"seq": 2, "action": "next", "vehicle": "gp-extra-300s-60", "skin": ""}
+{"seq": 3, "action": "next", "vehicle": "extra-300-electric", "skin": ""}
+{"seq": 4, "action": "previous", "vehicle": "gp-extra-300s-60", "skin": ""}
+{"seq": 5, "action": "row", "vehicle": "sebart-avanti-s-a200-p100rx", "skin": ""}
+{"seq": 6, "action": "paint", "vehicle": "sebart-avanti-s-a200-p100rx", "skin": "elan_35"}
+{"seq": 7, "action": "row", "vehicle": "f4u-corsair-250", "skin": ""}
+{"seq": 8, "action": "paint", "vehicle": "f4u-corsair-250", "skin": "three_tone"}
+{"seq": 9, "action": "row", "vehicle": "mt8-bisonte", "skin": ""}
+{"seq": 10, "action": "paint", "vehicle": "mt8-bisonte", "skin": "azul_glaciar"}

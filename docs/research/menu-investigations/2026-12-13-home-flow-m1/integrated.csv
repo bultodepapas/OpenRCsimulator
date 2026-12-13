@@ -1,0 +1,11 @@
+arm,seq,action,vehicle,paint,outcome,first_home_ms,cover_extra_ms,ready_at_install,dispatch_interval_ms,feedback_ms,draw_ms,worst_gap_ms,model_hit,scene_wait_ms,build_to_pose_ms,geometry_to_commit_ms,repaint_ms,paint_jobs,route,roots,retained_estimate,in_flight_estimate,promotions,skipped,static_bytes,video_bytes
+candidate-integrated-b,1,next,stik-electric-6s,,drawn,7317.31,771.07,2,0.0,57.36,57.36,57.95,1,,,,,0,live,3,131744430,0,0,1,392209046,1022148608
+candidate-integrated-b,2,next,gp-extra-300s-60,,drawn,7317.31,771.07,2,527.18,69.08,69.08,70.07,1,,,,,0,live,3,131744430,0,0,2,392494862,1022148608
+candidate-integrated-b,3,next,extra-300-electric,,drawn,7317.31,771.07,2,535.45,64.25,1211.55,385.06,0,443.09,384.86,308.83,,0,live,3,131744430,0,0,3,452277067,1122811904
+candidate-integrated-b,4,previous,gp-extra-300s-60,,drawn,7317.31,771.07,2,1702.82,57.29,57.29,57.84,1,,,,,0,live,3,169869312,0,0,5,449604536,1156366336
+candidate-integrated-b,5,row,sebart-avanti-s-a200-p100rx,,drawn,7317.31,771.07,2,562.96,136.88,701.82,137.73,0,307.39,127.54,125.12,,0,live,3,169869312,0,0,7,467135817,1290584064
+candidate-integrated-b,6,paint,sebart-avanti-s-a200-p100rx,elan_35,drawn,7317.31,771.07,2,1229.51,29.76,692.48,662.72,0,4.2,,,56.47,0,live,3,178257920,0,0,17,481825306,1290584064
+candidate-integrated-b,7,row,f4u-corsair-250,,drawn,7317.31,771.07,2,1208.89,83.5,2581.45,198.16,0,2164.35,198.05,125.89,,0,live,3,178257920,0,0,18,430456263,1424801792
+candidate-integrated-b,8,paint,f4u-corsair-250,three_tone,drawn,7317.31,771.07,2,3088.66,32.8,1448.35,274.49,0,1007.14,274.38,127.86,,0,live,3,178257920,0,0,20,461160779,1559019520
+candidate-integrated-b,9,row,mt8-bisonte,,drawn,7317.31,771.07,2,1962.98,20.44,176.02,69.89,0,21.9,63.88,62.7,,0,live,3,178257920,0,1,21,447235496,1559019520
+candidate-integrated-b,10,paint,mt8-bisonte,azul_glaciar,drawn,7317.31,771.07,2,662.93,28.22,46.91,29.07,0,0.31,,,6.48,0,live,3,178257920,0,1,21,447079628,1559019520
