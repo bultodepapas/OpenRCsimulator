@@ -4,7 +4,7 @@
 
 [Statistics upgrade sequence](../../plans/flight-statistics-upgrade.md) · [Achievement plan](../../plans/aircraft-achievements.md) · [Current behavior](../../FLIGHT-STATISTICS.md) · [Metric contract](../../plans/flight-statistics.md#3-metric-dictionary) · [Audited revision d623cb04](https://github.com/bultodepapas/OpenRCsimulator/tree/d623cb04a0e0f580a1542076744a2a7e1f0c4bcf)
 
-**Yes, for the Corsair.** Its ledger already stores the evidence for all four finishes. Add one derived crash measure, an exact time comparison and a read model that exposes only saved progress. Address the session and admission defects before awards become visible. The blimp needs its own observer. Its flight recorder alone cannot establish equivalent statistics.
+**Follow-up** · [Executable audit, corrected findings and timing data](45229b16-review.md) on `45229b16`. The ledger can support the first four Corsair finishes once the store and individual contributions are verified. A structurally readable total alone is insufficient. The blimp needs a separate observer.
 
 This review followed the production calls, validators, fixtures and existing performance reports at the revision above. Source findings below are reproducible paths or missing contracts. They are not claims that a player encountered the issue. The arithmetic experiment ran separately. Godot, GPU captures, hardware profiling, upgrade and human acceptance were not run for this audit.
 
@@ -116,7 +116,7 @@ S9–S15 were traced at [cf1e9bfb](https://github.com/bultodepapas/OpenRCsimulat
 
 ### S11 · Publication can succeed before an operation reports failure
 
-**P0 · Fault-injection case.** [After rename](../../../app/statistics/store.gd#L202-L209) the store updates its data before the `after_snapshot_publish` interruption can return failure. [Reset](../../../app/statistics/service.gd#L705-L719) retains the prior service epoch on failure. [The next commit](../../../app/statistics/store.gd#L161-L165) accepts equal sequence and [checks retained IDs](../../../app/statistics/store.gd#L774-L781). A stale candidate can undo a published reset. This hook models uncertainty. It does not establish how frequently real storage fails.
+**P0 · Corrected after reproduction.** [Publication](../../../app/statistics/store.gd#L202-L209) can succeed while [reset](../../../app/statistics/service.gd#L705-L719) returns failure. The [interruption hook](../../../app/statistics/store.gd#L1099-L1106) also disables writes. The attempted successor was refused and a fresh open retained the new epoch. Separately, after a **successful** reset, a writable [commit](../../../app/statistics/store.gd#L149-L179) accepted a prior snapshot with the same sequence and retained IDs, reverting the epoch. This demonstrates a missing guard at the store boundary. A player-facing race remains unproven. See [S17](45229b16-review.md#s17-save-transitions).
 
 **Test.** Interrupt a pilot reset after publish. Attempt a checkpoint with the prior epoch, then retry the same reset. Require reconciliation under lock before any successor, one epoch increment after reopen and no duplicate response. Repeat for aircraft reset, final save, recovery and each deletion receipt state. An acknowledged fence always wins.
 

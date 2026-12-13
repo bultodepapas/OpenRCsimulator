@@ -8,7 +8,7 @@ A pilot returns to Home with nine successful Corsair landings. On the next fligh
 
 [Rewards](#the-first-four-finishes) · [Save behavior](#progress-and-files) · [GLB capacity](#raise-the-glb-limit-and-keep-the-gallery-independent) · [Delivery sequence](#delivery-sequence) · [Acceptance cards](#acceptance-cards) · [Other aircraft and blimp](#beyond-the-first-corsair)
 
-Start with this complete journey. A second copy of the flight detector or a separate writable inventory would give us two ways to disagree with Statistics. The existing local flight history can prove all four initial rewards.
+Start with this complete journey. A second copy of the flight detector or a separate writable inventory would give us two ways to disagree with Statistics. Use the existing local history for all four initial rewards once [saved identity, recovery and metric checks](flight-statistics-upgrade.md) pass. The [executable audit](../research/flight-statistics/45229b16-review.md) shows why a valid file and a displayed total alone cannot authorize paint.
 
 **Five additional designs are selected.** [Sun Eater](aircraft-effects.md#e1-sun-eater) leads The Last White Bird, The Pilot Inside, Reactor Green and Private Thunderstorm. The [separate engineering plan](aircraft-effects.md) owns their visual effects, new geometry reviews, fallbacks and qualification. Their [trial thresholds](aircraft-effects.md#e7-proposed-achievement-bindings) remain open. Sun Eater can enter optical prototyping now. Gold remains the first production check of saved access.
 
