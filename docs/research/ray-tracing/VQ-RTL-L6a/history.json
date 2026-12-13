@@ -1,0 +1,307 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "cut": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "exposure": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "first": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0342960042258115,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0342960042258115,
+      "uncovered": 0
+    },
+    "gap": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "hold": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0307785375813284,
+      "invalid": 0,
+      "reused": 61312,
+      "spatial": 0.0339754525936386,
+      "uncovered": 0
+    },
+    "hold2": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0307785375813284,
+      "invalid": 0,
+      "reused": 61312,
+      "spatial": 0.0339754525936386,
+      "uncovered": 0
+    },
+    "instance": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "light": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "mode": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "moving": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 2320,
+      "history": 0.0256732591162879,
+      "invalid": 0,
+      "reused": 56672,
+      "spatial": 0.0344117457382991,
+      "uncovered": 2320
+    },
+    "pan": {
+      "dx": 0.999755859375,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0244232469123606,
+      "invalid": 0,
+      "reused": 61191,
+      "spatial": 0.0333661541332259,
+      "uncovered": 0
+    },
+    "pan_back": {
+      "dx": -0.999755859375,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0226515292208313,
+      "invalid": 0,
+      "reused": 61216,
+      "spatial": 0.0324342989083097,
+      "uncovered": 0
+    },
+    "restart": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0342960042258115,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0342960042258115,
+      "uncovered": 0
+    },
+    "secondary": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "seek": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "settle": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 2320,
+      "history": 0.0237672773468542,
+      "invalid": 0,
+      "reused": 59056,
+      "spatial": 0.0348970569197066,
+      "uncovered": 0
+    },
+    "settle2": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0238162931404321,
+      "invalid": 0,
+      "reused": 59056,
+      "spatial": 0.0342431108083953,
+      "uncovered": 0
+    },
+    "size": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    },
+    "uncover": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 2320,
+      "history": 0.0249006249094415,
+      "invalid": 0,
+      "reused": 56672,
+      "spatial": 0.0329929396410677,
+      "uncovered": 2320
+    },
+    "world": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "dynamic": 0,
+      "history": 0.0328500744229595,
+      "invalid": 0,
+      "reused": 0,
+      "spatial": 0.0328500744229595,
+      "uncovered": 0
+    }
+  },
+  "checks": {
+    "cut_valid": {
+      "ok": true
+    },
+    "denoise": {
+      "ok": true
+    },
+    "disocclusion": {
+      "ok": true
+    },
+    "exposure_valid": {
+      "ok": true
+    },
+    "first": {
+      "ok": true
+    },
+    "first_valid": {
+      "ok": true
+    },
+    "gap_valid": {
+      "ok": true
+    },
+    "history": {
+      "ok": true
+    },
+    "hold2_valid": {
+      "ok": true
+    },
+    "hold_valid": {
+      "ok": true
+    },
+    "instance_valid": {
+      "ok": true
+    },
+    "light_valid": {
+      "ok": true
+    },
+    "mode_valid": {
+      "ok": true
+    },
+    "moving": {
+      "ok": true
+    },
+    "moving_valid": {
+      "ok": true
+    },
+    "pan": {
+      "ok": true
+    },
+    "pan_back_valid": {
+      "ok": true
+    },
+    "pan_valid": {
+      "ok": true
+    },
+    "restart": {
+      "ok": true
+    },
+    "restart_valid": {
+      "ok": true
+    },
+    "secondary_valid": {
+      "ok": true
+    },
+    "seek_valid": {
+      "ok": true
+    },
+    "settle2_valid": {
+      "ok": true
+    },
+    "settle_valid": {
+      "ok": true
+    },
+    "size_valid": {
+      "ok": true
+    },
+    "uncover_valid": {
+      "ok": true
+    },
+    "world_valid": {
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "history_bytes": 66355200,
+  "ok": true,
+  "step": "VQ-RTL-L6b post-opaque motion",
+  "driver": "621.40",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "editor_sha256": "0274ff0df967fdc4ed41f2fda43eaffec3901f0de68d23b6d02a8bd061bc5baf",
+  "region_xywh": [
+    0,
+    524,
+    1920,
+    32
+  ],
+  "spatial_regression_uranio": "2026-12-13T18:16:17Z"
+}

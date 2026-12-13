@@ -15,10 +15,19 @@ class Spatial extends LitReflectionFixture.LinearRegions:
 		access_resolved_depth = true
 		needs_normal_roughness = true
 
+	func _source() -> String:
+		return FileAccess.get_file_as_string("res://realism/l6a_spatial.glslinc")
+
+	func _extend(_items: Array[RDUniform], _buffers: RenderSceneBuffersRD) -> void:
+		pass
+
+	func _extra_params() -> PackedByteArray:
+		return PackedByteArray()
+
 	func prepare() -> void:
 		rd = RenderingServer.get_rendering_device()
 		var source := RDShaderSource.new()
-		source.source_compute = FileAccess.get_file_as_string("res://realism/l6a_spatial.glslinc")
+		source.source_compute = _source()
 		var spirv := rd.shader_compile_spirv_from_source(source, false)
 		if not spirv.compile_error_compute.is_empty():
 			failure = spirv.compile_error_compute
@@ -73,6 +82,9 @@ class Spatial extends LitReflectionFixture.LinearRegions:
 				_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER,3,grid),
 				_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER,4,output),
 				_uniform(RenderingDevice.UNIFORM_TYPE_IMAGE,5,buffers.get_color_layer(0))]
+		_extend(uniforms,buffers)
+		if not failure.is_empty():
+			return
 		var bindings := rd.uniform_set_create(uniforms,shader,0)
 		if not bindings.is_valid():
 			failure = "Missing bindings"
@@ -83,7 +95,8 @@ class Spatial extends LitReflectionFixture.LinearRegions:
 		for stage in 4:
 			var params := coordinates.duplicate()
 			params.append_array(PackedInt32Array([stage,524,HEIGHT_ROWS,-17 if key == "thin" else 17]).to_byte_array())
-			rd.compute_list_set_push_constant(list,params,32)
+			params.append_array(_extra_params())
+			rd.compute_list_set_push_constant(list,params,params.size())
 			if stage < 3:
 				rd.compute_list_dispatch(list,120,68,1)
 				rd.compute_list_add_barrier(list)

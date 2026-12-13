@@ -37,3 +37,13 @@ Diffuse RMSE in linear radiance relative to 512 inline directions per pixel, wit
 A full-resolution ray at a detected mirror discontinuity corrected 32 errors in the first near test. A 2.5 mm blocker placed between cells escaped that detector entirely. The thin test counts 32 wrong pixels without the guard and zero with the inline mirror. Keep mirrors inline for unknown content. The restored near strip repeated exactly. No Khronos validation or synchronization errors were reported.
 
 This tests the opaque diagnostic buffer in one fixed orthographic view. It omits material integration, colour composition, transparency and live timing. The inline and filtered arms share intersection code. The higher count is a sampling check only.
+
+## L6b post-opaque motion
+
+[Windows results](history.json) · [Run](../../../../research/performance/raytracing/realism/README.md#static-receiver-history)
+
+The RTX 3090 passed 27 checks over 20 measured frames. The two history buffers use 66,355,200 bytes together. The first MSAA motion sample measured +0.99976 pixels when the camera moved right one pixel. Reprojection used current pixel plus motion. The pan reused 61,191 of 61,440 pixels and reduced diffuse RMSE from 0.03352 to 0.02464 against the 512-direction estimate.
+
+Moving the raised surface in both directions uncovered 2,320 pixels each time. No newly visible, moving or mixed pixel reused history. Moving a secondary blocker reset the full history. A skipped draw reset it too. Restoring the opening state and rendering twice reproduced both full measured strips exactly. The unmodified spatial controls on Uranio repeated after integration.
+
+This experiment uses one orthographic view, unjittered integer translations and a stable receiver material per surface. The fixture injects revision changes for cuts, lighting, exposure, seek, world, size, mode and instance replacement. It does not exercise a real resize or seek. A change in either secondary transform invalidates the whole view. Per-hit motion rejection, real camera jitter and live material identity remain open.

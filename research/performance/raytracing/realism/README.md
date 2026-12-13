@@ -240,3 +240,7 @@ python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
 ```
 
 [Measured disagreement and limitations](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md)
+
+## Static receiver history
+
+Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)

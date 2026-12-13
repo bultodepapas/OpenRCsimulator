@@ -26,6 +26,9 @@ layout(set=0,binding=5,rgba16f) uniform writeonly image2D diagnostic;
 layout(push_constant,std430) uniform Params {
 	vec4 camera; // near, far, height, vertical span
 	ivec4 mode; // pass, readback row, readback height, seed
+#ifdef REPROJECT
+	vec4 view; // camera world X, sample number, allow history, exposure
+#endif
 } pc;
 
 int index_of(ivec2 tile) { return tile.y * (textureSize(depths).x / 2) + tile.x; }
@@ -38,6 +41,9 @@ void decode(ivec2 p, int sample_id, out vec4 nr, out vec4 pos) {
 	vec3 v = packed_nr.xyz * 2.0 - 1.0;
 	nr = vec4(normalize(vec3(v.x,v.z,-v.y)),roughness);
 	vec2 xz = (vec2(p) + 0.5 - vec2(textureSize(depths))*0.5) * pc.camera.w / float(textureSize(depths).y);
+	#ifdef REPROJECT
+	xz.x += pc.view.x;
+#endif
 	float y = pc.camera.z - mix(pc.camera.y,pc.camera.x,z);
 	pos = vec4(xz.x,y,xz.y,z == 0.0 ? 0.0 : (moving ? 2.0 : 1.0));
 }
@@ -58,9 +64,14 @@ float trace_distance(vec3 origin, vec3 dir) {
 			6.0 : rayQueryGetIntersectionTEXT(q,true);
 }
 
-float phase(ivec2 pixel) {
+float phase(ivec2 pixel, bool accumulating) {
 	uint h = uint(pixel.x) + uint(pixel.y)*65537u + uint(abs(pc.mode.w));
 	h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+	#ifdef REPROJECT
+	// Digitally shifted first Sobol dimension for the accumulating diffuse signal.
+	uint sequence = accumulating ? uint(pc.view.y) : 0u;
+	h ^= bitfieldReverse(sequence ^ (sequence >> 1u));
+#endif
 	return float(h >> 8) / 16777216.0;
 }
 
@@ -98,7 +109,7 @@ void reduce_trace(ivec2 tile) {
 	if (!valid) { s.w = 0.0; }
 	cells[index].normal_roughness = n;
 	cells[index].position_class = s;
-	cells[index].raw = evaluate(n,s,4,phase(p));
+	cells[index].raw = evaluate(n,s,4,phase(p,s.w == 1.0));
 }
 
 void filter_pass(ivec2 tile, int stride) {
@@ -125,6 +136,8 @@ void filter_pass(ivec2 tile, int stride) {
 	else { cells[index].last = result; }
 }
 
+// L6B_FUNCTIONS
+
 void resolve(ivec2 p) {
 	int index = index_of(p/2);
 	vec4 n,s;
@@ -145,7 +158,7 @@ void resolve(ivec2 p) {
 			decode(p,k,m,t);
 			t.xz += (LOCATIONS[k]-0.5)*pc.camera.w/float(textureSize(depths).y);
 			coverage += 0.25 * float(m.w > 0.5);
-			vec2 inline_pair = evaluate(m,t,4,phase(p)).xy;
+			vec2 inline_pair = evaluate(m,t,4,phase(p,false)).xy;
 			estimate += inline_pair.xxy*0.25;
 			if (measure) {
 				inline_control += inline_pair.x*0.25;
@@ -184,18 +197,30 @@ void resolve(ivec2 p) {
 		}
 		if (measure) {
 			reference = evaluate(n,s,128,0.37).xy;
-			inline_control = evaluate(n,s,4,phase(p)).x;
+			inline_control = evaluate(n,s,4,phase(p,s.w == 1.0)).x;
 			converged = evaluate(n,s,512,0.83).x;
 		}
 	}
+	#ifdef REPROJECT
+	vec4 reuse = accumulate_diffuse(p,n,s,edge,estimate.y);
+#endif
 	if (measure) {
 		int r = (p.y-pc.mode.y)*textureSize(depths).x+p.x;
 		records[r].guide = vec4(s.y,n.y,coverage,inline_control);
+		#ifdef REPROJECT
+		records[r].comparison = reuse;
+		records[r].guide.w = converged;
+#else
 		records[r].comparison = vec4(converged,unguarded,0,0);
+#endif
 		records[r].estimate = vec4(estimate,n.w);
 		records[r].reference = vec4(reference,s.w,edge ? 1.0 : (refine ? 2.0 : 0.0));
 	}
+	#ifdef REPROJECT
+	imageStore(diagnostic,p,vec4(estimate.x,reuse.x,estimate.z,1));
+#else
 	imageStore(diagnostic,p,vec4(estimate,1));
+#endif
 }
 
 void main() {
