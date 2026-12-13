@@ -175,7 +175,8 @@ func _distance_levels(mesh: ArrayMesh, keys: Array) -> ArrayMesh:
 			# Split UV islands otherwise leave thousands of triangles per casting
 			# at every distance. Reuse the full-resolution vertices and material.
 			var far := arrays.duplicate()
-			if not Reduce.run(reducer, "--engine", far): return null
+			var mode := "--exhaust" if material.resource_name == "M_RT_Muffler" else "--engine"
+			if not Reduce.run(reducer, mode, far): return null
 			lods[ENGINE_LOD_ERROR_M] = far[Mesh.ARRAY_INDEX]
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 		result.surface_set_material(s, material)
