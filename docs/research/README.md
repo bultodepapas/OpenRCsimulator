@@ -298,7 +298,7 @@ Use [family research](p51-family-research.md), the [P-51 flight-realism brief](p
 
 ### Menus and product shell
 
-[Menu investigations](menu-investigations/README.md) is the index for UI- and input-focused probes. Start with [UI-06d](menu-investigations/UI-06d/README.md) for the current interactive launch profile and [UI-20](menu-investigations/UI-20/README.md) for the shell audit. The [menu plan](../MENU-PLAN.md) and [redesign plan](../plans/menu-redesign.md) own follow-up work.
+[Menu investigations](menu-investigations/README.md) is the index for UI- and input-focused probes. See the [vehicle switching audit](menu-investigations/2026-12-13-vehicle-switching.md) for Home preview loading and cache behavior. Start with [UI-06d](menu-investigations/UI-06d/README.md) for the current interactive launch profile and [UI-20](menu-investigations/UI-20/README.md) for the shell audit. The [menu plan](../MENU-PLAN.md) and [redesign plan](../plans/menu-redesign.md) own follow-up work.
 
 ### Loading responsiveness
 
