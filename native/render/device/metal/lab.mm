@@ -3,6 +3,7 @@
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <QuartzCore/CATransaction.h>
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
 #include "../display.hpp"
@@ -55,6 +56,7 @@ id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library
 
 struct Window {
     DisplayOrder display;
+    CGDirectDisplayID output{};
     NSWindow* window = nil;
     CAMetalLayer* layer = nil;
     id<MTLTexture> offscreen = nil;
@@ -69,6 +71,8 @@ struct Window {
         [NSApp finishLaunching];
         NSScreen* screen = NSScreen.mainScreen;
         require(screen != nil,"display unavailable");
+        output = [screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
+        require(output && CGDisplayIsOnline(output) && !CGDisplayIsAsleep(output),"inactive display");
         const CGFloat scale = screen.backingScaleFactor;
         auto rect = NSMakeRect(0,0,width/scale,height/scale);
         window = [[NSWindow alloc] initWithContentRect:rect styleMask:(width == 2560 ? NSWindowStyleMaskBorderless : NSWindowStyleMaskTitled)
@@ -81,11 +85,19 @@ struct Window {
         layer.pixelFormat = colorFormat;
         layer.contentsScale = scale;
         layer.frame = window.contentView.bounds;
-        window.contentView.wantsLayer = YES;
         window.contentView.layer = layer;
+        window.contentView.wantsLayer = YES;
         layer.drawableSize = CGSizeMake(width,height);
-        [window center];
+        [window setFrameOrigin:NSMakePoint(NSMidX(screen.frame)-window.frame.size.width/2,
+                                           NSMidY(screen.frame)-window.frame.size.height/2)];
         [window orderFront:nil];
+        // There is no NSApplication.run loop to commit the initial layer tree.
+        [window displayIfNeeded];
+        [CATransaction flush];
+        require(window.contentView.layer==layer,"detached presentation layer");
+        const auto size = [screen convertRectToBacking:screen.frame].size;
+        std::cout << "screen_backing=" << size.width << 'x' << size.height
+                  << " internal=" << width << 'x' << height << '\n';
     }
     ~Window() { [window close]; }
 
@@ -94,6 +106,13 @@ struct Window {
         while (NSEvent* e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast
                              inMode:NSDefaultRunLoopMode dequeue:YES]) [NSApp sendEvent:e];
         require(window.visible && !window.miniaturized,"suspended window");
+        require([window.screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]==output &&
+                !CGDisplayIsAsleep(output),"changed or sleeping display");
+        auto view = window.contentView;
+        const auto content = [view convertRectToBacking:view.bounds].size;
+        require(content.width==width && content.height==height &&
+                NSContainsRect(window.screen.frame,[window convertRectToScreen:view.frame]),
+                "clipped or rescaled output");
     }
     id<CAMetalDrawable> acquire() {
         if (!window) return nil;
@@ -114,7 +133,7 @@ struct Window {
         return ready;
     }
 
-    void confirm(unsigned stamp, NSUInteger expected, std::future<DisplaySample>& receipt) {
+    DisplaySample feedback(std::future<DisplaySample>& receipt) {
         using namespace std::chrono;
         const auto deadline = steady_clock::now() + seconds(3);
         while (receipt.wait_for(milliseconds(2)) != std::future_status::ready) {
@@ -123,7 +142,46 @@ struct Window {
         }
         pollEvents();
         require((window.occlusionState & NSWindowOcclusionStateVisible) != 0, "occluded output");
-        display.confirm(std::cout, stamp, expected, receipt.get());
+        return receipt.get();
+    }
+    void prepareSurface(id<MTLCommandQueue> queue) {
+        // Establish presentation before assigning any flight frame to this layer.
+        for (unsigned i=0; i<3; ++i) @autoreleasepool {
+            auto drawable = acquire();
+            auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            auto color = pass.colorAttachments[0];
+            color.texture = drawable.texture;
+            color.loadAction = MTLLoadActionClear;
+            color.storeAction = MTLStoreActionStore;
+            color.clearColor = MTLClearColorMake(.42,.46,.49,1);
+            auto command = [queue commandBuffer];
+            [[command renderCommandEncoderWithDescriptor:pass] endEncoding];
+            auto expected = drawable.drawableID;
+            const auto w = drawable.texture.width, h = drawable.texture.height;
+            auto receipt = observe(drawable);
+            [command presentDrawable:drawable];
+            [command commit];
+            const auto shown = feedback(receipt);
+            [command waitUntilCompleted];
+            require(command.status==MTLCommandBufferStatusCompleted && shown.drawable==expected,
+                    "invalid startup drawable");
+            const auto precision = std::cout.precision();
+            std::cout << "startup=" << i << " drawable=" << shown.drawable
+                      << " host_seconds=" << std::setprecision(17) << shown.hostSeconds
+                      << " drawable_px=" << w << 'x' << h << '\n';
+            std::cout.precision(precision);
+            if (shown.hostSeconds==0) continue;
+            display.start(expected,shown);
+            return;
+        }
+        throw std::runtime_error("no visible startup frame");
+    }
+    void confirm(unsigned stamp, NSUInteger expected, std::future<DisplaySample>& receipt) {
+        const auto shown = feedback(receipt);
+        if (!(shown.hostSeconds>0))
+            std::cerr << "unpresented=" << stamp << " drawable=" << shown.drawable
+                      << " host_seconds=" << shown.hostSeconds << '\n';
+        display.confirm(std::cout, stamp, expected, shown);
     }
 };
 
@@ -333,6 +391,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible);
+    if (visible) window.prepareSurface(host.queue);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
     unsigned stamp = 0;
