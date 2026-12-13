@@ -45,6 +45,8 @@ The current research has gaps and source-quality limits documented in each repor
 
 ## Implementation evidence
 
+[CR-40 audit, 13 December 2026](CR-40-AUD-2026-12-13/README.md) covers the 13-profile price table, reproducible quote boundaries, wheel ledger fixes and remaining calibration work.
+
 [CR-40](CR-40/README.md) records the 2026-11-09 crash-cost handoff remediation: versioned financial children and fixed-wing game allowances, bounded accepted evidence, local assessment, scoped quotes, paired restore and preview-only release limits.
 
 [CR-33a](CR-33a/README.md) defines the measurements needed before structural or thermal outcomes can determine a bill. [CR-33b](CR-33b/README.md) verifies isolated impact-energy estimates and bounded allocations; it supplies no failure thresholds and does not close CR-07. [Report 03](03-rc-construction-material-joint-evidence.md) reviews relevant literature but accepts no installed-aircraft structural threshold.

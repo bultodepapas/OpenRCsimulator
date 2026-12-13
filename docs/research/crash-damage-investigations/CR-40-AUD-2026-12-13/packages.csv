@@ -1,0 +1,10 @@
+aircraft_id,package_id,package_usd_cents,same_contents_usd_cents,game_available,game_compatible,contents
+f4u-corsair-250,f4u-corsair-250-wing-pair-game-package,120000,130000,True,True,wing_left*1|wing_right*1
+jensen-das-ugly-stik-60,stik-complete-airframe-game-package,35000,43498,True,True,airframe_fuselage*1|airframe_tail*1|airframe_wing*1|control_hardware*1|engine_mount*1|fuel_tank*1|gear_main*1|gear_nose*1|spinner*1
+moonrunner-x99,moonrunner-x99-wing-pair-game-package,16000,18000,True,True,wing_left*1|wing_right*1
+p51d-mustang-120,p51d-mustang-120-wing-pair-game-package,120000,130000,True,True,wing_left*1|wing_right*1
+sebart-avanti-s-a200-p100rx,avanti-wing-set-game-package,90000,95000,True,True,wing_joiner*1|wing_left*1|wing_right*1
+stik-glow-55ax-2t,stik-complete-airframe-game-package,35000,43498,True,True,airframe_fuselage*1|airframe_tail*1|airframe_wing*1|control_hardware*1|engine_mount*1|fuel_tank*1|gear_main*1|gear_nose*1|spinner*1
+stik-glow-61fx-2t,stik-complete-airframe-game-package,35000,43498,True,True,airframe_fuselage*1|airframe_tail*1|airframe_wing*1|control_hardware*1|engine_mount*1|fuel_tank*1|gear_main*1|gear_nose*1|spinner*1
+stik-glow-fs64v-4t,stik-complete-airframe-game-package,35000,43498,True,True,airframe_fuselage*1|airframe_tail*1|airframe_wing*1|control_hardware*1|engine_mount*1|fuel_tank*1|gear_main*1|gear_nose*1|spinner*1
+turbo-lumber-evolution,lumber-pnp-game-reference,29999,45085,True,True,esc_main*1|fuselage_main*1|gear_main*1|gear_tail*1|motor_main*1|propeller_main*1|spinner_main*1|tail_servos*2|tail_surfaces*1|wing_main*1|wing_servos*4|wiring_lighting*1

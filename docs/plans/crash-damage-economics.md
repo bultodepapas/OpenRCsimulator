@@ -96,12 +96,13 @@ For film-only damage, `patch_area = (tear_length + 2×overlap)(tear_width + 2×o
 
 ## 7. Fleet rollout and configuration accounting
 
-Discover routes from the [aircraft catalog](../../app/app_state/aircraft_catalog.gd). CR-40 covers 11 fixed-wing routes, including three retained glow variants. Its eight selectable-airplane journeys and the constructed fleet fixtures have different evidence scopes. Legacy whole-build subtotals remain dated. A price allowance cannot establish commercial fit, physical strength or repairability.
+Discover routes from the [aircraft catalog](../../app/app_state/aircraft_catalog.gd). The [December audit](../research/crash-damage-investigations/CR-40-AUD-2026-12-13/README.md) covers 13 fixed-wing profiles, including three retained glow variants. The earlier eight selectable-airplane journeys retain their original scope. Legacy whole-build subtotals remain dated. A price allowance cannot establish commercial fit, physical strength or repairability.
 
 | Installation | Coverage decision or unresolved evidence |
 | --- | --- |
 | Jensen Stik and retained 61FX/55AX/FS-64V | The first two share priced hardware across different flight laws. The 55AX and FS-64V need guarded engine, silencer and prop substitutions. Three fuselage servos plus one central aileron servo are four physical units across three logical states. Generic Stik hardware uses price proxies. Confirm the exact historic build and 4.8 V fit before claiming installed SAVOX models. Four-stroke service and independent mount/load validation remain open. [CR-36a](../research/crash-damage-investigations/CR-36a/README.md) · [Servo plan](savox-servos.md) |
 | Electric Stik 6S, Extra 300S | The catalog 6S conversion has its own profile. Synthetic rigs and alternate-prop specimens remain `not_market_valued`. The Extra has independent mounts, gear, five servo proxies and an APC prop. Its partial historical dossier leaves airframe and engine/exhaust gaps. [CR-36b](../research/crash-damage-investigations/CR-36b/README.md) |
+| Extra 300 EP and Guaro3d Twin Porter | All 33 component prices are game estimates. Review the Extra’s APC 9x6E offer first. The Twin Porter’s single virtual rotor observation cannot identify which propeller, motor or spinner failed. Keep grouped counts explicit. |
 | P-51D and F4U | Price the DA-120 warbird’s paired gear/exhaust, ignition and radio by actual sold scope. Canister-body proxies leave headers and installed identity open. Corsair wing/gear revisions and core/ignition box contents remain provisional. [P-51 sourcing](../research/crash-damage-investigations/CR-36e/fleet.md) |
 | Avanti / Vantage | Match the 100 N P100-RX, wing halves/joiner or set, turbine installation extras and retract/brake package. A 200 N comparison or unverified A200 revision cannot qualify the installation. Retract outcomes need supported gear state. [Gear sources](../research/crash-damage-investigations/CR-36f/gear.md) |
 | Turbo Lumber and MoonRunner X99 | Lumber’s fictional foam installation uses labeled proxies. Bare wing excludes its four grouped servos. Distinguish PNP/BNF inclusions and the separate pack. MoonRunner’s motor-package adapter and mount plate have disjoint cost coverage. [Electric composites](../research/crash-damage-investigations/CR-36d/electric.md) |
@@ -112,6 +113,8 @@ Discover routes from the [aircraft catalog](../../app/app_state/aircraft_catalog
 [Player controls and supported-rest behavior](../CRASH-DAMAGE-PLAN.md#accident-costs-in-the-current-game) have one home. For release, verify an English/Spanish USD headline, partial subtotal versus complete estimate, affected parts, labor, source dates/ranges, pending inspection or thermal changes and itemized recovery. Keep cents in the breakdown and small headlines below US$100. Check focus, scrolling, pause, reduced motion, color-independent status and unobstructed continuing flight. Verify 1920×1080 first under the [display rules](../../AGENTS.md#display-resolution-priorities). The original 720p target is a 48–64 px headline at design scale and at least 32 px at the smallest supported scale. Incident replay, terminal resumption and owner readability acceptance remain open. [Report implementation](../../app/ui/accident_report.gd)
 
 ## 9. Delivery steps and acceptance
+
+Follow the [CR-40 audit sequence](../research/crash-damage-investigations/CR-40-AUD-2026-12-13/README.md#delivery-order) for ledger integrity, price review, contact calibration and cost-path profiling.
 
 | Step | Delivered boundary and remaining dependency |
 | --- | --- |

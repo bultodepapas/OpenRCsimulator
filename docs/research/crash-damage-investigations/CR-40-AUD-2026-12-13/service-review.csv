@@ -1,0 +1,17 @@
+aircraft_id,component_id,source,group_service_cents,installed_qty,full_group_parts_cents,difference_cents
+gp-extra-300s-60,engine_mount,strike_followup,2500,1,2000,500
+gp-extra-300s-60,spinner_main,probe_spinner_tip,2299,1,1000,1299
+gp-extra-300s-60,spinner_main,strike_followup,1200,1,1000,200
+jensen-das-ugly-stik-60,engine_mount,strike_followup,2500,1,2000,500
+jensen-das-ugly-stik-60,spinner,probe_spinner_tip,2299,1,1000,1299
+moonrunner-x99,motor_mount,strike_followup,2500,1,2000,500
+stik-electric-6s,item_motor_mount,strike_followup,2500,1,2000,500
+stik-electric-6s,item_prop_adapter,strike_followup,1200,1,1000,200
+stik-electric-6s,item_spinner_main,probe_spinner_tip,2299,1,1000,1299
+stik-glow-55ax-2t,engine_mount,strike_followup,2500,1,2000,500
+stik-glow-55ax-2t,spinner,probe_spinner_tip,2299,1,1000,1299
+stik-glow-61fx-2t,engine_mount,strike_followup,2500,1,2000,500
+stik-glow-61fx-2t,spinner,probe_spinner_tip,2299,1,1000,1299
+stik-glow-fs64v-4t,engine_mount,strike_followup,2500,1,2000,500
+stik-glow-fs64v-4t,spinner,probe_spinner_tip,2299,1,1000,1299
+turbo-lumber-evolution,spinner_main,strike_followup,1200,1,899,301
