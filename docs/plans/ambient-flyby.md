@@ -101,7 +101,7 @@ Require finite inputs and `v > c > 0`. For the bounded Club segment, clamp the t
 
 ## S4 · Keep the cost bounded
 
-Keep automatic crossings off on Low. The [Primis UHD 630 comparison](../research/scenery-investigations/SC-FLYBY-00/primis-low.md) measured cold presenter residency and active CPU work above the proposed allowances. Revisit Low after a separate lightweight installation meets those budgets and a complete Club crossing clears the frame-time gate.
+Keep automatic crossings off on Low. The [Primis UHD 630 comparison](../research/scenery-investigations/SC-FLYBY-00/primis-low.md) measured cold presenter residency and active CPU work above the proposed allowances. Revisit Low after a separate lightweight installation meets those budgets and a complete Club crossing clears the frame-time gate. On [Uranio with an RTX 3060 Ti](../research/scenery-investigations/SC-FLYBY-00/uranio-entry.md), Low/OpenGL reproduced a 643–652 ms first-appearance stall with a fresh profile. High/Vulkan stayed within 17.70 ms throughout all four enabled crossings.
 
 | Owner | Proposed change | Acceptance |
 | --- | --- | --- |
