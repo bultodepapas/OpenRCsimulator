@@ -64,6 +64,7 @@ func _run() -> void:
 	await _retry_and_leave()
 	await _end_flight_transaction()
 	await _incomplete_log_departure()
+	await _incomplete_log_trial()
 	await _workshop_recovery_transaction()
 	await _incumbent_statistics_modal()
 	_remove_fixture(directory)
@@ -291,6 +292,30 @@ func _incomplete_log_departure() -> void:
 			retry.custom_action.emit("continue")
 		await ui.settle()
 		check("acknowledged incomplete file permits the requested Hangar", app.flight == null and app.home != null and app.home._pages[1].visible)
+	await ui.close_app(app)
+
+
+func _incomplete_log_trial() -> void:
+	var app := await _make_app("trial-log")
+	var original: Node = app.flight
+	var log_file := FooterFailure.new(original.session)
+	original.flight_log = log_file
+	var path := scratch.path_join("trial.orfl")
+	check("trial recording starts", log_file.start(path) == OK)
+	app.open_pause()
+	app.open_workshop()
+	await ui.settle()
+	var editor: Node = app.screens.get_screen("workshop")
+	# Simulate a write failure before the user selects Test fly.
+	check("the incomplete recording still exists", log_file.stop("manual stop") != OK and FileAccess.file_exists(path))
+	var button: Button = editor.find_child("TestFly", true, false)
+	button.pressed.emit()
+	await ui.settle()
+	check("Test fly explains the incomplete file and retains the paused flight", app.flight == original
+		and app.screens.top() == editor and editor._status_label.text.contains(ProjectSettings.globalize_path(path)))
+	button.pressed.emit()
+	await ui.settle()
+	check("explicit second Test fly starts the trial", app.flight != original and not app.flight.workshop_trial.is_empty())
 	await ui.close_app(app)
 
 

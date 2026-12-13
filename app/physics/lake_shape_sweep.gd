@@ -115,7 +115,8 @@ func _search(center: PackedFloat64Array, axes: Array, circular: bool) -> Result:
 		var position := M.add(start, M.scale(delta, f))
 		var t := lerpf(time_a, time_b, f)
 		if circular and _deepest_wet(position, q, t, center, axes, true): return Result.HIT
-		var world := M.add(position, M.q_rotate(q, center))
+		var world_center := M.add(position, M.q_rotate(q, center))
+		var world := world_center
 		var ne_radius := travel_ne * width
 		var down_radius := travel_d * width
 		var wave_travel := wave_speed * absf(time_b - time_a) * width
@@ -142,6 +143,11 @@ func _search(center: PackedFloat64Array, axes: Array, circular: bool) -> Result:
 		if shore >= 0.0 and world[2] >= water - Lake.CONTACT_EPSILON_M:
 			if not circular or _disc_midpoint_inside(cell):
 				return Result.HIT
+		if circular and shore - ne_radius > float(lake.wave_bounds.shore_fade_m):
+			var tangent := _disc_tangent_bound(world_center, world, q, axes, cell, t, water,
+				ne_radius, travel_ne * width, travel_d * width, absf(time_b - time_a) * width)
+			if tangent == Result.HIT: return Result.HIT
+			if tangent == Result.CLEAR: continue
 		var split := 0
 		for i in scores.size():
 			if absf(shore) <= ne_radius + Lake.EDGE_EPSILON_M:
@@ -156,6 +162,53 @@ func _search(center: PackedFloat64Array, axes: Array, circular: bool) -> Result:
 		stack.append(other)
 		stack.append(cell)
 	return Result.CLEAR
+
+## Within the fully developed waves, bound the distance to the tangent plane
+## over both the cell and the actual disc. For each sinusoid the Taylor
+## remainder is at most amplitude * phase_radius²/2. This resolves shallow
+## rim contacts without searching squares outside the physical rotor.
+func _disc_tangent_bound(hub: PackedFloat64Array, world: PackedFloat64Array, q: PackedFloat64Array,
+		axes: Array, cell: PackedFloat64Array, t: float, water: float, ne_radius: float,
+		time_ne: float, time_down: float, time_radius: float) -> Result:
+	var normal := M.v3(0.0, 0.0, 1.0)
+	var time_slope := 0.0
+	var error := 0.0
+	for wave: Dictionary in lake.waves:
+		var n := M.cos_(wave.heading_rad)
+		var e := M.sin_(wave.heading_rad)
+		var k: float = TAU / wave.wavelength_m
+		var omega: float = TAU / wave.period_s
+		var phase: float = TAU * (n * world[0] + e * world[1]) / wave.wavelength_m - TAU * t / wave.period_s + wave.phase_rad
+		var slope: float = wave.amplitude_m * M.cos_(phase)
+		normal[0] += slope * k * n
+		normal[1] += slope * k * e
+		time_slope -= slope * omega
+		var phase_radius := k * ne_radius + omega * time_radius
+		error += 0.5 * wave.amplitude_m * phase_radius * phase_radius
+	var body_normal := M.q_rotate(M.q_conj(q), normal)
+	var u := M.dot(body_normal, axes[0])
+	var v := M.dot(body_normal, axes[1])
+	var rim := sqrt(u * u + v * v)
+	var disc_bound := M.dot(normal, M.sub(hub, world)) + rim
+	var cell_bound := 0.0
+	var witness := hub
+	for i in axes.size():
+		var projection := M.dot(body_normal, axes[i])
+		var half := (cell[3 + 2*i] - cell[2 + 2*i]) * 0.5
+		cell_bound += absf(projection) * half
+		var coefficient := signf(projection)
+		if i < 2:
+			coefficient = projection / rim if rim > 0.0 else 0.0
+		else:
+			disc_bound += absf(projection)
+		witness = M.add(witness, M.q_rotate(q, M.scale(axes[i], coefficient)))
+	var motion := time_down + sqrt(normal[0]*normal[0] + normal[1]*normal[1]) * time_ne + absf(time_slope) * time_radius
+	if world[2] + minf(disc_bound, cell_bound) + motion + error < water - Lake.CONTACT_EPSILON_M:
+		return Result.CLEAR
+	var shore := Lake.shore_distance_validated(lake, witness[0], witness[1])
+	if shore >= 0.0 and witness[2] >= Lake.contact_height_down_validated(lake,witness,t,shore) - Lake.CONTACT_EPSILON_M:
+		return Result.HIT
+	return Result.UNRESOLVED
 
 func _deepest_wet(position: PackedFloat64Array, q: PackedFloat64Array, t: float,
 		center: PackedFloat64Array, axes: Array, circular: bool) -> bool:

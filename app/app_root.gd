@@ -2132,6 +2132,8 @@ func _landing_result_ready(result: Dictionary, owner: Node) -> void:
 	if pause_menu == null:
 		return
 	var message := tr(preload("res://scenarios/landing_attempt.gd").feedback(result.outcome))
+	if result.has("incident_reason"):
+		message += " " + tr(result.incident_reason)
 	if not result.touchdown.is_empty():
 		message += " " + tr("Touchdown: %.1f m past threshold, %+.1f m right of center.") % [result.touchdown.threshold_m, result.touchdown.cross_track_m]
 	pause_menu.set_note(message)
@@ -4290,7 +4292,7 @@ func _start_workshop_trial(payload: Dictionary) -> void:
 	candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(camera_config)
 	add_child(candidate)
 	if candidate.startup_error.is_empty():
-		candidate.startup_error = _finish_trial_flight_log(previous)
+		candidate.startup_error = _finish_trial_flight_log(previous, editor)
 	if not candidate.startup_error.is_empty():
 		var reason: String = candidate.startup_error
 		if candidate.recorder != null:
@@ -4413,7 +4415,7 @@ func _start_creator_helicopter_trial(editor: Node, payload: Dictionary) -> void:
 		candidate.set_user_args(PackedStringArray())
 		add_child(candidate)
 	if candidate != null and candidate.startup_error.is_empty():
-		candidate.startup_error = _finish_trial_flight_log(previous)
+		candidate.startup_error = _finish_trial_flight_log(previous, editor)
 	if candidate == null or not candidate.startup_error.is_empty():
 		var reason: String = candidate.startup_error if candidate != null else "Flight scene could not be created."
 		if candidate != null:
@@ -4490,12 +4492,16 @@ func _detach_tentatively(previous: Node) -> void:
 
 ## Workshop holds the incumbent until its replacement is admitted. A failed
 ## close returns to the editor with the recoverable path before retiring it.
-func _finish_trial_flight_log(previous: Node) -> String:
+func _finish_trial_flight_log(previous: Node, editor: Node) -> String:
 	if previous == null or not &"flight_log" in previous:
 		return ""
 	var log_file: Variant = previous.get("flight_log")
-	if log_file == null or not log_file.recording or log_file.stop("flight closed") == OK:
+	if log_file == null or not log_file.created_file or log_file.stop("flight closed") == OK:
 		return ""
+	# A failed block write can stop recording before Test fly. Each recording owns its header.
+	if editor.has_meta("incomplete_trial_log") and is_same(editor.get_meta("incomplete_trial_log"), log_file.header):
+		return ""
+	editor.set_meta("incomplete_trial_log", log_file.header)
 	return tr("Flight log incomplete. The file remains at %s. Select Test fly again to continue.") % ProjectSettings.globalize_path(log_file.path)
 
 
@@ -4542,7 +4548,7 @@ func _start_workshop_airship_trial(editor: Node, trial: Dictionary, chosen_start
 		candidate.controller_confirmation = Callable(controllers, "_confirmed_gamepad_connection")
 	add_child(candidate)
 	var error := str(candidate.get("startup_error"))
-	if error.is_empty(): error = _finish_trial_flight_log(previous)
+	if error.is_empty(): error = _finish_trial_flight_log(previous, editor)
 	if not error.is_empty():
 		remove_child(candidate)
 		candidate.queue_free()
@@ -5518,6 +5524,7 @@ func end_flight() -> void:
 
 func _commit_end_flight(open_catalog := false, free_flight := false) -> void:
 	_menu_feedback(&"exit")
+	var flown_id := str(flight.aircraft_id) if open_catalog else ""
 	var last_failure_status: Dictionary = {}
 	var session: Node = flight.get("session")
 	if session != null and session.has_method("failure_status"):
@@ -5538,7 +5545,7 @@ func _commit_end_flight(open_catalog := false, free_flight := false) -> void:
 		if home != null and not last_failure_status.is_empty():
 			home.set_failure_debrief(last_failure_status)
 		if open_catalog and home != null:
-			home.open_aircraft_catalog.call_deferred()
+			home.open_aircraft_catalog.call_deferred(flown_id)
 		elif free_flight and home != null:
 			home._on_fly.call_deferred())
 

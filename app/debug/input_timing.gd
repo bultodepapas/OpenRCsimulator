@@ -7,7 +7,9 @@ var stop_reason := ""
 var segment := 0
 var segment_reason := ""
 var accepted_ticks := 0
+var coverage_counts := {}
 var matched_ticks := 0
+var unpaired_publications := 0
 var draw_rows := 0
 var draw_notifications := 0
 var skipped_by_boundaries := 0
@@ -21,6 +23,7 @@ var _connections: Array[Dictionary] = []
 var _poll_tick := -1
 var _poll_frame := -1
 var _polls := 0
+var _poll_after_attempt := false
 var _poll_usec := 0
 var _generation := -1
 var _attempt := -1
@@ -31,6 +34,7 @@ var _drawing := {}
 var _rows: Array[Dictionary] = []
 var _drawable := false
 var _backend := "unmeasured"
+var _refresh_backend := true
 var _draw_coverage := ""
 
 
@@ -58,6 +62,10 @@ func start(vehicle: Node, session: Node) -> bool:
 	else:
 		_connect(_sim.paused_changed, _on_pause)
 	_connect(_sim.faulted, boundary.bind("fault").unbind(1))
+	if session.has_signal("crashed"):
+		_connect(session.crashed, boundary.bind("terminal crash").unbind(1))
+	if session.has_signal("depleted"):
+		_connect(session.depleted, boundary.bind("battery depleted"))
 	if session.has_signal("resetting"):
 		_connect(session.resetting, boundary.bind("reset"))
 	elif vehicle.has_signal("activity_reset"):
@@ -81,7 +89,9 @@ func _current_radio() -> RefCounted:
 func _connect_first_arg(source: Node, signal_name: StringName, callback: Callable) -> void:
 	for item: Dictionary in source.get_signal_list():
 		if item.name == signal_name:
-			_connect(Signal(source, signal_name), callback.unbind(item.args.size() - 1))
+			if item.args.size() > 1:
+				callback = callback.unbind(item.args.size() - 1)
+			_connect(Signal(source, signal_name), callback)
 			return
 
 
@@ -117,15 +127,18 @@ func boundary(reason: String) -> void:
 	_drawing = {}
 	_attempt = -1
 	_polls = 0
+	_poll_after_attempt = false
 	_last_draw_usec = 0
 	_last_tick = int(_sim.tick)
+	_refresh_backend = true
 	_generation = int(_radio.connection_generation) if _radio != null else -1
-	if _session.has_method("stage_backend_identity"):
-		_backend = str(_session.stage_backend_identity().get("backend", "unmeasured"))
 
 
 func _on_pause(paused: bool) -> void:
-	boundary("pause" if paused else "resume")
+	if paused and "crash" in _session and not _session.crash.is_empty():
+		boundary("terminal stop")
+	else:
+		boundary("pause" if paused else "resume")
 
 
 func _on_poll() -> void:
@@ -139,7 +152,9 @@ func _on_poll() -> void:
 	var next_tick := int(_sim.tick) + 1
 	if frame != _poll_frame or _poll_tick != next_tick:
 		_polls = 0
+		_poll_after_attempt = false
 	_polls += 1
+	_poll_after_attempt = _poll_after_attempt or _attempt >= 0
 	_poll_frame = frame
 	_poll_tick = next_tick
 	_poll_usec = sampled_usec
@@ -156,9 +171,11 @@ func _on_attempt(tick: int) -> void:
 func _on_tick(tick: int) -> void:
 	if _attempt < 0:
 		# Restore/reset publications and aborted attempts have no accepted input sample.
+		unpaired_publications += 1
 		_last_tick = tick
 		return
 	if tick != _attempt or tick != _last_tick + 1:
+		unpaired_publications += 1
 		boundary("tick discontinuity")
 		return
 	_attempt = -1
@@ -171,21 +188,31 @@ func _on_tick(tick: int) -> void:
 			or ("scripted_sticks" in _vehicle and _vehicle.scripted_sticks.is_valid()) \
 			or ("scripted_pilot" in _vehicle and _vehicle.scripted_pilot.is_valid()):
 		coverage = "external input"
+	elif "input_enabled" in _session and not _session.input_enabled:
+		coverage = "controller input disabled"
 	elif _radio != _current_radio():
 		coverage = "input sampler changed"
 	elif not _radio.connected:
 		coverage = "keyboard or disconnected controller"
+	elif not _radio.armed or not _radio.input_error.is_empty() or not _radio.profile_error.is_empty():
+		coverage = "controller not ready"
 	elif _poll_tick != tick or _poll_frame != Engine.get_physics_frames() or _polls == 0 \
 			or _generation != int(_radio.connection_generation):
 		coverage = "no active controller poll for tick"
-	elif _polls != 1:
+	elif _poll_after_attempt or _polls != 1:
 		coverage = "ambiguous controller polls"
 	var matched := coverage == "matched"
+	coverage_counts[coverage] = int(coverage_counts.get(coverage, 0)) + 1
+	if _refresh_backend:
+		_refresh_backend = false
+		if _session.has_method("stage_backend_identity"):
+			_backend = str(_session.stage_backend_identity().get("backend", "unmeasured"))
 	accepted_ticks += 1
 	if matched: matched_ticks += 1
 	accepted_without_draw += 1
 	latest_tick = {segment = segment, boundary = segment_reason, tick = tick, backend = _backend,
-		input_coverage = coverage, poll_usec = _poll_usec if matched else null, accepted_usec = accepted_usec,
+		physics_frame = Engine.get_physics_frames(), input_coverage = coverage,
+		poll_usec = _poll_usec if matched else null, accepted_usec = accepted_usec,
 		poll_to_accept_usec = accepted_usec - _poll_usec if matched else null}
 	_waiting = latest_tick
 	_polls = 0
@@ -194,6 +221,7 @@ func _on_tick(tick: int) -> void:
 func _before_draw() -> void:
 	if _waiting.is_empty(): return
 	_drawing = _waiting.duplicate()
+	_drawing.process_frame = Engine.get_process_frames()
 	_drawing.pre_draw_usec = Time.get_ticks_usec()
 	_drawing.ticks_before_draw = accepted_without_draw
 	accepted_without_draw = 0
@@ -219,9 +247,11 @@ func report(window: int) -> Dictionary:
 		rows.append(_rows[i % CAPACITY].duplicate())
 	return {format = "openrc-input-timing v1", active = active, stop_reason = stop_reason, segment = segment,
 		segment_reason = segment_reason, accepted_ticks = accepted_ticks, matched_ticks = matched_ticks,
+		unpaired_publications = unpaired_publications, coverage_counts = coverage_counts.duplicate(),
 		missing_poll_ticks = accepted_ticks - matched_ticks, draw_notifications = draw_notifications,
 		draw_callback_supported = _drawable, draw_coverage = _draw_coverage,
-		ticks_waiting_for_draw = accepted_without_draw + int(_drawing.get("ticks_before_draw", 0)), draw_rows = draw_rows, evicted_rows = maxi(0, draw_rows - CAPACITY),
+		ticks_waiting_for_draw = accepted_without_draw + int(_drawing.get("ticks_before_draw", 0)),
+		draw_rows = draw_rows, evicted_rows = maxi(0, draw_rows - CAPACITY),
 		ticks_dropped_at_boundaries = skipped_by_boundaries, latest_accepted = latest_tick.duplicate(), rows = rows,
 		clock = "Godot monotonic usec; controller poll completion, accepted tick publication, renderer callbacks",
 		draw_scope = "latest accepted tick before a render notification; pixel presentation and hardware input times unmeasured"}

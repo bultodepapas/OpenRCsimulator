@@ -71,6 +71,17 @@ func _test_shape_sweeps() -> void:
 	level[2] = varying.water_level_down_m - 0.0301
 	_check("horizontal disc clears an actual crest by 0.1 mm over a full wave period",
 		Sweep.new(varying,level,level,0,2).disc(hub,axis,0.775) == Sweep.Result.CLEAR)
+	# The wave increases strictly northward across this horizontal disc. Its
+	# exact minimum water-down value is at its north rim, short of a crest.
+	varying.waves[0].wavelength_m = 12.0
+	level[0] = 108.0
+	var rim_down: float = varying.water_level_down_m - 0.03 * sin(TAU * 0.775 / 12.0)
+	level[2] = rim_down - 0.00001
+	_check("disc clears the water at its shallowest rim point by 10 micrometres",
+		Sweep.new(varying,level,level,0,0).disc(hub,axis,0.775) == Sweep.Result.CLEAR)
+	level[2] = rim_down + 0.00001
+	_check("water 10 micrometres over that rim has a real contact witness",
+		Sweep.new(varying,level,level,0,0).disc(hub,axis,0.775) == Sweep.Result.HIT)
 
 
 func _test_definition() -> void:

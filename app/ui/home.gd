@@ -1342,7 +1342,7 @@ func _select_page(index: int) -> void:
 
 
 ## UI-34a (UI-30 AS-1): Pause's Change aircraft lands here, with the aircraft just flown focused.
-func open_aircraft_catalog() -> void:
+func open_aircraft_catalog(flown_id := "") -> void:
 	if not is_inside_tree():
 		return
 	# UI-40o: a filter or search left from an earlier visit must not hide the aircraft just flown.
@@ -1350,7 +1350,7 @@ func open_aircraft_catalog() -> void:
 		hangar_search.text = ""
 	set_hangar_filter("all")
 	_select_page(1)
-	var selected := _catalog_ids.find(selected_id())
+	var selected := _catalog_ids.find(selected_id() if flown_id.is_empty() else flown_id)
 	if selected >= 0 and _catalog_buttons[selected].visible:
 		_catalog_buttons[selected].grab_focus()
 	_schedule_selected_aircraft_reveal()
@@ -1358,7 +1358,9 @@ func open_aircraft_catalog() -> void:
 
 func _reveal_selected_aircraft() -> void:
 	if not is_inside_tree() or not _pages[1].visible: return
-	var selected := _catalog_ids.find(selected_id())
+	var selected := _catalog_buttons.find(get_viewport().gui_get_focus_owner())
+	if selected < 0:
+		selected = _catalog_ids.find(selected_id())
 	if selected >= 0:
 		if _hangar_mode and _hangar_scroll.is_ancestor_of(_catalog_buttons[selected]):
 			if _catalog_buttons[selected].is_visible_in_tree():

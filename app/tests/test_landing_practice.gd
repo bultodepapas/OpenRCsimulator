@@ -49,9 +49,13 @@ func _run() -> void:
 		app.continue_flight()
 		await ui.settle()
 		app.open_pause()
+		var previous_tick: int = app.statistics_service.detector.last_observed_tick()
 		app.flight._rig.set_view("chase" if initial_view != "chase" else "pilot")
 		app.restart_flight()
 		check("retry reproduces state and controls", session.sim.state.to_byte_array() == initial and session.sim.inputs.to_byte_array() == controls)
+		var early: Array = app.statistics_service.data.sessions.back().get("metadata", {}).get("early_landing_attempts", [])
+		check("restart retains the early attempt and its last tick", not early.is_empty() and early.back().result.tick == previous_tick
+			and early.back().result.outcome == "interrupted" and early.back().setup.direction == direction)
 		check("retry restores the launch camera and waits for release", app.flight._rig.view == initial_view and app.screens.is_top("pause"))
 		app.continue_flight()
 		var card := preload("res://tests/crosswind_landing_card.gd").new(direction == "east")
@@ -64,12 +68,16 @@ func _run() -> void:
 				attempt.result.outcome == "full_stop" if direction == "east" else attempt.result.outcome in ["incident", "crash", "bounce_departure", "uncontrolled_stop"])
 			check("landing result persisted with the flight", app.statistics_service.data.records.any(func(row: Dictionary) -> bool:
 				return row.get("metadata", {}).get("landing_result", {}) == attempt.result))
+			if direction == "west" and not session.prop_strike.is_empty():
+				check("propeller strike has an observed cause", attempt.result.get("incident_reason") == "Propeller strike")
 			if direction == "east":
 				check("independent wheels stop within runway", flown.stop_time_s > 0.0 and flown.min_runway_margin_m >= 0.0)
 		await ui.settle()
 		app.open_pause()
-		app.end_flight()
+		app.change_aircraft()
 		await ui.settle()
+		check("Hangar focuses the flown lesson aircraft", app.home != null
+			and app.home._catalog_buttons[app.home._catalog_ids.find(Catalog.DEFAULT_ID)].has_focus())
 		check("ordinary flight choices survive the lesson", app.home != null and app.preferences.aircraft == preferred.aircraft
 			and app.preferences.start_choice == preferred.start_choice and app.preferences.weather_config == preferred.weather_config)
 	await ui.close_app(app)

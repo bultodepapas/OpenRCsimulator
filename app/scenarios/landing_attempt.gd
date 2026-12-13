@@ -12,6 +12,7 @@ var touchdown := {}
 var result := {}
 var stayed_on_runway := true
 var main_supported := false
+var incident_reason := ""
 
 
 func _init(surface: Dictionary, east: bool) -> void:
@@ -24,6 +25,7 @@ func reset() -> void:
 	result = {}
 	stayed_on_runway = true
 	main_supported = false
+	incident_reason = ""
 
 
 func coordinates(north: float, east: float) -> Dictionary:
@@ -38,10 +40,15 @@ func observe(session: Node, profile: Dictionary, sample: Dictionary, events: Arr
 	if not sample.get("valid", false) or session._controller_lost:
 		_finish("interrupted", int(sample.tick))
 		return
+	if incident_reason.is_empty() and (sample.get("incident", false) or sample.get("terminal", false)):
+		if not session.prop_strike.is_empty():
+			incident_reason = "Propeller strike"
+		else:
+			incident_reason = str(session.crash.get("why", ""))
 	if sample.get("supported", false):
 		var wheels := _wheel_support(session, profile)
 		for event: Dictionary in events:
-			if event.type == "semantic" and event.event.type == "TOUCHDOWN" and not wheels.is_empty():
+			if touchdown.is_empty() and not wheels.is_empty() and event.type == "semantic" and event.event.type == "TOUCHDOWN":
 				touchdown = wheels.position.duplicate()
 				touchdown.tick = int(sample.tick)
 		if not wheels.is_empty():
@@ -105,6 +112,8 @@ func interrupt(tick: int) -> void:
 
 func _finish(outcome: String, tick: int) -> void:
 	result = {rules_version = 1, outcome = outcome, tick = tick, touchdown = touchdown.duplicate()}
+	if not incident_reason.is_empty() and outcome in ["crash", "incident"]:
+		result.incident_reason = incident_reason
 	finished.emit(result.duplicate(true))
 
 

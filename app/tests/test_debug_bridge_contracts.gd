@@ -6,6 +6,8 @@ var failed := 0
 var checked := 0
 
 class FakeSim extends Node:
+	signal before_step(tick: int)
+	signal faulted(reason: String)
 	var paused := true
 	var tick := 0
 	var fault_reason := ""
@@ -18,7 +20,10 @@ class FakeSim extends Node:
 		paused = value
 
 class FakeSession extends Node:
+	signal tick_advanced(tick: int, time: float, state: Array, telemetry: Dictionary)
+	signal pause_changed(paused: bool)
 	var sim := FakeSim.new()
+	var radio: RefCounted
 	var holds := {}
 	var crash := {}
 	var pause_reason := ""
@@ -36,6 +41,7 @@ class FakeSession extends Node:
 class FakeFlight extends Node:
 	var session := FakeSession.new()
 	var aircraft_id := "fake-plane"
+	var scripted_sticks := Callable()
 
 class FakeApp extends Node:
 	var flight := FakeFlight.new()
@@ -171,7 +177,9 @@ func run() -> void:
 	fake.add_child(fake.flight)
 	fake.flight.add_child(fake.flight.session)
 	fake.flight.session.add_child(fake.flight.session.sim)
+	check("input timeline requires a flight", not bridge._cmd_input_timing({action = "start"}).ok)
 	bridge.app = fake
+	_input_timing(bridge, fake.flight.session)
 	_retention(bridge, fake.flight.session)
 	_checkpoint(bridge, fake.flight.session)
 	bridge.app = null
@@ -180,6 +188,52 @@ func run() -> void:
 	bridge.free()
 	print("debug bridge contracts: %d checks, %d failures" % [checked, failed])
 	quit(1 if failed else 0)
+
+
+func _input_timing(bridge: Node, session: Node) -> void:
+	check("read requires a started capture", not bridge._cmd_input_timing({}).ok)
+	for bad: Variant in [-1, 513, 1.5, "nan", true]:
+		check("refuses invalid observation window", not bridge._cmd_input_timing({action = "start", window = bad}).ok)
+	var started: Dictionary = bridge._cmd_input_timing({action = "start"})
+	check("start arms a local timeline for active vehicle", started.ok and started.result.active)
+	check("start preserves an active timeline", not bridge._cmd_input_timing({action = "start"}).ok)
+	var probe: RefCounted = bridge._input_timing
+	var sim: Node = session.sim
+	for tick in range(515):
+		sim.before_step.emit(tick)
+		sim.tick = tick + 1
+		session.tick_advanced.emit(sim.tick, sim.time(), [], {})
+		probe._before_draw()
+		probe._after_draw()
+	var captured: Dictionary = bridge._cmd_input_timing({window = 512}).result
+	check("retains latest 512 ordered draw rows", captured.rows.size() == 512 and captured.evicted_rows == 3
+		and captured.rows[0].tick == 4 and captured.rows[-1].tick == 515)
+	check("no sampler is explicit and yields no attribution", captured.missing_poll_ticks == 515
+		and captured.latest_accepted.input_coverage == "input sampler unavailable" and captured.rows[-1].poll_to_draw_usec == null)
+	sim.before_step.emit(sim.tick)
+	sim.tick += 1
+	session.tick_advanced.emit(sim.tick, sim.time(), [], {})
+	probe._before_draw()
+	session.pause_changed.emit(true)
+	probe._after_draw()
+	check("pause during draw invalidates the pending pair", probe.draw_rows == 515 and probe.skipped_by_boundaries == 1)
+	session.tick_advanced.emit(sim.tick, sim.time(), [], {})
+	check("publication without an attempted tick is explicit", probe.unpaired_publications == 1 and probe.accepted_ticks == 516)
+	var stopped: Dictionary = bridge._cmd_input_timing({action = "stop", window = 0}).result
+	check("stop returns counters and detaches signal hooks", not stopped.active and stopped.stop_reason == "requested"
+		and stopped.rows.is_empty() and sim.before_step.get_connections().is_empty())
+	# Airship can poll a connected controller, then replace that sample with its scripted sticks.
+	session.radio = preload("res://input/rc_input.gd").new()
+	session.radio.connect_device(15, {name = "Fake EdgeTX"})
+	bridge.app.flight.scripted_sticks = func(_tick: int) -> Array: return [0.0, 0.0, 0.0, 0.0]
+	bridge._cmd_input_timing({action = "start"})
+	sim.before_step.emit(sim.tick)
+	sim.tick += 1
+	session.tick_advanced.emit(sim.tick, sim.time(), [], {})
+	var overridden: Dictionary = bridge._cmd_input_timing({action = "stop"}).result.latest_accepted
+	check("script override excludes the connected controller", overridden.input_coverage == "external input" and overridden.poll_usec == null)
+	check("stop also releases an unobserved radio", session.radio.poll_observer.is_null())
+	sim.tick = 0
 
 
 func _retention(bridge: Node, session: Node) -> void:

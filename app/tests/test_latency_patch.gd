@@ -112,7 +112,8 @@ func _run() -> void:
 	_comparing = true
 	await compared
 	var observed := timeline.report(1)
-	check("counts accepted and matched ticks independently", observed.accepted_ticks == 240 and observed.matched_ticks == 239)
+	check("counts accepted and matched ticks independently", observed.accepted_ticks == 240 and observed.matched_ticks == 239
+		and observed.coverage_counts.get("ambiguous controller polls") == 1 and observed.latest_accepted.backend != "unmeasured")
 	if DisplayServer.get_name() == "headless":
 		check("headless ticks have no renderer timestamps", observed.draw_coverage == "headless"
 			and observed.draw_rows == 0 and observed.ticks_waiting_for_draw == 240)
@@ -123,6 +124,16 @@ func _run() -> void:
 		check("draw boundary joins the latest accepted input", row.tick == _session.sim.tick and row.ticks_before_draw == 240
 			and row.post_draw_usec >= row.pre_draw_usec and row.pre_draw_usec >= row.accepted_usec
 			and row.poll_to_draw_usec >= row.poll_to_accept_usec and row.draw_interval_usec == null)
+	elif observed.draw_callback_supported:
+		check("rendered flight produces engine draw notification pairs", observed.draw_rows > 0 and not observed.rows.is_empty())
+		if not observed.rows.is_empty():
+			var rendered: Dictionary = observed.rows[-1]
+			check("rendered frame follows a real accepted flight tick", rendered.tick > 0 and rendered.tick <= _session.sim.tick
+				and rendered.physics_frame >= 0 and rendered.process_frame >= 0 and rendered.ticks_before_draw > 0
+				and rendered.post_draw_usec >= rendered.pre_draw_usec and rendered.pre_draw_usec >= rendered.accepted_usec)
+	else:
+		check("separate render thread excludes deferred draw pairs", observed.draw_coverage == "separate render thread"
+			and observed.draw_rows == 0 and observed.ticks_waiting_for_draw == 240)
 	for flight: Flight in [_session, _reference]:
 		flight.set_physics_process(false)
 		flight.sim.set_physics_process(false)
@@ -170,6 +181,9 @@ func _run() -> void:
 	_gray("disconnected")
 	_session.radio.connect_device(15, {name = "Fake EdgeTX"}, Radio.DEFAULT_PROFILE)
 	_gray("reconnect waits for fresh axis")
+	segment_before = timeline.segment
+	timeline._on_attempt(_session.sim.tick)
+	check("same device ID after reconnect starts a fresh timing segment", timeline.segment > segment_before and timeline.segment_reason == "device changed")
 	_session.radio.on_motion(15, 0, 0.0)
 	_patch._physics_process(0)
 	check("fresh equality at threshold is white", _patch.active and _patch.marker.color == Color.WHITE)
