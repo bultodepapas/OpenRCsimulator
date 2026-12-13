@@ -1,0 +1,67 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 6109b5d..a3346a0 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5698,6 +5698,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((flags & OPENRC_RT_DEBUG_EDGES) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && (p_flags & OPENRC_RT_DEBUG_LIT_HITS)) {
+ 		// L4. Layer 2 water uses one independent reflection ray.
+ 		flags |= p_flags & 32768u;
++		if (flags & 32768u) {
++			flags |= p_flags & 524288u;
++		}
+ 		// L3a view. Show the first committed reflection ray of this pixel only.
+ 		if (p_flags & 16384u) {
+ 			flags |= 16384u | 2u;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 985287a..f63fc1b 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -3428,7 +3428,19 @@ void fragment_shader(in SceneData scene_data) {
+ 
+ 		// cheap luminance approximation
+ 		float f90 = clamp(50.0 * f0.g, metallic, 1.0);
+-		indirect_specular_light *= energy_compensation * ((f90 - f0) * envBRDF.x + f0 * envBRDF.y);
++		vec3 response = energy_compensation * ((f90 - f0) * envBRDF.x + f0 * envBRDF.y);
++#if defined(OPENRC_RT_LAKE_RECEIVER) && defined(CUSTOM_IRRADIANCE_USED)
++		// M3b smooth interface. Weight probe, planar or traced radiance once.
++		// The water material uses the same IOR for transmission and local glints.
++		if (openrc_lake && (openrc_rt.debug_flags & 524288u) != 0u) {
++			const float eta = 1.333;
++			float ct = sqrt(1.0 - (1.0 - NdotV * NdotV) / (eta * eta));
++			float rs = (NdotV - eta * ct) / (NdotV + eta * ct);
++			float rp = (eta * NdotV - ct) / (eta * NdotV + ct);
++			response = vec3(0.5 * (rs * rs + rp * rp));
++		}
++#endif
++		indirect_specular_light *= response;
+ 
+ #ifdef LIGHT_CLEARCOAT_USED
+ 		float geo_NdotV = max(dot(geo_normal, view), 0.0001); // We want to use geometric normal, not normal_map
+@@ -4278,6 +4290,13 @@ void fragment_shader(in SceneData scene_data) {
+ 	diffuse_buffer.rgb = diffuse_buffer.rgb * fog.a + fog.rgb;
+ 	specular_buffer.rgb = specular_buffer.rgb * fog.a;
+ #endif //!FOG_DISABLED
++#if defined(OPENRC_RT_LAKE_RECEIVER) && defined(CUSTOM_IRRADIANCE_USED)
++	// The diagnostic lake passes preweighted, already fogged screen radiance
++	// through the unused RGB of its zero-alpha irradiance override.
++	if (openrc_lake && (openrc_rt.debug_flags & 524288u) != 0u) {
++		diffuse_buffer.rgb += custom_irradiance.rgb;
++	}
++#endif
+ 
+ #else //MODE_SEPARATE_SPECULAR
+ 
+@@ -4298,6 +4317,13 @@ void fragment_shader(in SceneData scene_data) {
+ #ifndef FOG_DISABLED
+ 	frag_color.rgb = frag_color.rgb * fog.a + fog.rgb;
+ #endif //!FOG_DISABLED
++#if defined(OPENRC_RT_LAKE_RECEIVER) && defined(CUSTOM_IRRADIANCE_USED)
++	// The diagnostic lake passes preweighted, already fogged screen radiance
++	// through the unused RGB of its zero-alpha irradiance override.
++	if (openrc_lake && (openrc_rt.debug_flags & 524288u) != 0u) {
++		frag_color.rgb += custom_irradiance.rgb;
++	}
++#endif
+ 
+ #if defined(PREMUL_ALPHA_USED) && !defined(MODE_RENDER_DEPTH)
+ 	frag_color.rgb *= premul_alpha;

@@ -1,0 +1,25 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "audit": {
+    "actions": 11,
+    "comparisons": 6,
+    "errors": 0
+  },
+  "errors": [],
+  "images": 6,
+  "submitted_actions": 11,
+  "driver": "621.40",
+  "editor_sha256": "50dd8e381251cd62d69ab23b3128cd9734b9ee4e53b285692a5081eb9602cca5",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "sha256": [
+    "14d5bdac3389670fd1039d2438d3fc2896eae6dce019cb4e92ab98ffb83905e2",
+    "2069e604df9c64a31678bb62067b0b6a8e14bf9f986a1b1fc29d84dd2c5580c3",
+    "2069e604df9c64a31678bb62067b0b6a8e14bf9f986a1b1fc29d84dd2c5580c3",
+    "2069e604df9c64a31678bb62067b0b6a8e14bf9f986a1b1fc29d84dd2c5580c3",
+    "14d5bdac3389670fd1039d2438d3fc2896eae6dce019cb4e92ab98ffb83905e2",
+    "5b685b6fd0c356b8389e33596a40c60d2f63ca6aac5f9ec6250f109105361924"
+  ]
+}

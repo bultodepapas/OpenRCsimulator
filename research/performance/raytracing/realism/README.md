@@ -2,6 +2,8 @@
 
 Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. The Python tools run offline.
 
+For the complete experimental engine, use the [optional build](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments). The individual patch steps below reproduce earlier subsets. Do not apply them twice.
+
 ## Analytic controls
 
 ```sh
@@ -27,7 +29,15 @@ This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, li
 
 ## Paired GPU cost
 
-[paired_cost.py](paired_cost.py) analyzes a supplied CSV. V2 must produce or adapt **completed** GPU duration records. No exporter is assumed. Do not substitute CPU frame intervals, wall time or the historical summary tables.
+The [viewport probe](v2_viewport_probe.gd) inherits the R0b script. Run it with the minimal project, both research startup switches, 1920×1080, Vulkan and `--disable-vsync`. Keep validation off for timing. Give each admitted invocation a separate runner directory. Use `--round=1` after the separator, adding `--candidate` for the second launch. Repeat with rounds 2 and 3, reversing launch order in round 2. Use `--frames=180` only for pilot sizing. The default series uses 3,660 draws per arm. Keep the parent and fixture unchanged and inspect engine logs separately.
+
+```sh
+python3 research/performance/raytracing/realism/viewport_cost.py control1 trial1 trial2 control2 control3 trial3
+```
+
+[viewport_cost.py](viewport_cost.py) checks the receipts, sequence and duration before pairing each draw. The [first hardware run](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md) compares two enabled modes.
+
+[paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
 python3 research/performance/raytracing/realism/paired_cost.py timings.csv --samples 3600 --rounds 3
@@ -161,3 +171,21 @@ For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and e
 ## Moving solar shadow
 
 Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. This is a separate 42-sample series. Require every first-draw offset and width error below 0.5 px, peak previous-pose darkness below 0.01, and identical centre frames within each mode. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md#moving-strip)
+
+## Split lake radiance
+
+Apply [M3b](m3b-water-interface.patch) after S1. The [linear interface fixture](m3b_fresnel_probe.gd) inherits L4. Use the same admitted GPU runner. Compare the independent dielectric values in preflight.py with the two before-tonemap windows.
+
+For a still capture add bit 524288 to the L4 flags. The matched shader uses the RGB channels of a zero-weight irradiance override to carry preweighted screen colour past the lighting and fog stages. Only the lake layer with both shader overrides participates. Use 307400 and 831688 with the covering experiment for the [lake views](#lake-reflections). Compare 08:00, 17:40 and 20:00, the overhead view, and a repeat at 08:00. Check effective flags and the lake's `split_capture` diagnostic. [Results](../../../../docs/research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission)
+
+## Static caster audit
+
+Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into a disposable app project, enable scene queries and run at 1920×1080 on the admitted Vulkan device. Supply `--out=<file.json>` in a fresh directory. Require identical submitted actions and images with and without the observer, and rejection of an incomplete row and a corrupted answer. Use `--rt=full --rt_gate_audit=on` in developer runs to check the engine scene's `gate_audit` counters. No counters means that no audit was installed. [Windows result](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md)
+
+## Bounded albedo residency
+
+The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)
+
+## Scalar hit response
+
+Add bit 2097152 to 12488 with the [surface response patch](h3-surface-response.patch) and run [the GGX probe](h3_response_probe.gd). The shader reads UNORM8 metalness, roughness and specular from the hit binding. Its direct GGX term uses correlated Smith visibility and a 0.08 roughness floor. The reflected environment uses the existing DFG lookup. This targets opaque scalar base layers. Texture overflow keeps packed colour. [Calibration and Club captures](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#scalar-response)

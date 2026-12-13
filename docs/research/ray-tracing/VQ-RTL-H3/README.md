@@ -9,3 +9,17 @@ The eight committed hits cover unindexed, reordered indexed, UV-only edited and 
 All twelve H3 comparisons passed. Measured linear RGB divided by the packed-white control agreed with the product of decoded albedo and tint within 0.00118 per channel. The second target stayed stable. Coverage includes the repeat boundary, a uniquely coloured 1×1 mip, in-place upload, same-material exchange, override replacement, removal, restoration and disable.
 
 This experiment samples one eligible texture per publication. The choice depends on scene order. Unrepresented materials keep the packed estimate. The seam check assumes linear filtering and repeat. A selected final mip does not establish the accuracy of the cone approximation at intermediate distances. Material arrays, other sampler modes, reflected normal maps, metal, coat and cutout visibility still need separate validation.
+
+## Bounded residency
+
+[Windows checks](residency.json) used the combined series through E2a plus the resident albedos patch. On the RTX 3090, both the original texture probe and the new two-target fixture passed all twelve checks each. Count triples give resident maps, textured instances and eligible overflow instances. Five distinct eligible images occupied four slots. One instance fell back to its packed colour. Removing the extra targets restored both linear windows exactly.
+
+One seam image was used on two targets at the same out-of-bounds UV. The repeated instance returned red and the clamped instance blue. The previous single-image mode, a shared image, a swap, an in-place update and removal all produced the expected transitions. The independent image order is bounded by publication order. The one-slot low-limit device path still requires hardware coverage.
+
+## Scalar response
+
+[Windows](response.json) used the series through the surface response patch at 1080p. Nine checks passed. Relative to a white Lambertian hit, the metal returned 0.804 at roughness 0.50 and 0.499 at 0.90. Independent Smith lambda calculations at the centre of the 17×17 linear window gave 0.791 and 0.502. The dielectric returned 1.033 against 1.032. The tint and texture trials each agreed with the predicted colour within 0.011. A blocker removed the direct contribution. Both restoration and withdrawal reproduced the original linear samples.
+
+[Uranio](club-response.json) used the same Club capture setup as [the lake](../VQ-RTL-L4/README.md) with lane 0018, the renderer through the clamped atlas, split water, residency and scalar response. Five captures passed Khronos synchronization validation. Four slots served 38 instances with six overflow instances. Toggling the response changed 450 pixels in the lake view and 1,226 in the raised aircraft view by more than three RGB8 levels. The repeat lake PNG matched byte for byte. These are rendering checks with reference physics.
+
+This measures the aggregate image change. Direct lighting is calibrated on the mirror. Environment specular still uses the available sky estimate. Coat, ORM and textured roughness need separate coverage.

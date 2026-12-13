@@ -1,0 +1,248 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 7c55cf8..adf415e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3913,11 +3913,12 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 
+ 	// OpenRC: every scene shader version except SDF declares these, so every set 1 built here binds them.
+ 	// A material may have retired between TLAS publication and pass setup.
+-	if (openrc_rt_engine.surface_table_count && openrc_rt_engine.albedo_texture.is_valid() &&
+-			!RD::get_singleton()->texture_is_valid(openrc_rt_engine.albedo_texture)) {
+-		openrc_rt_engine.surface_table_count = 0;
+-		openrc_rt_engine.surface_table_result = "texture_retired";
+-		openrc_rt.ubo_dirty = true;
++	for (uint32_t i = 0; openrc_rt_engine.surface_table_count && i < openrc_rt_engine.map_count; i++) {
++		if (!RD::get_singleton()->texture_is_valid(openrc_rt_engine.albedo_textures[i])) {
++			openrc_rt_engine.surface_table_count = 0;
++			openrc_rt_engine.surface_table_result = "texture_retired";
++			openrc_rt.ubo_dirty = true;
++		}
+ 	}
+ 	_openrc_rt_update_resources();
+ 	const uint32_t openrc_rt_tlas_index = uniforms.size();
+@@ -3927,12 +3928,15 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 		// A zero count prevents reads. The probe layout still requires a valid storage buffer.
+ 		RID surface_binding = openrc_rt.ubo.surface_table_count ? openrc_rt_engine.surface_table : scene_state.lightmap_buffer;
+ 		uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_STORAGE_BUFFER, OPENRC_RT_SURFACE_BINDING, surface_binding));
+-		if (openrc_rt.texture_probe_available) {
+-			RID map = openrc_rt.ubo.surface_table_count ? openrc_rt_engine.albedo_texture : RID();
+-			if (map.is_null()) {
+-				map = texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_WHITE);
++		if (openrc_rt.texture_slots) {
++			RD::Uniform maps;
++			maps.uniform_type = RD::UNIFORM_TYPE_TEXTURE;
++			maps.binding = OPENRC_RT_ALBEDO_BINDING;
++			const RID white = texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_WHITE);
++			for (uint32_t i = 0; i < openrc_rt.texture_slots; i++) {
++				maps.append_id(openrc_rt.ubo.surface_table_count && i < openrc_rt_engine.map_count ? openrc_rt_engine.albedo_textures[i] : white);
+ 			}
+-			uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_TEXTURE, OPENRC_RT_ALBEDO_BINDING, map));
++			uniforms.push_back(maps);
+ 		}
+ 	}
+ 
+@@ -3944,8 +3948,8 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 		openrc_rt.ubo_dirty = true;
+ 		_openrc_rt_update_resources();
+ 		uniforms[openrc_rt_tlas_index + 2].set_id(0, scene_state.lightmap_buffer);
+-		if (openrc_rt.texture_probe_available) {
+-			uniforms[openrc_rt_tlas_index + 3].set_id(0, texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_WHITE));
++		for (uint32_t i = 0; i < openrc_rt.texture_slots; i++) {
++			uniforms[openrc_rt_tlas_index + 3].set_id(i, texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_WHITE));
+ 		}
+ 		uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
+ 	}
+@@ -5745,10 +5749,13 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 			flags |= 16384u | 2u;
+ 		}
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
+-		if (openrc_rt.texture_probe_available && (flags & OPENRC_RT_DEBUG_ATTRIBUTES)) {
++		if (openrc_rt.texture_slots && (flags & OPENRC_RT_DEBUG_ATTRIBUTES)) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 			if (flags & OPENRC_RT_DEBUG_TEXTURE) {
+ 				flags |= p_flags & 262144u;
++				if (openrc_rt.texture_slots > 1) {
++					flags |= p_flags & 1048576u;
++				}
+ 			}
+ 		}
+ 		if (!(flags & OPENRC_RT_DEBUG_DIRECT_ONLY)) {
+@@ -5908,7 +5915,8 @@ void RenderForwardClustered::_openrc_rt_clear_surface_table() {
+ 	engine.lit_layers.reset();
+ 	engine.lit_textures.reset();
+ 	engine.caster_textures.reset();
+-	engine.albedo_texture = RID();
++	engine.map_count = 0;
++	engine.map_overflow = 0;
+ 	engine.textured_instances = 0;
+ 	engine.edge_cursor = 0;
+ 	for (auto &entry : engine.edge_streams) {
+@@ -5951,7 +5959,8 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 	}
+ 	engine.surface_colors.resize(engine.tlas_instances * (textured ? 13 : 5));
+ 	RendererRD::TextureStorage *storage = RendererRD::TextureStorage::get_singleton();
+-	RID selected;
++	RID selected[OpenRCRTEngineScene::MAX_MAPS];
++	const uint32_t limit = (openrc_rt.ubo.debug_flags & 1048576u) ? openrc_rt.texture_slots : 1u;
+ 	uint32_t valid = 0;
+ 	for (uint32_t i = 0; i < engine.tlas_instances; i++) {
+ 		const OpenRCRTMaterialRow &row = engine.material_rows[i];
+@@ -5979,13 +5988,17 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 			engine.edge_cursor += stream->bytes;
+ 		}
+ 		span[0] = stream->atlas_word;
+-		// One immutable 2D texture binding per publication. Other surfaces retain packed albedo.
++		// Keep the first distinct eligible images in publication order. Overflow retains packed albedo.
+ 		if (binding && stream->attributes) {
+ 			const auto &sample = engine.lit_textures[i];
+ 			// Optional aircraft trial. Layer 8 is the static lake-probe set.
+-			// Reserve the single binding for a clamped atlas outside that set.
++			// Restrict new slots to clamped atlases outside that set.
+ 			const bool eligible = !(openrc_rt.ubo.debug_flags & 262144u) || (sample.clamp_uv && !(engine.lit_layers[i] & 8u));
+-			if (eligible && selected.is_null() && sample.texture.is_valid() && storage->owns_texture(sample.texture) &&
++			uint32_t slot = 0;
++			while (slot < engine.map_count && selected[slot] != sample.texture) {
++				slot++;
++			}
++			if (slot == engine.map_count && eligible && sample.texture.is_valid() && storage->owns_texture(sample.texture) &&
+ 					storage->texture_get_type(sample.texture) == RendererRD::TextureStorage::TYPE_2D) {
+ 				const RID texture = storage->texture_get_rd_texture(sample.texture, true);
+ 				if (texture.is_valid() && rd->texture_is_valid(texture)) {
+@@ -5993,13 +6006,18 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 					if (format.texture_type == RD::TEXTURE_TYPE_2D && format.samples == RD::TEXTURE_SAMPLES_1 &&
+ 							(format.usage_bits & RD::TEXTURE_USAGE_SAMPLING_BIT) &&
+ 							!(format.usage_bits & (RD::TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RD::TEXTURE_USAGE_STORAGE_BIT | RD::TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))) {
+-						engine.albedo_texture = texture;
+-						selected = sample.texture;
++						if (slot < limit) {
++							engine.albedo_textures[slot] = texture;
++							selected[slot] = sample.texture;
++							engine.map_count++;
++						} else {
++							engine.map_overflow++;
++						}
+ 					}
+ 				}
+ 			}
+-			if (selected.is_valid() && selected == sample.texture) {
+-				binding[0] = sample.clamp_uv ? 2 : 1;
++			if (slot < engine.map_count) {
++				binding[0] = (slot << 2) | (sample.clamp_uv ? 2u : 1u);
+ 				const float params[] = { sample.tint.r, sample.tint.g, sample.tint.b, float(sample.scale.x), float(sample.scale.y), float(sample.offset.x), float(sample.offset.y) };
+ 				memcpy(binding + 1, params, sizeof(params));
+ 				engine.textured_instances++;
+@@ -6609,6 +6627,8 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["surface_table_reason"] = reason;
+ 	r_status["surface_table_count"] = (int64_t)_openrc_rt_surface_table_count();
+ 	r_status["lit_reflection_only"] = _openrc_rt_surface_table_count() ? engine.lit_reflection_only : 0;
++	r_status["resident_albedos"] = _openrc_rt_surface_table_count() ? engine.map_count : 0;
++	r_status["albedo_overflow_instances"] = _openrc_rt_surface_table_count() ? engine.map_overflow : 0;
+ 	r_status["textured_instances"] = _openrc_rt_surface_table_count() ? engine.textured_instances : 0;
+ 	r_status["lit_instances"] = _openrc_rt_surface_table_count() ? engine.lit_instances : 0;
+ 	const int64_t table_size = (ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) ? int64_t(OPENRC_RT_ATLAS_BYTES + ((ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) ? OPENRC_RT_TEXTURE_BYTES : 0)) : int64_t(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
+@@ -6843,7 +6863,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.material_rows.clear();
+ 	engine.lit_layers.clear();
+ 	engine.lit_textures.clear();
+-	engine.albedo_texture = RID();
++	engine.map_count = 0;
++	engine.map_overflow = 0;
+ 	engine.textured_instances = 0;
+ 	const bool textured = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 	engine.instances.clear();
+@@ -7340,7 +7361,10 @@ RenderForwardClustered::RenderForwardClustered() {
+ 								if (rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_SHADER_STAGE) >= 128 &&
+ 										rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_UNIFORM_SET) >= 128) {
+ 									defines += "\n#define OPENRC_RT_ALBEDO_MAP\n";
+-									openrc_rt.texture_probe_available = true;
++									openrc_rt.texture_slots = rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_SHADER_STAGE) >= 256 &&
++													rd->limit_get(RD::LIMIT_MAX_TEXTURES_PER_UNIFORM_SET) >= 256 ?
++											OpenRCRTEngineScene::MAX_MAPS : 1u;
++									defines += "#define OPENRC_RT_MAP_COUNT " + itos(openrc_rt.texture_slots) + "\n";
+ 								}
+ 							}
+ 						}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 64c538c..d828f54 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -874,7 +874,10 @@ private:
+ 		uint32_t lit_instances = 0;
+ 		uint32_t lit_reflection_only = 0;
+ 		uint32_t textured_instances = 0;
+-		RID albedo_texture;
++		static constexpr uint32_t MAX_MAPS = 4;
++		RID albedo_textures[MAX_MAPS];
++		uint32_t map_count = 0;
++		uint32_t map_overflow = 0;
+ 		LocalVector<SceneShaderForwardClustered::ProbeTexture> caster_textures;
+ 		LocalVector<SceneShaderForwardClustered::ProbeTexture> lit_textures;
+ 		LocalVector<uint32_t> lit_layers;
+@@ -1087,7 +1090,7 @@ private:
+ 	struct OpenRCRayTracing {
+ 		bool available = false; // The scene shader was built with OPENRC_RT_QUERY.
+ 		bool surface_table_requested = false;
+-		bool texture_probe_available = false;
++		uint32_t texture_slots = 0;
+ 		bool surface_table_available = false; // The scene shader was built with OPENRC_RT_SURFACE_TABLE.
+ 		RID scene_tlas; // Application-owned; never freed here.
+ 		RID empty_tlas; // Renderer-owned fallback with no instances, created on first use.
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 4df68c5..c04fa1d 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -891,7 +891,7 @@ layout(set = 1, binding = 41, std430) readonly buffer OpenRCSurfaceTable {
+ 	uint colors[];
+ } openrc_surface_table;
+ #ifdef OPENRC_RT_ALBEDO_MAP
+-layout(set = 1, binding = 42) uniform texture2D openrc_rt_albedo;
++layout(set = 1, binding = 42) uniform texture2D openrc_rt_albedo[OPENRC_RT_MAP_COUNT];
+ #endif
+ #endif
+ 
+@@ -1676,6 +1676,19 @@ vec2 openrc_rt_pair(uint index) {
+ 	return uintBitsToFloat(uvec2(openrc_surface_table.colors[index], openrc_surface_table.colors[index + 1u]));
+ }
+ 
++vec3 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv, vec2 scale, vec3 e0, vec3 e1, float travel, float spread, vec2 coord) {
++	vec2 size = vec2(textureSize(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), 0));
++	float area = abs((du.x * dv.y - du.y * dv.x) * scale.x * scale.y) * size.x * size.y;
++	float density = sqrt(area / max(length(cross(e0, e1)), 1e-16));
++	float width = max(travel * spread, (openrc_rt_receiver_distance + travel) * scene_data_block.data.screen_pixel_size.y);
++	float lod = log2(max(1.0, width * density));
++	vec3 tint = vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
++	if ((openrc_surface_table.colors[material] & 3u) == 2u) {
++		return tint * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod).rgb;
++	}
++	return tint * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod).rgb;
++}
++
+ // The caller has checked the current generation, primitive range and geometric normal.
+ vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
+ 	uint material = 5u * openrc_rt.surface_table_count + 8u * ordinal;
+@@ -1692,16 +1705,15 @@ vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world,
+ 	uint edge = base + 8u * primitive;
+ 	vec3 e0 = to_world * vec3(openrc_rt_pair(edge), uintBitsToFloat(openrc_surface_table.colors[edge + 2u]));
+ 	vec3 e1 = to_world * vec3(openrc_rt_pair(edge + 4u), uintBitsToFloat(openrc_surface_table.colors[edge + 6u]));
+-	vec2 size = vec2(textureSize(sampler2D(openrc_rt_albedo, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), 0));
+-	float area = abs((du.x * dv.y - du.y * dv.x) * scale.x * scale.y) * size.x * size.y;
+-	float density = sqrt(area / max(length(cross(e0, e1)), 1e-16));
+-	float width = max(travel * spread, (openrc_rt_receiver_distance + travel) * scene_data_block.data.screen_pixel_size.y);
+-	float lod = log2(max(1.0, width * density));
+-	vec3 tint = vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
+-	if (openrc_surface_table.colors[material] == 2u) {
+-		return tint * textureLod(sampler2D(openrc_rt_albedo, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod).rgb;
+-	}
+-	return tint * textureLod(sampler2D(openrc_rt_albedo, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod).rgb;
++	// Constant indices avoid requiring non-uniform descriptor indexing.
++	uint slot = openrc_surface_table.colors[material] >> 2u;
++#if OPENRC_RT_MAP_COUNT == 4
++	if (slot == 3u) { return openrc_rt_sample_map(openrc_rt_albedo[3], material, du, dv, scale, e0, e1, travel, spread, coord); }
++	if (slot == 2u) { return openrc_rt_sample_map(openrc_rt_albedo[2], material, du, dv, scale, e0, e1, travel, spread, coord); }
++	if (slot == 1u) { return openrc_rt_sample_map(openrc_rt_albedo[1], material, du, dv, scale, e0, e1, travel, spread, coord); }
++#endif
++	if (slot != 0u) { return fallback; }
++	return openrc_rt_sample_map(openrc_rt_albedo[0], material, du, dv, scale, e0, e1, travel, spread, coord);
+ }
+ #endif
+ 

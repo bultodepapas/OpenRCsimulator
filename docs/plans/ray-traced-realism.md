@@ -68,6 +68,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
 
+[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. Full cost over Off remains open.
+
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
 **V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
@@ -89,6 +91,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **M3b.** [Water](../../app/render/lake/water.gdshader) already has absorption, two wave inputs and a custom direct light. Test replacing the relighting of sampled scene colour with separate transmitted radiance, body scatter and reflection. Use underwater path length, single exposure and fog. Compare exact air–water Fresnel against the engine fit at 0°, 60° and 80°. Changing SPECULAR from 0.76 to about 0.357 matches normal incidence only. Apply Fresnel once per path. Keep wave displacement and shore fade. Trial visual detail normals on the same clock, subtracting resolved slope variance from the unresolved roughness budget. Ocean wind statistics are a sensitivity check for this sheltered lake. Verify calm, windy, dark and backlit water.
 
+[M3b](../research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission) passed ten linear interface checks on Windows. On Uranio the matched shader darkened the lake and both night controls were black. Retain it as a capture experiment.
+
 ### 1c. Colour and atmosphere
 
 **A3.** Retain all-day AgX as the D2 candidate. Re-run the L1b sweep with [day ACES](../../app/render/atmosphere.gd) at exposure 0.6 and glow off as control. Include the [−1° switch](../../app/render/world/sky_state.gd) and [readability checks](../tools/graphics.md#compare-captures). Test white 6–16 and contrast 1.0–1.25 where supported. Verify applied values. Score a separate calibrated field photograph with a grey card, fixed white balance and matched exposure. Check the day/night transition and orientation at speed. Test Mix glow at 0.03–0.08 separately. Compare PBR Neutral if readability drops. Retain today's curve until an alternative passes. Require FW/TOD gates, the readability sweep and owner review of paired captures before promoting phase 1 changes.
@@ -100,6 +104,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 ### 2a. Preserve behaviour during the port
 
 **E2a.** Replay ordered marks, light roles and IDs, handback, moving proxies, transforms and world generations through a native service in shadow mode. Only one path submits work. Keep tree reads on the main thread. Publish immutable changes before render-thread shadow culling. Deduplicate unchanged uploads and measure the TLAS build separately. Keep aircraft updates independent of scenery refresh.
+
+[E2a static gates](../research/ray-tracing/VQ-RTL-E2a/README.md) now compare ordered native predictions with the live GDScript submissions. Six transitions matched on Windows. Keep GDScript in control until the remaining inputs, failure paths and costs are covered.
 
 **E2b.** Compare inputs, receipts and deterministic capture bytes against the GDScript control on the same device. Force incomplete batches, node replacement, load failure, return Home and a night scene with no sun. Restore native ownership on failure in that frame. Switch one family at a time. Retire the old lane path only after parity and the CPU gate. Preserve the official composite. Use one native scene service per world and measure clean registration, updates and retirement independently.
 
@@ -126,7 +132,7 @@ The [L1 reflection and A0–A2 sky fixtures](../research/ray-tracing/VQ-RTL-L1/R
 
 **Next flight gate.** Check the cost of the copy dependency with RT off and prioritize missing spans by their visible contribution. Check near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
 
-[H2b and H3](../research/ray-tracing/VQ-RTL-H3/README.md) now interpolate local frames and UVs and sample one opaque albedo texture in the hit shader. Override, repeat seam, final mip, replacement and withdrawal passed on Windows. Multiple resident materials and the full material response remain open.
+[H2b and H3](../research/ray-tracing/VQ-RTL-H3/README.md) now interpolate local frames and UVs and sample one opaque albedo texture in the hit shader. Override, repeat seam, final mip, replacement and withdrawal passed on Windows. A [four-slot trial](../research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency) covers sharing, clamp, overflow and retirement. [Scalar GGX](../research/ray-tracing/VQ-RTL-H3/README.md#scalar-response) passed nine mirror checks and five Club captures. Coat and data maps remain open.
 
 Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 

@@ -317,6 +317,15 @@ func _run() -> void:
 		water_material.get_shader_parameter("reflection_texture") == null)
 	_check("exit restores basin layers", basin.layers == BASIN_BASE)
 	_check_lake_description("removed helper reports probe fallback", field, "probe", false, Vector2i.ZERO)
+	_check("L4 alone keeps the stock shader",
+		not LakeReflection.split_capture(field, {"active": true, "debug_flags": 32768}) and water_material.shader == WATER_SHADER)
+	var split := {"active": true, "debug_flags": 524288 | 32768}
+	water.layers = 1
+	_check("a different layer cannot consume the split signal", not LakeReflection.split_capture(field, split))
+	water.layers = 2
+	_check("paired M3b capture compiles a private shader and reports activation",
+		LakeReflection.split_capture(field, split) and LakeReflection.describe(field).get("split_capture", false)
+		and water_material.shader != WATER_SHADER and water_material.get_shader_parameter("lake_term") == 5)
 	field.queue_free()
 	await process_frame
 	root.size = original_viewport_size

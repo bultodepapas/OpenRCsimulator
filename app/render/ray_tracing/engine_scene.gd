@@ -64,7 +64,7 @@ const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "e
 	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps",
 	"coverage_instances", "coverage_tlas_instances", "alpha_tested_traced_solid", "alpha_tested_traced_coverage",
 	"coverage_rays", "coverage_rays_active", "debug_flags", "specular_range", "lit_instances", "lit_reflection_only", "textured_instances",
-	"surface_table_count", "surface_table_reason", "material_probe_generation", "material_probe_edge_bytes"]
+	"resident_albedos", "albedo_overflow_instances", "surface_table_count", "surface_table_reason", "material_probe_generation", "material_probe_edge_bytes"]
 ## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
 const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
 	"skipped_multimesh", "last_multimesh_rebuilds"]
@@ -73,6 +73,11 @@ const PENDING := "pending"
 
 ## (method: StringName, arguments: Array) -> Variant.
 var engine: Callable
+const PLAN_GATES := &"openrc_rt_plan_gates"
+var audit_gates := false
+var _gate_comparisons := 0
+var _gate_actions := 0
+var _gate_errors := 0
 ## The engine scene is enabled for `_world`'s scenario.
 var enabled := false
 ## The marks are applied (the controller's scene is live).
@@ -498,7 +503,51 @@ func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool, batches: A
 	_exclusive_marked = exclusive
 	_whole_marked = whole_field
 	_gates_dirty = false
-	for entry: Dictionary in static_nodes + batches:
+	var entries := static_nodes + batches
+	if not audit_gates:
+		_sync_entries(entries, exclusive)
+		return
+	# E2a. Compare value-only plans. Only the existing owner submits marks.
+	var rows := _gate_snapshot(entries)
+	var predicted: Variant = engine.call(PLAN_GATES, [rows, exclusive, whole_field])
+	var original := engine
+	var observed := PackedInt64Array()
+	engine = func(method: StringName, args: Array) -> Variant:
+		if method == MARK or method == COVERAGE:
+			observed.append((args[0] as RID).get_id())
+			if method == MARK:
+				observed.append(1 if args[1] else -1)
+			else:
+				observed.append(2 if args[1] >= 0.0 else -2)
+		return original.call(method, args)
+	_sync_entries(entries, exclusive)
+	engine = original
+	_gate_comparisons += 1
+	_gate_actions += observed.size() >> 1
+	if not predicted is PackedInt64Array or predicted != observed:
+		_gate_errors += 1
+
+
+func _gate_snapshot(entries: Array) -> PackedInt64Array:
+	var rows := PackedInt64Array()
+	for entry: Dictionary in entries:
+		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
+		if node == null:
+			continue
+		var prior: Dictionary = _marks.get(node.get_instance_id(), {})
+		var flags := int(bool(entry.exclusive)) | (int(bool(entry.get("auto_only", false))) << 1)
+		flags |= int(bool(entry.get("whole_field", false))) << 2
+		flags |= int(prior.has("coverage")) << 3
+		flags |= int(coverage and not StaticCasters.coverage_mark(node).is_empty()) << 4
+		rows.append(node.get_instance().get_id())
+		rows.append(_base(node).get_id())
+		rows.append(0 if prior.is_empty() else prior.mesh.get_id())
+		rows.append(flags)
+	return rows
+
+
+func _sync_entries(entries: Array, exclusive: bool) -> void:
+	for entry: Dictionary in entries:
 		if not gated(entry):
 			continue
 		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
@@ -596,6 +645,8 @@ func describe(status: Dictionary) -> Dictionary:
 		# The engine reports counts only; the marked nodes it skips for their skeleton or blend shapes are named here.
 		# A multimesh count is a batch the engine refused (2D, indirect, no CPU copy) or one this controller did not mark.
 		result.skipped_marked_deformed = deformed_names()
+	if audit_gates:
+		result.gate_audit = {"comparisons": _gate_comparisons, "actions": _gate_actions, "errors": _gate_errors}
 	result.colors = _describe_colors()
 	result.coverage = _describe_coverage()
 	if shell_casters and (not _shell_covered.is_empty() or not _shell_marks.is_empty()):

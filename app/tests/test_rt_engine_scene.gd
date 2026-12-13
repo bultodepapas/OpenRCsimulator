@@ -498,6 +498,10 @@ func _test_static_marks() -> void:
 	check("static: the plan admits the prop as shared and the shelter as exclusive",
 		nodes == ["PitShelter_a:exclusive", "Prop:shared"], str(nodes))
 	_frames(controller, 1)
+	check("gate audit is absent without an explicit opt-in", not controller.describe().engine_scene.has("gate_audit"))
+	# The fake engine supplies no prediction. Missing data must be counted and
+	# must leave all subsequent marks, handback and retirement unchanged.
+	controller._engine_scene.audit_gates = true
 	check("static: while the cues draw, the aircraft and the shared node are marked", _marked(controller) == _rids([fuselage, prop]))
 	policy.cues_shown = false
 	_frames(controller, 1)
@@ -513,6 +517,9 @@ func _test_static_marks() -> void:
 		and shelter.cast_shadow == OFF and not shelter.has_meta(Controller.PRIOR_CAST_META) and controller.owns_static())
 	var marks_before := controller.count(EngineScene.MARK)
 	_frames(controller, 2)
+	var comparison: Dictionary = controller.describe().engine_scene.gate_audit
+	check("missing predictions are observed once per changed gate without taking control",
+		comparison.comparisons == 2 and comparison.actions == 2 and comparison.errors == 2, str(comparison))
 	check("static: an unchanged exclusive state marks nothing", controller.count(EngineScene.MARK) == marks_before)
 	prop.visible = false
 	_frames(controller, 1)

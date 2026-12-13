@@ -140,6 +140,7 @@ var trace_whole_field := false
 var world_root: Node3D
 var reflect_field := false
 var request_lamp_apertures := false
+var audit_gates := false
 
 var _model: Node3D
 var _camera: Camera3D
@@ -352,6 +353,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
 		_engine_scene = EngineScene.new()
 		_engine_scene.engine = _engine
+		_engine_scene.audit_gates = audit_gates and _engine_has(EngineScene.PLAN_GATES)
 		RenderingServer.call_on_render_thread(_bind_engine)
 	else:
 		_registry = Registry.new()

@@ -202,6 +202,7 @@ func start(request: Dictionary) -> Node:
 	Controller.StaticCasters.vegetation_reach_limit_m = clampf(vegetation_reach_m, 50.0,
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
+	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
 	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "")) == "on"
 	tracer.reflect_field = developer and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
