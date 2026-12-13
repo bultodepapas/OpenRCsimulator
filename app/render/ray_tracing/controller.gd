@@ -1598,6 +1598,8 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 			"view_score": snappedf(float(lamp.get("view_score", 0.0)), 0.00001),
 			"fixture_id": lamp.get("fixture_id", lamp.get("id", "")), "binding_revision": lamp.get("binding_revision", 0),
 			"reserved": bool(lamp.get("reserved", false))})
+		if _native_light_sources and status.has("light_buffer_sources"):
+			listed.back().in_light_buffer = (status.light_buffer_sources as PackedInt64Array).has(lamp.base_id)
 		if lamp.has("radius_m"):
 			listed.back().radius_m = lamp.radius_m
 			listed.back().rays = lamp.rays

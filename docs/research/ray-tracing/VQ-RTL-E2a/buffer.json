@@ -1,0 +1,111 @@
+{
+  "editor_sha256": "a9bc92af3ae482692911ea0d2fc673eff8d14574b1bb54ba3108f6f8cf7ae60c",
+  "adapter": "RTX 3090",
+  "driver": "621.40",
+  "views": {
+    "report5": {
+      "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+      "listed": 14,
+      "matched": 13,
+      "sources": {
+        "/root/AppRoot/Main/airplane/NightKit/landing_light": true,
+        "/root/AppRoot/Main/airplane/NightKit/strobe_dorsal/strobe_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_right/nav_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_left/nav_spill": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_west": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_east": true,
+        "/root/AppRoot/Main/FieldLights/PilotStationLamp": true,
+        "/root/AppRoot/Main/FieldLights/flood_east": true,
+        "/root/AppRoot/Main/FieldLights/flood_west": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam0": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam1": true,
+        "/root/AppRoot/Main/FieldLights/windsock_flood": false,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_8": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_9": true
+      },
+      "audit": null
+    },
+    "report20": {
+      "sha256": "5ed8bd9b6409eecdd4d95e18e77a5e9eea1cafe67776c711ceeeb43e113cc5de",
+      "listed": 14,
+      "matched": 13,
+      "sources": {
+        "/root/AppRoot/Main/airplane/NightKit/landing_light": true,
+        "/root/AppRoot/Main/airplane/NightKit/strobe_dorsal/strobe_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_right/nav_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_left/nav_spill": true,
+        "/root/AppRoot/Main/FieldLights/PilotStationLamp": true,
+        "/root/AppRoot/Main/FieldLights/flood_east": true,
+        "/root/AppRoot/Main/FieldLights/flood_west": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_east": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_west": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam0": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam1": true,
+        "/root/AppRoot/Main/FieldLights/windsock_flood": false,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_8": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_9": true
+      },
+      "audit": {
+        "comparisons": 258,
+        "errors": 0,
+        "selected": 3612
+      }
+    },
+    "wind240": {
+      "sha256": "eebe14ffd4db2904a9ca3425fa79c54f129658082bc4e7c68470db5462b354b8",
+      "listed": 18,
+      "matched": 16,
+      "sources": {
+        "/root/AppRoot/Main/airplane/NightKit/landing_light": true,
+        "/root/AppRoot/Main/airplane/NightKit/strobe_dorsal/strobe_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_right/nav_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_left/nav_spill": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_west": true,
+        "/root/AppRoot/Main/FieldLights/PilotStationLamp": true,
+        "/root/AppRoot/Main/FieldLights/flood_west": true,
+        "/root/AppRoot/Main/FieldLights/flood_east": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_east": true,
+        "/root/AppRoot/Main/FieldLights/windsock_flood": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam0": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam1": true,
+        "/root/AppRoot/Main/Field/Scenery/ClubFixtures/pit_shelter_0/WorkLight2": true,
+        "/root/AppRoot/Main/Field/Scenery/ClubFixtures/pit_shelter_0/WorkLight": true,
+        "/root/AppRoot/Main/AirfieldLighting/PavilionLighting_7/VerandaPool_West": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_0": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_threshold_13": false,
+        "/root/AppRoot/Main/RunwayLamps/runway_threshold_12": false
+      },
+      "audit": null
+    },
+    "wind120": {
+      "sha256": "d307d41929d1b2d000f3722469e87c56b9cbf5ed79c4589666fcd07bfcb1e313",
+      "listed": 18,
+      "matched": 15,
+      "sources": {
+        "/root/AppRoot/Main/airplane/NightKit/landing_light": true,
+        "/root/AppRoot/Main/airplane/NightKit/strobe_dorsal/strobe_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_right/nav_spill": true,
+        "/root/AppRoot/Main/airplane/NightKit/nav_left/nav_spill": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_east": true,
+        "/root/AppRoot/Main/FieldLights/PilotStationLamp": true,
+        "/root/AppRoot/Main/FieldLights/flood_east": true,
+        "/root/AppRoot/Main/FieldLights/flood_west": true,
+        "/root/AppRoot/Main/FieldLights/flood_inner_west": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam0": true,
+        "/root/AppRoot/Main/RunwayLamps/BeaconBeam1": true,
+        "/root/AppRoot/Main/FieldLights/windsock_flood": false,
+        "/root/AppRoot/Main/Field/Scenery/ClubFixtures/pit_shelter_1/WorkLight": true,
+        "/root/AppRoot/Main/Field/Scenery/ClubFixtures/pit_shelter_1/WorkLight2": true,
+        "/root/AppRoot/Main/AirfieldLighting/PavilionLighting_7/VerandaPool_East": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_edge_5": true,
+        "/root/AppRoot/Main/RunwayLamps/runway_threshold_19": false,
+        "/root/AppRoot/Main/RunwayLamps/runway_threshold_18": false
+      },
+      "audit": {
+        "comparisons": 242,
+        "errors": 0,
+        "selected": 4356
+      }
+    }
+  }
+}

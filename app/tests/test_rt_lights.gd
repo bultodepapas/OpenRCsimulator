@@ -800,6 +800,16 @@ func _test_sixteen_limit() -> void:
 	var described: Dictionary = controller.describe().lights
 	check("N2b: status shows the limit and the engine's matched count", described.max == 16 and described.count == 16
 		and described.matched == 16 and described.unmatched_reads == 0, str(described))
+	# The dummy renderer can return the same empty base for every light.
+	picked[0].base_id = 0x100000001
+	picked[1].base_id = 0x200000001
+	var buffer := PackedInt64Array([picked[0].base_id])
+	described = controller._describe_lamps({"light_buffer_sources": buffer})
+	check("position matching does not claim source identity", not described.list[0].has("in_light_buffer"))
+	controller._native_light_sources = true
+	described = controller._describe_lamps({"light_buffer_sources": buffer})
+	check("report buffer membership by light base", described.list[0].in_light_buffer and not described.list[1].in_light_buffer)
+	controller._native_light_sources = false
 	described = controller._describe_lamps({"lights_matched": 14})
 	check("N2b: fewer matched than listed is a warning counter", described.matched == 14 and described.unmatched_reads == 1)
 	controller.status = {}

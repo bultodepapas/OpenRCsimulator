@@ -12,6 +12,12 @@ The test measures a static gate decision, without transfer of ownership. Dynamic
 
 [Windows results](slots.json) use the same editor and device for every arm. The native observer receives eligible rows in discovery order from the existing scorer. It independently sorts them and applies role quotas, view versus near priority, previous membership and overflow retention for flashing strobes. The control owns discovery, scores, fixture IDs, the next list and every renderer call.
 
-The seeded sweep matched 2,048 selections with 16,027 slots including ties, repeated IDs, empty input, managed lighting and capacities from 0 to 64. Four malformed batches were rejected. The 21:00 Club capture with the stock Stik matched 258 lists, 3,612 slots and 34 static actions. Both images were byte-identical. In both arms the renderer reported 13 matches for 14 listed lamps. This test checks selection only. Investigate the unmatched source before handoff.
+The seeded sweep matched 2,048 selections with 16,027 slots including ties, repeated IDs, empty input, managed lighting and capacities from 0 to 64. Four malformed batches were rejected. The 21:00 Club capture with the stock Stik matched 258 lists, 3,612 slots and 34 static actions. Both images were byte-identical. In both arms the renderer reported 13 matches for 14 listed lamps. This test checks selection only. The last-view report below identifies the source.
 
 Both captures reported the same eight OpVectorExtractDynamic notices. The [strict F2 geometry control](../VQ-RTL-V1e/README.md#invalid-geometry) also passed all 105 checks on this editor. Windows emitted the expected negative-case errors and a loader warning. The logs did not establish Khronos validation on this host.
+
+## Last view
+
+[Buffer membership](buffer.json) compares selected light bases with the last positional light buffer on the Windows RTX 3090. Set `OPENRC_RT_LIGHT_REPORT=1` and repeat the stock night pose. Use distances 5 and 20 m looking north, then 5 m at azimuths 240° and 120°. Enable the slot observer for 20 m north and 120°.
+
+At both north distances, 13 of 14 listed sources reached the buffer. The missing windsock flood sits southwest of the pilot. The 240° view included that light and omitted two runway threshold lights (16/18). At 120° the flood and two different threshold lights were absent (15/18). Membership accounted for every reported match. The first image matched the previous editor exactly. The report describes a view-dependent difference, without proving which engine culling test removed each source or whether a given pixel received light.
