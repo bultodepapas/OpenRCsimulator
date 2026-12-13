@@ -235,6 +235,8 @@ var _world_audit: WorldAudit
 var _lamp_audit: Lights.SlotAudit
 ## The global renderer override belongs to the successful claimant until retirement.
 var requested_debug_flags := -1
+## Optional H3 bindings live only while the controller owns the active scene.
+var hero_layers: RefCounted
 var _prior_debug_flags := -1
 
 var _model: Node3D
@@ -631,6 +633,9 @@ func _apply_debug_flags() -> void:
 
 
 func _release_claim() -> void:
+	if hero_layers != null:
+		hero_layers.release()
+		hero_layers = null
 	if _claim != null and _claim.get_ref() == self:
 		if _prior_debug_flags >= 0 and _current_generation():
 			_engine(DEBUG_FLAGS, [_prior_debug_flags])

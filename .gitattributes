@@ -401,3 +401,4 @@
 /research/performance/raytracing/realism/e2-cloth.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/e2-world-rows.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-hit-normals.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h3-layered-albedo.patch text eol=lf -whitespace

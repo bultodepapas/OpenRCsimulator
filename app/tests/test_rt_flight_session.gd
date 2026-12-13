@@ -10,6 +10,13 @@ const Settings := preload("res://render/ray_tracing/settings.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 
 
+class FakeLayers extends RefCounted:
+	var releases := 0
+
+	func release() -> void:
+		releases += 1
+
+
 ## Stands in for a controller: counts the calls the session makes.
 class FakeController extends Node:
 	var retired := 0
@@ -58,6 +65,7 @@ func run() -> void:
 	Admission.device_override = device()
 	OS.set_environment(Session.ARGS_ENVIRONMENT, "")
 	_test_arguments()
+	_test_layer_inputs()
 	_test_off_paths()
 	_test_activities()
 	await _test_routes()
@@ -83,6 +91,40 @@ func request(host: Node, extra: Dictionary = {}) -> Dictionary:
 		"label": "test"}
 	result.merge(extra, true)
 	return result
+
+
+func _test_layer_inputs() -> void:
+	var layers := preload("res://render/ray_tracing/hero_layers.gd")
+	check("no array files", layers.images(dir, "bc7").is_empty())
+	check("unsupported array format", layers.images(dir, "bc1").is_empty())
+	check("no relative pack directory", layers.images("tmp", "rgba8").is_empty())
+	var path := dir.path_join("stik_albedo.bc7")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_8(0)
+	file.close()
+	check("truncated array rejected", layers.images(dir, "bc7").is_empty())
+	file = FileAccess.open(path, FileAccess.WRITE)
+	var wrong := PackedByteArray()
+	wrong.resize(349552)
+	file.store_buffer(wrong)
+	file.close()
+	check("incorrect digest rejected before upload", layers.images(dir, "bc7").is_empty())
+	var empty := Node3D.new()
+	var binder := layers.new()
+	check("no matching material", not binder.bind(empty, dir, "bc7"))
+	binder.release()
+	empty.free()
+	for failure: bool in [false, true]:
+		var tracer := Session.Controller.new()
+		var fake := FakeLayers.new()
+		tracer.hero_layers = fake
+		if failure:
+			tracer._fail("test")
+			check("bind failure drops array before exit", fake.releases == 1 and tracer.hero_layers == null)
+		tracer.retire()
+		tracer.retire()
+		check("retirement drops array once", fake.releases == 1 and tracer.hero_layers == null)
+		tracer.free()
 
 
 func _test_arguments() -> void:

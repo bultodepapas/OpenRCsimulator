@@ -285,6 +285,13 @@ func start(request: Dictionary) -> Node:
 		tracer.queue_free()
 		controller = null
 		return null
+	if developer and mode == "full" and caster_scene == "engine" and args.has("rt_baked") and _offers_realism():
+		var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+		if status.get("baked_albedo_available", false) and tracer.requested_debug_flags >= 0 \
+				and (tracer.requested_debug_flags & 1048576):
+			var layers: RefCounted = load("res://render/ray_tracing/hero_layers.gd").new()
+			if layers.bind(root, OS.get_environment("OPENRC_RT_ARRAYS"), str(args.rt_baked)):
+				tracer.hero_layers = layers
 	return tracer
 
 
