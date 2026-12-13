@@ -65,7 +65,23 @@ static func _meteor_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-func setup(layer_mask: int) -> void:
+static func _blackbird_mesh(detailed: bool) -> Mesh:
+	if detailed:
+		var packed := load("res://data/scenery/blackbird/detailed.glb") as PackedScene
+		if packed != null:
+			var source := packed.instantiate()
+			var aircraft := source as MeshInstance3D
+			if aircraft == null:
+				aircraft = source.find_child("Blackbird", true, false) as MeshInstance3D
+			var mesh: Mesh = aircraft.mesh if aircraft != null else null
+			source.free()
+			if mesh != null:
+				return mesh
+		push_error("Detailed Blackbird mesh missing from scenery asset")
+	return Art.blackbird()
+
+
+func setup(layer_mask: int, detailed_blackbird := false) -> void:
 	if _jet != null or layer_mask<=0:
 		return
 	_mask = layer_mask
@@ -74,7 +90,7 @@ func setup(layer_mask: int) -> void:
 	_jet = _mesh("Twinjet",quad,JetShader,3)
 	_ice = _mesh("HighIce",_ice_mesh(),IceShader,2)
 	_meteor = _mesh("Meteor",_meteor_mesh(),MeteorShader,1)
-	_blackbird = _mesh("ResearchAircraft",Art.blackbird(),BlackbirdShader,3)
+	_blackbird = _mesh("ResearchAircraft",_blackbird_mesh(detailed_blackbird),BlackbirdShader,3)
 	_disc = _mesh("Disc",Art.disc(),SolidShader,3)
 	# Positions are supplied by the shader after native view culling.
 	var bounds := AABB(Vector3.ONE*-100000.,Vector3.ONE*200000.)

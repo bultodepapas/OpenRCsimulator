@@ -32,6 +32,7 @@ func _check() -> void:
 	var pass_view := Passes.new()
 	root.add_child(pass_view)
 	pass_view.setup(Layers.PRIMARY)
+	assert(not ResourceLoader.has_cached("res://data/scenery/blackbird/detailed.glb"))
 	assert(pass_view.get_child_count()==5)
 	for child: MeshInstance3D in pass_view.get_children():
 		assert(not child.visible and child.layers==Layers.PRIMARY)
@@ -42,8 +43,21 @@ func _check() -> void:
 	var disc := pass_view.get_node("Disc") as MeshInstance3D
 	var bounds := fast.mesh.get_aabb().size
 	assert(absf(bounds.x-32.73)<.002 and absf(bounds.z-16.94)<.002)
-	assert(fast.mesh.surface_get_array_index_len(0) > 0 and fast.mesh.surface_get_array_index_len(0) <= 4500)
+	assert(fast.mesh.surface_get_array_index_len(0) == 752 * 3)
 	assert(fast.material_override.shader.resource_path.ends_with("passes_blackbird.gdshader"))
+	var detailed_view := Passes.new()
+	detailed_view.setup(Layers.PRIMARY, true)
+	var detailed := detailed_view.get_node("ResearchAircraft") as MeshInstance3D
+	var detailed_mesh := detailed.mesh as ArrayMesh
+	assert(detailed_mesh != null and detailed_mesh.get_surface_count() == 1)
+	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
+	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_NORMAL)
+	var indices := detailed_mesh.surface_get_array_index_len(0)
+	assert(indices > 752 * 3 and indices <= 20000 * 3)
+	var detailed_bounds := detailed_mesh.get_aabb()
+	assert(absf(detailed_bounds.size.x - bounds.x) < .02 and absf(detailed_bounds.size.z - bounds.z) < .02)
+	assert(detailed.material_override.shader == fast.material_override.shader)
+	detailed_view.free()
 	assert(disc.mesh.get_aabb().size.is_equal_approx(Vector3(12.,3.11,12.)))
 	var camera := Camera3D.new()
 	root.add_child(camera)

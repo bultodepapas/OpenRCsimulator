@@ -15,6 +15,7 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const SHADER := preload("res://scenery/ambient/fireflies.gdshader")
+const Exposure := preload("res://render/world/exposure.gd")
 
 const NATIVE_CLASS := &"OpenRCNativeFireflies"
 const NODE_NAME := "Fireflies"
@@ -191,6 +192,8 @@ static func _add(cells: Dictionary, kind: int, at: Vector3) -> void:
 
 
 func _build_draw() -> void:
+	Exposure.register() # the shader reads world_exposure and aircraft_reduced_flashes: register before it compiles
+	LightingPolicy.register()
 	_bugs = MultiMeshInstance3D.new()
 	_bugs.name = "Lanterns"
 	var mm := MultiMesh.new()

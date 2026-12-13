@@ -1,0 +1,94 @@
+# SC-FIREFLY-RT: fireflies near and far, with ray-traced light — 13 December 2026
+
+[Firefly plan](../../../plans/fireflies.md#sc-firefly-rt-runtime-population) · [Earlier study SC-FIREFLY-00](../SC-FIREFLY-00/README.md) · [Ray-tracing lane patches](../../../../tools/graphics/raytracing/README.md#patches)
+
+**Request (owner, 13 December 2026):** review the firefly code, build realistic fireflies on it (few, sporadic, near and far, as in real life) and put them in ray tracing.
+
+**Result:** a native, deterministic population now flies over the field's real habitat at dusk and night in every flight where its native class exists. The nearest flashes lend real lights that the ray-tracing lane traces. The population and its placement are verified in-game on the RTX 3090; the light is physically faint, as a real firefly's is (see [What the pictures show](#what-the-pictures-show)).
+
+## What existed
+
+`scenery/ambient/habitat.gd` and `research/native-kernel/src/ambient_habitat.hpp` (SC-FIREFLY / SC-SKY-01) model Photinus courtship well: a J-stroke flash of about 0.44 s every 5.4–6.9 s and a female reply about 2 s later. They have three limits:
+- At most 24 insects, in four surveyed pockets, drawn within 70 m.
+- Only behind the developer argument `--ambient-study=fireflies`, on native-physics Club flights with the meadow at High quality.
+- Unshaded additive points: no light reaches anything, so ray tracing cannot see them.
+
+## What was built
+
+| Part | Where | Language |
+| --- | --- | --- |
+| Population model: habitat sites, sporadic bouts, J-stroke flights, female replies, activity by sun elevation, wind and rain fades, nearest-first output | [`ambient_fireflies.hpp`](../../../../research/native-kernel/src/ambient_fireflies.hpp) | C++ |
+| Binding for the official engine (native kernel) | [`nk_fireflies_binding.cpp`](../../../../research/native-kernel/src/nk_fireflies_binding.cpp) | C++ |
+| Binding for the ray-tracing lane (engine module, lane patch 0020) | [`0020-openrc-fireflies-module.patch`](../../../../tools/graphics/raytracing/patches/0020-openrc-fireflies-module.patch) | C++ |
+| Header drift check between the two | [`check_firefly_header.py`](../../../../tools/graphics/raytracing/check_firefly_header.py) | Python |
+| One-time habitat survey, lantern draw, pool of 4 real lights | [`fireflies.gd`](../../../../app/scenery/ambient/fireflies.gd), [`fireflies.gdshader`](../../../../app/scenery/ambient/fireflies.gdshader) | GDScript, GLSL |
+| Ray tracing: the `Fireflies` node is a field lamp owner; family `firefly` stops shadow rays 5 mm from the lantern | [`controller.gd`](../../../../app/render/ray_tracing/controller.gd), [`light_selection.gd`](../../../../app/render/ray_tracing/light_selection.gd) | GDScript |
+| Install and per-frame call | [`main.gd`](../../../../app/main.gd) (`--fireflies=off` disables) | GDScript |
+
+**Why two bindings.** The native kernel loads only under the exact verified official executable ([`native_stage.gd`](../../../../app/sim/native_stage.gd) 1333–1335), which protects physics determinism. It therefore never loads under the ray-tracing lane. The lane gets the same class from a small engine module built from the same header, so one model serves both engines.
+
+**Behaviour.**
+- Males patrol a habitat site at walking pace (0.35–0.7 m/s) in slow incommensurate loops, at 0.45–0.95 m over meadow and reeds, 0.9–2.5 m at edges and 2.2–4.6 m in tree crowns. Each flash is a J-stroke: a short dip, then a 0.37 m climb while lit.
+- Calls come every 5.4–6.9 s with ±0.15 s jitter, and about one in seven is skipped. Perched females at meadow and reed sites answer about one call in three, 2.0–2.2 s later.
+- Every insect signals in bouts: active for 25–60 % of a 70–240 s cycle, silent for the rest.
+- Activity rises after sunset (sun −1° to −4°) and falls between −10° and −16°. A late tail remains: 6 % at meadows, 15 % at reeds, 25–30 % at edges and in crowns.
+- Wind above about 2.5 m/s, rain and the reduced-flashes setting all suppress it.
+
+**Light.**
+- Peak 0.0025 cd per flash (Coblentz 1912), a 4 mm lantern, converted with the field lights' 100,000 lux per scene unit. A 2026 photon count suggests up to 100 times less; this record keeps the classical figure ([sources](#sources)).
+- The four nearest flashes within 30 m become omni lights with a 1.2 m range.
+- The lantern is drawn flux-conserving like the field's light sprites, with one correction for unresolved points: the flux is concentrated over the eye's one-arcminute footprint, not the drawn pixels, as for a star. Without it, a flash 25 m away showed one level above its background at blue hour.
+
+**Habitat survey.** Read once at flight start:
+- Sources: meadow tussocks, hedge and woodland-edge meshes, tree-crown batches and lake reeds.
+- Instances are merged on a grid per kind.
+- Ground sites must pass the grass rules (runway, paths, structures, lamp pools), and nothing comes within 6 m of the pilot.
+- Sites are chosen per distance band: up to 10 within 60 m, 12 to 150 m, 14 to 300 m and 12 to 450 m.
+
+On Club the survey found 41 sites: 19 meadow (24–67 m), 16 tree crowns (34–412 m) and 6 reed sites (158–205 m). The hedge was not found under the names the survey reads; see [open items](#open).
+
+## Checks
+
+| Check | Result |
+| --- | --- |
+| Native model test (`ambient_fireflies_test.cpp`, with sanitizers, in `research/scenery/verify.sh`) | Pass. Ten minutes of dusk over eight sites: a light in 43 % of frames, 0.54 lit on average, at most 5; near, far and female flashes occur; none in daylight, a gale, rain or with reduced flashes; positions inside the patrol discs; nearest first; deterministic |
+| Linux native kernel rebuild after the change | Every oracle identical (for example stage 140,771 states, electric stage 100,638), mutant control rejected, installed |
+| `test_fireflies.gd` | 24 checks, 0 failures |
+| `test_rt_lights`, `test_rt_light_priority`, `test_rt_flight_session` | 149, 76 and 47 checks, 0 failures |
+| Lane patch 0020 on Windows (MinGW, incremental) | Built, exit 0; a headless probe instantiates `OpenRCNativeFireflies` and evaluates a population |
+| In-game placement, RTX 3090, lane | The predicted flash appears at the predicted pixel (843–845, 498–500), and the female's reply at (861, 505) |
+| Ray tracing | `FireflyLight0` is in the lane's traced light list (stop 0.005 m, 25.8 m from the observer) |
+
+## What the pictures show
+
+Windows, RTX 3090, the ray-tracing lane (patches 0001–0011, 0013–0020) on its default Full High route, 1920×1080, 4× MSAA, wind 1 m/s.
+- Run 29: three views at instants chosen offline from the surveyed sites with the same C++ model ([`find_views.cpp`](../../../../research/scenery/fireflies/find_views.cpp)). The pictures show what the game shows at those instants; nothing was staged.
+- Each view was captured with Full and with `--rt=off`, each with and without fireflies. 12 steps, all passed, no shader or script errors.
+
+![Run 29. Left: the view, flashes circled. Right: enlarged, with fireflies, then the --fireflies=off control](fireflies-run29-2026-12-13.jpg)
+
+| View | Flashes found by the control difference | Peak change |
+| --- | --- | ---: |
+| Blue hour (sun −4°), west, t = 6.35 s | 25 m male at (843, 498), and the female's reply 64 m away at (861, 504): the predicted pixels | 26 levels |
+| Dark night, north, t = 10.24 s | 38 m at (156, 499), and one 404 m away in tree crowns at (1108, 471) | 216 levels |
+| Dark night, north, t = 65.38 s | Four tree-crown flashes 264–404 m away at the four predicted pixels | 76 levels |
+
+- **Near and far both read as real fireflies.** At blue hour a 25 m flash is a small, dim yellow point, because the sky still sets a low exposure. In the dark it is a bright yellow-green spark, and flashes 400 m away are faint points.
+- Before the eye-acuity correction, the same blue-hour flash changed the picture by 1 level and the far night flashes not at all.
+- **Ray tracing.** The nearest flash's light is in the lane's traced list in every view, and its shadow ray is traced. The pictures with Full and with `--rt=off` change by exactly the same pixels, so the flash's light on the grass stays below 3 levels at these distances. That is physical, not a defect: 0.0025 cd gives about 0.25 lx at 10 cm and 0.002 lx at 1.2 m. Like a real one, a firefly lights only the leaves within a hand's breadth of it. Seeing that light, and its traced occlusion, needs a camera within a metre of an insect: an FPV or close-up flight through the meadow, not the pilot's eye, which stays at least 6 m from every site.
+- Blue hour at −4° is the start of activity. The model keeps it full to −10° and then lets it fall; darker dusk views (−6° to −10°) will show more contrast.
+
+## Sources
+
+- Coblentz (1912) via a later review: flash intensity 1/400 to 1/50 cd. [archive](https://archive.org/download/biostor-8523/biostor-8523.pdf)
+- Silver (2026), Am. J. Phys., doi 10.1119/5.0325834: 10¹⁰–10¹¹ photons per flash. [AIP Scilight](https://www.aip.org/scilights/how-much-light-comes-from-a-firefly)
+- Activity onset after sunset and habitat at edges. [Review](https://pmc.ncbi.nlm.nih.gov/articles/PMC9364009)
+- Flash periods and courtship. [Fallon et al., eLife](https://doi.org/10.7554/eLife.36495.004) and [SC-FIREFLY-00](../SC-FIREFLY-00/README.md)
+
+## Open
+
+- The pilot-protection and acceptance gates of the [firefly plan](../../../plans/fireflies.md) (F0c pilot identification, F0d landing-light control, F4 cost and reproducibility) are not yet run for this population; owner flight review is owed.
+- The hedge and woodland edges were not found by name on Club; check their node names.
+- Cost not yet measured. Expected small: one native call, at most 64 quads and 4 lights per frame.
+- A close-range view (FPV or close-up through a meadow site at night) to show the flash's light on leaves and its traced occlusion.
+- The official engine shows fireflies only on native-physics flights, because the class comes from the native kernel; other flights have none.

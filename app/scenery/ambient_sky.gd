@@ -172,7 +172,7 @@ func _bind() -> bool:
 	if _features & TRAFFIC and _passes == null:
 		_passes = load("res://scenery/ambient/passes.gd").new()
 		add_child(_passes)
-		_passes.setup(Layers.PRIMARY)
+		_passes.setup(Layers.PRIMARY, _fixture == FIXTURES.find("blackbird") and _detail >= 2)
 	_shown_tick = -1
 	last_failure = ""
 	return true

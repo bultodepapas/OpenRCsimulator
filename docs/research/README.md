@@ -350,7 +350,7 @@ The [time-of-day guide](../TIME-OF-DAY-PLAN.md) owns selectable time, editing an
 
 ### Scenery and field life
 
-The [firefly study](scenery-investigations/SC-FIREFLY-00/README.md) links timed observations, field placement checks, the C++ pulse model and the interactive dusk preview.
+The [firefly study](scenery-investigations/SC-FIREFLY-00/README.md) links timed observations, field placement checks, the C++ pulse model and the interactive dusk preview. The [SC-FIREFLY-RT record](scenery-investigations/SC-FIREFLY-RT/README.md) adds the native field-wide population near and far, its ray-traced lights and the RTX 3090 captures at blue hour and dark night.
 
 The [rainbow study](scenery-investigations/SC-RAINBOW-00/README.md) connects storm and sprinkler photographs to the C++ spectral bake, depth tests and four interactive views.
 

@@ -2,8 +2,11 @@
 // Physical core, as render/world/light_sprite.gdshader: a disc `size_m` across at `radiance` (scene-linear, sun
 // irradiance = 1, from the flash's luminous intensity). Far away the quad is held at `min_px` pixels and its
 // radiance scaled down by the area ratio, so the flux is conserved: a flash 200 m away is a faint point under the
-// night exposure, one at arm's length a bright yellow-green spark. Haze dims far lights. Never reads TIME: the
-// native population gives each instance its brightness for the presented simulation time.
+// night exposure, one at arm's length a bright yellow-green spark. Haze dims far lights.
+// Unresolved points: the eye resolves about one arcminute, a 1080p pixel at 50 deg about three, so spreading the
+// flux over the drawn pixels would show a distant flash ~10-30x dimmer than a person sees it. Like a star, the flux is
+// therefore concentrated over the eye's acuity footprint (`acuity_rad` x distance), never over less than the lantern.
+// Never reads TIME: the native population gives each instance its brightness for the presented simulation time.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled, skip_vertex_transform;
 
@@ -17,6 +20,7 @@ uniform float size_m = 0.004;
 uniform float min_px = 1.8;
 uniform float display_cap = 1.6;
 uniform float haze_density = 0.0;
+uniform float acuity_rad = 0.000291; // one arcminute
 // Lantern colours, display-referred: males yellow-green (about 565 nm), perched females a little more amber.
 uniform vec3 male_color : source_color = vec3(0.78, 1.0, 0.22);
 uniform vec3 female_color : source_color = vec3(1.0, 0.86, 0.24);
@@ -32,7 +36,8 @@ void vertex() {
 	// The quad spans three core widths so the Gaussian falls off inside it.
 	VERTEX = center + vec3(VERTEX.xy * 3.0 * size, 0.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
-	float area = (size_m * size_m) / (size * size);
+	float footprint = max(size_m, acuity_rad * depth);
+	float area = (size_m * size_m) / (footprint * footprint);
 	gain = INSTANCE_CUSTOM.r * area * exp(-length(center) * haze_density);
 	tint = INSTANCE_CUSTOM.g > 0.5 ? female_color : male_color;
 }

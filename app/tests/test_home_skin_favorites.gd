@@ -49,6 +49,7 @@ func _run() -> void:
 	picker = _open_gallery(app)
 	_check("reopening the gallery keeps the last try-on", app.home.livery_id == tried)
 	app.close_livery_picker()
+	await ui.settle() # Done returns keyboard focus to Home before the player starts the flight.
 	app.start_flight()
 	_check("the flight uses the paint tried on in Home", app.flight != null and app.flight.livery == tried
 		and app.flight._airplane.get("livery", "") == tried)

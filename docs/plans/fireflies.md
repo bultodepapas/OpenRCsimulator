@@ -10,6 +10,16 @@ A light climbs a handspan above the dark grass, soft yellow with a green edge. I
 
 **Review in 18 seconds.** Download the HTML, open it locally, select **One exchange** and watch slightly left of center. Replay at **¼ speed**. Compare **Meadow** with **Without fireflies**. Both the glowing core and the halo are enlarged for small displays. The illustrated shoreline is a close view, independent of the Club pilot camera.
 
+## SC-FIREFLY-RT runtime population
+
+**Implemented 2026-12-13 at the owner's request** ([record](../research/scenery-investigations/SC-FIREFLY-RT/README.md)). A native, deterministic population replaces the four-pocket study for ordinary flights:
+- Few and sporadic insects over the field's real habitat (meadow, tree crowns, reeds), near and far, at dusk and in a thin night tail.
+- The nearest flashes lend real lights that the ray-tracing lane traces.
+- The same C++ model serves the official engine (native kernel) and the ray-tracing lane (engine module, lane patch 0020).
+- `--fireflies=off` disables it.
+
+The F0–F4 gates below still apply to it before promotion: pilot identification and landing-light controls, cost and reproducibility, owner flight review. The original four-pocket study remains behind `--ambient-study=fireflies`.
+
 ## F0 · Establish the look and protect the pilot
 
 | Step | Deliverable | Pass condition |

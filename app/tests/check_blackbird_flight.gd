@@ -12,10 +12,12 @@ func _initialize() -> void:
 func _run() -> void:
 	var missed := OS.get_cmdline_user_args().has("--miss-crossing")
 	var tracking := OS.get_cmdline_user_args().has("--track-stik")
+	var detailed := OS.get_cmdline_user_args().has("--detailed-blackbird")
+	OS.set_environment("OPENRC_SCENERY_QUALITY", "balanced" if detailed else "low")
 	var flight: Node = load("res://main.tscn").instantiate()
 	var options := PackedStringArray(["--aircraft=jensen-das-ugly-stik-60", "--physics-backend=native",
 		"--weather=calm", "--sky=clear", "--time_of_day=noon", "--ambient-study=blackbird",
-		"--view=pilot", "--scene_detail=low", "--audio-seed=123"])
+		"--view=pilot", "--audio-seed=123"])
 	if tracking:
 		options.append_array(PackedStringArray(["--start=airborne", "--autozoom=1"]))
 	else:
@@ -41,6 +43,11 @@ func _run() -> void:
 			quit(1)
 			return
 	var body: MeshInstance3D = sky._passes._blackbird
+	var indices: int = body.mesh.surface_get_array_index_len(0)
+	if (detailed and indices <= 752 * 3) or (not detailed and indices != 752 * 3):
+		printerr("Unexpected Blackbird mesh for selected scene detail: %d indices" % indices)
+		quit(1)
+		return
 	var voice: AudioStreamPlayer = sky._passes._player
 	var sim: Node = flight.session.sim
 	# Advance only the uneventful lead-in. The crossing then goes through
