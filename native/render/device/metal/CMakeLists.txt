@@ -1,7 +1,7 @@
 add_executable(shadow_lab lab.mm ../stik_check.cpp)
 set_target_properties(shadow_lab PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
 target_compile_options(shadow_lab PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
-target_link_libraries(shadow_lab PRIVATE scene_v1 "-framework Metal" "-framework AppKit" "-framework QuartzCore")
+target_link_libraries(shadow_lab PRIVATE shadow_core "-framework Metal" "-framework AppKit" "-framework QuartzCore")
 configure_file(lab.metal lab.metal COPYONLY)
 target_compile_definitions(shadow_lab PRIVATE LAB_METAL_SOURCE="${CMAKE_CURRENT_BINARY_DIR}/lab.metal")
 

@@ -13,8 +13,26 @@ layout(binding = 0) uniform sampler2D depthMap;
 #ifdef SPLIT
 layout(binding = 1) uniform sampler2D actorMap;
 
-// Only for a hard directional source. Outside the padded bounds the actor
-// cannot block this ray. Never clamp a miss to the edge of the tile.
+// Both orthographic layers cover every diagnostic probe. Read each one
+// independently, including through the overlap, before mixing visibility.
+vec3 layers(vec3 p) {
+    vec2 uv = actorUV(world);
+    vec2 size = vec2(textureSize(actorMap, 0));
+    vec2 texel = uv * size;
+    ivec2 tap = ivec2(floor(texel));
+    if (any(lessThan(tap, ivec2(0))) || any(greaterThanEqual(tap, ivec2(size))))
+        return vec3(-1.0);
+    float farZ = texelFetch(actorMap, tap, 0).r;
+    if (draw.flags.w == 6u) farZ = depthVisibility.x;
+    float dx = (float(tap.x) + 0.5 - texel.x) * draw.inset.z / size.x;
+    float ref = p.z - dx * draw.light.x / (draw.light.y * draw.light.w);
+    float weight = smoothstep(draw.cascade.z, draw.cascade.w, 16.0 - world.y);
+    if (draw.flags.w == 7u) weight = step(0.5, weight);
+    return vec3(farZ, weight,
+                ref <= farZ + 0.000002 ? 1.0 : 0.0);
+}
+
+// Outside the padded bounds the actor cannot block this ray.
 float actorVisibility(vec3 p) {
     if (draw.inset.z == 0.0) return 1.0;
     vec2 uv = actorUV(world);
@@ -65,7 +83,11 @@ void main() {
     if (draw.flags.w == 1u) p.y = 1.0 - p.y;
     v = visibility(p);
 #ifdef SPLIT
-    v *= actorVisibility(p);
+    vec3 layer = vec3(0.0);
+    if (draw.flags.w >= 5u) {
+        layer = layers(p);
+        v = mix(v, layer.z, layer.y);
+    } else v *= actorVisibility(p);
 #endif
 #endif
     depthVisibility.y = v;
@@ -77,6 +99,9 @@ void main() {
     linearSample = vec4(linear, float(16u * draw.flags.y + draw.flags.x));
 #ifndef OFF
     if (draw.flags.w >= 2u) linearSample.g = receiver.y;
+#ifdef SPLIT
+    if (draw.flags.w >= 5u) linearSample.gb = layer.xy;
+#endif
 #endif
     display = vec4(linear, 1.0);
 }

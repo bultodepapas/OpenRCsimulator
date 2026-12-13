@@ -31,7 +31,7 @@ struct Unavailable : std::runtime_error {
 };
 using namespace shadows::lab;
 static_assert(sizeof(stik::Vertex) == 4*sizeof(float));
-static_assert(sizeof(Draw) == 112 && offsetof(Draw, inset) == 96);
+static_assert(sizeof(Draw) == 128 && offsetof(Draw, inset) == 96);
 
 UniqueImageView make_view(Device device, Image image, Format format) {
     ImageSubresourceRange range(format == depth ? depthAspect : colourAspect, 0, 1, 0, 1);
@@ -199,7 +199,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     }
     uint32_t draws = 0;
     for (const auto &tri : frame.triangles) {
-        if (lightPass && (!tri.casts || (draw.inset[2] > 0 && (tri.id == 3) != (pass == Pass::Actor))))
+        if (lightPass && (!tri.casts || (draw.flags[3]<5 && draw.inset[2] > 0 && (tri.id == 3) != (pass == Pass::Actor))))
             continue;
         size_t i = 0;
         for (auto p : {tri.a, tri.b, tri.c}) {
@@ -257,7 +257,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool dark = mode == "dark", off = mode == "off" || dark;
-    const bool split = mode == "split" || mode == "half" || mode == "undersized";
+    const bool cascade = mode == "cascade";
+    const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
     if (!glfwInit())
         throw Unavailable("no display");
     struct End {
@@ -303,7 +304,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
         throw Unavailable("requires a Vulkan 1.3 graphics and present queue with dynamic rendering");
     auto props = gpu.getProperties();
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+              << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;
@@ -439,8 +440,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
             attachment(cmd, *record.image, false);
             attachment(cmd, *diagnostics.image, false);
             attachment(cmd, images[id], false);
-            if (actorDraws != (actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != (model ? 1u : off ? 0u : wing ? 4u : 2u))
+            const unsigned required=model ? 1u : off ? 0u : wing ? 4u : 2u;
+            if (actorDraws != (cascade ? required : actorPass ? 2u : 0u) ||
+                worldDraws + actorDraws != (cascade ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
             render(cmd, split && !actorPass ? *worldOnly : *eye, *layout, frame, trial.draw, *camera.view,
                    {*views[id], *record.view, *diagnostics.view}, Pass::Eye, model ? &mesh : nullptr);
@@ -510,15 +512,15 @@ int main(int argc, char **argv) try {
         run({}, mode, fault, &model, directory);
         return 0;
     }
-    if (argc < 2 || argc > 4 || (mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
+    if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
         (argc > 3 && fault != "readback" && fault != "pipeline" &&
-         !(mode == "split" && fault == "omit") &&
+         !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik [--fault=wire|wheel|color|stale or --frames=DIR]\n";
-        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen]\n";
+        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap]\n";
         return 2;
     }
     const auto tape = shadows::load_tape(argv[1]);

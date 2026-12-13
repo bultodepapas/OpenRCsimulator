@@ -15,7 +15,7 @@ using namespace shadows::lab;
 using namespace std::string_view_literals;
 constexpr unsigned width = outputWidth, height = outputHeight, side = 1024;
 constexpr auto colorFormat = MTLPixelFormatBGRA8Unorm_sRGB;
-static_assert(sizeof(Draw) == 112 && offsetof(Draw,inset) == 96 && sizeof(stik::Vertex) == 16);
+static_assert(sizeof(Draw) == 128 && offsetof(Draw,inset) == 96 && sizeof(stik::Vertex) == 16);
 
 void require(bool ok, const char* reason) {
     if (!ok) throw std::runtime_error(reason);
@@ -197,7 +197,7 @@ struct Host {
             unsigned local = actor;
             if (!display) [encoder setVertexBytes:&local length:sizeof(local) atIndex:2];
             for (const auto& tri : frame.triangles) {
-                if (!display && (!tri.casts || (params.inset[2] > 0 && (tri.id == 3) != actor))) continue;
+                if (!display && (!tri.casts || (params.flags[3]<5 && params.inset[2] > 0 && (tri.id == 3) != actor))) continue;
                 int i = 0;
                 for (auto p : {tri.a,tri.b,tri.c}) {
                     params.vertices[i][0] = float(p.x);
@@ -241,7 +241,8 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible, const std::filesystem::path& directory) {
     const bool dark = mode == "dark", off = mode == "off" || dark;
-    const bool split = mode == "split" || mode == "half" || mode == "undersized";
+    const bool cascade = mode == "cascade";
+    const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool landing = mode == "landing";
     Tape tape;
     std::optional<stik::Fixture> model;
@@ -255,9 +256,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else {
         require(directory.empty(),"frames require Stik input");
         require(off || split || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
-        require(fault.empty() || fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
+        require(fault.empty() || (cascade && (fault=="layer" || fault=="overlap")) || fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
                 (mode == "section" && (fault == "flat" || fault == "frozen")) ||
-                (!off && (fault == "allocation" || fault == "flip" || fault == "depth")),"unknown fault");
+                (!off && (fault == "allocation" || (!cascade && fault == "flip") || fault == "depth")),"unknown fault");
         tape = load_tape(path);
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
@@ -285,8 +286,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (actor) actorDraws = host.draw(commands,frame,trial.draw,host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
-            require(actorDraws == (actor ? 2u : 0u) &&
-                    worldDraws+actorDraws == (model ? 1u : off ? 0u : i == 12 || i == 13 ? 2u : 4u),
+            const unsigned required=model ? 1u : off ? 0u : i==12 || i==13 ? 2u : 4u;
+            require(actorDraws == (cascade ? required : actor ? 2u : 0u) &&
+                    worldDraws+actorDraws == (cascade ? 2*required : required),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
             host.draw(commands,frame,trial.draw,host.camera,visible ? drawable.texture : window.offscreen,actor);
