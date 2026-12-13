@@ -14510,3 +14510,27 @@ msgstr "おもちゃのパラシュートを使うには、対応する飛行機
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "貨物室を取り付けるには、機体を大きくしてください。"
+
+msgid "Edit parachute"
+msgstr "パラシュートを編集"
+
+msgid "Primary color"
+msgstr "メインカラー"
+
+msgid "Alternate color"
+msgstr "交互に使う色"
+
+msgid "Preview canopy"
+msgstr "傘体をプレビュー"
+
+msgid "Reset parachute"
+msgstr "パラシュートをリセット"
+
+msgid "Parachute lights"
+msgstr "パラシュートのライト"
+
+msgid "Release toy parachute"
+msgstr "おもちゃのパラシュートを投下"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "選択中のフライトコントローラーのボタンを押してください。Escapeで再割り当てをキャンセルします。"

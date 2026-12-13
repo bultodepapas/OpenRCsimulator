@@ -70,7 +70,7 @@ func _key(flight: Node, code: int, echo := false, shift := false) -> void:
 
 
 func _ordinary(flight: Node) -> void:
-	_check("ordinary flight keeps the legacy checkpoint", flight._toy_drop == null \
+	_check("ordinary flight keeps the legacy checkpoint", flight._toy_drop == null and flight.flight_log != null \
 		and flight.checkpoint().get("format") == "openrc-visual-checkpoint v1" \
 		and not flight.session.checkpoint().has("toy_drop"))
 	var sim: Node = flight.session.sim
@@ -108,7 +108,10 @@ func _equipped(flight: Node) -> void:
 		and flight._toy_drop.model.remaining >= 2 and flight._toy_drop.failure.is_empty())
 	if flight._toy_drop == null or _baseline.size() != SECOND + 1:
 		return
+	_check("legacy recorder unavailable even through the debug bridge", flight.flight_log == null)
 	var initial: Dictionary = flight._toy_drop.model.checkpoint()
+	_check("assigned button is accepted", flight.controller_action("toy_release"))
+	flight.discard_toy_press() # selection changed before the aircraft advanced
 	_check("identical tick-zero aircraft", var_to_bytes(flight.session.sim.checkpoint()) == _baseline[0])
 	_key(flight, KEY_I, true)
 	_key(flight, KEY_I, false, true)
@@ -145,10 +148,14 @@ func _equipped(flight: Node) -> void:
 	bad_session.toy_drop.model.tick += 1
 	_check("session independently refuses a mismatched accessory tick",
 		not flight.session.restore_checkpoint(bad_session) and var_to_bytes(flight.checkpoint()) == before)
+	flight._toy_drop.present(1.0, 0.0, 1.0, true)
+	_check("second toy visible before seeking", flight._toy_drop._view._toys[1].body.visible)
 	var restored: Dictionary = flight.restore_checkpoint(bytes_to_var(var_to_bytes(saved)))
 	_check("paired restore rewinds both owners", restored.ok and flight.session.sim.tick == SECOND - 1 \
 		and flight._toy_drop.model.tick == SECOND - 1 and flight._toy_drop.model.next_due == SECOND, str(restored))
 	if not restored.ok: return
+	_check("paused seek redraws the two sides of the door immediately", flight._toy_drop._view._toys[0].body.visible \
+		and not flight._toy_drop._view._toys[1].body.visible and flight._toy_drop._view._toys[1].band.visible)
 	flight.session.sim.set_paused(false)
 	if not _advance(flight, SECOND): return
 	_check("restored departure repeats bit for bit", var_to_bytes(flight._toy_drop.model.checkpoint()) == var_to_bytes(second))
@@ -167,6 +174,8 @@ func _equipped(flight: Node) -> void:
 	_key(flight, KEY_R)
 	_check("R restarts with a closed door and all toys stowed", flight.session.sim.tick == 0 \
 		and flight._toy_drop.failure.is_empty() and flight._toy_drop.model.checkpoint() == initial)
+	_check("restart stows both toys before the next frame", not owner._view._toys[0].body.visible \
+		and not owner._view._toys[1].body.visible and owner._view._toys[0].band.visible)
 	if not _advance(flight, 4): return
 	flight._toy_drop.present(0.75, 0.0, 1.0, true)
 	_check("restart clears the visible toys even after skipped frames", \

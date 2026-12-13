@@ -546,6 +546,8 @@ func _build_ui() -> void:
 	_build_presets_panel(setup)
 	_parachutes = ParachutePanel.new()
 	_parachutes.preview_changed.connect(_preview.set_toy_parachutes)
+	_parachutes.canopy_preview_changed.connect(_preview.set_toy_canopy)
+	_preview.toy_inspection_closed.connect(_parachutes.close_preview)
 	_section(setup, "ToyParachutes", "Toy parachutes").add_child(_parachutes)
 	_build_recipe_panel(setup)
 	var trial_settings: VBoxContainer = _section(setup, "TrialSettings", "Trial conditions")

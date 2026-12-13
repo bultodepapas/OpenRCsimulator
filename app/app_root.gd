@@ -574,7 +574,10 @@ func _initialize_controllers() -> void:
 	controllers.ui_selection_changed.connect(_controller_ui_changed)
 	controllers.flight_selection_changed.connect(_update_controller_home)
 	controllers.flight_selection_changed.connect(_refresh_first_flight_hint)
-	controllers.flight_selection_changed.connect(func() -> void: _clear_controller_actions(false))
+	controllers.flight_selection_changed.connect(func() -> void:
+		_clear_controller_actions(false)
+		if is_instance_valid(flight) and flight.has_method("discard_toy_press"):
+			flight.discard_toy_press())
 	controllers.registry.devices_changed.connect(_update_controller_home)
 	controllers.continuity_lost.connect(func() -> void:
 		if statistics_service != null:
@@ -2188,6 +2191,8 @@ func _finish_controller_launch(target: Node) -> void:
 		return # a newer route or an explicit pause takes precedence over this deferred launch
 	if not Catalog.is_rotorcraft(str(flight.get("aircraft_id"))):
 		target._poll_controller(false) # readiness only: leave staged launch throttle untouched
+		if controllers != null and _controls_capabilities().get("toy_release", false):
+			_prime_toy_button()
 		if target.can_resume() and _radio_menu_flight_centered():
 			HeldKeys.mask(target, _keyboard_reader)
 			target.resume()
@@ -2890,7 +2895,7 @@ func _resolve_controller_bindings(id: int, flight_context := false) -> Dictionar
 		if profile.is_empty() or not bool(profile.get("configured", true)):
 			return ControllerActions.clean_radio_bindings()
 		if flight_context:
-			return ControllerActions.effective_bindings(profile, _controls_capabilities())
+			return ControllerActions.flight_bindings(profile, _controls_capabilities())
 		return ControllerActions.effective_bindings(profile)
 	return ControllerActions.default_bindings()
 
@@ -3099,6 +3104,15 @@ func _clear_controller_actions(require_off := true) -> void:
 			_controller_edges_for(action).clear()
 
 
+## Learn an equipped button before its first press. Only the existing trusted
+## gamepad poll can establish neutral here. A radio needs an actual OFF event.
+func _prime_toy_button() -> void:
+	_controller_event_bindings.clear()
+	_controller_event_profiles.clear()
+	_sync_controller_generic_actions()
+	_poll_controller_action_releases()
+
+
 func _sync_controller_generic_actions(require_off := false) -> void:
 	var id: int = controllers.registry.selected_device_id("flight")
 	var bindings := _controller_bindings(id, true)
@@ -3114,10 +3128,10 @@ func _sync_controller_generic_actions(require_off := false) -> void:
 			and (previous.device != id or previous.generation != generation or previous.binding != binding)
 		if changed:
 			_controller_action_require_off.erase("%d:%s" % [previous.device, action_id])
-		var first_raw_device: bool = previous == null and kind in ["radio", "joystick"]
+		var require_initial_off: bool = previous == null and (kind in ["radio", "joystick"] or action_id == "toy_release")
 		if previous == null or changed:
 			_controller_action_identities[action_id] = {device = id, generation = generation, binding = binding.duplicate(true)}
-		if (changed or require_off or first_raw_device) and id >= 0 and binding.get("type", "unbound") in ["button", "axis"]:
+		if (changed or require_off or require_initial_off) and id >= 0 and binding.get("type", "unbound") in ["button", "axis"]:
 			_controller_action_require_off["%d:%s" % [id, action_id]] = binding.duplicate(true)
 
 

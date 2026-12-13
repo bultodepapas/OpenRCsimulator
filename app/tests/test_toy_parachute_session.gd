@@ -1,6 +1,7 @@
 ## TPD-03 / 06. Exercise the opt-in session's real fixed-step commit and restore boundaries.
 extends SceneTree
 
+const Ground := preload("res://physics/ground_contact.gd")
 const Session := preload("res://accessories/parachute/toy_parachute_session.gd")
 const Drop := preload("res://accessories/parachute/toy_parachute_flight.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -131,7 +132,23 @@ func _runway(session: Node) -> void:
 	_check("runway denial leaves no deferred departure", drop.model.checkpoint().slots.is_empty())
 
 
+func _banked_clearance(session: Node) -> void:
+	var drop: RefCounted = session.toy_drop
+	var body: PackedFloat64Array = session.sim.state.duplicate()
+	body[2] = -0.45
+	body[6] = sqrt(0.5)
+	body[7] = sqrt(0.5)
+	body[8] = 0.0
+	body[9] = 0.0
+	var gear := Ground.compressions(body, session.current_landing_gear(), session.ground_surfaces, session.environment.lake)
+	var outlet := Drop.outlet(body, session.aircraft.model.cg_le, drop.installed_mount(), 0, 2)
+	_check("banked fixture touches with the wing alone", not gear.is_empty() and Array(gear).max() < 0.0 \
+		and outlet.position[2] < -0.035 and session.touches_ground(body))
+	_check("wingtip down denies release", drop._clear(body, outlet.position, 0, session.sim.aux) == 0)
+
+
 func _airborne(session: Node) -> void:
+	_banked_clearance(session)
 	var drop: RefCounted = session.toy_drop
 	var sim: Node = session.sim
 	drop.request()
@@ -141,6 +158,11 @@ func _airborne(session: Node) -> void:
 		and first.slots[0].separated == FIRST and drop.model.next_due == SECOND)
 	if not _through(session, SECOND - 1): return
 	var scheduled: Dictionary = session.checkpoint()
+	session.crash = {why = "pre-step guard"}
+	sim.set_paused(true)
+	_check("pre-step crash freezes the accepted schedule without cancellation", drop.checkpoint() == scheduled.toy_drop)
+	session.crash = {}
+	sim.set_paused(false)
 	sim.set_paused(true)
 	sim._physics_process(sim.dt())
 	var paused: Dictionary = session.checkpoint()

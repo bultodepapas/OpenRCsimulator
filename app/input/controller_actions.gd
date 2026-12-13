@@ -2,7 +2,7 @@ extends RefCounted
 
 const SmokeAux := preload("res://input/smoke_aux.gd")
 const OPTIONAL_ACTION_IDS: PackedStringArray = [
-	"smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle",
+	"smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release",
 	"camera_previous", "camera_pilot", "camera_chase", "camera_orbit",
 	"camera_zoom_in", "camera_zoom_out", "camera_auto_zoom", "lights_cycle", "rates_toggle",
 	"helicopter_arm", "helicopter_hold", "helicopter_mode", "helicopter_trainer",
@@ -36,7 +36,7 @@ const AIRPLANE_CAPABILITIES := {"gear": true, "smoke": true, "flaps": true, "rat
 const HELICOPTER_CAPABILITIES := {"helicopter": true}
 const MULTIROTOR_CAPABILITIES := {"multirotor": true}
 ## UI-15-UX-02c: vehicle capabilities of actions that AUTOMATIC_BUTTONS does not already name.
-const ACTION_CAPABILITY_EXTRAS := {"flaps_up": "flaps", "flaps_down": "flaps"}
+const ACTION_CAPABILITY_EXTRAS := {"flaps_up": "flaps", "flaps_down": "flaps", "toy_release": "toy_release"}
 static var _definition_cache: Dictionary = {}
 
 ## Semantic gamepad actions are data, not synthetic keyboard events. The owning input router
@@ -67,6 +67,7 @@ const ACTIONS: Array[Dictionary] = [
 	{"id": "flaps_down", "label": "Flaps down", "context": "flight", "mode": "press"},
 	{"id": "flaps_cycle", "label": "Cycle flaps", "context": "flight", "mode": "press"},
 	{"id": "gear_toggle", "label": "Toggle landing gear", "context": "flight", "mode": "press"},
+	{"id": "toy_release", "label": "Release toy parachute", "context": "flight", "mode": "press"},
 	{"id": "camera_previous", "label": "Previous camera", "context": "flight", "mode": "press"},
 	{"id": "camera_pilot", "label": "Pilot camera", "context": "flight", "mode": "press"},
 	{"id": "camera_chase", "label": "Chase camera", "context": "flight", "mode": "press"},
@@ -135,7 +136,8 @@ static func validate(bindings: Dictionary, radio_menu_actions := false) -> Dicti
 			var error: String = "Unknown action: %s" % str(action_id)
 			errors.append(error)
 			_append_issue(issues, "action_unknown", ["actions.%s" % str(action_id)], error)
-		elif not _valid_binding(bindings[action_id]):
+		elif not _valid_binding(bindings[action_id]) \
+				or (str(action_id) == "toy_release" and bindings[action_id].type not in ["button", "unbound"]):
 			var error: String = "Invalid binding: %s" % str(action_id)
 			errors.append(error)
 			_append_issue(issues, "binding_invalid", ["actions.%s" % str(action_id)], error)
@@ -162,15 +164,27 @@ static func validate(bindings: Dictionary, radio_menu_actions := false) -> Dicti
 	return {"ok": errors.is_empty(), "errors": errors, "issues": issues}
 
 
+## Setup keeps hidden assignments editable. In flight omit an absent bay's binding
+## before allocating automatic buttons, so it cannot occupy another vehicle's control.
+static func flight_bindings(profile: Dictionary, capabilities: Dictionary) -> Dictionary:
+	return _resolve_bindings(profile, capabilities, action_applies("toy_release", capabilities))
+
+
 ## Resolve saved overrides against the current defaults. Only inherited flight-only defaults
 ## that alias a configured auxiliary control are silenced; explicit actions and recovery paths stay.
 static func effective_bindings(profile: Dictionary, capabilities: Dictionary = AIRPLANE_CAPABILITIES) -> Dictionary:
+	return _resolve_bindings(profile, capabilities, true)
+
+
+static func _resolve_bindings(profile: Dictionary, capabilities: Dictionary, include_toy_release: bool) -> Dictionary:
 	var bindings := default_bindings()
 	var explicit_actions: Variant = _dict_value(profile, "actions", {})
 	var explicit_ids: Dictionary = {}
 	if explicit_actions is Dictionary:
 		for action_key: Variant in explicit_actions:
 			var action_id := str(action_key)
+			if action_id == "toy_release" and not include_toy_release:
+				continue
 			var value: Variant = explicit_actions[action_key]
 			bindings[action_id] = value.duplicate(true) if value is Dictionary or value is Array else value
 			explicit_ids[action_id] = true
@@ -254,6 +268,16 @@ static func validate_profile_bindings(profile: Dictionary, capabilities: Diction
 	for issue in action_report.issues:
 		issues.append(issue.duplicate(true))
 	var flight_axes := SmokeAux.flight_axes(profile)
+	# An explicit accessory assignment must ask before displacing even an inherited
+	# airplane button. The setup conflict dialog can clear or move its owner.
+	if str(_dict_value(profile, "kind", "")) == "gamepad" and actions_value is Dictionary \
+			and valid_binding(bindings.toy_release) and bindings.toy_release.type == "button":
+		var prior := _resolve_bindings(profile, AIRPLANE_CAPABILITIES, false)
+		for owner: String in AUTOMATIC_BUTTONS:
+			if not _has_key(actions_value, owner) and same_binding(prior[owner], bindings.toy_release):
+				var error := "Binding conflict: toy_release and %s" % owner
+				_append_error(errors, error)
+				_append_issue(issues, "binding_conflict", ["actions.toy_release", "actions." + owner], error)
 	var configured_aux: Array[Dictionary] = _configured_aux_bindings(profile)
 	if aux_value is Dictionary:
 		for aux_id in AUX_CHANNEL_IDS:
@@ -378,6 +402,8 @@ static func resolve_event(event: InputEvent, bindings: Dictionary, selected_devi
 	for action_id: Variant in bindings:
 		var id := str(action_id)
 		if not definitions.has(id) or not _context_applies(str(definitions[id].context), context) or not valid_binding(bindings[action_id]):
+			continue
+		if id == "toy_release" and event is not InputEventJoypadButton:
 			continue
 		if matches_binding(bindings[action_id], event, selected_device_id, previous_actions.has(id)):
 			resolved.append(id)

@@ -211,6 +211,25 @@ func _test_preview_lifecycle() -> void:
 	released.pressed = false
 	setup._input(released)
 	_check("captured release is still consumed", setup._capture_release_tokens.is_empty())
+	var toy := setup.find_child("Remap_toy_release", true, false) as Button
+	_check("ordinary airplane hides the bay button", not toy.visible)
+	setup.action_capabilities["toy_release"] = true
+	setup._update_action_controls()
+	_check("installed bay offers button capture only", toy.visible and not setup._axis_capture_buttons.toy_release.visible)
+	setup._start_capture("toy_release", toy)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_P
+	key.pressed = true
+	setup._input(key)
+	key.pressed = false
+	setup._input(key)
+	_check("keyboard input leaves toy capture waiting", setup._is_capture_active())
+	pressed.button_index = 99
+	setup._input(pressed)
+	_check("selected radio button binds the bay", not setup._is_capture_active()
+		and setup.current_profile().actions.get("toy_release", {}) == {"type": "button", "button": 99})
+	released.button_index = 99
+	setup._input(released)
 	setup._start_capture("camera_previous", setup.find_child("Remap_camera_previous", true, false) as Button)
 	registry.devices[0].connected = false
 	registry.devices_changed.emit()
@@ -348,7 +367,7 @@ func _run() -> void:
 			"throttle_cut", "lights_cycle", "rates_toggle", "helicopter_arm", "helicopter_hold", "helicopter_mode", "helicopter_trainer"],
 		["camera_cycle", "view_reset", "camera_previous", "camera_pilot", "camera_chase", "camera_orbit",
 			"camera_zoom_in", "camera_zoom_out", "camera_auto_zoom"],
-		["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle"],
+		["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release"],
 		["accept", "back", "navigate_up", "navigate_down", "navigate_left", "navigate_right", "pause", "calibrate"],
 	]
 	for index in range(1, expected.size()):

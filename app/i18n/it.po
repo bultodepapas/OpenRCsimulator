@@ -15286,3 +15286,27 @@ msgstr "Per usare i paracadute giocattolo, scegli un aereo compatibile e il camp
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "Aumenta le dimensioni dell’aereo per montare la stiva."
+
+msgid "Edit parachute"
+msgstr "Modifica paracadute"
+
+msgid "Primary color"
+msgstr "Colore principale"
+
+msgid "Alternate color"
+msgstr "Colore alternato"
+
+msgid "Preview canopy"
+msgstr "Anteprima della calotta"
+
+msgid "Reset parachute"
+msgstr "Ripristina paracadute"
+
+msgid "Parachute lights"
+msgstr "Luci dei paracadute"
+
+msgid "Release toy parachute"
+msgstr "Sgancia paracadute giocattolo"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "Premi un pulsante sul controller di volo selezionato. Escape annulla la rimappatura."

@@ -108,10 +108,14 @@ func _keyboard_rows() -> void:
 	if _context.get("connected", false):
 		_note(tr("Flight axes use the selected controller."))
 	_section(tr("Shortcuts"))
+	var equipped: bool = _context.get("capabilities", {}).get("toy_release", false)
+	if equipped:
+		_row(tr("Release toy parachute"), key_text([KEY_I]))
 	# Recovery and camera first, then every other shared shortcut, including future additions.
 	var priority := [KEY_ESCAPE, KEY_R, KEY_C, KEY_Z]
 	for preferred: bool in [true, false]:
 		for row: Array in Reference.SHORTCUTS:
+			if equipped and row[0][0] in [KEY_T, KEY_F10]: continue
 			if priority.has(row[0][0]) == preferred:
 				_row(tr(row[1]), key_text(row[0]))
 
@@ -123,7 +127,7 @@ func _controller_rows() -> void:
 	var info: Dictionary = _context.get("device_info", {})
 	source_label.text = str(_context.get("device_name", tr("Controller")))
 	source_label.tooltip_text = source_label.text
-	var bindings := Actions.effective_bindings(profile, _context.get("capabilities", {}))
+	var bindings := Actions.flight_bindings(profile, _context.get("capabilities", {}))
 	_equipment_rows(profile, bindings, gamepad, family, info)
 	_section(tr("Flight"))
 	for channel: String in CHANNELS:
@@ -142,6 +146,8 @@ func _controller_rows() -> void:
 			continue # already shown with availability in the aircraft section
 		var binding: Dictionary = bindings.get(action_id, {})
 		if binding.get("type", "unbound") == "unbound":
+			if action_id == "toy_release" and _context.get("capabilities", {}).get("toy_release", false):
+				_row(tr(action.label), tr("Assign in Controls"))
 			continue
 		var prompt := Prompts.prompt(binding, family, info, profile)
 		if not gamepad and binding.get("type", "") == "button":

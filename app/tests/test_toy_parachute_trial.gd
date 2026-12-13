@@ -4,6 +4,7 @@ extends SceneTree
 const App := preload("res://app_root.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Prefs := preload("res://app_state/preferences.gd")
+const Loadout := preload("res://accessories/parachute/toy_parachute_loadout.gd")
 const Trial := preload("res://workshop/trial.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 const Frames := preload("res://render/frames.gd")
@@ -40,6 +41,25 @@ func _freeze() -> void:
 			{count = 2, batch = 1}, {count = 2, batch = true, hatch = true}]:
 		payload.toy_parachutes = invalid
 		_check("malformed load refused", not Trial.freeze(payload).ok, str(invalid))
+	var colors := Loadout.default_slots(4)
+	colors[2] = {"size": "small", "primary": "ff6031", "secondary": "feffaa"}
+	payload.toy_parachutes = {count = 4, batch = false, lights = "off", slots = colors}
+	var custom := Trial.freeze(payload)
+	colors[2].primary = "001122"
+	_check("nested choices are detached and cannot affect the aircraft", custom.ok and custom.identity == plain.identity \
+		and custom.toy_parachutes.slots[2].primary == "ff6031" and custom.toy_parachutes.lights == "off")
+	for invalid: Variant in [null, [], "x", colors.slice(0, 3), [1, 2, 3, 4]]:
+		payload.toy_parachutes.slots = invalid
+		_check("reject missing, extra or malformed slots", not Trial.freeze(payload).ok)
+	payload.toy_parachutes.slots = colors
+	for field in [{"primary": "#ffeeaa"}, {"primary": "11223300"}, {"secondary": "red"}, {"primary": "gg1122"},
+			{"size": "SMALL"}, {"size": 0.35}, {"path": "res://example"}, {"primary": null}]:
+		var candidate: Dictionary = payload.duplicate(true)
+		candidate.toy_parachutes.slots[0].merge(field, true)
+		_check("refuse invalid fabric, size or unexpected keys", not Trial.freeze(candidate).ok, str(field))
+	for invalid: Variant in [null, false, "never", 1]:
+		payload.toy_parachutes.lights = invalid
+		_check("reject unknown lighting policy", not Trial.freeze(payload).ok)
 	payload.toy_parachutes = selection
 	payload.recipe.scale = 0.5
 	_check("undersized configuration cannot bypass the UI", not Trial.freeze(payload).ok)
@@ -82,6 +102,17 @@ func _fly(app: Node, editor: Node, ui: UiDriver, id: String, scale: float, pod_s
 		editor.set_recipe({scale = scale})
 	editor.find_child("ToyParachutesEnabled", true, false).button_pressed = true
 	editor.find_child("ToyParachuteBatch", true, false).button_pressed = true
+	if id == CORSAIR:
+		var size := editor.find_child("ToyParachuteSize", true, false) as OptionButton
+		size.select(2)
+		size.item_selected.emit(2)
+		var primary := editor.find_child("ToyParachutePrimary", true, false) as ColorPickerButton
+		primary.color = Color("6d143f")
+		primary.popup_closed.emit()
+		var lights := editor.find_child("ToyParachuteLights", true, false) as OptionButton
+		lights.select(1)
+		lights.item_selected.emit(1)
+	var load_before: Dictionary = editor._parachutes.trial_config().duplicate(true)
 	editor.find_child("ToyParachuteHatch", true, false).button_pressed = true
 	var preview: Node3D = editor._preview._airplane_root.get_node_or_null("ToyPod")
 	_check("fitted preview", preview != null)
@@ -100,13 +131,25 @@ func _fly(app: Node, editor: Node, ui: UiDriver, id: String, scale: float, pod_s
 			and is_equal_approx(pod.global_basis.x.length(), pod_scale) and flight.workshop_trial.scale == scale)
 		_check("preview-only hatch does not carry over", flight._toy_drop.model.snapshot().door == 0.0 \
 			and flight._toy_drop.model.remaining == 3)
+		if id == CORSAIR:
+			var drop: RefCounted = flight._toy_drop
+			var toy: RefCounted = drop._view._toys[0]
+			var record: Dictionary = flight.session.checkpoint()
+			_check("custom size reaches the law and both fabric colors reach the shader",
+				record.toy_drop.model.diameters == PackedFloat64Array([0.80, 0.55, 0.80]) \
+				and record.toy_drop.lights == "on" and toy.cloth.get_shader_parameter(&"primary") == Color("6d143f") \
+				and toy.cloth.get_shader_parameter(&"secondary") == Color("fff0cc"))
+			var wrong := record.duplicate(true)
+			wrong.toy_drop.recipe = drop._flight.installed_mount().recipe
+			_check("different fabric cannot replace the accepted session",
+				not flight.session.restore_checkpoint(wrong) and flight.session.checkpoint() == record)
 		await ui.tap(KEY_I)
 		_drop_sequence(flight, pod)
 		app.open_pause()
 		app.end_flight()
 		await ui.settle()
 		_check("same editor retains its load", app.flight == null and app.screens.top() == editor \
-			and editor._parachutes.trial_config() == {count = 3, batch = true})
+			and editor._parachutes.trial_config() == load_before)
 
 
 func _drop_sequence(flight: Node, pod: Node3D) -> void:

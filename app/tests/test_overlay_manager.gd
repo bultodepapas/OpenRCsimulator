@@ -600,6 +600,22 @@ func _controls_guide() -> void:
 	var guide: Control = manager.frames.controls
 	_check("guide opens by default with keyboard commands", guide.visible and _guide_text(guide).contains("Roll") and _guide_text(guide).contains("W / S"))
 	_check("guide lists every shared keyboard shortcut", Guide.Reference.SHORTCUTS.all(func(row: Array) -> bool: return _guide_text(guide).contains(tr(row[1]))))
+	var toy_profile := Profile.defaults("joystick", "radio_custom")
+	var toy_context := {connected = true, device_name = "Radio", profile = toy_profile, capabilities = {toy_release = true}}
+	guide.refresh(toy_context)
+	_check("equipped flight explains an unassigned release button", _guide_text(guide).contains("Release toy parachute")
+		and _guide_text(guide).contains("Assign in Controls"))
+	toy_profile.actions["toy_release"] = {"type": "button", "button": 20}
+	guide.refresh(toy_context)
+	_check("equipped guide shows the assigned radio button", _guide_text(guide).contains("Button 20"))
+	guide.keyboard_button.pressed.emit()
+	_check("equipped keyboard guide replaces unavailable recording with release", _guide_text(guide).contains("Release toy parachute")
+		and not _guide_text(guide).contains("Record a flight trace"))
+	toy_context.capabilities.toy_release = false
+	guide.refresh(toy_context)
+	guide.controller_button.pressed.emit()
+	_check("ordinary flight hides the saved release binding", not _guide_text(guide).contains("Release toy parachute"))
+	guide.refresh({})
 	var profile: Dictionary = Profile.defaults("gamepad", "mode1")
 	profile.presentation.glyph_family = "playstation"
 	profile.actions.camera_cycle = { type = "button", button = JOY_BUTTON_RIGHT_SHOULDER }

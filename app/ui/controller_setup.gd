@@ -1915,7 +1915,7 @@ func _action_category(definition: Dictionary) -> int:
 	var action_id := str(definition.id)
 	if action_id.begins_with("camera_") or action_id == "view_reset":
 		return 2
-	if action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle"]:
+	if action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release"]:
 		return 3
 	if str(definition.context) in ["menu", "both"]:
 		return 4
@@ -3560,6 +3560,12 @@ func _update_action_controls() -> void:
 	var focus_in_rows := focused != null and action_grid.is_ancestor_of(focused)
 	var conflicts := _action_conflicts()
 	var chip_profile: Dictionary = _draft_profile if str(_draft_profile.get("kind", "")) in ["radio", "joystick"] else {}
+	# An accessory assignment remains editable through Show all. On a different
+	# vehicle its button can still be an inherited control such as helicopter mode.
+	var display := _action_bindings
+	if not action_capabilities.get("toy_release", false) and _action_bindings.get("toy_release", {}).get("type") == "button":
+		display = ControllerActions.flight_bindings(_draft_profile, action_capabilities)
+		display["toy_release"] = _action_bindings.toy_release
 	var chips_by_control: Dictionary = {}
 	for definition in ControllerActions.ACTIONS:
 		var action_id := str(definition.id)
@@ -3571,7 +3577,7 @@ func _update_action_controls() -> void:
 		var clear_button: Button = _clear_action_buttons[action_id]
 		var axis_button: Button = _axis_capture_buttons[action_id]
 		axis_button.text = tr("Learn axis")
-		axis_button.visible = str(_draft_profile.get("kind", "")) in ["radio", "joystick"] \
+		axis_button.visible = action_id != "toy_release" and str(_draft_profile.get("kind", "")) in ["radio", "joystick"] \
 			and (str(definition.context) in ["flight", "both"] or (_draft_profile.get("kind", "") == "radio" and action_id in ["accept", "back"]))
 		axis_button.disabled = _is_capture_active()
 		var radio_navigation: bool = _draft_profile.get("kind", "") == "radio" and action_id.begins_with("navigate_")
@@ -3580,7 +3586,7 @@ func _update_action_controls() -> void:
 		label_control.text = tr(str(definition.label))
 		if action_id == "rates_toggle":
 			label_control.tooltip_text = tr("Airplane dual rates: press the left stick (L3) on a gamepad, or remap Dual rates below for a joystick. Each press alternates normal and high rates. Existing assignments take priority. Radio profiles use the transmitter's rates.")
-		var binding: Dictionary = _action_bindings.get(action_id, {})
+		var binding: Dictionary = display.get(action_id, {})
 		var prompt: Dictionary = ControllerPrompts.prompt(binding, family, device, _draft_profile)
 		var fallback_text := ControllerActions.binding_text(binding)
 		var prompt_text := str(prompt.get("text", fallback_text))
@@ -3726,9 +3732,14 @@ func _start_capture(action_id: String, button: Button) -> void:
 	_capture_button = button
 	_capture_target = action_id
 	_capture_button.grab_focus()
-	_set_status(tr("Press a keyboard key or an input on the selected flight controller. Escape cancels remapping."), false)
 	var caption := _target_caption("action:" + action_id)
-	_show_capture_overlay(tr("Remap %s") % caption, tr("Move or press the control for %s…") % caption)
+	if action_id == "toy_release":
+		var prompt := tr("Press a button on the selected flight controller. Escape cancels remapping.")
+		_set_status(prompt, false)
+		_show_capture_overlay(tr("Remap %s") % caption, prompt)
+	else:
+		_set_status(tr("Press a keyboard key or an input on the selected flight controller. Escape cancels remapping."), false)
+		_show_capture_overlay(tr("Remap %s") % caption, tr("Move or press the control for %s…") % caption)
 	_update_action_controls()
 
 
@@ -3762,6 +3773,8 @@ func _is_capture_active() -> bool:
 
 
 func _capture_binding(event: InputEvent) -> void:
+	if _capturing_action == "toy_release" and event is not InputEventJoypadButton:
+		return
 	if not _capturing_aux_name.is_empty():
 		return
 	var binding := ControllerActions.binding_from_event(event)
@@ -3926,7 +3939,7 @@ func _restore_capture_focus(target: Control) -> void:
 
 
 func _start_axis_capture(action_id: String, button: Button) -> void:
-	if _draft_flight_device_id < 0 or _is_capture_active(): return
+	if action_id == "toy_release" or _draft_flight_device_id < 0 or _is_capture_active(): return
 	_drop_conflict(tr("Remapping cancelled."))
 	var definition := ControllerActions.action_definition(action_id)
 	if definition.get("context", "menu") not in ["flight", "both"] \

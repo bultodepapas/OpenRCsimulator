@@ -811,10 +811,8 @@ func _prepare_flight() -> void:
 			set_process_unhandled_input(false)
 			return
 		# Editor choices belong to this trial only. Never modify the host's launch arguments.
-		args["toy-parachutes"] = loadout.size_list(selection.count)
-		args.erase("toy-batch")
-		if selection.batch:
-			args["toy-batch"] = true
+		# Preserve the slot choices as data. CLI switches are only the standalone flight interface.
+		args["toy-parachutes"] = true
 	if not interactive_start:
 		if args.has("start"):
 			start_choice = str(args.start)
@@ -1554,7 +1552,8 @@ func _prepare_flight() -> void:
 	_companions_initialized = true
 	if args.has("toy-parachutes"):
 		_toy_drop = load("res://render/toy_parachute_drop.gd").new()
-		startup_error = _toy_drop.setup(self, _airplane.root, session, args, float(workshop_trial.get("scale", 1.0)))
+		startup_error = _toy_drop.setup(self, _airplane.root, session, args, float(workshop_trial.get("scale", 1.0)),
+			workshop_trial.get("toy_parachutes", {}))
 		if not startup_error.is_empty():
 			_toy_drop.dispose()
 			_toy_drop = null
@@ -1565,7 +1564,9 @@ func _prepare_flight() -> void:
 				printerr(startup_error)
 				get_tree().quit(ERR_INVALID_PARAMETER)
 			return
-	flight_log = FlightLog.new(session)
+	# The legacy recorder cannot encode toy commands, including debug-bridge starts.
+	if _toy_drop == null:
+		flight_log = FlightLog.new(session)
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
 	if not str(fleet_capture.directory).is_empty():
 		var capture_started: Dictionary = companions.start_recording(str(fleet_capture.directory))
@@ -1756,9 +1757,7 @@ func _process(delta: float) -> void:
 	CameraRig.release_cursor_if_up()
 	_render_pose(_current_pose(), surfaces, _prop_angle, true)
 	if _toy_drop != null:
-		_toy_drop.present(1.0 if frozen else Engine.get_physics_interpolation_fraction(),
-			1.0 if World.aircraft_sun_elevation(_lighting) < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0,
-			_env.tonemap_exposure, _failure_overlays_visible and session.crash.is_empty())
+		_present_toys(1.0 if frozen else Engine.get_physics_interpolation_fraction())
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2177,6 +2176,7 @@ func _pose_of(s: PackedFloat64Array) -> Dictionary:
 func controller_capabilities() -> Dictionary:
 	return {
 		"gear": session != null and session.gear_is_retractable(),
+		"toy_release": _toy_drop != null,
 		"smoke": _supports_show_smoke(),
 		"flaps": session != null and session.flaps_available(),
 		"rates": session != null and session.aircraft.get("ok", false) and session.aircraft.model.controls.has("rates") and not session.external_driver_enabled,
@@ -2187,11 +2187,26 @@ func accident_menu_active() -> bool:
 	return _accident_report != null and _accident_report.wants_controller_menu() and session.holds.is_empty()
 
 
+func discard_toy_press() -> void:
+	if _toy_drop != null:
+		_toy_drop.discard_press()
+
+
+func _present_toys(fraction: float) -> void:
+	_toy_drop.present(fraction,
+		1.0 if World.aircraft_sun_elevation(_lighting) < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0,
+		_env.tonemap_exposure, _failure_overlays_visible and session.crash.is_empty())
+
+
 func controller_action(action: String) -> bool:
 	if session == null: return false
 	if _accident_report != null and _accident_report.controller_action(action):
 		return true
 	match action:
+		"toy_release":
+			if _toy_drop == null: return false
+			if _companions_application_focused and session.calibration == null and _smoke_assignment == null:
+				_toy_drop.request()
 		"camera_cycle": _rig.cycle(1)
 		"camera_previous": _rig.cycle(-1)
 		"camera_pilot": _rig.set_view("pilot")
@@ -2479,8 +2494,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _smoke_assignment != null:
 		return
 	if _toy_drop != null and event.is_action_pressed("toy_release", false, true):
-		if _companions_application_focused:
-			_toy_drop.request()
+		controller_action("toy_release")
 		get_viewport().set_input_as_handled()
 		return
 	if _toy_drop != null and event is InputEventKey and event.pressed and event.physical_keycode in [KEY_T, KEY_F10]:
@@ -3065,6 +3079,8 @@ func restore_checkpoint(candidate: Variant) -> Dictionary:
 	if _ambient_sky != null:
 		_ambient_sky.visual_restore_finished()
 	_present_ambient()
+	if _toy_drop != null:
+		_present_toys(1.0)
 	_note = "Checkpoint restored; visual context: " + _visual_context_status
 	return {ok = true, context_status = _visual_context_status, economics_restored = not prepared_economics.is_empty(), errors = []}
 
@@ -3322,6 +3338,8 @@ func _trace_meta() -> Dictionary:
 
 
 func _update_flight_log_label() -> void:
+	if flight_log == null:
+		return
 	if _flight_log_label == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 25
@@ -3534,6 +3552,8 @@ func close_recorders() -> void:
 
 ## One file never mixes two flights.
 func _on_resetting() -> void:
+	if _toy_drop != null:
+		_present_toys(1.0)
 	_history_crash_camera_active = false # rig.reset() below already invalidates this flight's history.
 	if _lens != null:
 		_lens.reset()

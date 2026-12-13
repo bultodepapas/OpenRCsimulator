@@ -15298,3 +15298,27 @@ msgstr "Para usar os paraquedas de brinquedo, escolha um avião compatível e o 
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "Aumente o tamanho do avião para instalar o compartimento de carga."
+
+msgid "Edit parachute"
+msgstr "Editar paraquedas"
+
+msgid "Primary color"
+msgstr "Cor principal"
+
+msgid "Alternate color"
+msgstr "Cor alternada"
+
+msgid "Preview canopy"
+msgstr "Visualizar velame"
+
+msgid "Reset parachute"
+msgstr "Restaurar paraquedas"
+
+msgid "Parachute lights"
+msgstr "Iluminação dos paraquedas"
+
+msgid "Release toy parachute"
+msgstr "Soltar paraquedas de brinquedo"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "Pressione um botão do controle de voo selecionado. Esc cancela o remapeamento."

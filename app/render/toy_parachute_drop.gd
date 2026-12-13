@@ -24,21 +24,30 @@ var failure: String:
 	get: return _flight._session.sim.fault_reason
 
 
-func setup(owner: Node3D, carrier: Node3D, session: Node, args: Dictionary, aircraft_scale: float = 1.0) -> String:
-	var value: Variant = args["toy-parachutes"]
-	var names := Loadout.size_list(3) if is_same(value, true) else str(value)
-	_lights = str(args.get("toy-lights", "auto"))
-	if _lights not in ["auto", "on", "off"] or not is_same(args.get("toy-batch", true), true):
-		return "Use --toy-lights=auto|on|off and a bare --toy-batch switch."
-	_batch = args.has("toy-batch")
-	var recipes := Loadout.slots(names, _lights)
+func setup(owner: Node3D, carrier: Node3D, session: Node, args: Dictionary,
+		aircraft_scale: float = 1.0, selection: Dictionary = {}) -> String:
+	var recipes: Array[Dictionary]
+	if selection.is_empty():
+		var value: Variant = args["toy-parachutes"]
+		var names := Loadout.size_list(3) if is_same(value, true) else str(value)
+		_lights = str(args.get("toy-lights", "auto"))
+		if _lights not in ["auto", "on", "off"] or not is_same(args.get("toy-batch", true), true):
+			return "Use --toy-lights=auto|on|off and a bare --toy-batch switch."
+		_batch = args.has("toy-batch")
+		recipes = Loadout.slots(names, _lights)
+	else:
+		recipes = Loadout.recipes(selection)
+		if recipes.is_empty():
+			return tr("Toy parachutes need a supported airplane at Club field.")
+		_batch = selection.batch
+		_lights = selection.get("lights", "auto")
 	_capacity = recipes.size()
 	if recipes.is_empty():
 		return "Choose one to four parachutes, for example --toy-parachutes=medium,large."
 	var diameters := PackedFloat64Array()
 	for spec in recipes:
 		diameters.append(spec.diameter)
-	if not _flight.install(session, diameters, _batch, _lights, aircraft_scale):
+	if not _flight.install(session, diameters, _batch, _lights, aircraft_scale, Loadout.fabric_key(recipes)):
 		return tr("Toy parachutes need a supported airplane at Club field.")
 	session.resetting.connect(_forget_pose)
 	var fit := _flight.installed_mount()
@@ -69,6 +78,10 @@ func setup(owner: Node3D, carrier: Node3D, session: Node, args: Dictionary, airc
 
 func request() -> void:
 	_flight.request()
+
+
+func discard_press() -> void:
+	_flight.discard_press()
 
 
 func cancel() -> void:

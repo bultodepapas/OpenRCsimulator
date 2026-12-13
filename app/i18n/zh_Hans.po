@@ -14459,3 +14459,27 @@ msgstr "要使用玩具降落伞，请选择支持此功能的飞机和俱乐部
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "请增大飞机尺寸以安装货舱。"
+
+msgid "Edit parachute"
+msgstr "编辑降落伞"
+
+msgid "Primary color"
+msgstr "主色"
+
+msgid "Alternate color"
+msgstr "交替色"
+
+msgid "Preview canopy"
+msgstr "预览伞衣"
+
+msgid "Reset parachute"
+msgstr "重置降落伞"
+
+msgid "Parachute lights"
+msgstr "降落伞灯光"
+
+msgid "Release toy parachute"
+msgstr "投放玩具降落伞"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "请按下所选飞行控制器上的按钮。按 Esc 取消重新绑定。"

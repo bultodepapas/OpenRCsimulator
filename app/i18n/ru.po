@@ -15260,3 +15260,27 @@ msgstr "Для запуска игрушечных парашютов выбер
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "Увеличьте размер самолёта, чтобы установить грузовой отсек."
+
+msgid "Edit parachute"
+msgstr "Настроить парашют"
+
+msgid "Primary color"
+msgstr "Основной цвет"
+
+msgid "Alternate color"
+msgstr "Второй цвет"
+
+msgid "Preview canopy"
+msgstr "Показать купол"
+
+msgid "Reset parachute"
+msgstr "Сбросить настройки парашюта"
+
+msgid "Parachute lights"
+msgstr "Освещение парашютов"
+
+msgid "Release toy parachute"
+msgstr "Сбросить игрушечный парашют"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "Нажмите кнопку на выбранном контроллере полёта. Escape отменяет переназначение."

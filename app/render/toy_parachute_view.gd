@@ -1,6 +1,9 @@
 extends RefCounted
 ## Presentation only. Carrier and independent world nodes receive detached
 ## render-space samples. No camera, render delta or wall clock drives the pose.
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
+const Law := preload("res://accessories/parachute/toy_parachute.gd")
+const SAMPLE_END := Law.PACKED_TICKS + Law.INFLATE_TICKS
 const Mount := preload("res://accessories/parachute/toy_parachute_mount.gd")
 const Pod := preload("res://render/toy_parachute_pod.gd")
 const Art := preload("res://render/toy_parachute_mesh.gd")
@@ -47,6 +50,15 @@ func setup(carrier: Node3D, world_parent: Node3D, mount_local: Vector3, slots: A
 	setup_preview(carrier, mount_local, slots, pod_scale)
 	if not _pod:
 		return
+	_build_materials()
+	_world = _node(world_parent, "ToyDrops")
+	_world.top_level = true
+	_world.transform = Transform3D.IDENTITY
+	for i in slots.size():
+		_add_toy(slots[i], i)
+
+
+func _build_materials() -> void:
 	_shader = Shader.new()
 	_shader.code = Art.FABRIC
 	_ink = _paint(Pod.INK)
@@ -56,11 +68,25 @@ func setup(carrier: Node3D, world_parent: Node3D, mount_local: Vector3, slots: A
 	_ball.radius = 0.5
 	_ball.radial_segments = 12
 	_ball.rings = 6
-	_world = _node(world_parent, "ToyDrops")
-	_world.top_level = true
-	_world.transform = Transform3D.IDENTITY
-	for i in slots.size():
-		_add_toy(slots[i], i)
+
+
+## One unscaled specimen in the isolated Workshop world. No pod, session, field or controller.
+func setup_sample(parent: Node3D, spec: Dictionary) -> void:
+	dispose()
+	_build_materials()
+	_world = _node(parent, "ToyCanopyPreview")
+	_toys.append(Toy.new())
+	_add_toy(spec, 0)
+	_toys[0].body.show()
+
+
+func present_sample(tick: int, night: float, exposure: float) -> void:
+	var elapsed := clampi(tick, 0, SAMPLE_END)
+	var toy := _toys[0]
+	var fill := Law._fill(elapsed)
+	_shape(toy, fill, 0.0, elapsed * Law.H)
+	if toy.lens:
+		_light(toy, night, SceneLightPolicy.level, fill, exposure)
 
 
 func setup_preview(carrier: Node3D, mount_local: Vector3, slots: Array, pod_scale: float = 1.0) -> void:
@@ -215,23 +241,27 @@ func present(frame: Dictionary, night: float, _reduced_flashes: bool, detail: in
 			continue
 		var fill := clampf(sample.fill, 0.0, 1.0)
 		var settle := clampf(sample.collapse, 0.0, 1.0)
-		var stretch := smoothstep(0.02, 0.15, sample.age)
-		var spread := sqrt(fill)
-		var flown := 1.0 - settle
-		# Fill represents area. Stretch the lines before blooming to sqrt(area).
-		var weights := Vector4(flown * (1.0 - spread) * stretch, flown * spread,
-				settle * (1.0 - spread), settle * spread)
-		if weights != toy.weights:
-			for j in 4:
-				toy.canopy.set_blend_shape_value(j, weights[j])
-				toy.lines.set_blend_shape_value(j, weights[j])
-			toy.weights = weights
+		_shape(toy, fill, settle, sample.age)
 		var lean := _lean(sample.flow, sample.age, i, fill, settle)
 		var pose := Transform3D(lean, sample.position)
 		if toy.body.transform != pose:
 			toy.body.transform = pose
 		if toy.lens:
-			_light(toy, clampf(night, 0.0, 1.0), detail, fill * flown, exposure)
+			_light(toy, clampf(night, 0.0, 1.0), detail, fill * (1.0 - settle), exposure)
+
+
+static func _shape(toy: Toy, fill: float, settle: float, age: float) -> void:
+	var stretch := smoothstep(0.02, 0.15, age)
+	var spread := sqrt(fill)
+	var flown := 1.0 - settle
+	# Fill represents area. Stretch the lines before blooming to sqrt(area).
+	var weights := Vector4(flown * (1.0 - spread) * stretch, flown * spread,
+			settle * (1.0 - spread), settle * spread)
+	if weights != toy.weights:
+		for j in 4:
+			toy.canopy.set_blend_shape_value(j, weights[j])
+			toy.lines.set_blend_shape_value(j, weights[j])
+		toy.weights = weights
 
 
 static func _lean(flow: Vector3, age: float, slot: int, fill: float, settle: float) -> Basis:

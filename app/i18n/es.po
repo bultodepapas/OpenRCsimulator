@@ -14049,3 +14049,27 @@ msgstr "Para usar los paracaídas de juguete, elige un avión compatible y el ca
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "Aumenta el tamaño del avión para instalar la bodega."
+
+msgid "Edit parachute"
+msgstr "Editar paracaídas"
+
+msgid "Primary color"
+msgstr "Color principal"
+
+msgid "Alternate color"
+msgstr "Color alterno"
+
+msgid "Preview canopy"
+msgstr "Vista previa de la campana"
+
+msgid "Reset parachute"
+msgstr "Restablecer paracaídas"
+
+msgid "Parachute lights"
+msgstr "Luces de los paracaídas"
+
+msgid "Release toy parachute"
+msgstr "Soltar paracaídas de juguete"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "Pulsa un botón del control de vuelo seleccionado. Escape cancela la reasignación."

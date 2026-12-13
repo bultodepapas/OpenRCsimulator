@@ -48,7 +48,11 @@ func _begin_setup(path: String, expected_id: String, frozen_data: Dictionary) ->
 func _on_sim_paused_changed(value: bool) -> void:
 	super._on_sim_paused_changed(value)
 	if value and toy_drop != null and not _reset_transaction_active and sim.fault_reason.is_empty():
-		toy_drop.cancel()
+		if crash.is_empty():
+			toy_drop.cancel()
+		else:
+			# A pre-step crash publishes no tick. Discard input without changing the accepted queue.
+			toy_drop.discard_press()
 
 
 # This hook runs after a successful physical commit and before resetting.emit().

@@ -19,6 +19,7 @@ var _mount: Dictionary
 var _diameters := PackedFloat64Array()
 var _batch := false
 var _lights := "auto"
+var _fabric_key := ""
 var _field := Field.new()
 var _edge := -1
 var _cancel := -1
@@ -29,7 +30,7 @@ var model: RefCounted:
 
 
 func install(session: Node, sizes: PackedFloat64Array, batch: bool, lights: String,
-		aircraft_scale: float = 1.0) -> bool:
+		aircraft_scale: float = 1.0, fabric_key := "") -> bool:
 	var identity: Dictionary = session.workshop_identity
 	var base_id: String = session.expected_aircraft_id
 	if not identity.is_empty():
@@ -48,6 +49,7 @@ func install(session: Node, sizes: PackedFloat64Array, batch: bool, lights: Stri
 	_diameters = sizes.duplicate()
 	_batch = batch
 	_lights = lights
+	_fabric_key = fabric_key
 	var fresh := fresh_boundary()
 	if fresh == null:
 		return false
@@ -86,8 +88,12 @@ func request() -> void:
 		_edge = model.tick + 1
 
 
-func cancel() -> void:
+func discard_press() -> void:
 	_edge = -1
+
+
+func cancel() -> void:
+	discard_press()
 	if model.next_due >= 0:
 		_cancel = model.tick + 1
 
@@ -105,6 +111,9 @@ static func outlet(s: PackedFloat64Array, cg: PackedFloat64Array, fit: Dictionar
 func _clear(s: PackedFloat64Array, position: PackedFloat64Array, tick: int, aux: PackedFloat64Array) -> int:
 	# Sample each end with its own gear extension, including mid-retraction.
 	# Use only this flight's validated surfaces. Exact tangency counts as contact.
+	# A banked wingtip can touch first, with the wheels and belly still clear.
+	if _session.touches_ground(s):
+		return 0
 	var gear: Dictionary = _session.current_landing_gear(aux)
 	var wheels := Ground.compressions(s, gear, _session.ground_surfaces, _session.environment.lake)
 	if wheels.is_empty():
@@ -166,12 +175,12 @@ func checkpoint() -> Dictionary:
 	if model.tick != _session.sim.tick:
 		return {}
 	# Unconsumed live presses never survive a seek. Accepted batch interruption does.
-	return {recipe = _mount.recipe, lights = _lights, model = model.checkpoint(), cancelled = _cancel == model.tick + 1}
+	return {recipe = _mount.recipe + _fabric_key, lights = _lights, model = model.checkpoint(), cancelled = _cancel == model.tick + 1}
 
 
 func stage_restore(record: Variant, tick: Variant) -> Boundary:
 	if not record is Dictionary or record.size() != 4 or not record.get("recipe") is String \
-			or record.recipe != _mount.recipe or not record.get("lights") is String or record.lights != _lights \
+			or record.recipe != _mount.recipe + _fabric_key or not record.get("lights") is String or record.lights != _lights \
 			or not record.get("model") is Dictionary or not record.get("cancelled") is bool or not tick is int:
 		return null
 	var next := fresh_boundary()

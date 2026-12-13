@@ -9,7 +9,7 @@ const RadioMenu := preload("res://input/radio_menu.gd")
 const FORMAT := "openrc-controller-diagnostics v1"
 const LOCK_SUFFIX := ".openrc-controller-diagnostics-lock"
 const CHANNELS := ["roll", "pitch", "yaw", "throttle"]
-const ACTIVITY_CAPABILITIES := ["gear", "smoke", "flaps", "rates", "helicopter", "multirotor"]
+const ACTIVITY_CAPABILITIES := ["gear", "smoke", "flaps", "rates", "helicopter", "multirotor", "toy_release"]
 const TRANSPORTS := ["usb", "bluetooth", "wireless", "wired"]
 const LAYOUTS := ["classic", "advanced", "gamepad", "joystick", "unknown"]
 
@@ -115,7 +115,7 @@ static func _profile(profile: Dictionary, valid: bool, capabilities: Dictionary,
 			for name: String in Actions.AUX_CHANNEL_IDS:
 				if auxiliary.has(name):
 					result.auxiliary[name] = _aux_binding(auxiliary[name], include_identifiers)
-		var effective := Actions.effective_bindings(profile, capabilities.values)
+		var effective := Actions.flight_bindings(profile, capabilities.values)
 		for definition: Dictionary in Actions.ACTIONS:
 			var name: String = definition.id
 			var binding: Variant = effective.get(name)

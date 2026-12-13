@@ -15404,3 +15404,27 @@ msgstr "Für Spielzeugfallschirme brauchst du ein unterstütztes Flugzeug auf de
 
 msgid "Increase the aircraft size to fit the cargo bay."
 msgstr "Vergrößere das Flugzeug, damit das Frachtfach passt."
+
+msgid "Edit parachute"
+msgstr "Fallschirm bearbeiten"
+
+msgid "Primary color"
+msgstr "Hauptfarbe"
+
+msgid "Alternate color"
+msgstr "Zweitfarbe"
+
+msgid "Preview canopy"
+msgstr "Schirmkappe anzeigen"
+
+msgid "Reset parachute"
+msgstr "Fallschirm zurücksetzen"
+
+msgid "Parachute lights"
+msgstr "Fallschirmbeleuchtung"
+
+msgid "Release toy parachute"
+msgstr "Spielzeugfallschirm abwerfen"
+
+msgid "Press a button on the selected flight controller. Escape cancels remapping."
+msgstr "Drücke eine Taste am ausgewählten Flug-Controller. Mit Escape wird die Neuzuordnung abgebrochen."

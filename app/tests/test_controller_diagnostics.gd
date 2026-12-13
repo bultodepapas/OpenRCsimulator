@@ -175,6 +175,12 @@ func _run() -> void:
 	var with_capabilities := Diagnostics.build({}, pad, {"activity_capabilities": {"gear": true, "flaps": false}})
 	var expected := Actions.effective_bindings(pad, {"gear": true, "flaps": false})
 	check("supplied flight capability context resolves the actual action map", with_capabilities.profile.effective_actions.status == "resolved" and with_capabilities.profile.effective_actions.activity_capabilities.values == {"gear": true, "flaps": false} and with_capabilities.profile.effective_actions.bindings.gear_toggle == expected.gear_toggle and with_capabilities.profile.effective_actions.bindings.flaps_cycle == expected.flaps_cycle)
+	pad.actions["toy_release"] = {"type": "button", "button": 20}
+	var equipped := Diagnostics.build({}, pad, {"activity_capabilities": {"toy_release": true}})
+	var ordinary := Diagnostics.build({}, pad, {"activity_capabilities": {"toy_release": false}})
+	check("toy button is effective only with an installed bay",
+		equipped.profile.effective_actions.bindings.toy_release == pad.actions.toy_release \
+		and ordinary.profile.effective_actions.bindings.toy_release == {"type": "unbound"})
 	check("new report writes successfully", Diagnostics.write_new(TARGET, report) == OK)
 	var written := FileAccess.get_file_as_bytes(TARGET)
 	check("written bytes are valid JSON and preserve the report", JSON.parse_string(written.get_string_from_utf8()) is Dictionary and written == (JSON.stringify(report, "\t") + "\n").to_utf8_buffer())
