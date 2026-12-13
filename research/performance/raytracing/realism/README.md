@@ -2,6 +2,8 @@
 
 Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. The Python tools run offline.
 
+For the complete experimental engine, use the [optional build](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments). The individual patch steps below reproduce earlier subsets. Do not apply them twice.
+
 ## Analytic controls
 
 ```sh

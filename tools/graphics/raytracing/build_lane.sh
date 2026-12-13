@@ -6,6 +6,7 @@
 # <work-dir>/godot is created on first use as a shallow checkout of the pinned commit. Every patch under
 # tools/graphics/raytracing/patches is applied in name order to a clean tree before each build, so an empty patch
 # directory reproduces the official engine. The build stops itself when any hardware sensor reaches the limit.
+# Set RT_REALISM=1 to append the research series to the standard lane.
 # Environment: JOBS (4), RT_TEMP_LIMIT_C (80), EXTRA (additional scons arguments).
 set -euo pipefail
 
@@ -31,13 +32,23 @@ test "$(git -C "$SRC" rev-parse HEAD)" = "$PIN" || { echo "source is not at the 
 git -C "$SRC" checkout -q -- .
 git -C "$SRC" clean -qfd -e bin -e '*.o' -e '.scons*' -e '*.gen.*' >/dev/null 2>&1 || true
 APPLIED=()
-if [ -d "$PATCHES" ]; then
-  for patch in "$PATCHES"/*.patch; do
-    [ -e "$patch" ] || continue
-    git -C "$SRC" apply --check "$patch"
-    git -C "$SRC" apply "$patch"
-    APPLIED+=("$(basename "$patch"):$(sha256sum "$patch" | cut -c1-16)")
-  done
+apply_lane_patch() {
+  local patch=$1
+  git -C "$SRC" apply --check "$patch"
+  git -C "$SRC" apply "$patch"
+  APPLIED+=("$(basename "$patch"):$(sha256sum "$patch" | cut -c1-16)")
+}
+for patch in "$PATCHES"/*.patch; do
+  [ -e "$patch" ] || continue
+  apply_lane_patch "$patch"
+done
+if [[ "${RT_REALISM:-0}" == 1 ]]; then
+  realism="$(cd "$PATCHES/../../../../research/performance/raytracing/realism" && pwd)"
+  [[ -s "$realism/series" ]] || { echo 'missing realism series' >&2; exit 2; }
+  while IFS= read -r name || [ -n "$name" ]; do
+    [[ "$name" =~ ^[a-z0-9-]+[.]patch$ ]] || { echo "invalid realism entry: $name" >&2; exit 2; }
+    apply_lane_patch "$realism/$name"
+  done < "$realism/series"
 fi
 
 {

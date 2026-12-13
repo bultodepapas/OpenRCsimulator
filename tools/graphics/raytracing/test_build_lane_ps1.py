@@ -30,6 +30,17 @@ class BuildLanePs1Test(unittest.TestCase):
         apply = PS1.index("'apply', $patch.FullName")
         self.assertLess(check, apply)
 
+    def test_realism_is_explicit_and_covers_the_ordered_experiments(self):
+        realism = HERE.parents[2] / "research/performance/raytracing/realism"
+        series = (realism / "series").read_text(encoding="ascii").splitlines()
+        self.assertCountEqual(series, [path.name for path in realism.glob("*.patch")])
+        for name in series:
+            self.assertRegex(name, r"^[a-z0-9-]+[.]patch$")
+        self.assertIn("${RT_REALISM:-0}", SH)
+        self.assertIn("$env:RT_REALISM -eq '1'", PS1)
+        self.assertIn('done < "$realism/series"', SH)
+        self.assertIn("foreach ($name in $series)", PS1)
+
     def test_logs_patch_hashes(self):
         self.assertIn("Get-FileHash", PS1)
         self.assertIn("SHA256", PS1)
