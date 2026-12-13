@@ -185,3 +185,7 @@ Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into 
 ## Bounded albedo residency
 
 The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)
+
+## Scalar hit response
+
+Add bit 2097152 to 12488 with the [surface response patch](h3-surface-response.patch) and run [the GGX probe](h3_response_probe.gd). The shader reads UNORM8 metalness, roughness and specular from the hit binding. Its direct GGX term uses correlated Smith visibility and a 0.08 roughness floor. The reflected environment uses the existing DFG lookup. This targets opaque scalar base layers. Texture overflow keeps packed colour. [Calibration and Club captures](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#scalar-response)

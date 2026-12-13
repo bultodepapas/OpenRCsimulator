@@ -1,0 +1,145 @@
+{
+  "configuration": {
+    "OPENRC_CLUB_PITS_SEED": "VQ-RTL",
+    "khronos_sync_errors": 0,
+    "resolution": [
+      1920,
+      1080
+    ]
+  },
+  "captures": {
+    "solid-lake": {
+      "started_utc": "2026-12-13T17:20:33Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "722c27c7e8119109f46cb9b7b67b93a6a11c29dbbe457da9c22726f9e066e355",
+      "sha256": "36787a3231f145ab8394f16c7dd018aa29fb7ca5bfc68cb3d4d71ec6a9614ce3",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=1093832 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 1093832,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "pbr-lake": {
+      "started_utc": "2026-12-13T17:22:42Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "722c27c7e8119109f46cb9b7b67b93a6a11c29dbbe457da9c22726f9e066e355",
+      "sha256": "799f036caa56db8c7b0d794c035fedfe688f0d51556842c5d3a18761ebf6f211",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=3190984 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 3190984,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "still-pbr": {
+      "started_utc": "2026-12-13T17:23:07Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "722c27c7e8119109f46cb9b7b67b93a6a11c29dbbe457da9c22726f9e066e355",
+      "sha256": "d43d0687a8da5352959ef6eed6e17e962d899418db7e5fdb811b46c4992c652f",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=1061064 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 1061064,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "wing-pbr": {
+      "started_utc": "2026-12-13T17:24:01Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "722c27c7e8119109f46cb9b7b67b93a6a11c29dbbe457da9c22726f9e066e355",
+      "sha256": "146192476fc2694445746ddc265b2fddcb685dc7bf1472a940310d1a0338af13",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=3158216 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 3158216,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "pbr-return": {
+      "started_utc": "2026-12-13T17:24:27Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "722c27c7e8119109f46cb9b7b67b93a6a11c29dbbe457da9c22726f9e066e355",
+      "sha256": "799f036caa56db8c7b0d794c035fedfe688f0d51556842c5d3a18761ebf6f211",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=3190984 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 3190984,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    }
+  },
+  "delta_rgb8": [
+    {
+      "pair": [
+        "solid-lake",
+        "pbr-lake"
+      ],
+      "pixels_over_3": 450,
+      "peak": 39
+    },
+    {
+      "pair": [
+        "still-pbr",
+        "wing-pbr"
+      ],
+      "pixels_over_3": 1226,
+      "peak": 15
+    }
+  ]
+}
