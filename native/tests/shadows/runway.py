@@ -28,6 +28,20 @@ def approach(producer):
                 if tick < 5400:
                     owner.stdin.write(f"{tick+1} step {-1.5*float(values[11])} 0 0 0\n")
                     owner.stdin.flush()
+            # A terminal endpoint updates status without a draw. Skip the
+            # intermediate dive snapshots and require recovery on a clean run.
+            owner.stdin.write("5401 reset\n")
+            owner.stdin.flush()
+            records[5401] = owner.stdout.readline()
+            for request in range(5402, 6187):
+                owner.stdin.write(f"{request} step 0 -0.29 0 0.3\n")
+                owner.stdin.flush()
+                terminal = owner.stdout.readline()
+            require(terminal.startswith("STIKH1 6186 2 1 6187 785 step hull_contact 21 "), "missed impact")
+            records[6186] = terminal
+            owner.stdin.write("6187 reset\n")
+            owner.stdin.flush()
+            records[6187] = owner.stdout.readline()
             owner.stdin.close()
             require(owner.wait(timeout=5) == 0, "runway session failed")
         finally:
@@ -49,10 +63,15 @@ def main():
                              env=env, timeout=60)
     result = process.stdout
     print(result)
-    require(process.returncode == 0 and f"PASS {len(records)} submissions" in result, "runway view failed")
+    require(process.returncode == 0 and f"PASS {len(records)-1} submissions" in result, "runway view failed")
+    require(result.count("held=") == 1 and
+            "held=hull_contact input=6186 run=2 branch=1 operation=6187 tick=785 point=21 " in result,
+            "viewer missed terminal notice")
     verified = [line for line in result.splitlines() if line.startswith("verified=")]
     expected = [f"verified={i} input={t} run=1 branch=1 operation={t+1} tick={t}"
-                for i, t in enumerate(records, 1)]
+                for i, t in enumerate(records, 1) if t <= 5400]
+    expected.append(f"verified={len(expected)+1} input=5401 run=2 branch=1 operation=5402 tick=0")
+    expected.append(f"verified={len(expected)+1} input=6187 run=3 branch=1 operation=6188 tick=0")
     require(verified == expected, "lost or reordered runway frame")
     require(not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", result), "GPU validation failed")
     if device == "metal":

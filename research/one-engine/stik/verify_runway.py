@@ -41,6 +41,7 @@ def check(program, root, folder, name):
             if reason:
                 commands.append(command(source))
                 require(source.readline().decode().strip() == reason, "reference incident changed")
+                impact = TRAVEL.unpack(source.read(TRAVEL.size))
                 owner.send(commands[-1], False, reason=reason)
                 owner.send(commands[-1], False, reason=reason)
             else:
@@ -61,7 +62,8 @@ def check(program, root, folder, name):
     text = "".join(f"{i} {line}\n" for i, line in enumerate(commands, 1))
     result = subprocess.run([program, "--runway", "--view"], input=text, text=True,
                             cwd=root, env={}, capture_output=True, timeout=20, check=True)
-    rows = [line.split() for line in result.stdout.splitlines()]
+    messages = [line.split() for line in result.stdout.splitlines()]
+    rows = [line for line in messages if line[0] == "STIKG1"]
     last = count - bool(reason)
     require(len(rows) == last + (2 if reason else 4), "unexpected visual publication")
     for tick in range(1, last+1):
@@ -72,13 +74,20 @@ def check(program, root, folder, name):
     reset = rows[last+1]
     require(reset[6] == "reset" and reset[7:] == rows[0][7:], "reset retained wheel phase")
     if reason:
+        notices = [line for line in messages if line[0] == "STIKH1"]
+        require(len(notices) == 2 and len(messages) == len(rows)+2, "missing terminal hold")
+        require(notices[0][:7] == f"STIKH1 {count} 1 1 {count+1} {count} step".split() and
+                notices[1][:7] == f"STIKH1 {count+4} 2 2 {count+3} {count} restore".split(),
+                "wrong terminal identity")
+        for notice in notices:
+            require(notice[7] == reason and tuple(map(float, notice[8:])) == impact, "wrong impact facts")
         require(result.stderr.count(" refused ") == 2 and result.stderr.count(reason) == 2,
                 "missing terminal refusal")
     else:
         restored = rows[-2]
         require(restored[6] == "restore" and tuple(map(float, restored[24:])) == (0.,)*3 + travel,
                 "restore changed compression or retained wheel phase")
-        require(rows[-1][6] == "step" and " refused " not in result.stderr, "resume failed")
+        require(rows == messages and rows[-1][6] == "step" and " refused " not in result.stderr, "resume failed")
     print("PASS", name, count, "exact steps,", reason or "three rolling wheels")
 
 

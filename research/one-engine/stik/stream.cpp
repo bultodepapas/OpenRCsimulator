@@ -69,14 +69,19 @@ struct Stream {
 		row << std::setprecision(17);
 		if (view && publish) {
 			const auto state = owner.snapshot();
-			// No intact visual for the accepted terminal point. The following
-			// input reports the guard. A later reset or restore has its own key.
+			const char *header = !runway ? "STIKA1" : state.guard == stik::Step::accepted ? "STIKG1" : "STIKH1";
+			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
+				<< state.tick << ' ' << kind;
+			// A held endpoint has no intact pose. Report FlightSession's CG
+			// speed and tick sink rate, never a guessed wheel impact velocity.
 			if (state.guard != stik::Step::accepted) {
-				deferred.clear();
+				const auto &s = state.body;
+				row << (state.guard == stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
+					<< state.point << ' ' << std::sqrt(s[3]*s[3]+s[4]*s[4]+s[5]*s[5])
+					<< ' ' << (s[2]-state.previous[2])/(1.0/240) << '\n';
+				send(row.str());
 				return;
 			}
-			row << (runway ? "STIKG1 " : "STIKA1 ") << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
-				<< state.tick << ' ' << kind;
 			for (int index : {0,1,2,6,7,8,9}) row << ' ' << state.body[index];
 			for (double angle : owner.angles()) row << ' ' << angle;
 			row << ' ' << state.inputs[3] << ' ' << owner.steering() << ' ' << phase;

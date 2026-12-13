@@ -32,7 +32,13 @@ T field(std::istream& row) {
 }
 } // namespace
 
-bool FlightInput::next(std::istream& input, Fixture& model) {
+bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notices) {
+    // A terminal notice advances the session cursor without submitting a frame.
+    while (read(input, model, notices)) if (!held) return true;
+    return false;
+}
+
+bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notices) {
     char buffer[1024];
     if (!input.getline(buffer, sizeof(buffer))) {
         if (input.eof() && input.gcount() == 0 && operation) return false;
@@ -41,8 +47,8 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
     require(!input.eof() && std::char_traits<char>::length(buffer)+1 == size_t(input.gcount()));
     std::istringstream row(buffer);
     std::string header, kind;
-    require(bool(row >> header) && (header == "STIKA1" || header == "STIKG1"));
-    const bool flat = header == "STIKG1";
+    require(bool(row >> header) && (header == "STIKA1" || header == "STIKG1" || header == "STIKH1"));
+    const bool flat = header != "STIKA1";
     require(!operation || flat == runway);
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
@@ -54,6 +60,7 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
         require(id && id >= request && r >= run && (r != run || b >= branch));
         const bool same = r == run && b == branch;
         if (kind == "step") {
+            require(!held || !same);
             require(t && (same ? (t > tick && t-tick == op-operation) :
                                  (op-operation >= 2 && id > request)));
             if (r != run && b == 1) require(t < op-operation);
@@ -64,6 +71,28 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
         }
     }
     auto real = [&] { return field<double>(row); };
+    auto accept = [&] {
+        runway = flat;
+        held = header == "STIKH1";
+        request = id;
+        run = r;
+        branch = b;
+        tick = t;
+        operation = op;
+    };
+    if (header == "STIKH1") {
+        std::string cause;
+        require(operation && t && (kind == "step" || kind == "restore") && bool(row >> cause));
+        const auto point = field<unsigned>(row);
+        const auto speed = real(), sink = real();
+        require((cause == "hull_contact" && point < 26) || (cause == "gear_limit" && point < 3));
+        require(speed >= 0 && (row >> std::ws).eof());
+        accept();
+        notices << "held=" << cause << " input=" << id << " run=" << r << " branch=" << b
+                << " operation=" << op << " tick=" << t << " point=" << point
+                << " speed_mps=" << speed << " sink_mps=" << sink << " action=reset_or_restore" << std::endl;
+        return true;
+    }
     const double north = real(), east = real(), altitude = -real();
     require(std::abs(north) < 1e6 && std::abs(east) < 1e6 &&
             altitude > (flat ? 0 : 3.8135974743364063) && altitude <= 80);
@@ -115,16 +144,12 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
         model.frames.push_back(std::move(initial));
     }
     model.altitude = float(altitude);
-    runway = flat;
-    request = id;
-    run = r;
-    branch = b;
-    tick = t;
-    operation = op;
+    accept();
     return true;
 }
 
 void FlightInput::report(std::ostream& output, unsigned stamp) const {
+    require(!held);
     output << "verified=" << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick << std::endl;
 }

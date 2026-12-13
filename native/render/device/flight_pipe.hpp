@@ -44,9 +44,9 @@ public:
     bool next(Fixture& model, std::function<void()> events = {}) {
 #if defined(__unix__) || defined(__APPLE__)
         pump = std::move(events);
-        return feed.next(input, model);
+        return feed.next(input, model, std::cout);
 #else
-        return feed.next(std::cin, model);
+        return feed.next(std::cin, model, std::cout);
 #endif
     }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }

@@ -138,6 +138,35 @@ def stalled_diagnostics(path, root):
         os.close(write_end)
 
 
+def terminal_hold(program, root):
+    with subprocess.Popen([program, "--runway", "--live-view"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=root, env={}) as child:
+        try:
+            fcntl.fcntl(child.stdout, fcntl.F_SETPIPE_SZ, 4096)
+            child.stdin.write(b"1 step 0 -0.29 0 0.3\n")
+            child.stdin.flush()
+            # Let the pipe fill and hold it through tick 785 and the refusal.
+            time.sleep(3.6)
+            data = b""
+            deadline = time.monotonic()+4
+            while b"STIKH1 " not in data:
+                require(select.select([child.stdout], [], [], max(0, deadline-time.monotonic()))[0],
+                        "terminal notice blocked")
+                piece = os.read(child.stdout.fileno(), 4096)
+                require(piece, "session stopped at impact")
+                data += piece
+            require(data.startswith(b"STIKG1 0 ") and data.count(b"\n") < 100 and
+                    data.splitlines()[-1].startswith(b"STIKH1 1 1 1 786 785 step hull_contact 21 "),
+                    "wrong terminal status after stall")
+            frames, errors = child.communicate(b"2 reset\n", timeout=3)
+            require(child.returncode == 0 and frames.count(b"\n") == 1 and
+                    frames.startswith(b"STIKG1 2 2 1 787 0 reset ") and errors == b"1 refused 1 1 786 hull_contact\n",
+                    "failed recovery from terminal hold")
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
@@ -145,6 +174,7 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as root, args.reference.open("rb") as oracle:
         stalled_diagnostics(args.executable.resolve(), root)
+        terminal_hold(args.executable.resolve(), root)
         for run in (terminal_test, stalled_reader):
             term = Terminal(args.executable.resolve(), root)
             try:

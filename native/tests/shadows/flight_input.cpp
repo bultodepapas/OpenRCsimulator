@@ -15,7 +15,7 @@ const std::string identity = " 0 0 -45 1 0 0 0 0 0 0 0 0.5 0 0 0 0 0\n";
 
 bool deliver(FlightInput& feed, Fixture& model, const std::string& text) {
     std::istringstream row(text);
-    return feed.next(row, model);
+    return feed.next(row, model, std::cout);
 }
 
 void reject(FlightInput& feed, Fixture& model, const std::string& text) {
@@ -74,6 +74,19 @@ int main(int argc, char** argv) try {
     reject(runway, flat, "STIKG1 2 1 2 3 0 restore" + clear + " 0 0 .1 0 0 0\n");
     require(deliver(runway, flat, "STIKG1 2 2 1 3 0 reset" + clear + wheels));
     require(flat.frames.front() == neutral);
+    const std::string hold = "STIKH1 3 2 1 4 1 step ";
+    for (auto tail : {"hull_contact 26 10 3\n", "gear_limit 3 10 3\n", "gear_limit 2 -1 3\n",
+                      "gear_limit 2 2 nan\n", "bogus 0 1 1\n", "hull_contact 1 2 3 extra\n"})
+        reject(runway, flat, hold + tail);
+    std::ostringstream alerts;
+    std::istringstream stopped(hold + "gear_limit 2 18 1\n");
+    require(!runway.next(stopped, flat, alerts) && flat.frames.front() == neutral);
+    require(alerts.str().find("held=gear_limit input=3 run=2 branch=1 operation=4 tick=1 point=2 ") == 0);
+    bool blocked = false;
+    try { deliver(runway, flat, "STIKG1 4 2 1 5 2 step" + clear + wheels); }
+    catch (const std::runtime_error&) { blocked = true; }
+    require(blocked && flat.frames.front() == neutral);
+    require(deliver(runway, flat, "STIKG1 4 2 2 5 0 restore" + clear + wheels));
     std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;
 } catch (const std::exception& e) {
