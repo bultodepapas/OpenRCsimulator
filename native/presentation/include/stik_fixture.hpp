@@ -21,6 +21,7 @@ struct Fixture {
     std::string digest;
     std::vector<std::uint32_t> indices;
     std::vector<Surface> surfaces; // Empty only for the two-sided controls.
+    PoseBounds previous{}, current{}; // Flight endpoints in their CG-relative map frame.
     std::vector<std::vector<Vertex>> frames;
 };
 Fixture read(const std::filesystem::path& path, bool landing = false);

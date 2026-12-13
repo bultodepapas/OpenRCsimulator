@@ -14,6 +14,12 @@ constexpr unsigned knots = 65;
 constexpr float pi = std::numbers::pi_v<float>;
 
 struct Part {
+    struct Primitive {
+        unsigned slot, first, count;
+        Box rest;
+        std::vector<Box> channels;
+    };
+    std::vector<Primitive> primitives;
     unsigned role, hinge, linkage;
     Matrix rest;
     std::vector<Matrix> track;
@@ -139,7 +145,18 @@ struct Asset::Data {
                       elements <= 529422-elementCount && channels == (role == 4 ? 6u : role == 5 ? 4u : 0u),
                       "invalid Stik surface");
                 elementCount += elements;
-                for (unsigned v = 0; v < n; ++v) part.positions.push_back(in.point());
+                auto& prim = part.primitives.emplace_back();
+                prim.slot = surfaceCount-count+j;
+                prim.first = unsigned(part.positions.size());
+                prim.count = n;
+                auto capture = [&](std::vector<V>& stream, Box& box) {
+                    for (unsigned v = 0; v < n; ++v) {
+                        const V p = in.point();
+                        stream.push_back(p);
+                        box.include({p.x,p.y,p.z});
+                    }
+                };
+                capture(part.positions,prim.rest);
                 std::vector<unsigned> local(elements);
                 for (auto& index : local) {
                     index = in.word();
@@ -153,8 +170,7 @@ struct Asset::Data {
                     target.base += n;
                 }
                 part.offsets.resize(channels);
-                for (auto& channel : part.offsets)
-                    for (unsigned v = 0; v < n; ++v) channel.push_back(in.point());
+                for (auto& channel : part.offsets) capture(channel,prim.channels.emplace_back());
                 base += n;
             }
         }
@@ -181,7 +197,7 @@ Asset::Asset(const std::filesystem::path& source) {
 std::span<const std::uint32_t> Asset::indices(bool broken) const { return data->roster[broken].indices; }
 std::span<const Surface> Asset::surfaces(bool broken) const { return data->roster[broken].surfaces; }
 
-void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
+PoseBounds Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
     check(std::isfinite(p.propeller) && std::isfinite(p.steering) && p.throttle >= 0 && p.throttle <= 1,
           "invalid Stik command");
     for (float x : p.wheelAngle) check(std::isfinite(x), "invalid wheel angle");
@@ -193,6 +209,7 @@ void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
     controls[4] = 2*p.throttle-1;
     auto gear = data->gear;
     gear.solve(p);
+    PoseBounds bounds{};
     result.clear();
     result.reserve(251158);
     for (const auto& part : data->parts) {
@@ -205,12 +222,25 @@ void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
             const float angle = i == 4 ? p.propeller : p.degrees[i]*(i == 3 ? pi : -pi)/180;
             pivot(m, data->centers[i], data->axes[i], angle);
         }
+        auto transform = [&](V v) { return m[0]*v.x + m[1]*v.y + m[2]*v.z + m[3]; };
+        for (const auto& prim : part.primitives) {
+            auto local = prim.rest;
+            for (size_t k=0; k<prim.channels.size(); ++k) local.add(prim.channels[k],weights[k]);
+            auto& surface = bounds[prim.slot];
+            surface.first = unsigned(result.size())+prim.first;
+            surface.count = prim.count;
+            surface.box = local.transformed([&](Coord a) {
+                const V q = transform({a[0],a[1],a[2]});
+                return Coord{q.x,q.y,q.z};
+            });
+        }
         for (size_t j = 0; j < part.positions.size(); ++j) {
             V v = part.positions[j];
             for (size_t k = 0; k < part.offsets.size(); ++k) v = v + part.offsets[k][j]*weights[k];
-            V q = m[0]*v.x + m[1]*v.y + m[2]*v.z + m[3];
+            V q = transform(v);
             result.push_back({q.x, q.y, q.z, float(part.role == 7 ? 0 : part.role)});
         }
     }
+    return bounds;
 }
 } // namespace shadows::stik

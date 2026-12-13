@@ -1,4 +1,5 @@
 #pragma once
+#include "stik_bounds.hpp"
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -11,6 +12,28 @@ struct Vertex {
     float x, y, z, role;
     bool operator==(const Vertex&) const = default;
 };
+
+// Test the CG-relative flight tile before the draw. A conservative box
+// may cross a border even when every vertex is safe.
+inline bool fitsFlightMap(const PoseBounds& bounds, std::span<const Vertex> points, double lx, double ly) {
+    auto inside = [=](Coord p) {
+        return std::abs(p[0]*ly-p[1]*lx)<=.99 && std::abs(p[2])<=.99 &&
+               std::abs(p[0]*lx+p[1]*ly)<1.99;
+    };
+    size_t base = 0;
+    for (const auto& surface : bounds) {
+        if (!surface.count) continue;
+        if (surface.first!=base || surface.count>points.size()-base || surface.box.empty()) return false;
+        for (unsigned c=0; c<8; ++c) {
+            if (inside(surface.box.corner(c))) continue;
+            for (auto p : points.subspan(base,surface.count))
+                if (!inside({p.x,p.y,p.z})) return false;
+            break;
+        }
+        base += surface.count;
+    }
+    return base!=0 && base==points.size();
+}
 
 struct Pose {
     std::array<float,4> degrees{}; // Right, left, elevator, rudder. Actual trailing edges.
@@ -35,6 +58,6 @@ public:
     static constexpr char digest[] = "a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73";
     std::span<const std::uint32_t> indices(bool broken = false) const;
     std::span<const Surface> surfaces(bool broken = false) const;
-    void positions(const Pose& pose, std::vector<Vertex>& result) const;
+    PoseBounds positions(const Pose& pose, std::vector<Vertex>& result) const;
 };
 } // namespace shadows::stik

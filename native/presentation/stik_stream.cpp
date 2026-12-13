@@ -169,14 +169,19 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     pose.up = {float(matrix[1][0]),float(matrix[1][1]),float(matrix[1][2])};
     std::vector<Vertex> initial;
     auto& points = operation ? model.frames.at(0) : initial;
-    asset.positions(pose, points);
-    for (auto& p : points) {
-        const double a = p.x-cx, h = p.y-cy, d = p.z-cz;
+    auto current = asset.positions(pose, points);
+    auto transform = [&](Coord p) {
+        const double a = p[0]-cx, h = p[1]-cy, d = p[2]-cz;
         auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
-        p = {rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2]),p.role};
+        Coord q{rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2])};
         // One fixed horizontal camera/light basis for both reciprocal
         // approaches. +X points north and +Z east in this diagnostic.
-        if (northLight) p = {-p.z,p.y,p.x,p.role};
+        return northLight ? Coord{-q[2],q[1],q[0]} : q;
+    };
+    for (auto& extent : current) extent.box = extent.box.transformed(transform);
+    for (auto& p : points) {
+        const auto q = transform({p.x,p.y,p.z});
+        p = {q[0],q[1],q[2],p.role};
     }
     if (!operation || pose.broken != bool(strike)) {
         auto indices = asset.indices(pose.broken);
@@ -188,6 +193,8 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         model.digest = Asset::digest;
         model.frames.push_back(std::move(initial));
     }
+    model.previous = model.current;
+    model.current = current;
     model.soft = soft = flexible;
     strike = strikeTick;
     model.altitude = float(altitude);

@@ -188,6 +188,8 @@ Fixture articulate(const std::filesystem::path& path, bool sided) {
 View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     if (fixture.altitude > 0) {
         constexpr float light = .70710678f;
+        if (!fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
+            throw std::runtime_error("incomplete Stik flight map");
         // Ease away from the beam during final approach so the aircraft
         // does not hide its own shadow. Keep both centred during a bounce.
         const float t = std::clamp((fixture.altitude-.35f)/1.75f,0.f,1.f);
