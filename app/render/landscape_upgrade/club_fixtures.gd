@@ -8,6 +8,17 @@ const FieldPolicy := preload("res://render/shadow_field_policy.gd")
 const MAX_PARKED_BATCHES := 8
 const MAX_SHELTERS := 2
 const MAX_FLAGS := 1
+## Flagpole beacon waveform: a low-intensity red marker (ICAO low-intensity class, 10-32 cd; a pole under 10 m needs
+## no 2,000 cd L-864) flashing at the obstruction-light rate of 30 per minute with a soft LED "incandescent" ramp,
+## slower than a filament's 0.1-0.3 s at the owner's request (2026-12-13): it swells, holds, fades, then rests.
+## Research: docs/research/scenery-investigations/SC-FIREFLY-RT/README.md#flagpole-beacon.
+const BEACON_PERIOD_S := 2.0
+const BEACON_RISE_S := 0.35
+const BEACON_HOLD_S := 0.25
+const BEACON_FALL_S := 0.5
+## Phases for tests and captures: full brightness, and dark (between pulses).
+const BEACON_PEAK_S := 0.45
+const BEACON_DARK_S := 1.5
 
 var _fixtures: Array[Dictionary] = []
 var _beacons: Array[Dictionary] = []
@@ -172,12 +183,22 @@ func set_clock(clock_s: float) -> void:
 		return
 	var pulse := 0.0
 	if _base_energy > 0.0:
-		pulse = 0.24 if Policy.reduced_flashes else 1.0 - smoothstep(0.35, 0.55, fposmod(clock_s, 2.0))
+		pulse = 0.24 if Policy.reduced_flashes else beacon_pulse(clock_s)
 	if pulse == _last_pulse:
 		return
 	_last_pulse = pulse
 	for fixture: Dictionary in _beacons:
 		_drive(fixture, _base_energy * 0.45 * pulse)
+
+
+## The beacon's relative output at a clock time (0 dark, 1 full): smooth rise, hold, smooth fall, rest.
+static func beacon_pulse(clock_s: float) -> float:
+	var t := fposmod(clock_s, BEACON_PERIOD_S)
+	if t < BEACON_RISE_S:
+		return smoothstep(0.0, BEACON_RISE_S, t)
+	if t < BEACON_RISE_S + BEACON_HOLD_S:
+		return 1.0
+	return 1.0 - smoothstep(BEACON_RISE_S + BEACON_HOLD_S, BEACON_RISE_S + BEACON_HOLD_S + BEACON_FALL_S, t)
 
 
 func _drive(fixture: Dictionary, energy: float) -> void:

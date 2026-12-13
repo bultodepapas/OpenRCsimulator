@@ -54,6 +54,8 @@ Start V1, V2 and E1 together. A0 and lake diagnosis can use the first valid fram
 | Lane Off vs Full High, then Full vs one changed term | What does integrated RT add? What is the marginal change? |
 | Full vs the same build with hit colour, ambient, specular or quad sharing disabled individually | Does the defect enter through geometry, lighting or reconstruction? |
 
+The [first matched Ugly Stik control](../research/ray-tracing/VQ-RTL-H0/README.md#ugly-stik-with-rt-off) compared six startup configurations on the RTX 3090. All 2,073,600 output pixels matched with application RT off at noon in the scripted inspection view. Repeat the comparison on the moving pilot view and record linear radiance and GPU duration separately.
+
 Keep a coverage matrix of renderer × graphics profile × fixed or flowing time of day × effective ambient and reflection sources, including paused edits. Mark unavailable combinations explicitly. Use the [actual launch switches](../research/ray-tracing/VQ-RTL-01/README.md#capture-controls). For patch 0018, disabling sharing also changes sample directions. Freeze the ray stream to isolate pooling. Keep an original Off capture and a new Off capture for intentional shared changes. Compare engine identity on the **same** shared revision.
 
 **V1b · Fixed views.** Match run 24 at 1920×1080, 4× MSAA. Mask the noon and golden-hour Stik film, underside, fin, wheels and shadow, morning chase runway, 40 m morning lake and shore, afternoon clubhouse porch and wall, noon pilot grass and treeline. Add the MT8 bronze rim, an Extra 300 electric shell transition, a canopy close-up, overcast Stik, windblown flag, runway lamps and RGB strips. Repeat the chosen flight on Green. Store pose and mask definitions before evaluating variants.

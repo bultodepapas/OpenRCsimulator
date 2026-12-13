@@ -78,6 +78,29 @@ Windows, RTX 3090, the ray-tracing lane (patches 0001–0011, 0013–0020) on it
 - **Ray tracing.** The nearest flash's light is in the lane's traced list in every view, and its shadow ray is traced. The pictures with Full and with `--rt=off` change by exactly the same pixels, so the flash's light on the grass stays below 3 levels at these distances. That is physical, not a defect: 0.0025 cd gives about 0.25 lx at 10 cm and 0.002 lx at 1.2 m. Like a real one, a firefly lights only the leaves within a hand's breadth of it. Seeing that light, and its traced occlusion, needs a camera within a metre of an insect: an FPV or close-up flight through the meadow, not the pilot's eye, which stays at least 6 m from every site.
 - Blue hour at −4° is the start of activity. The model keeps it full to −10° and then lets it fall; darker dusk views (−6° to −10°) will show more contrast.
 
+## Flagpole beacon
+
+**Request (owner, 13 December 2026):** the red light at the top of the flagpole should switch on and fade out slowly, realistically, with ray tracing.
+
+The beacon already existed: [`club_fixtures.gd`](../../../../app/render/landscape_upgrade/club_fixtures.gd) `_flag_beacon` hangs a 9 cm red lens 8 m up with a red omni light of 2.3 m reach, and the ray-tracing lane traces it (family `flag_beacon`, stop 0.08 m, [S9](../../ray-tracing/VQ-RT-S9/README.md)). Its waveform was a hard switch-on, 0.35 s full and a 0.2 s cut every 2 s.
+
+**Research** (one Sonnet helper; FAA and ICAO primary documents were blocked, so the figures are from summaries and secondary copies):
+- A pole under 10 m needs no 2,000 cd L-864. A low-intensity red marker (ICAO low-intensity A 10 cd, B 32 cd) is the right class.
+- Flashing obstruction lights run at 30 per minute.
+- An incandescent filament rises and falls in about 0.1–0.3 s *(unverified)*, and LED "soft-flash" units emulate that ramp.
+
+**Change.** `beacon_pulse` is a soft flash on the same 2 s period, slower than a filament at the owner's request:
+- swells over 0.35 s;
+- holds full for 0.25 s;
+- fades over 0.5 s;
+- rests dark for 0.9 s.
+
+The lens emission follows the light. Reduced flashes keep the steady dim glow. The output keeps the lighting track's exposure-bounded energy and its activation at night. The waveform stays in GDScript: one function per frame, and native code would add a kernel rebuild and a lane patch for no gain (plan design decision 9).
+
+**Checks.** `test_landscape_lighting.gd` 118 checks: the old phase checks now use the waveform's constants, and new checks cover the monotonic swell, the hold, the gradual fade, the dark rest and the period. `test_club_fixture_receivers.gd` passes, with its pixel checks skipped headless as before. `test_rt_lights` 149.
+
+BEACON_CAPTURES_PLACEHOLDER
+
 ## Sources
 
 - Coblentz (1912) via a later review: flash intensity 1/400 to 1/50 cd. [archive](https://archive.org/download/biostor-8523/biostor-8523.pdf)

@@ -74,6 +74,7 @@ func start(context: Dictionary = {}, destination := "") -> Error:
 		solver_sha256 = solver.sha256, solver_identity_kind = solver.kind,
 		session = _session.identity(), options = _session.options.duplicate(true),
 		field_path = str(context.get("field_path", "")), collision_identity = _session.collision_identity(),
+		club_pits = _session.club_pit_layout(),
 		checkpoint = {tick = _start_tick, state = _session.sim.state.duplicate(), continuous = _session.sim.continuous.duplicate()},
 		layout = {sticks = STICKS, state = STATE, continuous = _session.sim.continuous.size()},
 		input_boundary = "clean sticks [roll, pitch, yaw, throttle] driving the interval that ends at the row tick",
@@ -294,7 +295,7 @@ static func verify(file_path: String) -> Dictionary:
 
 static func _replay(session: Node, field: Dictionary, head: Dictionary, read: Dictionary, report: Dictionary) -> Dictionary:
 	if not str(head.collision_identity).is_empty():
-		var built: Dictionary = CollisionSetup.build(field)
+		var built: Dictionary = CollisionSetup.build(field, {}, head.get("club_pits", {}))
 		if not built.ok or str(built.world.get("identity", "")) != str(head.collision_identity) or not session.set_collision_world(built.world):
 			report.error = "Recorded obstacle inventory differs from the current field."
 			return report

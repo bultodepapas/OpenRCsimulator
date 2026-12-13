@@ -43,6 +43,9 @@ const MOTION_SHADER: Shader = preload("res://scenery/motion.gdshader")
 const LandscapeFlag = preload("res://render/flag.gd")
 const PIT_SHELTER_SHADER: Shader = preload("res://scenery/pit_shelter_roof.gdshader")
 
+const ClubPits := preload("res://scenery/club_pits.gd")
+const PitDetail := preload("res://render/field_detail_preferences.gd")
+
 const CELL_M := 40.0
 const FAR_CELL_M := 400.0
 const FAR_M := 400.0
@@ -68,7 +71,10 @@ static func options() -> Dictionary:
 		var e := OS.get_environment(env)
 		return e if not e.is_empty() else fallback
 	var on := func(v: String) -> bool: return ["on", "1", "true", "yes"].has(v.to_lower())
+	var pit_enabled: bool = on.call(get.call("parked_aircraft", "OPENRC_PARKED_AIRCRAFT", "on" if PitDetail.parked_enabled() else "off"))
 	return {
+		parked_detail = get.call("parked_detail", "OPENRC_PARKED_DETAIL", "auto"),
+		club_pits = ClubPits.selection(pit_enabled, str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", ""))),
 		enabled = on.call(get.call("scenery", "OPENRC_SCENERY", "on")),
 		theme = get.call("scenery_theme", "OPENRC_SCENERY_THEME", ""),
 		# VQ-06b: the Scene detail preset supplies the default tier; the explicit switches still win.
@@ -202,7 +208,13 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 			push_error("scenery: " + e)
 		return null
 	opts["grass_exclusions"] = grass_exclusions
-	return begin_build(field, loaded.scenery, opts, lighting, lake)
+	return begin_build(field, resolved_scenery(loaded.scenery, opts), opts, lighting, lake)
+
+
+static func resolved_scenery(scenery: Dictionary, opts: Dictionary) -> Dictionary:
+	if opts.get("file_explicit", false) or opts.get("file", Loader.DEFAULT_PATH) != Loader.DEFAULT_PATH:
+		return scenery
+	return ClubPits.apply(scenery, opts.get("club_pits", {}))
 
 
 static func opaque_material() -> StandardMaterial3D:
@@ -314,6 +326,7 @@ class _SceneryBuild:
 	var timing: Dictionary
 	var motion_parent: Node3D
 	var roof_parent: Node3D
+	var pit_detail: String
 	var fleet_parent: Node3D
 	var fleet_batches: Dictionary
 	var group_index: int = 0
@@ -505,6 +518,8 @@ static func _setup_build(context: _SceneryBuild) -> void:
 	var timing := {}
 	context.theme = theme
 	context.quality = quality
+	var requested_detail := str(opts.get("parked_detail", "auto"))
+	context.pit_detail = requested_detail if requested_detail in ["lightweight", "standard", "detailed"] else PitDetail.parked_detail(quality)
 	context.opaque = opaque
 	context.shade = shade
 	context.sun = sun
@@ -563,6 +578,17 @@ static func _advance_group(context: _SceneryBuild) -> void:
 			elif context.wire_index < group.placements.size() - 1:
 				_build_wire(context, group, context.wire_index)
 				context.wire_index += 1
+			else: _finish_group(context)
+		"pit_equipment":
+			if context.placement_index < group.placements.size():
+				var item: Dictionary = group.placements[context.placement_index]
+				var prop := MeshInstance3D.new()
+				prop.name = "ClubPit_" + str(item.id)
+				prop.mesh = ClubPits.Equipment.mesh(item.kind, context.pit_detail)
+				prop.transform = ParkedAircraft.transform_for(item)
+				prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				context.root.add_child(prop)
+				context.placement_index += 1
 			else: _finish_group(context)
 		"fleet":
 			if context.placement_index < group.placements.size():
@@ -761,16 +787,21 @@ static func _build_fleet_placement(context: _SceneryBuild, group: Dictionary, pl
 	var sun := context.sun
 	var stats := context.stats
 	var pl: Dictionary = group.placements[placement_index]
-	# SC-09-R2: below High the Stik engine detail merges into one surface per batch.
-	var mesh := ParkedAircraft.mesh(pl.aircraft, pl.get("configuration", "assembled"), quality)
-	if mesh == null:
-		return
-	# Batch repeated airframes per shelter, keeping east/west culling independent.
-	var batch_id := "%s_%s_%s" % [pl.aircraft, pl.get("configuration", "assembled"), "west" if pl.east < 0 else "east"]
+	var config := str(pl.get("configuration", "assembled"))
+	var modern := context.scenery.has("club_pits")
+	var bay := "ready" if group.id == "pilot-wait" else ("west" if pl.east < 0 else "east")
+	var batch_id := "%s_%s_%s" % [pl.aircraft, config, bay]
 	if not fleet_batches.has(batch_id):
-		fleet_batches[batch_id] = {mesh = mesh, placements = []}
+		var model: ArrayMesh
+		if modern:
+			model = ClubPits.Models.mesh(pl.aircraft, config, context.pit_detail, pl.get("paint", ""))
+		else:
+			model = ParkedAircraft.mesh(pl.aircraft, config, quality)
+		if model == null: return
+		fleet_batches[batch_id] = {mesh = model, placements = []}
+	var mesh: ArrayMesh = fleet_batches[batch_id].mesh
 	fleet_batches[batch_id].placements.append(pl)
-	var info := ParkedAircraft.info(pl.aircraft, pl.get("configuration", "assembled"))
+	var info := ClubPits.Models.info(pl.aircraft, config) if modern else ParkedAircraft.info(pl.aircraft, config)
 	var size := Vector3(float(info.size[0]), float(info.size[1]), float(info.size[2])) * float(pl.get("scale", 1.0))
 	var contact_xf := _placement_xf(pl.north, pl.east, pl.heading)
 	contact_xf.origin.y = SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
@@ -801,9 +832,14 @@ static func _advance_fleet(context: _SceneryBuild) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = batch.mesh
+	multimesh.use_custom_data = context.scenery.has("club_pits")
 	multimesh.instance_count = batch.placements.size()
 	for index: int in batch.placements.size():
-		multimesh.set_instance_transform(index, ParkedAircraft.transform_for(batch.placements[index]))
+		var placement: Dictionary = batch.placements[index]
+		multimesh.set_instance_transform(index, ParkedAircraft.transform_for(placement))
+		if multimesh.use_custom_data:
+			var paint_value := ClubPits.Models.paint_index(str(placement.get("paint", "")))
+			multimesh.set_instance_custom_data(index, Color(paint_value, 0.0, 0.0, 1.0))
 	var parked := MultiMeshInstance3D.new()
 	parked.name = batch_id
 	parked.multimesh = multimesh

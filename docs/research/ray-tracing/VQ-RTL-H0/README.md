@@ -19,7 +19,20 @@ The red and white boxes keep their raster materials. The probe assigns red and b
 
 [Lossless diagnostic frame](surface-lookup.png) · [Fixture and reproduction](../../../../research/performance/raytracing/realism/README.md#renderer-owned-surface-table-h0)
 
-On Windows, the RTX 3090 passed 54/54 checks with the table enabled and 54/54 with its startup setting disabled. The unpatched control failed 35/54 checks when asked to produce table results. In the enabled two-box capture the left and right decoded RGB means were (0.0007, 0.0012, 0.1370) and (0.0963, 0.0012, 0.0011). The two final image equalities in the table held byte for byte. Both builds passed the 91 valid-geometry F2 checks. Swapping the UV charts failed all 225 interior hits. The short-ray control failed the six expected target checks. The [packed-colour blocker images](../VQ-RTL-V1e/README.md#reflected-shadow) matched the retained reference on both builds. The Windows runs requested Vulkan validation. Layer insertion was unverified on that machine. [Windows executables, settings and results](windows-rtx3090.json)
+On Windows, the RTX 3090 passed 54/54 checks with the table enabled and 54/54 with its startup setting disabled. The unpatched control failed 35/54 checks when asked to produce table results. In the enabled two-box capture the left and right decoded RGB means were (0.0007, 0.0012, 0.1370) and (0.0963, 0.0012, 0.0011). The two final image equalities in the table held byte for byte. Both builds passed the 91 valid-geometry F2 checks. Swapping the UV charts failed all 225 interior hits. The short-ray control failed the six expected target checks. The [packed-colour blocker images](../VQ-RTL-V1e/README.md#reflected-shadow) matched the retained reference on both builds. All four ordinary fixture modes produced the same PNGs with the probe setting on or off while the debug bit was clear. RenderingDevice reported 1,048,576 storage descriptors per set and per stage. Windows requested Vulkan validation and the loader warned that the registry lookup for layer manifests failed. These runs establish the image result on the RTX 3090. [Windows executables, settings and results](windows-rtx3090.json)
+
+## Ugly Stik with RT off
+
+The application rendered the scripted Ugly Stik at noon, 1.5 s into its circle, from an inspection camera 2.51 m away. All six 1920×1080 PNGs were byte-identical. Each comparison covered all 2,073,600 pixels, including the legacy HUD.
+
+| Engine | Scene-query startup switch | H0 startup switch | Application RT |
+| --- | --- | --- | --- |
+| Official 4.8 beta 2 | Project setting on | Default | Off |
+| Lane through 0020 | On, then off | Default | Off |
+| Same lane plus H0 | On, then off | Default | Off |
+| Same lane plus H0 | On | On, debug bit clear | Off |
+
+The [capture](ugly-stik-off.png) shows the actual aircraft and field. The [paired measurements](ugly-stik-off.json) retain the app revision, executable hashes, fixed pose, camera, reconstruction scale, GPU and every image comparison. This is one static presentation with a scripted pose. GPU duration, moving flight, other lighting conditions and pilot review remain separate gates.
 
 ## Ownership and remaining tests
 

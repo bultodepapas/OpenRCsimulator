@@ -27,6 +27,8 @@ var _field: Node3D
 var _native: RefCounted
 var _balloon: Node3D
 var _blackbird_witness: BlackbirdWitness
+var _blackbird_first_tick := 0
+var _blackbird_end_tick := 0
 var _flight_audio: Node
 var _passes: Node3D
 var _habitat: Node3D
@@ -35,6 +37,7 @@ var _anchors := PackedVector3Array()
 var _features := 0
 var _fixture := 0
 var _seed := 0
+var _random_route_seed := false
 var _skin := -1
 var _detail := 1
 var _detailed_balloon := false
@@ -99,6 +102,7 @@ static func install(flight: Node, args: Dictionary, opts: Dictionary, model: Str
 		owner._detailed_balloon = model == "detailed"
 		owner._detail = 3 if owner._detailed_balloon else 1
 	owner._seed = int(seed_text)
+	owner._random_route_seed = mode == "blackbird" and not args.has("ambient-seed")
 	owner._skin = int(skin_text)
 	owner._spare = int(cap_text)
 	owner._field = flight._field_node
@@ -143,6 +147,10 @@ func _bind() -> bool:
 		_anchors = _habitat.survey(_field, bool(_features & FIREFLIES), bool(_features & SPRAY), get_parent().field)
 		_habitat.setup(Layers.PRIMARY)
 	_native = ClassDB.instantiate(&"OpenRCNativeAmbient")
+	if _random_route_seed and _generation != receipt.generation:
+		var random := RandomNumberGenerator.new()
+		random.randomize()
+		_seed = random.randi()
 	_generation = receipt.generation
 	_committed = _session.sim.tick
 	_observed = _committed
@@ -151,15 +159,18 @@ func _bind() -> bool:
 	if not _native.configure(id, weather, _anchors):
 		return _fail("native schema, weather or route refused")
 	if _fixture == FIXTURES.find("blackbird"):
-		if not _native.has_method(&"blackbird_witness_window"):
+		if not _native.has_method(&"blackbird_tick_window"):
 			return _fail("Blackbird study requires the matching native package")
-		_blackbird_witness = BlackbirdWitness.new()
-		_blackbird_witness.setup(get_parent()._camera_obstacles, _native.blackbird_witness_window())
-		if not _blackbird_witness.route_clear:
+		if not BlackbirdWitness.route_clear(get_parent()._camera_obstacles, _native.blackbird_route()):
 			return _fail("Blackbird corridor obstructed or unavailable")
 		# The straight-line acoustic model assumes still air.
-		_blackbird_witness.clear = _blackbird_witness.clear and weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
+		_blackbird_witness = BlackbirdWitness.new()
+		_blackbird_witness.calm = weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
+		var window: Vector2i = _native.blackbird_tick_window()
+		_blackbird_first_tick = _committed + window.x
+		_blackbird_end_tick = _committed + window.y
 		_view.resize(49)
+		print("Blackbird pass seed=", _seed)
 	_ticket = PackedInt64Array([1, id[1], _generation, _field.get_instance_id(), active,
 		_committed, 0, 0, _revision])
 	if _features == WITNESS and _triangle == null:
@@ -195,6 +206,8 @@ func _bind_pass_voice() -> void:
 
 func _transition() -> void:
 	# Close the old epoch synchronously, including a restore with no tick signal.
+	if _passes != null:
+		_passes.pause_sound(true)
 	_native = null
 	_awaiting_restore = _session.last_transition().get("kind") == "restore"
 	_needs_bind = not _awaiting_restore
@@ -212,11 +225,11 @@ func visual_restore_finished() -> void:
 		_awaiting_restore = false
 		_needs_bind = true
 
-func _clear() -> void:
+func _clear(stop_sound := true) -> void:
 	hide()
 	submitted_draws = 0
 	if _passes != null:
-		_passes.hide_all()
+		_passes.hide_all(stop_sound)
 	if _habitat != null:
 		_habitat.hide_all()
 	if _balloon != null:
@@ -261,6 +274,14 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	if size.x <= 0 or size.y <= 0:
 		_clear()
 		return
+	# This fixture owns one event. Keep accepting simulation ticks outside its
+	# window, but skip the listener, atmosphere and native presentation packet.
+	if _blackbird_witness != null and (_committed < _blackbird_first_tick or _committed >= _blackbird_end_tick):
+		if visible:
+			_clear(false) # The pressure tail can outlast the visible aircraft.
+		if capture:
+			_log_capture()
+		return
 	var fraction := 0.0 if capture else Engine.get_physics_interpolation_fraction()
 	if not capture and _committed == _shown_tick:
 		fraction = _fraction if _session.sim.paused or not _session.holds.is_empty() else maxf(_fraction, fraction)
@@ -286,7 +307,6 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	_view[21] = float(Policy.reduced_flashes or sky.get("flashes") in ["reduced", "off"])
 	_view[22] = float(history)
 	if _blackbird_witness != null:
-		var flight := get_parent()
 		var live: bool = is_instance_valid(_flight_audio) and not capture and not _session.sim.paused \
 			and _session.holds.is_empty() and not get_tree().paused
 		_view[47] = 0.
@@ -297,12 +317,10 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 			if listener.is_finite() and is_finite(sound_speed) and sound_speed > 0.:
 				_put(43, listener)
 				_view[46] = sound_speed
+				_view[47] = float(live and _blackbird_witness.can_hear(listener))
 				_view[48] = float(live)
 			else:
 				_view[46] = 0.
-		if _view[48] == 1. and preset == "clear" and elevation > 3. and not flight._last_render_pose.is_empty():
-			_view[47] = float(_blackbird_witness.visible_from(transform.origin,
-				flight._last_render_pose.pos, flight._extent.length()))
 	_view[39] = _traffic_wind.x
 	_view[40] = _traffic_wind.y
 	_view[42] = clampf(float(visual.get("moon_phase_flux", 0)), 0, 1)
@@ -353,7 +371,11 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 		_habitat.present(result[4], camera)
 	visible = submitted_draws > 0
 	if capture:
-		print("ambient capture tick=%d draws=%d calls=%d batches=%d" % [_committed, submitted_draws, evaluations, accepted_batches])
+		_log_capture()
+
+
+func _log_capture() -> void:
+	print("ambient capture tick=%d draws=%d calls=%d batches=%d" % [_committed, submitted_draws, evaluations, accepted_batches])
 
 ## Fixed-time lighting carries the true solar elevation separately from its
 ## clamped light. The flowing sky interpolates the sun direction between samples.

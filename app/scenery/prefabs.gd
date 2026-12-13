@@ -58,9 +58,9 @@ const CATALOG := {
 
 
 ## Draws prefab `id` into `kit` (local frame). Returns moving parts: [{kind, kit, pivot (local), axis, rate}] (may be empty).
-static func build(id: String, kit: MeshKit, seed: int, theme: String, fitted_roofs := false) -> Array:
+static func build(id: String, kit: MeshKit, seed: int, theme: String, fitted_roofs := false, west_pit_chairs := false) -> Array:
 	match id:
-		"pit_shelter": return _pit_shelter(kit, seed)
+		"pit_shelter": return _pit_shelter(kit, seed, west_pit_chairs)
 		"pavilion": return _pavilion(kit, seed, fitted_roofs)
 		"shed": _shed(kit)
 		"picnic_table": _picnic_table(kit)
@@ -96,7 +96,7 @@ static func _c(name: String) -> Color:
 # ---------------- the club ----------------
 
 ## Open pole-barn pit shelter: 28 m long (X), 5 m deep (Z), roof sloping back, corrugated light steel, furniture under it.
-static func _pit_shelter(k: MeshKit, seed: int) -> Array:
+static func _pit_shelter(k: MeshKit, seed: int, west_pit_chairs: bool) -> Array:
 	var length := 28.0
 	var depth := 5.0
 	var front_h := 3.2
@@ -245,7 +245,14 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	for i in 5:
 		var cx := -length * 0.5 + 4.2 + i * 5.3 + (Palette.hash01(seed, i, 7) - 0.5) * 1.2
 		if Palette.hash01(seed, i, 3) < 0.75:
-			_folding_chair(k, Vector3(cx, 0.1, -0.4 + Palette.hash01(seed, i, 5) * 0.8), Palette.hash01(seed, i, 9) * 1.2 - 0.6, seed + i)
+			var at := Vector3(cx, 0.1, -0.4 + Palette.hash01(seed, i, 5) * 0.8)
+			var yaw := Palette.hash01(seed, i, 9) * 1.2 - 0.6
+			if west_pit_chairs and i == 2:
+				yaw = 0.0 # Face the runway across the open side of the shelter.
+			elif west_pit_chairs and i == 3:
+				at = Vector3(2.2, 0.1, 1.0) # Tuck the seat beneath the worktop.
+				yaw = PI
+			_folding_chair(k, at, yaw, seed + i)
 		if Palette.hash01(seed, i, 11) < 0.45:
 			var cool: Color = Palette.pick([_c("cooler_blue"), _c("cooler_red"), _c("cooler_white")], seed, i)
 			var base := Vector3(cx + 1.2, 0.1, 0.9)

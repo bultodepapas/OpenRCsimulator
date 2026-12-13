@@ -94,14 +94,26 @@ func _run() -> void:
 	_check("four downlights span the two placed pit shelters", work.size() == 4 and work.all(
 		func(spot: SpotLight3D) -> bool: return (-spot.basis.z).dot(Vector3.DOWN) > 0.999 and not spot.visible))
 	helper.set_activation("on")
-	club.set_clock(2.1)
+	var Beacon: GDScript = load("res://render/landscape_upgrade/club_fixtures.gd")
+	club.set_clock(Beacon.BEACON_PERIOD_S + Beacon.BEACON_PEAK_S)
 	var peak := beacon.light_energy
 	_check("powered work lights and red beacon", work.all(func(spot: SpotLight3D) -> bool: return spot.light_energy > 0.0) and
 		peak > 0.0 and beacon.light_color.r > 2.0 * beacon.light_color.g)
-	club.set_clock(2.8)
+	club.set_clock(Beacon.BEACON_PERIOD_S + Beacon.BEACON_DARK_S)
 	_check("beacon enters its dark interval", not beacon.visible)
-	club.set_clock(2.1)
+	club.set_clock(Beacon.BEACON_PERIOD_S + Beacon.BEACON_PEAK_S)
 	_check("seeking restores the same pulse", is_equal_approx(peak, beacon.light_energy))
+	# The soft flash: monotonic swell, a full hold, a smooth fade, then darkness, repeating every period.
+	var rising := true
+	for i in 20:
+		var t: float = Beacon.BEACON_RISE_S * float(i) / 20.0
+		rising = rising and Beacon.beacon_pulse(t) <= Beacon.beacon_pulse(t + Beacon.BEACON_RISE_S / 20.0) + 1e-6
+	_check("beacon swells smoothly from dark", rising and Beacon.beacon_pulse(0.0) == 0.0)
+	_check("beacon holds full output", Beacon.beacon_pulse(Beacon.BEACON_PEAK_S) == 1.0)
+	var fade_mid: float = Beacon.beacon_pulse(Beacon.BEACON_RISE_S + Beacon.BEACON_HOLD_S + Beacon.BEACON_FALL_S * 0.5)
+	_check("beacon fades gradually", fade_mid > 0.3 and fade_mid < 0.7)
+	_check("beacon rests dark between flashes", Beacon.beacon_pulse(Beacon.BEACON_DARK_S) == 0.0)
+	_check("beacon repeats every period", is_equal_approx(Beacon.beacon_pulse(0.2), Beacon.beacon_pulse(0.2 + Beacon.BEACON_PERIOD_S)))
 	club.apply_damage({"prop:flagpole:00": {"state": "broken"}})
 	_check("damage removes the beacon with its mast", not beacon.get_parent_node_3d().visible)
 	club.apply_damage({})

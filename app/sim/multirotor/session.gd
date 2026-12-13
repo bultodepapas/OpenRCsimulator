@@ -719,6 +719,7 @@ func set_collision_world(world: Dictionary) -> bool:
 			load_error = "multirotor obstacle change refused during a race attempt"
 			return false
 		resetting.emit()
+	projected.club_pits = world.get("club_pits", {}).duplicate()
 	_obstacles = projected
 	if prepared:
 		_install_obstacle_queries(plant, _frame_proxies(course.get("frames", [])), _body_radius)
@@ -726,6 +727,10 @@ func set_collision_world(world: Dictionary) -> bool:
 
 
 ## Identity of the installed obstacle inventory ("" = terrain only).
+func club_pit_layout() -> Dictionary:
+	return _obstacles.get("club_pits", {}).duplicate()
+
+
 func collision_identity() -> String:
 	return str(_obstacles.identity)
 

@@ -80,6 +80,11 @@ func _set_colors(left: Color, right: Color) -> void:
 
 func _checks() -> Dictionary:
 	var checks := super._checks()
+	var rd := RenderingServer.get_rendering_device()
+	_report["storage_descriptor_limits"] = {
+		"per_stage": rd.limit_get(RenderingDevice.LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE),
+		"per_set": rd.limit_get(RenderingDevice.LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET),
+	}
 	for capture: Dictionary in _report.captures:
 		var mode: String = capture.mode
 		var status: Dictionary = capture.status

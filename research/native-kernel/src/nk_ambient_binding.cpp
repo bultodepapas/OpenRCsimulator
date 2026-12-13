@@ -9,6 +9,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 namespace {
 using namespace godot;
@@ -115,15 +116,27 @@ class OpenRCNativeAmbient : public RefCounted {
 		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"), &OpenRCNativeAmbient::configure);
 		ClassDB::bind_method(D_METHOD("configure_transfer", "identity", "weather", "view", "camera", "through_tick"),
 							 &OpenRCNativeAmbient::configure_transfer);
-		ClassDB::bind_static_method("OpenRCNativeAmbient", D_METHOD("blackbird_witness_window"),
-									&OpenRCNativeAmbient::blackbird_witness_window);
+		ClassDB::bind_method(D_METHOD("blackbird_tick_window"), &OpenRCNativeAmbient::blackbird_tick_window);
+		ClassDB::bind_method(D_METHOD("blackbird_route"), &OpenRCNativeAmbient::blackbird_route);
 		ClassDB::bind_method(D_METHOD("accept", "generation", "first", "last"), &OpenRCNativeAmbient::accept);
 		ClassDB::bind_method(D_METHOD("evaluate", "ticket", "view"), &OpenRCNativeAmbient::evaluate);
 	}
 
   public:
-	static Vector3 blackbird_witness_window() {
-		return {ambient_passes::pass_speed * ambient_passes::pass_half_time, ambient_passes::pass_height, -ambient_passes::pass_north};
+	Vector2i blackbird_tick_window() const {
+		return {ambient_passes::pass_first_tick, ambient_passes::pass_end_tick};
+	}
+
+	PackedVector3Array blackbird_route() const {
+		PackedVector3Array endpoints;
+		if (ready_ && fixture_ == ambient_passes::blackbird) {
+			const auto route = ambient_passes::blackbird_route(seed_);
+			for (double t : {-ambient_passes::pass_half_time, ambient_passes::pass_half_time}) {
+				const auto p = ambient_passes::pass_position(route, t);
+				endpoints.push_back(Vector3(p[0], p[1], p[2]));
+			}
+		}
+		return endpoints;
 	}
 
 	bool configure(const Ticket &id, const Dictionary &weather, const PackedVector3Array &anchors) {

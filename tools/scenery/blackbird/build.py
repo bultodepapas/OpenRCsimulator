@@ -76,18 +76,33 @@ def body_section(row):
              (width*.963, chine+.034*width), (width, chine)]
     lower = [(width*.95, chine-.055*width), (core+.43*(width-core), chine+.31*(keel-chine)),
              (.96*core, chine+.68*(keel-chine)), (.66*core, chine+.91*(keel-chine)),
-             (.33*core, chine+.99*(keel-chine)), (0, keel)]
+             (.33*core, chine+.99*(keel-chine)), (.029*core, keel), (0, keel)]
     side = upper + lower
     return [(x, y, z) for z, y in side] + [(x, y, -z) for z, y in reversed(side[1:-1])]
 
 
 def body(mesh):
-    rings = [body_section(row) for row in BODY]
-    for aft, fore in zip(rings, rings[1:]):
+    # Integrate seams and flush doors into the skin itself. This keeps their
+    # depth stable at the flyby's viewing distance.
+    nose_door = (4.79, 7.65)
+    dorsal_hatch = (4.21, 5.14)
+    joints = (-12.8, -9.2, -5.30, .10, 3.12, 9.60, 11.45, 13.46)
+    cuts = {row[0] for row in BODY}
+    for x in (*joints, *nose_door, *dorsal_hatch):
+        cuts.update((x, x + .042))
+    positions = sorted(cuts)
+    rings = [body_section((x, *interpolate(BODY, x))) for x in positions]
+    for x, aft, fore in zip(positions, rings, rings[1:]):
         for i in range(len(aft)):
             j = (i+1) % len(aft)
             band = min(i, len(aft)-1-i)
             color = BELLY if band >= 8 else CHINE if band in (4, 5, 6) else SKIN
+            if x in joints and (4 <= band <= 6 or 9 <= band <= 12):
+                color = "#30353d" if band < 7 else "#25292f"
+            if dorsal_hatch[0] <= x <= dorsal_hatch[1] and band == 0:
+                color = "#85785f" if x in dorsal_hatch else "#44494b"
+            if nose_door[0] <= x <= nose_door[1] and band >= 11:
+                color = SEAM if x in nose_door or band == 13 else "#363a40"
             mesh.face([aft[i], aft[j], fore[j], fore[i]], color, smooth=band != 6)
     mesh.face(rings[0][::-1], BELLY)
     mesh.face(rings[-1], FRAME)
@@ -140,7 +155,7 @@ WING = [
     (4.24, -4.06, -13.60), (5.17, -7.84, -13.34), (7.98, -11.79, -13.04),
     (8.31, -12.04, -12.86), (8.47, -12.29, -12.54),
 ]
-CHORD = (0, .025, .09, .17, .24, .53, .68, .77, .783, .96, 1)
+CHORD = (0, .025, .09, .17, .24, .31, .316, .53, .536, .68, .77, .783, .96, 1)
 
 
 def wing_point(span, chord, upper, ripple=0.0):
@@ -162,6 +177,8 @@ def wing(mesh, sign):
         while z+.10 < end:
             spans.update({z: 0, z+.04: .021, z+.097: 0})
             z += .16
+    for z in (1.91, 1.94, 2.75, 2.78):
+        spans[z] = 0
     grid = sorted(spans)
     for upper in (True, False):
         def point(z, chord):
@@ -175,6 +192,9 @@ def wing(mesh, sign):
                     color = SEAM
                 elif t >= .783:
                     color = "#363b42" if upper else "#2e3339"
+                if not upper and 1.91 <= a < 2.78 and .31 <= t < .536:
+                    edge = a < 1.94 or a >= 2.75 or t in (.31, .53)
+                    color = "#23272d" if edge else "#3b3f45"
                 mesh.face(quad if (sign > 0) == upper else quad[::-1], color,
                           smooth=t < .77 or t >= .783)
     def edge(z, t, upper):
@@ -191,7 +211,7 @@ def wing(mesh, sign):
 
     # Thin oxide red walkway boundaries on the flat inboard deck. Sample their
     # height on the wing so the lines follow the camber instead of floating.
-    path = [(2.07,.28), (2.07,.73), (3.20,.73), (3.20,.23)]
+    path = [(2.07,.12), (2.07,.84), (3.20,.84), (3.20,.12)]
     for (za, ta), (zb, tb) in zip(path, path[1:]):
         points = []
         for i in range(21):
@@ -207,7 +227,7 @@ def wing(mesh, sign):
                 # The direction changes at each corner.
                 normal_y = ((quad[1][2]-quad[0][2])*(quad[2][0]-quad[0][0])
                             - (quad[1][0]-quad[0][0])*(quad[2][2]-quad[0][2]))
-                mesh.face(quad if normal_y > 0 else quad[::-1], "#944738")
+                mesh.face(quad if normal_y > 0 else quad[::-1], "#af6247")
             points = pair
 
 
@@ -238,7 +258,6 @@ def build(output=OUTPUT):
     obj = bpy.data.objects.new("Blackbird", data)
     bpy.context.collection.objects.link(obj)
     material = bpy.data.materials.new("Graphite and glazing")
-    material.use_nodes = True
     nodes = material.node_tree.nodes
     surface = nodes.get("Principled BSDF")
     surface.inputs["Roughness"].default_value = .66

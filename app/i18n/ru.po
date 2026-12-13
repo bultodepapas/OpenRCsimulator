@@ -15185,3 +15185,15 @@ msgstr "Детальная 3D-модель"
 
 msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
 msgstr "На поле клуба отключите трассу RC и летайте на самолёте в штиль или при постоянном горизонтальном ветре до 5 м/с. В автоматическом режиме шар отключён при низкой детализации сцены, при средней используется облегчённая модель, а при высокой и максимальной — детальная 3D-модель. Для воздушного шара требуется нативный движок физики полёта."
+
+msgid "Parked aircraft"
+msgstr "Модели на стоянке"
+
+msgid "Include parked models and pit equipment as obstacles in the next Club session."
+msgstr "В следующем сеансе на поле клуба припаркованные модели и оборудование в зоне подготовки будут препятствиями."
+
+msgid "Club pit detail"
+msgstr "Детализация зоны подготовки"
+
+msgid "Automatic follows Scene detail. Applies when the Club field loads."
+msgstr "В автоматическом режиме используется уровень детализации сцены. Настройка применяется при загрузке поля клуба."

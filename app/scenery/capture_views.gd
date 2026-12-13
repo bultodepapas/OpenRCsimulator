@@ -15,6 +15,9 @@ const Scenery = preload("res://scenery/scenery.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const DETAIL_VIEWS := {
+	"club_waiting": {eye = [0.0, 0.0, -1.7], at = [0.0, -6.0, -0.40], fov = 51.0},
+	"club_trolley": {eye = [-14.2, 39.9, -1.55], at = [-17.42, 42.8, -0.68], fov = 42.0},
+	"club_heli_bench": {eye = [-17.8, 40.4, -1.75], at = [-19.9, 42.26, -1.15], fov = 40.0},
 	"hedge_ash": {eye = [227.0, -98.0, -2.0], at = [246.0, -78.0, -4.5], fov = 58.0},
 	"hedge_gap": {eye = [211.0, 64.0, -3.0], at = [242.0, 65.0, -1.0], fov = 52.0},
 	"hedge_birches": {eye = [219.0, 200.0, -3.0], at = [248.0, 230.0, -4.5], fov = 55.0},

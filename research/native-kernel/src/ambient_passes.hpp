@@ -32,8 +32,8 @@ struct Input {
 	double near_m = 1.0, far_m = 21000.0, vfov_deg = 50.0, aspect = 16. / 9.;
 	int pixel_height = 1080;
 	double wind_e = 0.0, wind_n = 0.0; // frozen on entry
-	// A witnessed, fixed, attached listener and an audible environment bus.
-	// Without a confirmed clear inter-frame sightline, credit stays at zero.
+	// The host qualifies a fixed, attached listener on the surveyed route.
+	// Eligibility follows the acoustic listener independently of the view frustum.
 	bool witness = false, sound_allowed = false;
 	Vec listener{0, 1.7, 0};
 	double sound_speed = 340.29228686527705;
@@ -49,13 +49,18 @@ struct Route {
 	double life = 0.0, gap = 0.0;
 	bool broken = false;
 };
+struct BlackbirdRoute {
+	Vec center{}, heading{};
+	double bank = 0.;
+};
 struct State {
 	Key seed = 0;
 	Tick slot = -1, last_tick = -1;
 	double last_frac = 0.0, white = 0.0, red = 0.0, last_sun = 90.0;
 	Route route{};
+	BlackbirdRoute blackbird_route{};
 	bool initialized = false, witnessed = false, paid = false;
-	int credit = 0;
+	int credit = 0, arrival_tick = -1;
 	Tick dark_ticks = 0, meteor_due = 0, meteor_id = 0, meteor_start = -1;
 	Vec listener{};
 	double sound_speed = 0.;
@@ -320,24 +325,59 @@ inline void meteor(State &s, const Input &in, bool continuous, Frame &f) {
 	f[24] = age;
 	f[25] = ramp(-6., -12., in.sun_deg);
 }
-// Stock Club, metres above datum. The complete body stays inside the flat
-// 800 m field radius even at the ends of its short exposure.
-constexpr double pass_north = 380., pass_height = 115., pass_speed = 410.;
-constexpr double pass_half_time = 1.60;
-inline int arrival(const Input &in, double sign) {
+// The visible flight segment and its 19 m hull fit the surveyed 800 m Club disk.
+constexpr Tick pass_center_tick = 12 * hz, pass_half_ticks = 384;
+constexpr int pass_first_tick = int(pass_center_tick - pass_half_ticks);
+constexpr int pass_end_tick = int(pass_center_tick + pass_half_ticks);
+constexpr double pass_speed = 410., pass_half_time = double(pass_half_ticks) / hz;
+inline BlackbirdRoute blackbird_route(Key seed) {
+	constexpr double bank = 21. * pi / 180.;
+	if (seed == 1) {
+		const double sign = draw(seed, 0, 70) < .5 ? -1. : 1.;
+		return {{0., 115., -380.}, {sign, 0., 0.}, -sign * bank};
+	}
+	const double az = 2. * pi * draw(seed, 0, 71);
+	const Vec heading{std::sin(az), 0., -std::cos(az)};
+	// The upper two bits select level north, climb, descent or level south.
+	// Keep the original level routes and their random channels reproducible.
+	const unsigned profile = uint32_t(seed) >> 30;
+	double side = heading[0] >= 0. ? 1. : -1.;
+	if (profile == 3)
+		side = -side;
+	const double offset = side * (250. + 120. * draw(seed, 0, 72));
+	const double height_draw = draw(seed, 0, 73);
+	BlackbirdRoute pass{{heading[2] * offset, 90. + 65. * height_draw, -heading[0] * offset}, heading, -side * bank};
+	if (profile == 1 || profile == 2) {
+		const double pitch = (2. + 2. * draw(seed, 0, 74)) * pi / 180.;
+		const double horizontal = std::cos(pitch);
+		pass.heading = {heading[0] * horizontal, (profile == 1 ? 1. : -1.) * std::sin(pitch), heading[2] * horizontal};
+		pass.center[1] = 128. + 8. * height_draw;
+	}
+	return pass;
+}
+inline Vec pass_position(const BlackbirdRoute &route, double seconds) {
+	return add(route.center, mul(route.heading, pass_speed * seconds));
+}
+inline int arrival(const Input &in, const BlackbirdRoute &route) {
 	const double c = in.sound_speed;
 	if (!finite(in.listener) || !std::isfinite(c) || c <= 0. || c >= pass_speed)
 		return -1;
-	const double distance = std::hypot(in.listener[2] + pass_north, in.listener[1] - pass_height);
-	const double passage = in.listener[0] * sign / pass_speed, mach = pass_speed / c;
+	const Vec relative = sub(in.listener, route.center);
+	const double along = dot(relative, route.heading);
+	const Vec perpendicular = sub(relative, mul(route.heading, along));
+	const double distance = std::sqrt(dot(perpendicular, perpendicular));
+	const double passage = along / pass_speed, mach = pass_speed / c;
 	const double k = std::sqrt(mach * mach - 1.);
-	const double emission = passage - distance / (pass_speed * k), due = passage + distance * k / pass_speed;
-	if (!std::isfinite(due) || std::abs(emission) >= pass_half_time || std::abs(due) >= pass_half_time)
+	// Minimize emission time plus propagation over the surveyed segment.
+	// In warm air the unrestricted minimum can precede the first endpoint.
+	const double emission = std::clamp(passage - distance / (pass_speed * k), -pass_half_time, pass_half_time);
+	const double due = emission + std::hypot(distance, (emission - passage) * pass_speed) / c;
+	if (!std::isfinite(due) || std::abs(due) >= pass_half_time)
 		return -1;
-	return int(std::ceil((12. + due) * hz));
+	return int(std::ceil((double(pass_center_tick) / hz + due) * hz));
 }
 inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
-	const double t = (in.tick + in.fraction) / hz - 12.;
+	const double t = (double(in.tick - pass_center_tick) + in.fraction) / hz;
 	if (std::abs(t) >= pass_half_time)
 		return;
 	if (!in.clear || in.sun_deg <= 3. || in.grants <= 0) {
@@ -345,35 +385,39 @@ inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
 		s.witnessed = false;
 		return;
 	}
-	const double sign = draw(in.seed, 0, 70) < .5 ? -1. : 1.;
-	const Vec p{sign * pass_speed * t, pass_height, -pass_north};
+	const auto &route = s.blackbird_route;
+	const Vec p = pass_position(route, t);
 	if (visible(in, p, 19.)) {
 		f[0] = 2;
 		put(f, 3, p);
-		put(f, 6, {sign, 0., 0.});
+		put(f, 6, route.heading);
+		f[33] = route.bank * (1. - ramp(150., 500., std::abs(t) * pass_speed));
 		f[9] = 1. - ramp(1.40, pass_half_time, std::abs(t));
 	}
-	// The owner surveys the complete witness window from the stationary
-	// pilot. Only credit intervals whose endpoints contain the full body.
-	const bool seen = in.witness && f[0] == 2 && f[9] >= .5 && visible(in, p, -19.);
+	// A pilot facing away hears the same wave. Only continuous intervals
+	// with a qualified listener can accumulate the quarter-second receipt.
+	const bool eligible = in.witness && in.sound_allowed;
 	if (s.credit || s.witnessed) {
 		if (!continuous || in.listener != s.listener || in.sound_speed != s.sound_speed)
 			s.paid = true;
-	} else {
+	} else if (in.listener != s.listener || in.sound_speed != s.sound_speed) {
 		s.listener = in.listener;
 		s.sound_speed = in.sound_speed;
+		s.arrival_tick = arrival(in, route);
 	}
 	if (!s.paid) {
-		if (continuous && s.witnessed && seen && in.tick > s.last_tick && in.tick - s.last_tick <= 12)
+		if (!eligible || !s.witnessed || in.tick - s.last_tick > 12)
+			s.credit = 0;
+		if (continuous && s.witnessed && eligible && in.tick > s.last_tick && in.tick - s.last_tick <= 12)
 			s.credit = std::min(60, s.credit + int(in.tick - s.last_tick));
-		const int due = arrival(in, sign);
+		const int due = s.arrival_tick;
 		if (due >= 0 && in.tick >= due) {
 			f[29] = s.last_tick >= 0 && s.last_tick < due && s.credit >= 60 && continuous &&
 			        in.tick - s.last_tick <= 12 && in.sound_allowed;
 			s.paid = true;
 		}
 	}
-	s.witnessed = seen;
+	s.witnessed = eligible;
 }
 inline void disc(const Input &in, Frame &f) {
 	const double t = (in.tick + in.fraction) / hz;
@@ -406,6 +450,8 @@ inline Frame sample(State &s, const Input &in) {
 		s = State{};
 		s.initialized = true;
 		s.seed = in.seed;
+		if (in.fixture == blackbird)
+			s.blackbird_route = blackbird_route(in.seed);
 	}
 	const Tick whole = s.last_tick < 0 ? 0 : in.tick - s.last_tick;
 	const double dt = double(whole) + (in.fraction - s.last_frac);

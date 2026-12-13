@@ -49,6 +49,7 @@ const AIRCRAFT_DETAILS: Array[String] = ["low", "balanced", "full"]
 const FLAG_ANIMATIONS: Array[String] = ["auto", "static", "basic", "detailed"]
 # SC-BIRD (birds-sky-life plan D2): mirrors scenery/birds/bird_director.gd PREFERENCES (test_birds.gd keeps them equal).
 const BIRD_LEVELS: Array[String] = ["off", "few", "normal", "many"]
+const PARKED_DETAILS: Array[String] = ["auto", "lightweight", "standard", "detailed"]
 const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
 const GROUND_DETAILS: Array[String] = ["simple", "full"]
@@ -75,6 +76,8 @@ const DEFAULTS := {
 	"ground_detail": "full",
 	"flag_animation": "auto",
 	"birds": "normal",
+	"parked_enabled": true,
+	"parked_detail": "auto",
 	"balloon_model": "auto",
 	"mountain_rainbow": true,
 	"runway_meadow": "on",
@@ -120,7 +123,7 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
@@ -341,10 +344,10 @@ static func recommended_defaults() -> Dictionary:
 
 
 ## The graphics choices Settings → "Restore graphics defaults" resets. TELEM-04 telemetry reports whether they all
-## still equal recommended_defaults() (graphics_profile), so both use this one list. The physical RC circuit
-## belongs to the flight scenario; restoring graphics must preserve its terrain and collision choice.
+## still equal recommended_defaults() (graphics_profile), so both use this one list. The RC circuit and parked aircraft
+## are field layout choices and keep their terrain and collision settings when graphics defaults are restored.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "parked_detail",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -443,6 +446,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
 	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
+	raw.parked_enabled = cfg.get_value("field", "parked_enabled", DEFAULTS.parked_enabled)
+	raw.parked_detail = cfg.get_value("graphics", "parked_detail", DEFAULTS.parked_detail)
 	raw.balloon_model = cfg.get_value("graphics", "balloon_model", DEFAULTS.balloon_model)
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
@@ -564,6 +569,8 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
+	cfg.set_value("field", "parked_enabled", checked.config.parked_enabled)
+	cfg.set_value("graphics", "parked_detail", checked.config.parked_detail)
 	cfg.set_value("graphics", "balloon_model", checked.config.balloon_model)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
@@ -648,6 +655,12 @@ static func validate(raw: Variant) -> Dictionary:
 	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
 	if typeof(mountain_rainbow) != TYPE_BOOL:
 		errors.append("mountain_rainbow must be boolean")
+	var parked_enabled: Variant = raw.get("parked_enabled", DEFAULTS.parked_enabled)
+	if typeof(parked_enabled) != TYPE_BOOL:
+		errors.append("parked_enabled must be boolean")
+	var parked_detail: Variant = raw.get("parked_detail", DEFAULTS.parked_detail)
+	if typeof(parked_detail) != TYPE_STRING or parked_detail not in PARKED_DETAILS:
+		errors.append("parked_detail must be auto, lightweight, standard or detailed")
 	var balloon_model: Variant = raw.get("balloon_model", DEFAULTS.balloon_model)
 	if typeof(balloon_model) != TYPE_STRING or balloon_model not in BALLOON_MODELS:
 		errors.append("balloon_model must be off, auto, classic or detailed")
@@ -707,6 +720,8 @@ static func validate(raw: Variant) -> Dictionary:
 		"ground_detail": ground_detail,
 		"flag_animation": flag_animation,
 		"birds": birds,
+		"parked_enabled": parked_enabled,
+		"parked_detail": parked_detail,
 		"balloon_model": balloon_model,
 		"mountain_rainbow": mountain_rainbow,
 		"runway_meadow": runway_meadow,

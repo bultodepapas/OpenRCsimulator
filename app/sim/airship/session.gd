@@ -592,6 +592,10 @@ func interpolated(fraction: float) -> PackedFloat64Array:
 
 
 ## Identity of the installed obstacle inventory ("" = terrain only).
+func club_pit_layout() -> Dictionary:
+	return _collision_world.get("club_pits", {}).duplicate()
+
+
 func collision_identity() -> String:
 	return str(_collision_world.get("identity", ""))
 

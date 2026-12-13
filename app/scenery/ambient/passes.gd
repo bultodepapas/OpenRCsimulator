@@ -146,14 +146,15 @@ func pause_sound(paused: bool) -> void:
 			_player.stop()
 
 
-func hide_all() -> void:
+func hide_all(stop_sound := true) -> void:
 	if _jet != null:
 		_jet.hide()
 		_ice.hide()
 		_meteor.hide()
 		_blackbird.hide()
 		_disc.hide()
-	pause_sound(true)
+	if stop_sound:
+		pause_sound(true)
 
 
 static func _vec(p: PackedFloat64Array, at: int) -> Vector3:
@@ -223,14 +224,15 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		var solid := _blackbird if _blackbird.visible else _disc
 		var solid_mat: ShaderMaterial = solid.material_override
 		solid.global_position = _vec(p,3)
-		var heading := PI if p[6] < 0. else 0.
 		if _blackbird.visible:
-			# A shallow bank across the flight line separates the two nacelles
-			# from the fixed pilot eye. Ease back to level at each end.
-			var bank := -signf(p[6]) * deg_to_rad(21.) * (1. - smoothstep(150., 500., absf(p[3])))
-			solid.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, bank)
+			# Local +X is the nose. Keep the unbanked wing level across
+			# the track, including on a climb or descent, then apply roll.
+			var forward := _vec(p,6)
+			var span := forward.cross(Vector3.UP).normalized()
+			var level := Basis(forward, span.cross(forward), span)
+			solid.basis = level * Basis(Vector3.RIGHT, p[33])
 		else:
-			solid.rotation = Vector3(0., heading, p[33])
+			solid.rotation = Vector3(0., PI if p[6] < 0. else 0., p[33])
 		solid_mat.set_shader_parameter(&"visibility_gain",p[9])
 		if _disc.visible:
 			solid_mat.set_shader_parameter(&"rim_night",p[10])

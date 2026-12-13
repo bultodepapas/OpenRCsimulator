@@ -1,0 +1,171 @@
+// SC-09-R3 offline exterior reducer. Compile with the meshoptimizer pin used by tools/shadows.
+// Read consecutive indexed surfaces in the extract.gd format. Rasterize depth from opposite
+// directions so internal faces and tiny buried components never consume the near mesh budget.
+#include "meshoptimizer.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using Index = unsigned int;
+using V3 = std::array<float, 3>;
+struct Vertex { V3 pos, color; };
+static_assert(sizeof(Vertex) == 24 && sizeof(Index) == 4 && MESHOPTIMIZER_VERSION == 250);
+
+static void read(std::istream& f, void* p, size_t n) {
+    if (!f.read(static_cast<char*>(p), n)) throw std::runtime_error("truncated surface");
+}
+
+static float dot(const V3& a, const V3& b) {
+    return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+}
+static V3 cross(const V3& a, const V3& b) {
+    return {a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]};
+}
+static V3 unit(V3 p) {
+    const float d = std::sqrt(dot(p,p));
+    for (float& x : p) x /= d;
+    return p;
+}
+
+static void exterior_view(const std::vector<Vertex>& vertices, const std::vector<Index>& indices,
+        std::vector<bool>& exterior, V3 direction) {
+    constexpr int pixels = 384;
+    const V3 right = unit(cross(direction, direction[1] == 1 ? V3{1,0,0} : V3{0,1,0}));
+    const V3 up = unit(cross(right, direction));
+    V3 lo{1e10f,1e10f,1e10f}, hi{-1e10f,-1e10f,-1e10f};
+    std::vector<V3> projected;
+    projected.reserve(vertices.size());
+    for (const auto& vertex : vertices) {
+        V3 point{dot(right,vertex.pos),dot(up,vertex.pos),dot(direction,vertex.pos)};
+        projected.push_back(point);
+        for (int d=0; d<3; ++d) {lo[d]=std::min(lo[d],point[d]); hi[d]=std::max(hi[d],point[d]);}
+    }
+    const float scale = (pixels-2) / std::max(hi[0]-lo[0], hi[1]-lo[1]);
+    for (auto& p : projected) for (int d=0;d<2;++d) p[d]=(p[d]-lo[d])*scale+0.5f;
+    std::vector<float> front(pixels*pixels, -1e10f), back(pixels*pixels, 1e10f);
+    std::vector<int> visible_front(pixels*pixels,-1), visible_back(pixels*pixels,-1);
+    for (size_t i=0;i<indices.size();i+=3) {
+        const V3 &a=projected[indices[i]], &b=projected[indices[i+1]], &c=projected[indices[i+2]];
+        const float bx=b[0]-a[0], by=b[1]-a[1], cx=c[0]-a[0], cy=c[1]-a[1], det=bx*cy-by*cx;
+        if (std::abs(det)<1e-8f) continue;
+        const int xmax=int(std::max({a[0],b[0],c[0]})), ymax=int(std::max({a[1],b[1],c[1]}));
+        for (int y=int(std::min({a[1],b[1],c[1]})); y<=ymax; ++y) {
+            for (int x=int(std::min({a[0],b[0],c[0]})); x<=xmax; ++x) {
+                const float px=x+0.5f-a[0], py=y+0.5f-a[1];
+                const float u=(px*cy-py*cx)/det, v=(bx*py-by*px)/det;
+                if (u<0 || v<0 || u+v>1) continue;
+                const float depth=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
+                const int pixel=y*pixels+x;
+                if (depth>front[pixel]) { front[pixel]=depth; visible_front[pixel]=int(i/3); }
+                if (depth<back[pixel]) { back[pixel]=depth; visible_back[pixel]=int(i/3); }
+            }
+        }
+    }
+    for (int triangle : visible_front) if (triangle>=0) exterior[triangle]=true;
+    for (int triangle : visible_back) if (triangle>=0) exterior[triangle]=true;
+}
+
+static void cook(const char* source, const char* stem, size_t light_budget) {
+    std::ifstream f(source,std::ios::binary);
+    if (!f) throw std::runtime_error("cannot open input");
+    std::vector<Vertex> vertices;
+    std::vector<Index> indices;
+    while (f.peek()!=EOF) {
+        Index n, count; read(f,&n,4);read(f,&count,4);
+        if (n>10000000 || count>30000000 || count%3) throw std::runtime_error("invalid surface size");
+        size_t base=vertices.size(), start=indices.size();
+        vertices.resize(base+n);indices.resize(start+count);
+        read(f,vertices.data()+base,n*sizeof(Vertex));read(f,indices.data()+start,count*4);
+        for (size_t i=start;i<indices.size();++i) {
+            if (indices[i]>=n) throw std::runtime_error("invalid surface index");
+            indices[i]+=Index(base);
+        }
+    }
+    if (indices.empty()) throw std::runtime_error("empty input");
+    std::vector<bool> exterior(indices.size()/3,false);
+    for (const V3& dir : std::vector<V3>{{1,0,0},{0,1,0},{0,0,1},{1,1,1},{1,1,-1},{1,-1,1},{-1,1,1}})
+        exterior_view(vertices,indices,exterior,unit(dir));
+    // Remove whole enclosed components only. Weld positions for this visibility decision
+    // so an occluded triangle behind a wheel or strut never leaves a hole in its parent.
+    std::vector<Index> position_ids(vertices.size());
+    meshopt_generatePositionRemap(position_ids.data(),vertices.front().pos.data(),
+            vertices.size(),sizeof(Vertex));
+    std::vector<Index> parent(vertices.size());
+    for (size_t i=0;i<parent.size();++i) parent[i]=Index(i);
+    auto root=[&](Index v) {
+        while (parent[v]!=v) {parent[v]=parent[parent[v]]; v=parent[v];}
+        return v;
+    };
+    for (size_t i=0;i<indices.size();i+=3) {
+        Index a=root(position_ids[indices[i]]);
+        parent[root(position_ids[indices[i+1]])]=a;
+        parent[root(position_ids[indices[i+2]])]=a;
+    }
+    std::vector<bool> keep(vertices.size(),false);
+    for (size_t i=0;i<indices.size();i+=3) if (exterior[i/3]) keep[root(position_ids[indices[i]])]=true;
+    std::vector<Index> shell;
+    for (size_t i=0;i<indices.size();i+=3) if (keep[root(position_ids[indices[i]])])
+        shell.insert(shell.end(),indices.begin()+i,indices.begin()+i+3);
+    std::vector<Index> remap(vertices.size());
+    size_t n=meshopt_generateVertexRemap(remap.data(),shell.data(),shell.size(),vertices.data(),vertices.size(),sizeof(Vertex));
+    std::vector<Vertex> welded(n);
+    meshopt_remapVertexBuffer(welded.data(),vertices.data(),vertices.size(),sizeof(Vertex),remap.data());
+    meshopt_remapIndexBuffer(shell.data(),shell.data(),shell.size(),remap.data());
+    // Preserve samples of each tire footprint: unrestricted component pruning can
+    // erase an entire narrow landing strut and leave an otherwise intact jet airborne.
+    V3 minimum=welded.front().pos, maximum=minimum;
+    for (const auto& v : welded) for (int d=0;d<3;++d) {
+        minimum[d]=std::min(minimum[d],v.pos[d]);
+        maximum[d]=std::max(maximum[d],v.pos[d]);
+    }
+    constexpr int cells=40;
+    std::array<int,cells*cells> lowest;
+    lowest.fill(-1);
+    std::vector<unsigned char> locks(n,0);
+    for (size_t i=0;i<n;++i) {
+        const auto& p=welded[i].pos;
+        if (p[1]>minimum[1]+0.12f*(maximum[1]-minimum[1])) continue;
+        const int x=std::clamp(int((p[0]-minimum[0])/(maximum[0]-minimum[0])*cells),0,cells-1);
+        const int z=std::clamp(int((p[2]-minimum[2])/(maximum[2]-minimum[2])*cells),0,cells-1);
+        int& local=lowest[z*cells+x];
+        if (local<0 || p[1]<welded[local].pos[1]) local=int(i);
+    }
+    for (int i:lowest) if (i>=0) locks[i]=meshopt_SimplifyVertex_Lock;
+    const float weights[]={0.25f,0.25f,0.25f};
+    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",4400},{"high",9400}}}) {
+        std::vector<Index> dest(shell.size());
+        size_t count=meshopt_simplifyWithAttributes(dest.data(),shell.data(),shell.size(),
+            welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),
+            weights,3,locks.data(),std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive);
+        if (count>tier.second*3) count=meshopt_simplifySloppy(dest.data(),dest.data(),count,
+                welded.front().pos.data(),n,sizeof(Vertex),locks.data(),tier.second*3,0.05f,nullptr);
+        dest.resize(count);
+        if (dest.empty() || dest.size()>tier.second*3) throw std::runtime_error("exterior outside budget");
+        std::vector<Vertex> compact(n);
+        Index nv=Index(meshopt_optimizeVertexFetch(compact.data(),dest.data(),count,welded.data(),n,sizeof(Vertex)));
+        Index ni=Index(count);
+        std::ofstream out(std::string(stem)+"_"+tier.first+".shell",std::ios::binary);
+        out.write(reinterpret_cast<char*>(&nv),4);out.write(reinterpret_cast<char*>(&ni),4);
+        out.write(reinterpret_cast<char*>(compact.data()),nv*sizeof(Vertex));
+        out.write(reinterpret_cast<char*>(dest.data()),count*sizeof(Index));
+        if (!out) throw std::runtime_error("cannot write output");
+        std::cout<<stem<<" "<<tier.first<<" "<<ni/3<<" triangles\n";
+    }
+}
+
+int main(int argc,char**argv) {
+    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles]\n";return 2;}
+    try {
+        const size_t light_budget = argc==4 ? std::stoul(argv[3]) : 1500;
+        if (light_budget<100 || light_budget>4400) throw std::runtime_error("invalid light tier budget");
+        cook(argv[1],argv[2],light_budget);
+    }
+    catch(const std::exception& e) {std::cerr<<e.what()<<"\n";return 1;}
+}

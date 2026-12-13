@@ -11,7 +11,7 @@
   "source_through_0020": "0cee66fb8059c6415e6d07e45d6fa48017d7bd66",
   "source_sha256": {
     "realism/h0-surface-table.patch": "d2c2eb7045bc5d84a326f65aa3d357bca1e60076b832cb89423f62e5ca4a86b5",
-    "realism/h0_surface_table_probe.gd": "f76ca0bf7c90d4c5fe66ffd356434ca314b2a90724738abebe5d721ac7acea3b",
+    "realism/h0_surface_table_probe.gd": "41b2e90a2172065953aa320b5dfaac4b5aa97e178c1f6ea6a005d4d6ad19d314",
     "f2_known_answer/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
     "r0b_hit_color_probe.gd": "296a7fa7ed087471360621c7c05176c6bbbb566cb239560e8299cc30887bdb0c"
   },
@@ -20,37 +20,36 @@
     "h0-h0": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 0,
-      "diagnostics": [],
       "checks": 54,
-      "failed": 0
+      "failed": 0,
+      "validation_or_engine_errors": []
     },
     "h0-nogate": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 0,
-      "diagnostics": [],
       "checks": 54,
-      "failed": 0
+      "failed": 0,
+      "validation_or_engine_errors": []
     },
     "h0-f2": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 0,
-      "diagnostics": [],
       "passed": 91,
       "failed": 0,
-      "uv_mismatches": 0
+      "uv_mismatches": 0,
+      "validation_or_engine_errors": []
     },
     "h0-charts": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 1,
-      "diagnostics": [],
       "passed": 90,
       "failed": 1,
-      "uv_mismatches": 225
+      "uv_mismatches": 225,
+      "validation_or_engine_errors": []
     },
     "h0-blocker": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 0,
-      "diagnostics": [],
       "checks": 14,
       "failed": 0,
       "png_sha256": {
@@ -61,34 +60,34 @@
         "lit": 0.183676742438972,
         "ok": true,
         "shaded": 0.0992645623054355
-      }
+      },
+      "validation_or_engine_errors": []
     },
     "h0-miss": {
       "engine_sha256": "a69d4144c9b41ec941bef1f3288693fec34aec1eddb6da4ea402a59004bd68ad",
       "engine_exit": 1,
-      "diagnostics": [],
       "checks": 8,
-      "failed": 6
+      "failed": 6,
+      "validation_or_engine_errors": []
     },
     "base-h0": {
       "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
       "engine_exit": 1,
-      "diagnostics": [],
       "checks": 54,
-      "failed": 35
+      "failed": 35,
+      "validation_or_engine_errors": []
     },
     "base-f2": {
       "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
       "engine_exit": 0,
-      "diagnostics": [],
       "passed": 91,
       "failed": 0,
-      "uv_mismatches": 0
+      "uv_mismatches": 0,
+      "validation_or_engine_errors": []
     },
     "base-blocker": {
       "engine_sha256": "b2a9ef30773ee87b74ab5a8678ee55f61ea868cb75d713240abebbb639d97259",
       "engine_exit": 0,
-      "diagnostics": [],
       "checks": 14,
       "failed": 0,
       "png_sha256": {
@@ -99,7 +98,8 @@
         "lit": 0.183676742438972,
         "ok": true,
         "shaded": 0.0992645623054355
-      }
+      },
+      "validation_or_engine_errors": []
     }
   },
   "captures": {
@@ -319,5 +319,11 @@
       ],
       "png_sha256": "87c85a5607be4db473b61c1b4d408fb89cbf636302980cd5c6ca1bf02288780e"
     }
+  },
+  "source_with_h0": "3c541063da9fcda6e44b312d3af5762639982fd8",
+  "loader_warning": "Registry lookup failed to get layer manifest files.",
+  "storage_descriptor_limits": {
+    "per_set": 1048576,
+    "per_stage": 1048576
   }
 }
