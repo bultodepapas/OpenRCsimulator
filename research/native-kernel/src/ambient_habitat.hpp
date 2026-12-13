@@ -151,7 +151,7 @@ inline bool reaches_spectrum(const Input &in, Point center, double radius) {
 }
 inline Frame sample(State &state, const Input &in) {
 	Frame out;
-	if (!finite(in.eye) || !(in.fraction >= 0 && in.fraction < 1.) || in.tick > (1ULL << 42)) {
+	if (!finite(in.eye) || !(in.fraction >= 0 && in.fraction <= 1.) || in.tick > (1ULL << 42)) {
 		state = State{};
 		return out;
 	}

@@ -1,6 +1,6 @@
 // SC-SKY-01. A read-only presentation consumer in the verified package. Each
 // instance belongs to one accepted flight generation. No kernel callbacks.
-#include "ambient_balloon.hpp"
+#include "ambient_balloon_transfer.hpp"
 #include "ambient_habitat.hpp"
 #include "ambient_passes.hpp"
 #include "nk_weather_binding.hpp"
@@ -15,6 +15,7 @@ namespace habitat = openrc::ambient_habitat;
 using Buffer = PackedFloat64Array;
 using Ticket = PackedInt64Array;
 enum Feature { witness = 1, balloon = 2, passes = 4, insects = 8, spray = 16, rainbow = 32 };
+constexpr int transfer_study = 64; // Dedicated fixed-camera fixture, excluded from configure().
 constexpr int habitat_bits = insects | spray | rainbow;
 constexpr int schema = 1;
 constexpr double dt = 1.0 / 240.0;
@@ -30,6 +31,8 @@ class OpenRCNativeAmbient : public RefCounted {
 	GDCLASS(OpenRCNativeAmbient, RefCounted)
 	nk::WeatherBinding weather_;
 	ambient_balloon::Director balloon_;
+	ambient_balloon::TransferDirector transfer_;
+	ambient_balloon::TransferClearance corridor_;
 	ambient_passes::State passes_;
 	habitat::State habitat_;
 	std::array<habitat::Point, 5> anchors_{};
@@ -47,10 +50,68 @@ class OpenRCNativeAmbient : public RefCounted {
 		return {wind[0].v, wind[1].v, wind[2].v, at.density.v, at.temperature_k.v};
 	}
 
+	// pilot_north: NED eye (0,0,-1.7), target (300,0,-8). The signed
+	// clearance applies only to this lens, complete hull and internal raster.
+	static bool reference_view(const Buffer &v) {
+		if (v.size() != 43)
+			return false;
+		for (double value : v)
+			if (!std::isfinite(value))
+				return false;
+		const double length = std::hypot(300., 6.3);
+		const double up = 6.3 / length, north = 300. / length;
+		const std::array<double, 12> axes{0, 1.7, 0, 0, up, -north, 1, 0, 0, 0, north, up};
+		for (unsigned i = 0; i < axes.size(); ++i)
+			if (std::abs(v[1 + i] - axes[i]) > 1e-5)
+				return false;
+		return v[13] > 0 && v[13] < 400 && v[14] > 600 && std::abs(v[15] - 50.) < 1e-6 &&
+			   std::abs(v[16] - 16. / 9.) < 1e-6 && v[17] == 1080 && v[18] >= 2 && v[18] <= 8;
+	}
+
+	Array transfer_frame(const Ticket &ticket, const Buffer &v) {
+		auto proof = corridor_;
+		proof.fixed_reference = uint64_t(ticket[6]) == proof.view && reference_view(v);
+		proof.far_slots = int(v[18]);
+		// A paused cut can withdraw a reservation without a motion sample.
+		transfer_.accept(last_, proof, [this](double n, double e, double d, int64_t at) { return air(n, e, d, at); });
+		corridor_.fixed_reference = proof.fixed_reference;
+		corridor_.far_slots = proof.far_slots;
+		const auto slots = transfer_.present(v[0]);
+		Ticket identities;
+		Buffer values;
+		identities.resize(6); // pass ID, skin, submitted LOD for each physical slot
+		values.resize(16);	  // XYZ, two swing angles, glow, flame, coverage
+		int draws = 0;
+		for (int i = 0; i < 2; ++i) {
+			const auto &slot = slots[i];
+			const auto &p = slot.pose;
+			const double depth = (-p.down - v[2]) * v[5] - p.north * v[6];
+			const double slope = std::tan(25. * ambient_passes::pi / 180.) * (16. / 9.);
+			// Support of the conservative upright hull against either side plane,
+			// including its 0.5 m horizontal margin and 14.2 m vertical reach.
+			const double side = depth * slope + 8.65 * std::hypot(1., slope * v[6]) + 14.2 * std::abs(slope * v[5]);
+			const bool draw = proof.fixed_reference && slot.id && p.coverage > 0 && std::abs(p.east) <= side;
+			identities.set(3 * i, static_cast<int64_t>(slot.id));
+			identities.set(3 * i + 1, slot.skin);
+			identities.set(3 * i + 2, draw ? 1 : 0);
+			const std::array<double, 8> pose{
+				p.east, -p.down, -p.north, p.swing_x, p.swing_z, p.glow, v[21] ? 0. : p.flame, p.coverage};
+			std::copy(pose.begin(), pose.end(), values.ptrw() + 8 * i);
+			draws += draw;
+		}
+		Array out;
+		out.push_back(ticket);
+		out.push_back(draws);
+		out.push_back(identities);
+		out.push_back(values);
+		return out;
+	}
+
   protected:
 	static void _bind_methods() {
-		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"),
-		                     &OpenRCNativeAmbient::configure);
+		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"), &OpenRCNativeAmbient::configure);
+		ClassDB::bind_method(D_METHOD("configure_transfer", "identity", "weather", "view", "camera", "through_tick"),
+							 &OpenRCNativeAmbient::configure_transfer);
 		ClassDB::bind_method(D_METHOD("accept", "generation", "first", "last"), &OpenRCNativeAmbient::accept);
 		ClassDB::bind_method(D_METHOD("evaluate", "ticket", "view"), &OpenRCNativeAmbient::evaluate);
 	}
@@ -60,8 +121,8 @@ class OpenRCNativeAmbient : public RefCounted {
 		ready_ = false;
 		// schema/session/generation/birth/feature mask/forced pass/seed/skin/detail/field
 		if (id.size() != 10 || id[9] <= 0 || id[0] != schema || id[1] <= 0 || id[2] <= 0 || id[3] < 0 ||
-		    id[3] > (int64_t(1) << 48) || id[4] < 1 || id[4] > 63 || id[5] < 0 || id[5] > ambient_passes::saucer ||
-		    id[6] < 0 || id[6] > UINT32_MAX || id[7] < -1 || id[7] > 5 || id[8] < 1 || id[8] > 3)
+			id[3] > (int64_t(1) << 48) || id[4] < 1 || id[4] > 63 || id[5] < 0 || id[5] > ambient_passes::saucer ||
+			id[6] < 0 || id[6] > UINT32_MAX || id[7] < -1 || id[7] > 5 || id[8] < 1 || id[8] > 3)
 			return false;
 		if ((id[4] & witness) && id[4] != witness)
 			return false;
@@ -100,6 +161,23 @@ class OpenRCNativeAmbient : public RefCounted {
 		return ready_ = features_ != 0;
 	}
 
+	// Only the detached render fixture can guarantee its stationary camera,
+	// certified stock corridor, static weather and two draws for this horizon.
+	bool configure_transfer(const Ticket &id, const Dictionary &weather, const Buffer &v, int64_t camera,
+							int64_t through_tick) {
+		ready_ = false;
+		if (id.size() != 10 || id[4] != transfer_study || id[5] != 0 || id[8] != 1 || camera <= 0 || through_tick < 0 ||
+			through_tick > (int64_t(1) << 48) || !reference_view(v))
+			return false;
+		Ticket solo = id;
+		solo.set(4, balloon);
+		if (!configure(solo, weather, PackedVector3Array()))
+			return false;
+		corridor_ = {uint64_t(field_), uint64_t(generation_), uint64_t(camera), through_tick, int(v[18]), true};
+		requested_ = features_ = transfer_study;
+		return ready_ = transfer_.bind(origin_, seed_, int(id[7]), air(520, 245, -105, origin_), corridor_);
+	}
+
 	bool accept(int64_t generation, int64_t first, int64_t end) {
 		if (!ready_ || generation != generation_)
 			return false;
@@ -109,10 +187,14 @@ class OpenRCNativeAmbient : public RefCounted {
 			return true;
 		if (first != last_ + 1 || end - first >= 12)
 			return ready_ = false;
+		if (features_ == transfer_study) {
+			for (int64_t t = first; t <= end; ++t)
+				transfer_.accept(t, corridor_,
+								 [this](double n, double e, double d, int64_t at) { return air(n, e, d, at); });
+		}
 		if ((features_ & balloon) && balloon_.active()) {
 			for (int64_t t = first; t <= end; ++t) {
-				if (!balloon_.accept(
-				        t, [this](double n, double e, double d, int64_t at) { return air(n, e, d, at); }))
+				if (!balloon_.accept(t, [this](double n, double e, double d, int64_t at) { return air(n, e, d, at); }))
 					break;
 			}
 		}
@@ -123,17 +205,19 @@ class OpenRCNativeAmbient : public RefCounted {
 	Array evaluate(const Ticket &ticket, const Buffer &v) {
 		// Ticket = schema, session, transition, field, settings, accepted tick,
 		// primary camera, serial, appearance. Both payloads are returned atomically.
-		if (!ready_ || ticket.size() != 9 || ticket[0] != schema || ticket[1] != session_ ||
-		    ticket[2] != generation_ || ticket[3] != field_ || ticket[4] != requested_ || ticket[6] <= 0 ||
-		    ticket[8] <= 0 || ticket[5] != last_ || ticket[7] <= serial_ || v.size() != 43)
+		if (!ready_ || ticket.size() != 9 || ticket[0] != schema || ticket[1] != session_ || ticket[2] != generation_ ||
+			ticket[3] != field_ || ticket[4] != requested_ || ticket[6] <= 0 || ticket[8] <= 0 || ticket[5] != last_ ||
+			ticket[7] <= serial_ || v.size() != 43)
 			return {};
 		for (const auto &value : v)
 			if (!std::isfinite(value))
 				return {};
 		if (v[0] < 0 || v[0] > 1 || v[13] <= 0 || v[14] <= v[13] || v[15] <= 0 || v[15] >= 179 || v[16] <= 0 ||
-		    v[17] < 1 || v[17] > 32768 || v[18] < 0 || v[18] > 8)
+			v[17] < 1 || v[17] > 32768 || v[18] < 0 || v[18] > 8)
 			return {};
 		serial_ = ticket[7];
+		if (features_ == transfer_study)
+			return transfer_frame(ticket, v);
 		int spare = int(v[18]);
 		int draws = 0;
 		Buffer ball, traffic, local;
@@ -148,15 +232,15 @@ class OpenRCNativeAmbient : public RefCounted {
 			const double half = std::tan(v[15] * ambient_passes::pi / 360.0);
 			int lod = 0;
 			if (depth + 12 >= v[13] && depth - 12 <= v[14] && p.coverage > 0 &&
-			    std::abs(x * v[7] + y * v[8] + z * v[9]) <= depth * half * v[16] + 20 &&
-			    std::abs(x * v[10] + y * v[11] + z * v[12]) <= depth * half + 20)
+				std::abs(x * v[7] + y * v[8] + z * v[9]) <= depth * half * v[16] + 20 &&
+				std::abs(x * v[10] + y * v[11] + z * v[12]) <= depth * half + 20)
 				lod = balloon_.select_lod(16.3 * v[17] / (2 * half * std::max(1., depth)), tier_);
 			if (!spare)
 				lod = 0;
 			if (lod) {
 				ball = pack(std::array<double, 10>{p.east, -p.down, -p.north, p.swing_x, p.swing_z, p.glow,
-				                                   v[21] ? 0. : p.flame, p.coverage, double(balloon_.skin()),
-				                                   double(lod)});
+												   v[21] ? 0. : p.flame, p.coverage, double(balloon_.skin()),
+												   double(lod)});
 				++draws; // Every shipped LOD has one indexed surface.
 			}
 		}

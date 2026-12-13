@@ -49,6 +49,14 @@ int main() {
     }
     assert(out.packet[0]>0.);
     assert(sample(state,in).packet==out.packet);
+    auto endpoint_state = state;
+    auto endpoint = in;
+    endpoint.fraction = 1.;
+    auto held = sample(endpoint_state,endpoint);
+    ++in.tick;
+    out = sample(state,in);
+    assert(held.packet == out.packet && endpoint_state.end == state.end);
+    assert(sample(endpoint_state,endpoint).packet == held.packet);
     in.reduced_flashes=true;
     assert(sample(state,in).packet[0]==0.);
     in.reduced_flashes=false;

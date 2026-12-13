@@ -42,6 +42,7 @@ var _serial := 0
 var _revision := 1
 var _shown_tick := -1
 var _fraction := 0.0
+var _traffic_wind := Vector2.ZERO
 var _view_id := 0
 var _needs_bind := true
 var _awaiting_restore := false
@@ -110,6 +111,18 @@ func _bind() -> bool:
 	var receipt: Dictionary = _session.last_transition()
 	if _session.stage_backend_identity().get("backend") != "native" or receipt.get("kind") not in ["start", "restore"]:
 		return _fail("unsupported flight transition")
+	# Checkpoints carry current sky and aircraft state, but omit the original
+	# traffic wind, schedule and eligibility history. Wait for a fresh start.
+	var active := _features
+	if receipt.kind == "restore":
+		active &= ~TRAFFIC
+	if active == 0:
+		return _fail("traffic start context unavailable after restore")
+	if active & TRAFFIC:
+		var sky: Dictionary = get_parent().sky_config
+		var speed := float(sky.get("wind_aloft_speed_mps", 0)) if sky.get("motion") == "aloft" else 0.0
+		var bearing := deg_to_rad(float(sky.get("wind_aloft_from_deg", 0)))
+		_traffic_wind = Vector2(-sin(bearing), -cos(bearing)) * speed
 	var weather: Dictionary = {}
 	if _features != WITNESS:
 		var provider := Weather.provider_identity(_session)
@@ -126,10 +139,10 @@ func _bind() -> bool:
 	_committed = _session.sim.tick
 	_observed = _committed
 	var id := PackedInt64Array([1, _session.get_instance_id(), _generation, _committed,
-		_features, _fixture, _seed, _skin, _detail, _field.get_instance_id()])
+		active, _fixture, _seed, _skin, _detail, _field.get_instance_id()])
 	if not _native.configure(id, weather, _anchors):
 		return _fail("native schema, weather or route refused")
-	_ticket = PackedInt64Array([1, id[1], _generation, _field.get_instance_id(), _features,
+	_ticket = PackedInt64Array([1, id[1], _generation, _field.get_instance_id(), active,
 		_committed, 0, 0, _revision])
 	if _features == WITNESS and _triangle == null:
 		_triangle = _make_triangle()
@@ -156,7 +169,7 @@ func _transition() -> void:
 
 func invalidate_view() -> void:
 	_revision += 1
-	_shown_tick = -1
+	_view_id = 0
 
 func visual_restore_finished() -> void:
 	if _awaiting_restore:
@@ -206,18 +219,15 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	if not flush() or not is_inside_tree() or not camera.is_current() \
 			or camera.projection != Camera3D.PROJECTION_PERSPECTIVE or not (camera.cull_mask & Layers.PRIMARY):
 		_clear()
-		_shown_tick = -1
+		_view_id = 0
 		return
 	var size := camera.get_viewport().get_visible_rect().size
 	if size.x <= 0 or size.y <= 0:
 		_clear()
 		return
-	if not _session.holds.is_empty():
-		_clear()
-		return
 	var fraction := 0.0 if capture else Engine.get_physics_interpolation_fraction()
-	if _committed == _shown_tick:
-		fraction = _fraction if _session.sim.paused else maxf(_fraction, fraction)
+	if not capture and _committed == _shown_tick:
+		fraction = _fraction if _session.sim.paused or not _session.holds.is_empty() else maxf(_fraction, fraction)
 	var history := _shown_tick >= 0 and _committed - _shown_tick <= 12 and _view_id == camera.get_instance_id()
 	_view_id = camera.get_instance_id()
 	_view[0] = fraction
@@ -239,10 +249,8 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	_view[20] = float(preset == "clear")
 	_view[21] = float(Policy.reduced_flashes or sky.get("flashes") in ["reduced", "off"])
 	_view[22] = float(history)
-	var aloft := float(sky.get("wind_aloft_speed_mps", 0)) if sky.get("motion") == "aloft" else 0.0
-	var azimuth := deg_to_rad(float(sky.get("wind_aloft_from_deg", 0)))
-	_view[39] = -aloft * sin(azimuth)
-	_view[40] = -aloft * cos(azimuth)
+	_view[39] = _traffic_wind.x
+	_view[40] = _traffic_wind.y
 	_view[42] = clampf(float(visual.get("moon_phase_flux", 0)), 0, 1)
 	if _features & HABITAT:
 		var sun: Vector3 = visual.get("sun_dir", Atmosphere.disc_direction(lighting))
@@ -300,7 +308,7 @@ func _put(offset: int, vector: Vector3) -> void:
 
 func _exit_tree() -> void:
 	_clear()
-	_shown_tick = -1
+	_view_id = 0
 	_revision += 1
 
 static func _make_triangle() -> MeshInstance3D:
@@ -321,3 +329,39 @@ static func _make_triangle() -> MeshInstance3D:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return instance
+
+## SC-BAL-02 detached fixed-camera study. A mismatched ticket cannot update either
+## physical slot. A malformed current publication blanks the complete pair.
+static func publish_transfer(views: Array[Node3D], ticket: PackedInt64Array, frame: Array) -> bool:
+	if views.size() != 2 or frame.is_empty() or frame[0] != ticket:
+		return false
+	var valid: bool = frame.size() == 4 and frame[1] is int and frame[2] is PackedInt64Array \
+		and frame[3] is PackedFloat64Array and frame[2].size() == 6 and frame[3].size() == 16
+	if valid:
+		var ids: PackedInt64Array = frame[2]
+		var poses: PackedFloat64Array = frame[3]
+		valid = ids[0] == 0 or ids[0] != ids[3]
+		for i in 2:
+			var h := i * 3
+			var p := i * 8
+			valid = valid and ids[h] >= 0 and ids[h+1] >= 0 and ids[h+1] < 6 and ids[h+2] in [0, 1]
+			valid = valid and (ids[h+2] == 0 or (ids[h] > 0 and poses[p+7] > 0))
+			for c in 8:
+				valid = valid and is_finite(poses[p+c])
+			for c in range(5, 8):
+				valid = valid and poses[p+c] >= 0 and poses[p+c] <= 1
+		valid = valid and frame[1] == ids[2] + ids[5]
+	if not valid:
+		for view in views:
+			view.hide()
+		return false
+	for i in 2:
+		var ids: PackedInt64Array = frame[2]
+		var data: PackedFloat64Array = frame[3]
+		var p := i * 8
+		if ids[i*3+2] == 0:
+			views[i].hide()
+		else:
+			views[i].publish(Vector3(data[p], data[p+1], data[p+2]), Vector2(data[p+3], data[p+4]),
+				data[p+5], data[p+6], data[p+7], ids[i*3+1], ids[i*3+2])
+	return true

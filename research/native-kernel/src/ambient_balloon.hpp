@@ -105,12 +105,14 @@ class Director {
 	// gust-free and steady over the entire pass before sampling at the birth position.
 	static double start_east(double wind_e) { return wind_e > 1e-8 ? -245.0 : 245.0; }
 
-	bool bind(int64_t tick, uint64_t seed, int skin_override, const AirSample &air) {
+	bool bind(int64_t tick, uint64_t seed, int skin_override, const AirSample &air,
+			bool westward_successor = false) {
 		*this = Director{};
 		if (tick < 0 || !eligible(air) || skin_override < -1 || skin_override > 5)
 			return false;
 		origin_ = last_ = tick;
-		current_.e = start_east(air.wind_e);
+		if (westward_successor && std::abs(air.wind_e + 1.5) > 1e-8) return false;
+		current_.e = westward_successor ? 495.0 : start_east(air.wind_e);
 		current_.vn = air.wind_n;
 		current_.ve = air.wind_e;
 		current_.temperature = equilibrium(air);
@@ -118,6 +120,7 @@ class Director {
 		air_ = air;
 		skin_ = skin_override < 0 ? int(seed % 6) : skin_override;
 		exit_tick_ = std::abs(air.wind_e) < 1e-8 ? 0 : (air.wind_e > 0 ? 59200 : 118400);
+		if (westward_successor) exit_tick_ = 158400; // +495 to -495 m at 1.5 m/s.
 		active_ = true;
 		command(0);
 		return true;

@@ -163,6 +163,16 @@ func _capture_controls(owner: Node3D, habitat: Habitat, camera: Camera3D, row: P
 	var spray_dark := await _image(directory,"shaded-spray")
 	_check(_max_delta(spray_dark,baseline,whole,4)>0.01,"shaded spray retains neutral water")
 	_check(_max_delta(spray_lit,spray_dark,whole,4)>0.01,"illuminated spray adds a local spectrum")
+	# Every interior knot in the known wet path must have neutral water. Coarse
+	# stratification across the empty bounding proxy used to lose the crest.
+	var smallest_knot := 1.0
+	for j in range(1,7):
+		var idx := 21+3*j
+		var at := Vector3(row[17]+row[idx],row[18]+row[idx+1],row[19]+row[idx+2])
+		var pixel := Vector2i(camera.unproject_position(at))
+		var difference := _max_delta(spray_dark,baseline,Rect2i(pixel,Vector2i.ONE),1)
+		smallest_knot=minf(smallest_knot,difference)
+	_check(smallest_knot>0.012,"continuous spray from nozzle to landing point")
 	row[0]=2
 	row[2]=0
 	row[51]=0.13
@@ -194,7 +204,7 @@ func _capture_controls(owner: Node3D, habitat: Habitat, camera: Camera3D, row: P
 			engine=Engine.get_version_info().string,fixture="finite optical volume, fixed Sun and primary camera",
 			daylight_peak=_max_delta(lit,baseline,whole,8),shade_peak=_max_delta(shade,baseline,whole,8),
 			foreground_peak=_max_delta(crossed,covered,mask,2),spray_color_peak=_max_delta(spray_lit,spray_dark,whole,4),
-			lantern_peak=lantern_peak,failures=_failed}, "  ")+"\n")
+			min_wet_knot=smallest_knot,lantern_peak=lantern_peak,failures=_failed}, "  ")+"\n")
 
 
 func _image(directory: String, stem: String) -> Image:
