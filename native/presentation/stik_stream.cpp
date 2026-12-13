@@ -1,0 +1,114 @@
+#include "stik_stream.hpp"
+
+#include <charconv>
+#include <cmath>
+#include <numbers>
+#include <sstream>
+#include <stdexcept>
+#include <type_traits>
+
+namespace shadows::stik {
+namespace {
+void require(bool valid) {
+    if (!valid) throw std::runtime_error("invalid airborne Stik transaction");
+}
+
+template<class T>
+T field(std::istream& row) {
+    std::string token;
+    require(bool(row >> token));
+    T result{};
+    if constexpr (std::is_floating_point_v<T>) {
+        // Floating from_chars requires macOS 26. Keep the host's macOS 15 minimum.
+        std::istringstream value(token);
+        value.imbue(std::locale::classic());
+        require((value >> result) && value.eof() && std::isfinite(result));
+    } else {
+        const auto end = token.data()+token.size();
+        auto parsed = std::from_chars(token.data(), end, result);
+        require(parsed.ec == std::errc{} && parsed.ptr == end);
+    }
+    return result;
+}
+} // namespace
+
+bool FlightInput::next(std::istream& input, Fixture& model) {
+    char buffer[1024];
+    if (!input.getline(buffer, sizeof(buffer))) {
+        if (input.eof() && input.gcount() == 0 && operation) return false;
+        throw std::runtime_error("missing or oversized Stik transaction");
+    }
+    require(!input.eof() && std::char_traits<char>::length(buffer)+1 == size_t(input.gcount()));
+    std::istringstream row(buffer);
+    std::string header, kind;
+    require(bool(row >> header) && header == "STIKA1");
+    auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
+    auto op = field<uint64_t>(row), t = field<uint64_t>(row);
+    require(bool(row >> kind) && op > operation && r && b);
+    require(t < op && r <= op && b <= op);
+    if (!operation) {
+        require(kind == "initialize" && !id && r == 1 && b == 1 && op == 1 && !t);
+    } else {
+        require(id && id >= request && r >= run && (r != run || b >= branch));
+        const bool same = r == run && b == branch;
+        if (kind == "step") {
+            require(t && (same ? (t > tick && t-tick == op-operation) :
+                                 (op-operation >= 2 && id > request)));
+            if (r != run && b == 1) require(t < op-operation);
+        } else if (kind == "restore") {
+            require(b > 1 && !same && id > request);
+        } else {
+            require(kind == "reset" && r > run && b == 1 && !t && id > request);
+        }
+    }
+    auto real = [&] { return field<double>(row); };
+    const double north = real(), east = real(), altitude = -real();
+    require(std::abs(north) < 1e6 && std::abs(east) < 1e6 && altitude > 3.8135974743364063 && altitude <= 80);
+    const double w = real(), x = real(), y = real(), z = real();
+    require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
+    Pose pose;
+    for (auto& angle : pose.degrees) angle = field<float>(row);
+    pose.throttle = field<float>(row);
+    pose.steering = field<float>(row);
+    const auto phase = real();
+    require(std::abs(pose.steering) <= .35f && phase >= 0 && phase < 2*std::numbers::pi &&
+            (kind == "step" || phase == 0));
+    pose.propeller = float(phase);
+    const double cx = real(), cy = real(), cz = real();
+    require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02 && (row >> std::ws).eof());
+
+    // Same change of basis as Frames.quat_to_render. Model right, up, back map to
+    // body right, negative down, negative forward. The camera tracks the CG in XZ.
+    const double matrix[3][3] = {
+        {1-2*(x*x+z*z), -2*(y*z-w*x), -2*(x*y+w*z)},
+        {-2*(y*z+w*x), 1-2*(x*x+y*y), 2*(x*z-w*y)},
+        {-2*(x*y-w*z), 2*(x*z+w*y), 1-2*(y*y+z*z)}
+    };
+    pose.up = {float(matrix[1][0]),float(matrix[1][1]),float(matrix[1][2])};
+    std::vector<Vertex> initial;
+    auto& points = operation ? model.frames.at(0) : initial;
+    asset.positions(pose, points);
+    for (auto& p : points) {
+        const double a = p.x-cx, h = p.y-cy, d = p.z-cz;
+        auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
+        p = {rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2]),p.role};
+    }
+    if (!operation) {
+        model.digest = Asset::digest;
+        model.indices.assign(asset.indices().begin(), asset.indices().end());
+        model.frames.push_back(std::move(initial));
+    }
+    model.altitude = float(altitude);
+    request = id;
+    run = r;
+    branch = b;
+    tick = t;
+    operation = op;
+    return true;
+}
+
+void FlightInput::report(std::ostream& output, unsigned stamp) const {
+    output << "verified=" << stamp << " input=" << request << " run=" << run << " branch=" << branch
+           << " operation=" << operation << " tick=" << tick << std::endl;
+}
+} // namespace shadows::stik

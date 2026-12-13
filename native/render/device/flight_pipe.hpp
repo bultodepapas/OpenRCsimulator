@@ -1,0 +1,54 @@
+#pragma once
+#include "stik_stream.hpp"
+#include <functional>
+#include <iostream>
+#include <stdexcept>
+#if defined(__unix__) || defined(__APPLE__)
+#include <cerrno>
+#include <poll.h>
+#include <unistd.h>
+#endif
+
+namespace shadows::stik {
+// Keep event delivery alive when the producer is paused or a line is incomplete.
+// Only the two POSIX lab hosts currently have a clocked producer.
+class FlightPipe : private std::streambuf {
+    FlightInput feed;
+    std::function<void()> pump;
+    char chunk[512];
+    std::istream input{this};
+
+    int_type underflow() override {
+#if defined(__unix__) || defined(__APPLE__)
+        for (;;) {
+            if (pump) pump();
+            pollfd fd{STDIN_FILENO, POLLIN, 0};
+            const int ready = poll(&fd, 1, 16);
+            if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
+            if (ready < 0) throw std::runtime_error("flight pipe poll failed");
+            auto n = ::read(STDIN_FILENO, chunk, sizeof(chunk));
+            if (n == 0) return traits_type::eof();
+            if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+            if (n < 0) throw std::runtime_error("flight pipe read failed");
+            setg(chunk,chunk,chunk+n);
+            return traits_type::to_int_type(*gptr());
+        }
+#else
+        return traits_type::eof();
+#endif
+    }
+public:
+    explicit FlightPipe(const std::filesystem::path& path) : feed(path) {
+        input.exceptions(std::ios::badbit);
+    }
+    bool next(Fixture& model, std::function<void()> events = {}) {
+#if defined(__unix__) || defined(__APPLE__)
+        pump = std::move(events);
+        return feed.next(input, model);
+#else
+        return feed.next(std::cin, model);
+#endif
+    }
+    void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
+};
+} // namespace shadows::stik

@@ -106,12 +106,45 @@ def stalled_reader(term):
     raise ValueError("no evidence of progress across a full telemetry pipe")
 
 
+def stalled_diagnostics(path, root):
+    read_end, write_end = os.pipe()
+    try:
+        size = fcntl.fcntl(write_end, fcntl.F_SETPIPE_SZ, 4096)
+        os.write(write_end, b"x" * size)
+        with subprocess.Popen([path, "--live-view"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=write_end, cwd=root, env={}) as child:
+            try:
+                child.stdin.write(b"1 step 0 0 0 0.3\n2 step 0 2 0 0.3\n3 pause\n4 reset\n")
+                child.stdin.flush()
+                received = b""
+                while received.count(b"\n") < 4:
+                    require(select.select([child.stdout], [], [], 3)[0], "stalled diagnostic blocked clock")
+                    piece = os.read(child.stdout.fileno(), 4096)
+                    require(piece, "clocked view ended early")
+                    received += piece
+                keys = [line.split()[1:7] for line in received.decode("ascii").splitlines()]
+                require(keys[2] == "1 1 1 3 2 step".split() and keys[3] == "4 2 1 4 0 reset".split(),
+                        "wrong pilot after refused input")
+                require(os.read(read_end, size) == b"x" * size, "diagnostic buffer changed")
+                child.stdin.close()
+                require(child.wait(timeout=3) == 0, "clocked view failed")
+                require(select.select([read_end], [], [], 1)[0] and
+                        os.read(read_end, size) == b"2 refused 1 1 2 invalid\n", "missing refusal")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+    finally:
+        os.close(read_end)
+        os.close(write_end)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("reference", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as root, args.reference.open("rb") as oracle:
+        stalled_diagnostics(args.executable.resolve(), root)
         for run in (terminal_test, stalled_reader):
             term = Terminal(args.executable.resolve(), root)
             try:

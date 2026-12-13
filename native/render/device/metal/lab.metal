@@ -112,6 +112,11 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     float3 p = positionOf(vertices[i],d);
     float2 xy = float2(p.x,0.6*p.z-0.8*p.y);
     float4 clip = clipSpace(2*(xy-d.eye.xy)*d.eye.zw,0.5-(0.6*p.y+0.8*p.z)/32);
+    if (d.vertices[1].z > 0) {
+        float2 cs = d.vertices[2].xy;
+        float2 screen = float2(p.x*cs.x-p.y*cs.y,p.z);
+        clip = clipSpace(2*(screen-d.eye.xy)*d.eye.zw,vertices[i].w == 7 ? 0.99 : 0.5-dot(p.xy,cs.yx)/4);
+    }
     if (d.flags.w == 1 && vertices[i].w == 1) clip = float4(2,2,2,1);
     return {clip,p,uint(vertices[i].w)};
 }
@@ -124,13 +129,16 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
     if (in.role == 7) {
         float2 extent = d.vertices[1].xy;
         float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
-        float2 ground = delta/float2(extent.x,0.6*extent.x)+d.eye.xy;
+        float altitude = d.vertices[1].z;
+        float2 ground = delta/float2(extent.x,(altitude > 0 ? 1.0 : 0.6)*extent.x)+d.eye.xy;
         float size = float(map.get_width());
         float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
+        if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
         if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
         if (all(texel >= 0) && all(texel < size)) {
             float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
             float receiver = 0.5-u*d.light.x/(d.light.y*d.light.w);
+            if (altitude > 0) receiver = 1;
             float z = map.read(uint2(texel));
             v = z < 1 && z < receiver ? 0 : 1;
         }

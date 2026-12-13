@@ -36,6 +36,7 @@ struct Installation {
 	nk::PreStepModel pre;
 	nk::SubstepPlan plan;
 	double mass_kg{}, aileron{}, elevator{}, rudder{};
+	std::array<double,3> model_cg{};
 	State initial;
 
 	Installation() {
@@ -162,6 +163,10 @@ public:
 	Airborne(const Airborne &) = delete;
 	State snapshot() const { return current; }
 	Angles angles() const { return installation.surface_angles(current.aux); }
+	auto model_cg() const { return installation.model_cg; }
+	double steering() const {
+		return -current.aux[3] * installation.stage.ground.gear.contacts[2].max_steering.v;
+	}
 	void save() { saved = current; }
 	void pause(bool hold) { paused = hold; }
 	bool restore() {
