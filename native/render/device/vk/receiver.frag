@@ -1,0 +1,76 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "frame.glsl"
+
+layout(location = 0) in vec3 world;
+layout(location = 0) out vec4 display;
+layout(location = 1) out vec4 linearSample;
+layout(location = 2) out vec2 depthVisibility;
+
+#ifndef OFF
+layout(binding = 0) uniform sampler2D depthMap;
+
+#ifdef SPLIT
+layout(binding = 1) uniform sampler2D actorMap;
+
+// Only for a hard directional source. Outside the padded bounds the actor
+// cannot block this ray. Never clamp a miss to the edge of the tile.
+float actorVisibility(vec3 p) {
+    if (draw.inset.z == 0.0) return 1.0;
+    vec2 uv = actorUV(world);
+    if (any(lessThan(uv, vec2(0))) || any(greaterThanEqual(uv, vec2(1)))) return 1.0;
+    vec2 size = vec2(textureSize(actorMap, 0));
+    vec2 texel = uv * size;
+    ivec2 tap = ivec2(floor(texel));
+    float dx = (float(tap.x) + 0.5 - texel.x) * draw.inset.z / size.x;
+    float reference = p.z - dx * draw.light.x / (draw.light.y * draw.light.w);
+    return reference <= texelFetch(actorMap, tap, 0).r + 0.000002 ? 1.0 : 0.0;
+}
+#endif
+
+float visibility(vec3 p) {
+    vec2 size = vec2(textureSize(depthMap, 0));
+    vec2 texel = p.xy * size;
+    ivec2 centre = ivec2(floor(texel));
+    depthVisibility.x = texelFetch(depthMap, centre, 0).r;
+    // All surfaces in this fixture are horizontal. Evaluate their depth
+    // at each texel centre before comparing to avoid slope self-shadow.
+    float gradient = -draw.light.x / draw.light.y * draw.light.z / draw.light.w;
+    int width = draw.flags.z == 0u ? 1 : 2;
+    ivec2 base = width == 1 ? centre : ivec2(floor(texel - 0.5));
+    float sum = 0.0;
+    for (int y = 0; y < width; ++y) {
+        for (int x = 0; x < width; ++x) {
+            ivec2 tap = base + ivec2(x, y);
+            vec2 delta = (vec2(tap) + 0.5) - texel;
+            float reference = p.z + gradient * delta.x / size.x;
+            float stored = texelFetch(depthMap, tap, 0).r;
+            vec2 weight = 1.0 - abs(delta);
+            if (reference <= stored + 0.000002)
+                sum += width == 1 ? 1.0 : weight.x * weight.y;
+        }
+    }
+    return sum;
+}
+#endif
+
+void main() {
+    float v = 1.0;
+    depthVisibility.x = 1.0;
+#ifndef OFF
+    vec3 p = lightPosition(world);
+    if (draw.flags.w != 0u) p.y = 1.0 - p.y;
+    v = visibility(p);
+#ifdef SPLIT
+    v *= actorVisibility(p);
+#endif
+#endif
+    depthVisibility.y = v;
+    float direct = mix(1.0, v, draw.inset.w);
+#ifdef NO_BEAM
+    direct = 0.0;
+#endif
+    vec3 linear = draw.flags.x == 4u ? vec3(1, 0, 0) : vec3(0.125 + direct);
+    linearSample = vec4(linear, float(16u * draw.flags.y + draw.flags.x));
+    display = vec4(linear, 1.0);
+}

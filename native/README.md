@@ -1,0 +1,63 @@
+# Standalone shadow lab
+
+VQ-04b-S00/S01/S03/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable takes a procedural tape and owns its own window. It has no flight session, installed model loader or Metal backend.
+
+## Build and run
+
+Use CMake 3.24+, C++20, OpenSSL 3 Crypto and Python 3.9+. For Vulkan add Vulkan 1.3 headers including Vulkan-Hpp, the loader, a driver with dynamic rendering and presentation, GLFW 3.3+, glslangValidator and spirv-val. On Ubuntu 24.04 the CPU packages are `build-essential cmake libssl-dev python3`. Add `libvulkan-dev libglfw3-dev glslang-tools spirv-tools vulkan-validationlayers` for the device tests. For Linux software testing add `mesa-vulkan-drivers xvfb xauth`. Use a separate build directory per backend.
+
+The build consumes system packages. No dependency sources, driver binaries, shaders compiled by third parties or textures are vendored. Keep the lab outside game packages. Before distributing a build, review the linked versions and retain applicable notices, including OpenSSL (Apache-2.0), GLFW (Zlib) and Vulkan headers and loader (see each installed package's license files).
+
+From the repository root, run the CPU suite without a graphics SDK.
+
+```bash
+set -eu
+work="$(mktemp -d)"
+cmake -S native -B "$work/cpu" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=none
+cmake --build "$work/cpu" --config Release --target shadow_tests
+ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
+```
+
+The nine cases cover writing, ray hits, binary round trip, flattening the roof, malformed inputs and M01/M06–M08 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+
+Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
+
+```bash
+cmake -S native -B "$work/vk" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=ON
+cmake --build "$work/vk" --config Release
+export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
+export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
+ctest --test-dir "$work/vk" -C Release --output-on-failure --no-tests=error
+cmp "$work/cpu/shelter.bin" "$work/vk/shelter.bin"
+"$work/vk/render/device/vk/shadow_lab" "$work/cpu/shelter.bin" split
+```
+
+For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. A device suite requires the requested execution and fails on skips, wrong diagnostics or reported validation hazards.
+
+## What to inspect
+
+Each positive arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The checks compare all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
+
+| Mode | Expected coverage |
+| --- | --- |
+| `off`, `dark` | Zero shadow maps or shadow draws. Unit direct light or no beam. Emission remains red. |
+| `hard`, `pcf` | One 1024² D32F map. At the narrow-view edge pixel (960,157) the hard result is 0 and bilinear comparison filtering gives 0.375. |
+| `split`, `half` | Hard world and 512² D32F wing maps. Multiply binary visibility, apply strength once, then add ambient. At half strength the runway beneath both blockers gives 0.625. Skip the wing pass on frames 13 and 14 (one-based). |
+| `undersized` | A 1 m tile cannot contain the wing. Keep both triangles in the world pass and use the world-only receiver throughout. |
+
+Use `hard --fault=allocation`, `pipeline`, `readback` or `flip` as separate fault values. Use `split --fault=omit` to remove the wing contribution after its world draws have been withdrawn. CTest checks the intended failure message and exit status for each.
+
+Light space uses U = (Ly, −Lx, 0), V = +Z, depth = 0.5 − dot(P,L)/128. The world covers ±16 m on both axes and ±64 m along L. Reject geometry outside the padded volume. The normal wing tile covers 3 m centred on the projected vertices with at least two texels of guard on each side. The shader corrects the receiver reference at each tap for **horizontal** surfaces. The comparison margin of 0.000002 is specific to this fixture. The 5° frame extends the runway to x = −48 m and translates the eye. Unit direct light is held fixed to isolate coverage. This does not calibrate sky brightness, bias for real models, frame rate or display latency.
+
+## Frozen tape profile
+
+The [reader](presentation/scene_v1.cpp) accepts a flat little-endian subset of the [planned scene contract](../docs/plans/native-shadows/implementation.md#in-memory-contract). The [fixture](tests/shadows/fixture.hpp) produces 11,288 bytes with SHA-256 `9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4`. The device runner verifies this identity before opening a window. The [independent layout test](tests/shadows/admission.py) includes rehashed malformed records. Digests detect changes and do not authenticate external assets.
+
+| Byte offset | Fields in order |
+| --- | --- |
+| 0 | ASCII `ORCSHDW1`, version 1 and render XYZ convention 1 (u32), total bytes (u64), SHA-256 of both descriptors (32 bytes) |
+| 56, 120 | Kind and stride (u32), offset, length and count (u64), SHA-256 of the chunk. Kinds 1 and 2 contain frames and triangles respectively. |
+| 184 | 16 × 64 bytes. Epoch, sequence, tick (u64), unit direction toward light (3 × f64), first triangle index and count (u64). First stamp is (1,1,0). |
+| 1208 | 126 × 80 bytes. Surface ID and casting bit (u32), three XYZ vertices (9 × f64, metres). First vertex is (−12,0,−12). |
+
+The reader bounds file size before allocation and accepts up to 4,096 frames and 200,000 triangles. Each frame consumes the next nonempty contiguous triangle range. A held tick can advance its sequence. Only a fresh epoch permits a tick reset. No external references, asset graph, scene streaming or installation replacement are encoded.

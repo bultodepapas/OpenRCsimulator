@@ -1,0 +1,24 @@
+add_executable(shadow_tests shadow_tests.cpp)
+target_link_libraries(shadow_tests PRIVATE scene_v1)
+if(MSVC)
+    target_compile_options(shadow_tests PRIVATE /fp:strict)
+else()
+    target_compile_options(shadow_tests PRIVATE -fno-fast-math -ffp-contract=off)
+endif()
+
+set(tape "${CMAKE_BINARY_DIR}/shelter.bin")
+add_test(NAME shelter_writer COMMAND shadow_tests write "${tape}")
+set_tests_properties(shelter_writer PROPERTIES FIXTURES_SETUP shelter_tape)
+foreach(test hits round_trip fault)
+    add_test(NAME shelter_${test} COMMAND shadow_tests ${test} "${tape}")
+    set_tests_properties(shelter_${test} PROPERTIES FIXTURES_REQUIRED shelter_tape)
+endforeach()
+
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+add_test(NAME shelter_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/admission.py"
+    "$<TARGET_FILE:shadow_tests>" "${tape}")
+set_tests_properties(shelter_admission PROPERTIES FIXTURES_REQUIRED shelter_tape)
+foreach(id M01 M06 M07 M08)
+    add_test(NAME shadow_${id} COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/math_vectors.py"
+        "$<TARGET_FILE:shadow_tests>" "${PROJECT_SOURCE_DIR}/../research/native-shadows/math-vectors.json" ${id})
+endforeach()

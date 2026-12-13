@@ -2,7 +2,7 @@
 
 **VQ-04b-S00–S12 · Implementation backlog** · [Packet dependencies and scope](README.md) · [12 internal source investigations](../../research/native-shadows-2026-12-11/internal.md) · [Module paths and frame contract](implementation.md) · [Fixtures and budgets](qualification.md)
 
-The 30 rows below subdivide the eight existing packets. Packet 1a and the low-end screen 3.2a each have their own row. They describe proposed code and acceptance tests. The only implemented additions here are standalone research checks. Each row should yield a reviewable diff and a failed negative control alongside the successful case. Record the exact build, input and rejected reason with each result. Any skipped gate stays open.
+The 30 rows below subdivide the eight existing packets. Packet 1a and the low-end screen 3.2a each have their own row. They describe proposed code and acceptance tests. The [first slice](first-slice.md) tracks partial CPU and Vulkan coverage of 0.1 and 1.1–1.3. The analytic wing split remains a control for later aircraft work. Each row should yield a reviewable diff and a failed negative control alongside the successful case. Record the exact build, input and rejected reason with each result. Any skipped gate stays open.
 
 Apply the [mathematical gates A–F](math-gates.md) inside these work packages. A1–A3 and B1–B4 define the first numerical rejection tests. C1–C3 test allocation choices. C4 tests whether a wide filter can skip work safely. D and E stay optional. F1–F3 separate exploration from promotion.
 

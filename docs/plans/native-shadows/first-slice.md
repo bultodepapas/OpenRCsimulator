@@ -1,8 +1,10 @@
 # First implementation slice
 
-**VQ-04b-S00/S01/S03/S11 · Proposed 0.1 → 1.1 → 1.2 → 1.3** · [Backlog](work-packages.md) · [Scene and device contracts](implementation.md) · [Qualification](qualification.md)
+**VQ-04b-S00/S01/S03/S11 · In progress 0.1 → 1.1 → 1.2 → 1.3** · [Backlog](work-packages.md) · [Scene and device contracts](implementation.md) · [Qualification](qualification.md)
 
-Start with a repeatable answer to one question. When the same wing crosses the edge of a shelter, which surface loses direct light on the first draw? Establish that answer before fitting cascades, simplifying the aircraft or comparing frame times. The following build commands and records specify deliverables. Only the [research checks](../../../research/native-shadows/README.md) run today.
+Start with a repeatable answer to one question. When the same wing crosses the edge of a shelter, which surface loses direct light on the first draw? Establish that answer before fitting cascades, simplifying the aircraft or comparing frame times. The [runnable lab](../../../native/README.md) covers the CPU tape, two-sided ray checks, M01/M06–M08, a one-slot Vulkan window, hard and manual PCF comparison, and the first hard wing split. Keep the [research checks](../../../research/native-shadows/README.md) independent.
+
+The device proof samples known pixels in a fixed horizontal scene. It waits for submission completion before reuse. Complete asynchronous retirement, structured evidence for missing and failed views, the error analysis, additional geometry controls, Metal and physical device checks before closing the corresponding gates. The live provider remains open.
 
 ## Freeze the comparison
 
@@ -45,15 +47,7 @@ Then move through s=0, 1.5, 2, 2.5, 4 and back. Compare cuts on both sides of th
 
 ## Deliverable interface for 1.1–1.3
 
-Use the [proposed target layout](implementation.md#standalone-build-and-input). The first change should make the CPU sequence below work from a clean checkout. Use a disposable build root. The GPU job adds exactly one of `vk` or `metal` in its own build directory, compiling only the selected device implementation.
-
-```bash
-set -eu
-work="$(mktemp -d)"
-cmake -S native -B "$work/cpu" -DSHADOW_DEVICE=none -DCMAKE_BUILD_TYPE=Release
-cmake --build "$work/cpu" --config Release --target shadow_tests
-ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
-```
+Follow the [build and test commands](../../../native/README.md#build-and-run) in a disposable directory. Use `SHADOW_DEVICE=none` or `vk` today. The [target layout](implementation.md#standalone-build-and-input) includes the later Metal contract.
 
 - **CPU.** Register separate CTest cases for hand-derived hits, M01/M06–M08, admission, round trip and failure injection. Make `shadow_tests` produce a canonical tape and its SHA-256 as a test fixture. Replay those same bytes in every arm. An independent reader must reject a corrupted digest and reject malformed records even after the digest is recomputed.
 - **Tape.** Freeze one annotated byte example with the first reader. Follow the [v1 header](implementation.md#in-memory-contract). Use little-endian fixed-width integers, IEEE binary64 geometry in this fixture and byte offsets from file start. Declare each chunk's kind, offset, length, count, stride and digest. Check file size and count caps before allocation, then containment, disjoint spans, exact required kinds, uniqueness and references. Reject trailing unaccounted bytes, cycles, stale handles, NaN, invalid winding metadata and overflow. Preserve the last accepted installation and count zero GPU work for a rejected replacement.
