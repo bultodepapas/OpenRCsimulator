@@ -1,0 +1,179 @@
+[
+  {
+    "path": "level",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.996195, 0.087156), Z: (0.0, -0.087156, 0.996195), O: (0.0, 1.7, 0.0)]",
+    "centre": "(0.0, 2.92018, -13.94673)",
+    "fov": 50.0,
+    "flags": 3389128,
+    "args": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--visual_pose=level",
+      "--visual_distance=14",
+      "--visual_elevation=5",
+      "--autozoom=0",
+      "--engine_shadows",
+      "--time-of-day=12:00",
+      "--rt=full",
+      "--rt_quality=high",
+      "--rt_realism=combined"
+    ],
+    "pilot": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "5b56274d280f5e696239a5712277c393f765fe4234fee406361a0e710f8588c2"
+    },
+    "hits": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "c0fe9a9a1ffbcce896c329ddaf6c873dd8254d9d734beb071305b5dc28020ee3",
+      "count_range": [
+        1082,
+        1110
+      ]
+    },
+    "started_utc": "2026-12-13T19:26:23Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177"
+  },
+  {
+    "path": "bank",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 1.7, 0.0)]",
+    "centre": "(0.0, 1.7, -14.0)",
+    "fov": 50.0,
+    "flags": 3389128,
+    "args": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--visual_pose=level",
+      "--visual_distance=14",
+      "--visual_elevation=0",
+      "--autozoom=0",
+      "--engine_shadows",
+      "--time-of-day=12:00",
+      "--rt=full",
+      "--rt_quality=high",
+      "--rt_realism=combined"
+    ],
+    "pilot": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "46689ee65c0273fc8a422ff5f76a4a1fcdbdb5beb0c9fce231c15cfd57742e4f"
+    },
+    "hits": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "a20881ad67cb7ccc1cc88883bde061424e7cfff47083dc54616519c660ba3074",
+      "count_range": [
+        828,
+        1113
+      ]
+    },
+    "started_utc": "2026-12-13T19:27:33Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177"
+  },
+  {
+    "path": "level",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.99863, 0.052336), Z: (0.0, -0.052336, 0.99863), O: (0.0, 1.7, 0.0)]",
+    "centre": "(0.0, 2.432703, -13.98081)",
+    "fov": 50.0,
+    "flags": 0,
+    "args": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--visual_pose=level",
+      "--visual_distance=14",
+      "--visual_elevation=3",
+      "--autozoom=0",
+      "--engine_shadows",
+      "--time-of-day=16:00",
+      "--rt_quality=high",
+      "--rt=off"
+    ],
+    "pilot": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "8a2564041a308d3169af340d5f7f9b070f708a29747ac377e74caeb5856bbbc3"
+    },
+    "gpu": "GeForce RTX 3090",
+    "driver": "621.40",
+    "engine": "official 4.8-beta2"
+  },
+  {
+    "path": "level",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.99863, 0.052336), Z: (0.0, -0.052336, 0.99863), O: (0.0, 1.7, 0.0)]",
+    "centre": "(0.0, 2.432703, -13.98081)",
+    "fov": 50.0,
+    "flags": 0,
+    "args": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--visual_pose=level",
+      "--visual_distance=14",
+      "--visual_elevation=3",
+      "--autozoom=0",
+      "--engine_shadows",
+      "--time-of-day=16:00",
+      "--rt_quality=high",
+      "--rt=off"
+    ],
+    "pilot": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "8a2564041a308d3169af340d5f7f9b070f708a29747ac377e74caeb5856bbbc3"
+    },
+    "gpu": "GeForce RTX 3090",
+    "driver": "621.40",
+    "engine": "595b5d974fe00980219e88779db6515c4e5308201a1d6b5b1ee88a14d9af030f"
+  },
+  {
+    "path": "level",
+    "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.99863, 0.052336), Z: (0.0, -0.052336, 0.99863), O: (0.0, 1.7, 0.0)]",
+    "centre": "(0.0, 2.432703, -13.98081)",
+    "fov": 50.0,
+    "flags": 3389128,
+    "args": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--visual_pose=level",
+      "--visual_distance=14",
+      "--visual_elevation=3",
+      "--autozoom=0",
+      "--engine_shadows",
+      "--time-of-day=16:00",
+      "--rt_quality=high",
+      "--rt=full",
+      "--rt_realism=combined"
+    ],
+    "pilot": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "733ae419925629d2d460a5a36b40a0d8b65d1353766c360de8e33240d21d216b"
+    },
+    "hits": {
+      "draws": 73,
+      "changed": [],
+      "ordered_sha256": "c0fe9a9a1ffbcce896c329ddaf6c873dd8254d9d734beb071305b5dc28020ee3",
+      "count_range": [
+        1082,
+        1110
+      ]
+    },
+    "gpu": "GeForce RTX 3090",
+    "driver": "621.40",
+    "engine": "595b5d974fe00980219e88779db6515c4e5308201a1d6b5b1ee88a14d9af030f"
+  }
+]
