@@ -1,5 +1,9 @@
 #include "tape_io.hpp"
+#ifdef __APPLE__
+#include <CommonCrypto/CommonDigest.h>
+#else
 #include <openssl/evp.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -27,9 +31,14 @@ void require(bool ok, const char* reason) {
 using Digest = std::array<std::uint8_t, 32>;
 Digest digest(View bytes) {
     Digest result;
+#ifdef __APPLE__
+    require(bytes.size() <= std::numeric_limits<CC_LONG>::max() &&
+            CC_SHA256(bytes.data(), static_cast<CC_LONG>(bytes.size()), result.data()), "SHA-256 failed");
+#else
     unsigned length = 0;
     require(EVP_Digest(bytes.data(), bytes.size(), result.data(), &length,
                        EVP_sha256(), nullptr) == 1 && length == result.size(), "SHA-256 failed");
+#endif
     return result;
 }
 

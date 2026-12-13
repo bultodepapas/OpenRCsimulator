@@ -1,0 +1,131 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Same byte layout and metre convention as trial.hpp and the Vulkan push block.
+struct Draw {
+    float4 vertices[3], light, eye;
+    uint4 flags;
+    float4 inset;
+};
+struct Varying {
+    float4 clip [[position]];
+    float3 world;
+    uint role [[flat]];
+};
+struct Pixel {
+    float4 display [[color(0)]];
+    float4 linear [[color(1)]];
+    float2 diagnostic [[color(2)]];
+};
+
+float2 plane(float3 p, constant Draw& d) {
+    return float2(dot(p.xy, float2(d.light.y, -d.light.x)), p.z);
+}
+float3 projection(float3 p, constant Draw& d) {
+    return 0.5 + float3(plane(p,d)/d.light.z, -dot(p.xy,d.light.xy)/d.light.w);
+}
+// Metal viewport Y is inverted relative to the positive-height Vulkan viewport.
+float4 clipSpace(float2 xy, float z) { return float4(xy.x,-xy.y,z,1); }
+
+vertex float4 shelterDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
+                           constant uint& inset [[buffer(2)]]) {
+    float3 p = d.vertices[i].xyz;
+    float3 q = projection(p,d);
+    if (inset) q.xy = 0.5 + (plane(p,d)-d.inset.xy)/d.inset.z;
+    return clipSpace(2*q.xy-1,q.z);
+}
+
+vertex Varying shelterEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]]) {
+    float3 p = d.vertices[i].xyz;
+    return {clipSpace(2*(p.xz-d.eye.xy)*d.eye.zw,(15.9-p.y)/39.9),p,d.flags.x};
+}
+
+Pixel lit(uint role, constant Draw& d, float depth, float visibility, float direct) {
+    float3 rgb = role == 4 ? float3(1,0,0) : float3(0.125 + direct);
+    return {float4(rgb,1),float4(rgb,float(16*d.flags.y+role)),float2(depth,visibility)};
+}
+fragment Pixel noShadow(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    return lit(in.role,d,1,1,d.flags.z ? 0.0 : 1.0);
+}
+fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                            depth2d<float,access::read> map [[texture(0)]],
+                            depth2d<float,access::read> actor [[texture(1)]]) {
+    float3 p = projection(in.world,d);
+    if (d.flags.w) p.y = 1-p.y;
+    float size = float(map.get_width());
+    float2 texel = p.xy*size;
+    int width = d.flags.z ? 2 : 1;
+    int2 base = int2(floor(texel-(width == 2 ? 0.5 : 0.0)));
+    float slope = -d.light.x/d.light.y/d.light.w;
+    float v = 0;
+    for (int y=0; y<width; ++y) for (int x=0; x<width; ++x) {
+        int2 tap = base+int2(x,y);
+        float2 delta = float2(tap)+0.5-texel;
+        float ref = p.z+slope*d.light.z*delta.x/size;
+        float2 w = 1-abs(delta);
+        if (ref <= map.read(uint2(tap))+0.000002) v += width == 1 ? 1.0 : w.x*w.y;
+    }
+    if (d.inset.z > 0) {
+        float2 uv = (plane(in.world,d)-d.inset.xy)/d.inset.z+0.5;
+        if (all(uv >= 0) && all(uv < 1)) {
+            float n = float(actor.get_width());
+            float2 t = uv*n;
+            float ref = p.z+slope*d.inset.z*(floor(t.x)+0.5-t.x)/n;
+            if (ref > actor.read(uint2(t))+0.000002) v = 0;
+        }
+    }
+    return lit(in.role,d,map.read(uint2(texel)),v,mix(1.0f,v,d.inset.w));
+}
+
+float3 positionOf(float4 vertexData, constant Draw& d) {
+    float3 p = vertexData.xyz;
+    if (vertexData.w != 7) {
+        p.xz *= d.vertices[0].x;
+        p.yz += d.vertices[0].yz;
+    }
+    return p;
+}
+
+vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
+                        const device float4* vertices [[buffer(1)]]) {
+    if (d.flags.w == 2 && vertices[i].w == 5) return float4(2,2,2,1);
+    float3 q = projection(positionOf(vertices[i],d),d);
+    return clipSpace(2*q.xy-1,q.z);
+}
+
+vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
+                       const device float4* vertices [[buffer(1)]]) {
+    float3 p = positionOf(vertices[i],d);
+    float2 xy = float2(p.x,0.6*p.z-0.8*p.y);
+    float4 clip = clipSpace(2*(xy-d.eye.xy)*d.eye.zw,0.5-(0.6*p.y+0.8*p.z)/32);
+    if (d.flags.w == 1 && vertices[i].w == 1) clip = float4(2,2,2,1);
+    return {clip,p,uint(vertices[i].w)};
+}
+
+fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                         depth2d<float,access::read> map [[texture(0)]]) {
+    float3 color;
+    float v = 1;
+    float3 n = normalize(cross(dfdx(in.world),dfdy(in.world)));
+    if (in.role == 7) {
+        float2 extent = d.vertices[1].xy;
+        float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
+        float2 ground = delta/float2(extent.x,0.6*extent.x)+d.eye.xy;
+        float size = float(map.get_width());
+        float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
+        if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
+        if (all(texel >= 0) && all(texel < size)) {
+            float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
+            float receiver = 0.5-u*d.light.x/(d.light.y*d.light.w);
+            float z = map.read(uint2(texel));
+            v = z < 1 && z < receiver ? 0 : 1;
+        }
+        color = float3(0.42,0.46,0.49)*(d.flags.z ? 1.0 : 0.22+0.78*v);
+    } else {
+        float3 base = in.role == 0 ? float3(0.86,0.15,0.035) :
+                      in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
+        color = base*(0.25+0.75*abs(dot(n,float3(d.light.xy,0))));
+    }
+    float code = float(16*d.flags.y+in.role);
+    return {float4(color,1),float4(color,code),float2(code,in.role == 7 ? v : in.clip.z)};
+}

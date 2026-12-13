@@ -1,4 +1,5 @@
 #include "stik_check.hpp"
+#include "extent.hpp"
 
 #include <algorithm>
 #include <array>
@@ -9,7 +10,7 @@
 
 namespace shadows::stik {
 namespace {
-constexpr int side = 1024, width = 1920, height = 1080;
+constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 
 struct Point { double x, y, z; };
 struct Hit { double depth = 1; unsigned role = 7; };

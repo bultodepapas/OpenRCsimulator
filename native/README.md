@@ -1,10 +1,10 @@
 # Standalone shadow lab
 
-VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape or an [offline Stik capture](#ugly-stik-comparison) and owns its own window. It has no flight session, installed model loader or Metal backend.
+VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. It has no flight session or installed model loader.
 
 ## Build and run
 
-Use CMake 3.24+, C++20, OpenSSL 3 Crypto and Python 3.9+. For Vulkan add Vulkan 1.3 headers including Vulkan-Hpp, the loader, a driver with dynamic rendering and presentation, GLFW 3.3+, glslangValidator and spirv-val. On Ubuntu 24.04 the CPU packages are `build-essential cmake libssl-dev python3`. Add `libvulkan-dev libglfw3-dev glslang-tools spirv-tools vulkan-validationlayers` for the device tests. For Linux software testing add `mesa-vulkan-drivers xvfb xauth`. Use a separate build directory per backend.
+Use CMake 3.24+, C++20 and Python 3.9+. SHA-256 uses CommonCrypto on Apple platforms and OpenSSL 3 Crypto elsewhere. For Vulkan add Vulkan 1.3 headers including Vulkan-Hpp, the loader, a driver with dynamic rendering and presentation, GLFW 3.3+, glslangValidator and spirv-val. On Ubuntu 24.04 the CPU packages are `build-essential cmake libssl-dev python3`. Add `libvulkan-dev libglfw3-dev glslang-tools spirv-tools vulkan-validationlayers` for the device tests. For Linux software testing add `mesa-vulkan-drivers xvfb xauth`. Use a separate build directory per backend.
 
 The build consumes system packages. No dependency sources, driver binaries, shaders compiled by third parties or textures are vendored. Keep the lab outside game packages. Before distributing a build, review the linked versions and retain applicable notices, including OpenSSL (Apache-2.0), GLFW (Zlib) and Vulkan headers and loader (see each installed package's license files).
 
@@ -34,6 +34,39 @@ cmp "$work/cpu/shelter.bin" "$work/vk/shelter.bin"
 
 For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. A device suite requires the requested execution and fails on skips, wrong diagnostics or reported validation hazards.
 
+## Metal on Apple Silicon
+
+Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The build directory contains the shader source. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options for shelter only.
+
+```bash
+sdk="$(xcrun --sdk macosx --show-sdk-path)"
+flags="-isystem $sdk/usr/include/c++/v1"
+cmake -S native -B "$work/metal" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_OSX_SYSROOT="$sdk" \
+  -DCMAKE_CXX_FLAGS="$flags" -DCMAKE_OBJCXX_FLAGS="$flags" \
+  -DSHADOW_DEVICE=metal -DSHADOW_METAL_TESTS=ON -DSHADOW_RETINA=ON \
+  -DSHADOW_STIK_FIXTURE="$work/stock/stik.bin" -DSHADOW_LANDING_FIXTURE="$work/landing/stik.bin"
+cmake --build "$work/metal" --config Release
+ctest --test-dir "$work/metal" -C Release --output-on-failure --no-tests=error
+"$work/metal/render/device/metal/shadow_lab" "$work/landing/stik.bin" landing --frames="$work/retina-frames"
+```
+
+The Metal suite enables API validation and requires its startup marker. Use a second build with `SHADOW_RETINA=OFF` for 1920×1080. The Retina build uses 2560×1600 internal pixels. Both render offscreen by default, with no drawable or physical output. For an unlocked desktop use `--window` instead of a capture or fault argument to present through AppKit and CAMetalLayer. The host checks the drawable size and waits for GPU completion. Presentation feedback and actual display cadence remain unmeasured. This lab uses no MetalFX.
+
+The devices share [probe selection, split fitting and depth checks](render/device/trial.hpp). A probe must match either the ideal world-map depth or the depth interpolated after snapping the horizontal edge coordinates to 1/256 texel, within 0.000002 normalized depth. For example, the 5° control at 1080p yields about 0.46654438 and 0.46654861 respectively. A constant 0.5 fails. The close PCF probe is 1.5 pixels inside the edge. Its expected visibility is 0.375 at 1920 pixels wide and 0.40625 at 2560. The Stik checker uses the reported Vulkan subpixel precision and tests a 1/256 grid hypothesis on Metal.
+
+### Device evidence
+
+On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 passed all 49 checks in each offscreen build with Metal API validation. Linux x86-64 GCC 13 passed the same 49 cases at 1920×1080 through Vulkan lavapipe with synchronization validation. Both used the reviewed Stik and landing payloads below. The following are maximum differences per view over the 24 landing samples. Each column counts pixels or texels. A diagnostic discrepancy within the stated limits does not qualify pilot visibility.
+
+| Device and internal pixels | Ideal ground | Snapped ground | Snapped light mask | Snapped eye | Ideal depth errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Apple M1 1920×1080 | 6 | 0 | 1 | 1 | 25 |
+| Apple M1 2560×1600 | 8 | 1 | 1 | 2 | 25 |
+| Linux software Vulkan 1920×1080 | 6 | 2 | 2 | 1 | 9 |
+
+The Mac desktop was locked. Its window path remains unverified. Runs include readback and validation overhead. Keep them out of performance comparisons.
+
 ## Bounded publication
 
 The [single-owner C++ handoff](presentation/include/handoff.hpp) and [Q17/Q29 controls](tests/shadows/handoff.cpp) exercise a detached 64-part actor. Call `checkpoint` on initialization, reset or restore. Pass the final session decision to `commit` in operation order. A refused operation leaves the current presentation valid. A conflict, unverifiable repeat or gap suspends publication until a fresh checkpoint. The last four operations retain their full incident lists for duplicate verification. A separate four-event ring allows contiguous recording through `next` and `acknowledge`. An expired reader loses its recording claim even when a complete current snapshot is available.
@@ -53,13 +86,13 @@ Each positive shelter arm submits 19 views across 16 frames. A single slot waits
 | `split`, `half` | Hard world and 512² D32F wing maps. Multiply binary visibility, apply strength once, then add ambient. At half strength the runway beneath both blockers gives 0.625. Skip the wing pass on frames 13 and 14 (one-based). |
 | `undersized` | A 1 m tile cannot contain the wing. Keep both triangles in the world pass and use the world-only receiver throughout. |
 
-Use `hard --fault=allocation`, `pipeline`, `readback` or `flip` as separate fault values. Use `split --fault=omit` to remove the wing contribution after its world draws have been withdrawn. CTest checks the intended failure message and exit status for each.
+Use `hard --fault=allocation`, `pipeline`, `readback`, `depth` or `flip` as separate fault values. Use `split --fault=omit` to remove the wing contribution after its world draws have been withdrawn. CTest checks the intended failure message and exit status for each.
 
 Light space uses U = (Ly, −Lx, 0), V = +Z, depth = 0.5 − dot(P,L)/128. The world covers ±16 m on both axes and ±64 m along L. Reject geometry outside the padded volume. The normal wing tile covers 3 m centred on the projected vertices with at least two texels of guard on each side. The shader corrects the receiver reference at each tap for **horizontal** surfaces. The comparison margin of 0.000002 is specific to this fixture. The 5° frame extends the runway to x = −48 m and translates the eye. Unit direct light is held fixed to isolate coverage. This does not calibrate sky brightness, bias for real models, frame rate or display latency.
 
 ## Ugly Stik comparison
 
-The [exporter](../tools/shadows/export_stik_fixture.gd) observes the stock Jensen Ugly Stik 60 once using the pinned Godot builder. It selects visible shadow casters at full detail, includes the stationary propeller and hub, and applies the existing surface-level material rules. The Vulkan executable consumes only the resulting binary. It has no engine dependency. The export is a test input under the [comparison exception](../docs/plans/native-shadows/implementation.md#standalone-build-and-input). Keep it out of game packages.
+The [exporter](../tools/shadows/export_stik_fixture.gd) observes the stock Jensen Ugly Stik 60 once using the pinned Godot builder. It selects visible shadow casters at full detail, includes the stationary propeller and hub, and applies the existing surface-level material rules. Both device executables consume only the resulting binary. It has no engine dependency. The export is a test input under the [comparison exception](../docs/plans/native-shadows/implementation.md#standalone-build-and-input). Keep it out of game packages.
 
 Use the [repository generation command](../tools/shadows/README.md#stock-stik-comparison-export) first. With `work` still set, pass the absolute fixture path to CMake. Omission keeps the original shelter suite. The Vulkan tests need the display and validation setup above.
 
@@ -71,7 +104,7 @@ ctest --test-dir "$work/stik-build" -C Release --output-on-failure --no-tests=er
 "$work/stik-build/render/device/vk/shadow_lab" "$work/stock/stik.bin" stik --frames="$work/frames"
 ```
 
-For CPU only, pass the same fixture to a separate `SHADOW_DEVICE=none` build. Check for `stik_positions` and `stik_admission`. Vulkan adds `shadow_vk_stik` and four fault cases. The optional `--frames` argument requires a new absolute directory with an existing parent. It writes numbered 1920×1080 binary PPM previews in sRGB from the linear attachment. The aircraft uses diagnostic colors. These previews precede display composition.
+For CPU only, pass the same fixture to a separate `SHADOW_DEVICE=none` build. Check for `stik_positions` and `stik_admission`. Vulkan adds `shadow_vk_stik` and four fault cases. The optional `--frames` argument requires a new absolute directory with an existing parent. It writes numbered binary PPM previews at the build resolution in sRGB from the linear attachment. The aircraft uses diagnostic colors. These previews precede display composition.
 
 ### Geometry and controls
 
@@ -87,7 +120,7 @@ Roles 0–6 cover the airframe, left wheel, right wheel, nose wheel, main struct
 - Views 5–10 move the aircraft across three longitudinal offsets each way, 120 mm above a flat receiver. The 3.6 m view centres the full sweep on the longitudinal bounds, with samples 180 mm apart. These are synthetic samples without an assigned airspeed.
 - Views 11–19 compress each main separately by 20 mm, then drive the nose through 42, 43, 44 and 60 mm. Bank 12° with −20° steering and asymmetric gear loads, hold, then release. Outside the moving pass, the lowest vertex is kept 2 mm above the plane. This fixture cannot establish the instant of tyre contact.
 
-The aircraft alone writes a 1024² D32F map with 2 m span and 4 m depth. Ground visibility compares the closest caster with the runway plane at each sampled texel centre. The [independent rasterizer](render/device/vk/stik_check.cpp) scores both missing and extra coverage, depth, visible surface roles, camera depth, submission identity and linear ground RGB. Keep raw ideal-geometry errors alongside results after subpixel snapping and top-left edge ownership. Counts are engineering checks for this specific sample grid. A role with zero light-side hits provides no visibility evidence in that view. The strut must contribute in every view.
+The aircraft alone writes a 1024² D32F map with 2 m span and 4 m depth. Ground visibility compares the closest caster with the runway plane at each sampled texel centre. The [independent rasterizer](render/device/stik_check.cpp) scores both missing and extra coverage, depth, visible surface roles, camera depth, submission identity and linear ground RGB. Keep raw ideal-geometry errors alongside results after subpixel snapping and top-left edge ownership. Counts are engineering checks for this specific sample grid. A role with zero light-side hits provides no visibility evidence in that view. The strut must contribute in every view.
 
 In the readback, `missed`, `extra`, `eye_errors`, `depth_errors` and `ground_errors` use the unsnapped projection. The three `snapped_*` counters give the comparison after snapping. For the 3.6 m camera the ground row pitch is exactly 1.6 texels per pixel. The shader resolves row boundaries within 1/4096 texel to the integer row, and the CPU independently evaluates the ratio from millimetres. Preserve both comparisons when evaluating a change.
 
