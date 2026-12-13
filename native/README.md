@@ -194,6 +194,16 @@ Run `BUILD/tests/shadows/shadow_stik_contact native/assets/stik.asset` for the o
 
 For the 5° +X wire at zero lift, the unrotated 3 m / 512 grid recovers none of 225 stable pixels. The 2 m / 1024 grid recovers 221. The latter still misses 9,232 subpixel samples and adds 5,806. With +Z and a rotated 1024² grid the wire recovers only 408 of 625. Keep all three settings unqualified. This [CPU screen](tests/shadows/stik_contact.cpp) measures ideal hard coverage on ground. It excludes camera-visible aircraft receivers, GPU quantization, continuous motion and measured contact gaps.
 
+## Bounded gear refinement
+
+Run the [ground contribution screen](#stik-ground-contributions) with `--refine` for the offline [B3a experiment](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). CTest uses `--refine-screen` for the four directional controls and a forced link refusal. Only the flat opaque upstream case is admitted. This experiment recomputes a crop on CPU at 12² samples per pixel.
+
+Partition the intact 18 gear surfaces, including the bearing, from the rest of the aircraft. Project their 8,736 current triangles through the light plane into the ground sample grid. The [coverage evaluator](render/shadows/core/gear.hpp) bins guarded rectangles into 32² sample tiles. On each affected ray keep positive upstream height, nearest to the source, and the set of feature tags for the removal tests. Replace the entire gear term. Only the non-gear bits of the original map participate after replacement. Check every refined tag against the exhaustive ground mask before scoring.
+
+Limit each crop to 9,000 triangles, 32,768 grid tiles, 524,288 links, 250 million rectangle sample tests and 24 MiB logical storage for projected input, bins, tile scratch and output. This excludes the existing map, reference, host and allocator overhead. Report occupied tiles and reserved work. On refusal, discard the partition and score the current complete hard map. The [limit checks](tests/shadows/gear_limits.cpp) cover exact capacity, each cap reduced by one, invalid input, reversed faces, hidden owners and tile edges.
+
+The 5° +X wire control recovers all 225 stable pixels after refinement at 512². A denied refinement reproduces the original loss. The coarse non-gear term can still suppress the nose tire under +Z light. Retain the ambiguity and gap gates. This CPU result carries no speed, GPU or pilot qualification.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.

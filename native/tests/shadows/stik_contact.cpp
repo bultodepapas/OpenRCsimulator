@@ -2,6 +2,7 @@
 // The visible primary remains frozen when toggling an individual blocker.
 #include "../../render/device/phase_grid.hpp"
 #include "tape_io.hpp"
+#include "../../render/shadows/core/gear.hpp"
 #include <iostream>
 #include <sstream>
 #include <string_view>
@@ -12,7 +13,7 @@ using namespace shadows::stik::phases;
 namespace {
 constexpr int width=1920, height=1080;
 constexpr double pixel=3.6/width;
-constexpr unsigned other=16, eye=32;
+constexpr unsigned other=16, eye=32, body=64;
 struct Sun { double x,y; bool alongZ; };
 // Each camera tracks its part's ground footprint by an integer translation.
 // The crop is always centered in that camera's 1920 x 1080 output.
@@ -39,6 +40,7 @@ Mask trace(const Asset& asset,const std::vector<Vertex>& vertices,const std::arr
         return q>0 || (q==0 && (a.v>b.v || (a.v==b.v && a.u<b.u)));
     };
     const auto idx=asset.indices();
+    const auto gearBegin=asset.surfaces()[77].first,gearEnd=asset.surfaces()[95].first;
     for (auto s:asset.surfaces()) for (unsigned k=s.first;k<s.first+s.count;k+=3) {
         auto a=points[idx[k]],b=points[idx[k+1]],c=points[idx[k+2]];
         const int left=std::max(0,int(std::floor(std::min({a.u,b.u,c.u}))));
@@ -49,7 +51,7 @@ Mask trace(const Asset& asset,const std::vector<Vertex>& vertices,const std::arr
         const double det=(b.u-a.u)*(c.v-a.v)-(c.u-a.u)*(b.v-a.v);
         if (det==0 || (det<0 && !s.twoSided)) continue;
         if (det<0) std::swap(b,c);
-        unsigned bit=camera ? eye : other;
+        unsigned bit=camera ? eye : (k>=gearBegin && k<gearEnd ? other : body);
         if (!camera) for (unsigned r=0;r<first.size();++r)
             if (k>=first[r] && k<first[r]+features[r].count) bit=1u<<r;
         for (int y=top;y<=bottom;++y) for (int x=left;x<=right;++x)
@@ -133,7 +135,7 @@ unsigned cast(const Scene& scene,Vec origin,Vec direction) {
         const auto q=cross(m,u);
         const auto y=dot(direction,q)/det;
         if (y<0 || x+y>1 || dot(v,q)/det<=0) continue;
-        unsigned bit=other;
+        unsigned bit=k>=scene.asset.surfaces()[77].first && k<scene.asset.surfaces()[95].first ? other : body;
         for (unsigned r=0;r<4;++r)
             if (k>=scene.first[r] && k<scene.first[r]+features[r].count) bit=1u<<r;
         mask|=bit;
@@ -162,8 +164,41 @@ std::vector<Setup> build(const Scene& scene,const Trial& t) {
     return result;
 }
 
-struct Counts { int reference=0, ambiguous=0, eligible=0, area=0; std::array<int,6> recovered{},extra{},lost{}; };
-Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vector<Setup>& grids) {
+// Project the final 18 intact gear surfaces (including the bearing)
+// through the light plane into the flat receiver grid. All other geometry
+// remains in a separate term of the current complete hard map.
+shadows::core::GearWork refine(const Scene& scene,const Trial& t,Crop c,int ss,Mask& output,
+                               shadows::core::GearLimit cap) {
+    using namespace shadows::core;
+    const int x0=c.cameraX-c.w/2,y0=c.cameraY-c.h/2;
+    auto vertex=[&](unsigned k) {
+        const auto p=scene.vertices[scene.asset.indices()[k]];
+        const double altitude=p.y+t.dy;
+        auto uv=light(p.x,altitude,p.z,t.sun,pixel,false);
+        const double x=t.sun.alongZ ? -uv.v : uv.u/t.sun.y;
+        const double z=t.sun.alongZ ? uv.u/t.sun.y : uv.v;
+        return GearPoint{(x-x0)*ss,(.6*z-y0)*ss,altitude};
+    };
+    constexpr unsigned triangles=8736;
+    if (cap.triangles<triangles || cap.bytes<triangles*sizeof(GearTriangle)+output.samples.size()) return {};
+    std::vector<GearTriangle> gear;
+    gear.reserve(triangles);
+    for (unsigned index=77;index<95;++index) {
+        const auto s=scene.asset.surfaces()[index];
+        for (auto k=s.first;k<s.first+s.count;k+=3) {
+            std::uint8_t tag=other;
+            for (unsigned r=0;r<4;++r)
+                if (k>=scene.first[r] && k<scene.first[r]+features[r].count) tag=1u<<r;
+            gear.push_back({vertex(k),vertex(k+1),vertex(k+2),tag,s.twoSided});
+        }
+    }
+    require(gear.size()==triangles,"changed contact gear");
+    return refineGear(gear,output.w,output.h,output.samples,cap);
+}
+
+struct Counts { int reference=0, ambiguous=0, eligible=0, area=0; std::array<int,6> recovered{},extra{},lost{};
+    shadows::core::GearWork work; };
+Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vector<Setup>& grids,bool local,shadows::core::GearLimit cap) {
     const auto c=t.crops[feature];
     const int x0=c.cameraX-c.w/2,y0=c.cameraY-c.h/2;
     Counts counts;
@@ -178,6 +213,21 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
             return Point{((p.x-(t.sun.alongZ?0:shift))/pixel-x0)*ss,
                          (.6*(p.z-(t.sun.alongZ?shift:0))/pixel-y0)*ss};
         });
+        Mask gear(0,0);
+        if (ss==12 && local) {
+            try {
+                if (std::size_t(w)*h<=cap.bytes) {
+                    gear=Mask(w,h);
+                    counts.work=refine(scene,t,c,ss,gear,cap);
+                }
+            } catch (const std::bad_alloc&) {
+                counts.work={};
+            }
+            if (counts.work.complete) {
+                for (size_t k=0;k<gear.samples.size();++k)
+                    require(gear.samples[k]==(exact.samples[k]&~body),"local gear coverage mismatch");
+            }
+        }
         if (ss==12) {
             // Check the centre and, when present, one exclusive sample.
             auto verify=[&](int k) {
@@ -207,8 +257,9 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
                     const auto& g=grids[k];
                     const auto p=light(u,-t.dy,v,t.sun,g.pitch,g.rotated);
                     const int a=int(std::floor(p.u+g.size/2)),b=int(std::floor(p.v+g.size/2));
-                    const bool candidate=a>=0 && a<g.size && b>=0 && b<g.size &&
-                        g.map.samples[b*g.size+a]==(1u<<feature);
+                    const auto map=a>=0 && a<g.size && b>=0 && b<g.size ? g.map.samples[b*g.size+a] : 0;
+                    const auto combined=counts.work.complete ? (map&body)|gear.samples[j*w+i] : map;
+                    const bool candidate=combined==(1u<<feature);
                     coverage[k]+=candidate;
                     counts.extra[k]+=candidate && !present;
                     counts.lost[k]+=!candidate && present;
@@ -230,9 +281,11 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
 } // namespace
 
 int main(int argc,char** argv) try {
-    const bool brief=argc==3 && std::string_view(argv[2])=="--screen";
+    const bool focused=argc==3 && std::string_view(argv[2])=="--refine-screen";
+    const bool brief=focused || (argc==3 && std::string_view(argv[2])=="--screen");
     const bool listing=argc==3 && std::string_view(argv[2])=="--manifest";
-    require(argc==2 || brief || listing,"expected Stik asset [--manifest|--screen]");
+    const bool local=focused || (argc==3 && std::string_view(argv[2])=="--refine");
+    require(argc==2 || brief || listing || local,"expected Stik asset [--manifest|--screen|--refine|--refine-screen]");
     Scene scene(argv[1]);
     for (bool alongZ:{false,true}) {
         const auto spec=scene.manifest(alongZ);
@@ -244,16 +297,32 @@ int main(int argc,char** argv) try {
     }
     if (listing) return 0;
     std::array<std::array<unsigned,4>,2> positives{};
-    unsigned rejected=0,unresolved=0;
+    unsigned rejected=0,unresolved=0,refined=0,refused=0;
     for (const auto& t:scene.cases) {
         if (brief && !(t.degrees==5 && t.lift==(t.sun.alongZ?100:0))) continue;
         const auto grids=build(scene,t);
         for (unsigned i=0;i<4;++i) {
             if (brief && t.sun.alongZ!=(i==1)) continue;
-            const auto c=score(scene,t,i,grids);
-            if (i==0 && t.degrees==5 && t.lift==0 && !t.sun.alongZ)
-                require(c.reference==225 && !c.ambiguous && c.recovered[2]==0 && c.recovered[4]>=203,
-                        "lost wire control or fine-grid recovery");
+            const auto c=score(scene,t,i,grids,local,{});
+            if (local) {
+                refined+=c.work.complete;
+                refused+=!c.work.complete;
+                std::cout<<"gear="<<c.work.complete<<" tiles="<<c.work.tiles<<" links="<<c.work.links
+                         <<" tests="<<c.work.tests<<" bytes="<<c.work.bytes<<'\n';
+            }
+            if (i==0 && t.degrees==5 && t.lift==0 && !t.sun.alongZ) {
+                require(c.reference==225 && !c.ambiguous,"lost wire reference");
+                if (!local) require(c.recovered[2]==0 && c.recovered[4]>=203,"lost wire control or fine-grid recovery");
+                if (local) require(c.recovered[2]==225 && !c.lost[2] && !c.extra[2],"missing local wire");
+                if (focused) {
+                    const auto base=score(scene,t,i,grids,false,{});
+                    shadows::core::GearLimit denied;
+                    denied.links=1;
+                    const auto retry=score(scene,t,i,grids,true,denied);
+                    require(!retry.work.complete && retry.recovered==base.recovered && retry.lost==base.lost &&
+                            retry.extra==base.extra && !retry.recovered[2],"wrong current-map fallback");
+                }
+            }
             const bool resolvedArea=c.area>=4*144;
             positives[t.sun.alongZ][i]+=resolvedArea;
             for (size_t k=0;k<grids.size();++k) {
@@ -267,7 +336,11 @@ int main(int argc,char** argv) try {
             }
         }
     }
-    require(rejected>0,"missing low-resolution rejection");
+    if (local) {
+        require(!refused && !rejected && refined==(brief?4:96),"local coverage regression");
+        std::cout<<"refined="<<refined<<" refused="<<refused<<' ';
+    }
+    else require(rejected>0,"missing low-resolution rejection");
     for (unsigned i=0;i<4;++i)
         require(positives[i==1][i]>0,"missing directional contact witness");
     std::cout<<"screen rejected="<<rejected<<" unresolved="<<unresolved;
