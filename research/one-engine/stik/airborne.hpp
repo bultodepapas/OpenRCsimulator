@@ -1,0 +1,198 @@
+// ONE-4d feasibility binding for the stock calm-air Stik. One owner, no engine or renderer.
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <optional>
+#include <stdexcept>
+
+#include "nk_tick.hpp"
+#include "nk_stage.hpp"
+#include "nk_pre_step.hpp"
+#include "nk_substeps.hpp"
+
+namespace stik {
+
+using Inputs = std::array<double, 4>; // Roll, pitch, yaw, absolute throttle.
+enum class Step { accepted, invalid_input, held, low_altitude, fault };
+using Body = std::array<double, 13>;
+using Aux = std::array<double, 14>;
+using Angles = std::array<double, 4>;
+
+struct State {
+	uint64_t tick = 0;
+	Body previous{}, body{};
+	Aux aux{};
+	Inputs inputs{};
+	std::array<double, 3> wheels{};
+	std::array<double, 6> loads{};
+};
+
+struct Installation {
+	nk::StageModel stage;
+	nk::PreStepModel pre;
+	nk::SubstepPlan plan;
+	double mass_kg{}, aileron{}, elevator{}, rudder{};
+	State initial;
+
+	Installation() {
+		auto &a = stage.aero;
+		auto &gear = stage.ground.gear;
+		gear.contacts.resize(3);
+#include "stock.inc"
+		initial.previous = initial.body;
+		a.has_strip_alpha_zero = a.ground_effect = true;
+		a.horizontal.present = a.horizontal.free = a.vertical.present = true;
+		gear.empty = false;
+		stage.dt = 1.0 / 240.0;
+		stage.layout.aux_size = initial.aux.size();
+		stage.layout.anchor_count = stage.layout.wheel_count = initial.wheels.size();
+		stage.layout.downwash = stage.layout.aux_size - 1;
+		stage.layout.input_count = pre.input_count = initial.inputs.size();
+		pre.ready = pre.rpm_lag_ready = true;
+		plan.gear_mode = 1;
+		plan.ready = true;
+	}
+
+	Angles surface_angles(const Aux &aux) const {
+		return {aux[1] * aileron, -aux[1] * aileron, aux[2] * elevator, aux[3] * rudder};
+	}
+
+	nk::Deflections deflections(const Aux &aux) const {
+		// ControlSurfaces conventional symmetric throws. Preserve degrees before conversion.
+		constexpr auto radians = std::numbers::pi / 180.0;
+		const auto d = surface_angles(aux);
+		return {-(d[2] * radians), -(d[0] * radians), -(d[1] * radians), -(d[3] * radians)};
+	}
+};
+
+class Airborne {
+	static constexpr int size = 16; // Rigid body and three wheel rates.
+	const Installation installation;
+	nk::PreStepScratch pre_scratch;
+	nk::StageScratch scratch;
+	nk::TickRk4Scratch rk;
+	nk::TickContext context;
+	nk::StageResult joint;
+	std::vector<double> aux;
+	std::vector<nk::R> next;
+	State initial, current;
+	std::optional<State> saved;
+	bool paused = false;
+	bool faulted = false;
+	bool outside = false;
+
+	bool clear_air(const nk::R *s) {
+		outside = -s[2].v <= installation.stage.ground_effect_reach.v;
+		return !outside;
+	}
+
+	bool evaluate(const nk::R *s, nk::R time, nk::R *rate) {
+		const auto &stage = installation.stage;
+		if (!nk::tick_body_valid(s) || !nk::tick_finite(s, size) || !clear_air(s)) return false;
+		nk::stage_evaluate(s, s + 13, 3, time, stage, context, joint, scratch);
+		if (!joint.shaped || joint.has_body_derivative || joint.derivative.size() != 3 ||
+				!nk::tick_finite(joint.loads.data(), 6) || !nk::tick_finite(joint.rotor.data(), 3)) return false;
+		nk::tick_rb_derivative(s, installation.mass_kg, stage.inertia.data(), stage.inverse.data(),
+			joint.loads.data(), stage.gravity, joint.rotor.data(), rate);
+		std::copy(joint.derivative.begin(), joint.derivative.end(), rate + 13);
+		return nk::tick_finite(rate, size);
+	}
+
+	bool advance(State &candidate) {
+		const auto &stage = installation.stage;
+		nk::PreStepInput incoming;
+		incoming.aux = current.aux.data();
+		incoming.aux_size = current.aux.size();
+		incoming.inputs = candidate.inputs.data();
+		incoming.input_size = candidate.inputs.size();
+		incoming.state = current.body.data();
+		incoming.state_size = current.body.size();
+		incoming.continuous = current.wheels.data();
+		incoming.continuous_size = current.wheels.size();
+		incoming.dt = stage.dt;
+		incoming.time_now = double(current.tick) * stage.dt;
+		incoming.engine_running = incoming.has_deflections = true;
+		incoming.deflections = installation.deflections(current.aux);
+		int64_t rng = 0;
+		if (!nk::pre_step(stage, installation.pre, incoming, {std::exp, std::log, std::sin, std::cos},
+				pre_scratch, aux, rng) || aux.size() != candidate.aux.size()) return false;
+		std::copy(aux.begin(), aux.end(), candidate.aux.begin());
+		context.aux.assign(aux.begin(), aux.end());
+		if (!nk::tick_finite(context.aux.data(), stage.layout.aux_size)) return false;
+		context.ready = true;
+		context.time_now = incoming.time_now;
+		context.deflections = installation.deflections(candidate.aux);
+		std::array<nk::R, size> start{}, first{};
+		std::copy(current.body.begin(), current.body.end(), start.begin());
+		std::copy(current.wheels.begin(), current.wheels.end(), start.begin() + 13);
+		const auto pieces = nk::substep_count(installation.plan, start.data(), size, aux.data(),
+			stage.layout.aux_size, stage.dt, false, {});
+		if (pieces != 1 || !evaluate(start.data(), context.time_now, first.data())) return false;
+		std::copy(joint.loads.begin(), joint.loads.end(), candidate.loads.begin());
+		auto derivative = [this](const nk::R *s, nk::R t, nk::R *out) { return evaluate(s, t, out); };
+		if (nk::tick_rk4_step_at(start.data(), size, context.time_now, stage.dt, derivative, first.data(),
+				next.data(), rk) != nk::TickStatus::Ok || !nk::tick_body_valid(next.data()) ||
+				!nk::tick_finite(next.data(), size) || !clear_air(next.data())) return false;
+		candidate.previous = current.body;
+		std::copy_n(next.begin(), 13, candidate.body.begin());
+		std::copy_n(next.begin() + 13, 3, candidate.wheels.begin());
+		candidate.tick++;
+		return true;
+	}
+
+public:
+	Airborne() : next(size), initial(installation.initial) {
+		rk.size(size);
+		context.ground_anchors.resize(9);
+		context.wheel_speeds.resize(3);
+		context.ready = true;
+		context.aux.assign(initial.aux.begin(), initial.aux.end());
+		context.deflections = installation.deflections(initial.aux);
+		std::array<nk::R, size> start{}, rate{};
+		std::copy(initial.body.begin(), initial.body.end(), start.begin());
+		if (!evaluate(start.data(), 0.0, rate.data()))
+			throw std::runtime_error("invalid stock Stik launch");
+		std::copy(joint.loads.begin(), joint.loads.end(), initial.loads.begin());
+		current = initial;
+	}
+	Airborne(const Airborne &) = delete;
+	State snapshot() const { return current; }
+	Angles angles() const { return installation.surface_angles(current.aux); }
+	void save() { saved = current; }
+	void pause(bool hold) { paused = hold; }
+	bool restore() {
+		if (!saved) return false;
+		current = *saved;
+		faulted = false;
+		paused = true;
+		return true;
+	}
+	void reset() {
+		faulted = paused = false;
+		current = initial;
+	}
+	Step step(const Inputs &pilot) {
+		for (double v : pilot) if (!std::isfinite(v) || std::abs(v) > 1) return Step::invalid_input;
+		if (pilot[3] < 0) return Step::invalid_input;
+		if (faulted) return Step::fault;
+		if (paused) return Step::held;
+		auto candidate = current;
+		for (int i = 0; i < 3; ++i)
+			candidate.inputs[i] = std::clamp(pilot[i] + initial.inputs[i], -1.0, 1.0);
+		candidate.inputs[3] = pilot[3];
+		outside = false;
+		if (current.tick >= (uint64_t{1} << 51) || !advance(candidate)) {
+			if (outside) return Step::low_altitude;
+			faulted = paused = true;
+			return Step::fault;
+		}
+		current = candidate;
+		return Step::accepted;
+	}
+};
+
+} // namespace stik

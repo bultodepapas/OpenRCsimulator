@@ -45,6 +45,8 @@ Stage one immutable transaction on the presentation owner after its **last** vie
 
 ### Match the ONE session boundary
 
+The [ONE-4d airborne binding](../../../research/one-engine/stik/README.md) now runs the stock Stik independently with the existing kernel headers. It compares pilot commands, accepted state, servo angles, reset and paused restore against a separate native flight. Its externally paced, clear-air proof leaves 1a.1 open for live input and incident finalization. It supplies no production display frames.
+
 Align packet 1a with [ONE-4d](../one-engine-observations.md#one-4d--publish-once-at-the-session-boundary) and [shared presentation](../one-engine.md#shared-presentation-and-world). These are interfaces under design. The [passive fixture](../../../tools/shadows/README.md#passive-session-comparison) compares Stik and MT8 callback order, acceptance and rollback with the lab handoff. Live production, incident finalization, interrupted fleet delivery and persistent recording remain open. A native kernel result, accepted session operation and displayed frame are distinct. Do not start a second vehicle driver, issue a tick for a redraw or make renderer availability decide damage. The live C++ producer and presenter still require proof.
 
 1. Accept only a sealed result after all rejection, rollback, damage and adjudication decisions. Carry installation generation, run, branch revision, tick, operation sequence and operation kind. Identify ordered events with their ordinal. A refused candidate must never become a display pose. Preserve the last committed frame while the session reports a failure. A rejected operation with no successful recovery has no new renderable state.
