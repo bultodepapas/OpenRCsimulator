@@ -280,6 +280,7 @@ class PackageValidationTests(unittest.TestCase):
 
     def test_launcher_keeps_real_user_profile_and_normal_home(self) -> None:
         launchers = product.launcher_files()
+        self.assertIn(b"recreational simulation", launchers["README.txt"])
         normal = launchers["OpenRC Simulator.cmd"].decode()
         standard = launchers["Standard Graphics.cmd"].decode()
         self.assertNotIn("APPDATA", normal + standard)
@@ -316,6 +317,15 @@ class PackageValidationTests(unittest.TestCase):
         receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
         with mock.patch.object(product, "OUTPUT", output):
             product.verify_product()
+            receipt["licenses"] = product.notice_hashes(output / "licenses")
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            product.verify_product()
+            receipt["licenses"]["LICENSE.txt"] = "0" * 64
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "notices differ"):
+                product.verify_product()
+            receipt["licenses"] = product.notice_hashes(output / "licenses")
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
             executable = output / "OpenRC Simulator.exe"
             executable.write_bytes(b"substituted")
             receipt["files"][executable.name] = product.sha(executable)

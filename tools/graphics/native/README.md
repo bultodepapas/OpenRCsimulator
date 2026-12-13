@@ -351,6 +351,19 @@ supersedes the earlier Vulkan SDK availability limitation, with rendered
 qualification still required.
 Other GPUs, platforms and drivers require their own rendered qualification.
 
+## Can I use this package for certified training or vehicle control?
+
+No. OpenRC Simulator is for recreational simulation only. It does not provide
+certified training or control real vehicles. Reopen the review if that changes.
+The Windows product carries this scope in `README.txt`, the SDK 2.4 candidate
+in `EXPERIMENTAL.txt` and the local trial in `LEEME.txt`.
+
+New Windows product receipts record the SHA-256 of each staged notice under
+`licenses`. Verification still accepts older receipts without that inventory.
+The inventory detects changes after assembly. It cannot establish that the
+inputs cover all required notices or that distribution is authorized. Keep
+vendor packages private pending [C1 and C3 review](../../../docs/plans/ray-traced-realism.md#11-licensing-track).
+
 ## Source and license identities
 
 - [NVIDIA Godot fork](https://github.com/NVIDIA-RTX/godot/tree/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76),

@@ -323,6 +323,7 @@ class SDK24ProductTests(unittest.TestCase):
                 self.assertIn("tools/graphics/native/build_sdk24.py", sources)
                 launchers = candidate.product.launcher_files()
                 self.assertNotIn(b"APPDATA", b"".join(launchers.values()))
+                self.assertIn(b"recreational simulation", launchers["EXPERIMENTAL.txt"])
                 self.assertIn(b"not qualified", launchers["EXPERIMENTAL.txt"])
                 self.assertIn(b"Vulkan-capable", launchers["EXPERIMENTAL.txt"])
                 self.assertIn(b"Visual C++ v14 x64", launchers["EXPERIMENTAL.txt"])

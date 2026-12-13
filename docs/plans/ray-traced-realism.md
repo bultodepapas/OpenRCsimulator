@@ -265,7 +265,7 @@ C1/C3/C4 run with the [package owner](../../tools/graphics/native/README.md) bef
 
 - **C1.** Keep OpenRC and the open build independent. List component, source, version, hashes, licence revision, allowed files, notice and excluded developer tools per platform. Fetch restricted sources outside the repository. Review generated shader blobs as well as libraries and archives. Verify a clean build without vendor downloads.
 - **C3.** Review attribution, mark approval, splash, about box where present, credits, end-user terms, first-run notice and release notification per SDK. Check the [DLSS supplement](https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt) separately from [NRD](https://github.com/NVIDIA-RTX/NRD/blob/master/LICENSE.txt) and Reflex. Record answers on free distribution, mirrors and acceptance. Keep packages private while required rights or approvals are unresolved.
-- **C4.** Keep the recreational simulation scope explicit in package notes and FAQ. Exclude certified training and real vehicle control. Reopen review on a scope change.
+- **C4.** The Windows package notes and [FAQ](../../tools/graphics/native/README.md#can-i-use-this-package-for-certified-training-or-vehicle-control) state the recreational simulation scope. New product receipts inventory staged notices for C1. Exclude certified training and real vehicle control. Reopen review on a scope change.
 
 ## 12. Budgets and verification
 
