@@ -33,3 +33,11 @@ A single scalar hit coat uses the geometric normal, GGX, Kelemen visibility and 
 The RTX 3090 passed 21 checks. Red radiance relative to the white Lambertian control was 0.8041 with zero coat, 0.7909 at half strength and 0.7777 at full strength with coat roughness 0.9. The independent centre-ray estimate at full strength was 0.7654. The measured ratio averages a 17×17 region and includes finite material precision. The hidden blocker removed the direct contribution.
 
 The first disable assertion incorrectly required both windows to return to Lambertian. The coated window did return to its fallback. The uncoated white window correctly retained its active base response. The corrected check requires those two exact results independently. This trial does not change the receiver's existing coat.
+
+## Baked arrays
+
+Two offline bakes matched byte for byte. [Manifest and GPU checks](arrays.json) cover the Stik film, carbon, grass and dirt. On Uranio the RTX 3060 Ti reported a 2,048-layer limit. Two layers per array across both sizes, three roles and every mip including 1×1 gave 58,368 sampled positions across both formats. Peak absolute channel error against CPU decode was 0.001167. BC7 used 2,621,760 payload bytes and RGBA8 used 10,485,744. These exclude driver allocation and staging.
+
+Four H2b committed-hit cases then addressed those arrays by triangle and UV. Peak error stayed below 0.001 across 240 hero BC7, 216 scenery BC7 and 240 hero RGBA8 role samples. Swapping layers failed all four cases (peak 0.452). Match shader precision before converting repeated UVs to integer texels. A double-precision wrap near −0.25 selected the adjacent texel in the initial CPU check. The original H2b fixture also passed. No validation errors were reported.
+
+These checks use immutable arrays, explicit mip levels and synthetic layer indices. They do not qualify residency across scene changes or replace the flight renderer's four albedo slots.
