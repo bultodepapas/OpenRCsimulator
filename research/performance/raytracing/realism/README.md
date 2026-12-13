@@ -54,6 +54,17 @@ For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#cl
 
 Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts. For the [three-ray Club trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays), use `--rt_samples=4 --rt_ambient=3` on both arms, `--rt_realism=combined` only with Full and `--reduced --ambient 3` on the reader.
 
+### Lake reflections
+
+Stage [the water comparison](v2_lake_probe.gd) beside the Club probe. Use the lake pose above at **1920×1080**, High and Full for both arms. Replace `--rt_realism=combined` with `--rt_field=on --rt_specular_range=100 --rt_apertures=on`. Keep the sample frame fixed and leave `OPENRC_RT_FIELD_BUDGET` unset.
+
+* Run the control with `OPENRC_LAKE_REFLECTIONS=planar` and `--rt_debug_flags=3356360`. Each tagged interval starts at the active 960×540 reflection viewport and ends after the main viewport. Reject missing or unordered timestamps.
+* Unset `OPENRC_LAKE_REFLECTIONS` and use `--rt_debug_flags=3389128` for traced water with the static probe available. Time only the main viewport. Both arms verify the water material and probe mask before and after the tape.
+
+Use `viewport_cost.py --water-owner` on the alternating pairs in launch order. This measures the marginal viewport change with the lit scene running in both arms. It excludes work outside those intervals and cannot qualify the cost over Off.
+
+### Timing files
+
 [paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
