@@ -379,14 +379,15 @@ func _place_parked(id: String, built: Dictionary, pose: Dictionary) -> void:
 		built.propeller.rotation.z = float(pose.get("propeller_angle", PROP_ANGLE))
 
 
-func _parked_geometry(built: Dictionary, pose: Dictionary, source: Dictionary) -> Dictionary:
+func _parked_geometry(built: Dictionary, pose: Dictionary, source: Dictionary, share_meshes := false) -> Dictionary:
 	if not source.is_empty():
 		# Home may update its local lighting layout. Keep the cooked meshes immutable.
 		var saved := source.duplicate()
 		saved.presentation = pose
 		return saved
 	pose.bounds = Presentation.mesh_bounds(built.root, built.root)
-	return {presentation = pose, extent = Shadow.model_extent(built.root), shape = ProjectedShadow.collect(built.root)}
+	var shape := PreviewGeometry.parked_shadow(built.root) if share_meshes else ProjectedShadow.collect(built.root)
+	return {presentation = pose, extent = Shadow.model_extent(built.root), shape = shape}
 
 
 func refresh_aircraft_lighting() -> void:
@@ -776,7 +777,8 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 			_release_candidate(built.get("root"))
 			return
 	_trace_preview_stage(generation, "geometry")
-	var geometry := _parked_geometry(built, presentation, source)
+	var share := not Descriptor.built_is_custom(built) and OS.get_environment("OPENRC_HOME_MERGED_SHADOW") != "1"
+	var geometry := _parked_geometry(built, presentation, source, share)
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
 		_trace_preview_stage(generation, "night_fit")

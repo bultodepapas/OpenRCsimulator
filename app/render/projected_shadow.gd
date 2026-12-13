@@ -466,6 +466,10 @@ func setup(model: Node3D, shape: Dictionary, resolution: int = RESOLUTION, antia
 	# A releasing projector starts without a full target; its first shown refresh allocates it.
 	viewport.size = RELEASED_SIZE if release_when_hidden else Vector2i(resolution, resolution)
 	viewport.own_world_3d = true
+	if shape.get("representation") == "parked":
+		# The orthographic mask camera is unrelated to the scene camera. Draw
+		# the full borrowed buffers just like the merged, single-LOD mesh.
+		viewport.mesh_lod_threshold = 0.0
 	viewport.transparent_bg = true
 	viewport.msaa_3d = antialias as Viewport.MSAA
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED

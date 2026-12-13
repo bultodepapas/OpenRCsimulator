@@ -3,8 +3,80 @@
 extends Node
 
 const Lights := preload("res://render/world/aircraft_lights.gd")
+const Projected := preload("res://render/projected_shadow.gd")
+# Each borrowed buffer needs a proxy for the single mask draw.
+const MAX_MASK_PARTS := 512
 const MAX_SNAPSHOT_BYTES := 96 * 1024 * 1024
 const SNAPSHOT_BUDGET_USEC := 3000
+
+## Keep the full collector for moving parts and the meshes that determine the
+## frame. Static interior meshes can use their existing GPU buffers directly.
+static func parked_shadow(model: Node3D) -> Dictionary:
+	var entries := Projected.mesh_entries(model)
+	if entries.size() > MAX_MASK_PARTS:
+		return Projected.collect(model)
+	var boxes: Array[AABB] = []
+	var envelope := AABB()
+	for entry: Dictionary in entries:
+		# Include the engine's per-coordinate get_faces() rounding in local space.
+		var box: AABB = entry.to_model * entry.instance.mesh.get_aabb().grow(0.0001)
+		envelope = box if boxes.is_empty() else envelope.merge(box)
+		boxes.append(box)
+	var collected: Array[Dictionary] = []
+	var faces: Array[PackedVector3Array] = []
+	var candidates := {}
+	var interior := envelope.grow(-0.00001)
+	for i in entries.size():
+		var entry := entries[i]
+		if entry.part == null and interior.encloses(boxes[i]):
+			var triangles := _mask_triangles(entry.instance)
+			if triangles > 0:
+				candidates[i] = triangles
+				continue
+		collected.append(entry)
+		faces.append(Projected.casting_faces(entry.instance))
+	var shape := Projected.assemble(model, collected, faces)
+	# Rotated boxes can overstate the extent. Only skip a read when the exact
+	# bounds already contain the entire conservative box of that instance.
+	var parts: Array[Dictionary] = []
+	var first_count := collected.size()
+	for i: int in candidates:
+		var entry := entries[i]
+		var instance := entry.instance as MeshInstance3D
+		if shape.is_empty() or not shape.bounds.encloses(boxes[i]):
+			collected.append(entry)
+			faces.append(Projected.casting_faces(instance))
+		else:
+			parts.append({path = model.get_path_to(instance), mesh = instance.mesh, rest = entry.to_model,
+				bounds = instance.mesh.get_aabb(), triangles = candidates[i]})
+	if collected.size() != first_count:
+		shape = Projected.assemble(model, collected, faces)
+	if not parts.is_empty():
+		for part: Dictionary in parts:
+			shape.triangles += part.triangles
+		parts.append_array(shape.get("parts", []))
+		shape.parts = parts
+		shape.representation = "parked"
+	return shape
+
+
+static func _mask_triangles(instance: MeshInstance3D) -> int:
+	var mesh := instance.mesh as ArrayMesh
+	# Share only immutable imported subresources. Procedural builders, skins
+	# that replace geometry and custom scripts keep their own vertex snapshot.
+	if mesh == null or not mesh.resource_path.begins_with("res://") or "::" not in mesh.resource_path:
+		return 0
+	if mesh.get_script() != null or mesh.resource_local_to_scene or mesh.get_blend_shape_count() != 0 or mesh.custom_aabb != AABB():
+		return 0
+	var vertices := 0
+	for surface in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES \
+				or mesh.surface_get_format(surface) & (Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE | Mesh.ARRAY_FORMAT_BONES) \
+				or not Projected.surface_casts(instance, surface):
+			return 0
+		vertices += Projected.surface_face_vertices(mesh, surface)
+	return vertices / 3
+
 
 class Snapshot:
 	extends RefCounted
