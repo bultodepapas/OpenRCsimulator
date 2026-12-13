@@ -1,4 +1,4 @@
-// ONE-4d feasibility binding for the stock calm-air Stik. One owner, no engine or renderer.
+// ONE-4d feasibility binding for the stock Stik. One owner, no engine or renderer.
 #pragma once
 
 #include <algorithm>
@@ -8,6 +8,7 @@
 #include <numbers>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 
 #include "nk_tick.hpp"
 #include "nk_stage.hpp"
@@ -47,12 +48,25 @@ struct Installation {
 	std::array<nk::R,78> hull{};
 	SoftRules rules;
 	State initial;
+	std::string_view weather_digest;
 
-	Installation(Launch launch, bool soft) {
+	Installation(Launch launch, bool soft, bool band = false) {
 		auto &a = stage.aero;
 		auto &gear = stage.ground.gear;
 		gear.contacts.resize(3);
 #include "stock.inc"
+		if (band) {
+			if (!soft || launch == Launch::north)
+				throw std::invalid_argument("expected soft east or west final");
+			auto &w = stage.spatial;
+#include "final.inc"
+			auto &table = stage.ground.surfaces;
+			table.valid = nk::surface_table_is_valid(table.values);
+			if (!table.valid || table.values.empty() || stage.hull.surfaces.empty() ||
+					stage.hull.surfaces.size()%nk::kAirframeStride)
+				throw std::runtime_error("invalid final ground tables");
+			stage.has_weather = stage.spatial_weather = w.has_band = true;
+		}
 		if (soft) {
 			auto &h = stage.hull;
 			if (h.stiffness.size() != hull.size()/3 || h.damping.size() != h.stiffness.size() ||
@@ -116,7 +130,7 @@ class Airborne {
 	bool contact(State &candidate, const nk::R *previous) {
 		const auto &ground = installation.stage.ground;
 		const auto *s = next.data();
-		if (-s[2] <= ground.gear.reach) {
+		if (-s[2] <= ground.gear.reach + nk::max_height_validated(ground.surfaces)) {
 			if (!nk::wheels_compressions(s, ground, compression) || compression.size() != 3 ||
 					!nk::tick_finite(compression.data(), 3)) return false;
 			for (size_t i = 0; i < 3; ++i) {
@@ -208,8 +222,8 @@ class Airborne {
 	}
 
 public:
-	explicit Airborne(bool flat = false, Launch launch = Launch::north, bool soft = false)
-		: installation(launch, soft), runway(flat || soft), next(size), initial(installation.initial) {
+	explicit Airborne(bool flat = false, Launch launch = Launch::north, bool soft = false, bool band = false)
+		: installation(launch, soft, band), runway(flat || soft), next(size), initial(installation.initial) {
 		rk.size(size);
 		context.ground_anchors.resize(9);
 		context.wheel_speeds.resize(3);
@@ -225,6 +239,7 @@ public:
 	}
 	Airborne(const Airborne &) = delete;
 	State snapshot() const { return current; }
+	std::string_view weather_digest() const { return installation.weather_digest; }
 	Angles angles() const { return installation.surface_angles(current.aux); }
 	auto model_cg() const { return installation.model_cg; }
 	double radius(size_t index) const { return installation.stage.ground.gear.contacts[index].wheel_radius.v; }

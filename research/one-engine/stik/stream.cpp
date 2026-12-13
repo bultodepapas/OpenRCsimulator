@@ -37,7 +37,8 @@ bool end(std::istream &row) {
 struct Stream {
 	const bool runway, soft;
 	stik::Airborne owner;
-	Stream(bool flat, stik::Launch launch, bool flexible) : runway(flat), soft(flexible), owner(flat, launch, flexible) {}
+	Stream(bool flat, stik::Launch launch, bool flexible, bool band)
+		: runway(flat), soft(flexible), owner(flat, launch, flexible, band) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
@@ -245,12 +246,15 @@ struct Stream {
 
 int main(int argc, char **argv) {
 	const std::string_view profile = argc > 1 ? argv[1] : "";
-	const bool soft = profile == "--soft" || profile == "--soft-east" || profile == "--soft-west";
-	const auto launch = profile == "--runway-east" || profile == "--soft-east" ? stik::Launch::east :
-		profile == "--runway-west" || profile == "--soft-west" ? stik::Launch::west : stik::Launch::north;
+	const bool band = profile == "--final-east" || profile == "--final-west";
+	const bool soft = band || profile == "--soft" || profile == "--soft-east" || profile == "--soft-west";
+	const auto launch = profile == "--runway-east" || profile == "--soft-east" || profile == "--final-east" ?
+		stik::Launch::east : profile == "--runway-west" || profile == "--soft-west" || profile == "--final-west" ?
+		stik::Launch::west : stik::Launch::north;
 	const bool runway = soft || profile == "--runway" || launch != stik::Launch::north;
 	if (runway) { --argc; ++argv; }
-	Stream session(runway, launch, soft);
+	Stream session(runway, launch, soft, band);
+	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	session.view = mode == "--view" || mode == "--live-view";

@@ -118,3 +118,31 @@ g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
   -Iresearch/native-kernel/src "$src/verify_soft.cpp" -o "$work/verify_soft"
 "$work/verify_soft" "$work/contacts.bin"
 ```
+
+## Club crosswind finals
+
+Select `--final-east` or `--final-west` before the mode flag. These soft-contact profiles use the [traveling band](../../../app/data/scenarios/traveling_crosswind_final_v1.json) and the [Club approach](../../../app/scenarios/runway_approach.gd) at 12 m/s airspeed and 6 m above the datum. The [authoring step](prepare_final.gd) takes both air-relative starts from the installed runway, adds reset wind once and settles the initial wake. It preserves the [validated weather snapshot](../../../app/sim/native/weather_adapter.gd), including the zero-amplitude modes and the two ground tables for tires and airframe. The executable uses the prepared [installation](final.inc) and the native pre-step and spatial RK stages. The pilot tape contains commands only.
+
+From the [same build](#build-and-compare), run the following checks on Linux. Supply a fresh scratch directory for generated files. The optional viewer uses the validation environment and display described in the [lab instructions](../../../native/README.md).
+
+```sh
+for task in prepare_final final-east final-west; do
+  case "$task" in
+    prepare_final) script=prepare_final; set -- "$work/final.inc" ;;
+    *) script=reference; set -- "$work/$task.bin" "$task" ;;
+  esac
+  python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+    --headless --path app --audio-driver Dummy --script "$PWD/$src/$script.gd" -- "$@" || exit 1
+done
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+  -Iresearch/native-kernel/src "$src/verify_weather.cpp" -o "$work/verify_weather"
+"$work/verify_weather"
+python3 -B "$src/verify_final.py" "$work/stream" "$work"
+python3 -B "$src/verify_final.py" "$work/stream" "$work" --viewer "$work/vk/render/device/vk/shadow_lab"
+```
+
+The [weather check](verify_weather.cpp) subtracts the matched background at five moving sites at 0 and 10 s, distinguishes a stationary site and refuses an invalid depth. The [flight comparison](verify_final.py) feeds the commands from a separate [native session](reference.gd) to the candidate. Compare all 57 values per tick, then the transmitted position, attitude, actuator angles, throttle, steering, datum, blade and wheel phases and spring displacements. Save at tick 1920, cross the band, reset, restore, refuse a paused step, then repeat the remaining commands. A trial omitting the Club tables first diverged on both headings at tick 1055 as ground effect began. Using the field microrelief in the kernel restored exact agreement.
+
+On 13 December 2026, Linux x86-64 GCC 13 release and ASan/UBSan matched 6,600 steps and 2,760 restored steps. First positive travel by left, right and nose wheel was 2160, 2163, 2209 east and 2166, 2163, 2211 west. The [joint-stage oracle](../../native-kernel/weather_stage_oracle.gd) also matched 1,999 comparisons against the reference with 128 states, 64 ticks and spatial scenarios enabled. The independent [contact refinement](../../../app/tests/test_traveling_band_flight.gd) passed with `--backend=native --contact-refinement` at 240, 480 and 960 Hz. Each direction passed 13 checked 5° views on software Vulkan at 1080p and Metal M1 at 1080p and 2560×1600. M1 used `--commands-only` with the Linux command tape. This verifies wheel order and rendering there. Exact state comparison remains specific to Linux.
+
+The diagnostic receiver is still planar. These samples cannot qualify visible wheel clearance over the rendered Club mesh. The field tables cover contact and ground effect only. Scenery collisions, weather-driven visuals, radio control and pilot acceptance remain open.
