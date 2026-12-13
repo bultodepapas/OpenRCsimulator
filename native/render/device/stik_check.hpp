@@ -5,7 +5,7 @@
 namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path);
 struct View {
-    float light_x, light_y, center, width, lift, heading, travel, altitude = 0;
+    float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation);
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,

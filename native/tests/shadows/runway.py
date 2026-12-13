@@ -1,0 +1,63 @@
+"""Drive an independent pilot using the last accepted orientation, then score touchdown."""
+import os
+import re
+import subprocess
+import sys
+
+from flight import require
+
+
+def approach(producer):
+    # Pilot inputs only. Preserve complete endpoints across intentional frame gaps.
+    with subprocess.Popen([producer, "--runway", "--view"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True) as owner:
+        try:
+            records = {}
+            contacts = []
+            for tick in range(5401):
+                row = owner.stdout.readline()
+                values = row.split()
+                require(values[:6] == f"STIKG1 {tick} 1 1 {tick+1} {tick}".split() and len(values) == 30,
+                        f"missing accepted endpoint at {tick}")
+                touching = tuple(i for i, d in enumerate(values[-3:]) if float(d) > 0)
+                if touching and (not contacts or contacts[-1] != touching):
+                    contacts.append(touching)
+                    records[tick] = row
+                if tick in (0, 4400, 4500, 4550, 4600, 4650, 4693, 4707, 4720, 4800, 5400):
+                    records[tick] = row
+                if tick < 5400:
+                    owner.stdin.write(f"{tick+1} step {-1.5*float(values[11])} 0 0 0\n")
+                    owner.stdin.flush()
+            owner.stdin.close()
+            require(owner.wait(timeout=5) == 0, "runway session failed")
+        finally:
+            if owner.poll() is None:
+                owner.kill()
+    require(contacts[:3] == [(2,), (1, 2), (0, 1, 2)] and touching == (0, 1, 2),
+            f"wrong wheel sequence {contacts}")
+    return records
+
+
+def main():
+    producer, host, source, device = sys.argv[1:]
+    records = approach(producer)
+    env = os.environ.copy()
+    if device == "metal":
+        env["MTL_DEBUG_LAYER"] = "1"
+    process = subprocess.run([host, source, "flight"], input="".join(records.values()),
+                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             env=env, timeout=60)
+    result = process.stdout
+    print(result)
+    require(process.returncode == 0 and f"PASS {len(records)} submissions" in result, "runway view failed")
+    verified = [line for line in result.splitlines() if line.startswith("verified=")]
+    expected = [f"verified={i} input={t} run=1 branch=1 operation={t+1} tick={t}"
+                for i, t in enumerate(records, 1)]
+    require(verified == expected, "lost or reordered runway frame")
+    require(not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", result), "GPU validation failed")
+    if device == "metal":
+        require("Metal API Validation Enabled" in result, "no Metal validation")
+
+
+if __name__ == "__main__":
+    main()

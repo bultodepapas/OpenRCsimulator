@@ -14,7 +14,40 @@ func _record(flight, output: FileAccess) -> bool:
 		d.elevator, d.rudder]).to_byte_array())
 
 
-func _run(flight, output: FileAccess) -> bool:
+func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answers: int) -> bool:
+	if flight.soft_hull_contacts or not flight.ground_surfaces.is_empty() or not flight._lake.is_empty() \
+			or not flight._rc_track.is_empty() or not flight._collision_world.is_empty():
+		return false
+	flight.crash_auto_restart = false
+	for i in 5400:
+		var state: PackedFloat64Array = flight.sim.state
+		var roll := clampf(-1.5 * state[7] - 0.05 * state[10], -1.0, 1.0)
+		var pilot := {roll = roll, pitch = 0.0, yaw = 0.0, throttle = 0.0}
+		if scenario == "hard":
+			pilot.pitch = -0.05
+		elif scenario == "dive":
+			pilot = {roll = 0.0, pitch = -0.29, yaw = 0.0, throttle = 0.3}
+		elif scenario != "glide":
+			return false
+		if not output.store_buffer(PackedFloat64Array([pilot.roll, pilot.pitch, pilot.yaw, pilot.throttle]).to_byte_array()) \
+				or not flight.prepare_external_tick(pilot).get("ok", false):
+			return false
+		if not flight.step_external_tick():
+			if flight.crash.is_empty() or flight.sim.tick != i or kernel.tick_stats().answers != answers + i:
+				return false
+			var impact = flight.crash.impact
+			print(scenario, " terminal ", impact.trigger, " tick ", impact.tick)
+			return impact.tick == i and output.store_line(impact.trigger)
+		if flight.sim.tick != i + 1 or kernel.tick_stats().answers != answers + i + 1 \
+				or not flight.sim.fault_reason.is_empty() or not _record(flight, output):
+			return false
+		var travel: PackedFloat64Array = flight.gear_compressions(flight.sim.state)
+		if travel.size() != 3 or not output.store_buffer(travel.to_byte_array()):
+			return false
+	return scenario == "glide"
+
+
+func _run(flight, output: FileAccess, scenario: String) -> bool:
 	flight.input_enabled = false
 	if not flight.setup_stage_backend("native"):
 		return false
@@ -25,6 +58,8 @@ func _run(flight, output: FileAccess) -> bool:
 		return false
 	var kernel: Object = flight._native_stage._native
 	var answers: int = kernel.tick_stats().answers
+	if not scenario.is_empty():
+		return _runway(flight, output, scenario, kernel, answers)
 	var checkpoint := {}
 	for i in 960:
 		var pilot := {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = flight.start.throttle}
@@ -55,9 +90,9 @@ func _run(flight, output: FileAccess) -> bool:
 func _initialize() -> void:
 	Engine.physics_ticks_per_second = 240
 	var args := OS.get_cmdline_user_args()
-	var output := FileAccess.open(args[0], FileAccess.WRITE) if args.size() == 1 else null
+	var output := FileAccess.open(args[0], FileAccess.WRITE) if args.size() in [1, 2] else null
 	var flight := Flight.new()
-	var success := output != null and _run(flight, output)
+	var success := output != null and _run(flight, output, args[1] if args.size() == 2 else "")
 	if output:
 		output.close()
 	flight.free()

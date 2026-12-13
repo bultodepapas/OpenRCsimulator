@@ -41,7 +41,9 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
     require(!input.eof() && std::char_traits<char>::length(buffer)+1 == size_t(input.gcount()));
     std::istringstream row(buffer);
     std::string header, kind;
-    require(bool(row >> header) && header == "STIKA1");
+    require(bool(row >> header) && (header == "STIKA1" || header == "STIKG1"));
+    const bool flat = header == "STIKG1";
+    require(!operation || flat == runway);
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
     require(bool(row >> kind) && op > operation && r && b);
@@ -63,7 +65,8 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
     }
     auto real = [&] { return field<double>(row); };
     const double north = real(), east = real(), altitude = -real();
-    require(std::abs(north) < 1e6 && std::abs(east) < 1e6 && altitude > 3.8135974743364063 && altitude <= 80);
+    require(std::abs(north) < 1e6 && std::abs(east) < 1e6 &&
+            altitude > (flat ? 0 : 3.8135974743364063) && altitude <= 80);
     const double w = real(), x = real(), y = real(), z = real();
     require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
     Pose pose;
@@ -75,7 +78,20 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
             (kind == "step" || phase == 0));
     pose.propeller = float(phase);
     const double cx = real(), cy = real(), cz = real();
-    require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02 && (row >> std::ws).eof());
+    require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02);
+    if (flat) {
+        for (auto& angle : pose.wheelAngle) {
+            const double spin = real();
+            require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || spin == 0));
+            angle = float(spin);
+        }
+        for (auto& distance : pose.compression) {
+            const double travel = real();
+            require(travel >= 0 && travel <= .12 && (altitude <= .351 || travel == 0));
+            distance = float(travel);
+        }
+    }
+    require((row >> std::ws).eof());
 
     // Same change of basis as Frames.quat_to_render. Model right, up, back map to
     // body right, negative down, negative forward. The camera tracks the CG in XZ.
@@ -99,6 +115,7 @@ bool FlightInput::next(std::istream& input, Fixture& model) {
         model.frames.push_back(std::move(initial));
     }
     model.altitude = float(altitude);
+    runway = flat;
     request = id;
     run = r;
     branch = b;

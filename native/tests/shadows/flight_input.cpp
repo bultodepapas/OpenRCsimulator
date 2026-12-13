@@ -58,7 +58,23 @@ int main(int argc, char** argv) try {
     require(deliver(feed, model, "STIKA1 4 2 1 5 0 reset" + identity));
     reject(feed, model, "STIKA1 5 1 2 6 1 step" + identity);
     require(model.frames.front() == neutral && !deliver(feed,model,""));
-    std::cout << "PASS airborne identity, heading, refusal, restore and reset\n";
+    FlightInput runway(argv[1]);
+    Fixture flat;
+    const auto wheels = " 0 0 0 0 0 0\n";
+    const auto clear = identity.substr(0,identity.size()-1);
+    const std::string ground = "STIKG1 1 1 1 2 1 step 0 0 -0.24 1 0 0 0 0 0 0 0 0.5 0 0 0 0 0";
+    require(deliver(runway, flat, "STIKG1 0 1 1 1 0 initialize" + clear + wheels));
+    reject(runway, flat, "STIKA1 1 1 1 2 1 step" + identity);
+    reject(runway, flat, "STIKG1 1 1 1 2 1 step" + clear + " 0 0 0 0 .01 0\n");
+    for (auto tail : {" 0 0 0 0 0\n", " 7 0 0 0 0 0\n", " 0 0 0 -.01 0 0\n",
+                      " 0 0 0 0 0 .12000000001\n", " 0 0 0 0 0 nan\n"})
+        reject(runway, flat, ground + tail);
+    require(deliver(runway, flat, ground + " -1 -2 -3 .02 .01 .03\n"));
+    require(flat.altitude == .24f && flat.frames.front() != neutral);
+    reject(runway, flat, "STIKG1 2 1 2 3 0 restore" + clear + " 0 0 .1 0 0 0\n");
+    require(deliver(runway, flat, "STIKG1 2 2 1 3 0 reset" + clear + wheels));
+    require(flat.frames.front() == neutral);
+    std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

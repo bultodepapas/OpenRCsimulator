@@ -28,7 +28,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         double u = x*double(view.light_y) - y*view.light_x;
         double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
         if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 ||
-            (fixture.landing.empty() ? y + view.altitude <= 0 : y < -.01))
+            (fixture.landing.empty() && !view.altitude ? y <= 0 : y + view.altitude < -.01))
             throw std::runtime_error("incomplete Stik coverage");
         Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
         if (eye) {
@@ -36,9 +36,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
                  .5 - (.6*y+.8*zWorld)/32};
             if (view.altitude > 0) {
-                const double c = 1/std::hypot(1.,.96);
-                q = {width/2 + (c*(x-.96*y)-view.center)*scale, height/2 + zWorld*scale,
-                     .5-c*(.96*x+y)/4};
+                const double c = 1/std::hypot(1.,view.slope);
+                q = {width/2 + (c*(x-view.slope*y)-view.center)*scale, height/2 + zWorld*scale,
+                     .5-c*(view.slope*x+y)/4};
             }
         }
         if (snap > 0) {
@@ -50,7 +50,15 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         projected.push_back(q);
     }
     std::vector<Hit> result(w*h);
-    if (eye && !fixture.landing.empty()) {
+    if (eye && view.altitude > 0) {
+        // Ray intersection with the runway in CG-relative camera space.
+        for (int x = 0; x < w; ++x) {
+            const double screen = view.center + (x+.5-w/2)*double(view.width)/w;
+            const double depth = .5+(view.altitude*std::hypot(1.,view.slope)-view.slope*screen)/4;
+            result[x].depth = std::min(1., depth);
+        }
+        for (int y = 1; y < h; ++y) std::copy_n(result.begin(),w,result.begin()+y*w);
+    } else if (eye && !fixture.landing.empty()) {
         // Clip the camera's first hit at the runway, including partially buried tyres.
         for (int y = 0; y < h; ++y) {
             const double groundZ = (y+.5-h/2)*double(view.width)/(.6*w);
@@ -130,8 +138,12 @@ Fixture articulate(const std::filesystem::path& path) {
 View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     if (fixture.altitude > 0) {
         constexpr float light = .70710678f;
-        const float center = -.02f*fixture.altitude/std::hypot(1.f,.96f);
-        return {light,light,center,4.8f,0,1,0,fixture.altitude};
+        // Ease away from the beam during final approach so the aircraft
+        // does not hide its own shadow. Keep both centred during a bounce.
+        const float t = std::clamp((fixture.altitude-.35f)/1.75f,0.f,1.f);
+        const float slope = std::lerp(-.65f,.96f,t*t*(3-2*t));
+        const float center = -.5f*(1-slope)*fixture.altitude/std::hypot(1.f,slope);
+        return {light,light,center,4.8f,0,1,0,fixture.altitude,slope};
     }
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
@@ -211,11 +223,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 if (std::abs(rgb[k]-albedo[k]*(sample[1] == 0 ? .22f : 1.f)) > 1e-5f)
                     throw std::runtime_error("wrong Stik ground color");
             const double worldX = view.center + (x+.5-width/2)*view.width/width;
-            const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,.96)-.96*view.altitude : worldX;
+            const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
             const int u = int(std::floor((1+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
             const double tapX = ((2*u+1.)/side-1.)/view.light_y;
-            const double plane = view.altitude > 0 ? 1. : std::min(1., .5-tapX*view.light_x/4);
+            const double plane = std::min(1., .5-(tapX*view.light_x-view.altitude/view.light_y)/4);
             const bool shadow = inside && reference[v*side+u].depth < plane;
             const bool snappedShadow = inside && snapped[v*side+u].depth < plane;
             snappedGround += sample[1] != (snappedShadow ? 0.f : 1.f);

@@ -75,6 +75,7 @@ func _prepare(m: Dictionary) -> void:
 	_array("model_cg", PackedFloat64Array([m.cg_le[1], datum.model_y_thrust + m.cg_le[2],
 		datum.model_z_le + m.cg_le[0]]))
 	_fields("", m, "mass_kg")
+	_array("hull", m.crash_hull)
 	_fields("stage.", {gravity = G, density = Air.RHO_SEA_LEVEL,
 		ground_effect_reach = GroundEffect.reach(m)}, "gravity density ground_effect_reach")
 	_array("stage.inertia", m.inertia)

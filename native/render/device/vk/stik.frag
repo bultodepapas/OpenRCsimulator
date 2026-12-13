@@ -32,8 +32,7 @@ void main() {
             ivec2 tap = ivec2(texel);
             // Compare at the texel centre on the runway. A tyre can cross the plane.
             float u = ((float(tap.x) + 0.5) / size.x - 0.5) * draw.light.z;
-            float receiver = 0.5 - u * draw.light.x / (draw.light.y * draw.light.w);
-            if (height > 0.0) receiver = 1.0; // Entire receiver is behind the tight caster volume.
+            float receiver = 0.5 - (u * draw.light.x - height) / (draw.light.y * draw.light.w);
             float depth = texelFetch(depthMap, tap, 0).r;
             v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
         }
@@ -42,6 +41,7 @@ void main() {
     } else {
         // Diagnostic opaque material. The aircraft is a caster, not a scored receiver.
         vec3 n = normalize(cross(dFdx(world), dFdy(world)));
+        if (draw.vertices[1].z > 0.0 && world.y < -draw.vertices[1].z) discard;
         vec3 base = role == 0u ? vec3(0.86, 0.15, 0.035) :
                     role <= 3u ? vec3(0.055) : vec3(0.85, 0.72, 0.34);
         color = base * (0.25 + 0.75 * abs(dot(n, vec3(draw.light.xy, 0))));

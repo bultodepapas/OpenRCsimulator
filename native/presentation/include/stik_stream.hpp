@@ -4,10 +4,12 @@
 
 namespace shadows::stik {
 
-// Each STIKA1 record is a complete, intact, clear-air endpoint from one stock installation.
+// Complete intact endpoints from one stock installation. The first record
+// fixes either clear air (STIKA1) or the flat runway (STIKG1) for the stream.
 // One reused frame slot. Call next only after the previous GPU read retires.
 class FlightInput {
     Asset asset;
+    bool runway = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
 public:
     explicit FlightInput(const std::filesystem::path& path) : asset(path) {}

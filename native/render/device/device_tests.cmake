@@ -27,10 +27,12 @@ if(SHADOW_FLIGHT_STREAM)
         message(FATAL_ERROR "Missing SHADOW_FLIGHT_STREAM")
     endif()
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
-    add_test(NAME shadow_${SHADOW_DEVICE}_flight COMMAND Python3::Interpreter -B
-        "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
-        "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
-    set_tests_properties(shadow_${SHADOW_DEVICE}_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    foreach(scenario flight runway)
+        add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_${scenario} PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    endforeach()
 endif()
 if(SHADOW_STIK_FIXTURE)
     device_case(stik stik)

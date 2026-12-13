@@ -34,24 +34,29 @@ bool end(std::istream &row) {
 }
 
 struct Stream {
+	const bool runway;
 	stik::Airborne owner;
+	explicit Stream(bool flat) : runway(flat), owner(flat) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	double phase = 0;
+	std::array<double,3> spin{};
 	std::string deferred;
 	// In clocked view mode even stderr can be a stalled pipe. Retain only the
 	// last four refusals and report them after the session clock stops.
 	std::array<std::string,4> refusals;
 	size_t cursor = 0;
 
+	long line_limit() const { return view ? (runway ? 768 : 512) : 1600; }
+
 	void send(const std::string &line) {
 #if defined(__unix__) || defined(__APPLE__)
 		if (live) {
 			deferred = line;
-			if (telemetry_ok) telemetry_ok = stik::write_live(deferred, view);
+			if (telemetry_ok) telemetry_ok = stik::write_live(deferred, view, line_limit());
 			return;
 		}
 #endif
@@ -64,12 +69,22 @@ struct Stream {
 		row << std::setprecision(17);
 		if (view && publish) {
 			const auto state = owner.snapshot();
-			row << "STIKA1 " << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
+			// No intact visual for the accepted terminal point. The following
+			// input reports the guard. A later reset or restore has its own key.
+			if (state.guard != stik::Step::accepted) {
+				deferred.clear();
+				return;
+			}
+			row << (runway ? "STIKG1 " : "STIKA1 ") << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
 				<< state.tick << ' ' << kind;
 			for (int index : {0,1,2,6,7,8,9}) row << ' ' << state.body[index];
 			for (double angle : owner.angles()) row << ' ' << angle;
 			row << ' ' << state.inputs[3] << ' ' << owner.steering() << ' ' << phase;
 			for (double value : owner.model_cg()) row << ' ' << value;
+			if (runway) {
+				for (double value : spin) row << ' ' << value;
+				for (double value : state.travel) row << ' ' << value;
+			}
 			row << '\n';
 			send(row.str());
 			return;
@@ -101,20 +116,28 @@ struct Stream {
 	}
 
 	void fly(uint64_t id, const stik::Inputs &axes) {
+		const auto before = owner.snapshot().wheels;
 		switch (owner.step(axes)) {
-			case stik::Step::accepted:
+			case stik::Step::accepted: {
 				held = axes;
 				pilot_id = id;
 				++operation;
 				// Prescribed instantaneous blade presentation at every accepted tick.
 				// Advance even when the telemetry reader is stalled.
-				phase = std::fmod(phase + 2*std::numbers::pi*(owner.snapshot().aux[0]/60.0)*(1.0/240),
+				const auto state = owner.snapshot();
+				phase = std::fmod(phase + 2*std::numbers::pi*(state.aux[0]/60.0)*(1.0/240),
 					2*std::numbers::pi);
+				if (runway) for (size_t i = 0; i < spin.size(); ++i)
+					spin[i] = std::fmod(spin[i] - .5*(before[i]+state.wheels[i])*(1.0/240)/owner.radius(i),
+						2*std::numbers::pi);
 				receipt(id, true, true, "", "step");
 				return;
+			}
 			case stik::Step::invalid_input: receipt(id, false, false); return;
 			case stik::Step::held: receipt(id, false, false, "paused"); break;
 			case stik::Step::low_altitude: receipt(id, false, false, "low_altitude"); break;
+			case stik::Step::hull_contact: receipt(id, false, false, "hull_contact"); break;
+			case stik::Step::gear_limit: receipt(id, false, false, "gear_limit"); break;
 			case stik::Step::fault: receipt(id, false, false, "fault"); break;
 		}
 		pilot_id = 0;
@@ -156,6 +179,7 @@ struct Stream {
 		if (publish) {
 			++operation;
 			phase = 0;
+			spin.fill(0);
 		}
 		receipt(id, accepted, publish, reason, kind.c_str());
 	}
@@ -163,7 +187,9 @@ struct Stream {
 } // namespace
 
 int main(int argc, char **argv) {
-	Stream session;
+	const bool runway = argc > 1 && std::string_view(argv[1]) == "--runway";
+	if (runway) { --argc; ++argv; }
+	Stream session(runway);
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	session.view = mode == "--view" || mode == "--live-view";
