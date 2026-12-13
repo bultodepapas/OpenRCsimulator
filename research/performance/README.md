@@ -114,6 +114,24 @@ using native-renderer scene snapshots and alternating construction timings. Its
 [measurement report and commands](../../docs/research/visual-quality-implementation/L6c/tree-completion/optimization/woodland/README.md)
 define the retained baseline, quality tiers, resource-ownership checks and timing limits.
 
+## Home vehicle and paint switching
+
+Run a stock selection schedule through the Flight arrows, Vehicles rows or the open paint gallery. The timer starts at engine input dispatch. The report records card feedback, the first pre/post-draw with the matching visible model and camera, cache hits, request stages and draw gaps. Settled trials also follow the next two draws. The first row establishes the starting vehicle.
+
+For a rendered Linux checkout with its assets imported, use a fresh output directory.
+
+```bash
+run=$(mktemp -d)
+python3 research/performance/home_switch.py --suite paint > "$run/cases.jsonl"
+XDG_DATA_HOME="$run/result.json.profile" "$(app/get-godot.sh)" --path app --audio-driver Dummy \
+  --script "$PWD/research/performance/loading_probe.gd" -- \
+  --switch-cases="$run/cases.jsonl" --output="$run/result.json" --prefetch=scene_trim
+```
+
+On Windows set `APPDATA` to the absolute `<output>.profile` directory for the process. On macOS use a disposable [M1 project copy](../../docs/tools/macos-m1.md). In its `app/override.cfg`, set `[application]` and `config/name="openrc-switch-<digest>"`. The digest is the lowercase SHA-256 of the normalized absolute report path encoded in UTF-8, without a newline. This gives each run its own Godot user directory. Keep the application visible and run the checked runner around the engine command.
+
+The default `--switch-interval-ms=settled` waits for each model. For arrow bursts use the `forward` or `reverse` suite with `--switch-interval-ms=50` or `100`. The output records actual input intervals, superseded selections and the last result. Use `--switch-capture` in a separate diagnostic run. It saves first-draw and settled PNGs with the projected model rectangle. Compare the visible vehicle region before interpreting dispatch-to-draw timings as a visual improvement. These timings exclude physical input and panel scanout. [Paired Metal results and exact schedule](../../docs/research/menu-investigations/2026-12-13-home-switch-m1/README.md)
+
 ## Home/Fly loading and lake geometry
 
 `loading_probe.gd` uses the real Home Fly signal and End flight route, private settings
