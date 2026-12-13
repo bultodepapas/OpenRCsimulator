@@ -4,7 +4,7 @@
 
 ![The primary bow and faint secondary above the Club ridges under fair cumulus](cumulus.jpg)
 
-[Classic sky at 0 s](dry.jpg) · [Forming at 76 s](forming.jpg) · [Full mountain arc at 96 s](classic.jpg) · [Player controls and photographic references](../../../plans/solar-rainbows.md#a-classic-rainbow-over-the-mountains)
+[Classic sky at 0 s](dry.jpg) · [Forming at 76 s](forming.jpg) · [Full mountain arc at 96 s](classic.jpg) · [Fair cumulus with the shower gone](cumulus-dry.jpg) · [Player controls and photographic references](../../../plans/solar-rainbows.md#a-classic-rainbow-over-the-mountains)
 
 ## Capture and comparison
 
