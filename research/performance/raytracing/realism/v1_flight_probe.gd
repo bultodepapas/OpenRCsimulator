@@ -35,6 +35,17 @@ class Flight extends "res://main.gd":
 			return
 		var report := {"backend": backend, "full": full, "rate": 240, "frames": 0,
 			"source_sha256": FileAccess.get_sha256(source) if full else "", "samples": []}
+		var every_frame := OS.get_environment("OPENRC_RT_SEQUENCE") == "1"
+		var cut := OS.get_environment("OPENRC_RT_CUT")
+		if not cut.is_empty() and (cut not in ["pilot", "chase", "orbit"] or cut == _rig.view):
+			_fail_probe("Expected a different view for the camera cut")
+			return
+		report.sequence = every_frame
+		report.cut = cut
+		report.step_ticks = STRIDE
+		report.engine_sha256 = FileAccess.get_sha256(OS.get_executable_path())
+		report.device = RenderingServer.get_rendering_device().get_device_name()
+		report.arguments = OS.get_cmdline_user_args()
 		var prop_angle := 0.0
 		for tick in TICKS + 1:
 			if tick > 0:
@@ -57,6 +68,10 @@ class Flight extends "res://main.gd":
 					return
 			if tick % STRIDE != 0:
 				continue
+			if tick == TICKS / 2 and not cut.is_empty() and not _rig.set_view(cut):
+				_fail_probe("Camera cut was rejected")
+				return
+			_camera_dt = 0.0 if tick == 0 else STRIDE * sim.dt()
 			_t = sim.time()
 			var pose := _pose_of(sim.state)
 			_render_pose(pose, session.surfaces(), prop_angle)
@@ -71,11 +86,15 @@ class Flight extends "res://main.gd":
 						break
 			await RenderingServer.frame_post_draw
 			report.frames += 1
-			if tick % 120 == 0:
+			if every_frame or tick % 120 == 0:
 				var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
 				if (full and (not status.active or status.debug_flags != 3389128 or status.lit_instances <= 0 \
 						or not _ray_tracing.owns_aircraft())) or (not full and status.enabled):
 					_fail_probe("Wrong rendering mode at tick %d" % tick)
+					return
+				var rays := [status.samples, status.ambient_samples, status.specular_samples]
+				if full and _user_args().get("rt_realism") == "balanced" and rays != [4, 3, 1]:
+					_fail_probe("Wrong balanced samples at tick %d" % tick)
 					return
 				var image := get_viewport().get_texture().get_image()
 				var path := out.get_base_dir().path_join(str(tick) + ".png")
@@ -84,7 +103,8 @@ class Flight extends "res://main.gd":
 					return
 				report.samples.append({"tick": tick, "sha256": FileAccess.get_sha256(path),
 					"state": sim.state.to_byte_array().hex_encode(), "flags": status.debug_flags,
-					"lit": status.lit_instances, "camera": str(_camera.global_transform)})
+					"lit": status.lit_instances, "rays": rays, "view": _rig.view, "fov": _camera.fov,
+					"camera": str(_camera.global_transform), "transform": var_to_bytes(_camera.global_transform).hex_encode()})
 		if flight_log.stop() != OK:
 			_fail_probe(flight_log.failure)
 			return

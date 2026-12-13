@@ -101,6 +101,14 @@ func _test_arguments() -> void:
 	check("reduced keeps the combined hit path", reduced.rt_debug_flags == enabled.rt_debug_flags
 		and reduced.rt_specular_range == 100.0 and reduced.rt_apertures == "on" and reduced.rt_field == "on")
 	check("reduced ray counts", reduced.rt_samples == 4 and reduced.rt_ambient == 1 and reduced.rt_specular == 1)
+	var balanced := Session.comparison_args({"rt_realism": "balanced"}, true)
+	check("balanced changes only ambient rays from reduced", balanced == reduced.merged({
+		"rt_realism": "balanced", "rt_ambient": 3}, true))
+	var override := {"rt_realism": "balanced", "rt_samples": 12, "rt_ambient": 0, "rt_specular": 2,
+		"rt_field": "off", "rt_apertures": "off", "rt_specular_range": 10.0}
+	check("balanced respects individual switches", Session.comparison_args(override, true)
+		== override.merged({"rt_debug_flags": 3389128}))
+	check("balanced requires the research engine", Session.comparison_args(override, false) == override)
 	var manual := Session.comparison_args({"rt_realism": "reduced", "rt_samples": 8, "rt_ambient": 0}, true)
 	check("explicit sample counts survive", manual.rt_samples == 8 and manual.rt_ambient == 0)
 	var numeric := {"rt_realism": "combined", "rt_debug_flags": 0}
