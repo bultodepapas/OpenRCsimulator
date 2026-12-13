@@ -76,6 +76,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
+[Club profiling](../research/ray-tracing/VQ-RTL-E1/README.md) reduced peak marking time from 118 to 81 ms at noon and from 114 to 79 ms at night. PNGs repeated exactly on the same binary. Dynamic flight and render-thread costs remain open.
+
 **V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
 
 [Full F2 validation](../research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) now rejects malformed BLAS inputs before driver access. Uranio passed 105 checks with no Vulkan validation errors.

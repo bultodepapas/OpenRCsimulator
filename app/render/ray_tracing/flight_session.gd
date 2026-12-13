@@ -213,6 +213,8 @@ func start(request: Dictionary) -> Node:
 		return null
 	var tracer: Node = Controller.new()
 	tracer.name = "RayTracingController"
+	if developer and str(args.get("rt_profile", "")) == "on":
+		tracer.enable_frame_costs()
 	host.add_child(tracer)
 	controller = tracer
 	var sky_ambient: Variant = request.get("sky_ambient")

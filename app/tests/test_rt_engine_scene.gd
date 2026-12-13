@@ -217,6 +217,7 @@ func _initialize() -> void:
 func _run() -> void:
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	_test_fallback()
+	_test_frame_costs()
 	_test_debug_claim()
 	_test_reflection_field()
 	await _test_stik_marks()
@@ -279,6 +280,24 @@ func _marked(controller: FakeEngineController) -> Array:
 	var rids: Array = controller.marks.keys()
 	rids.sort()
 	return rids
+
+
+func _test_frame_costs() -> void:
+	var controller := FakeEngineController.new()
+	check("disabled timing has no frame ring", controller._costs == null and not controller.describe().has("cpu_profile"))
+	controller.enable_frame_costs()
+	var costs := controller._costs
+	check("empty profile", costs.report().retained == 0)
+	for i in costs.CAPACITY + 1:
+		costs.begin()
+		costs.add(costs.CLOTH, Time.get_ticks_usec() - (10000000 if i == 0 else 10))
+		costs.finish(Time.get_ticks_usec())
+	var profile: Dictionary = controller.describe().cpu_profile
+	check("bounded frame ring", profile.frames == costs.CAPACITY + 1 and profile.retained == costs.CAPACITY)
+	check("overwritten outlier and ordered percentiles", profile.microseconds.cloth.max < 10000000
+		and profile.microseconds.cloth.p95 >= profile.microseconds.cloth.p50 and profile.microseconds.cloth.p50 >= 10)
+	check("empty stages stay zero", profile.microseconds.marks.max == 0)
+	controller.free()
 
 
 func _test_debug_claim() -> void:

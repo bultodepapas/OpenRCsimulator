@@ -100,6 +100,56 @@ enum State { IDLE, BINDING, READY, ACTIVE, SUSPENDED, FAILED, RETIRED }
 ## otherwise the bind failure (`self_test_failed` when the runtime self-test refused this device).
 signal bind_finished(error: String)
 
+## E1 optional main-thread instrumentation. One bounded ring, allocated on request.
+## Stage totals overlap when a synchronous renderer query occurs within a stage.
+class FrameCosts:
+	const CAPACITY := 512
+	enum { TOTAL, WORLD, LIGHTS, CLOTH, RECONCILE, MARKS, SUBMIT, STATUS, POLL, STRIDE }
+	const NAMES := ["pre_draw", "static_world", "light_selection", "cloth", "reconcile",
+		"marks", "submission", "status_wait", "poll"]
+	var values := PackedInt64Array()
+	var frames := 0
+	var _row := -1
+
+	func _init() -> void:
+		values.resize(CAPACITY * STRIDE)
+
+	func begin() -> void:
+		_row = (frames % CAPACITY) * STRIDE
+		for i in STRIDE:
+			values[_row+i] = 0
+
+	func add(stage: int, start_us: int) -> void:
+		if _row >= 0:
+			values[_row+stage] += Time.get_ticks_usec() - start_us
+
+	func finish(start_us: int) -> void:
+		add(TOTAL, start_us)
+		_row = -1
+		frames += 1
+
+	func report() -> Dictionary:
+		var count := mini(frames, CAPACITY)
+		var result := {"frames": frames, "retained": count, "microseconds": {}}
+		if count == 0:
+			return result
+		for i in STRIDE:
+			var samples := PackedInt64Array()
+			for row in count:
+				samples.append(values[row*STRIDE+i])
+			samples.sort()
+			result.microseconds[NAMES[i]] = {"p50": samples[(count-1) >> 1],
+				"p95": samples[ceili(count*0.95)-1], "max": samples[count-1]}
+		return result
+
+
+var _costs: FrameCosts
+
+
+func enable_frame_costs() -> void:
+	_costs = FrameCosts.new()
+
+
 ## The controller bound to the engine's scene, if any (weak).
 static var _claim: WeakRef = null
 
@@ -484,7 +534,7 @@ func retire() -> void:
 
 func describe() -> Dictionary:
 	var status := _engine_status() if integrated else {}
-	return {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
+	var report := {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
 		"seam": "integrated" if integrated else "composite", "frames_submitted": _frames_submitted, "held": _held,
 		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
 			"reason": _caster_scene_reason},
@@ -505,6 +555,9 @@ func describe() -> Dictionary:
 			"ambient_energy": _environment.ambient_light_energy if _environment != null else 0.0,
 			"ambient_sky_contribution": _environment.ambient_light_sky_contribution if _environment != null else 0.0} if is_instance_valid(_sun) else {},
 		"effect_error": _effect.last_error if _effect != null else ""}
+	if _costs != null:
+		report["cpu_profile"] = _costs.report()
+	return report
 
 
 func _exit_tree() -> void:
@@ -586,7 +639,10 @@ func _engine_has_multimesh(status: Dictionary) -> bool:
 
 ## Main thread; waits for the render thread.
 func _engine_status() -> Dictionary:
+	var start := Time.get_ticks_usec() if _costs != null else 0
 	var status: Variant = _engine(&"openrc_rt_get_status")
+	if _costs != null:
+		_costs.add(FrameCosts.STATUS, start)
 	return status if status is Dictionary else {}
 
 
@@ -813,6 +869,16 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 
 ## Main thread, after every presentation update of the frame and before the viewport is drawn.
 func _pre_draw() -> void:
+	if _costs == null:
+		_prepare_draw()
+		return
+	_costs.begin()
+	var start := Time.get_ticks_usec()
+	_prepare_draw()
+	_costs.finish(start)
+
+
+func _prepare_draw() -> void:
 	match state:
 		State.BINDING:
 			if _bind_error != "":
@@ -834,7 +900,10 @@ func _pre_draw() -> void:
 			return
 	if state == State.BINDING:
 		return
+	var started := Time.get_ticks_usec() if _costs != null else 0
 	_check_static_world()
+	if _costs != null:
+		_costs.add(FrameCosts.WORLD, started)
 	if _commit_failed or (_effect != null and _effect.last_error != ""):
 		_fail(_effect.last_error if _effect != null and _effect.last_error != "" else "scene commit failed")
 		return
@@ -868,10 +937,14 @@ func _pre_draw() -> void:
 		state = State.READY
 		_confirmed_from = -1
 	_submit_frame(caster)
+	if _costs != null:
+		started = Time.get_ticks_usec()
 	if state == State.ACTIVE and _engine_scene != null:
 		_recheck_engine_scene()
 	if state == State.ACTIVE and _engine_ownership:
 		_poll_traced()
+	if _costs != null:
+		_costs.add(FrameCosts.POLL, started)
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
 		# Tracing must be seen running before the aircraft leaves the shadow maps; until then both draw.
@@ -963,7 +1036,10 @@ func _recheck_engine_scene() -> void:
 func _submit_frame(caster: DirectionalLight3D) -> void:
 	var lamps: Array[Dictionary] = []
 	if _lamps_supported():
+		var start := Time.get_ticks_usec() if _costs != null else 0
 		lamps = _select_lamps()
+		if _costs != null:
+			_costs.add(FrameCosts.LIGHTS, start)
 	if caster == null and lamps.is_empty() and not _ambient_wanted():
 		if _scene_live:
 			_stop_tracing()
@@ -1017,9 +1093,20 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	var started := Time.get_ticks_usec() if _costs != null else 0
 	if _motion_proxies != null:
 		_motion_proxies.update() # VQ-RT-S9: the cloth's stand-ins follow this frame's shape before the TLAS build
-	_engine_scene.mark_all(_static_nodes, _reconcile_static(), _static_batches)
+	if _costs != null:
+		_costs.add(FrameCosts.CLOTH, started)
+		started = Time.get_ticks_usec()
+	var exclusive := _reconcile_static()
+	if _costs != null:
+		_costs.add(FrameCosts.RECONCILE, started)
+		started = Time.get_ticks_usec()
+	_engine_scene.mark_all(_static_nodes, exclusive, _static_batches)
+	if _costs != null:
+		_costs.add(FrameCosts.MARKS, started)
+		started = Time.get_ticks_usec()
 	_scene_live = true
 	_submitted_light = caster
 	if caster != null:
@@ -1042,6 +1129,8 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 	if _emissive != null:
 		_emissive.update(_model, _emission_wanted())
 	_lamps = lamps
+	if _costs != null:
+		_costs.add(FrameCosts.SUBMIT, started)
 
 
 ## VQ-RT-N2b: the emission reaches the image only through specular rays that show hit colours (patch 0010).

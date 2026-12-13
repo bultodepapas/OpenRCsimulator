@@ -15,6 +15,7 @@ func _run() -> void:
 	CasterColor.clear_cache()
 	_test_base_material()
 	_test_texture()
+	_test_last_mip()
 	_test_shader_material()
 	_test_fallbacks()
 	_test_cache()
@@ -51,6 +52,28 @@ func _red_white_texture() -> ImageTexture:
 	image.set_pixel(0, 1, Color.WHITE)
 	image.set_pixel(1, 1, Color.RED)
 	return ImageTexture.create_from_image(image)
+
+
+func _test_last_mip() -> void:
+	# Three BC1 levels. Red at 4x4, green at 2x2, blue at 1x1.
+	var blocks := PackedByteArray()
+	blocks.resize(24)
+	blocks.encode_u16(0, 0xf800)
+	blocks.encode_u16(8, 0x07e0)
+	blocks.encode_u16(16, 0x001f)
+	var compressed := Image.create_from_data(4, 4, true, Image.FORMAT_DXT1, blocks)
+	var decoded := compressed.duplicate() as Image
+	check("decode BC1 reference", decoded.decompress() == OK)
+	var result: Variant = CasterColor._image_average(compressed)
+	check("compressed mip matches full decode", result is Color and _near(result, Color.BLUE)
+		and result == CasterColor._image_average(decoded))
+	check("source remains compressed and unchanged", compressed.is_compressed() and compressed.get_data() == blocks)
+	var rgba := Image.create(16, 8, false, Image.FORMAT_RGBA8)
+	rgba.fill(Color.GREEN)
+	rgba.generate_mipmaps()
+	rgba.set_pixel(0, 0, Color.RED)
+	check("non-square mip chain uses the last level", _near(CasterColor._image_average(rgba), Color.GREEN))
+	check("empty input", CasterColor._image_average(null) == null)
 
 
 func _test_base_material() -> void:
