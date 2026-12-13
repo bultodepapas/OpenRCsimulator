@@ -24,10 +24,10 @@ def snapshot(file):
     return sha256(pixels).hexdigest()
 
 
-def render(directory, host, source, frames, options):
+def render(directory, host, source, mode, frames, options):
     file = directory / "Xvfb_screen0"
     command = ["xvfb-run", "-a", "-s", f"-screen 0 1920x1080x24 -fbdir {directory}",
-               host, source, "flight", *options]
+               host, source, mode, *options]
     hashes = []
     transcript = []
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -71,15 +71,17 @@ def render(directory, host, source, frames, options):
 
 
 def main():
-    producer, host, source = sys.argv[1:]
+    producer, host, source, *modes = sys.argv[1:]
+    require(modes in ([], ["flight-contact"]), "unexpected viewer")
+    mode = modes[0] if modes else "flight"
     frames = approach(producer)
     with TemporaryDirectory() as scratch:
         root = Path(scratch)
         left, right = root/"checked", root/"direct"
         left.mkdir()
         right.mkdir()
-        checked = render(left, host, source, frames, [])
-        direct = render(right, host, source, frames, ["--present"])
+        checked = render(left, host, source, mode, frames, [])
+        direct = render(right, host, source, mode, frames, ["--present"])
     require(checked == direct and len(checked) == 12, "direct output differs from checked output")
     require(len(set(direct)) >= 5 and direct[1] != direct[2] and direct[4] == direct[5] and
             direct[7] == direct[8] and direct[0] == direct[6] == direct[9] == direct[11],

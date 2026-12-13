@@ -55,10 +55,12 @@ public:
 #endif
     }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
-    void rendered(std::ostream& out, unsigned stamp, unsigned casterDraws, unsigned eyeDraws) const {
+    void rendered(std::ostream& out, unsigned stamp, unsigned casterDraws, unsigned eyeDraws, unsigned groundDraws) const {
         if (casterDraws==0 || eyeDraws!=casterDraws+1)
             throw std::runtime_error("incomplete direct Stik draw");
-        out << "submitted=" << stamp << " caster_draws=" << casterDraws << " eye_draws=" << eyeDraws
+        out << "submitted=" << stamp;
+        if (groundDraws) out << " ground_draws=" << groundDraws;
+        out << " caster_draws=" << casterDraws << " eye_draws=" << eyeDraws
             << " color_targets=1 readback_bytes=0\n";
         feed.report(out, stamp, false);
     }

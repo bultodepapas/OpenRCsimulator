@@ -225,7 +225,7 @@ struct Host {
     static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
     static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
-    Host(const stik::Fixture* model, bool off, bool split, bool sectors, bool horizon,
+    Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
          std::string_view fault, bool direct) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
@@ -248,7 +248,7 @@ struct Host {
         if (!direct) {
             record = texture(device,MTLPixelFormatRGBA32Float,width,height);
             diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
-            const size_t bytes = model || sectors ? actorOffset+(model && split ? mapPixels*sizeof(float) : 0) : maxProbes*512;
+            const size_t bytes = model || sectors ? actorOffset+(model && split && !ground ? mapPixels*sizeof(float) : 0) : maxProbes*512;
             readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
             require(readback != nil,"missing readback buffer");
         }
@@ -256,7 +256,8 @@ struct Host {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
             shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
-            if (split) inset = texture(device,MTLPixelFormatDepth32Float,model ? side : 512,model ? side : 512,true);
+            if (split) inset = texture(device,MTLPixelFormatDepth32Float,ground ? width : model ? side : 512,
+                                       ground ? height : model ? side : 512,true);
         }
         if (model) mesh.install(device,*model,fault == "wire");
     }
@@ -289,7 +290,10 @@ struct Host {
         }
         unsigned draws = 0;
         if (mesh.vertices) {
-            if (!display && actor) params.light[2] = params.inset[2];
+            if (!display && actor) {
+                if (params.flags[0]) params.light[2] = params.inset[2];
+                else params.flags[3]=10;
+            }
             [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:1];
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
@@ -341,7 +345,7 @@ struct Host {
         };
         if (mesh.vertices || sectors) {
             region(map,0,0,side,side,0,side*4);
-            if (mesh.vertices && inset) region(inset,0,0,side,side,actorOffset,side*4);
+            if (mesh.vertices && inset && trial.draw.flags[0]) region(inset,0,0,side,side,actorOffset,side*4);
             region(diagnostic,0,0,width,height,diagnosticOffset,width*8);
             region(record,0,0,width,height,recordOffset,width*16);
         } else {
@@ -358,13 +362,15 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
          const std::filesystem::path& directory, bool direct) {
-    require(!direct || mode=="flight" || mode=="flight-north","direct output requires flight");
+    const bool airborne = mode=="flight" || mode=="flight-north" || mode=="flight-contact" || mode=="flight-contact-north";
+    require(!direct || airborne,"direct output requires flight");
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool paired = mode=="apron-split";
-    const bool split = paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
+    const bool ground = groundPass(mode);
+    const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool apron = paired || mode == "apron";
     const bool landing = mode == "landing";
     Tape tape;
@@ -374,20 +380,20 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     if (mode.starts_with("phase-")) {
         require(directory.empty() && (fault.empty() || fault=="shift" || fault=="collapse"),"invalid phase options");
         atlas.emplace(path,mode,model.emplace());
-    } else if (mode == "flight" || mode == "flight-north") {
+    } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
-        feed.emplace(path,mode == "flight-north",direct);
+        feed.emplace(path,mode.ends_with("-north"),direct);
         feed->next(model.emplace());
         model->receive = true;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-    } else if (apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
-        require(fault.empty() || (paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+    } else if (ground || apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
+        require(fault.empty() || (ground ? fault=="old-map" : paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
         model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-        model->receive = apron || mode=="self";
+        model->receive = ground || apron || mode=="self";
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
@@ -405,7 +411,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,sectors,horizon,fault,direct);
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct);
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible);
@@ -448,8 +454,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
             const unsigned required=sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-            require(actorDraws == (paired ? required-1 : cascade ? required : actor ? 2u : 0u) &&
-                    worldDraws+actorDraws == (cascade ? 2*required : required),
+            require(actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
+                    worldDraws+actorDraws == ((cascade || ground) ? 2*required : required),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
             const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
@@ -467,7 +473,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 throw std::runtime_error(commands.error.localizedDescription.UTF8String);
             if (direct) {
                 require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
-                feed->rendered(std::cout,stamp,worldDraws,eyeDraws);
+                feed->rendered(std::cout,stamp,worldDraws,eyeDraws,actorDraws);
                 if (visible) window.confirm(stamp,drawableID,receipt);
                 continue;
             }

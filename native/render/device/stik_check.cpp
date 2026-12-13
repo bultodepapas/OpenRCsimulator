@@ -59,10 +59,11 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
 
 // Independent binary64 orthographic projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
-enum class Layer { Combined, Aircraft, Field };
+enum class Layer { Combined, Aircraft, Field, Runway };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
                         Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference) {
-    const int w = eye ? width : side, h = eye ? height : side;
+    const bool runway=layer==Layer::Runway;
+    const int w = eye || runway ? width : side, h = eye || runway ? height : side;
     std::vector<Point> projected;
     projected.reserve(fixture.frames[pose].size());
     for (auto p : fixture.frames[pose]) {
@@ -76,7 +77,13 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
              !fixture.soft && y + view.altitude < -.01))
             throw std::runtime_error("incomplete Stik coverage");
         Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
-        if (eye) {
+        if (runway) {
+            const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
+            const double screen=(ground+view.slope*view.altitude)/std::hypot(1.,view.slope);
+            const double scale=width/double(view.width);
+            q={width/2+(screen-view.center)*scale,height/2+zWorld*(view.altitude>0 ? 1. : .6)*scale,
+               1-(y+view.altitude)/128};
+        } else if (eye) {
             const double scale = width/double(view.width);
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
                  .5 - (.6*y+.8*zWorld)/32};
@@ -97,7 +104,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             q.x = quantize(q.x);
             q.y = quantize(q.y);
         }
-        if (!(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
+        if (!runway && !(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
             throw std::runtime_error("clipped Stik projection");
         projected.push_back(q);
     }
@@ -120,7 +127,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     const auto& idx = fixture.indices;
     auto range = fixture.surfaces.begin();
     for (size_t i = 0; i < idx.size(); i += 3) {
-        if (layer!=Layer::Combined && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
+        if (!runway && layer!=Layer::Combined && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
         auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
         const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
         const double det = bx*cy - by*cx;
@@ -139,8 +146,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             if (det < 0) std::swap(p,q);
             return p.y > q.y || (p.y == q.y && p.x < q.x);
         };
-        const int x0 = int(std::min({a.x,b.x,c.x})), x1 = int(std::max({a.x,b.x,c.x}));
-        const int y0 = int(std::min({a.y,b.y,c.y})), y1 = int(std::max({a.y,b.y,c.y}));
+        const int x0=std::max(0,int(std::min({a.x,b.x,c.x}))), x1=std::min(w-1,int(std::max({a.x,b.x,c.x})));
+        const int y0=std::max(0,int(std::min({a.y,b.y,c.y}))), y1=std::min(h-1,int(std::max({a.y,b.y,c.y})));
         for (int y = y0; y <= y1; ++y) {
             for (int x = x0; x <= x1; ++x) {
                 const double dx = x+.5-a.x, dy = y+.5-a.y;
@@ -399,6 +406,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const auto camera = raster(fixture, pose, view, true);
     const auto snappedEye = raster(fixture, pose, view, true, grid);
     const auto snapped = raster(fixture, pose, view, false, grid);
+    std::vector<Hit> ground,gridGround;
+    unsigned originalErrors=0;
+    if (view.ground) {
+        ground=raster(fixture,pose,view,false,0,Layer::Runway);
+        gridGround=raster(fixture,pose,view,false,grid,Layer::Runway);
+    }
     std::vector<Hit> field, actor, gridField, gridActor;
     std::vector<float> combined;
     auto depth = fieldDepth;
@@ -575,6 +588,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                     rounded = float(snapped[tap].depth>=plane);
                 }
             }
+            if (view.ground) {
+                const auto k=y*width+x;
+                originalErrors+=ideal!=float(ground[k].depth>=1);
+                ideal=float(ground[k].depth>=1);
+                rounded=float(gridGround[k].depth>=1);
+            }
             snappedGround += sample[1] != rounded;
             blocked += sample[1] == 0;
             wrongGround += sample[1] != ideal;
@@ -584,6 +603,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const auto& sample = fixture.landing.at(pose);
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
+    if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
                   << " joint_mesh=" << jointHits << " both=" << both << " field_only=" << fieldOnly << " actor_only=" << actorOnly;
@@ -625,6 +645,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
     for (size_t r = 1; r < roles; ++r)
         if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost Stik part depth");
+    if (view.ground && (snappedGround>80 || wrongGround>500))
+        throw std::runtime_error("Stik runway projection mismatch");
     if (snappedDiff > 8 || snappedGround > 80)
         throw std::runtime_error("Stik raster mismatch");
     if (visible < 1000 || blocked < 1000 || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)

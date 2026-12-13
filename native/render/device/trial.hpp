@@ -255,6 +255,9 @@ inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
     return result;
 }
 
+inline bool groundPass(std::string_view mode) {
+    return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north";
+}
 inline bool splitFault(std::string_view fault) {
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
 }
@@ -341,6 +344,11 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
     trial.draw.flags[3] = fault == "reverse-depth" ? 4u : fault == "reverse" ? 3u :
         fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
+    if (groundPass(mode)) {
+        projection.ground=true;
+        trial.draw.flags[3] = fault=="old-map" ? 0u : 9u;
+        return true;
+    }
     if (fault=="shift") trial.draw.vertices[0][2] += 1.f/2048;
     if (mode=="apron") trial.draw.flags[3] = fault=="roof" ? 5u : fault=="flat" ? 6u : 0u;
     if (mode=="apron-split") {

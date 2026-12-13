@@ -19,6 +19,15 @@ void main() {
     vec3 uvz = lightPosition(p);
     gl_Position = vec4(2.0 * uvz.xy - 1.0, uvz.z, 1.0);
     if (draw.flags.w == 5u && vertex.w == 8.0) gl_Position = vec4(2, 2, 2, 1);
+    if (draw.flags.w == 10u) {
+        float h = p.y + draw.vertices[1].z;
+        vec2 plane = vec2(p.x-h*draw.light.x/draw.light.y, 0.6*p.z);
+        if (draw.vertices[1].z>0.0) {
+            plane.x = plane.x*draw.vertices[2].x + draw.vertices[1].z*draw.vertices[2].y;
+            plane.y = p.z;
+        }
+        gl_Position = vec4(2.0*(plane-draw.eye.xy)*draw.eye.zw, 1.0-h/128.0, 1.0);
+    }
     // Fault at first contact removes only the strut from the shadow pass.
     if (draw.flags.w == 2u && vertex.w == 5.0) gl_Position = vec4(2, 2, 2, 1);
 #else

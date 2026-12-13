@@ -204,6 +204,22 @@ Limit each crop to 9,000 triangles, 32,768 grid tiles, 524,288 links, 250 millio
 
 The 5° +X wire control recovers all 225 stable pixels after refinement at 512². A denied refinement reproduces the original loss. The coarse non-gear term can still suppress the nose tire under +Z light. Retain the ambiguity and gap gates. This CPU result carries no speed, GPU or pilot qualification.
 
+## Runway projection
+
+Run `shadow_lab native/assets/stik.asset contact` for the 19 [self-shadow views](#stik-self-shadow). For a [runway session](#runway-view) use `flight-contact` or `flight-contact-north` with the corresponding stream. Both accept [direct presentation](#direct-presentation). For example, from the installation root run the following and enter numbered commands.
+
+```sh
+bin/stik_stream --soft --live-view | bin/shadow_lab share/openrc/stik.asset flight-contact --present
+```
+
+Keep the aircraft map for self-shadow. Draw the same five batches again with the same face policy into a separate D32 target at output resolution. For each vertex at height h above the horizontal runway, shift X by −h times the light X/Y ratio. Project this ground point with the eye transform. Use depth 1 − h/128 and strict less against clear depth one to exclude buried geometry. Heights within about 4 µm of contact can round to the clear depth. Read the corresponding texel only on visible runway pixels. Raw added depth costs 7.91 MiB at 1920×1080 and 15.625 MiB at 2560×1600.
+
+Compare device visibility with two CPU projections using continuous and grid-rounded vertex coordinates. Allow 500 and 80 differing pixels respectively. `tile_reference_errors` compares the conventional ideal map to continuous projection. `ground_errors` compares device output to that projection. The [session check](tests/shadows/contact.py) requires the latter count below half the former for each pose, including a lowered aircraft, both headings, strike, hold and reset. `contact --fault=old-map` samples the original map and must fail. At 1080p on software Vulkan, the intact and broken views at tick 4708 each differed by one pixel, against 468 and 447 for the ideal map.
+
+On 13 December 2026 the installed M1 viewer with Metal API validation delivered 18 presentation callbacks at 2560×1600 on the scaled desktop. The clocked command reached tick 113, paused, redrew and reset. The viewer coalesced 98 steps. Each draw used one color target with no readback.
+
+This single-sample full-aircraft experiment assumes one flat receiver and a hard light. It leaves general field reception, subpixel coverage, temporal gaps and cost on target devices open. The [bounded gear refinement](#bounded-gear-refinement) remains a separate CPU experiment.
+
 ## Receiver cuts
 
 Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.

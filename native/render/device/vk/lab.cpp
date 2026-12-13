@@ -81,7 +81,7 @@ UniqueShaderModule shader(Device device, const char *name) {
     return device.createShaderModuleUnique({{}, words.size_bytes(), words.data()});
 }
 
-enum class Pass { Eye, World, Actor };
+enum class Pass { Eye, World, Actor, Ground };
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
                         const char *fragment = nullptr, bool indexed = false, bool direct = false) {
@@ -94,7 +94,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
         frag = shader(device, fragment);
         modules.emplace_back(PipelineShaderStageCreateFlags{}, ShaderStageFlagBits::eFragment, *frag, "main");
     }
-    const auto extent = pass == Pass::Actor && !indexed ? actorTile : lightPass ? tile : screen;
+    const auto extent = pass == Pass::Ground ? screen : pass == Pass::Actor && !indexed ? actorTile : lightPass ? tile : screen;
     Rect2D scissor({}, extent);
     Viewport viewport(0, 0, float(extent.width), float(extent.height), 0, 1);
     VertexInputBindingDescription binding(0, sizeof(stik::Vertex), VertexInputRate::eVertex);
@@ -188,9 +188,10 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     for (auto output : outputs)
         colours.emplace_back(output, ImageLayout::eColorAttachmentOptimal, ResolveModeFlagBits::eNone, ImageView{},
                              ImageLayout::eUndefined, AttachmentLoadOp::eClear, AttachmentStoreOp::eStore);
-    cmd.beginRendering({{}, {{}, pass == Pass::Actor && !batch ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
+    cmd.beginRendering({{}, {{}, pass == Pass::Ground ? screen : pass == Pass::Actor && !batch ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
     cmd.bindPipeline(PipelineBindPoint::eGraphics, pipelineHandle);
     if (batch) {
+        if (pass==Pass::Ground) draw.flags[3]=10;
         if (pass==Pass::Actor) draw.light[2] = draw.inset[2];
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
@@ -281,7 +282,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool paired = mode=="apron-split";
-    const bool split = paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
+    const bool ground = groundPass(mode);
+    const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     if (!glfwInit())
         throw Unavailable("no display");
     struct End {
@@ -381,7 +383,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         map.create(gpu, *device, depth, tile, usage);
         sampler = device->createSamplerUnique({});
         if (split)
-            actor.create(gpu, *device, depth, paired ? tile : actorTile, usage);
+            actor.create(gpu, *device, depth, ground ? screen : paired ? tile : actorTile, usage);
         const uint32_t n = split ? 2 : 1;
         constexpr auto type = DescriptorType::eCombinedImageSampler;
         std::vector<DescriptorSetLayoutBinding> bindings;
@@ -401,14 +403,15 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
+                        ground ? (direct ? "stik_ground_present" : "stik_ground") :
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit", model != nullptr, direct);
     UniquePipeline shadow, inset, worldOnly;
     if (!off)
         shadow = pipeline(*device, *layout, format.format, Pass::World, nullptr, model != nullptr);
     if (split) {
-        inset = pipeline(*device, *layout, format.format, Pass::Actor, nullptr, paired);
-        if (!paired) worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
+        inset = pipeline(*device, *layout, format.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
+        if (!paired && !ground) worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
     }
     UniqueDeviceMemory memory;
     MeshBatch mesh;
@@ -488,7 +491,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 };
                 worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, Pass::World);
                 if (actorPass) {
-                    actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, Pass::Actor);
+                    actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, ground ? Pass::Ground : Pass::Actor);
                     if (fault == "omit") trial.draw.inset[2] = 0;
                 }
                 cmd.bindDescriptorSets(PipelineBindPoint::eGraphics, *layout, 0, set, {});
@@ -500,8 +503,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             attachment(cmd, images[id], false);
             const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
-            if (actorDraws != (paired ? required-1 : cascade ? required : actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != (cascade ? 2*required : required))
+            if (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
+                worldDraws + actorDraws != ((cascade || ground) ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
@@ -532,7 +535,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (direct) {
                 if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
                     throw std::runtime_error("unexpected direct readback");
-                feed->rendered(std::cout,stamp,worldDraws,eyeDraws);
+                feed->rendered(std::cout,stamp,worldDraws,eyeDraws,actorDraws);
                 continue;
             }
             if (model || sectors) {
@@ -590,8 +593,8 @@ int main(int argc, char **argv) try {
     }
     const bool landing = mode == "landing";
     const bool direct = option=="--present";
-    if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
-        shadows::stik::FlightPipe feed(argv[1],mode == "flight-north",direct);
+    if ((mode == "flight" || mode == "flight-north" || mode=="flight-contact" || mode=="flight-contact-north") && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
+        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct);
         shadows::stik::Fixture model;
         feed.next(model);
         model.receive = true;
@@ -603,12 +606,12 @@ int main(int argc, char **argv) try {
     }
     const bool paired = mode=="apron-split";
     const bool apron = paired || mode == "apron";
-    const bool modelFault = paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
+    const bool modelFault = mode=="contact" ? fault=="old-map" : paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
-    const bool authored = apron || mode == "asset" || mode == "sided" || mode == "self";
+    const bool authored = mode=="contact" || apron || mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
         auto model = authored ? shadows::stik::articulate(argv[1],mode!="asset",apron) : shadows::stik::read(argv[1], landing);
-        model.receive = apron || mode=="self";
+        model.receive = mode=="contact" || apron || mode=="self";
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
