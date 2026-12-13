@@ -17,6 +17,14 @@ def club_state(trial, candidate, reduced, lake, ambient=1, field_budget="", wate
     if (scene["output"] != output or scene["scale"] != 1 or scene["msaa"] != 4
             or scene["seed"] != "VQ-RTL" or scene["time"] != 1.5 or not scene["model"] or not scene["camera"]):
         raise ValueError("Unexpected Club scene")
+    if water_owner:
+        lighting = scene["lighting"]
+        expected = ("--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level "
+                    "--rt=full --rt_field=on --rt_specular_range=100 --rt_apertures=on --engine_shadows "
+                    "--time-of-day=08:00 --rt_quality=high").split()
+        if (sorted(lighting["arguments"]) != sorted(expected) or not lighting["sun"] or not lighting["color"]
+                or lighting["energy"] <= 0 or not lighting["wind"] or lighting["shadows"] is not True):
+            raise ValueError("Unexpected lake lighting")
     stable = {}
     for key in ("before", "after"):
         status = trial[key]

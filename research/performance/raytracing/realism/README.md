@@ -61,7 +61,7 @@ Stage [the water comparison](v2_lake_probe.gd) beside the Club probe. Use the la
 * Run the control with `OPENRC_LAKE_REFLECTIONS=planar` and `--rt_debug_flags=3356360`. Each tagged interval starts at the active 960×540 reflection viewport and ends after the main viewport. Reject missing or unordered timestamps.
 * Unset `OPENRC_LAKE_REFLECTIONS` and use `--rt_debug_flags=3389128` for traced water with the static probe available. Time only the main viewport. Both arms verify the water material and probe mask before and after the tape.
 
-Use `viewport_cost.py --water-owner` on the alternating pairs in launch order. This measures the marginal viewport change with the lit scene running in both arms. It excludes work outside those intervals and cannot qualify the cost over Off.
+Use `viewport_cost.py --water-owner` on the alternating pairs in launch order. The reader requires the fixed arguments above and compares sun transform, colour, energy, shadow state and rendered wind across all reports. The earlier Club tapes depend on their launch records for time of day and weather. This measures the marginal viewport change with the lit scene running in both arms. It excludes work outside those intervals and cannot qualify the cost over Off.
 
 ### Timing files
 
