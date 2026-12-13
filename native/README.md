@@ -51,7 +51,7 @@ ctest --test-dir "$work/metal" -C Release --output-on-failure --no-tests=error
 "$work/metal/render/device/metal/shadow_lab" "$work/landing/stik.bin" landing --frames="$work/retina-frames"
 ```
 
-The Metal suite enables API validation and requires its startup marker. Use a second build with `SHADOW_RETINA=OFF` for 1920×1080. The Retina build uses 2560×1600 internal pixels. Both render offscreen by default, with no drawable or physical output. For an unlocked desktop use `--window` instead of a capture or fault argument to present through AppKit and CAMetalLayer. The host checks the drawable size and waits for GPU completion. Presentation feedback and actual display cadence remain unmeasured. This lab uses no MetalFX.
+The Metal suite enables API validation and requires its startup marker. Use a second build with `SHADOW_RETINA=OFF` for 1920×1080. The Retina build uses 2560×1600 internal pixels. Both render offscreen by default, with no drawable or physical output. For an unlocked desktop use `--window` instead of a capture or fault argument to present through AppKit and CAMetalLayer. The host checks the drawable size and GPU completion. Windowed runs independently require a Metal presentation callback per verified submission. This lab uses no MetalFX.
 
 The devices share [probe selection, split fitting and depth checks](render/device/trial.hpp). A probe must match either the ideal world-map depth or the depth interpolated after snapping the horizontal edge coordinates to 1/256 texel, within 0.000002 normalized depth. For example, the 5° control at 1080p yields about 0.46654438 and 0.46654861 respectively. A constant 0.5 fails. The close PCF probe is 1.5 pixels inside the edge. Its expected visibility is 0.375 at 1920 pixels wide and 0.40625 at 2560. The Stik checker uses the reported Vulkan subpixel precision and tests a 1/256 grid hypothesis on Metal.
 
@@ -66,6 +66,19 @@ On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 pas
 | Linux software Vulkan 1920×1080 | 6 | 2 | 2 | 1 | 9 |
 
 The Mac desktop was locked. Its window path remains unverified. Runs include readback and validation overhead. Keep them out of performance comparisons.
+
+### Window feedback
+
+On an unlocked M1 desktop with the intended output available, run the [connected check](tests/shadows/flight.py) against a [relocated build](#relocatable-diagnostic).
+
+```bash
+python3 -B native/tests/shadows/flight.py "$work/lab/bin/stik_stream" "$work/lab/bin/shadow_lab" \
+  "$work/lab/share/openrc/stik.asset" metal --window
+```
+
+Join `verified` and `presented` by the submission number. The first carries the accepted input and operation, the second the drawable ID and Metal host time in seconds. Each callback owns only its own result. A zero timestamp, wrong drawable, three-second callback timeout, suspended or fully occluded window, or regressed [display order](render/device/display.hpp) fails the diagnostic. The one-slot host waits for feedback while pumping AppKit. This path is for correctness checks. It cannot qualify throughput or physical input latency.
+
+On 13 December 2026 the callback code compiled on M1. The offscreen suites passed 71/71 at each resolution and checked that no display receipts appeared. Linux software Vulkan passed 72/72 and CPU ASan/UBSan passed 41/41. The [ordering test](tests/shadows/display.cpp) uses synthetic timestamps. No run here establishes a visible callback.
 
 ## Relocatable diagnostic
 

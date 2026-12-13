@@ -1,4 +1,5 @@
 """Scripted commands through two concurrently running standalone processes. No pose tape."""
+import math
 import os
 from pathlib import Path
 import re
@@ -26,14 +27,15 @@ def require(condition, reason):
 
 
 def main():
-    producer, host, source, device = sys.argv[1:]
+    producer, host, source, device, *options = sys.argv[1:]
+    require(not options or (device == "metal" and options == ["--window"]), "invalid viewer option")
     env = os.environ.copy()
     if device == "metal":
         env["MTL_DEBUG_LAYER"] = "1"
     with subprocess.Popen([producer, "--live-view"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE) as owner:
         try:
-            with subprocess.Popen([host, source, "flight"], env=env, stdin=owner.stdout,
+            with subprocess.Popen([host, source, "flight", *options], env=env, stdin=owner.stdout,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as consumer:
                 owner.stdout.close()
                 try:
@@ -58,6 +60,19 @@ def main():
     require(not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", result), "GPU validation failed")
     if device == "metal":
         require("Metal API Validation Enabled" in result, "no Metal validation")
+        reports = [line for line in result.splitlines() if line.startswith("presented=")]
+        if options:
+            require(len(reports) == len(expected) and "Metal presentation callbacks verified" in result,
+                    "missing Metal display feedback")
+            previous, last = -1, 0.
+            for stamp, line in enumerate(reports, 1):
+                fields = dict(field.split("=") for field in line.split())
+                drawable, shown = int(fields["drawable"]), float(fields["host_seconds"])
+                require(int(fields["presented"]) == stamp and drawable > previous and
+                        math.isfinite(shown) and shown > last, "invalid Metal display feedback")
+                previous, last = drawable, shown
+        else:
+            require(not reports and "offscreen, display unmeasured" in result, "false display receipt")
     print("PASS scripted live pipe, two held refusals and five verified frames via", Path(host).name)
 
 
