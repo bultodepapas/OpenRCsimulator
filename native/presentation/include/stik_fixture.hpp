@@ -16,6 +16,7 @@ struct Endpoint {
 struct Fixture {
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
     bool receive = false; // Score the aircraft as an opaque receiver.
+    std::uint32_t fieldStart = 0; // First static index in the combined trial, zero for aircraft only.
     bool soft = false; // The physical hull can sink into the plane before a terminal hold.
     std::vector<Endpoint> landing;
     std::string digest;

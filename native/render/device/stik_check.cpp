@@ -17,6 +17,7 @@ struct Hit { double depth = 1; unsigned role = 7; int witness = -1; };
 
 // Use deformed edges independently of fragment derivatives after sidedness rejection.
 Point normal(View view, Vertex a, Vertex b, Vertex c) {
+    if (a.role>7) view.heading = 1;
     auto edge = [&](Vertex v) {
         return Point{(double(v.x)-a.x)*view.heading,double(v.y)-a.y,(double(v.z)-a.z)*view.heading};
     };
@@ -45,7 +46,8 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
     const int i = int(std::floor((1+p.x*ly-p.y*lx)*side/2));
     const int j = int(std::floor((1+p.z)*side/2));
     if (i<0 || j<0 || i>=side || j>=side) throw std::runtime_error("Stik receiver outside map");
-    const double at = (double(a.x)*n.x+double(a.z)*n.z)*view.heading + n.y*(double(a.y)+view.lift) +
+    const double at = a.role>7 ? double(a.x)*n.x+double(a.y)*n.y+double(a.z)*n.z :
+                      (double(a.x)*n.x+double(a.z)*n.z)*view.heading + n.y*(double(a.y)+view.lift) +
                       n.z*view.travel;
     const double along = (at-(n.x*ly-n.y*lx)*((2*i+1.)/side-1)-n.z*((2*j+1.)/side-1))/(n.x*lx+n.y*ly);
     const double z = .5-along/4;
@@ -60,9 +62,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     std::vector<Point> projected;
     projected.reserve(fixture.frames[pose].size());
     for (auto p : fixture.frames[pose]) {
-        const double x = double(p.x)*view.heading;
-        const double zWorld = double(p.z)*view.heading + view.travel;
-        const double y = double(p.y) + view.lift;
+        const double x = p.role>7 ? p.x : double(p.x)*view.heading;
+        const double zWorld = p.role>7 ? p.z : double(p.z)*view.heading + view.travel;
+        const double y = p.role>7 ? p.y : double(p.y) + view.lift;
         double u = x*double(view.light_y) - y*view.light_x;
         double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
         if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 ||
@@ -165,7 +167,7 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
 } // namespace
 
 // Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
-Fixture articulate(const std::filesystem::path& path, bool sided) {
+Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     Asset asset(path);
     Fixture model;
     model.digest = Asset::digest;
@@ -181,6 +183,19 @@ Fixture articulate(const std::filesystem::path& path, bool sided) {
         p.wheelAngle = {7*t,8*t,9*t};
         p.compression = {.018f*t,.008f*t,.06f*t};
         asset.positions(p, model.frames.emplace_back());
+    }
+    if (apron) {
+        model.fieldStart = uint32_t(model.indices.size());
+        auto quad = [&](Vertex a, Vertex b, Vertex c, Vertex d) {
+            const auto n = uint32_t(model.frames.front().size());
+            for (auto& frame : model.frames) frame.insert(frame.end(),{a,b,c,d});
+            model.surfaces.push_back({uint32_t(model.indices.size()),6,true});
+            model.indices.insert(model.indices.end(),{n,n+1,n+2,n,n+2,n+3});
+        };
+        // Stationary shelter roof, sloped apron and angled side panel.
+        quad({.88f,.89f,-.26f,8},{1.26f,.89f,-.26f,8},{1.26f,.89f,.26f,8},{.88f,.89f,.26f,8});
+        quad({-1.18f,.03f,-.37f,9},{-.83f,.20f,-.37f,9},{-.83f,.20f,.37f,9},{-1.18f,.03f,.37f,9});
+        quad({1.02f,.16f,-.22f,10},{1.14f,.16f,.22f,10},{1.14f,.89f,.22f,10},{1.02f,.89f,-.22f,10});
     }
     return model;
 }
@@ -199,15 +214,23 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     }
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
-    for (auto p : fixture.frames.at(pose)) minY = std::min(minY, p.y);
+    float front = 1, back = -1;
+    for (auto p : fixture.frames.at(pose)) if (p.role<7) {
+        minY = std::min(minY,p.y);
+        front = std::min(front,p.z);
+        back = std::max(back,p.z);
+    }
+    if (fixture.fieldStart && orientation<4) {
+        const bool low = orientation>=2;
+        return {low ? .9961947f : .70710678f, low ? .08715574f : .70710678f,
+                low ? -1.95f : 0.f, low ? 7.f : 3.6f, .002f+.02f*pose-minY, orientation%2 ? -1.f : 1.f, 0.f};
+    }
     if (orientation >= 4) {
         // Three ordered samples each way at constant clearance. No physical clock.
         const float heading = orientation < 7 ? 1.f : -1.f;
         // The fuselage datum sits forward of the bounds centre. Centre the
         // whole sweep, including the tail, before offsetting either heading.
-        auto [front, back] = std::minmax_element(fixture.frames[pose].begin(), fixture.frames[pose].end(),
-            [](auto a, auto b) { return a.z < b.z; });
-        const float center = .5f*(front->z + back->z);
+        const float center = .5f*(front + back);
         const float travel = (.18f * (1 - int((orientation-4)%3)) - center) * heading;
         return {.70710678f, .70710678f, 0.f, 3.6f, .12f-minY, heading, travel};
     }
@@ -231,7 +254,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
     unsigned extraSelf=0, missingSelf=0, gridErrors=0, deviceErrors=0;
     unsigned lighting=0, wrongLighting=0, self=0, grazing=0, tested=0;
-    std::array<unsigned,7> hits{}, lost{}, checked{}, errors{};
+    unsigned roof=0, wall=0, ramp=0, aircraft=0;
+    std::array<unsigned,11> hits{}, lost{}, checked{}, errors{};
     for (size_t i = 0; i < reference.size(); ++i) {
         if (!(depth[i] >= 0 && depth[i] <= 1)) throw std::runtime_error("invalid Stik depth");
         snappedDiff += (depth[i] < 1) != (snapped[i].depth < 1);
@@ -256,10 +280,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const int v = int(std::floor(side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         for (int x = 0; x < width; ++x) {
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
-            const float value = sample[0]-16*stamp;
-            const bool shaded = fixture.receive && value>=8;
-            const float role = value-(shaded ? 8 : 0);
-            if (!(role >= 0 && role <= 7 && role == std::floor(role)))
+            const bool shaded = fixture.receive && sample[0]<0;
+            const float role = (shaded ? -sample[0] : sample[0])-16*stamp;
+            if (!(role >= 0 && role <= (fixture.fieldStart ? 10 : 7) && role == std::floor(role)))
                 throw std::runtime_error("wrong Stik surface or stale stamp");
             const auto rgb = color.subspan(4*(y*width+x), 4);
             if (rgb[3] != 16*stamp+role || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
@@ -293,9 +316,18 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         deviceErrors += occludes(depth[tap])!=shaded;
                         errors[face.role] += expectedShadow!=shaded;
                         self += expectedShadow;
+                        if (fixture.fieldStart && expectedShadow && shaded && reference[tap].role==snapped[tap].role &&
+                            occludes(depth[tap]) && std::abs(depth[tap]-reference[tap].depth)<.00025) {
+                            const auto caster = reference[tap].role;
+                            roof += caster==8 && face.role<7;
+                            wall += caster==10 && face.role<7;
+                            ramp += caster<7 && face.role==9;
+                            aircraft += caster<7 && face.role<7;
+                        }
                     }
                     const float expected = .25f+.75f*(shaded ? 0.f : float(cosine));
-                    const auto base = face.role==0 ? std::array{.86f,.15f,.035f} :
+                    const auto base = face.role>7 ? std::array{.25f,.46f,.54f} :
+                        face.role==0 ? std::array{.86f,.15f,.035f} :
                         face.role<=3 ? std::array{.055f,.055f,.055f} : std::array{.85f,.72f,.34f};
                     wrongLighting += std::abs(rgb[0]-base[0]*expected)>.003f ||
                         std::abs(rgb[1]-base[1]*expected)>.003f || std::abs(rgb[2]-base[2]*expected)>.003f;
@@ -325,6 +357,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const auto& sample = fixture.landing.at(pose);
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
+    if (fixture.fieldStart)
+        std::cout << " roof_actor=" << roof << " panel_actor=" << wall << " actor_ramp=" << ramp
+                  << " actor_actor=" << aircraft;
     std::cout << " pose=" << pose << " sun_x=" << view.light_x << " eye_px=" << visible
               << " shadow_px=" << blocked << " missed=" << missed << " extra=" << extra
               << " snapped_diff=" << snappedDiff << " eye_errors=" << eyeErrors << " snapped_eye=" << snappedEyeErrors
@@ -333,22 +368,29 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
               << " extra_self=" << extraSelf << " miss_self=" << missingSelf << " snap_mismatch=" << gridErrors
               << " gpu_mismatch=" << deviceErrors << " self=" << self << " self_errors=" << extraSelf+missingSelf
               << "/" << tested << " grazing=" << grazing << " self_roles=";
-    for (size_t r=0; r<checked.size(); ++r) std::cout << errors[r] << "/" << checked[r] << ",";
+    const size_t roles = fixture.fieldStart ? 11 : 7;
+    for (size_t r=0; r<roles; ++r) std::cout << errors[r] << "/" << checked[r] << ",";
     std::cout
               << " strut_errors=" << lost[5] << "/" << hits[5] << " roles=";
-    for (size_t r = 0; r < hits.size(); ++r) std::cout << lost[r] << "/" << hits[r] << ",";
+    for (size_t r = 0; r < roles; ++r) std::cout << lost[r] << "/" << hits[r] << ",";
     std::cout << '\n';
     // Account for subpixel snapping and ties independently of total silhouette area.
     if (!hits[5]) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
     if (fixture.receive && (tested<100 || extraSelf+missingSelf>5+tested/1000))
         throw std::runtime_error("Stik self-shadow mismatch");
-    for (size_t r=1; r<checked.size(); ++r)
-        if (errors[r]>2+checked[r]/100) throw std::runtime_error("Stik gear self-shadow mismatch");
+    if (fixture.fieldStart) {
+        const bool low = view.light_y<.1f;
+        const bool centered = view.travel==0;
+        if (aircraft<500 || (low ? wall<1000 : ramp<1000 || (centered && roof<1000)))
+            throw std::runtime_error("missing Stik apron shadow");
+    }
+    for (size_t r=1; r<roles; ++r)
+        if (errors[r]>2+checked[r]/100) throw std::runtime_error("Stik part self-shadow mismatch");
     if (lighting<250 || wrongLighting*100>lighting) throw std::runtime_error("Stik lighting mismatch");
     if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
-    for (size_t r = 1; r < hits.size(); ++r)
-        if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost gear depth");
+    for (size_t r = 1; r < roles; ++r)
+        if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost Stik part depth");
     if (snappedDiff > 8 || snappedGround > 80)
         throw std::runtime_error("Stik raster mismatch");
     if (visible < 1000 || blocked < 1000 || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)

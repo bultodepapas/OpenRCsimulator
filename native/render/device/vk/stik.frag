@@ -49,7 +49,8 @@ void main() {
         vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
         if (dot(n,eye)<0.0) n = -n;
         if (draw.vertices[1].z > 0.0 && world.y < -draw.vertices[1].z) discard;
-        vec3 base = role == 0u ? vec3(0.86, 0.15, 0.035) :
+        vec3 base = role > 7u ? vec3(0.25, 0.46, 0.54) :
+                    role == 0u ? vec3(0.86, 0.15, 0.035) :
                     role <= 3u ? vec3(0.055) : vec3(0.85, 0.72, 0.34);
         float incident = dot(n.xy,draw.light.xy);
         if (draw.flags.z == 2u) incident = abs(incident);
@@ -76,7 +77,7 @@ void main() {
     }
 #ifndef PRESENT_ONLY
     linearSample = vec4(color, float(16u * draw.flags.y + role));
-    diagnostics = vec2(float(16u * draw.flags.y + role)+(role!=7u && v==0.0 ? 8.0 : 0.0), role == 7u ? v : gl_FragCoord.z);
+    diagnostics = vec2(role!=7u && v==0.0 ? -linearSample.a : linearSample.a, role == 7u ? v : gl_FragCoord.z);
 #endif
     display = vec4(color, 1.0);
 }
