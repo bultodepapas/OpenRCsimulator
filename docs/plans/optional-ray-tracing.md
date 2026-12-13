@@ -7,7 +7,7 @@
 
 ## 1. Outcome and scope
 
-Add ray tracing as a graphics option for hardware that supports it. It is Off by default and never required. The existing raster renderer stays the primary renderer and the fallback on every machine.
+Add ray tracing as a graphics option for hardware that supports it. It is never required. On the official engine it is Off by default; on the ray-tracing engine lane the Full mode, every delivered tier, is the default (owner decision of 2026-12-12, section 10). The existing raster renderer stays the primary renderer and the fallback on every machine.
 
 The option is delivered as a ladder. Each tier is a visible improvement on its own, has its own cost budget and gate, and can be the last one delivered.
 
@@ -34,7 +34,7 @@ The owner's target, stated on 2026-12-11, is ray tracing across the whole game: 
 
 These are targets to qualify, not measurements.
 
-Out of scope: any change to simulation, physics, collision, replay or the 240 Hz clock; Compatibility and Mobile renderers; frame generation; making ray tracing a default or an Automatic recommendation.
+Out of scope: any change to simulation, physics, collision, replay or the 240 Hz clock; Compatibility and Mobile renderers; frame generation; making ray tracing a default on the official engine or an Automatic recommendation.
 
 ## 2. Starting point
 
@@ -158,7 +158,7 @@ A test moves a registered node later than every existing presentation update and
 
 ### 4.6 Settings, admission and fallback
 
-- **Setting.** One saved key, `ray_tracing`, default `off`. Values grow with the delivered tiers: `off`, `aircraft_shadows`, `shadows`, then later combinations. A second key, `ray_tracing_quality`, selects sample counts. Follow the [`ShadowSettings`](../../app/render/shadow_settings.gd) pattern: `normalize`, pure `resolve` with reasons, single `apply`, `describe` receipt.
+- **Setting.** One saved key, `ray_tracing`. Values: `off`, `aircraft_shadows` and `full` (every tier the running engine offers; on the official engine it traces the aircraft shadow and says so). The default follows the engine: `off` on the official engine, `full` on the lane, and a value equal to the running engine's default is not written to the profile, so a profile moves between the two builds without switching the official one on ([S7](../research/ray-tracing/VQ-RT-S7/README.md)). A second key, `ray_tracing_quality`, selects sample counts. Follow the [`ShadowSettings`](../../app/render/shadow_settings.gd) pattern: `normalize`, pure `resolve` with reasons, single `apply`, `describe` receipt.
 - **Persistence and UI.** Add the keys to defaults, optional keys, validation and `graphics_default_keys` in [`display_preferences.gd`](../../app/app_state/display_preferences.gd). The Settings row shows requested and effective state with the reason when unavailable, as the reconstruction row does. Keep and Revert apply. Restore defaults returns `off`.
 - **Automatic graphics** never enables ray tracing and never treats a GPU name as support.
 - **Admission chain**, evaluated in order, each with a reason code:
@@ -248,6 +248,7 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | E4 | Stage 1 works on the lane: patch 0006 builds the caster scene in the engine and a box and the Stik cast traced shadows through it; known-answer fixture and feature-off identity hold. The revision is validation-clean and the game gives the same shadow through it behind `--rt_scene=engine`. Open: cost, stage 2 (drafted as patch 0008) and stage 3 | [E4 record](../research/ray-tracing/VQ-RT-E4/README.md) |
 | X1 | Windows rows on the RTX 3090: the lane builds with MinGW; five evidence runs, 218 steps, all passed, the last on the final patch set (0001 to 0011, 0013, 0014). Feature-off captures are byte-identical to the official engine. Everything traced costs 0.18 ms per frame at 1080p and 0.49 ms at 4K after patch 0013 (0.74 ms before it). The exit that never finished on Linux is an engine bug in the worker pool, fixed on the lane by patch 0014 and bounded in the game for the official engine; patch 0012 is retired. Open: export template and package, DLSS combination, merging aircraft surfaces into fewer TLAS instances (now a 0.08 ms question at 4K) | [X1 record](../research/ray-tracing/VQ-RT-X1/README.md) · [exit hang](../research/ray-tracing/2026-12-12-test-host-crashes.md#the-shutdown-deadlock) |
 | S2, S3 | Done. On the RTX 3090 the composite on the official engine keeps gear legs and self-shadows the shadow map loses, matches the lane's integrated shadow, and costs 0.04 ms at 1080p and 0.18 ms at 4K. Decision: offered as an experimental option, off by default; the lane stays. The mode yields while the magnifier inset shows the aircraft, and the player route (saved option, admission, self-test, crash latch) passed on the RTX 3060 Ti and on the RTX 3090 (+0.05 ms in flight with the saved option). **Delivered 2026-12-12**: Settings shows the row. Owed: a capture with the inset, the antialiasing matrix, pilot judgement | [S2/S3 record](../research/ray-tracing/VQ-RT-S3/README.md) |
+| S7 | Full mode added and made the lane's default request on 2026-12-12 at the owner's request: one start routine for every vehicle family, quality profiles Low/Medium/High, the field's buildings and people traced under the default shadow technique (D1), lamps chosen by what the camera sees (D2), occlusion grain removed by lane patch 0018 (D3). On the RTX 3090 (runs 11–13, 159 steps, all passed): better than the official engine in every daytime view reviewed; the default route runs Full; `--rt=off` is byte-identical to the official engine; the whole fleet, the flight shell, the helicopter, the MT8, the quad and the blimp trace; Full High costs +0.34 ms at 1080p and +0.66 ms at 4K. Mottled glossy metal (D4) repaired with a 0.25 specular roughness cut-off (runs 14–15). Independent review: two defects found and fixed. Open: the Full levels on the RTX 3060 Ti, pilot judgement in flight, the antialiasing matrix | [S7 record](../research/ray-tracing/VQ-RT-S7/README.md) |
 | S4, S6, E2, X2 to X4 | Not started | — |
 
 ### 6.1 Foundation
@@ -480,6 +481,7 @@ After two materially different failed approaches to one gate, record the counter
 | Keep or tag the two audit branches | **Done 2026-12-11:** tags `audit/VQ-RT-ray-tracing-2026-11-20-evidence` and `audit/VQ-RT-nvidia-2026-12-06-evidence` are pushed. |
 | Use NRD under NVIDIA's proprietary licence if a denoiser becomes necessary | Defer. The design avoids a temporal denoiser. |
 | Try the NVIDIA fork's path tracer on the RTX 3090 | **Decided 2026-12-11, delegated to the lead:** stopped after the [first look](../research/ray-tracing/VQ-RT-P1/README.md). The game's own shaders do not compile as hit shaders there. The top tier is built from the hybrid tiers inside the project's own engine patches instead. Reopen if the fork gains ray-differential support for custom shaders. |
+| Default in ray-tracing mode | **Decided 2026-12-12 by the owner:** everything enabled by default in ray-tracing mode, as an experimental feature. Implemented as the Full mode, the default request on the lane engine; the official engine stays Off by default and Automatic still never enables ray tracing. |
 | Direction for all later tiers | **Stated 2026-12-11:** towards native engine code in C++, robustness and optional graphical quality. New ray-tracing work goes into the engine lane first; GDScript keeps orchestration, settings and admission. |
 
 ## 11. Not planned

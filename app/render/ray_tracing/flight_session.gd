@@ -23,7 +23,8 @@
 ## `--rt_specular=<0..4>` (VQ-RT-R0), `--rt_world=on|off` (VQ-RT-S5 static field objects),
 ## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
-## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it).
+## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
+## `--rt_debug_flags=<n>` (lane engine debug bits for A/B captures: 1 bounds early-outs off, 2 quad-shared occlusion off).
 ## Activities whose command line takes no further options (`--vehicle=`, `--multirotor=`, `--airship=`) read the same
 ## arguments from the environment variable OPENRC_RT_ARGS, e.g. `OPENRC_RT_ARGS="--rt=full --rt_ambient=0"`.
 ## An aircraft drawn through the batched flight shell is admitted only with the engine caster scene; with the script
@@ -40,6 +41,12 @@ const FlightShell := preload("res://render/aircraft_flight_shell.gd")
 
 ## Developer arguments for activities that cannot take them on the command line.
 const ARGS_ENVIRONMENT := "OPENRC_RT_ARGS"
+## Evidence captures of activities without a capture argument (ground vehicle, quad, airship): with
+## OPENRC_RT_CAPTURE=<absolute .png> the first activity that starts saves its frame after OPENRC_RT_CAPTURE_DELAY
+## seconds (default 4) and once ray tracing has settled, prints the status line and quits. Developer use only.
+const CAPTURE_ENVIRONMENT := "OPENRC_RT_CAPTURE"
+const CAPTURE_DELAY_ENVIRONMENT := "OPENRC_RT_CAPTURE_DELAY"
+static var _capture_scheduled := false
 
 ## The activity's controller, or null. Untyped so a freed controller is tested, never a typed-assignment error.
 var controller: Variant = null
@@ -98,10 +105,12 @@ static func saved_display_path() -> String:
 ## linear sky light, for the composite seam), display_path (String, the saved display file of the settings route),
 ## label (String, the vehicle id recorded in the crash latch).
 ## Calling it again (a replaced vehicle visual) retires and frees the previous controller first.
-## Off returns before any query, file read or node. Only one activity traces at a time (the engine's scene is
+## Off reads no file, queries no device and creates no node; it only asks the engine whether it has the lane's
+## methods (Settings.default_request) on a direct launch without `--rt`. Only one activity traces at a time (the engine's scene is
 ## global): a second start while another controller is bound is refused by the controller.
 func start(request: Dictionary) -> Node:
 	_release() # a second start (replaced visual) ends the first: one controller per activity
+	_schedule_environment_capture(request.get("host") as Node)
 	var args: Dictionary = environment_args()
 	var explicit: Variant = request.get("args", {})
 	if explicit is Dictionary:
@@ -187,6 +196,9 @@ func start(request: Dictionary) -> Node:
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
 		tracer.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
+	# Lane comparison captures: engine debug bits (patch 0013 bit 0 bounds off, patch 0018 bit 1 quad sharing off).
+	if args.has("rt_debug_flags") and RenderingServer.has_method(&"openrc_rt_set_debug_flags"):
+		RenderingServer.call(&"openrc_rt_set_debug_flags", int(args.rt_debug_flags))
 	if not developer:
 		admission.profile = {"samples": samples, "ambient_samples": tracer.ambient_samples,
 			"specular_samples": tracer.specular_samples, "world_casters": tracer.world_casters,
@@ -273,6 +285,38 @@ func hold_for_magnifier(shown: bool) -> void:
 		wanted.yield_ownership()
 
 
+## OPENRC_RT_CAPTURE: one evidence frame per process, whether or not ray tracing started (official-engine comparison).
+func _schedule_environment_capture(host: Node) -> void:
+	var path := OS.get_environment(CAPTURE_ENVIRONMENT).strip_edges()
+	if path.is_empty() or _capture_scheduled or host == null or not host.is_inside_tree():
+		return
+	_capture_scheduled = true
+	var delay := OS.get_environment(CAPTURE_DELAY_ENVIRONMENT)
+	_capture_later.call_deferred(host, path, float(delay) if delay.is_valid_float() else 4.0)
+
+
+func _capture_later(host: Node, path: String, delay_s: float) -> void:
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return
+	var tree := host.get_tree()
+	await tree.create_timer(delay_s, true, false, true).timeout
+	await settle()
+	for _frame in 2:
+		if DisplayServer.get_name() == "headless":
+			await tree.process_frame # no frame is drawn headless
+		else:
+			await RenderingServer.frame_post_draw
+	if not is_instance_valid(host):
+		return
+	var image: Image = null if DisplayServer.get_name() == "headless" else host.get_viewport().get_texture().get_image()
+	var error := image.save_png(path) if image != null else ERR_UNAVAILABLE # headless draws no image
+	print("saved %s (error %d)" % [path, error])
+	if active() or not admission.is_empty():
+		print("ray_tracing ", JSON.stringify(status()))
+	retire()
+	tree.quit(0 if error == OK else 1)
+
+
 ## Retires and frees a previous controller before a new start, so the engine's scene is free to claim again.
 func _release() -> void:
 	if not is_instance_valid(controller):
@@ -303,5 +347,9 @@ func settle() -> void:
 		await RenderingServer.frame_post_draw
 	for _frame: int in 600:
 		if not is_instance_valid(controller) or not controller.engine_builds_pending():
+			break
+		await RenderingServer.frame_post_draw
+	for _frame: int in 300: # VQ-RT-S7: the field cues' hand-over
+		if not is_instance_valid(controller) or controller.cues_settled():
 			break
 		await RenderingServer.frame_post_draw

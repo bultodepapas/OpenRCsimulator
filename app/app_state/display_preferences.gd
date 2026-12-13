@@ -479,8 +479,13 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
-	cfg.set_value("graphics", "ray_tracing", checked.config.ray_tracing)
-	cfg.set_value("graphics", "ray_tracing_quality", checked.config.ray_tracing_quality)
+	# VQ-RT-S7: a ray-tracing value equal to the running engine's default is not written, so a missing key keeps
+	# following the engine that reads the file (load_from): a profile saved on the ray-tracing lane, whose default is
+	# "full", must not switch an official build, whose default is Off, into the experimental mode.
+	var ray_tracing_defaults := RayTracingSettings.default_request()
+	for key: String in ["ray_tracing", "ray_tracing_quality"]:
+		if checked.config[key] != ray_tracing_defaults[key]:
+			cfg.set_value("graphics", key, checked.config[key])
 	cfg.set_value("accessibility", "opaque_panels", checked.config.opaque_panels)
 	cfg.set_value("accessibility", "reduced_motion", checked.config.reduced_motion)
 	cfg.set_value("audio", "menu_volume", checked.config.menu_volume)

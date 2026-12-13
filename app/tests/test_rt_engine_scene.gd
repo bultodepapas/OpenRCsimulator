@@ -1236,8 +1236,8 @@ func _test_engine_ownership() -> void:
 		controller.traced[(node as GeometryInstance3D).get_instance()] = true
 	var queries := controller.count(EngineScene.IS_TRACED)
 	_frames(controller, Controller.TRACED_CONFIRM - 1)
-	check("ownership: at most one aircraft and one source query per frame",
-		controller.count(EngineScene.IS_TRACED) - queries <= 2 * (Controller.TRACED_CONFIRM - 1))
+	check("ownership: at most one aircraft query and one query per source per frame (VQ-RT-S7 burst)",
+		controller.count(EngineScene.IS_TRACED) - queries <= (1 + controller._source_states.size()) * (Controller.TRACED_CONFIRM - 1))
 	check("ownership: the cue stays until enough consecutive traced answers", not controller.owns_aircraft()
 		and manager.suppressed.is_empty())
 	_frames(controller, 1)

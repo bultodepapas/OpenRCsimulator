@@ -117,7 +117,11 @@ var ambient_range_m := 1.5
 ## VQ-RT-R0: rays for the ray-traced specular occlusion on seam B; zero leaves it off. Developer-only.
 var specular_samples := 0
 var specular_range_m := 2.5
-var specular_max_roughness := 0.35
+## VQ-RT-S7 D4: the traced term fades out from 0.75 × this roughness up to it. At 0.35 the MT8's bronze rims
+## (roughness 0.28, metallic) took a reflection cone too wide for one ray per pixel and showed dark blotches; at 0.25
+## glass (0.08), chrome (0.10) and the aircraft's glossy film (0.20) keep it and rougher surfaces keep the engine's
+## own reflection.
+var specular_max_roughness := 0.25
 ## Lane patch 0010: the specular term shows the colour of what it hits (the engine default); developer-only off switch.
 var specular_hit_color := true
 ## Optional: returns the cosine-weighted mean sky radiance (linear RGB) that lights an upward surface, for
@@ -257,6 +261,12 @@ var _aircraft_traced := false
 ## Ownership mode: per SHARED static source {source: WeakRef, nodes: [WeakRef], cursor, streak, hidden}, the next one.
 var _source_states: Array[Dictionary] = []
 var _source_cursor := 0
+## VQ-RT-S7: frames left in which up to SOURCE_BURST_QUERIES distinct cue sources are asked per frame instead of one. Without
+## it a field with ten sources of up to thirty nodes needed hundreds of frames before a cue hid, and the traced shadow
+## and the cue showed together meanwhile. Reset whenever the sources' confirmations restart.
+var _source_burst_left := 0
+const SOURCE_BURST_FRAMES := 240
+const SOURCE_BURST_QUERIES := 16
 var _traced_queries := 0
 ## Ownership mode health: the first engine_error text, the health checks that saw one (a warning: the affected
 ## instances keep their shadow-map shadow), consecutive checks with an empty TLAS while casters are marked, and the
@@ -630,6 +640,7 @@ func _prepare_static() -> void:
 	_static_sources.clear()
 	_static_batches.clear()
 	_source_states.clear()
+	_source_burst_left = SOURCE_BURST_FRAMES
 	if not world_casters:
 		return
 	if not is_instance_valid(world_root) or not world_root.is_inside_tree():
@@ -1506,6 +1517,7 @@ func _restore_static() -> void:
 	for source_state: Dictionary in _source_states:
 		source_state.streak = 0
 		source_state.hidden = false
+	_source_burst_left = SOURCE_BURST_FRAMES
 
 
 ## Lane patch 0011: an engine_error only means its instances keep their shadow-map shadow; recorded and warned once.
@@ -1614,11 +1626,35 @@ func _poll_traced() -> void:
 		_aircraft_traced = _aircraft_streak >= maxi(TRACED_CONFIRM, probes)
 	if _source_states.is_empty() or not _static_active or _world_held > 0:
 		return
+	var queries := 1
+	if _source_burst_left > 0:
+		_source_burst_left -= 1
+		if _source_states.any(func(entry: Dictionary) -> bool: return not bool(entry.hidden)):
+			# Distinct sources only: a streak counts frames in which the engine traced a source, so a source is asked
+			# at most once per frame.
+			queries = mini(SOURCE_BURST_QUERIES, _source_states.size())
+	var changed := false
+	for _query in queries:
+		changed = _poll_source() or changed
+	if changed:
+		_apply_cue_suppression()
+
+
+## Capture support: true once every projected field cue has been handed over (hidden because its casters are traced)
+## or the confirmation burst has ended, so a capture shows the steady state, not a traced shadow beside its cue.
+func cues_settled() -> bool:
+	if not _engine_ownership or _source_states.is_empty() or not _static_active or _world_held > 0 or _source_burst_left == 0:
+		return true
+	return _source_states.all(func(entry: Dictionary) -> bool: return bool(entry.hidden))
+
+
+## One confirmation question for the next cue source in turn. True when its hidden state changed.
+func _poll_source() -> bool:
 	var source_state := _source_states[_source_cursor % _source_states.size()]
 	_source_cursor = (_source_cursor + 1) % _source_states.size()
 	var nodes: Array = source_state.nodes
 	if nodes.is_empty():
-		return
+		return false
 	var node := (nodes[int(source_state.cursor) % nodes.size()] as WeakRef).get_ref() as GeometryInstance3D
 	source_state.cursor = (int(source_state.cursor) + 1) % nodes.size()
 	var was_hidden := bool(source_state.hidden)
@@ -1628,8 +1664,7 @@ func _poll_traced() -> void:
 	else:
 		source_state.streak = 0
 		source_state.hidden = false
-	if bool(source_state.hidden) != was_hidden:
-		_apply_cue_suppression()
+	return bool(source_state.hidden) != was_hidden
 
 
 func _is_traced(node: GeometryInstance3D) -> bool:

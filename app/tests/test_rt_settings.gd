@@ -202,10 +202,10 @@ func _test_full() -> void:
 	check("the full profile table", Settings.FULL_PROFILE == {
 		"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0},
 		"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
-		"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 700.0}})
+		"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0}})
 	check("full high traces everything through the engine scene", Settings.profile("full", "high") == {"samples": 16,
 		"ambient_samples": 4, "specular_samples": 1, "world_casters": true, "trace_lights": true,
-		"caster_scene": "engine", "vegetation_reach_m": 700.0, "trace_whole_field": true})
+		"caster_scene": "engine", "vegetation_reach_m": 300.0, "trace_whole_field": true})
 	check("full low", Settings.profile("full", "low") == {"samples": 4, "ambient_samples": 2, "specular_samples": 1,
 		"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 150.0,
 		"trace_whole_field": true})

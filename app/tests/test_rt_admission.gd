@@ -287,7 +287,7 @@ func _test_full_mode() -> void:
 		applied.erase("trace_whole_field") # present only when the controller offers it
 		check("lane: an admitted default start is full with its whole profile", by_default.admission.effective_mode == "full"
 			and applied == {"samples": 16, "ambient_samples": 4, "specular_samples": 1,
-			"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 700.0})
+			"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 300.0})
 	else:
 		check("lane: a refused default start is Off with the session's reasons", by_default.admission.effective_mode == "off"
 			and not (by_default.admission.reasons as Array).is_empty() and not by_default.admission.has("profile"))
@@ -369,10 +369,27 @@ func _test_engine_defaults() -> void:
 		candidate.ray_tracing = mode
 		check("every mode validates and saves: " + mode, DisplayPreferences.validate(candidate).ok
 			and DisplayPreferences.save_to(path, candidate) == OK and DisplayPreferences.load_from(path).ray_tracing == mode)
+	# VQ-RT-S7 review: the lane's default is not written, so the official build that reads the same profile stays Off.
+	var shared := dir.path_join("shared.cfg.display")
+	check("lane: a profile saved with the default Full writes no ray-tracing key", _save_request(shared, "full", "high")
+		and not _file_has_key(shared, "ray_tracing") and not _file_has_key(shared, "ray_tracing_quality"))
+	check("lane: a non-default choice is written", _save_request(path, "aircraft_shadows", "medium")
+		and _file_has_key(path, "ray_tracing") and _file_has_key(path, "ray_tracing_quality"))
 	Settings.test_scene_queries = false
 	check("official engine: an invalid saved mode becomes Off", DisplayPreferences.load_from(keyless).ray_tracing == "off")
+	check("official engine: the lane's default profile stays Off here", DisplayPreferences.load_from(shared).ray_tracing == "off")
+	check("official engine: a choice saved on the lane is kept", DisplayPreferences.load_from(path).ray_tracing == "aircraft_shadows")
+	check("official engine: a saved Off writes no key", _save_request(shared, "off", "high")
+		and not _file_has_key(shared, "ray_tracing"))
+	Settings.test_scene_queries = true
+	check("lane: the official build's Off profile gives Full here", DisplayPreferences.load_from(shared).ray_tracing == "full")
 	Settings.test_scene_queries = null
 	Admission.set_preference({})
+
+
+func _file_has_key(path: String, key: String) -> bool:
+	var file := ConfigFile.new()
+	return file.load(path) == OK and file.has_section_key("graphics", key)
 
 
 func _save_request(path: String, mode: String, quality: String) -> bool:

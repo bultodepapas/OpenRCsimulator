@@ -4123,6 +4123,11 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 			if not _ray_tracing.engine_builds_pending():
 				break
 			await RenderingServer.frame_post_draw
+		# VQ-RT-S7: then the field cues' hand-over, bounded by the controller's confirmation burst.
+		for _frame: int in 300:
+			if not is_instance_valid(_ray_tracing) or _ray_tracing.cues_settled():
+				break
+			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
 		print("ray_tracing ", JSON.stringify(_ray_tracing_status()))
 	elif not _ray_tracing_admission.is_empty():

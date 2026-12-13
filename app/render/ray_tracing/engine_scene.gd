@@ -333,6 +333,11 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 	sync_exclusive(static_nodes, exclusive, batches)
 
 
+## Changes whenever the marked silhouette set changes (a rebuilt or retired shell), so the controller retakes its
+## ownership probes instead of asking about freed instances.
+var shell_generation := 0
+
+
 ## While live: marks the flight shell's current silhouettes and forgets the marks of silhouettes the shell freed (a
 ## freed instance takes its mark with it, so no engine call is made for it). Returns the number of marks applied.
 func _sync_shell() -> int:
@@ -341,9 +346,11 @@ func _sync_shell() -> int:
 	var current := {}
 	for batch: Dictionary in shell_batches(_shell_model()):
 		current[batch.instance] = batch
+	var dropped := 0
 	for instance: RID in _shell_marks.keys():
 		if not current.has(instance) or (current[instance].mesh as ArrayMesh).get_rid() != _shell_marks[instance].mesh:
 			_shell_marks.erase(instance)
+			dropped += 1
 	var applied := 0
 	for instance: RID in current:
 		if _shell_marks.has(instance):
@@ -372,6 +379,8 @@ func _sync_shell() -> int:
 				record.fallback = resolved.fallback
 				engine.call(COLOR, [instance, resolved.color])
 		applied += 1
+	if applied > 0 or dropped > 0:
+		shell_generation += 1
 	return applied
 
 

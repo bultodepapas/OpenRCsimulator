@@ -14,11 +14,13 @@ const ACTIVITIES: Array[String] = ["fixed_wing", "helicopter", "ground_vehicle",
 ## Solar-disc samples per quality level (plan §4.4).
 const SAMPLES := {"low": 4, "medium": 8, "high": 16}
 ## What "full" traces per quality level: solar-disc samples, ambient and specular rays per pixel, and how far tree
-## batches are traced (static_casters.gd clamps the reach to its own limits).
+## batches are traced (static_casters.gd clamps the reach to its own limits). High keeps the 300 m reach: on the
+## RTX 3090 the 3D front trees 300 to 600 m away added 0.28 ms at 1080p for ground shadows too far away to read
+## (docs/research/ray-tracing/VQ-RT-S7/README.md); `--rt_vegetation=700` brings them back for measurements.
 const FULL_PROFILE := {
 	"low": {"samples": 4, "ambient": 2, "specular": 1, "vegetation_reach_m": 150.0},
 	"medium": {"samples": 8, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
-	"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 700.0},
+	"high": {"samples": 16, "ambient": 4, "specular": 1, "vegetation_reach_m": 300.0},
 }
 ## The tree-batch reach of the modes that trace no vegetation of their own choice: static_casters.gd's default.
 const DEFAULT_VEGETATION_REACH_M := 300.0

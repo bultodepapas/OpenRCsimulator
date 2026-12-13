@@ -448,8 +448,16 @@ func _test_marks_and_cues() -> void:
 	check("yield of the world: every cue shows", manager.suppressed.is_empty())
 	controller.resume_world_casters()
 	check("resume of the world: no cue hides before a new confirmation", manager.suppressed.is_empty())
-	_frames(controller, 120)
+	var settled_after := -1
+	for frame in 120:
+		_frames(controller, 1)
+		if controller.cues_settled() and settled_after < 0:
+			settled_after = frame + 1
 	check("cues: confirmed again", manager.suppressed.has(built.cell_a))
+	# VQ-RT-S7: the burst asks each source once per frame, so the hand-over takes about max(6, nodes) frames, not
+	# that many rounds of every source.
+	check("cues: the hand-over settles within 40 frames", settled_after >= Controller.TRACED_CONFIRM and settled_after <= 40,
+		str(settled_after))
 	controller.yield_ownership()
 	check("yield: every cue shows and every mark is released", manager.suppressed.is_empty() and controller.marks.is_empty())
 	controller.resume()
