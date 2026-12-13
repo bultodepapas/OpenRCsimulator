@@ -43,7 +43,7 @@ These are scripted inspections. They do not qualify a physics flight, night read
 
 ## Active planar cost
 
-[Paired measurements](water-cost.json) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#lake-reflections)
+[Paired measurements](water-cost.json) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#active-planar-timestamps)
 
 Uranio ran the 08:00 level Stik at 1920×1080, 4× MSAA on the RTX 3060 Ti. Both arms kept the same 16/4/1 lighting, 100 m reach, 166 lit and 38 textured instances. The scene, sunlight and wind receipts matched. The wave clock stayed fixed at 1.5 s. The 180-draw sizing tapes spanned 3.266 and 2.983 s. All six measured tapes ran for at least 61.78 s over 3,660 draws after 11 s warmup.
 

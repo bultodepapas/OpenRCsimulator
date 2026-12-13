@@ -1,0 +1,536 @@
+[
+  {
+    "run": "tracednoon",
+    "receipt_seconds": 107,
+    "cache": null,
+    "sim_wall": 0.9999706043782608,
+    "controller": "ACTIVE",
+    "editor_counters": [
+      4,
+      3,
+      1
+    ],
+    "lit": 166,
+    "shader_diagnostics": 8,
+    "args": [
+      "--warmup=30",
+      "--t=60",
+      "--frame-diagnostics",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--physics-backend=native",
+      "--start=airborne",
+      "--alt=60",
+      "--view=chase",
+      "--weather=calm",
+      "--engine_shadows",
+      "--time-of-day=12:00",
+      "--rt_quality=high",
+      "--rt=full",
+      "--rt_realism=balanced",
+      "--rt_profile=on"
+    ],
+    "engine": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "frames_sha256": "9e7ff3ddb09103ee4906fdc2707f626bc2f91edc864a064d35e1c87a23336d2b",
+    "log_sha256": "b3cb73489d416e77c447559d8463bc2f21eb10b1fe91522e81699a686e63c0b6",
+    "profile": {
+      "frames": 5344,
+      "microseconds": {
+        "cloth": {
+          "max": 38,
+          "p50": 17,
+          "p95": 24
+        },
+        "light_selection": {
+          "max": 349,
+          "p50": 51,
+          "p95": 73
+        },
+        "marks": {
+          "max": 11,
+          "p50": 3,
+          "p95": 4
+        },
+        "poll": {
+          "max": 783,
+          "p50": 12,
+          "p95": 15
+        },
+        "pre_draw": {
+          "max": 936,
+          "p50": 117,
+          "p95": 174
+        },
+        "reconcile": {
+          "max": 12,
+          "p50": 4,
+          "p95": 6
+        },
+        "static_world": {
+          "max": 183,
+          "p50": 2,
+          "p95": 4
+        },
+        "status_wait": {
+          "max": 52,
+          "p50": 0,
+          "p95": 0
+        },
+        "submission": {
+          "max": 27,
+          "p50": 14,
+          "p95": 19
+        }
+      },
+      "retained": 512
+    },
+    "motion": {
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "lamps": {
+      "candidates": 48,
+      "count": 0,
+      "matched": 0,
+      "frames": 0,
+      "scans": 45
+    },
+    "frames": 3601,
+    "frame_ms": {
+      "max": 17.341,
+      "p50": 16.665,
+      "p95": 16.804,
+      "p99": 17.013
+    },
+    "startup_counts": {
+      "canvas": 5,
+      "mesh": 131,
+      "surface": 349,
+      "draw": 3,
+      "specialization": 315
+    },
+    "measured_counts": {
+      "canvas": 0,
+      "mesh": 0,
+      "surface": 0,
+      "draw": 0,
+      "specialization": 0
+    },
+    "over_25_ms": 0,
+    "largest_over_25": [],
+    "scheduled_ms_per_frame": 4.334807188611111,
+    "off_cpu_ms_per_frame": 12.331184478055556
+  },
+  {
+    "run": "tracednight",
+    "receipt_seconds": 339,
+    "cache": null,
+    "sim_wall": 0.993124486456224,
+    "controller": "SUSPENDED",
+    "editor_counters": [
+      1,
+      3,
+      1
+    ],
+    "lit": 166,
+    "shader_diagnostics": 8,
+    "args": [
+      "--warmup=30",
+      "--t=60",
+      "--frame-diagnostics",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--physics-backend=native",
+      "--start=airborne",
+      "--alt=60",
+      "--view=chase",
+      "--weather=calm",
+      "--engine_shadows",
+      "--time-of-day=21:00",
+      "--rt_quality=high",
+      "--rt=full",
+      "--rt_realism=balanced",
+      "--rt_profile=on"
+    ],
+    "engine": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "frames_sha256": "ae1fd03ba1868b7170c228051bd08f1ccfc5e1a34c7c33d49fdf826134b3dfc9",
+    "log_sha256": "3e9b165c0ea0cca55b954cd8cf671beabc207fe12f2115ed99c79add6fa0e55b",
+    "profile": {
+      "frames": 4813,
+      "microseconds": {
+        "cloth": {
+          "max": 76,
+          "p50": 25,
+          "p95": 33
+        },
+        "light_selection": {
+          "max": 986,
+          "p50": 349,
+          "p95": 454
+        },
+        "marks": {
+          "max": 13,
+          "p50": 4,
+          "p95": 5
+        },
+        "poll": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "pre_draw": {
+          "max": 2115,
+          "p50": 557,
+          "p95": 719
+        },
+        "reconcile": {
+          "max": 15,
+          "p50": 7,
+          "p95": 9
+        },
+        "static_world": {
+          "max": 201,
+          "p50": 4,
+          "p95": 5
+        },
+        "status_wait": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "submission": {
+          "max": 1051,
+          "p50": 146,
+          "p95": 182
+        }
+      },
+      "retained": 512
+    },
+    "motion": {
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "lamps": {
+      "candidates": 54,
+      "count": 4,
+      "matched": 4,
+      "frames": 4813,
+      "scans": 41
+    },
+    "frames": 3575,
+    "frame_ms": {
+      "max": 461.704,
+      "p50": 16.674,
+      "p95": 16.886,
+      "p99": 17.071
+    },
+    "startup_counts": {
+      "canvas": 5,
+      "mesh": 131,
+      "surface": 357,
+      "draw": 0,
+      "specialization": 524
+    },
+    "measured_counts": {
+      "canvas": 0,
+      "mesh": 0,
+      "surface": 0,
+      "draw": 0,
+      "specialization": 0
+    },
+    "over_25_ms": 1,
+    "largest_over_25": [
+      {
+        "index": 2634,
+        "setup_cpu_ms": 453.674,
+        "renderer_cpu_ms": 0.912000000476837,
+        "renderer_gpu_ms": 5.76100015640259,
+        "tick": 15522.0,
+        "ms": 461.704,
+        "compilations": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "scheduled_ms_per_frame": 7.2392106301063235,
+    "off_cpu_ms_per_frame": 9.546365475097929
+  },
+  {
+    "run": "tracednightflag",
+    "receipt_seconds": 107,
+    "cache": null,
+    "sim_wall": 0.9999709877158255,
+    "controller": "SUSPENDED",
+    "editor_counters": [
+      1,
+      3,
+      1
+    ],
+    "lit": 166,
+    "shader_diagnostics": 8,
+    "args": [
+      "--warmup=30",
+      "--t=60",
+      "--frame-diagnostics",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--physics-backend=native",
+      "--start=airborne",
+      "--alt=60",
+      "--view=chase",
+      "--weather=calm",
+      "--engine_shadows",
+      "--time-of-day=21:00",
+      "--rt_quality=high",
+      "--rt=full",
+      "--rt_realism=balanced",
+      "--rt_profile=on",
+      "--rt_flag=native"
+    ],
+    "engine": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "frames_sha256": "66ef370cc2dbecc9c26c09e3b4d53ac6e01444c4c412d271ad16baf156f4c2dc",
+    "log_sha256": "f085ee014b940d608d6c1b39cdce65987b514ccf7bb40e3b03f456fc9153a2b8",
+    "profile": {
+      "frames": 5369,
+      "microseconds": {
+        "cloth": {
+          "max": 34,
+          "p50": 16,
+          "p95": 22
+        },
+        "light_selection": {
+          "max": 538,
+          "p50": 255,
+          "p95": 325
+        },
+        "marks": {
+          "max": 10,
+          "p50": 3,
+          "p95": 4
+        },
+        "poll": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "pre_draw": {
+          "max": 1144,
+          "p50": 397,
+          "p95": 522
+        },
+        "reconcile": {
+          "max": 9,
+          "p50": 4,
+          "p95": 6
+        },
+        "static_world": {
+          "max": 176,
+          "p50": 2,
+          "p95": 4
+        },
+        "status_wait": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "submission": {
+          "max": 570,
+          "p50": 103,
+          "p95": 136
+        }
+      },
+      "retained": 512
+    },
+    "motion": {
+      "flag_provider": {
+        "batches": 1,
+        "fallbacks": 0
+      },
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "lamps": {
+      "candidates": 54,
+      "count": 4,
+      "matched": 4,
+      "frames": 5369,
+      "scans": 45
+    },
+    "frames": 3601,
+    "frame_ms": {
+      "max": 17.251,
+      "p50": 16.669,
+      "p95": 16.798,
+      "p99": 17.001
+    },
+    "startup_counts": {
+      "canvas": 5,
+      "mesh": 131,
+      "surface": 357,
+      "draw": 0,
+      "specialization": 524
+    },
+    "measured_counts": {
+      "canvas": 0,
+      "mesh": 0,
+      "surface": 0,
+      "draw": 0,
+      "specialization": 0
+    },
+    "over_25_ms": 0,
+    "largest_over_25": [],
+    "scheduled_ms_per_frame": 4.733413329166666,
+    "off_cpu_ms_per_frame": 11.93257111527778
+  },
+  {
+    "run": "hostednight",
+    "receipt_seconds": 108,
+    "cache": {
+      "first": {
+        "deferring": true,
+        "installed": true,
+        "running": true
+      },
+      "hosted": true,
+      "last": {
+        "deferring": true,
+        "installed": true,
+        "running": true
+      }
+    },
+    "sim_wall": 1.000040584980407,
+    "controller": "SUSPENDED",
+    "editor_counters": [
+      1,
+      3,
+      1
+    ],
+    "lit": 166,
+    "shader_diagnostics": 8,
+    "args": [
+      "--warmup=30",
+      "--t=60",
+      "--frame-diagnostics",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--physics-backend=native",
+      "--start=airborne",
+      "--alt=60",
+      "--view=chase",
+      "--weather=calm",
+      "--engine_shadows",
+      "--time-of-day=21:00",
+      "--rt_quality=high",
+      "--rt=full",
+      "--rt_realism=balanced",
+      "--rt_profile=on",
+      "--quit_trace"
+    ],
+    "engine": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "frames_sha256": "7673d9f6c3aa3b1ead6d41bfcf8f030f9fbd99fc3de16ed396caeb3d58669c6a",
+    "log_sha256": "561a655c6b54cf2cc9e9c97bc98a6e9d94e434c9e367f35c9149d17ae7d41174",
+    "profile": {
+      "frames": 5369,
+      "microseconds": {
+        "cloth": {
+          "max": 31,
+          "p50": 15,
+          "p95": 21
+        },
+        "light_selection": {
+          "max": 636,
+          "p50": 257,
+          "p95": 314
+        },
+        "marks": {
+          "max": 19,
+          "p50": 3,
+          "p95": 4
+        },
+        "poll": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "pre_draw": {
+          "max": 1281,
+          "p50": 398,
+          "p95": 511
+        },
+        "reconcile": {
+          "max": 13,
+          "p50": 4,
+          "p95": 5
+        },
+        "static_world": {
+          "max": 189,
+          "p50": 2,
+          "p95": 3
+        },
+        "status_wait": {
+          "max": 0,
+          "p50": 0,
+          "p95": 0
+        },
+        "submission": {
+          "max": 596,
+          "p50": 103,
+          "p95": 131
+        }
+      },
+      "retained": 512
+    },
+    "motion": {
+      "flags": 1,
+      "segments": 14,
+      "updated_frames": 1,
+      "windsocks": 1
+    },
+    "lamps": {
+      "candidates": 54,
+      "count": 4,
+      "matched": 4,
+      "frames": 5369,
+      "scans": 45
+    },
+    "frames": 3601,
+    "frame_ms": {
+      "max": 17.271,
+      "p50": 16.667,
+      "p95": 16.793,
+      "p99": 16.99
+    },
+    "startup_counts": {
+      "canvas": 5,
+      "mesh": 131,
+      "surface": 357,
+      "draw": 0,
+      "specialization": 524
+    },
+    "measured_counts": {
+      "canvas": 0,
+      "mesh": 0,
+      "surface": 0,
+      "draw": 0,
+      "specialization": 0
+    },
+    "over_25_ms": 0,
+    "largest_over_25": [],
+    "scheduled_ms_per_frame": 4.744842848333334,
+    "off_cpu_ms_per_frame": 11.921142151666666
+  }
+]

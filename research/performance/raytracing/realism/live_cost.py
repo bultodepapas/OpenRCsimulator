@@ -25,6 +25,17 @@ def main_thread(ends, samples):
             "off_cpu_ms_per_frame": (span - elapsed) / (len(ends) - 1)}
 
 
+def cache_policy(row):
+    if "pipeline_cache" not in row:
+        return "unobserved"
+    cache = row["pipeline_cache"]
+    enabled = cache["hosted"]
+    expected = {"installed": True, "running": enabled, "deferring": enabled}
+    if type(enabled) is not bool or cache["first"] != expected or cache["last"] != expected:
+        raise ValueError("Unexpected flight cache gate")
+    return "flight_host" if enabled else "standalone"
+
+
 def flight(directory, full):
     frames = directory / "frames.json"
     log = directory / "engine.log"
@@ -57,7 +68,7 @@ def flight(directory, full):
     elif row["rt"]["state"] != "NOT_STARTED" or status.get("active"):
         raise ValueError("Off retained the controller")
     setup = dict(engine=row["engine_sha256"], backend=identity, adapter=q["adapter"], driver=receipt["driver"],
-                 arguments=args[:-len(mode)])
+                 arguments=args[:-len(mode)], pipeline_cache=cache_policy(row))
     ends = q["frame_end_monotonic_usec"]
     raw = q["raw_metrics"]
     stats = q["frame_ms"]

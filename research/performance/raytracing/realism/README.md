@@ -54,7 +54,7 @@ For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#cl
 
 Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts. For the [three-ray Club trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays), use `--rt_samples=4 --rt_ambient=3` on both arms, `--rt_realism=combined` only with Full and `--reduced --ambient 3` on the reader.
 
-### Lake reflections
+### Active planar timestamps
 
 Stage [the water comparison](v2_lake_probe.gd) beside the Club probe. Use the lake pose above at **1920×1080**, High and Full for both arms. Replace `--rt_realism=combined` with `--rt_field=on --rt_specular_range=100 --rt_apertures=on`. Keep the sample frame fixed and leave `OPENRC_RT_FIELD_BUDGET` unset.
 
@@ -429,6 +429,14 @@ use the [isolated editor](../../../native-kernel/README.md#isolated-vq-rtl-edito
 in launch order. The main-thread reader uses two samples of `/proc/thread-self/schedstat` and records empty
 endpoints when unavailable. The analysis requires complete diagnostics, distinct reports, matching identities,
 the expected terminal route and counters within 5 ms of both frame ends. Compare warm pairs separately.
+
+## Live CPU profile
+
+For a new timing comparison set `OPENRC_RT_FLIGHT_HOST=1` consistently in every process. This gives the production [cache gate](../../../../app/render/pipeline_cache_gate.gd) its flight and pause state through a small host under the usual AppRoot name. Without the host, the standalone recorder does not defer saves. [The reader](live_cost.py) verifies both endpoints and keeps earlier reports without gate observations separate.
+
+Stage [the E1 probe](e1_live_probe.gd) beside the [live recorder](v2_live_probe.gd) and substitute its script in the native Linux command. Append `--rt_profile=on` to the balanced arm. Use 12:00 and 21:00, then repeat the latter with `--rt_flag=native`. For exit diagnostics use `--verbose` before the separator and `--quit_trace` after it. Keep profiling separate from uninstrumented comparisons.
+
+The `E1 counters` records contain process-frame number, timestamp and interval in microseconds, then cumulative pipeline counts in canvas, mesh, surface, draw and specialization order. Capture the first observation, changes and gaps over 25 ms. Subtract the last value before the measured start from the last one up to its end. Match long frame intervals to observations within 20 ms on either side. Counts track requests and cannot rule out ongoing worker activity. Inspect the controller ring in the final `V2 live` record.
 
 ## Sequence quality
 
