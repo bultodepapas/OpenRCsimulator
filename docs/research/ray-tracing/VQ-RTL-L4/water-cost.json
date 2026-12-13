@@ -1,0 +1,285 @@
+{
+  "inputs": {
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "extra_arguments": "--disable-vsync",
+    "scene": {
+      "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.747409, -0.664364), Z: (0.0, 0.664364, 0.747409), O: (125.0, 3.55, -101.0)]",
+      "fixed_sample_frame": 0,
+      "fov": 50.0,
+      "lighting": {
+        "arguments": [
+          "--capture",
+          "--scripted",
+          "--t=1.5",
+          "--aircraft=jensen-das-ugly-stik-60",
+          "--lake_target=level",
+          "--rt=full",
+          "--rt_field=on",
+          "--rt_specular_range=100",
+          "--rt_apertures=on",
+          "--engine_shadows",
+          "--time-of-day=08:00",
+          "--rt_quality=high"
+        ],
+        "color": "140000000000803feae9693fd8d7573f0000803f",
+        "energy": 0.796599924564362,
+        "shadows": true,
+        "sun": "12000000667e0e3beb53f1be49c7613f000000006cc7613f1154f13ed9ff7fbfc85386ba2f58fb3ab163b042ad893c42e45c443e",
+        "wind": "09000000000000000000000000000000"
+      },
+      "model": "[X: (-0.0, 0.0, 1.0), Y: (0.0, 1.0, 0.0), Z: (-1.0, 0.0, -0.0), O: (124.9944, 3.554792, -110.0)]",
+      "msaa": 4,
+      "output": [
+        1920,
+        1080
+      ],
+      "scale": 1.0,
+      "seed": "VQ-RTL",
+      "time": 1.5
+    },
+    "routes": {
+      "control": {
+        "active": true,
+        "ambient_samples": 4,
+        "controller": true,
+        "debug_flags": 3356360,
+        "field_budget": "",
+        "frame_index": 0,
+        "lit_instances": 166,
+        "pending_builds": 0,
+        "samples": 16,
+        "specular_range": 100.0,
+        "specular_samples": 1,
+        "surface_table_bytes": 16990208,
+        "textured_instances": 38,
+        "tlas_instances": 564,
+        "water": {
+          "capture_size_at_report": [
+            960,
+            540
+          ],
+          "mode": "planar",
+          "planar_active_at_report": true,
+          "requested": "planar"
+        }
+      },
+      "candidate": {
+        "active": true,
+        "ambient_samples": 4,
+        "controller": true,
+        "debug_flags": 3389128,
+        "field_budget": "",
+        "frame_index": 0,
+        "lit_instances": 166,
+        "pending_builds": 0,
+        "samples": 16,
+        "specular_range": 100.0,
+        "specular_samples": 1,
+        "surface_table_bytes": 16990208,
+        "textured_instances": 38,
+        "tlas_instances": 564,
+        "water": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "round": 1,
+      "arm": "control",
+      "started_utc": "2026-12-13T23:35:37Z",
+      "warmup_us": 11008991,
+      "submission_span_us": 65141182,
+      "gpu_temp_peak_c": 71,
+      "csv_sha256": "77a0b9208727a1ca9579d912c8558e00818863c04f8d4ce2f2d5ff1256de418b",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 191,
+      "memory_sha256": "51841d08212a57bd795b7d3892fb67178fc67243a73956e5385a74fb3faa0836",
+      "engine_peak_bytes": 1640477376
+    },
+    {
+      "round": 1,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T23:37:13Z",
+      "warmup_us": 11007974,
+      "submission_span_us": 61785754,
+      "gpu_temp_peak_c": 74,
+      "csv_sha256": "b807b65a5d549dc9de1d68db3df225fd1a32d279ea83a0621c0fca6f7abe916c",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 180,
+      "memory_sha256": "f62e53e3f9a1a955454e1f8dda2b7f8d0d572a0f4a9628eade3181d01b4d3beb",
+      "engine_peak_bytes": 1576669856
+    },
+    {
+      "round": 2,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T23:38:43Z",
+      "warmup_us": 11003236,
+      "submission_span_us": 62138568,
+      "gpu_temp_peak_c": 74,
+      "csv_sha256": "51569b159e5e5a0510b64f08b830b92704aca718774dd162b532ec2dfa4242e2",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 182,
+      "memory_sha256": "fc296ba681dd3626910de3fd052b74880489dbff4044f72ee9e8e439c91dd8b6",
+      "engine_peak_bytes": 1576669856
+    },
+    {
+      "round": 2,
+      "arm": "control",
+      "started_utc": "2026-12-13T23:40:14Z",
+      "warmup_us": 11013090,
+      "submission_span_us": 66095173,
+      "gpu_temp_peak_c": 75,
+      "csv_sha256": "9099cad695cb3984b75ac7f970d65a8cac5972ec09964c87e6a7a68b56539d92",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 191,
+      "memory_sha256": "2153fb06c22ef5e6f9d0e2ef1afc05825f6f6fcdd073b11e559d40313bd376ac",
+      "engine_peak_bytes": 1640477376
+    },
+    {
+      "round": 3,
+      "arm": "control",
+      "started_utc": "2026-12-13T23:41:50Z",
+      "warmup_us": 11005403,
+      "submission_span_us": 66827668,
+      "gpu_temp_peak_c": 75,
+      "csv_sha256": "63d969395eef99f1960df501ec3c479dd8a980ffffcd97ffb7f20aef4c72c32e",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 193,
+      "memory_sha256": "2c85aeaa058f810243904a4c028f42e74991a682910b913821417e4ef0b58915",
+      "engine_peak_bytes": 1640477376
+    },
+    {
+      "round": 3,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T23:43:26Z",
+      "warmup_us": 11007269,
+      "submission_span_us": 63781020,
+      "gpu_temp_peak_c": 74,
+      "csv_sha256": "8abe99ea0c295ed5b5a91d42b82b1cfaf75f09f6acb2ebc6553affe976c60e4b",
+      "device_peak_mib": 1989,
+      "device_initial_mib": 120,
+      "memory_samples": 185,
+      "memory_sha256": "6bd04051992bdf26298e32aec9ae167302675dbcbc73f1ffaca64f9bbf8cc153",
+      "engine_peak_bytes": 1576669856
+    }
+  ],
+  "workload": "club-stik-water-owner-1080-vulkan-4x",
+  "variants": {
+    "control": "3356360",
+    "candidate": "3389128"
+  },
+  "pairs_per_round": 3660,
+  "percentile_method": "nearest rank",
+  "rounds": [
+    {
+      "round": 1,
+      "control_ms": {
+        "p50": 17.185472,
+        "p95": 17.671936,
+        "p99": 18.106688,
+        "min": 16.49136,
+        "max": 19.413056,
+        "max_sample": 2596
+      },
+      "candidate_ms": {
+        "p50": 16.671136,
+        "p95": 17.833312,
+        "p99": 18.496,
+        "min": 16.129056,
+        "max": 18.704192,
+        "max_sample": 1369
+      },
+      "candidate_minus_control_ms": {
+        "p50": -0.504928,
+        "p95": 0.657024,
+        "p99": 1.369568,
+        "min": -2.73264,
+        "max": 1.883328,
+        "max_sample": 455
+      }
+    },
+    {
+      "round": 2,
+      "control_ms": {
+        "p50": 17.419648,
+        "p95": 18.2784,
+        "p99": 19.157664,
+        "min": 16.705952,
+        "max": 19.72128,
+        "max_sample": 2193
+      },
+      "candidate_ms": {
+        "p50": 16.724288,
+        "p95": 18.030912,
+        "p99": 18.48144,
+        "min": 16.205824,
+        "max": 18.842752,
+        "max_sample": 1043
+      },
+      "candidate_minus_control_ms": {
+        "p50": -0.666208,
+        "p95": 0.685536,
+        "p99": 1.194016,
+        "min": -3.208352,
+        "max": 1.694624,
+        "max_sample": 1623
+      }
+    },
+    {
+      "round": 3,
+      "control_ms": {
+        "p50": 17.597952,
+        "p95": 18.795296,
+        "p99": 19.337344,
+        "min": 16.756768,
+        "max": 19.70096,
+        "max_sample": 2536
+      },
+      "candidate_ms": {
+        "p50": 16.876928,
+        "p95": 18.772416,
+        "p99": 18.885024,
+        "min": 16.048448,
+        "max": 19.380864,
+        "max_sample": 747
+      },
+      "candidate_minus_control_ms": {
+        "p50": -0.60048,
+        "p95": 1.41504,
+        "p99": 1.741984,
+        "min": -3.150368,
+        "max": 2.059936,
+        "max_sample": 747
+      }
+    }
+  ],
+  "p95_range_across_rounds": {
+    "control_ms": [
+      17.671936,
+      18.795296
+    ],
+    "candidate_ms": [
+      17.833312,
+      18.772416
+    ],
+    "candidate_minus_control_ms": [
+      0.657024,
+      1.41504
+    ]
+  }
+}
