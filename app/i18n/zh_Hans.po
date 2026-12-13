@@ -14396,3 +14396,33 @@ msgstr "准备区细节"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "自动模式跟随场景细节设置。加载俱乐部场地时生效。"
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "玩具降落伞 · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "降落伞 %d/%d"
+
+msgid "Opening"
+msgstr "正在打开"
+
+msgid "Closing"
+msgstr "正在关闭"
+
+msgid "Empty"
+msgstr "已空"
+
+msgid "Release one"
+msgstr "投放一个"
+
+msgid "Release all"
+msgstr "全部投放"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "使用玩具降落伞时无法记录飞行。"
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "在俱乐部机场上空开始单人飞行。每按一次 I 键即可投放一个玩具。"
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "请先关闭 RC 赛道，再使用玩具降落伞。"

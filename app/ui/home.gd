@@ -53,6 +53,7 @@ signal multirotor_requested
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
 signal landing_practice_requested(direction: String)
+signal toy_flight_requested
 signal natural_random_requested(from: Control)
 signal failures_requested(from: Control)
 ## D6-TRIM-01: open the out-of-trim (trim practice) settings for the next flight.
@@ -153,6 +154,7 @@ var airship_skin_id := AirshipCatalog.DEFAULT_SKIN
 var ground_skins := {}
 var workshop_button: Button
 var landing_practice_button: Button
+var toy_flight_button: Button
 var natural_random_button: Button
 var failures_button: Button
 var failure_summary_label: Label
@@ -779,6 +781,14 @@ func _init() -> void:
 	trim_practice_summary_label.name = "TrimPracticeSummary"
 	trim_practice_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	practice_page.add_child(trim_practice_summary_label)
+	toy_flight_button = _button("Toy parachutes · Ugly Stik", "HomeChoice")
+	toy_flight_button.name = "ToyParachutes"
+	toy_flight_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toy_flight_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toy_flight_button.custom_minimum_size.y = 42
+	Widgets.mark_row(toy_flight_button, "open")
+	toy_flight_button.pressed.connect(func() -> void: toy_flight_requested.emit())
+	practice_page.add_child(toy_flight_button)
 
 	var primary_actions := VBoxContainer.new()
 	primary_actions.name = "PrimaryActions"
@@ -1286,7 +1296,7 @@ func _ready() -> void:
 	wind_button.focus_neighbor_top = wind_button.get_path_to(landscape_button)
 	# Practice can scroll at compact heights. Keep its controls in visual order
 	# so keyboard and the selected UI controller reveal every action.
-	var practice_actions: Array[Button] = [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]
+	var practice_actions: Array[Button] = [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button, toy_flight_button]
 	for index in practice_actions.size():
 		var action: Button = practice_actions[index]
 		if index > 0: action.focus_neighbor_top = action.get_path_to(practice_actions[index - 1])
@@ -1552,10 +1562,12 @@ func _apply_responsive_layout() -> void:
 	for action: Button in [start_button, landscape_button, _landscape_import_button, wind_button, weather_button,
 		time_button, _details_button]:
 		_set_compact_action_density(action, compact_action_density)
-	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]:
+	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button, toy_flight_button]:
 		_set_compact_action_density(action, practice_compact)
+		if action != statistics_button:
+			action.custom_minimum_size.y = 34.0 if practice_compact else 42.0
 		if practice_compact:
-			_set_responsive_font(action, 20)
+			_set_responsive_font(action, 18)
 		else:
 			action.remove_theme_font_size_override("font_size")
 	for button in _nav_buttons:
@@ -1941,6 +1953,7 @@ func _refresh_selection() -> void:
 	failures_button.disabled = rotorcraft
 	failures_button.tooltip_text = tr("Failure practice currently supports airplanes only.") if rotorcraft else ""
 	_update_failure_summary()
+	toy_flight_button.tooltip_text = tr("Start a solo flight above the club field. Press I to release each toy.")
 	trim_practice_button.disabled = rotorcraft
 	trim_practice_button.tooltip_text = tr("Trim practice currently supports airplanes only.") if rotorcraft else ""
 	_update_trim_practice_summary()

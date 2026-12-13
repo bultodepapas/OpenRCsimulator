@@ -256,7 +256,7 @@ func _run() -> void:
 		await ui.tap(KEY_DOWN)
 		_check("Practice keyboard reaches pilot statistics in " + locale,
 			ui.focus_name() == "Statistics" and scroll.get_global_rect().encloses(home.statistics_button.get_global_rect()), ui.focus_name())
-		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button]:
+		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button, home.toy_flight_button]:
 			await ui.tap(KEY_DOWN)
 			_check("Practice keyboard reveals %s in %s" % [action.name, locale],
 				ui.focus_name() == action.name and scroll.get_global_rect().encloses(action.get_global_rect()),
@@ -268,7 +268,7 @@ func _run() -> void:
 		await ui.joy_button(JOY_BUTTON_DPAD_DOWN)
 		_check("Practice controller reaches pilot statistics in " + locale,
 			ui.focus_name() == "Statistics" and scroll.get_global_rect().encloses(home.statistics_button.get_global_rect()), ui.focus_name())
-		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button]:
+		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button, home.toy_flight_button]:
 			await ui.joy_button(JOY_BUTTON_DPAD_DOWN)
 			_check("Practice controller reveals %s in %s" % [action.name, locale],
 				ui.focus_name() == action.name and scroll.get_global_rect().encloses(action.get_global_rect()),

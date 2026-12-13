@@ -15223,3 +15223,33 @@ msgstr "Dettaglio dei box"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "La modalità automatica segue il livello di dettaglio della scena. La modifica si applica al caricamento del campo del club."
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "Paracadute giocattolo · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "Paracadute %d/%d"
+
+msgid "Opening"
+msgstr "Apertura"
+
+msgid "Closing"
+msgstr "Chiusura"
+
+msgid "Empty"
+msgstr "Vuoto"
+
+msgid "Release one"
+msgstr "Sganciane uno"
+
+msgid "Release all"
+msgstr "Sganciali tutti"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "Non è possibile registrare i voli con paracadute giocattolo."
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "Inizia un volo in solitaria sopra il campo del club. Premi I per sganciare ogni giocattolo."
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "Disattiva il circuito RC per usare i paracadute giocattolo."

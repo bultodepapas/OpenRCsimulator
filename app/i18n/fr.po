@@ -15368,3 +15368,33 @@ msgstr "Détail des stands"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "Le mode automatique suit le niveau de détail de la scène. Le réglage s’applique au chargement du terrain du club."
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "Parachutes jouets · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "Parachutes %d/%d"
+
+msgid "Opening"
+msgstr "Ouverture"
+
+msgid "Closing"
+msgstr "Fermeture"
+
+msgid "Empty"
+msgstr "Vide"
+
+msgid "Release one"
+msgstr "En larguer un"
+
+msgid "Release all"
+msgstr "Tout larguer"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "L’enregistrement est indisponible pendant les vols avec des parachutes jouets."
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "Commencez un vol en solo au-dessus du terrain du club. Appuyez sur I pour larguer chaque jouet."
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "Désactivez le circuit RC pour utiliser les parachutes jouets."

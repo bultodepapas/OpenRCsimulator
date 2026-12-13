@@ -988,6 +988,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.multirotor_requested.connect(start_multirotor)
 	home.workshop_requested.connect(open_workshop)
 	home.landing_practice_requested.connect(func(direction: String) -> void: start_flight({}, "", direction))
+	home.toy_flight_requested.connect(func() -> void: start_flight({}, "", "", true))
 	home.natural_random_requested.connect(open_natural_random)
 	home.aircraft_requested.connect(set_aircraft)
 	home.activity_requested.connect(set_vehicle)
@@ -1720,7 +1721,7 @@ func _start_home_flight() -> void:
 
 
 ## Interactive rendering gets explicit loading checkpoints; direct/headless entry retains same-frame construction.
-func start_flight(request: Dictionary = {}, imported_landscape := "", landing_direction := "") -> void:
+func start_flight(request: Dictionary = {}, imported_landscape := "", landing_direction := "", toy_flight := false) -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or home_build_pending:
 		return
 	if flight != null or _loading_active or _quit_audio_pending:
@@ -1743,6 +1744,11 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		imported_field_name = str(calibration.name)
 		launch_field_path = str(calibration.field_path)
 	var lesson := not landing_direction.is_empty()
+	if toy_flight:
+		if not has_home or not screens.is_top("home") or lesson or not request.is_empty() or not imported_landscape.is_empty():
+			return
+		launch_landscape = Landscapes.DEFAULT_ID
+		launch_field_path = FieldLoader.DEFAULT_PATH
 	if lesson:
 		if not has_home or not screens.is_top("home") or not request.is_empty() or not imported_landscape.is_empty() or landing_direction not in ["east", "west"]:
 			return
@@ -1766,7 +1772,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		if Catalog.is_rotorcraft(str(request.get("aircraft_id", ""))):
 			natural_random_screen.show_error(tr("Natural Random currently supports airplanes only."))
 			return
-	elif not lesson and home != null and not home.activity_id.is_empty():
+	elif not lesson and not toy_flight and home != null and not home.activity_id.is_empty():
 		return # UI-39: Home's Fly starts the selected RC vehicle as its own activity, never the hidden aircraft
 	# Retain the exact briefing through failed startup, including its draft and focus.
 	var departing_random: CanvasLayer = null
@@ -1799,9 +1805,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		chosen_start = request.start_choice
 		chosen_weather = request.weather_config.duplicate(true)
 		chosen_lighting = request.lighting_config.duplicate(true)
-	if lesson:
+	if lesson or toy_flight:
 		aircraft = Catalog.DEFAULT_ID
 		chosen_start = FlightSession.START_AIRBORNE
+	if lesson:
 		chosen_weather = WeatherSettings.defaults()
 		chosen_lighting = TimeOfDay.defaults()
 	var route_aircraft_id := aircraft
@@ -1821,14 +1828,14 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			return
 	var launch_livery := _home_paint_for(route_aircraft_id) if has_home else ""
 	var failure_config_for_flight: Dictionary = FailureConfig.defaults()
-	if has_home and not is_random and not lesson and not helicopter_route:
+	if has_home and not is_random and not lesson and not toy_flight and not helicopter_route:
 		var checked_failures: Dictionary = FailureConfig.validate(
 			launch_preferences.get("failure_config", FailureConfig.defaults())
 		)
 		if checked_failures.get("ok", false):
 			failure_config_for_flight = checked_failures.config.duplicate(true)
 	var out_of_trim_for_flight: Dictionary = OutOfTrim.defaults()
-	if has_home and not is_random and not lesson and not helicopter_route:
+	if has_home and not is_random and not lesson and not toy_flight and not helicopter_route:
 		var checked_trim: Dictionary = OutOfTrim.validate(launch_preferences.get("out_of_trim_config", OutOfTrim.defaults()))
 		if checked_trim.ok:
 			out_of_trim_for_flight = checked_trim.config.duplicate(true)
@@ -1849,7 +1856,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		_loading_screen.configure("%s · %s · %s" % [tr(Catalog.short_name(route_aircraft_id)),
 			tr(Landscapes.entry(launch_landscape).name),
 			tr("Start: runway") if not imported_landscape.is_empty() else
-			(tr("Airborne") if lesson or is_random or departing_home == null else departing_home.start_button.text)])
+			(tr("Airborne") if lesson or toy_flight or is_random or departing_home == null else departing_home.start_button.text)])
 		_loading_screen.cancel_requested.connect(cancel_flight_loading)
 		screens.push("loading", _loading_screen, null, false)
 		last_flight_loading.surface_prepare_usec = Time.get_ticks_usec() - _loading_started_usec
@@ -1932,7 +1939,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if home_scene != null and home_scene.is_inside_tree():
 		remove_child(home_scene) # one camera and one WorldEnvironment when the flight builds its own
 	flight = candidate_flight
-	_flight_companions_available = not lesson and not is_random and not helicopter_route \
+	_flight_companions_available = not lesson and not toy_flight and not is_random and not helicopter_route \
 		and launch_landscape == Landscapes.DEFAULT_ID and _has_property(flight, "companion_config") \
 		and CompanionConfig.engine_qualified()
 	if lesson:
@@ -1944,7 +1951,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if not imported_field_name.is_empty():
 		flight.set_meta("installed_field_name", imported_field_name)
 	if flight.has_method("set_user_args"):
-		flight.call("set_user_args", user_args)
+		flight.call("set_user_args", PackedStringArray(["--toy-parachutes"]) if toy_flight else user_args)
 	# The legacy airplane entry point still reads direct --aircraft options itself. Rotorcraft needs its route ID.
 	flight.aircraft_id = route_aircraft_id if has_home or is_random or helicopter_route else ""
 	flight.start_choice = chosen_start
@@ -1953,7 +1960,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if "battery_mode" in flight: # BAT-13: Home's battery choice; random and direct routes use the aircraft default or --battery=
 		flight.battery_mode = chosen_battery if has_home and not is_random and not lesson else ""
 	if "fuel_start_fill" in flight: # FUEL-07: Home's fuel choice; random and direct routes start full or use --fuel=
-		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
+		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson and not toy_flight else 1.0
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=
 		flight.livery = launch_livery
 	# UI-32 (UI-30 AS-3): rotorcraft fly without the turbulence they cannot use; the saved selection keeps it.
@@ -1983,7 +1990,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.set("out_of_trim_airframes", _out_of_trim_airframes.duplicate(true))
 	# Home preferences feed only the ordinary Club fixed-wing route. Direct CLI arguments and Natural Random
 	# remain owned by their flight entry points, and are never overwritten with Home settings.
-	if has_home and not is_random and not lesson and not helicopter_route and launch_landscape == Landscapes.DEFAULT_ID \
+	if has_home and not is_random and not lesson and not toy_flight and not helicopter_route and launch_landscape == Landscapes.DEFAULT_ID \
 			and _has_property(flight, "companion_config"):
 		var checked_companions: Dictionary = CompanionConfig.for_current_engine(
 			launch_preferences.get("companion_config", CompanionConfig.defaults())
@@ -2066,7 +2073,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	home_scene = null
 	_loading_retained_home = null
 	_loading_retained_random = null
-	if has_home and not is_random and not lesson:
+	if has_home and not is_random and not lesson and not toy_flight:
 		preferences.aircraft = aircraft
 		if departing_home != null:
 			preferences.start_choice = saved_fixed_start

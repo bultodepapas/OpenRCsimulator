@@ -15197,3 +15197,33 @@ msgstr "Детализация зоны подготовки"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "В автоматическом режиме используется уровень детализации сцены. Настройка применяется при загрузке поля клуба."
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "Игрушечные парашюты · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "Парашюты %d/%d"
+
+msgid "Opening"
+msgstr "Открывается"
+
+msgid "Closing"
+msgstr "Закрывается"
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "Release one"
+msgstr "Сбросить один"
+
+msgid "Release all"
+msgstr "Сбросить все"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "Запись полёта с игрушечными парашютами недоступна."
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "Начните одиночный полёт над полем клуба. Нажимайте I для сброса каждой игрушки."
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "Чтобы использовать игрушечные парашюты, отключите трассу RC."

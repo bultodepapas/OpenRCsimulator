@@ -598,6 +598,7 @@ var _wing_fold_target := 0.0
 ## F4U-21: auxiliary mechanism states by key (0 closed or stowed, 1 open or lowered) and their targets. Presentation only.
 var _mechanisms := {}
 var _mechanism_targets := {}
+var _toy_drop: RefCounted
 var _smoke_assignment: SmokeAssignment
 var _smoke_assignment_was_paused := false
 var _last_render_pose: Dictionary = {}
@@ -686,7 +687,22 @@ func _mark_sound_preparation(boundary: StringName) -> void:
 
 ## Freeze the same foreground setup as the historical path; selected weather/fuel still apply later.
 func _new_flight_setup(args: Dictionary) -> Dictionary:
-	var next_session := FlightSession.new()
+	var equipped := args.has("toy-parachutes")
+	if equipped or args.has("toy-batch") or args.has("toy-lights"):
+		if not equipped or aircraft_id != AirplaneBuilder.STIK_ID or _scripted or companion_config.enabled \
+				or not workshop_trial.is_empty() or not donor_visual.is_empty() or not _rc_track.is_empty() \
+				or not _electric_demo.is_empty() or not _experimental_aircraft_path.is_empty() \
+				or args.has("capture") or args.has("trace") or args.has("visual_pose") or args.has("flight-log") \
+				or landscape_id != Landscapes.DEFAULT_ID or args.get("physics-backend", "gdscript_reference") != "gdscript_reference":
+			startup_error = tr("Toy parachutes require the RC track to be off.") if not _rc_track.is_empty() else \
+				"Use --toy-parachutes in a solo stock Ugly Stik club flight with reference physics, RC track and recording off."
+			set_process(false)
+			set_process_unhandled_input(false)
+			if not interactive_start:
+				printerr(startup_error)
+				get_tree().quit(ERR_INVALID_PARAMETER)
+			return {}
+	var next_session: FlightSession = load("res://accessories/parachute/toy_parachute_session.gd").new() if equipped else FlightSession.new()
 	var mac_native := _experimental_native_macos_option(args)
 	if not mac_native.ok:
 		startup_error = mac_native.error
@@ -1516,6 +1532,19 @@ func _prepare_flight() -> void:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	_companions_initialized = true
+	if args.has("toy-parachutes"):
+		_toy_drop = load("res://render/toy_parachute_drop.gd").new()
+		startup_error = _toy_drop.setup(self, _airplane.root, session, args)
+		if not startup_error.is_empty():
+			_toy_drop.dispose()
+			_toy_drop = null
+			session.hold("toy-parachutes-refused")
+			set_process(false)
+			set_process_unhandled_input(false)
+			if not interactive_start:
+				printerr(startup_error)
+				get_tree().quit(ERR_INVALID_PARAMETER)
+			return
 	flight_log = FlightLog.new(session)
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
 	if not str(fleet_capture.directory).is_empty():
@@ -1706,6 +1735,10 @@ func _process(delta: float) -> void:
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
 	_render_pose(_current_pose(), surfaces, _prop_angle, true)
+	if _toy_drop != null:
+		_toy_drop.present(1.0 if frozen else Engine.get_physics_interpolation_fraction(),
+			1.0 if World.aircraft_sun_elevation(_lighting) < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0,
+			_env.tonemap_exposure, _failure_overlays_visible and session.crash.is_empty())
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2405,6 +2438,8 @@ func _notification(what: int) -> void:
 		if _rig != null and _rig.can_drag_fpv():
 			_rig.hold_fpv_gimbal()
 			CameraRig.hold_cursor(false)
+		if _toy_drop != null:
+			_toy_drop.cancel()
 		_companions_application_focused = false
 		_companions_resume_after_reset = false
 		_clear_wheel_brake()
@@ -2422,6 +2457,15 @@ func _request_restart() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _smoke_assignment != null:
+		return
+	if _toy_drop != null and event.is_action_pressed("toy_release", false, true):
+		if _companions_application_focused:
+			_toy_drop.request()
+		get_viewport().set_input_as_handled()
+		return
+	if _toy_drop != null and event is InputEventKey and event.pressed and event.physical_keycode in [KEY_T, KEY_F10]:
+		_note = tr("Recording is unavailable in a toy parachute flight.")
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("smoke_pump") and not event.is_echo() and _supports_show_smoke() and not session.sim.paused and not session.radio.connected:
 		_smoke_key_on = not _smoke_key_on
@@ -3413,6 +3457,9 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 func _exit_tree() -> void:
 	QuitTrace.mark("main", "exit_tree begin")
+	if _toy_drop != null:
+		_toy_drop.dispose()
+		_toy_drop = null
 	_release_stock_navigation()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
@@ -3689,6 +3736,7 @@ func _cycle_shadow_mode() -> void:
 ## with --scripted and an explicit --autozoom), --frametimes=<file.json>, --shadow=sun|vertical|off, --engine_shadows,
 ## --aircraft=<catalog id> (default the Ugly Stik; a preview aircraft only with --scripted),
 ## --approach=east|west (manual Stik approach at the default runway, 12 m/s and 6 m high),
+## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] (stock Stik, I to release)
 ## --quick-flight (runway default; every airplane trimmed for 50 % throttle like Home, D6e-R4),
 ## --start=runway|airborne|airborne_half_power|hand_launch (explicit launch override; without --quick-flight the reference trim;
 ## hand_launch only for airplanes without landing gear, X8-07),
@@ -3780,6 +3828,8 @@ func _servo_law_aircraft() -> bool:
 ## catalog native qualification does not cover an imported aircraft, so it neither requests native
 ## nor inherits a command-line backend (AC-11).
 func _requested_stage_backend(args: Dictionary) -> String:
+	if args.has("toy-parachutes"):
+		return "gdscript_reference"
 	return CreatorTrial.FLIGHT_BACKEND if _creator_trial() else str(args.get("physics-backend", "native"))
 
 

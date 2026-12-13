@@ -15341,3 +15341,33 @@ msgstr "Details im Vorbereitungsbereich"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "Automatisch übernimmt die Szenendetailstufe. Die Einstellung wird beim Laden des Vereinsgeländes wirksam."
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "Spielzeugfallschirme · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "Fallschirme %d/%d"
+
+msgid "Opening"
+msgstr "Öffnet sich"
+
+msgid "Closing"
+msgstr "Schließt sich"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "Release one"
+msgstr "Einen abwerfen"
+
+msgid "Release all"
+msgstr "Alle abwerfen"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "Flüge mit Spielzeugfallschirmen können nicht aufgezeichnet werden."
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "Starte einen Soloflug über dem Vereinsflugplatz. Drücke für jeden Abwurf die Taste I."
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "Schalte die RC-Strecke aus, um Spielzeugfallschirme zu verwenden."

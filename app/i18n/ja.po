@@ -14447,3 +14447,33 @@ msgstr "ピットの詳細度"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "自動ではシーンの詳細度に従います。クラブ飛行場の読み込み時に適用されます。"
+
+msgid "Toy parachutes · Ugly Stik"
+msgstr "おもちゃのパラシュート · Ugly Stik"
+
+msgid "Parachutes %d/%d"
+msgstr "パラシュート %d/%d"
+
+msgid "Opening"
+msgstr "開いています"
+
+msgid "Closing"
+msgstr "閉じています"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Release one"
+msgstr "1個ずつ投下"
+
+msgid "Release all"
+msgstr "すべて投下"
+
+msgid "Recording is unavailable in a toy parachute flight."
+msgstr "おもちゃのパラシュートを使う飛行は記録できません。"
+
+msgid "Start a solo flight above the club field. Press I to release each toy."
+msgstr "クラブ飛行場の上空で単独飛行を開始してください。I キーを押すたびにおもちゃを1個ずつ投下します。"
+
+msgid "Toy parachutes require the RC track to be off."
+msgstr "おもちゃのパラシュートを使うには、RCサーキットをオフにしてください。"

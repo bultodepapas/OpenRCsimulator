@@ -33,6 +33,11 @@ window/size/viewport_height=720
 
 [input]
 
+toy_release={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":73)]
+}
+
 smoke_pump={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":72)]
