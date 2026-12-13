@@ -1,0 +1,140 @@
+{
+  "engine": "4.8-beta (custom_build)",
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "checks": {
+    "0_0": {
+      "ok": true
+    },
+    "0_4": {
+      "ok": true
+    },
+    "60_0": {
+      "ok": true
+    },
+    "60_4": {
+      "ok": true
+    },
+    "80_0": {
+      "ok": true
+    },
+    "80_4": {
+      "ok": true
+    },
+    "control": {
+      "ok": true
+    },
+    "fog": {
+      "ok": true
+    },
+    "layer": {
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    }
+  },
+  "driver": "621.40",
+  "editor_sha256": "18c9168cd7dda69522f6bb7940c62ca2c79e00835942e8886c37df61756234e5",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "windows": {
+    "control": {
+      "red_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ],
+      "white_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ]
+    },
+    "0": {
+      "red_reflection": [
+        0.25,
+        0.0203704833984375,
+        0.0
+      ],
+      "white_reflection": [
+        0.25,
+        0.0203704833984375,
+        0.0
+      ]
+    },
+    "60": {
+      "red_reflection": [
+        0.25,
+        0.0596618689596653,
+        0.0
+      ],
+      "white_reflection": [
+        0.25,
+        0.0596618689596653,
+        0.0
+      ]
+    },
+    "80": {
+      "red_reflection": [
+        0.25,
+        0.347900390625,
+        0.0
+      ],
+      "white_reflection": [
+        0.25,
+        0.347900390625,
+        0.0
+      ]
+    },
+    "fog": {
+      "red_reflection": [
+        0.25,
+        0.0298309344798326,
+        0.25
+      ],
+      "white_reflection": [
+        0.25,
+        0.0298309344798326,
+        0.25
+      ]
+    },
+    "layer": {
+      "red_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ],
+      "white_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ]
+    },
+    "repeat_60": {
+      "red_reflection": [
+        0.25,
+        0.0596618689596653,
+        0.0
+      ],
+      "white_reflection": [
+        0.25,
+        0.0596618689596653,
+        0.0
+      ]
+    },
+    "return": {
+      "red_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ],
+      "white_reflection": [
+        0.0,
+        0.049346923828125,
+        0.0
+      ]
+    }
+  }
+}

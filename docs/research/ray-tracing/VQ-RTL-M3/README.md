@@ -21,3 +21,11 @@ The original two-draw capture reproduced black water from 40 m. With 16 addition
 ```
 
 The guard applies to Forward+ still captures with the lake in the camera frustum and the probe mask active. It adds no live-flight wait. This evidence covers one driver and a fixed clock. The renderer does not expose a completed cubemap generation through this script.
+
+## M3b surface and transmission
+
+[The Windows fixture](fresnel.json) isolates three channels in two linear 17×17 windows on a 1920×1080 Forward+ Vulkan frame. The RTX 3090 used 0019, the realism patches through S1, N1 and M3b. The green reflected fraction measured 0.02037, 0.05966 and 0.34790 at 0°, 60° and 80°. With half the light lost to fog at 60°, green fell to 0.02983 and local blue scatter reached 0.25. Already fogged red remained 0.25. The unrelated layer and withdrawal controls passed. All ten checks passed.
+
+[The Uranio series](split.json) used the 0018 editor with the covering experiment and M3b, 4× MSAA and synchronization validation. The unmodified 08:00 view matched the earlier textured lake. Both 08:00 split captures matched exactly. In the 360×240 centre crop, mean RGB8 fell from (20, 29, 40) to (9, 17, 23). The 17:40 comparison also darkened substantially. At 20:00 both crops were black, so that pair cannot establish night quality. The overview includes the field and unmodified scenery.
+
+The smooth interface model weights incoming radiance once. It omits the rough dielectric lobe integral. The path estimate uses the sampled view depth and the surface view angle. It cannot recover hidden underwater surfaces. The experiment keeps the existing wave geometry, direct light and shore foam. Keep it capture-only pending a reference for water depth, dark adaptation, wind and backlighting.

@@ -161,3 +161,9 @@ For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and e
 ## Moving solar shadow
 
 Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. This is a separate 42-sample series. Require every first-draw offset and width error below 0.5 px, peak previous-pose darkness below 0.01, and identical centre frames within each mode. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md#moving-strip)
+
+## Split lake radiance
+
+Apply [M3b](m3b-water-interface.patch) after S1. The [linear interface fixture](m3b_fresnel_probe.gd) inherits L4. Use the same admitted GPU runner. Compare the independent dielectric values in preflight.py with the two before-tonemap windows.
+
+For a still capture add bit 524288 to the L4 flags. The matched shader uses the RGB channels of a zero-weight irradiance override to carry preweighted screen colour past the lighting and fog stages. Only the lake layer with both shader overrides participates. Use 307400 and 831688 with the covering experiment for the [lake views](#lake-reflections). Compare 08:00, 17:40 and 20:00, the overhead view, and a repeat at 08:00. Check effective flags and the lake's `split_capture` diagnostic. [Results](../../../../docs/research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission)

@@ -4230,6 +4230,11 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 				break
 			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
+	if (int(_user_args().get("rt_debug_flags", 0)) & 524288) != 0:
+		if not is_instance_valid(_ray_tracing) or not LakeReflection.split_capture(_field_node, _ray_tracing.describe().get("engine_status", {})):
+			push_error("M3b requires a live L4 lake and the matched split-radiance engine")
+			get_tree().quit(ERR_INVALID_PARAMETER)
+			return
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		_capture_settle_frames += LakeReflection.capture_warmup(_field_node, _camera)

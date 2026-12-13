@@ -59,6 +59,27 @@ func _sync_color_ambient(environment: Environment, compatibility: bool) -> void:
 		ambient_color_energy = environment.ambient_light_energy
 
 
+## M3b is a paired engine and shader experiment for one frozen capture.
+## Never supply screen colour to the stock irradiance path.
+static func split_capture(field_root: Node, status: Dictionary) -> bool:
+	const FLAGS := 524288 | 32768
+	if not is_instance_valid(field_root) or not status.get("active", false) or (int(status.get("debug_flags", 0)) & FLAGS) != FLAGS:
+		return false
+	var water := field_root.get_node_or_null("Lake/Water") as MeshInstance3D
+	if water == null or water.layers != 2 or not water.material_override is ShaderMaterial:
+		return false
+	var material := water.material_override as ShaderMaterial
+	if material.shader == null:
+		return false
+	var variant := Shader.new()
+	variant.code = "#define OPENRC_LAKE_CAPTURE\n#define OPENRC_LAKE_SPLIT\n" + material.shader.code
+	material.shader = variant
+	material.set_shader_parameter("lake_term", 5)
+	material.set_shader_parameter("water_specular", 0.357)
+	water.set_meta("split_capture", true)
+	return true
+
+
 ## M3a. A cold UPDATE_ONCE cube can darken the water on draws 2–8.
 ## Allow 16 draws before starting a still capture's reconstruction interval.
 ## This is a bounded warm-up measured on Forward+, not a GPU completion signal.
@@ -92,6 +113,8 @@ static func describe(field_root: Node) -> Dictionary:
 	if lake == null or lake.get_node_or_null("Water") == null \
 			or not lake.get_node_or_null("Reflection") is ReflectionProbe:
 		return result
+	if lake.get_node("Water").get_meta("split_capture", false):
+		result.split_capture = true
 	result.mode = "probe"
 	var planar := lake.get_node_or_null("PlanarReflection") as PlanarReflection
 	if planar == null:

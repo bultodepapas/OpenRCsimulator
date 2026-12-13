@@ -12,7 +12,7 @@ render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley, specular_sc
 global uniform float sim_clock;
 
 #ifdef OPENRC_LAKE_CAPTURE
-// M3 diagnostics are compiled only by the landscape capture script.
+// M3 diagnostics are compiled only for still captures.
 // 1 removes transmission, 2 body scatter, 3 direct lights, 4 fog, 5 separates radiance.
 uniform int lake_term = 0;
 
@@ -234,6 +234,11 @@ void fragment() {
 	float crest_weight = smoothstep(-0.015, 0.045, raw_height * shore_fade.x);
 	float foam_amount = shore_band * (0.025 + 0.055 * crest_weight);
 #ifdef OPENRC_LAKE_CAPTURE
+#ifdef OPENRC_LAKE_SPLIT
+	// Screen radiance has already gone through exposure and the air segment.
+	// The matched Forward+ trial reads it after surface fog, with no second DFG.
+	float screen_weight = 0.0;
+#endif
 	if (lake_term == 5) {
 		// Screen colour already contains lighting. Approximate path length
 		// along the sampled view ray and light only the scattered body colour.
@@ -241,7 +246,12 @@ void fragment() {
 		path = min(path / max(normalize(VIEW).z, 0.001), 12.0);
 		float transmittance = exp(-path * absorption_per_m);
 		float transmitted = 1.0 - water_fresnel(clamp(dot(wave_normal_view, normalize(VIEW)), 0.0, 1.0));
+#ifdef OPENRC_LAKE_SPLIT
+		screen_weight = transmitted * transmittance * (1.0 - foam_amount);
+		IRRADIANCE = vec4(scene_color * screen_weight, 0.0);
+#else
 		EMISSION = scene_color * (transmitted * transmittance * (1.0 - foam_amount));
+#endif
 		ALBEDO = depth_tint * (transmitted * (1.0 - transmittance));
 	}
 #endif
@@ -255,6 +265,9 @@ void fragment() {
 	FOG = vec4(haze, 1.0 - exp(-beta * camera_distance));
 
 #ifdef OPENRC_LAKE_CAPTURE
+#ifdef OPENRC_LAKE_SPLIT
+	FOG.rgb *= 1.0 - screen_weight;
+#endif
 	if (lake_term == 4) {
 		FOG.a = 0.0;
 	}
@@ -315,6 +328,9 @@ void light() {
 			vec3 f0 = mix(vec3(0.16 * water_specular * water_specular), ALBEDO, METALLIC);
 			float f90 = clamp(dot(f0, vec3(50.0 * 0.33)), METALLIC, 1.0);
 			vec3 fresnel = f0 + (vec3(f90) - f0) * water_schlick(c_l_dot_h);
+#ifdef OPENRC_LAKE_SPLIT
+			fresnel = vec3(water_fresnel(c_l_dot_h));
+#endif
 			SPECULAR_LIGHT += c_n_dot_l * d * fresnel * g * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * transmission;
 		}
 	}
