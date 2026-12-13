@@ -13,9 +13,9 @@
 			"model": "classic",
 			"triangles": 540,
 			"view": "flight-line",
-			"viewport_gpu_median_ms": 0.0900000035762787,
-			"wall_median_ms": 0.246,
-			"wall_p95_ms": 0.38
+			"viewport_gpu_median_ms": 0.0890000015497208,
+			"wall_median_ms": 0.241,
+			"wall_p95_ms": 0.377
 		},
 		{
 			"distance_m": 580.0,
@@ -25,8 +25,8 @@
 			"triangles": 1524,
 			"view": "flight-line",
 			"viewport_gpu_median_ms": 0.0900000035762787,
-			"wall_median_ms": 0.243,
-			"wall_p95_ms": 0.285
+			"wall_median_ms": 0.234,
+			"wall_p95_ms": 0.291
 		},
 		{
 			"distance_m": 580.0,
@@ -36,8 +36,8 @@
 			"triangles": 1524,
 			"view": "flight-line",
 			"viewport_gpu_median_ms": 0.0900000035762787,
-			"wall_median_ms": 0.246,
-			"wall_p95_ms": 0.365
+			"wall_median_ms": 0.234,
+			"wall_p95_ms": 0.329
 		},
 		{
 			"distance_m": 580.0,
@@ -47,8 +47,41 @@
 			"triangles": 540,
 			"view": "flight-line",
 			"viewport_gpu_median_ms": 0.0890000015497208,
-			"wall_median_ms": 0.247,
-			"wall_p95_ms": 0.408
+			"wall_median_ms": 0.231,
+			"wall_p95_ms": 0.27
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 1,
+			"model": "classic",
+			"triangles": 540,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.120999999344349,
+			"wall_median_ms": 0.237,
+			"wall_p95_ms": 0.307
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.150999993085861,
+			"wall_median_ms": 0.237,
+			"wall_p95_ms": 0.381
+		},
+		{
+			"distance_m": 32.0,
+			"draws": 1,
+			"lod": 3,
+			"model": "detailed",
+			"triangles": 13924,
+			"view": "close",
+			"viewport_gpu_median_ms": 0.150999993085861,
+			"wall_median_ms": 0.235,
+			"wall_p95_ms": 0.322
 		},
 		{
 			"distance_m": 32.0,
@@ -58,41 +91,8 @@
 			"triangles": 540,
 			"view": "close",
 			"viewport_gpu_median_ms": 0.119999997317791,
-			"wall_median_ms": 0.246,
-			"wall_p95_ms": 0.319
-		},
-		{
-			"distance_m": 32.0,
-			"draws": 1,
-			"lod": 3,
-			"model": "detailed",
-			"triangles": 15900,
-			"view": "close",
-			"viewport_gpu_median_ms": 0.150999993085861,
-			"wall_median_ms": 0.235,
-			"wall_p95_ms": 0.271
-		},
-		{
-			"distance_m": 32.0,
-			"draws": 1,
-			"lod": 3,
-			"model": "detailed",
-			"triangles": 15900,
-			"view": "close",
-			"viewport_gpu_median_ms": 0.136999994516373,
-			"wall_median_ms": 0.231,
-			"wall_p95_ms": 0.303
-		},
-		{
-			"distance_m": 32.0,
-			"draws": 1,
-			"lod": 1,
-			"model": "classic",
-			"triangles": 540,
-			"view": "close",
-			"viewport_gpu_median_ms": 0.109999999403954,
-			"wall_median_ms": 0.228,
-			"wall_p95_ms": 0.271
+			"wall_median_ms": 0.233,
+			"wall_p95_ms": 0.373
 		}
 	],
 	"renderer": "forward_plus",
