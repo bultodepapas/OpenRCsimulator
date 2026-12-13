@@ -115,6 +115,14 @@ def descent(owner):
     check_pose(owner.send("restore"), last, 754)
 
 
+def check_motion(values, pose, phase, tick):
+    require(len(values) == 17 and values[:12] == pose[17:20] + pose[23:27] + pose[53:] + (pose[3],),
+            f"unexpected published motion at tick {tick}")
+    require(values[12] == -pose[33] * math.radians(20) and values[13] == phase,
+            f"steering or phase at tick {tick}")
+    require(values[14:] == (0.0, -0.004791624035345973, -0.0056075626480187185), "model datum")
+
+
 def presentation(program, root, source):
     source.seek(0)
     poses = [POSE.unpack(source.read(POSE.size))]
@@ -135,11 +143,7 @@ def presentation(program, root, source):
         kind = "step" if tick else "initialize"
         require(fields[:7] == f"STIKA1 {tick} 1 1 {tick+1} {tick} {kind}".split(), "display key")
         values = tuple(map(float, fields[7:]))
-        require(len(values) == 17 and values[:12] == pose[17:20] + pose[23:27] + pose[53:] + (pose[3],),
-                f"unexpected published motion at tick {tick}")
-        require(values[12] == -pose[33] * math.radians(20) and values[13] == phase,
-                f"steering or phase at tick {tick}")
-        require(values[14:] == (0.0, -0.004791624035345973, -0.0056075626480187185), "model datum")
+        check_motion(values, pose, phase, tick)
 
 
 def main():

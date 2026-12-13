@@ -2,6 +2,11 @@ extends SceneTree
 
 ## Independent passive oracle. No state or calibration is sent to the candidate.
 const Flight := preload("res://sim/flight_session.gd")
+const Field := preload("res://data/field_loader.gd")
+const Approach := preload("res://scenarios/runway_approach.gd")
+const Pilot := preload("res://sim/landing_maneuver.gd")
+const Card := preload("res://tests/crosswind_landing_card.gd")
+const EXERCISE := "res://data/scenarios/traveling_crosswind_final_v1.json"
 
 
 func _record(flight, output: FileAccess) -> bool:
@@ -53,9 +58,47 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 	return scenario in ["glide", "east", "west", "flare"]
 
 
+func _final(flight, output: FileAccess, east: bool) -> bool:
+	var field: Dictionary = Field.load_from().field
+	if not flight.set_field(field) or not Approach.configure(flight, field, east).is_empty():
+		return false
+	var card := Card.new(east)
+	card.trim_beta = flight.start.beta
+	var pilot := Pilot.new(flight.start.state[0], east, flight.start.throttle, flight.start.pitch_command)
+	flight.crash_auto_restart = false
+	flight.reset()
+	if flight.stage_backend_identity().backend != "native" or not flight.is_flyable() \
+			or flight.sim.tick != 0 or not _record(flight, output):
+		return false
+	var kernel: Object = flight._native_stage._native
+	var answers: int = kernel.tick_stats().answers
+	var first := -1
+	for i in 3300:
+		var travel: PackedFloat64Array = flight.gear_compressions(flight.sim.state)
+		if travel.size() != 3:
+			return false
+		var clearance := -maxf(travel[0], maxf(travel[1], travel[2]))
+		if first < 0 and clearance < 0:
+			first = i
+		var c := card.commands(flight, pilot, clearance)
+		if not output.store_buffer(PackedFloat64Array([c.roll, c.pitch, c.yaw, c.throttle]).to_byte_array()) \
+				or not flight.prepare_external_tick(c).get("ok", false) or not flight.step_external_tick() \
+				or flight.sim.tick != i + 1 or kernel.tick_stats().answers != answers + i + 1 \
+				or not flight.prop_strike.is_empty() or not flight.sim.fault_reason.is_empty() or not _record(flight, output):
+			printerr("failed final tick ", i, " ", flight.sim.fault_reason)
+			return false
+		if not output.store_buffer(flight.gear_compressions(flight.sim.state).to_byte_array()):
+			return false
+	print("native final east=", east, " first compression=", first, " tick=", flight.sim.tick)
+	return first > 0
+
+
 func _run(flight, output: FileAccess, scenario: String) -> bool:
 	flight.input_enabled = false
-	var soft := scenario.begins_with("soft-")
+	var approach := scenario in ["final-east", "final-west"]
+	if approach and not flight.setup_weather(JSON.parse_string(FileAccess.get_file_as_string(EXERCISE))):
+		return false
+	var soft := approach or scenario.begins_with("soft-")
 	scenario = scenario.trim_prefix("soft-")
 	flight.soft_hull_contacts = soft
 	if not flight.setup_stage_backend("native"):
@@ -64,6 +107,8 @@ func _run(flight, output: FileAccess, scenario: String) -> bool:
 	if flight.stage_backend_identity().get("backend") != "native" or not flight.configure_external_driver() \
 			or flight.soft_hull_contacts != soft:
 		return false
+	if approach:
+		return _final(flight, output, scenario == "final-east")
 	var heading := PI / 2.0 if scenario == "east" else (-PI / 2.0 if scenario == "west" else 0.0)
 	if not flight.external_spawn_airborne(0.0, 0.0, 45.0, heading) or not _record(flight, output):
 		return false
