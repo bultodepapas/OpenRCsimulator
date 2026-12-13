@@ -10,7 +10,10 @@ from flight import require
 
 
 def main():
-    producer, host, source, device, direct = sys.argv[1:]
+    producer, host, source, device, direct, *options = sys.argv[1:]
+    require(options in ([], ["low"]), "unknown light")
+    low = bool(options)
+    mode = "flight-low" if low else "flight-contact"
     env = os.environ.copy()
     if device == "metal":
         env["MTL_DEBUG_LAYER"] = "1"
@@ -33,22 +36,25 @@ def main():
             require(text.count("ground_draws=5 caster_draws=5 eye_draws=6 color_targets=1 readback_bytes=0")
                     == len(ticks), "wrong contact pass count")
         else:
+            if low:
+                require(text.count("sun_x=0.996195 ") == len(ticks), "wrong grazing light")
             comparisons = re.findall(r"tile_reference_errors=(\d+).* ground_errors=(\d+)", text)
             require(len(comparisons) == len(ticks) and all(int(a) > 2*int(b) for a, b in comparisons),
                     "no measured ground improvement")
         return text
 
     frames = damage.approach(producer)
-    checked = render("flight-contact", frames)
-    fast = render("flight-contact", frames, True)
+    checked = render(mode, frames)
+    fast = render(mode, frames, True)
     for text in (checked, fast):
         require("tick=4708 strike=4708" in text and "held=gear_limit" in text, "lost contact strike")
     lowered = frames[3].split()
     lowered[9] = str(float(lowered[9]) + .035)
-    render("flight-contact", [frames[0], frames[1], " ".join(lowered) + "\n"])
+    render(mode, [frames[0], frames[1], " ".join(lowered) + "\n"])
     for heading in ("east", "west"):
         rows = runway.approach(producer, heading)
-        render("flight-contact-north", [rows[i] for i in (0, 4550, 4707, 4720, 5400)])
+        selected = (0, 4550, 4707, 4720, 5400)
+        render(mode+"-north", list(rows.values()) if low else [rows[i] for i in selected])
 
 
 if __name__ == "__main__":

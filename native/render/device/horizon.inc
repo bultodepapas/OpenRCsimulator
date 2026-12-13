@@ -46,6 +46,14 @@ H2 integrateDisc(float ng, float tangent, H2 ns, H4 mask, bool shadingOnly, bool
     return sum/(2048.0f*(1.0f-s*s));
 }
 
+// Flight and light share Z. Reconstruct from the pixel centre because
+// interpolated triangle Z can fall on either side of an exact row boundary.
+float flightRow(float y, H2 extent, float width, float span, float size) {
+    float address=0.5f*size+(y-0.5f*extent.y)*width*size/(extent.x*span);
+    float nearest=round(address);
+    return abs(address-nearest)<1.0f/4096.0f ? nearest : address;
+}
+
 // n is the geometric unit normal facing the camera. Only receivers with
 // positive incident light reach this test. Depth increases away from L.
 // Multiply by the positive cosine instead of dividing near the horizon.

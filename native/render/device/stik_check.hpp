@@ -9,7 +9,7 @@ struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
     bool ground = false;
 };
-View view(const Fixture& fixture, unsigned pose, unsigned orientation);
+View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun=false);
 float fitApron(const Fixture&, unsigned pose, View view, unsigned sample, bool noBackup);
 struct FadePair {
     std::vector<float> rgb;

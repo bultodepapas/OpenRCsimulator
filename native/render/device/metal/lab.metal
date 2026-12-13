@@ -136,6 +136,27 @@ vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     return clipSpace(2*q.xy-1,q.z);
 }
 
+// Low sun magnifies differences between projected vertices and raster sites.
+// Keep hardware coverage. Evaluate the original triangle plane at the sample.
+struct LightPlane {
+    float4 clip [[position]];
+    float3 point;
+};
+struct PlaneDepth { float z [[depth(any)]]; };
+vertex LightPlane lightPlane(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
+                             const device float4* vertices [[buffer(1)]]) {
+    float3 q=projection(positionOf(vertices[i],d),d);
+    return {clipSpace(2*q.xy-1,q.z),float3(q.xy*d.vertices[1].w,q.z)};
+}
+fragment PlaneDepth planeDepth(LightPlane in [[stage_in]]) {
+    float3 n=cross(dfdx(in.point),dfdy(in.point));
+    float2 delta=in.clip.xy-in.point.xy;
+    float adjustment=dot(delta,n.xy);
+    // Preserve hardware depth for ill-conditioned planes or shifts over 1 mm.
+    if (abs(n.z)<0.25f || abs(adjustment)>0.00025f*abs(n.z)) return {in.clip.z};
+    return {in.point.z-adjustment/n.z};
+}
+
 vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
                        const device float4* vertices [[buffer(1)]]) {
     float3 p = positionOf(vertices[i],d);
@@ -145,6 +166,7 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     if (d.vertices[1].z > 0) {
         float2 cs = d.vertices[2].xy;
         float2 screen = float2(p.x*cs.x-p.y*cs.y,p.z);
+        if (vertices[i].w==7 && cs.x<.5) screen.x=p.x;
         clip = clipSpace(2*(screen-d.eye.xy)*d.eye.zw,vertices[i].w == 7 ? 0.99 : 0.5-dot(p.xy,cs.yx)/4);
     }
     if (d.flags.w == 1 && vertices[i].w == 1) clip = float4(2,2,2,1);
@@ -194,6 +216,8 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float3 q = projection(in.world,d);
             float size = float(map.get_width());
             float2 address = q.xy*size;
+            if (d.vertices[1].z>0)
+                address.y=flightRow(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.light.z,size);
             if (!(all(address>=0) && all(address<size)))
                 return {float4(1,0,1,0),float4(1,0,1,0),float2(-1)};
             float2 shift = (floor(address)+0.5f-address)*d.light.z/size;

@@ -57,7 +57,11 @@ if(SHADOW_FLIGHT_STREAM)
     add_test(NAME shadow_${SHADOW_DEVICE}_contact_session COMMAND Python3::Interpreter -B
         "${PROJECT_SOURCE_DIR}/tests/shadows/contact.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
-    set_tests_properties(shadow_${SHADOW_DEVICE}_contact_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
+    add_test(NAME shadow_${SHADOW_DEVICE}_contact_low COMMAND Python3::Interpreter -B
+        "${PROJECT_SOURCE_DIR}/tests/shadows/contact.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}" low)
+    set_tests_properties(shadow_${SHADOW_DEVICE}_contact_session shadow_${SHADOW_DEVICE}_contact_low
+        PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
     add_test(NAME shadow_${SHADOW_DEVICE}_direct COMMAND Python3::Interpreter -B
         "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")

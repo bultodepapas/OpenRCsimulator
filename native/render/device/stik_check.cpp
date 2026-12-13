@@ -46,7 +46,9 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
     }
     const double lx = view.light_x, ly = view.light_y;
     const int i = int(std::floor((1+p.x*ly-p.y*lx)*side/2));
-    const int j = int(std::floor((1+p.z)*side/2));
+    const int j = view.altitude>0 ?
+        int(std::floor(side/2+int64_t(2*y+1-height)*std::lround(view.width*1000)*side/(4000.*width))) :
+        int(std::floor((1+p.z)*side/2));
     if (i<0 || j<0 || i>=side || j>=side) throw std::runtime_error("Stik receiver outside map");
     const double at = a.role>7 ? double(a.x)*n.x+double(a.y)*n.y+double(a.z)*n.z :
                       (double(a.x)*n.x+double(a.z)*n.z)*view.heading + n.y*(double(a.y)+view.lift) +
@@ -315,8 +317,19 @@ Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     return model;
 }
 
-View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
+View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun) {
     if (fixture.altitude > 0) {
+        if (lowSun) {
+            constexpr float x=.9961947f,y=.08715574f;
+            if (!fitsFlightMap(fixture.current,fixture.frames.at(pose),x,y))
+                throw std::runtime_error("incomplete Stik low-sun map");
+            // Rotate away from the beam by atan(k/h). The apparent horizontal
+            // separation h*k/(y*hypot(h,k)) stays bounded even at altitude.
+            const float h=fixture.altitude,k=1.6f*y;
+            const float slope=(x*h-y*k)/(y*h+x*k);
+            const float center=-.8f*h/std::hypot(h,k);
+            return {x,y,center,6.f,0,1,0,h,slope};
+        }
         constexpr float light = .70710678f;
         if (!fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
             throw std::runtime_error("incomplete Stik flight map");

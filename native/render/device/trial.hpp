@@ -255,8 +255,14 @@ inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
     return result;
 }
 
+inline bool lowSunFlight(std::string_view mode) {
+    return mode=="flight-low" || mode=="flight-low-north";
+}
 inline bool groundPass(std::string_view mode) {
-    return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north";
+    return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" || lowSunFlight(mode);
+}
+inline bool flightMode(std::string_view mode) {
+    return mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 inline bool splitFault(std::string_view fault) {
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
@@ -305,7 +311,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
         const unsigned orientation = mode=="apron-split" && view>=10 ? (view-10)/6 : view;
-        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model, i, orientation);
+        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation,lowSunFlight(mode));
         auto &draw = trial.draw;
         draw.light[0] = projection.light_x;
         draw.light[1] = projection.light_y;
@@ -325,7 +331,9 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             draw.vertices[2][0] = c;
             draw.vertices[2][1] = projection.slope*c;
             draw.vertices[2][2] = projection.light_y/c;
-            draw.vertices[2][3] = (1-projection.slope)*projection.altitude*projection.light_y;
+            draw.vertices[2][3] = lowSunFlight(mode) ?
+                (projection.light_x-projection.slope*projection.light_y)*projection.altitude :
+                (1-projection.slope)*projection.altitude*projection.light_y;
         }
         draw.eye[0] = projection.center;
         draw.eye[2] = 1 / projection.width;
