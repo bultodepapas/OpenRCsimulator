@@ -32,6 +32,16 @@ inline bool write_live(std::string &line, bool view, long limit) {
 }
 
 template<class Session>
+void flush_live(Session &session) {
+	for (auto *record : {&session.pending_strike, &session.deferred}) {
+		if (!session.telemetry_ok) break;
+		if (record->empty()) continue;
+		session.telemetry_ok = write_live(*record, session.view, session.line_limit());
+		if (!record->empty()) break;
+	}
+}
+
+template<class Session>
 int live_loop(Session &session) {
 	struct stat info{};
 	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
@@ -53,8 +63,7 @@ int live_loop(Session &session) {
 		// at most one complete command per slot. Partial input must never block a tick.
 		const auto due = origin + std::chrono::ceil<Clock::duration>(Tick(++slot));
 		std::this_thread::sleep_until(due);
-		if (session.telemetry_ok && !session.deferred.empty())
-			session.telemetry_ok = write_live(session.deferred, session.view, session.line_limit());
+		flush_live(session);
 		const auto before = session.operation;
 		if (pending.find('\n') == std::string::npos) {
 			pollfd input{STDIN_FILENO, POLLIN, 0};
@@ -65,10 +74,11 @@ int live_loop(Session &session) {
 				const auto count = read(STDIN_FILENO, chunk, sizeof(chunk));
 				if (count == 0) {
 					if (!pending.empty()) return 2;
-					if (!session.deferred.empty()) {
+					for (auto *record : {&session.pending_strike, &session.deferred}) {
+						if (record->empty()) continue;
 						pollfd output{STDOUT_FILENO, POLLOUT, 0};
-						if (poll(&output, 1, 5000) <= 0 || !write_live(session.deferred, session.view, session.line_limit()) ||
-								!session.deferred.empty()) return 1;
+						if (!session.telemetry_ok || poll(&output, 1, 5000) <= 0 ||
+								!write_live(*record, session.view, session.line_limit()) || !record->empty()) return 1;
 					}
 					return session.telemetry_ok ? 0 : 1;
 				}

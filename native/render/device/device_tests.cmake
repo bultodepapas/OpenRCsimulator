@@ -42,10 +42,12 @@ if(SHADOW_FLIGHT_STREAM)
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        add_test(NAME shadow_${SHADOW_DEVICE}_backlog COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/backlog.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
-        set_tests_properties(shadow_${SHADOW_DEVICE}_backlog PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+        foreach(scenario backlog runway_pipe)
+            add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
+            set_tests_properties(shadow_${SHADOW_DEVICE}_${scenario} PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+        endforeach()
     endif()
     if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
         find_program(SHADOW_XVFB_RUN xvfb-run)

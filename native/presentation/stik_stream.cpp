@@ -1,5 +1,6 @@
 #include "stik_stream.hpp"
 
+#include <bit>
 #include <charconv>
 #include <cmath>
 #include <numbers>
@@ -96,7 +97,26 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             require(kind == "reset" && r > run && b == 1 && !t && id > request);
         }
     }
-    auto real = [&] { return field<double>(row); };
+    // The live runway producer can pack all 23 binary64 scalars in one
+    // token to keep the whole transaction within the POSIX atomic limit.
+    std::string payload;
+    if (flat && !terminal && (row >> std::ws).peek()=='@') {
+        require(bool(row >> payload) && payload.size()==1+23*16);
+        require(!flexible || row.peek()==' ');
+    }
+    size_t cursor = 1;
+    auto real = [&] {
+        if (payload.empty()) return field<double>(row);
+        require(cursor+16<=payload.size());
+        const auto* word = payload.data()+cursor;
+        std::uint64_t bits{};
+        const auto parsed = std::from_chars(word,word+16,bits,16);
+        require(parsed.ec==std::errc{} && parsed.ptr==word+16);
+        const double value = std::bit_cast<double>(bits);
+        require(std::isfinite(value));
+        cursor+=16;
+        return value;
+    };
     auto readStrike = [&] {
         const auto value = field<uint64_t>(row);
         require(value <= t && (kind != "strike" || value == t));
@@ -142,9 +162,15 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
     Pose pose;
     std::uint64_t strikeTick = 0;
-    for (auto& angle : pose.degrees) angle = field<float>(row);
-    pose.throttle = field<float>(row);
-    pose.steering = field<float>(row);
+    auto control = [&] {
+        if (payload.empty()) return field<float>(row);
+        const auto value = real();
+        require(std::abs(value)<100);
+        return float(value);
+    };
+    for (auto& angle : pose.degrees) angle = control();
+    pose.throttle = control();
+    pose.steering = control();
     const auto phase = real();
     require(std::abs(pose.steering) <= .35f && phase >= 0 && phase < 2*std::numbers::pi &&
             (kind == "step" || kind == "strike" || phase == 0));
@@ -167,7 +193,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             pose.broken = strikeTick != 0;
         }
     }
-    require((row >> std::ws).eof());
+    require((payload.empty() || cursor==payload.size()) && (row >> std::ws).eof());
 
     // Same change of basis as Frames.quat_to_render. Model right, up, back map to
     // body right, negative down, negative forward. The camera tracks the CG in XZ.

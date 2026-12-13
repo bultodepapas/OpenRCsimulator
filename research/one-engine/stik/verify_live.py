@@ -167,14 +167,47 @@ def terminal_hold(program, root):
                 child.kill()
 
 
+def stalled_strike(program, root, reference):
+    """Pin the replacement pose ahead of a later hold under sustained pressure."""
+    with reference.open("rb") as source, tempfile.TemporaryFile() as commands:
+        source.read(POSE.size)
+        for tick in range(1, 2418):
+            axes = AXES.unpack(source.read(AXES.size))
+            commands.write(f"{tick} step {' '.join(map(str, axes))}\n".encode("ascii"))
+            source.read(POSE.size + 3*8 + 8)
+        commands.seek(0)
+        with subprocess.Popen([program, "--soft", "--live-view"], stdin=commands,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=root, env={}) as child:
+            try:
+                fcntl.fcntl(child.stdout, fcntl.F_SETPIPE_SZ, 4096)
+                # Run through the hard contact without letting a pose out.
+                # EOF gives the producer five seconds to drain each pending row.
+                time.sleep(10.6)
+                data, errors = child.communicate(timeout=6)
+                rows = data.splitlines()
+                require(child.returncode == 0 and not errors and 3 <= len(rows) < 25, "unstalled strike")
+                require(all(len(row)+1 <= 512 for row in rows), "overlong atomic record")
+                require(rows[-2].startswith(b"STIKS1 2412 1 1 2413 2411 strike @") and
+                        rows[-2].endswith(b" 2411") and
+                        rows[-1].startswith(b"STIKH2 2417 1 1 2419 2417 step gear_limit 2 ") and
+                        rows[-1].endswith(b" 2411"), "terminal hold overtook propeller change")
+                print("PASS stalled strike at 2411 before gear hold at 2417")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("reference", type=Path)
+    parser.add_argument("--soft-hard", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as root, args.reference.open("rb") as oracle:
         stalled_diagnostics(args.executable.resolve(), root)
         terminal_hold(args.executable.resolve(), root)
+        if args.soft_hard:
+            stalled_strike(args.executable.resolve(), root, args.soft_hard)
         for run in (terminal_test, stalled_reader):
             term = Terminal(args.executable.resolve(), root)
             try:
