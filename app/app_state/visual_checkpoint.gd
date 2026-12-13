@@ -157,6 +157,21 @@ static func _physics_tick(raw: Variant) -> Dictionary:
 	var format_value: Variant = checkpoint.get("format", null)
 	if typeof(format_value) != TYPE_STRING:
 		return {"ok": false, "errors": ["physics checkpoint format must be a string"]}
+	if format_value == "openrc-toy-flight v1":
+		var inner: Variant = checkpoint.get("toy_physics_format")
+		if not inner is String or inner == format_value or not checkpoint.get("toy_drop") is Dictionary \
+				or not checkpoint.toy_drop.get("model") is Dictionary:
+			return {ok = false, errors = ["invalid toy flight envelope"]}
+		var unwrapped := checkpoint.duplicate()
+		unwrapped.format = inner
+		unwrapped.erase("toy_physics_format")
+		unwrapped.erase("toy_drop")
+		var checked := _physics_tick(unwrapped)
+		if not checked.ok or not is_same(checkpoint.toy_drop.model.get("tick"), checked.tick):
+			return {ok = false, errors = ["toy flight and aircraft ticks disagree"]}
+		return checked
+	if checkpoint.has("toy_physics_format") or checkpoint.has("toy_drop"):
+		return {ok = false, errors = ["unexpected toy flight data"]}
 	if format_value == PHYSICS_FORMAT_NATIVE:
 		var stage_inner: Variant = checkpoint.get("stage_physics_format")
 		if typeof(stage_inner) != TYPE_STRING or stage_inner == PHYSICS_FORMAT_NATIVE \
