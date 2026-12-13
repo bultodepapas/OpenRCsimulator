@@ -5,15 +5,33 @@
 extends RefCounted
 
 ## E2a. The observer sees plain rows in discovery order before either sort.
-## Its prediction cannot change a slot or the hysteresis used by the next frame.
+## E2b can consume the same pure plan in a separate opt-in mode.
 class SlotAudit:
 	const PLAN := &"openrc_rt_plan_lights"
 	var engine: Callable
 	var comparisons := 0
 	var errors := 0
 	var selected := 0
+	var use_native := false
+	var batches := 0
+	var fallbacks := 0
+
+	## Probe tie order and both reservation policies before consuming the ABI.
+	## A structurally valid response cannot prove its own ranking semantics.
+	func activate() -> bool:
+		use_native = false
+		var pool: Array[Dictionary] = []
+		for id in ["B", "A"]:
+			pool.append({"kind": Kind.NAV, "id": id, "score": 1.0, "near_score": 1.0})
+		if predict(pool, {}, 2, false) != PackedInt32Array([0, -1, 1, 0]) \
+				or predict(pool, {"B": true}, 2, true) != PackedInt32Array([2, -1, 0, 1]):
+			return false
+		use_native = true
+		return true
 
 	func predict(pool: Array[Dictionary], previous: Dictionary, limit: int, managed: bool) -> PackedInt32Array:
+		if not engine.is_valid():
+			return PackedInt32Array()
 		var rows := []
 		for item in pool:
 			rows.append([item.kind, str(item.id), float(item.score), float(item.near_score), previous.has(item.id)])
@@ -36,7 +54,46 @@ class SlotAudit:
 				errors += 1
 				return
 
+	## The prefix holds prior IDs displaced by a strobe, followed by -1
+	## and the selected row indices. Validate before marking any reservation.
+	func consume(plan: PackedInt32Array, pool: Array[Dictionary], previous: Dictionary,
+			limit: int, managed: bool, dropped: int) -> Dictionary:
+		var count := mini(pool.size(), limit)
+		var divider := plan.size() - count - 1
+		if divider < 1 or plan[divider] != -1 or plan[0] < 0 or plan[0] > count \
+				or divider - 1 > (0 if managed else mini(plan[0], limit >> 3)):
+			return {}
+		var seen := {}
+		var ids: Array = []
+		var list: Array[Dictionary] = []
+		var strobes := 0
+		for i in range(1, plan.size()):
+			if i == divider:
+				continue
+			var index := plan[i]
+			if index < 0 or index >= pool.size() or seen.has(index):
+				return {}
+			seen[index] = true
+			var entry: Dictionary = pool[index]
+			if i < divider:
+				if not previous.has(entry.id):
+					return {}
+			else:
+				if list.size() < plan[0] and entry.kind == Kind.STROBE:
+					strobes += 1
+				list.append(entry)
+			ids.append(entry.id)
+		if divider - 1 > strobes:
+			return {}
+		for i in plan[0]:
+			list[i].reserved = true
+		batches += 1
+		selected += count
+		return {"list": list, "ids": ids, "dropped": dropped + pool.size() - count, "reserved": plan[0]}
+
 	func describe() -> Dictionary:
+		if use_native:
+			return {"batches": batches, "fallbacks": fallbacks, "selected": selected}
 		return {"comparisons": comparisons, "errors": errors, "selected": selected}
 
 
@@ -284,8 +341,14 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	var plan: PackedInt32Array
 	var order: Array
 	if audit != null:
-		order = pool.duplicate()
 		plan = audit.predict(pool, previous_ids, most, managed)
+		if audit.use_native:
+			var native_slots := audit.consume(plan, pool, previous_ids, most, managed, dropped)
+			if not native_slots.is_empty():
+				return native_slots
+			audit.fallbacks += 1
+		else:
+			order = pool.duplicate()
 	pool.sort_custom(by_rank)
 	var list: Array[Dictionary] = []
 	var rest := _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
@@ -316,7 +379,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	for entry in list:
 		ids.append(entry.id)
 	var result := {"list": list, "ids": ids, "dropped": dropped, "reserved": reserved}
-	if audit != null:
+	if audit != null and not audit.use_native:
 		audit.compare(plan, order, result)
 	return result
 

@@ -324,6 +324,11 @@ func _test_engine_guard() -> void:
 	controller._submit_frame(null)
 	check("a lamps-only frame without lamps publishes nothing", not controller._scene_live and not controller._lights_live)
 	controller.retire()
+	check("no slot telemetry in the default route", not described.lights.has("slot_route"))
+	controller.native_light_slots = true
+	var slot_route: String = controller._describe_lamps().get("slot_route", "")
+	check("unavailable or unbound native slots retain the script route",
+		slot_route == ("inactive" if RenderingServer.has_method(Lights.SlotAudit.PLAN) else "unavailable"))
 	if official:
 		check("the official engine receives no ray-tracing call", controller._engine_calls == 0)
 	else:

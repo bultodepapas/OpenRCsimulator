@@ -194,6 +194,7 @@ var request_lamp_apertures := false
 var request_lamp_strips := false
 var audit_gates := false
 var native_flag := false
+var native_light_slots := false
 
 
 ## World claims include script-only flights. Pair the native sequence with each
@@ -456,9 +457,11 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		_engine_scene = EngineScene.new()
 		_engine_scene.engine = _engine
 		_engine_scene.audit_gates = audit_gates and _engine_has(EngineScene.PLAN_GATES)
-		if audit_gates and _engine_has(Lights.SlotAudit.PLAN):
+		if (audit_gates or native_light_slots) and _engine_has(Lights.SlotAudit.PLAN):
 			_lamp_audit = Lights.SlotAudit.new()
 			_lamp_audit.engine = _engine
+			if not audit_gates and not _lamp_audit.activate():
+				_lamp_audit = null
 		RenderingServer.call_on_render_thread(_bind_engine)
 	else:
 		_registry = Registry.new()
@@ -1679,8 +1682,16 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
 		"view": not _lamp_view.is_empty(), "view_radius_m": Lights.VIEW_RADIUS_M,
 		"list": listed}
+	if native_light_slots:
+		var available := _engine_has(Lights.SlotAudit.PLAN)
+		data.slot_route = "unavailable" if not available else ("audit" if audit_gates else "inactive")
+		if _lamp_audit != null and _lamp_audit.use_native:
+			data.slot_route = "native"
 	if _lamp_audit != null:
-		data.slot_audit = _lamp_audit.describe()
+		if _lamp_audit.use_native:
+			data.native_slots = _lamp_audit.describe()
+		else:
+			data.slot_audit = _lamp_audit.describe()
 	return data
 
 
