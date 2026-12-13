@@ -5,6 +5,9 @@ const Setup := preload("res://scenery/collision_setup.gd")
 const Fields := preload("res://data/field_loader.gd")
 const Loader := preload("res://scenery/scenery_loader.gd")
 const Population := preload("res://scenery/population.gd")
+const Scenery := preload("res://scenery/scenery.gd")
+const ShaderClock := preload("res://render/shader_clock.gd")
+const SourceBudget := preload("res://tests/scene_source_budget.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
 const LIMITS := {"lightweight": 40000, "standard": 220000, "detailed": 500000}
@@ -27,6 +30,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var layout := Pits.selection(true, "clearance")
+	_check_shelter_tiers(field, Pits.apply(source, layout))
 	var identities := {}
 	for cargo: String in ["blimp", "fuselage"]:
 		layout.cargo = cargo
@@ -61,6 +65,36 @@ func _initialize() -> void:
 		check(not Setup.build(field, {}, invalid).ok, "reject malformed layout " + str(invalid))
 	print("Club pits: %d failures" % failures)
 	quit(int(failures > 0))
+
+
+func _check_shelter_tiers(field: Dictionary, scenery: Dictionary) -> void:
+	ShaderClock.register()
+	var previous := 0
+	var medium_bias := 0.0
+	for tier: String in LIMITS:
+		var root := Scenery.build(field, scenery, {quality = "balanced", theme = "", parked_detail = tier})
+		var counts := SourceBudget.counts(root)
+		var triangles: int = counts.pit_shelters
+		check(triangles > previous and triangles <= SourceBudget.ALLOWANCES.pit_shelters,
+			"both furnished shelters grow within budget in " + tier)
+		print("Both furnished shelters ", tier, " ", triangles, " triangles")
+		previous = triangles
+		var crew := root.get_node("Population")
+		var keys := {}
+		var workers := 0
+		var bias := 0.0
+		for batch: MultiMeshInstance3D in crew.get_children():
+			var placements: Array = batch.get_meta("placements")
+			if batch.get_meta("source_asset") == "working" and placements[0].zone == "pits":
+				var key: String = batch.get_meta("asset_key")
+				check(not keys.has(key), "unique working crew shadow key " + key)
+				keys[key] = true
+				workers += placements.size()
+				bias = batch.lod_bias
+		check(workers == (0 if tier == "lightweight" else 3), "tier selects shelter crew rendering " + tier)
+		if tier == "standard": medium_bias = bias
+		if tier == "detailed": check(bias > medium_bias and medium_bias > 0, "High retains finer crew LOD")
+		root.free()
 
 
 func _check_roster() -> Array[String]:
