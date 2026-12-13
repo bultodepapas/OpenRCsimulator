@@ -646,6 +646,8 @@ func _init() -> void:
 	add_child(_preview_paint_slot)
 	_livery_row = VBoxContainer.new()
 	_livery_row.name = "AircraftPaint"
+	# Its wrapped caption can shrink after the first layout of a newly opened Hangar.
+	_livery_row.minimum_size_changed.connect(_update_hangar_bottom)
 	_left_layout.add_child(_livery_row)
 	_left_layout.move_child(_livery_row, _scroll.get_index())
 	_livery_row.visible = false
