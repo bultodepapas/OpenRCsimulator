@@ -464,12 +464,18 @@ func _test_fallback() -> void:
 	check("an unknown request falls back", not controller._resolve_caster_scene()
 		and controller._caster_scene_reason.begins_with("unknown request"))
 	controller.free()
-	# The real (official, headless) engine has none of the lane methods.
+	# The patched editor exposes the API even with the headless dummy renderer.
 	var real := Controller.new()
 	real.caster_scene = "engine"
 	real.integrated = true
-	check("the official engine falls back to the script registry", not real._resolve_caster_scene()
-		and real._caster_scene_reason.contains("no caster-scene API"), real._caster_scene_reason)
+	var lane: bool = Engine.get_version_info().build != "official" and RenderingServer.has_method(EngineScene.ENABLE)
+	if lane:
+		check("headless lane retains the registry when the renderer is unavailable",
+			RenderingServer.has_method(EngineScene.MARK) and not real._resolve_caster_scene()
+			and real._caster_scene_reason.begins_with("engine scene unavailable"), real._caster_scene_reason)
+	else:
+		check("the official engine falls back to the script registry", not real._resolve_caster_scene()
+			and real._caster_scene_reason.contains("no caster-scene API"), real._caster_scene_reason)
 	real.free()
 
 

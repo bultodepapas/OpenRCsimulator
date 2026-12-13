@@ -1,0 +1,19 @@
+{
+  "editor": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+  "seed": 240,
+  "fixture": "7489b4ed3ee0b47797584fedf12dc485f80cf05cbc2ee9bbfa1057d2bbeeeea0",
+  "comparisons": 2048,
+  "errors": 0,
+  "native_slots": {
+    "batches": 2048,
+    "fallbacks": 6,
+    "selected": 16027
+  },
+  "native_us": 289106,
+  "ok": true,
+  "refused_incompatible": true,
+  "rejected": 4,
+  "script_us": 349483,
+  "selected": 16027,
+  "unchanged": true
+}

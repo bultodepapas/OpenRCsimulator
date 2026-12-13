@@ -254,6 +254,7 @@ func start(request: Dictionary) -> Node:
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
 	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
+	tracer.native_light_slots = developer and mode == "full" and str(args.get("rt_slots", "")) == "native"
 	tracer.native_flag = developer and mode == "full" and str(args.get("rt_flag", "")) == "native"
 	tracer.request_lamp_strips = developer and mode == "full" and str(args.get("rt_strips", "")) == "on"
 	tracer.request_lamp_apertures = (developer or maximum) and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"

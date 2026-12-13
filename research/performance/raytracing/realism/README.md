@@ -237,6 +237,15 @@ Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into 
 
 [Light slot prediction](e2-light-slots.patch) extends the same switch. Run [the seeded comparison](e2_light_probe.gd) under `res://realism/` with the current light selection script and a fresh `--out=<file.json>`. To exercise the controller, capture the stock Stik with `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined` and a fixed Club seed. Repeat with `--rt_gate_audit=on`. Compare PNGs, inspect `lights.slot_audit` and check actual matched counts separately. [Results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#light-slots)
 
+### Native light selection
+
+Use the same [night comparison](../../../../docs/research/ray-tracing/VQ-RTL-E2b/README.md#native-light-selection) with
+`--rt_slots=native` on the full research editor. Compare the complete light list, counts and PNG against
+the script route. Check `lights.slot_route`, `lights.native_slots.batches` and `lights.native_slots.fallbacks`.
+Require `native` with positive batches and no fallback for native evidence. Adding `--rt_gate_audit=on`
+retains the script and reports `lights.slot_audit`. Run [the slot fixture](e2_light_probe.gd) with
+`--out=<file.json>` for both paths, startup refusal, invalid input and same-call recovery.
+
 [Source reporting](e2-light-buffer.patch) adds a developer-only view of the last omni and spot buffer. Set `OPENRC_RT_LIGHT_REPORT=1` before starting the combined flight comparison. Inspect `lights.list[].in_light_buffer` only on the source-ID route. A selected light can be outside the view. The report includes runtime IDs and adds work, so disable it for timings. [Night results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#last-view)
 
 [Cloth transform prediction](e2-cloth.patch) uses the same `--rt_gate_audit=on` switch. Inspect `motion_proxies.cloth_audit` alongside the static and light reports. Run [the motion checks](../../../../app/tests/test_rt_motion_proxies.gd) on the custom editor for the numeric comparison and the official editor for the fallback. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#cloth-transforms)
