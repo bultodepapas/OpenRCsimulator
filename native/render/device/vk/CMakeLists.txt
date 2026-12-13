@@ -9,7 +9,7 @@ function(lab_shader name source)
         COMMAND "${GLSLANG}" -V --target-env vulkan1.3 ${ARGN}
                 "${CMAKE_CURRENT_SOURCE_DIR}/${source}" -o "${output}"
         COMMAND "${SPIRV_VAL}" --target-env vulkan1.3 "${output}"
-        DEPENDS "${source}" frame.glsl VERBATIM)
+        DEPENDS "${source}" frame.glsl ../horizon.inc VERBATIM)
     set(modules ${modules} "${output}" PARENT_SCOPE)
 endfunction()
 
@@ -24,6 +24,7 @@ lab_shader(split receiver.frag -DSPLIT)
 lab_shader(dark receiver.frag -DOFF -DNO_BEAM)
 lab_shader(eye scene.vert)
 lab_shader(lit receiver.frag)
+lab_shader(horizon horizon.frag)
 lab_shader(off receiver.frag -DOFF)
 embed_shaders(${modules})
 

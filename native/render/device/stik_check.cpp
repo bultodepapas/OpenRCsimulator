@@ -13,7 +13,21 @@ namespace {
 constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 
 struct Point { double x, y, z; };
-struct Hit { double depth = 1; unsigned role = 7; };
+struct Hit { double depth = 1; unsigned role = 7; float cosine = -1; };
+
+// Use the deformed edges independently of fragment derivatives. The role
+// renderer treats both faces as opaque and lights the side facing the camera.
+float reflected(View view, Vertex a, Vertex b, Vertex c) {
+    auto edge = [&](Vertex v) {
+        return Point{(double(v.x)-a.x)*view.heading,double(v.y)-a.y,(double(v.z)-a.z)*view.heading};
+    };
+    const auto u = edge(b), v = edge(c);
+    const Point n{u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x};
+    const auto facing = view.altitude>0 ? view.slope*n.x+n.y : .6*n.y+.8*n.z;
+    const auto length = std::hypot(n.x,n.y,n.z);
+    if (!(length>0)) throw std::runtime_error("degenerate Stik lighting witness");
+    return float(std::max(0.,(n.x*view.light_x+n.y*view.light_y)*std::copysign(1.,facing)/length));
+}
 
 // Independent binary64 orthographic projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
@@ -72,6 +86,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
         const double det = bx*cy - by*cx;
         if (std::abs(det) < 1e-12) continue;
+        const auto& vertices = fixture.frames[pose];
+        const float cosine = eye && !snap && std::abs(det)>=64 && vertices[idx[i]].role==0 ?
+            reflected(view,vertices[idx[i]],vertices[idx[i+1]],vertices[idx[i+2]]) : -1.f;
         // After snapping, pixel centres can land exactly on long horizontal or
         // vertical edges. Apply the upper/left ownership rule only to that control.
         auto inclusive = [det](Point p, Point q) {
@@ -90,7 +107,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
                 const double s = e0/det, t = e1/det;
                 const double z = a.z+s*(b.z-a.z)+t*(c.z-a.z);
                 auto& hit = result[y*w+x];
-                if (z < hit.depth) hit = {z, unsigned(fixture.frames[pose][idx[i]].role)};
+                if (z < hit.depth) hit = {z, unsigned(vertices[idx[i]].role),
+                    std::min({s,t,1-s-t})>.05 ? cosine : -1.f};
             }
         }
     }
@@ -178,6 +196,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const auto snapped = raster(fixture, pose, view, false, grid);
     int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
+    unsigned lighting = 0, wrongLighting = 0;
     std::array<unsigned,7> hits{}, lost{};
     for (size_t i = 0; i < reference.size(); ++i) {
         if (!(depth[i] >= 0 && depth[i] <= 1)) throw std::runtime_error("invalid Stik depth");
@@ -215,6 +234,13 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             eyeErrors += mismatch(camera[y*width+x]);
             snappedEyeErrors += mismatch(snappedEye[y*width+x]);
             if (role != 7) {
+                const auto& face = camera[y*width+x];
+                if (face.cosine>=0 && !mismatch(face) && !mismatch(snappedEye[y*width+x])) {
+                    ++lighting;
+                    const float expected = .25f+.75f*face.cosine;
+                    wrongLighting += std::abs(rgb[0]-.86f*expected)>.003f ||
+                        std::abs(rgb[1]-.15f*expected)>.003f || std::abs(rgb[2]-.035f*expected)>.003f;
+                }
                 ++visible;
                 continue;
             }
@@ -244,12 +270,14 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
               << " shadow_px=" << blocked << " missed=" << missed << " extra=" << extra
               << " snapped_diff=" << snappedDiff << " eye_errors=" << eyeErrors << " snapped_eye=" << snappedEyeErrors
               << " depth_errors=" << wrongDepth << " ground_errors=" << wrongGround
-              << " snapped_ground=" << snappedGround << " strut_errors=" << lost[5] << "/" << hits[5] << " roles=";
+              << " snapped_ground=" << snappedGround << " lighting_errors=" << wrongLighting << "/" << lighting
+              << " strut_errors=" << lost[5] << "/" << hits[5] << " roles=";
     for (size_t r = 0; r < hits.size(); ++r) std::cout << lost[r] << "/" << hits[r] << ",";
     std::cout << '\n';
     // Account for subpixel snapping and ties independently of total silhouette area.
     if (!hits[5]) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
+    if (lighting<250 || wrongLighting*100>lighting) throw std::runtime_error("Stik lighting mismatch");
     if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
     for (size_t r = 1; r < hits.size(); ++r)
         if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost gear depth");

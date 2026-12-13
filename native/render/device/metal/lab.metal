@@ -1,5 +1,8 @@
 #include <metal_stdlib>
 using namespace metal;
+#define H2 float2
+#define H4 float4
+#include "../horizon.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
 struct Draw {
@@ -46,6 +49,20 @@ Pixel lit(uint role, constant Draw& d, float depth, float visibility, float dire
 }
 fragment Pixel noShadow(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
     return lit(in.role,d,1,1,d.flags.z ? 0.0 : 1.0);
+}
+fragment Pixel horizonLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    float3 e = d.vertices[1].xyz-d.vertices[0].xyz;
+    float3 f = d.vertices[2].xyz-d.vertices[0].xyz;
+    float3 n = cross(e,f)*d.light.z;
+    if (dot(n,n)<=0 || (n.y<=0 && d.flags.z==0)) discard_fragment();
+    n = normalize(n.y < 0 ? -n : n);
+    float2 basis = float2(n.y+d.light.z*n.x,n.y-d.light.z*n.x)*0.7071067811865475f;
+    float2 ns = basis*d.cascade.x + float2(basis.y,-basis.x)*d.cascade.y;
+    bool shade = d.flags.w == 1;
+    float2 hard = sampleBeam(0,1,0,basis.x,basis.y,ns,d.inset,shade,false);
+    float2 disc = integrateDisc(basis.x,basis.y,ns,d.inset,shade,d.flags.w==2);
+    return {float4(float3(0.125f+disc.x+disc.y),1),float4(hard.x,disc,float(16*d.flags.y+in.role)),
+            float2(basis.x,hard.y)};
 }
 fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
                             depth2d<float,access::read> map [[texture(0)]],
@@ -125,7 +142,7 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
                          depth2d<float,access::read> map [[texture(0)]]) {
     float3 color;
     float v = 1;
-    float3 n = normalize(cross(dfdx(in.world),dfdy(in.world)));
+    float3 edges = cross(dfdx(in.world),dfdy(in.world));
     if (in.role == 7) {
         float2 extent = d.vertices[1].xy;
         float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
@@ -141,12 +158,17 @@ fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]
             float z = map.read(uint2(texel));
             v = z < 1 && z < receiver ? 0 : 1;
         }
-        color = float3(0.42,0.46,0.49)*(d.flags.z ? 1.0 : 0.22+0.78*v);
+        color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
     } else {
         if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
         float3 base = in.role == 0 ? float3(0.86,0.15,0.035) :
                       in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
-        color = base*(0.25+0.75*abs(dot(n,float3(d.light.xy,0))));
+        float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
+        float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
+        if (dot(n,eye)<0) n = -n;
+        float incident = dot(n.xy,d.light.xy);
+        if (d.flags.z == 2) incident = abs(incident);
+        color = base*(0.25+0.75*reflectedCosine(incident,incident));
     }
     float code = float(16*d.flags.y+in.role);
     return {float4(color,1),float4(color,code),float2(code,in.role == 7 ? v : in.clip.z)};

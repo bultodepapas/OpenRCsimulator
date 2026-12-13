@@ -1,6 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define H2 vec2
+#define H4 vec4
+#include "../horizon.inc"
 
 layout(binding = 0) uniform sampler2D depthMap;
 layout(location = 0) in vec3 world;
@@ -10,6 +13,7 @@ layout(location = 1) out vec4 linearSample;
 layout(location = 2) out vec2 diagnostics;
 
 void main() {
+    vec3 edges = cross(dFdx(world), dFdy(world));
     float v = 1.0;
     vec3 color;
     if (role == 7u) {
@@ -37,14 +41,18 @@ void main() {
             v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
         }
         color = vec3(0.42, 0.46, 0.49) * (0.22 + 0.78 * v);
-        if (draw.flags.z != 0u) color = vec3(0.42, 0.46, 0.49);
+        if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
         // Diagnostic opaque material. The aircraft is a caster, not a scored receiver.
-        vec3 n = normalize(cross(dFdx(world), dFdy(world)));
+        vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);
+        vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
+        if (dot(n,eye)<0.0) n = -n;
         if (draw.vertices[1].z > 0.0 && world.y < -draw.vertices[1].z) discard;
         vec3 base = role == 0u ? vec3(0.86, 0.15, 0.035) :
                     role <= 3u ? vec3(0.055) : vec3(0.85, 0.72, 0.34);
-        color = base * (0.25 + 0.75 * abs(dot(n, vec3(draw.light.xy, 0))));
+        float incident = dot(n.xy,draw.light.xy);
+        if (draw.flags.z == 2u) incident = abs(incident);
+        color = base * (0.25 + 0.75 * reflectedCosine(incident,incident));
     }
     linearSample = vec4(color, float(16u * draw.flags.y + role));
     diagnostics = vec2(float(16u * draw.flags.y + role), role == 7u ? v : gl_FragCoord.z);
