@@ -4,9 +4,8 @@ extends RefCounted
 
 const DWELL_MSEC := 120
 const NEAR_TARGETS := 2
-const LOOKAHEAD := 32
-const IDLE_MSEC := 750
-const IDLE_STEP_MSEC := 180
+const IDLE_MSEC := 400
+const IDLE_STEP_MSEC := 40
 const PRESSURE_MSEC := 1500
 const COVER_BUDGET_USEC := 2500000
 
@@ -81,7 +80,7 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
 			_exhausted = true
 			return
 		_visited += 1
-		_exhausted = _visited >= (NEAR_TARGETS if key == "startup" else LOOKAHEAD)
+		_exhausted = key == "startup" and _visited >= NEAR_TARGETS
 	var generation := _generation
 	_waiting = true
 	offered += 1
@@ -91,9 +90,36 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
 		_waiting = false
 		if ok:
 			completed += 1
-			if next.known:
+			if next.known and not idle:
 				ready.append(next)
 		elif not idle and key != "startup":
 			_retry.append(next)
-	if not broker.warm_vehicle(next.vehicle, next.paint, done, next.known, idle):
+	if not broker.warm_vehicle(next.vehicle, next.paint, done, next.known, idle, next.get("part", &"all")):
 		done.call(false)
+
+
+## Keep only stock choice snapshots. Visit one alternative per vehicle before
+## a second turn, so a long list of paints cannot monopolize the cache.
+static func queue_variants(queue: Array, vehicle: String, selected: Variant, stock: Array, activity: bool, first := false) -> void:
+	if stock.is_empty() or (stock.size() == 1 and selected != null):
+		return
+	var entry := {vehicle = vehicle, selected = selected, stock = stock, activity = activity, index = 0}
+	if first:
+		queue.push_front(entry)
+	else:
+		queue.append(entry)
+
+
+static func next_variant(queue: Array) -> Dictionary:
+	while not queue.is_empty():
+		var entry: Dictionary = queue.pop_front()
+		while entry.index < entry.stock.size():
+			var card: int = entry.index
+			entry.index += 1
+			var paint := str(entry.stock[card].id) if card != 0 or entry.activity else ""
+			if paint == entry.selected:
+				continue
+			if entry.index < entry.stock.size():
+				queue.append(entry)
+			return {vehicle = entry.vehicle, paint = paint, known = true}
+	return {}
