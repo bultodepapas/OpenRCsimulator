@@ -207,7 +207,8 @@ static void cook(const char* source, const char* stem, size_t light_budget) {
 
 // Preserve the original normals by returning indices into the posed source.
 static void reduce_indices(const char* source, const char* output, const std::string& mode) {
-    const bool engine = mode == "--engine";
+    const bool exhaust = mode == "--exhaust";
+    const bool engine = mode == "--engine" || exhaust;
     const bool outfit = mode == "--outfit";
     std::ifstream f(source, std::ios::binary);
     Index n, count;
@@ -216,7 +217,7 @@ static void reduce_indices(const char* source, const char* output, const std::st
     if (!n || n > 1000000 || !count || count > 3000000 || count % 3)
         throw std::runtime_error("invalid surface");
     std::vector<V3> positions(n);
-    const size_t channels = engine ? 2 : 4;
+    const size_t channels = exhaust ? 3 : (engine ? 2 : 4);
     std::vector<float> attributes(n * channels);
     std::vector<Index> indices(count), reduced(count);
     read(f, positions.data(), n * sizeof(V3));
@@ -243,7 +244,9 @@ static void reduce_indices(const char* source, const char* output, const std::st
     }
     // Clothing needs a lower colour weight so hair and atlas seams do not
     // monopolise the triangles needed by the hands, boots and upper body.
-    const float weight = engine ? .015f : (outfit ? .012f : .06f);
+    // Follow the metal highlight on the curved exhaust. On the other
+    // engine pieces the small printed details benefit more from UVs.
+    const float weight = exhaust ? .08f : (engine ? .015f : (outfit ? .012f : .06f));
     const float weights[] = {weight, weight, weight};
     const size_t budget = engine ? 96 : (outfit ? 1320 : 1450);
     // Engine coordinates are metres. Work to a 2 mm error before the
@@ -252,7 +255,7 @@ static void reduce_indices(const char* source, const char* output, const std::st
     if (engine) options |= meshopt_SimplifyErrorAbsolute;
     size_t kept = meshopt_simplifyWithAttributes(reduced.data(), indices.data(), count,
         positions[0].data(), n, sizeof(V3), attributes.data(), channels * sizeof(float),
-        weights, engine ? 2 : 3, locks.data(), std::min<size_t>(count, budget * 3),
+        weights, std::min<size_t>(channels, 3), locks.data(), std::min<size_t>(count, budget * 3),
         engine ? .002f : .03f, options);
     if (!kept || (!engine && kept > (outfit ? 1380 : 1750) * 3))
         throw std::runtime_error("surface outside budget");
@@ -262,10 +265,10 @@ static void reduce_indices(const char* source, const char* output, const std::st
 }
 
 int main(int argc,char**argv) {
-    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles] | --fittings/--outfit/--engine input.bin output.idx\n";return 2;}
+    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles] | --fittings/--outfit/--engine/--exhaust input.bin output.idx\n";return 2;}
     try {
         const std::string mode = argv[1];
-        if (argc == 4 && (mode == "--fittings" || mode == "--outfit" || mode == "--engine")) {
+        if (argc == 4 && (mode == "--fittings" || mode == "--outfit" || mode == "--engine" || mode == "--exhaust")) {
             reduce_indices(argv[2], argv[3], mode);
             return 0;
         }
