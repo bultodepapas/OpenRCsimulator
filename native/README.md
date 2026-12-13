@@ -65,7 +65,7 @@ On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 pas
 | Apple M1 2560×1600 | 8 | 1 | 1 | 2 | 25 |
 | Linux software Vulkan 1920×1080 | 6 | 2 | 2 | 1 | 9 |
 
-The Mac desktop was locked. Its window path remains unverified. Runs include readback and validation overhead. Keep them out of performance comparisons.
+The Mac desktop was locked during this comparison. A separate window check follows. Runs include readback and validation overhead. Keep them out of performance comparisons.
 
 ### Window feedback
 
@@ -76,9 +76,18 @@ python3 -B native/tests/shadows/flight.py "$work/lab/bin/stik_stream" "$work/lab
   "$work/lab/share/openrc/stik.asset" metal --window
 ```
 
+The first drawable can be skipped as AppKit attaches the layer. Issue up to three neutral clears before flight. Each `startup` record identifies one attempt. Only a finite positive time on the expected drawable can establish the baseline. A zero time permits another clear. Never retry a skipped flight frame as startup. The host checks the active display, backing dimensions and content rectangle before drawing. The window may still be partially covered.
+
 Join `verified` and `presented` by the submission number. The first carries the accepted input and operation, the second the drawable ID and Metal host time in seconds. Each callback owns only its own result. A zero timestamp, wrong drawable, three-second callback timeout, suspended or fully occluded window, or regressed [display order](render/device/display.hpp) fails the diagnostic. The one-slot host waits for feedback while pumping AppKit. This path is for correctness checks. It cannot qualify throughput or physical input latency.
 
-On 13 December 2026 the callback code compiled on M1. The offscreen suites passed 71/71 at each resolution and checked that no display receipts appeared. Linux software Vulkan passed 72/72 and CPU ASan/UBSan passed 41/41. The [ordering test](tests/shadows/display.cpp) uses synthetic timestamps. No run here establishes a visible callback.
+On 13 December 2026 the relocated M1 builds delivered ten ordered flight callbacks each with API validation. The scripted sequence included four redraws, rejected commands, reset and restore. The first clear received time zero in both final runs. Clear 1 established the baseline and flight drawables 2–11 arrived in order. A separate run failed on occlusion at submission 3. The [ordering test](tests/shadows/display.cpp) rejects startup identity and timing errors. Both offscreen suites passed 89/89 without display receipts.
+
+| Built-in panel | Desktop backing | Window points | Drawable | Internal 3D |
+| --- | --- | --- | --- | --- |
+| 2560×1600 | 2880×1800 | 960×540 | 1920×1080 | 1920×1080 |
+| 2560×1600 | 2880×1800 | 1280×800 | 2560×1600 | 2560×1600 |
+
+These are window callbacks on a scaled desktop. Full-screen pixel mapping, physical input and delivery rate remain unqualified.
 
 ## Relocatable diagnostic
 
@@ -181,7 +190,7 @@ The [reader](presentation/stik_stream.cpp) admits the fixed STIKA1 clear-air pro
 
 A single frame slot is reused after GPU completion. Each successful readback prints `verified` with the submission, input, run, branch, operation and tick. The producer can drop complete intermediate records under backpressure and retains a pending final pose. Refusals generate no new frame. The consumer checks monotonic identities and permits complete snapshots across gaps for this single installation. There is no persistent incident journal. Rendering and readback can lag the flight. CPU readback checks correctness after submission and never supplies the displayed pixels.
 
-On 13 December 2026 the [connected test](tests/shadows/flight.py) drove separate clocked producer and viewer processes with scripted commands. It verified initialization, a step, reset, paused restore and another step, with no publication for either held refusal. Linux x86-64 Vulkan lavapipe at 1920×1080 passed 69 tests. The CPU build passed 40 under ASan/UBSan. Apple M1 Metal with API validation passed 68 tests at each of 1920×1080 and 2560×1600 offscreen. Linux also checked 17 sampled command endpoints through tick 960. These are diagnostic views. Pilot-controlled device input, visible display feedback, production camera and full flight ownership remain open under [packet 1a](../docs/plans/native-shadows/implementation.md#admission-of-a-live-producer).
+On 13 December 2026 the [connected test](tests/shadows/flight.py) drove separate clocked producer and viewer processes with scripted commands. It verified initialization, a step, reset, paused restore and another step, with no publication for either held refusal. Linux x86-64 Vulkan lavapipe at 1920×1080 passed 69 tests. The CPU build passed 40 under ASan/UBSan. Apple M1 Metal with API validation passed 68 tests at each of 1920×1080 and 2560×1600 offscreen. Linux also checked 17 sampled command endpoints through tick 960. These are diagnostic views. Pilot-controlled device input, sustained delivery, production camera and full flight ownership remain open under [packet 1a](../docs/plans/native-shadows/implementation.md#admission-of-a-live-producer).
 
 The extended trace starts with a refused restore, then exercises two refused steps, a reset, two restores to the same tick and four paused redraws. Each STIKR1 reference must name the current renderable run, branch, operation and tick and carry a newer request ID. The host keeps the previous vertex upload and issues a new stamped draw. The check requires identical raster diagnostics for repeats and distinct presentation IDs. No physical tick is charged for redraw.
 

@@ -20,9 +20,15 @@ class DisplayOrder {
     std::uint64_t lastStamp = 0;
     DisplaySample last{};
 public:
+    void start(std::uint64_t expected, DisplaySample shown) {
+        if (lastStamp || last.hostSeconds || shown.drawable!=expected ||
+            !(std::isfinite(shown.hostSeconds) && shown.hostSeconds>0))
+            throw std::runtime_error("invalid startup presentation");
+        last = shown;
+    }
     void confirm(std::ostream& out, std::uint64_t stamp, std::uint64_t expected, DisplaySample sample) {
         if (!stamp || stamp != lastStamp+1 || sample.drawable != expected ||
-            (lastStamp && sample.drawable <= last.drawable))
+            (last.hostSeconds && sample.drawable <= last.drawable))
             throw std::runtime_error("wrong display identity");
         if (!std::isfinite(sample.hostSeconds) || sample.hostSeconds <= last.hostSeconds)
             throw std::runtime_error("missing or regressed display time");

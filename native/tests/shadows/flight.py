@@ -77,10 +77,21 @@ def main():
     if device == "metal":
         require("Metal API Validation Enabled" in result, "no Metal validation")
         reports = [line for line in result.splitlines() if line.startswith("presented=")]
+        startup = [line for line in result.splitlines() if line.startswith("startup=")]
         if options:
             require(len(reports) == len(expected) and "Metal presentation callbacks verified" in result,
                     "missing Metal display feedback")
+            pixels = re.search(r"screen_backing=(\d+x\d+) internal=(\d+x\d+)", result)
+            require(pixels and f"target={pixels[2]} window=1" in result and 1 <= len(startup) <= 3,
+                    "missing window or startup geometry")
             previous, last = -1, 0.
+            for index, line in enumerate(startup):
+                fields = dict(field.split("=") for field in line.split())
+                drawable, shown = int(fields["drawable"]), float(fields["host_seconds"])
+                require(int(fields["startup"]) == index and drawable > previous and
+                        fields["drawable_px"] == pixels[2] and math.isfinite(shown) and
+                        (shown > 0 if index == len(startup)-1 else shown == 0), "invalid startup receipt")
+                previous, last = drawable, shown
             for stamp, line in enumerate(reports, 1):
                 fields = dict(field.split("=") for field in line.split())
                 drawable, shown = int(fields["drawable"]), float(fields["host_seconds"])
@@ -88,7 +99,7 @@ def main():
                         math.isfinite(shown) and shown > last, "invalid Metal display feedback")
                 previous, last = drawable, shown
         else:
-            require(not reports and "offscreen, display unmeasured" in result, "false display receipt")
+            require(not reports and not startup and "offscreen, display unmeasured" in result, "false display receipt")
     print("PASS scripted live pipe, rejected restore, paused steps and four redraws via", Path(host).name)
 
 

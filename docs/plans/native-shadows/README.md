@@ -4,7 +4,7 @@
 
 The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. The [standalone lab](../../../native/README.md) runs separately from the flight package. Existing settings and defaults remain in force.
 
-**Start with [the main flight comparison](#integration-with-the-current-simulator) and [the first lab slice](first-slice.md).** The C++ lab provides a reproducible CPU scene, reader, Vulkan window and [Metal offscreen comparison](../../../native/README.md#metal-on-apple-silicon). Live input, visible Metal presentation and product migration have separate gates. The [current boundary](#what-main-already-provides) identifies reusable implementations and what to measure again.
+**Start with [the main flight comparison](#integration-with-the-current-simulator) and [the first lab slice](first-slice.md).** The C++ lab provides a reproducible CPU scene, reader, Vulkan window and [Metal window feedback](../../../native/README.md#window-feedback). Pilot input, sustained presentation and product migration have separate gates. The [current boundary](#what-main-already-provides) identifies reusable implementations and what to measure again.
 
 The [30 work-package rows](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Standalone RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
 
