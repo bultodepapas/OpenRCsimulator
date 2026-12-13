@@ -15,7 +15,8 @@ namespace shadows::stik {
 class FlightPipe : private std::streambuf {
     FlightInput feed;
     std::function<void()> pump;
-    char chunk[512];
+    const bool direct;
+    char chunk[65536];
     std::istream input{this};
 
     int_type underflow() override {
@@ -38,12 +39,16 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight = false) : feed(path, northLight) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present)
+        : feed(path, northLight), direct(present) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
 #if defined(__unix__) || defined(__APPLE__)
         pump = std::move(events);
+        if (direct) return feed.next(input, model, std::cout, [this] {
+            return std::string_view(gptr(),size_t(egptr()-gptr()));
+        });
         return feed.next(input, model, std::cout);
 #else
         return feed.next(std::cin, model, std::cout);

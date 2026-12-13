@@ -1,6 +1,8 @@
 #pragma once
 #include "stik_fixture.hpp"
+#include <functional>
 #include <istream>
+#include <string_view>
 
 namespace shadows::stik {
 
@@ -8,6 +10,7 @@ namespace shadows::stik {
 // runway (STIKS1). A strike changes ownership at the same physical tick.
 // One reused frame slot. Call next only after the previous GPU read retires.
 class FlightInput {
+    using Buffered = std::function<std::string_view()>;
     Asset asset;
     const bool northLight;
     bool runway = false, held = false;
@@ -15,10 +18,12 @@ class FlightInput {
     std::uint64_t strike = 0;
     bool redraw = false, continuous = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
-    bool read(std::istream& input, Fixture& model, std::ostream& notices);
+    enum class Record { end, held, replaced, pose };
+    Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
     explicit FlightInput(const std::filesystem::path& path, bool north = false) : asset(path), northLight(north) {}
-    bool next(std::istream& input, Fixture& model, std::ostream& notices);
+    // If supplied, buffered() may only inspect bytes already in this stream.
+    bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
     void report(std::ostream& output, unsigned stamp, bool compared = true) const;
 };

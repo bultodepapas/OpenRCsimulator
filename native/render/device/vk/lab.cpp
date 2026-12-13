@@ -562,7 +562,7 @@ int main(int argc, char **argv) try {
     const bool landing = mode == "landing";
     const bool direct = option=="--present";
     if ((mode == "flight" || mode == "flight-north") && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
-        shadows::stik::FlightPipe feed(argv[1],mode == "flight-north");
+        shadows::stik::FlightPipe feed(argv[1],mode == "flight-north",direct);
         shadows::stik::Fixture model;
         feed.next(model);
         model.receive = true;
