@@ -46,6 +46,7 @@ var field_errors: PackedStringArray = PackedStringArray()
 
 # Bound retained geometry to the current Home: one visible model and two recent selections.
 const PREVIEW_MODEL_LIMIT := 3
+const POSE_BUDGET_USEC := 2000
 var _preview_models: Dictionary = {}
 var _preview_geometry: Dictionary = {}
 var _preview_order: Array[String] = []
@@ -285,7 +286,6 @@ func show_aircraft(id: String, livery := "") -> bool:
 func _refresh_shown_presentation() -> void:
 	var model: Node3D = airplane.root
 	var extent: Vector2 = _preview_geometry[_shown_key].extent
-	refresh_aircraft_lighting()
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength() # FW-MOON-03
 	var strength := Shadow.cue_strength("auto", celestial) # SA-09: the saved Vertical aid matches flight
@@ -293,7 +293,10 @@ func _refresh_shown_presentation() -> void:
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
 	var direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
 	Shadow.update(_shadow, model.basis, model.position, extent.x, extent.y, direction, strength * 0.65)
-	_frame_aircraft()
+	if is_inside_tree() and camera != null:
+		_frame_aircraft() # Refreshes lights at the final camera distance and exposure.
+	else:
+		refresh_aircraft_lighting()
 
 
 ## Aircraft come from their builder; UI-39 RC vehicles from their activity's visual (VehiclePreview).
@@ -370,10 +373,13 @@ func request_aircraft(id: String, livery := "") -> void:
 	_preview_failed = false
 	_discard_preview_candidate()
 	if is_instance_valid(preview_resources): preview_resources.cancel_for(self, false)
-	if _has_preview(_preview_key(id, livery)):
+	var key := _preview_key(id, livery)
+	if _has_preview(key):
 		_trace_preview_stage(_preview_generation, "retained_commit")
 		preview_pending = false
-		_preview_failed = not show_aircraft(id, livery)
+		# A repeat or a reversal can already be on screen. Keep its bound shadow and camera.
+		if _shown_key != key or airplane.get("root") != _preview_models[key].root:
+			_preview_failed = not show_aircraft(id, livery)
 		_publish_preview_state()
 		return
 	preview_pending = true
@@ -479,19 +485,24 @@ func _notification(what: int) -> void:
 
 func _prepare_preview(id: String, livery: String, generation: int) -> void:
 	if not is_inside_tree(): return
-	# process_frame precedes node processing, so two boundaries guarantee one
-	# opportunity to render the new card even for requests made during input.
-	await _preview_frame
-	if not _current_preview(id, livery, generation): return
+	# Coalesce this frame's inputs, then let the resource loader work during the feedback draw.
 	await _preview_frame
 	if not _current_preview(id, livery, generation): return
 	if is_instance_valid(preview_resources):
 		_trace_preview_stage(generation, "resource_lookup")
 		var path: String = preview_resources.path_for(id) if livery.is_empty() else preview_resources.path_for(id, livery)
 		_trace_preview_stage(generation, "resource_wait")
-		preview_resources.request(path, _preview_resource_ready.bind(id, livery, generation))
+		preview_resources.request(path, _admit_ready_preview.bind(id, livery, generation, Engine.get_process_frames()))
 	else:
-		_preview_resource_ready(true, id, livery, generation)
+		_admit_ready_preview(true, id, livery, generation, Engine.get_process_frames())
+
+
+func _admit_ready_preview(ok: bool, id: String, livery: String, generation: int, admission_frame: int) -> void:
+	if not _current_preview(id, livery, generation): return
+	# Empty paths and retained resources complete inline. Only defer their expensive consumer.
+	if ok and Engine.get_process_frames() == admission_frame:
+		await _preview_frame
+	_preview_resource_ready(ok, id, livery, generation)
 
 
 func _current_preview(id: String, livery: String, generation: int) -> bool:
@@ -613,6 +624,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		_release_candidate(built.get("root"))
 		return
 	_trace_preview_stage(generation, "pose")
+	var pose_started := Time.get_ticks_usec()
 	var presentation: Dictionary = _prepare_presentation(built)
 	var basis := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0) * (presentation.alignment as Basis)
 	built.root.transform = Transform3D(basis, _parking_position(presentation.lift))
@@ -623,11 +635,12 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		if pivot != null: pivot.rotation.z = PROP_ANGLE
 	else:
 		built.propeller.rotation.z = float(presentation.get("propeller_angle", PROP_ANGLE))
-	_trace_preview_stage(generation, "after_pose_wait")
-	await _preview_frame
-	if not current.call():
-		_release_candidate(built.get("root"))
-		return
+	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
+		_trace_preview_stage(generation, "after_pose_wait")
+		await _preview_frame
+		if not current.call():
+			_release_candidate(built.get("root"))
+			return
 	_trace_preview_stage(generation, "geometry")
 	presentation.bounds = Presentation.mesh_bounds(built.root, built.root)
 	var geometry := {presentation = presentation, extent = Shadow.model_extent(built.root), shape = ProjectedShadow.collect(built.root)}

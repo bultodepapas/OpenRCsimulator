@@ -81,6 +81,7 @@ func _test_owner_teardown(ui: RefCounted, app: Node) -> void:
 		await ui.close_app(app)
 		return
 	resources.callbacks[0].call(true)
+	await ui.wait_until(func() -> bool: return is_instance_valid(scene._preview_candidate))
 	var building: Node3D = scene._preview_candidate
 	_check("teardown fixture is suspended after model construction", is_instance_valid(building) and scene.preview_pending)
 	var scene_ref: WeakRef = weakref(scene)
@@ -197,6 +198,7 @@ func _test_pending_paint(ui: RefCounted) -> void:
 			_check("failed night fit keeps daylight and the pending try-on", scene.airplane.root == factory
 				and scene.lighting_config.local_seconds == 13 * 3600 and scene.preview_pending and ready.is_empty())
 		resources.callbacks[-1].call(true)
+		await ui.wait_until(func() -> bool: return is_instance_valid(scene._preview_candidate))
 		var candidate: Node3D = scene._preview_candidate
 		scene.request_aircraft(CORSAIR, "three_tone")
 		var settled: bool = await ui.wait_until(func() -> bool: return _preview_settled(scene))
@@ -232,6 +234,11 @@ func _run() -> void:
 	app.add_child(manual)
 	app.home_scene.preview_resources = manual
 	var original: Node3D = app.home_scene.airplane.root
+	var projector: Node = app.home_scene._shadow.get_node_or_null("ProjectedShadow")
+	app.home_scene.request_aircraft(app.home.selected_id(), app.home.livery_id)
+	_check("the displayed selection keeps its projector and starts no delivery",
+		app.home_scene.airplane.root == original and app.home_scene._shadow.get_node_or_null("ProjectedShadow") == projector
+		and manual.callbacks.is_empty() and not app.home_scene.preview_pending)
 	app.set_aircraft(JET)
 	app.set_aircraft(TIMBER)
 	app.set_aircraft(EXTRA)
@@ -394,6 +401,7 @@ func _run() -> void:
 		and rejected.home_scene.preview_pending and rejected.home_scene._preview_candidate == null
 		and not rejected.home_scene._preview_models.has(JET))
 	rollback_loader.callbacks[-1].call(true)
+	await ui.wait_until(func() -> bool: return is_instance_valid(rejected.home_scene._preview_candidate))
 	_check("current completion starts the requested geometry", is_instance_valid(rejected.home_scene._preview_candidate)
 		and rejected.home_scene.airplane.root == rollback_model and rejected.home_scene.preview_pending)
 	settled = await ui.wait_until(func() -> bool: return _preview_settled(rejected.home_scene))
