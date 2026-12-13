@@ -52,3 +52,24 @@ Use the same frozen captures as above. Assume 60 pixels per degree. Compute FLIP
 | Bank foreground | 0.0870 / 0.1507 | 0.0552 / 0.0957 |
 
 All six regions move closer to High. These windows and viewing assumptions were chosen after the first captures. This exploratory comparison cannot qualify a preset against an independent reference or measure temporal quality.
+
+## Real-time chase
+
+[Six reports](live.json) · [Flight procedure](../../../../research/performance/raytracing/realism/README.md#live-flight)
+
+The Windows RTX 3090 flew the Ugly Stik under trim for 60 measured seconds per run. The reference solver advanced at 240 Hz with external pilot input disabled. The window was 1920×1080 on a 30 Hz display with a 60 fps cap. The recorder observed rendering progress. These are process intervals. Display timing and GPU completion are outside this measurement.
+
+| Launch order | Warmup requested (s) | Frames | p95 / p99 (ms) | Longest (ms) | Over 25 ms | Sim / wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Maximum, VSync | 10 | 1755 | 34.211 / 38.215 | 849.069 | 1742 | 0.972583 |
+| Maximum, uncoupled | 30 | 3601 | 17.035 / 17.244 | 19.022 | 0 | 0.999970 |
+| Off | 30 | 3562 | 17.065 / 17.355 | 489.497 | 8 | 0.992309 |
+| Rotated balanced | 30 | 3547 | 17.214 / 17.848 | 935.883 | 1 | 0.985369 |
+| Rotated balanced, repeat | 30 | 3601 | 17.016 / 17.211 | 19.023 | 0 | 1.000038 |
+| Off, repeat | 30 | 3601 | 17.017 / 17.240 | 18.481 | 0 | 0.999972 |
+
+Only the first launch used VSync. The second also changed warmup and cache state. The last four used the newer editor with the azimuth switch. All launches emitted eight Windows shader diagnostics for `OpVectorExtractDynamic`. Full ended each flight with lit instances and the expected ray counts. Sim / wall uses differences between the first and last sampled frame ends.
+
+The first Off run entered its measurement window at tick 35 after a 38 s warmup. Its worst frame coincided with a 475 ms setup reading. The first rotated run started near tick 7107 and stalled near tick 20966. The adjacent render CPU sample reached 921 ms. The largest nearby GPU reading was 14.4 ms. Monitor freshness is unverified. The counters cannot isolate compilation, waiting or a particular renderer pass.
+
+The repeat pair reversed the order, held the 18/25 ms pacing limits and showed a 114 MiB engine video memory increase. The first rotated flight missed the simulation ratio floor. Keep first-use stalls open. These launches cover different tick spans. Use the fixed tape for paired viewport costs. Native physics, main-thread attribution and presentation at 60 Hz still need separate evidence.
