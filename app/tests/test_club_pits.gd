@@ -279,6 +279,8 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 						if print_texture: covering_size = print_texture.get_width()
 				var film_width: int = {"lightweight": 256, "standard": 512, "detailed": 1024}[tier]
 				check(covering_size >= film_width, "factory film atlas " + key)
+			if configuration == "assembled" and tier == "lightweight":
+				_check_nose_wire(mesh, key)
 			if configuration == "assembled" and id == Pits.Catalog.DEFAULT_ID:
 				_check_wheels(mesh, Pits.Models.info(id).ground_wheel_contacts)
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
@@ -394,6 +396,26 @@ func _check_rotor(mesh: ArrayMesh, tier: String) -> void:
 		var span := 0 if contact.part == "main_blades" else 1
 		check(physical.grow(0.001).encloses(visual) and absf(visual.size[span] - extent[span]) < 0.004,
 			"stopped rotor fits its contact, including blade tips " + contact.part + " " + tier)
+
+
+## Both Stiks use the same steering wire. The lower leg can survive while the
+## short section above the coil disappears, leaving the whole wheel detached.
+func _check_nose_wire(mesh: ArrayMesh, key: String) -> void:
+	var front := INF
+	for surface in mesh.get_surface_count():
+		for v: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if v.y < 0.012: front = minf(front, v.z)
+	var crossed := 0
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, idx.size(), 3):
+			var bounds := AABB(vertices[idx[i]], Vector3.ZERO).expand(vertices[idx[i+1]]).expand(vertices[idx[i+2]])
+			var center := bounds.get_center()
+			if absf(center.x) > 0.03 or absf(center.z - front) > 0.04: continue
+			if bounds.position.y < 0.15 and bounds.end.y > 0.15: crossed += 1
+	check(crossed >= 4, "upper steering wire " + key)
 
 
 func _check_wheels(mesh: ArrayMesh, contacts: Array) -> void:
