@@ -107,7 +107,7 @@ The optional [passive session comparison](../tools/shadows/README.md#passive-ses
 
 ## What to inspect
 
-Each positive shelter arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The base tape checks all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
+The base shelter modes submit 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The base tape checks all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
 
 | Mode | Expected coverage |
 | --- | --- |
@@ -137,6 +137,16 @@ The [CPU cases](tests/shadows/cascades.cpp) cover uniform and logarithmic splits
 Run `shadow_lab /absolute/path/section.bin cascade` on Vulkan or Metal. The 1024² near and 512² far maps each draw all active blockers. Both use the shared fit for snapped XY centres and pitch, a 2 m diagnostic margin and the same conservative ±64 m depth span. The camera looks down from 16 m and pans in 6.25 cm steps before the final 5° control. The split moves across the roof in 7.5 cm steps. The 30 cm overlap produces far weights of 0, 0.15625, 0.5, 0.84375 and 1. Compare hard visibility in each map before interpolating visibility. The diagnostic build samples both layers, including outside the overlap.
 
 The 18 ordinary submissions use 128 cross-section pixels each. The low-sun submission adds two runway samples. Read the near depth and visibility as usual. Green now records far depth and blue records far weight. Red retains the linear result. The CPU checks each depth against the projected geometry and each weight against the axial split. `--fault=layer` substitutes the near depth at the far comparison. `--fault=overlap` replaces the smooth transition with a step. Require the corresponding far-depth and weight failures.
+
+## Sector culling
+
+Packet 2.3 uses [light-space sector admission](render/shadows/core/sectors.hpp). Supply the current swept world box and surviving triangle count for each sector. An empty range stays empty. Missing or invalid bounds and unknown filter reach keep the full range. The optional depth test needs a bound for the maximum positive correction. Omit it to keep every overlapping depth. [The implementation](render/shadows/core/sectors.cpp) rounds box projections outward and accounts for basis error over long rays. For a fitted layer, `receiverCrop` uses all eight expanded corners, pitch and the same support as fitting. Include the furthest reachable tap centre in each axis, at least 0.5 texels for a hard fetch or 1 for a linear pair.
+
+Run `shadow_lab /absolute/path/shelter.bin sectors` on either device. The [paired test](render/device/sector_check.hpp) uses a 4 m runway view. Each of 16 poses has a full draw followed by a filtered list with identical camera, projection, caster order and depth range. Two added sectors exercise the [hard-fetch counterexample](../docs/plans/native-shadows/math.md#caster-admission-and-the-aircraft-inset) and a blocker at y = 17 m behind the camera. The last pixel centre reaches ±0.01 pitches, while the blocker strip covers 0.4–0.6 pitches in the corresponding direction. Both signs run at 45° and 5°. A cut clears both sectors before reset.
+
+The hard map uses 32 m across 1,024 texels and 1,024 m along the beam. The test allows 2 mm for conversion and grid error beyond half a texel. Its positive depth allowance includes the horizontal plane slope over that footprint plus 4 mm. These margins belong to this bounded fixture. At each receiver pixel compare the actual addressed depth and visibility exactly. Check the stamped surface and all three linear channels on both draws. Unaddressed map texels can differ. The two fault options `--fault=tap` and `--fault=behind` each lose a different blocker and must fail the comparison.
+
+[CPU cases](tests/shadows/sectors.cpp) include empty, invalid and unknown bounds, hard and paired support, grazing depth, long rays, reflected cameras and 46,080 corner cases across four overlap-expanded layers. Green and Club geometry, filter variants on device, performance and live field changes remain open.
 
 ## Airborne Stik stream
 
