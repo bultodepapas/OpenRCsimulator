@@ -27,13 +27,19 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double y = double(p.y) + view.lift;
         double u = x*double(view.light_y) - y*view.light_x;
         double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
-        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 || (fixture.landing.empty() ? y <= 0 : y < -.01))
+        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 ||
+            (fixture.landing.empty() ? y + view.altitude <= 0 : y < -.01))
             throw std::runtime_error("incomplete Stik coverage");
         Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
         if (eye) {
             const double scale = width/double(view.width);
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
                  .5 - (.6*y+.8*zWorld)/32};
+            if (view.altitude > 0) {
+                const double c = 1/std::hypot(1.,.96);
+                q = {width/2 + (c*(x-.96*y)-view.center)*scale, height/2 + zWorld*scale,
+                     .5-c*(.96*x+y)/4};
+            }
         }
         if (snap > 0) {
             q.x = std::round(q.x*snap)/snap;
@@ -122,6 +128,11 @@ Fixture articulate(const std::filesystem::path& path) {
 }
 
 View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
+    if (fixture.altitude > 0) {
+        constexpr float light = .70710678f;
+        const float center = -.02f*fixture.altitude/std::hypot(1.f,.96f);
+        return {light,light,center,4.8f,0,1,0,fixture.altitude};
+    }
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
     for (auto p : fixture.frames.at(pose)) minY = std::min(minY, p.y);
@@ -176,7 +187,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     for (int y = 0; y < height; ++y) {
         const int64_t numer = int64_t(2*y+1-height)*spanMM*side*5;
         const int64_t denom = 4LL*1000*3*width;
-        const int v = int(std::floor(side/2 + double(numer)/denom));
+        const int v = int(std::floor(side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         for (int x = 0; x < width; ++x) {
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
             const float role = sample[0]-16*stamp;
@@ -200,10 +211,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 if (std::abs(rgb[k]-albedo[k]*(sample[1] == 0 ? .22f : 1.f)) > 1e-5f)
                     throw std::runtime_error("wrong Stik ground color");
             const double worldX = view.center + (x+.5-width/2)*view.width/width;
-            const int u = int(std::floor((1+worldX*view.light_y)*side/2));
+            const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,.96)-.96*view.altitude : worldX;
+            const int u = int(std::floor((1+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
             const double tapX = ((2*u+1.)/side-1.)/view.light_y;
-            const double plane = std::min(1., .5-tapX*view.light_x/4);
+            const double plane = view.altitude > 0 ? 1. : std::min(1., .5-tapX*view.light_x/4);
             const bool shadow = inside && reference[v*side+u].depth < plane;
             const bool snappedShadow = inside && snapped[v*side+u].depth < plane;
             snappedGround += sample[1] != (snappedShadow ? 0.f : 1.f);

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// Offline comparison profile. Neither the installed aircraft format nor a live state provider.
+// Diagnostic geometry for captured, authored and single-slot airborne trials.
 namespace shadows::stik {
 struct Endpoint {
     std::uint32_t tick;
@@ -14,6 +14,7 @@ struct Endpoint {
     std::array<double,3> compression;
 };
 struct Fixture {
+    float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
     std::vector<Endpoint> landing;
     std::string digest;
     std::vector<std::uint32_t> indices;

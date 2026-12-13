@@ -2,6 +2,7 @@
 // No engine, imported content, global device state or display timing claims.
 #include "tape_io.hpp"
 #include "../stik_check.hpp"
+#include "../flight_pipe.hpp"
 #include "../trial.hpp"
 #include <vulkan/vulkan.hpp>
 #define GLFW_INCLUDE_NONE
@@ -252,8 +253,8 @@ struct Drain {
     ~Drain() { (void)vkDeviceWaitIdle(device); }
 };
 
-void run(const Tape &tape, std::string_view mode, std::string_view fault, const stik::Fixture *model = nullptr,
-         const std::filesystem::path &directory = {}) {
+void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
+         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool dark = mode == "dark", off = mode == "off" || dark;
@@ -400,9 +401,17 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
     uint32_t stamp = 0;
     const auto frames = model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
-    for (uint32_t i = 0; i < frames; ++i) {
+    for (uint32_t pass = 0; feed || pass < frames; ++pass) {
+        const uint32_t i = feed ? 0 : pass;
+        if (feed && pass) {
+            if (!feed->next(*model, [&] {
+                    glfwPollEvents();
+                    if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
+                })) break;
+            mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
+        }
         const auto &frame = model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = model ? (i == 0 && model->landing.empty() ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
@@ -475,6 +484,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, const 
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(tilePixels), values.subspan(tilePixels, diagnosticCount),
                               values.subspan(tilePixels + diagnosticCount), directory);
+                if (feed) feed->report(std::cout, stamp);
                 continue;
             }
             auto mapped = device->mapMemory(*memory, 0, sizeof(Readback));
@@ -501,6 +511,16 @@ int main(int argc, char **argv) try {
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
     const bool landing = mode == "landing";
+    if (mode == "flight" && (argc == 3 || (argc == 4 && !output.empty()))) {
+        shadows::stik::FlightPipe feed(argv[1]);
+        shadows::stik::Fixture model;
+        feed.next(model);
+        std::filesystem::path directory(output);
+        if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
+            throw std::runtime_error("expected fresh absolute frames directory");
+        run({}, mode, "", &model, directory, &feed);
+        return 0;
+    }
     const bool modelFault = landing ? fault == "strut" :
         (fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale");
     if ((mode == "stik" || mode == "asset" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {

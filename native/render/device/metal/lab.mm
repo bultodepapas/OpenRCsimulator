@@ -1,3 +1,4 @@
+#include "../flight_pipe.hpp"
 // VQ-04b-S01/S03/S04. Standalone Apple Silicon correctness host, one in-flight frame.
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
@@ -82,11 +83,15 @@ struct Window {
     }
     ~Window() { [window close]; }
 
-    id<CAMetalDrawable> acquire() {
-        if (!window) return nil;
+    void pollEvents() {
+        if (!window) return;
         while (NSEvent* e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast
                              inMode:NSDefaultRunLoopMode dequeue:YES]) [NSApp sendEvent:e];
         require(window.visible && !window.miniaturized,"suspended window");
+    }
+    id<CAMetalDrawable> acquire() {
+        if (!window) return nil;
+        pollEvents();
         auto drawable = [layer nextDrawable];
         require(drawable && drawable.texture.width == width && drawable.texture.height == height,
                 "missing drawable or changed extent");
@@ -246,7 +251,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool landing = mode == "landing";
     Tape tape;
     std::optional<stik::Fixture> model;
-    if (mode == "stik" || mode == "asset" || landing) {
+    std::optional<stik::FlightPipe> feed;
+    if (mode == "flight") {
+        require(fault.empty(),"unknown flight fault");
+        feed.emplace(path);
+        feed->next(model.emplace());
+        require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
+                "expected fresh absolute frames directory");
+    } else if (mode == "stik" || mode == "asset" || landing) {
         require(fault.empty() || (landing ? fault == "strut" :
                 fault == "wire" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
         model = mode == "asset" ? stik::articulate(path) : stik::read(path,landing);
@@ -269,9 +281,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
     unsigned stamp = 0;
     const Frame empty{};
-    for (unsigned i=0; i<(model ? model->frames.size() : tape.frames.size()); ++i) {
+    for (unsigned pass=0; feed || pass<(model ? model->frames.size() : tape.frames.size()); ++pass) {
+        const unsigned i = feed ? 0 : pass;
+        if (feed && pass) {
+            if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); } })) break;
+            host.mesh.last = nullptr; // Prior command buffer has completed.
+        }
         const auto& frame = model ? empty : tape.frames[i];
-        const unsigned views = model ? (i == 0 && !landing ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
@@ -306,6 +323,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 stik::compare(*model,i,projection,stamp,8,{bytes,Host::mapPixels},
                     {bytes+Host::diagnosticOffset/4,Host::pixels*2},
                     {bytes+Host::recordOffset/4,Host::pixels*4},directory);
+                if (feed) feed->report(std::cout,stamp);
             } else {
                 Readback data{};
                 for (size_t j=0; j<trial.probes.size(); ++j) {

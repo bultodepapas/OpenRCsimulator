@@ -26,6 +26,12 @@ void main() {
     vec2 plane = vec2(p.x, 0.6 * p.z - 0.8 * p.y);
     gl_Position = vec4(2.0 * (plane - draw.eye.xy) * draw.eye.zw,
                        0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
+    if (draw.vertices[1].z > 0.0) {
+        vec2 cs = draw.vertices[2].xy;
+        vec2 screen = vec2(p.x * cs.x - p.y * cs.y, p.z);
+        gl_Position = vec4(2.0 * (screen - draw.eye.xy) * draw.eye.zw,
+                           role == 7u ? 0.99 : 0.5 - dot(p.xy, cs.yx) / 4.0, 1.0);
+    }
     // Negative control removes a main wheel only from the camera.
     if (draw.flags.w == 1u && role == 1u) gl_Position = vec4(2, 2, 2, 1);
 #endif

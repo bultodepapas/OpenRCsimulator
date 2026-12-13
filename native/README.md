@@ -1,6 +1,6 @@
 # Standalone shadow lab
 
-VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. It has no flight session.
+VQ-04b-S00/S01/S03/S04/S05/S07/S11. Run the [shelter experiment](../docs/plans/native-shadows/first-slice.md) independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, [airborne transactions](#airborne-stik-stream), the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. A separate process owns the flight.
 
 ## Build and run
 
@@ -109,6 +109,23 @@ The [CPU cases](tests/shadows/cascades.cpp) cover uniform and logarithmic splits
 Run `shadow_lab /absolute/path/section.bin cascade` on Vulkan or Metal. The 1024² near and 512² far maps each draw all active blockers. Both use the shared fit for snapped XY centres and pitch, a 2 m diagnostic margin and the same conservative ±64 m depth span. The camera looks down from 16 m and pans in 6.25 cm steps before the final 5° control. The split moves across the roof in 7.5 cm steps. The 30 cm overlap produces far weights of 0, 0.15625, 0.5, 0.84375 and 1. Compare hard visibility in each map before interpolating visibility. The diagnostic build samples both layers, including outside the overlap.
 
 The 18 ordinary submissions use 128 cross-section pixels each. The low-sun submission adds two runway samples. Read the near depth and visibility as usual. Green now records far depth and blue records far weight. Red retains the linear result. The CPU checks each depth against the projected geometry and each weight against the axial split. `--fault=layer` substitutes the near depth at the far comparison. `--fault=overlap` replaces the smooth transition with a step. Require the corresponding far-depth and weight failures.
+
+## Airborne Stik stream
+
+A separate [ONE-4d session](../research/one-engine/stik/README.md) sends accepted poses over a pipe. Build its `$work/stream` and one device host in the same shell. For the optional connected CTest add `-DSHADOW_FLIGHT_STREAM="$work/stream"` at configure time. The renderer build has no kernel dependency. The following commands run the Linux diagnostic and the corresponding offscreen Metal diagnostic on their respective machines.
+
+```bash
+"$work/stream" --live-view | "$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset flight
+"$work/stream" --live-view | "$work/metal/render/device/metal/shadow_lab" native/assets/stik.asset flight
+```
+
+Use [clocked terminal input](../research/one-engine/stik/README.md#clocked-terminal-input). For example, send `1 step 0 0 0 0.3`, then `2 pause`, `3 save`, `4 reset` and `5 restore` on separate lines. Send EOF to finish. For a deterministic command sequence use `--view` on the producer. The Metal host also accepts `--window` with an available desktop. Both hosts accept `--frames=/absolute/fresh/directory` instead of a window option to retain diagnostic frames.
+
+The [reader](presentation/stik_stream.cpp) admits the fixed STIKA1 clear-air profile. Each record supplies input ID, run, branch, operation, tick, kind, NED position, body quaternion, actual servo angles, effective throttle, steering, instantaneous propeller phase and model CG. Wheel speeds start and remain zero in this installation above the ground-effect boundary. The reader transforms vertices about the CG, tracks the aircraft horizontally over a flat receiver and rejects heights above 80 m. The aircraft remains at its accepted altitude. The two-metre caster map looks along a 45° light. An orthographic camera with horizontal-to-vertical slope 0.96 fits both the aircraft and the ground projection. An initial near-vertical test hid the nose wire. A view without observable strut depth still fails the diagnostic.
+
+A single frame slot is reused after GPU completion. Each successful readback prints `verified` with the submission, input, run, branch, operation and tick. The producer can drop complete intermediate records under backpressure and retains a pending final pose. Refusals generate no new frame. The consumer checks monotonic identities and permits complete snapshots across gaps only for this intact, incident-free installation. There is no persistent incident journal. Rendering and readback can lag the flight. CPU readback checks correctness after submission and never supplies the displayed pixels.
+
+On 13 December 2026 the [connected test](tests/shadows/flight.py) drove separate clocked producer and viewer processes with scripted commands. It verified initialization, a step, reset, paused restore and another step, with no publication for either held refusal. Linux x86-64 Vulkan lavapipe at 1920×1080 passed 69 tests. The CPU build passed 40 under ASan/UBSan. Apple M1 Metal with API validation passed 68 tests at each of 1920×1080 and 2560×1600 offscreen. Linux also checked 17 sampled command endpoints through tick 960. These are diagnostic views. Pilot-controlled device input, visible display feedback, production camera and full flight ownership remain open under [packet 1a](../docs/plans/native-shadows/implementation.md#admission-of-a-live-producer).
 
 ## Neutral Stik asset
 

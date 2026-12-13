@@ -18,8 +18,11 @@ void main() {
         // to opposite sides on adjacent pixels, especially at grazing incidence.
         vec2 extent = draw.vertices[1].xy;
         vec2 delta = (gl_FragCoord.xy - 0.5 * extent) * draw.vertices[0].w;
-        vec2 ground = delta / vec2(extent.x, 0.6 * extent.x) + draw.eye.xy;
+        float height = draw.vertices[1].z;
+        vec2 ground = delta / vec2(extent.x, (height > 0.0 ? 1.0 : 0.6) * extent.x) + draw.eye.xy;
         vec3 p = lightPosition(vec3(ground.x, 0.0, ground.y));
+        if (height > 0.0)
+            p.x = 0.5 + (ground.x * draw.vertices[2].z + draw.vertices[2].w) / draw.light.z;
         vec2 size = vec2(textureSize(depthMap, 0));
         vec2 texel = p.xy * size;
         // At 3.6 m width the row pitch is exactly 1.6 texels. Treat the
@@ -30,6 +33,7 @@ void main() {
             // Compare at the texel centre on the runway. A tyre can cross the plane.
             float u = ((float(tap.x) + 0.5) / size.x - 0.5) * draw.light.z;
             float receiver = 0.5 - u * draw.light.x / (draw.light.y * draw.light.w);
+            if (height > 0.0) receiver = 1.0; // Entire receiver is behind the tight caster volume.
             float depth = texelFetch(depthMap, tap, 0).r;
             v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
         }

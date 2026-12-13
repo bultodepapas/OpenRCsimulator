@@ -16,14 +16,19 @@ namespace stik {
 
 // Live telemetry is droppable. A single write smaller than PIPE_BUF is all or nothing.
 // Require a dedicated stdout pipe so its nonblocking flag never affects a shared terminal.
-inline bool write_live(const std::string &line) {
-	if (line.size() > 1600) return false;
+inline bool write_live(std::string &line, bool view) {
+	if (line.size() > (view ? 512u : 1600u)) return false;
 	ssize_t count;
 	do {
 		count = write(STDOUT_FILENO, line.data(), line.size());
 	} while (count < 0 && errno == EINTR);
-	return count == static_cast<ssize_t>(line.size()) ||
-		(count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK));
+	if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+		if (!view) line.clear();
+		return true;
+	}
+	const bool complete = count == static_cast<ssize_t>(line.size());
+	line.clear();
+	return complete;
 }
 
 template<class Session>
@@ -31,9 +36,9 @@ int live_loop(Session &session) {
 	struct stat info{};
 	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
 	const long atomic_limit = fpathconf(STDOUT_FILENO, _PC_PIPE_BUF);
-	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < 1600 ||
+	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < (session.view ? 512 : 1600) ||
 			flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) != 0) {
-		std::cerr << "Live telemetry requires a dedicated stdout pipe with >=1600 atomic bytes\n";
+		std::cerr << "Live output requires a dedicated stdout pipe with sufficient atomic capacity\n";
 		return 2;
 	}
 	std::signal(SIGPIPE, SIG_IGN);
@@ -48,6 +53,8 @@ int live_loop(Session &session) {
 		// at most one complete command per slot. Partial input must never block a tick.
 		const auto due = origin + std::chrono::ceil<Clock::duration>(Tick(++slot));
 		std::this_thread::sleep_until(due);
+		if (session.telemetry_ok && !session.deferred.empty())
+			session.telemetry_ok = write_live(session.deferred, session.view);
 		const auto before = session.operation;
 		if (pending.find('\n') == std::string::npos) {
 			pollfd input{STDIN_FILENO, POLLIN, 0};
@@ -56,7 +63,15 @@ int live_loop(Session &session) {
 			if (ready > 0) {
 				char chunk[256];
 				const auto count = read(STDIN_FILENO, chunk, sizeof(chunk));
-				if (count == 0) return pending.empty() ? (session.telemetry_ok ? 0 : 1) : 2;
+				if (count == 0) {
+					if (!pending.empty()) return 2;
+					if (!session.deferred.empty()) {
+						pollfd output{STDOUT_FILENO, POLLOUT, 0};
+						if (poll(&output, 1, 5000) <= 0 || !write_live(session.deferred, session.view) ||
+								!session.deferred.empty()) return 1;
+					}
+					return session.telemetry_ok ? 0 : 1;
+				}
 				if (count < 0 && errno != EINTR && errno != EAGAIN) return 1;
 				if (count > 0) pending.append(chunk, static_cast<size_t>(count));
 			}

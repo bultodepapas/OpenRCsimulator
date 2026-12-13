@@ -112,6 +112,33 @@ def descent(owner):
     check_pose(owner.send("restore"), last, 754)
 
 
+def presentation(program, root, source):
+    source.seek(0)
+    poses = [POSE.unpack(source.read(POSE.size))]
+    commands = []
+    for i in range(1, 961):
+        axes = AXES.unpack(source.read(AXES.size))
+        commands.append(f"{i} step " + " ".join(map(str, axes)) + "\n")
+        poses.append(POSE.unpack(source.read(POSE.size)))
+    process = subprocess.run([program, "--view"], cwd=root, env={}, text=True,
+                             input="".join(commands), capture_output=True, timeout=20, check=True)
+    rows = process.stdout.splitlines()
+    require(len(rows) == len(poses), "dropped display transaction")
+    phase = 0.0
+    for tick, (pose, row) in enumerate(zip(poses, rows)):
+        if tick:
+            phase = (phase + math.tau * (pose[30] / 60.0) * (1.0 / 240)) % math.tau
+        fields = row.split()
+        kind = "step" if tick else "initialize"
+        require(fields[:7] == f"STIKA1 {tick} 1 1 {tick+1} {tick} {kind}".split(), "display key")
+        values = tuple(map(float, fields[7:]))
+        require(len(values) == 17 and values[:12] == pose[17:20] + pose[23:27] + pose[53:] + (pose[3],),
+                f"unexpected published motion at tick {tick}")
+        require(values[12] == -pose[33] * math.radians(20) and values[13] == phase,
+                f"steering or phase at tick {tick}")
+        require(values[14:] == (0.0, -0.004791624035345973, -0.0056075626480187185), "model datum")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
@@ -121,6 +148,8 @@ def main():
     require(args.regenerated.read_bytes() == Path(__file__).with_name("stock.inc").read_bytes(),
             "stale compiled aircraft")
     with tempfile.TemporaryDirectory() as root, args.reference.open("rb") as reference:
+        presentation(args.executable.resolve(), root, reference)
+        reference.seek(0)
         with subprocess.Popen([args.executable.resolve()], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               text=True, cwd=root, env={}) as child:
             try:
