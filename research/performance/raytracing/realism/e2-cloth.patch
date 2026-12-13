@@ -1,0 +1,114 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 1f03e3b..55c44ba 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3104,6 +3104,16 @@
+ 				Returns [code]true[/code] if the Forward+ scene shader was built with inline ray queries for the sun's visibility. This requires [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] at startup and a Vulkan device that supports ray queries.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_plan_cloth" qualifiers="static">
++			<return type="Array" />
++			<param index="0" name="world" type="Transform3D" />
++			<param index="1" name="points" type="PackedVector3Array" />
++			<param index="2" name="flag" type="bool" />
++			<param index="3" name="radii" type="Vector2" />
++			<description>
++				Predicts world transforms for eight flag patches or six windsock segments from the local grid or centreline and inflated end radii. Invalid input returns an empty array.
++			</description>
++		</method>
+ 		<method name="openrc_rt_plan_gates" qualifiers="static">
+ 			<return type="PackedInt64Array" />
+ 			<param index="0" name="rows" type="PackedInt64Array" />
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 4b234f1..460497a 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -2251,6 +2251,80 @@ void RenderingServer::get_argument_options(const StringName &p_function, int p_i
+ }
+ #endif
+ 
++// E2a. Consume a detached cloth snapshot. Only the script owner moves nodes.
++static Array openrc_rt_plan_cloth(const Transform3D &p_world, const PackedVector3Array &p_points, bool p_flag, const Vector2 &p_radii) {
++	Array transforms;
++	if (!p_world.is_finite() || !p_radii.is_finite() || (p_flag ? p_points.size() != 45 : p_points.size() < 2)) {
++		return {};
++	}
++	for (const Vector3 &point : p_points) {
++		if (!point.is_finite()) {
++			return {};
++		}
++	}
++	if (p_flag) {
++		// The 9 by 5 flag grid has four strips and two bands.
++		for (int row = 0; row < 4; row += 2) {
++			for (int col = 0; col < 8; col += 2) {
++				const int i = row * 9 + col;
++				const Vector3 a = p_points[i];
++				const Vector3 b = p_points[i + 2];
++				const Vector3 c = p_points[i + 18];
++				const Vector3 d = p_points[i + 20];
++				Vector3 across = ((b - a) + (d - c)) * 0.5;
++				Vector3 down = ((c - a) + (d - b)) * 0.5;
++				Vector3 normal = across.cross(down);
++				normal = normal.length_squared() > 1.0e-12 ? normal.normalized() * 0.01 : Vector3(0, 0, 0.01);
++				if (across.length_squared() < 1.0e-10) {
++					across = Vector3(1.0e-4, 0, 0);
++				}
++				if (down.length_squared() < 1.0e-10) {
++					down = Vector3(0, -1.0e-4, 0);
++				}
++				transforms.push_back(p_world * Transform3D(Basis(across, down, normal), (a + b + c + d) * 0.25));
++			}
++		}
++		return transforms;
++	}
++
++	if (p_radii.x <= 0 || p_radii.y <= 0) {
++		return {};
++	}
++	double total = 0.0;
++	for (int i = 1; i < p_points.size(); ++i) {
++		total += p_points[i].distance_to(p_points[i - 1]);
++	}
++	// Walk the windsock centreline once, carrying each end to the next piece.
++	int cursor = 1;
++	double walked = 0.0;
++	auto along = [&](double p_distance) -> Vector3 {
++		for (; cursor < p_points.size(); ++cursor) {
++			const double length = p_points[cursor].distance_to(p_points[cursor - 1]);
++			if (length > 0.0 && walked + length >= p_distance) {
++				return p_points[cursor - 1].lerp(p_points[cursor], (p_distance - walked) / length);
++			}
++			walked += length;
++		}
++		return p_points[p_points.size() - 1];
++	};
++	Vector3 start = along(0.0);
++	for (int i = 0; i < 6; ++i) {
++		const Vector3 end = along(total * (i + 1) / 6.0);
++		Vector3 axis = end - start;
++		if (axis.length_squared() < 1.0e-10) {
++			axis = Vector3(0, 1.0e-4, 0);
++		}
++		const Vector3 direction = axis.normalized();
++		const Vector3 helper = Math::abs(direction.y) < 0.95 ? Vector3(0, 1, 0) : Vector3(1, 0, 0);
++		const Vector3 side = helper.cross(direction).normalized();
++		const Vector3 other = direction.cross(side).normalized();
++		const double radius = Math::lerp(double(p_radii.x), double(p_radii.y), (i + 0.5) / 6.0);
++		transforms.push_back(p_world * Transform3D(Basis(side * radius, axis, other * radius), start));
++		start = end;
++	}
++	return transforms;
++}
++
+ // E2a: replay only the choice of slots. The main thread supplies eligible rows
+ // in discovery order. No Object or scene access and no renderer mutations.
+ static PackedInt32Array openrc_rt_plan_lights(const Array &p_rows, int p_limit, bool p_managed) {
+@@ -2413,6 +2487,7 @@ static PackedInt64Array openrc_rt_plan_gates(const PackedInt64Array &p_rows, boo
+ }
+ 
+ void RenderingServer::_bind_methods() {
++	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_cloth", "world", "points", "flag", "radii"), &openrc_rt_plan_cloth);
+ 	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_lights", "rows", "limit", "managed"), &openrc_rt_plan_lights);
+ 	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_gates", "rows", "cues_off", "whole_field"), &openrc_rt_plan_gates);
+ 

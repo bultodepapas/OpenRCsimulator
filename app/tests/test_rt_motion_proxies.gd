@@ -6,6 +6,7 @@ extends SceneTree
 ## once all are traced and shows again on one untraced answer, the flag's proxies are always marked, nothing is built on
 ## the script route or without the whole field, and retire frees everything. Headless, no GPU.
 
+const ShaderClock := preload("res://render/shader_clock.gd")
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
@@ -100,6 +101,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	ShaderClock.register()
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	StaticCasters.coverage_api = true
 	await _test_module()
@@ -217,6 +219,14 @@ func _test_module() -> void:
 	check("module: the first sock segment starts at the drawn throat",
 		sock_pieces[0].global_position.distance_to(throat) < 1.0e-3, "%s vs %s" % [sock_pieces[0].global_position, throat])
 	check("module: an unchanged cloth costs nothing", not proxies.update())
+	var displacement := Vector3(5, -0.5, -1)
+	var flag_origin: Vector3 = proxies.flags[0].pieces[0].global_position
+	built.field.position += displacement
+	check("module: a world move updates both unchanged cloth shapes", proxies.update()
+		and sock_pieces[0].global_position.is_equal_approx(throat + displacement)
+		and proxies.flags[0].pieces[0].global_position.is_equal_approx(flag_origin + displacement))
+	built.field.position -= displacement
+	check("module: a world move back restores the throat", proxies.update() and sock_pieces[0].global_position.is_equal_approx(throat))
 	var before := sock_pieces[sock_pieces.size() - 1].global_transform
 	for step in 240:
 		Windsock.update(built.sock, float(step) / 60.0, [0.0, 6.0, 0.0])
@@ -232,6 +242,17 @@ func _test_module() -> void:
 	var centre: Vector3 = (grid[0] + grid[2] + grid[18] + grid[20]) * 0.25
 	check("module: a flag piece sits at its grid patch's centre",
 		flag_piece.global_position.distance_to((built.flag as Node3D).global_transform * centre) < 1.0e-4)
+	proxies.audit = func(_method: StringName, _args: Array) -> Variant: return null
+	var held := flag_piece.global_transform
+	proxies.update(true)
+	check("module: an absent native prediction cannot displace a piece",
+		proxies.describe().cloth_audit.errors == 2 and held == flag_piece.global_transform)
+	proxies.audit = RenderingServer.callv if RenderingServer.has_method(MotionProxies.PLAN_CLOTH) else Callable()
+	proxies.update(true)
+	# Drain renderer work from fixture construction before counting objects.
+	if RenderingServer.get_rendering_device() != null:
+		await RenderingServer.frame_post_draw
+		RenderingServer.force_sync()
 	var children := holder.get_child_count()
 	var objects := Performance.get_monitor(Performance.OBJECT_COUNT)
 	for step in 120:
@@ -240,6 +261,10 @@ func _test_module() -> void:
 	check("module: per-frame updates create no node or object", holder.get_child_count() == children
 		and Performance.get_monitor(Performance.OBJECT_COUNT) <= objects,
 		"%d objects before, %d after" % [objects, Performance.get_monitor(Performance.OBJECT_COUNT)])
+	if proxies.audit.is_valid():
+		var compared: Dictionary = proxies.describe().cloth_audit
+		check("native world transforms match every changing piece", compared.errors == 2 and compared.pieces >= 720, str(compared))
+		print("E2a cloth ",compared)
 	built.flag.visible = false
 	proxies.update()
 	check("module: a hidden flag hides its pieces", not flag_piece.visible)

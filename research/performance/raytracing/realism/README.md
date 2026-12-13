@@ -193,6 +193,8 @@ Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into 
 
 [Source reporting](e2-light-buffer.patch) adds a developer-only view of the last omni and spot buffer. Set `OPENRC_RT_LIGHT_REPORT=1` before starting the combined flight comparison. Inspect `lights.list[].in_light_buffer` only on the source-ID route. A selected light can be outside the view. The report includes runtime IDs and adds work, so disable it for timings. [Night results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#last-view)
 
+[Cloth transform prediction](e2-cloth.patch) uses the same `--rt_gate_audit=on` switch. Inspect `motion_proxies.cloth_audit` alongside the static and light reports. Run [the motion checks](../../../../app/tests/test_rt_motion_proxies.gd) on the custom editor for the numeric comparison and the official editor for the fallback. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#cloth-transforms)
+
 ## Bounded albedo residency
 
 The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)

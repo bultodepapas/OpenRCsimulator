@@ -38,6 +38,12 @@ var windsocks: Array[Dictionary] = []
 var flags: Array[Dictionary] = []
 var updated_frames := 0
 
+const PLAN_CLOTH := &"openrc_rt_plan_cloth"
+var audit := Callable()
+var _comparisons := 0
+var _errors := 0
+var _checked_pieces := 0
+
 static var _cylinder: ArrayMesh = null
 static var _box: ArrayMesh = null
 
@@ -149,8 +155,25 @@ func free_all() -> void:
 
 
 func describe() -> Dictionary:
-	return {"windsocks": windsocks.size(), "flags": flags.size(), "segments": nodes().size(),
+	var result := {"windsocks": windsocks.size(), "flags": flags.size(), "segments": nodes().size(),
 		"updated_frames": updated_frames}
+	if audit.is_valid():
+		result.cloth_audit = {"comparisons": _comparisons, "errors": _errors, "pieces": _checked_pieces}
+	return result
+
+
+## Only detached values reach the predictor. Keep the current frame's script
+## transforms even when the observer has no answer.
+func _compare(world: Transform3D, points: PackedVector3Array, flag: bool, radii: Vector2, pieces: Array[MeshInstance3D]) -> void:
+	_comparisons += 1
+	var transforms: Variant = audit.call(PLAN_CLOTH, [world, points, flag, radii])
+	if not transforms is Array or transforms.size() != pieces.size():
+		_errors += 1
+		return
+	for i in pieces.size():
+		_checked_pieces += 1
+		if not transforms[i] is Transform3D or not pieces[i].global_transform.is_equal_approx(transforms[i]):
+			_errors += 1
 
 
 func _pieces(count: int, mesh: ArrayMesh, material: Material) -> Array[MeshInstance3D]:
@@ -208,9 +231,17 @@ func _update_windsock(record: Dictionary, force: bool) -> bool:
 	var chain: Variant = fabric.get_meta("centreline", PackedVector3Array())
 	var motion: Variant = root.get_meta(WINDSOCK_META)
 	var inflation := clampf(float(motion.get("inflation")), 0.0, 1.0) if motion != null else 1.0
-	if not force and chain == record.centreline and inflation == float(record.inflation) \
+	var to_world := root.global_transform
+	var dimensions: Dictionary = root.get_meta("windsock_dimensions", {})
+	var throat := float(dimensions.get("throat_diameter_m", 0.4)) * 0.5
+	var tail := float(dimensions.get("tail_diameter_m", 0.2)) * 0.5
+	if not force and record.has("world") and to_world == record.world and throat == record.get("throat") and tail == record.get("tail") \
+			and chain == record.centreline and inflation == float(record.inflation) \
 			and shown == bool(record.get("shown", false)):
 		return false
+	record.world = to_world
+	record.throat = throat
+	record.tail = tail
 	record.centreline = chain
 	record.inflation = inflation
 	record.shown = shown
@@ -220,20 +251,18 @@ func _update_windsock(record: Dictionary, force: bool) -> bool:
 	if not valid:
 		return true
 	var points: PackedVector3Array = chain
-	var dimensions: Dictionary = root.get_meta("windsock_dimensions", {})
-	var throat := float(dimensions.get("throat_diameter_m", 0.4)) * 0.5
-	var tail := float(dimensions.get("tail_diameter_m", 0.2)) * 0.5
 	var radius_share := lerpf(LIMP_RADIUS_SHARE, 1.0, inflation)
 	var total := 0.0
 	for index in range(1, points.size()):
 		total += points[index].distance_to(points[index - 1])
-	var to_world := root.global_transform
 	for segment in pieces.size():
 		var start := _along(points, total * float(segment) / float(pieces.size()))
 		var end := _along(points, total * float(segment + 1) / float(pieces.size()))
 		var taper := (float(segment) + 0.5) / float(pieces.size())
 		var radius := lerpf(throat, tail, taper) * radius_share
 		pieces[segment].global_transform = to_world * _segment_transform(start, end, radius)
+	if audit.is_valid():
+		_compare(to_world, points, false, Vector2(throat * radius_share, tail * radius_share), pieces)
 	return true
 
 
@@ -247,8 +276,10 @@ func _update_flag(record: Dictionary, force: bool) -> bool:
 		return false
 	var shown := node.is_visible_in_tree()
 	var grid: Variant = material.get_shader_parameter(&"cloth_points")
-	if not force and grid == record.points and shown == bool(record.get("shown", false)):
+	var to_world := node.global_transform
+	if not force and record.has("world") and to_world == record.world and grid == record.points and shown == bool(record.get("shown", false)):
 		return false
+	record.world = to_world
 	record.points = grid
 	record.shown = shown
 	var valid := grid is PackedVector3Array and (grid as PackedVector3Array).size() >= FLAG_COLUMNS * FLAG_ROWS
@@ -257,7 +288,6 @@ func _update_flag(record: Dictionary, force: bool) -> bool:
 	if not valid:
 		return true
 	var points: PackedVector3Array = grid
-	var to_world := node.global_transform
 	var index := 0
 	for band in FLAG_BAND_ROWS.size() - 1:
 		var top := FLAG_BAND_ROWS[band]
@@ -269,6 +299,8 @@ func _update_flag(record: Dictionary, force: bool) -> bool:
 				points[top * FLAG_COLUMNS + right], points[bottom * FLAG_COLUMNS + left],
 				points[bottom * FLAG_COLUMNS + right])
 			index += 1
+	if audit.is_valid():
+		_compare(to_world, points, true, Vector2.ZERO, pieces)
 	return true
 
 

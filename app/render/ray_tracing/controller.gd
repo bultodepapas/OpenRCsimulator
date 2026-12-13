@@ -2024,6 +2024,8 @@ func _build_motion_proxies() -> void:
 		if MotionProxies.is_windsock(source):
 			traced_socks.append(source)
 	_motion_proxies = MotionProxies.new()
+	if audit_gates and _engine_has(MotionProxies.PLAN_CLOTH):
+		_motion_proxies.audit = _engine
 	if _motion_proxies.build(world_root, self, traced_socks) == 0:
 		_free_motion_proxies()
 		return

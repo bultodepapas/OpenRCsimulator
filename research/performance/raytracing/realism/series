@@ -29,3 +29,4 @@ h4b-terrain.patch
 e2-light-slots.patch
 p2-diffuse-sequence.patch
 e2-light-buffer.patch
+e2-cloth.patch
