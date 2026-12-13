@@ -1,0 +1,47 @@
+# ONE-4d stock Stik airborne binding
+
+This experiment owns one fixed-step session in a separate process. It exercises the session dependency of [native shadows 1a.1](../../../docs/plans/native-shadows/implementation.md#admission-of-a-live-producer). There is no renderer dependency or change to the simulator. Never run it as a parallel solver for a running flight.
+
+## Build and compare
+
+From the repository root on Linux x86-64, use GCC 13. The first command group builds the session from the checked-in installation and the existing native kernel headers. No engine, extension, model loader or graphics SDK is needed to build or run it.
+
+```sh
+work=$(mktemp -d)
+src=research/one-engine/stik
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+  -Iresearch/native-kernel/src "$src/stream.cpp" -o "$work/stream"
+printf '1 step 0 0 0 0.3\n2 pause\n3 step 0 0 0 0.4\n' | "$work/stream"
+```
+
+For requalification use the [pinned engine and checked runner](../../../docs/tools/shared.md#one-godot-script) with the [native backend](../../native-kernel/README.md#normal-flight-backend-selection). Follow pool and host admission where configured. The following is the local route.
+
+```sh
+for task in prepare reference; do
+  python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+    --headless --path app --audio-driver Dummy --script "$PWD/$src/$task.gd" \
+    -- "$work/$task.bin" || exit 1
+done
+python3 "$src/verify.py" "$work/stream" "$work/reference.bin" "$work/prepare.bin"
+```
+
+[Preparation](prepare.gd) calls the validated aircraft loader, wheel profile, level trim, attitude, wake and inertia owners without starting a flight. It pins the source and wheel profile hashes and order. Compare the regenerated file byte for byte against [stock.inc](stock.inc). Review a changed installation and the numerical comparison before updating it. The [separate oracle](reference.gd) uses the external flight driver, verifies a whole native tick answer for every accepted step, and writes raw pilot packets and expected results. Only pilot commands and session operations reach the candidate. [Verification](verify.py) runs it in an empty working directory with an empty environment.
+
+## Transaction and scope
+
+[Airborne](airborne.hpp) binds the kernel's pre-step, joint evaluation, rigid-body derivative and RK4 to a scratch candidate. The only installation is the stock Jensen Ugly Stik 60 at 45 m, heading north, calm sea-level density, engine running, fixed tricycle gear. The controller adds trim, saturates the three axes and uses absolute throttle. Control surface angles come from accepted servo positions. Loads are from the first stage and body position is the accepted endpoint. A refusal emits no pose. The last endpoint survives invalid input, pause, a missing save and an unsupported approach. An integration fault latches until reset or restore.
+
+[The line interface](stream.cpp) emits initialization at ID zero. Send contiguous decimal request IDs starting at one, a space and one of the following operations.
+
+| Request | Effect |
+| --- | --- |
+| `step roll pitch yaw throttle` | Advance 1/240 s with external pilot commands before trim. Axes range from −1 to 1 and throttle from 0 to 1. |
+| `pause`, `resume`, `save` | Hold, release or retain a local checkpoint. No pose publication. |
+| `restore` | Restore that checkpoint on a new paused branch in the current run. |
+| `reset` | Start another run and keep the compatible save. |
+
+Each receipt carries request ID, acceptance, run, branch and operation for this one installation. A valid next ID with an operation consumes the request even on refusal. Duplicates and gaps leave the sequence unchanged. Refusals include a reason. Publications append `pose`, tick and 57 binary64 values in round-trip decimal form. Their order is trimmed inputs (4), previous and current rigid bodies (13 each), auxiliary state (14), wheel rates (3), loads (6), then right aileron, left aileron, elevator and rudder in degrees.
+
+On 13 December 2026, Linux x86-64, GCC 13 and Godot 4.8.beta2.cafc17a19 matched every bit of those 57 values at launch, over 960 steps with trim, varying controls and saturation, at reset and paused restore, and for 480 repeated steps. The same checks passed with AddressSanitizer and UndefinedBehaviorSanitizer. A separate descent with pitch −0.29 and throttle 0.3 retained tick 754 when stage 755 entered the excluded altitude range.
+
+The step stream is externally paced. These are scripted comparisons. They do not establish real-time input, full session checkpoint or log compatibility, or vehicle validation. The binding declines every RK stage and endpoint at or below the installation's ground-effect reach. Ground contact, terrain, weather changes, failures, incidents, damage, crash adjudication and presentation still require their owning services. Keep the player on its existing session.
