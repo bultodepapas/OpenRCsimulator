@@ -48,18 +48,19 @@ class Prop(Geometry):
             dict(part=name, center=((high + low) / 2).round(6).tolist(), size=(high - low).round(6).tolist())
         )
 
-    def body(self, sections, top_color, belly_color, cap_start=True, cap_end=True):
+    def body(self, sections, top_color, belly_color, cap_start=True, cap_end=True, finish=None):
         """Closed loft along X. Each section gives x, center height, vertical/lateral radii."""
         rings = []
         for x, y, ry, rz in sections:
+            angles = finish(x)[0] if finish else [math.tau * i / self.sides for i in range(self.sides)]
             rings.append(
                 [
                     (
                         x,
-                        y + ry * math.cos(math.tau * i / self.sides),
-                        rz * math.sin(math.tau * i / self.sides),
+                        y + ry * math.cos(angle),
+                        rz * math.sin(angle),
                     )
-                    for i in range(self.sides)
+                    for angle in angles
                 ]
             )
         normals = []
@@ -72,9 +73,12 @@ class Prop(Geometry):
                 normal = np.cross(around, along)
                 normals.append(normal / np.linalg.norm(normal, axis=1, keepdims=True))
         for row, (front, rear) in enumerate(zip(rings, rings[1:])):
+            panel_colors = finish((front[0][0] + rear[0][0]) * 0.5)[1] if finish else None
             for i in range(self.sides):
                 j = (i + 1) % self.sides
                 col = top_color if math.cos(math.tau * (i + 0.5) / self.sides) > -0.35 else belly_color
+                if panel_colors:
+                    col = panel_colors[i]
                 self.face([front[i], front[j], rear[j], rear[i]], col)
                 if normals:
                     self.norm[-4:] = [normals[row][i], normals[row][j], normals[row + 1][j], normals[row + 1][i]]
@@ -97,6 +101,20 @@ class Prop(Geometry):
             self.face([faces[0][i], faces[0][j], faces[1][j], faces[1][i]], color)
 
 
+def canopy_finish(x):
+    # Put ring vertices exactly on the sweep of each vinyl stripe, including the far side.
+    sweep = 1.4 * x
+    stops = [0, .32, .85+sweep, 1.12+sweep, 1.23+sweep, 1.44+sweep, 2.17+.45*x, math.pi]
+    counts = (2, 3, 2, 1, 2, 3, 3)
+    glass = (61, 85, 105) if x > -.11 else ORANGE
+    palette = [(93, 120, 133) if x > -.11 else ORANGE, glass, ORANGE, IVORY, TEAL, ORANGE, GRAPHITE]
+    angles, colors = [], []
+    for start, end, count, color in zip(stops, stops[1:], counts, palette):
+        angles.extend(start + (end-start)*i/count for i in range(count))
+        colors.extend([color]*count)
+    return angles + [math.pi] + [math.tau-a for a in angles[:0:-1]], colors + colors[::-1]
+
+
 def helicopter(m):
     # The measured radius of the stock HX-700 rotor is 0.791 m. Blades rest along the worktop.
     with m.part("bench_mat"):
@@ -109,22 +127,26 @@ def helicopter(m):
             for x in (-0.19, 0.17):
                 m.tube((x, 0.027, z), (x, 0.131, z * 0.54), 0.01, 0.012, ALLOY)
     with m.part("canopy"):
-        m.body(
-            [
-                (-0.28, 0.22, 0.064, 0.044),
-                (-0.16, 0.23, 0.113, 0.095),
-                (0.10, 0.235, 0.135, 0.106),
-                (0.27, 0.215, 0.09, 0.077),
-                (0.38, 0.19, 0.016, 0.018),
-            ],
-            ORANGE,
-            IVORY,
-        )
-        m.body(
-            [(0.035, 0.317, 0.045, 0.071), (0.14, 0.319, 0.058, 0.078), (0.26, 0.28, 0.025, 0.058)],
-            BLUE,
-            BLUE,
-        )
+        canopy = [
+            (-0.28, 0.22, 0.064, 0.044),
+            (-0.16, 0.23, 0.113, 0.095),
+            (0.10, 0.235, 0.135, 0.106),
+            (0.27, 0.215, 0.09, 0.077),
+            (0.38, 0.19, 0.016, 0.018),
+        ]
+        if m.tier == 2:
+            # Extra stations follow the curved nose and crown; the colours live on the same shell.
+            canopy = sorted(canopy + [(-.235,.223,.089,.069), (-.07,.237,.128,.108),
+                                       (.03,.239,.138,.11), (.192,.232,.122,.096),
+                                       (.32,.204,.067,.058), (.354,.196,.044,.040)])
+            m.body(canopy, ORANGE, IVORY, finish=canopy_finish)
+        else:
+            m.body(canopy, ORANGE, IVORY)
+            m.body(
+                [(0.035, 0.317, 0.045, 0.071), (0.14, 0.319, 0.058, 0.078), (0.26, 0.28, 0.025, 0.058)],
+                BLUE,
+                BLUE,
+            )
     with m.part("boom"):
         m.tube((-0.18, 0.237, 0), (-0.87, 0.281, 0), 0.026, 0.015, GRAPHITE, 8)
     with m.part("tail_fin"):
@@ -140,8 +162,20 @@ def helicopter(m):
         m.tube((0, 0.35, 0), (0, 0.429, 0), 0.015, 0.013, ALLOY)
     with m.part("main_blades"):
         for sign in (-1, 1):
-            for x0, x1, col in ((0.04, 0.665, GRAPHITE), (0.665, 0.72, ORANGE), (0.72, 0.791, IVORY)):
-                m.box([sign * (x0 + x1) / 2, 0.434, sign * 0.011], [x1 - x0, 0.011, 0.055], col)
+            if m.tier == 2:
+                stations = [(0.04, 0.009), (0.125, 0.023), (0.20, 0.033), (0.61, 0.030),
+                            (0.665, 0.029), (0.72, 0.027), (0.775, 0.023), (0.791, 0.014)]
+                rings = [[(sign*x, 0.434+dy, sign*(0.011 + chord*half)) for chord, dy in
+                          [(-1, 0), (-0.35, .005), (1, 0), (-0.35, -.005)]] for x, half in stations]
+                for index, (near, far) in enumerate(zip(rings, rings[1:])):
+                    color = GRAPHITE if index < 4 else ORANGE if index == 4 else IVORY
+                    for k in range(4):
+                        j = (k+1) % 4
+                        m.face([near[k], near[j], far[j], far[k]], color)
+                m.face(rings[-1], IVORY)
+            else:
+                for x0, x1, col in ((0.04, 0.665, GRAPHITE), (0.665, 0.72, ORANGE), (0.72, 0.791, IVORY)):
+                    m.box([sign * (x0 + x1) / 2, 0.434, sign * 0.011], [x1 - x0, 0.011, 0.055], col)
         m.box([0, 0.433, 0], [0.102, 0.022, 0.043], ALLOY)
 
 

@@ -176,7 +176,7 @@ static func build(batches: Dictionary) -> Node3D:
 			node.visibility_range_end_margin = 40.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.set_meta("source_asset", pose)
-			node.set_meta("asset_key", asset.get_slice("@", 0))
+			node.set_meta("asset_key", asset)
 			node.set_meta("placements", placements)
 			# Keep the CPU copy authoritative for collectors and tests. MultiMesh's
 			# instance getter is an engine-side render resource and may return identity

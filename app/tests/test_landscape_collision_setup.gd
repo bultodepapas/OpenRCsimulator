@@ -104,6 +104,8 @@ func _test_scenery_disabled(field: Dictionary) -> void:
 
 
 func _test_quality_filter(field: Dictionary) -> void:
+	# Compare every graphics tier with the same enabled Club visit.
+	_set_options("on", "on", "high")
 	var source_result: Dictionary = SceneryLoader.load_from(SceneryLoader.DEFAULT_PATH, field)
 	var lights_result: Dictionary = FieldLights.load_from()
 	_check("normalized scenery and default lamps load", source_result.ok and lights_result.ok)
