@@ -4,7 +4,7 @@ VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
 The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The C++ probes include a strict M01 address case and an M17 strip calculation. The Python harness checks the clean hybrid output against the five M17 profile rows in the JSON. The other rows still require a complete data-driven C++ runner and platform verification.
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp), [ownership handoff](handoff.cpp), [Stik flex](stik.cpp), [finite sunlight](grazing.cpp) and [block depth ranges](tiles.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp), [ownership handoff](handoff.cpp), [Stik flex](stik.cpp), [finite sunlight](grazing.cpp), [block depth ranges](tiles.cpp), [grid and source motion](footprint.cpp) and [solar chords](chords.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -22,19 +22,25 @@ for mode in release sanitized; do
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  for test in adversarial intake receivers hybrid handoff stik grazing tiles; do
+  for test in adversarial intake receivers hybrid handoff stik grazing tiles footprint chords; do
     g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
       "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
     ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
   done
 done
+# Exact four-tap ordering and logical reads. Python 3, standard library.
+python3 research/native-shadows/order.py
 # Optional test instrumentation. Requires Python 3 and a GCC-compatible CXX.
 python3 research/native-shadows/mutations.py
 ```
 
+### Production techniques on 13 December 2026
+
+[Results and assumptions](../../docs/research/native-shadows-2026-12-11/production-techniques.md#sampling-and-motion) cover the two additional C++ programs and [order.py](order.py). Expect eleven successful executables in each configuration, 124 rejected C++ faults, one harmless control and 204,800 separate integer cases. These are offline comparisons. The Python script counts logical point reads in hypothetical groups of 32 lanes. It uses no driver or GPU.
+
 ### Field review on 13 December 2026
 
-Use the commands above for all nine executables. The [review and formulas](../../docs/research/native-shadows-2026-12-11/field-review.md) include the exact compiler scope, failure controls and counts. The two new experiments extend the gates independently of the M01–M17 JSON.
+This earlier review covered the first nine executables. The [review and formulas](../../docs/research/native-shadows-2026-12-11/field-review.md) include the exact compiler scope, failure controls and counts. The two new experiments extend the gates independently of the M01–M17 JSON.
 
 - `grazing.cpp` compares a boundary integral with slope-space quadrature. Its domain is a uniform solar cap, coplanar normal directions, a straight edge or interval and constant diffuse response. Keep it in binary64.
 - `tiles.cpp` checks min/max classification for integer D16 codes with a reserved clear value. It counts logical reads on three synthetic maps, including a deliberately unfavorable checkerboard. The standalone trial still needs packed transforms, mixed map pitches, actual GPU execution and flight data.

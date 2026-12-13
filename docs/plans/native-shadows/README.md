@@ -8,6 +8,10 @@ The [30 work-package rows](work-packages.md) cover a complete raster renderer. T
 
 The [six mathematical phases](math-gates.md) refine the existing packets. Test coverage before tuning bias. Keep direction-dependent lighting and shutter timing available for optional soft modes. Run [Q38–Q39](qualification.md#integration-cases-for-the-current-source) where applicable and the [17 analytical cases](../../research/native-shadows-2026-12-11/math-review.md) before using a device trend to promote a quality profile.
 
+## Choosing the next quality experiment
+
+Use [the quality ladder](quality-ladder.md) to compare short reach with fine contact, a stable pilot view, balanced flight, Ultra and a separate Super replay reference. The [production survey and test results](../../research/native-shadows-2026-12-11/production-techniques.md) include eight game examples, source and script links, failure reports and the new [main evidence](ray-tracing.md#match-the-current-realism-experiment). Keep square maps as the reference. The equal-byte rectangular trial helps one strip but misses more transverse and diagonal geometry at 5°.
+
 ## Start with the Stik
 
 Read [the first-flight checklist](stik.md) and [the landing review](../../research/native-shadows-2026-12-11/landing-review.md). Freeze the full-detail manifest, prove a procedural presented frame, then qualify the real gear flex. A landing can stay on raster indefinitely. Do not fund dynamic RT to close a raster task.
@@ -20,10 +24,10 @@ Read [the first-flight checklist](stik.md) and [the landing review](../../resear
 
 The [13 December review](../../research/native-shadows-2026-12-11/field-review.md) reconciles the engine, the updated [ray-traced realism plan](../ray-traced-realism.md) and the standalone proposal. The engine now delivers two experimental RT choices. A standalone presenter and a live provider remain open. Keep the [previous measurements](../../research/native-shadows-2026-12-11/upstream.md) attached to their original builds.
 
-1. **First review.** Run the [nine CPU probes](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
+1. **First review.** Run the [eleven C++ checks and the filter script](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
 2. **First flight.** Test low sun, shelter and wheel contact with the latest material and field revisions. At 20 m include both missed and extra pixels. A common-darkness measurement alone hides coverage loss. Keep flight and magnifier geometry shared, preview worlds isolated, and verify same-tick changes and crash ownership before optimizing.
 3. **Lighting and cost.** Before adding samples, check [the illuminated side of the surface](lighting.md#geometric-horizon) and separate the sky, ground, beam and exposure controls. Try [block depth ranges](gpu-routing.md#skip-only-proven-constant-comparisons) only if a wide fixed filter is expensive. Treat [RT coverage](ray-tracing.md#prove-coverage-before-transferring-ownership) and local face grants independently.
-4. **Promotion.** Use the [40 qualification cases](qualification.md#fixture-register) by applicability. Track delivered modes, defaults and actual use separately. A 60 Hz release candidate, a 1080p optimization, an optional RT comparison and a 120 FPS claim each require their own evidence.
+4. **Promotion.** Use the [45 qualification cases](qualification.md#fixture-register) by applicability. Track delivered modes, defaults and actual use separately. A 60 Hz release candidate, a 1080p optimization, an optional RT comparison and a 120 FPS claim each require their own evidence.
 
 ## First decision
 
@@ -77,9 +81,11 @@ The [independent review and repair record](../../research/native-shadows-2026-12
 
 | First observed failure | Run next | Decision |
 | --- | --- | --- |
-| Gear or wire missing before filtering | Full caster list, Q03 phase sweep, then B3a at equal cost | Fix pose, support or representation before changing bias. Reject a larger tile that still loses the wire. |
+| Gear or wire missing before filtering | Full caster list, Q03 phase sweep, Q42 if directional, then B3a at equal cost | Fix pose, support or representation before changing bias. Reject a larger tile that still loses the wire. |
 | Correct outline but low contrast at dawn | Q38, then a fixed-exposure patch under and outside the shelter | If direct energy agrees, change the sky or material experiment. Keep shadow strength fixed. |
 | Trail on the runway behind a fast pass | Lock the camera, move only the actor at 30 m/s, stop, reverse, then remove it | Inspect the first incorrect stage from current depth to final display. Disable shadow history. Retest upscaling separately. |
+| Shadows wobble during a stationary pan | Q41 with the light fixed, then change elevation by 0.01° | Separate coverage, missed casters, depth clipping and fit motion. Check cache validity again after moving the sun. |
+| Direct shadow correct but its reflection unchanged | Q11 and the V1e secondary-hit control | Check the actual reflected light path and surface identity before tuning the mirror. |
 | Excess frame time | Separate depth draws, receiver taps, submission and stalls in 6.1–6.2 | Test one dominant cost. Drop Q39 if the reduction costs more than the filter it avoids. |
 | Main changes ownership, defaults or emitter inventory | Repeat the affected rows in Q30–Q33 and Q40 on the new revision | Update the comparison and input hash. Retain unaffected analytical results. Reopen a release decision when its inputs change. |
 

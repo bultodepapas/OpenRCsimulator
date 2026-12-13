@@ -8,6 +8,8 @@ Apply the [mathematical gates A–F](math-gates.md) inside these work packages. 
 
 **Priority.** First prove the presenter and the validity of the input stream. Without either, the cost of detailed aircraft rendering tells the team little about integration. Next prove world-only depth against actual receiver geometry, then move the Stik into the inset and quantify the change at the wheels. Reserve every optimization for a measured failure or cost. The team can start with [the CPU cases](../../../research/native-shadows/README.md) today.
 
+Use [Q41–Q45](quality-ladder.md) as optional experiments in these rows. Start Q41 with the world-only 2.2 pan. Screen Q42 in B3 and qualify it after C1. Try Q43 only on a receiver bottleneck and Q44 only on a field or local-light bottleneck. Keep Q45 in 6.3 after a demonstrated failure. These do not extend the critical path to the first flight.
+
 ## Start with a failure that matters
 
 Build one procedural proof first. A low sun must move the footprint of a hinged wing from a roof to the runway without darkening the hidden ground twice. Hold the aircraft root fixed, move one wheel, change one mask and cut the camera. A frozen leg can pass a whole-aircraft image score. Read back the wheel ID, depth and linear direct term at the same samples. Keep the wheels and controls at full detail until this test works.

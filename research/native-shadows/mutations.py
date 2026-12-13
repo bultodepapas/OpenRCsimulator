@@ -89,6 +89,26 @@ def run(source, verify_strip=False):
 
 
 EXTRA = {
+    "footprint.cpp": [
+        ("change-area", "128,512,3.,3.", "128,1024,3.,3.", "equal texel budgets"),
+        ("ground-cosine", "std::sin(elevation * rad)", "std::cos(elevation * rad)", "ground pitch"),
+        ("drop-column", "i < phases;", "i < phases-1;", "phase count"),
+        ("narrow-ribbon", ".120, .020, 0", ".120, .010, 0", "ribbon projection"),
+        ("wide-wire", ".005, .180, 0", ".010, .180, 0", "transverse projection"),
+        ("wire-rotation", ".005, .180, 45", ".005, .180, 0", "diagonal projection"),
+        ("mirror-wire", "s = std::sin(shape.angle", "s = -std::sin(shape.angle", "diagonal projection"),
+        ("freeze-turn", ".5*rad*turn", "0.*rad*turn", "compound motion"),
+        ("elevation-only", "a-b, 2*std::sqrt", "a-b, (delta==0.?0.:2.)*std::sqrt", "azimuth invalidation"),
+    ],
+    "chords.cpp": [
+        ("cap-diameter", ".265*pi/180.", ".53*pi/180.", "M17 reference"),
+        ("row-origin", "start+(j+.5)*step", "start+j*step", "parallel strip missed"),
+        ("slope-weight", "x/(s*std::sqrt(s+x*x))", "x/std::sqrt(s+x*x)", "perpendicular strip"),
+        ("miss-event", "split ? std::asin(lo/k)", "split ? lo/k", "strip edge events"),
+        ("shift-parallel", "y < lo || y > hi", "y < lo || y > hi+.000001", "parallel sweep"),
+        ("miss-edge", "std::min(b,hi)", "std::min(b,hi+.01*lo+.000001)", "perpendicular sweep"),
+        ("varying-offset", "std::asin(hi/k)", "std::asin(hi/k)+offset*1e-8", "event sweep"),
+    ],
     "grazing.cpp": [
         ("drop-shading-horizon", "horizon, -std::tan(shade) / k", "horizon, -1.", "partial shading horizon"),
         ("shade-only", "lo, horizon, -std::tan(shade)", "lo, -1., -std::tan(shade)", "opaque back light"),

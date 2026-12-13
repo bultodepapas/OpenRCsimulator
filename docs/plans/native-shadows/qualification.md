@@ -6,7 +6,7 @@ No proposed tier or visual threshold below is a measured product recommendation.
 
 ## Budgets to test
 
-Use separate square array slices. No MSAA in the maps. These are exact logical image payloads in MiB for one live set, with no mip chain or layer copies. A row specifies total slice dimensions **including** guards. Use full-detail geometry for the first comparison.
+Use separate square array slices for the controls. Q42 separately tests a rectangular actor map at equal texel count. No MSAA in the maps. These are exact logical image payloads in MiB for one live set, with no mip chain or layer copies. A row specifies total slice dimensions **including** guards. Use full-detail geometry for the first comparison.
 
 | Trial | World depth | Actor depth | Total MiB | Filter and range experiment |
 | --- | --- | --- | ---: | --- |
@@ -126,6 +126,18 @@ Each row needs a deterministic native fixture, unmodified camera/pose tape, expe
 | Q40 | [Night source churn](lighting.md#local-lights-contact-and-ao) at 4.4b and 5.2, then H05+ for optional rays. Toggle scene levels 0/1/4/5, inherited vs explicit quality, release order, damage, source-ID loss and near-coincident lamps. | Fill the budget, request the two-spot threshold group with one spot free, then free a second spot. Rebind one of four flash slots. Require no excess world or view allocation, prior priority on a replacement, orphan face, inherited silhouette or duplicate direct term. Verify the admitted unshadowed light survives a denied shadow. Break and repair the shelter with the sun off at one tick. |
 
 The [activity extensions](work-packages.md#field-lighting-and-activity-extensions) and [actor controls](work-packages.md#world-and-actor-depth) refine these rows with additional failure cases. A passing CPU probe alone cannot close the corresponding Q case.
+
+### Optional quality experiments
+
+Run only the applicable rows. A rejected experiment can remain disabled. Keep the original qualification cases for every shipped route.
+
+| ID | Control and fault | Required evidence |
+| --- | --- | --- |
+| Q41 | [Fixed pilot pan](quality-ladder.md#q41--stable-pans-and-long-shadows) in 2.2, repeat after 3.2a. Exclude a caster, tighten z, move the fit and shrink coverage in separate takes. Freeze a stale tile in 6.2. | Identify each fault. Test a cut during refill and a light-direction edit against forced fresh depth. Account for extra memory, copies and discarded work. |
+| Q42 | [Aircraft map shape](quality-ladder.md#q42--change-the-shape-of-the-actor-map) at B3 then C1. Mirror the 45° patch. Rotate the basis without changing shape first. | Match the [finite patch control](../../../research/native-shadows/footprint.cpp) including phase identities. Qualify actual gear on both axes and diagonal, both views and deformed poses. Keep the square on any critical regression. |
+| Q43 | [Filter ordering](quality-ladder.md#q43--spend-fewer-comparisons) in 6.2. Inject an illegal early return in a fading field and swap gather corners. | Run [the mask script](../../../research/native-shadows/order.py). Compare final visibility and direct light to scalar taps on both APIs. Report uniform and mixed lanes separately. No credit for already inactive layers. |
+| Q44 | [Field work](quality-ladder.md#q44--reduce-field-work) in 6.1–6.3. Alternate near-only, far-only and shared draws. Swap layer routing and include a magnifier-only receiver. Remove one distant ridge and one cube face separately. | Reproduce each loss with unique IDs. Require complete same-frame recovery or decline the candidate. Compare work and full-frame tails with a full draw and equivalent coverage. |
+| Q45 | [Contact and soft source](quality-ladder.md#q45--improve-contact-and-softness-separately) in 6.3. Force bin overflow, turn a narrow strip 90°, omit an edge and cross the geometric horizon. | Reproduce [M17 line misses](../../../research/native-shadows/chords.cpp). Compare per-sample IDs, field and actor visibility, lobe error and transition frames. Separate still, replay, flight and RT admission evidence. |
 
 ### Targeted controls
 
