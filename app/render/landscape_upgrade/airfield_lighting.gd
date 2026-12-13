@@ -960,6 +960,8 @@ func _window_and_lamp_glow(parent: Node3D) -> int:
 	quad.size = Vector2.ONE
 	var material := ShaderMaterial.new()
 	material.shader = WINDOW_SHADER
+	if OS.get_environment("OPENRC_RT_GLASS") == "smooth":
+		material.set_shader_parameter("pane_roughness", 0.08)
 	material.set_shader_parameter("night_glow", 0.0)
 	quad.material = material
 	var multimesh := MultiMesh.new()

@@ -685,6 +685,8 @@ static func _part(
 			if (material as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				(material as StandardMaterial3D).roughness = LANDSCAPELAB_FOLIAGE_ROUGHNESS
 				if str(asset.get("id", "")) == "landscapelab_fagus":
+					if OS.get_environment("OPENRC_RT_LEAVES") == "fagus":
+						(material as StandardMaterial3D).roughness = 0.72
 					(material as StandardMaterial3D).backlight_enabled = true
 					(material as StandardMaterial3D).backlight = FAGUS_FOLIAGE_BACKLIGHT
 		materials.append(material)

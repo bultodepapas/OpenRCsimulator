@@ -133,6 +133,8 @@ static func grass_material(lighting: Dictionary = {}) -> ShaderMaterial:
 	var material := Atmosphere.ground_material(ImageTexture.create_from_image(_default_grass_image()), lighting)
 	material.set_shader_parameter("turf_detail", TURF_DETAIL)
 	material.set_shader_parameter("turf_detail_strength", 1.0)
+	if OS.get_environment("OPENRC_RT_GRASS") == "canopy":
+		material.set_shader_parameter("canopy_fraction", 0.3)
 	if GrassQuality.enhanced():
 		var grass_detail := load("res://render/grass_ground_material.gd")
 		grass_detail.configure(material)

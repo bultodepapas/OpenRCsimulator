@@ -41,6 +41,8 @@ uniform float appearance_shadow_density = 1.0;
 uniform uint appearance_shadow_seed = 1253u;
 uniform float appearance_shadow_cluster = 0.0;
 varying float cloud_transmission;
+uniform float canopy_fraction : hint_range(0.0, 1.0) = 0.0;
+varying float canopy_weight;
 
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -342,6 +344,10 @@ void fragment() {
 	SPECULAR = 0.0;
 	rc_soil_specular = 0.0;
 	float dirt_weight = (rc_surface_enabled && rc_track_surface) ? smoothstep(0.0, 1.0, clamp(rc_coverage, 0.0, 1.0)) : 0.0;
+	// VQ-RTL-M2. The field has one sky light. Preserve the matte response
+	// above 25 degrees, below the horizon and on the dirt track.
+	canopy_weight = canopy_fraction * (1.0 - dirt_weight) * smoothstep(0.0, 0.06, sun_dir.y)
+			* (1.0 - smoothstep(0.12, 0.42262, sun_dir.y));
 	// Far-away photo detail and absent dirt contribute nothing to the surface.
 	if (photo_weight > 0.0 || dirt_weight > 0.0) {
 		vec2 uv_a;
@@ -393,6 +399,12 @@ void fragment() {
 // Explicit Burley changes grazing views even with clouds disabled; see the zero-strength A/B proof.
 void light() {
 	float diffuse = max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI);
+	if (LIGHT_IS_DIRECTIONAL && canopy_weight > 0.0) {
+		// Mean absolute projected area of two-sided vertical blades with
+		// uniform azimuth is 2/pi times the horizontal light component.
+		float side = (2.0 / PI) * sqrt(max(0.0, 1.0 - sun_dir.y * sun_dir.y));
+		diffuse = mix(diffuse, side / PI, canopy_weight);
+	}
 	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * transmission;
 	// Dry soil's weak dielectric reflection, with the downloaded roughness.
