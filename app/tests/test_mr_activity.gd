@@ -342,6 +342,7 @@ func _flight(activity: Node) -> void:
 			and activity.hud.restart_button.get_index() < activity.hud.resume_button.get_index()
 			and "Press R" in activity.hud.menu_reason.text, activity.hud.menu_reason.text)
 		_check("the OSD names the crash cause", str(activity.session.crash.reason) in activity.hud.hint_label.text, activity.hud.hint_label.text)
+		_check("the warning matches the accepted impact", activity.hud.warning_label.text == "CRASH", activity.hud.warning_label.text)
 		_check("the session's terminal state is a crash", activity._terminal_state() == "crash")
 	_terminal_menus(activity)
 
@@ -358,7 +359,8 @@ func _restart(activity: Node) -> void:
 	_check("restart on pad: paused, disarmed, no crash, on the ground", activity.session.paused and not t.armed
 		and activity.session.crash.is_empty() and float(t.altitude_agl_m) < 0.1 and float(t.speed_mps) < 0.05)
 	_check("restart clears the OSD timer and crash cause", activity._arm_time < 0.0 and activity._crash_cause.is_empty()
-		and activity.hud.timer_label.text == "00:00.0" and not "Crashed" in activity.hud.hint_label.text)
+		and activity.hud.timer_label.text == "00:00.0" and not "Crashed" in activity.hud.hint_label.text
+		and not activity.hud.home.is_finite() and not activity.hud.stats.was_flight())
 	_check("the menu leads with resume again on a flyable quad", activity.hud.resume_button.visible
 		and activity.hud.resume_button.get_index() < activity.hud.restart_button.get_index())
 	var pose: PackedFloat64Array = activity.session.interpolated(1.0)
@@ -647,13 +649,80 @@ func _pause_keeps_throttle() -> void:
 	var armed: bool = activity.session.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED
 	activity._open_menu("Flight paused")
 	var label: String = activity.hud.resume_button.text
+	activity.hud.toggle_osd_settings()
+	var checks: Dictionary = activity.hud.settings_panel.checks
+	(checks["battery"] as CheckBox).button_pressed = false
+	(checks["power"] as CheckBox).button_pressed = true
+	(checks["efficiency"] as CheckBox).button_pressed = true
 	activity.handle_action("resume")
 	_ticks(activity, 1)
 	_check("a plain pause resumes at the frozen keyboard throttle (no drop)", armed and held > 0.1
 		and label == "Resume flight" and activity.session.sim.aux[FC.AUX_VIRTUAL_THROTTLE] == held,
 		"%s %.3f -> %.3f" % [label, held, activity.session.sim.aux[FC.AUX_VIRTUAL_THROTTLE]])
+	activity._process(DT)
+	keys.throttle = 1.0
+	_ticks(activity, 336)
+	activity._process(DT)
+	var pack: Dictionary = activity.session.telemetry()
+	var line: String = activity.hud.battery_label.text
+	_check("resumed flight shows live current, power and efficiency with voltage hidden",
+		not "V/cell" in line and ("%.1f A" % pack.pack_current_a) in line and "mAh" in line
+		and ("%d W" % int(round(pack.bus_voltage_v * pack.pack_current_a))) in line and "MAH/KM" in line, line)
+	_check("armed climb qualifies for a disarm report before restart", activity.session.telemetry().armed
+		and activity.hud.stats.was_flight() and activity.hud.home.is_finite())
+	var crash_model: String = activity.crash_model
+	activity.crash_model = "invalid"
+	_check("a refused replacement keeps the active flight and its statistics", not activity.restart_on_pad()
+		and activity.session.telemetry().armed and not activity.session.paused
+		and activity.hud.stats.was_flight() and activity.hud.home.is_finite())
+	activity.crash_model = crash_model
+	keys.throttle = 0.0
+	var restart := InputEventKey.new()
+	restart.physical_keycode = KEY_R
+	restart.pressed = true
+	root.push_input(restart)
+	restart.pressed = false
+	root.push_input(restart)
+	_ticks(activity, 12)
+	activity._process(DT)
+	_check("R during an armed climb returns to a fresh pad without a disarm report",
+		activity.session.sim.tick == 12 and not activity.session.telemetry().armed and not activity.hud.menu_visible
+		and activity.hud.timer_label.text == "00:00.0" and not activity.hud.stats_panel.visible
+		and not activity.hud.home.is_finite() and activity.hud.stats.max_altitude_m == 0.0)
+	_depleted_warning(activity, keys)
 	root.remove_child(activity)
 	activity.free()
+
+
+func _depleted_warning(activity: Node, keys: Dictionary) -> void:
+	var options: Dictionary = activity.session.options.duplicate(true)
+	options.initial_soc = 0.005
+	if not activity.session.prepare(activity.field, options):
+		_check("near-empty pack prepares", false, str(activity.session.load_error))
+		return
+	activity._after_pad_reset()
+	(activity.hud.settings_panel.checks["stats"] as CheckBox).button_pressed = false
+	activity.handle_action("resume")
+	_ticks(activity, 4)
+	keys.arm = true
+	_ticks(activity, 4)
+	keys.arm = false
+	keys.throttle = 1.0
+	for i in 100:
+		_ticks(activity, 8)
+		if activity.session.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_DEPLETED:
+			break
+	activity._process(DT)
+	var t: Dictionary = activity.session.telemetry()
+	_check("depletion in flight with the arm switch on shows BATT EMPTY", float(t.altitude_agl_m) > 0.5
+		and bool(t.depleted) and not bool(t.crashed) and t.arm_block == FC.BLOCK_TERMINAL
+		and activity._last_input.raw.arm and activity.hud.warning_label.text == "BATT EMPTY",
+		"%s at %.2f m" % [activity.hud.warning_label.text, t.altitude_agl_m])
+	keys.arm = true
+	_ticks(activity, 1)
+	activity._process(DT)
+	_check("switching arm off preserves the depletion warning", not activity._last_input.raw.arm
+		and activity.hud.warning_label.text == "BATT EMPTY")
 
 
 ## A radio selected in the app: the flight is prepared for it from the start (absolute throttle, full range), so it

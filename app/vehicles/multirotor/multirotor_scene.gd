@@ -983,12 +983,13 @@ func restart_on_pad() -> bool:
 	if reconfigure:
 		# A fresh prepare publishes no race record: abort an attempt in progress through the pad reset first.
 		ok = true
-		if session.race != null and str(_race_phase()) in ["COUNTDOWN", "RACING"]:
+		var reset_race: bool = session.race != null and str(_race_phase()) in ["COUNTDOWN", "RACING"]
+		if reset_race:
 			ok = session.reset_to_pad()
 		if ok and not session.prepare(field, _session_options()):
-			# The pad reset already happened: keep the scene in step with it, then say the new settings did not apply.
 			var reason := str(session.load_error)
-			_after_pad_reset()
+			if reset_race:
+				_after_pad_reset()
 			hud.flash(tr("Restart refused: %s") % reason)
 			return false
 	else:
