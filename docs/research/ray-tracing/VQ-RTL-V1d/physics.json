@@ -1,0 +1,124 @@
+{
+  "off": {
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "started_utc": "2026-12-13T20:46:11Z",
+    "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+    "backend": {
+      "identity": {
+        "backend": "gdscript_reference"
+      },
+      "reason": "",
+      "requested": "gdscript_reference"
+    },
+    "frames": 121,
+    "full": false,
+    "matched": 0,
+    "rate": 240,
+    "samples": [
+      {
+        "camera": "[X: (0.83205, 0.0, -0.5547), Y: (0.202645, 0.93088, 0.303968), Z: (0.51636, -0.365324, 0.774539), O: (0.0, 1.7, 0.0)]",
+        "flags": 0,
+        "lit": 0,
+        "sha256": "5af646ad134f7b7d8dfa466030525e69958c30689cc4fdf2889ee679db4afa59",
+        "tick": 0,
+        "state_sha256": "2e8234649e000968544c051d7cb71762c355641a77b309cbc06ec918c8a81bd5"
+      },
+      {
+        "camera": "[X: (0.880307, 0.0, -0.474404), Y: (0.180842, 0.924493, 0.335571), Z: (0.438583, -0.381198, 0.813838), O: (0.0, 1.7, 0.0)]",
+        "flags": 0,
+        "lit": 0,
+        "sha256": "1d00f01de54e7c416813deb821599e8f7cfbd5021979f7845c7a5fb8952bd89a",
+        "tick": 120,
+        "state_sha256": "e7589a87d409fce6ff5e698b51e07f768127d1938e93182b72e5205445ce5070"
+      },
+      {
+        "camera": "[X: (0.928406, 0.0, -0.371567), Y: (0.142668, 0.923348, 0.356474), Z: (0.343086, -0.383964, 0.857242), O: (0.0, 1.7, 0.0)]",
+        "flags": 0,
+        "lit": 0,
+        "sha256": "111ea8f69a99103ee6c6cbc2ad9220b14636a826ce4e3369c4af5cc54c5b880b",
+        "tick": 240,
+        "state_sha256": "d4380b61b68a120a75586619528d08c9505a278a04e7e1182a97b5110c2f1a10"
+      },
+      {
+        "camera": "[X: (0.970288, 0.0, -0.241954), Y: (0.088207, 0.931179, 0.35373), Z: (0.225303, -0.364562, 0.903512), O: (0.0, 1.7, 0.0)]",
+        "flags": 0,
+        "lit": 0,
+        "sha256": "fdacb451c1a6dc7919edad40d98f852fdf9cf734091700548412d3e2faed1d5b",
+        "tick": 360,
+        "state_sha256": "dfdda7f984a8254326a8c7dcac0c7e5fbd06bdfe8fc1a0ea44f4a69b7669c924"
+      },
+      {
+        "camera": "[X: (0.995951, 0.0, -0.089897), Y: (0.028303, 0.949146, 0.313562), Z: (0.085325, -0.314837, 0.945303), O: (0.0, 1.7, 0.0)]",
+        "flags": 0,
+        "lit": 0,
+        "sha256": "1d30f5d21ffe5bf4441f6bb6b3f51ce663312946458647837dae2fb296d061c4",
+        "tick": 480,
+        "state_sha256": "ff94570ce6bfaab816214344048a11953f41887a804b079e152b5bd7627e09c7"
+      }
+    ],
+    "source_sha256": "",
+    "tape_sha256": "dfc27f999126da04fcd6f9ec4489b942ed75ae8e3a5feaf3888b9d8abffe7afb"
+  },
+  "full": {
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "started_utc": "2026-12-13T20:46:57Z",
+    "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+    "backend": {
+      "identity": {
+        "backend": "gdscript_reference"
+      },
+      "reason": "",
+      "requested": "gdscript_reference"
+    },
+    "frames": 121,
+    "full": true,
+    "matched": 481,
+    "rate": 240,
+    "samples": [
+      {
+        "camera": "[X: (0.83205, 0.0, -0.5547), Y: (0.202645, 0.93088, 0.303968), Z: (0.51636, -0.365324, 0.774539), O: (0.0, 1.7, 0.0)]",
+        "flags": 3389128,
+        "lit": 166,
+        "sha256": "237be74d44d3149f91321b4b7260590c966a92eaa3d41dc81fe510fc85eb82d6",
+        "tick": 0,
+        "state_sha256": "2e8234649e000968544c051d7cb71762c355641a77b309cbc06ec918c8a81bd5"
+      },
+      {
+        "camera": "[X: (0.880307, 0.0, -0.474404), Y: (0.180842, 0.924493, 0.335571), Z: (0.438583, -0.381198, 0.813838), O: (0.0, 1.7, 0.0)]",
+        "flags": 3389128,
+        "lit": 166,
+        "sha256": "5e21d2a33b7e9fa203f291d28991409f3e633bca54d5e04674c3baf2be89e9d5",
+        "tick": 120,
+        "state_sha256": "e7589a87d409fce6ff5e698b51e07f768127d1938e93182b72e5205445ce5070"
+      },
+      {
+        "camera": "[X: (0.928406, 0.0, -0.371567), Y: (0.142668, 0.923348, 0.356474), Z: (0.343086, -0.383964, 0.857242), O: (0.0, 1.7, 0.0)]",
+        "flags": 3389128,
+        "lit": 166,
+        "sha256": "2dc7f9ded5fcb32abc811ddf23820105281580d5a29081cf5965bfbc90e649f4",
+        "tick": 240,
+        "state_sha256": "d4380b61b68a120a75586619528d08c9505a278a04e7e1182a97b5110c2f1a10"
+      },
+      {
+        "camera": "[X: (0.970288, 0.0, -0.241954), Y: (0.088207, 0.931179, 0.35373), Z: (0.225303, -0.364562, 0.903512), O: (0.0, 1.7, 0.0)]",
+        "flags": 3389128,
+        "lit": 166,
+        "sha256": "ec8e0fb56ef73523014cfce92dd99f2f9c4273533c54bfd1bb0415665907e05a",
+        "tick": 360,
+        "state_sha256": "dfdda7f984a8254326a8c7dcac0c7e5fbd06bdfe8fc1a0ea44f4a69b7669c924"
+      },
+      {
+        "camera": "[X: (0.995951, 0.0, -0.089897), Y: (0.028303, 0.949146, 0.313562), Z: (0.085325, -0.314837, 0.945303), O: (0.0, 1.7, 0.0)]",
+        "flags": 3389128,
+        "lit": 166,
+        "sha256": "cca2bc787fe17890393e93bec1ec4bbb8d412b14e35f4c89fdc663261977e27b",
+        "tick": 480,
+        "state_sha256": "ff94570ce6bfaab816214344048a11953f41887a804b079e152b5bd7627e09c7"
+      }
+    ],
+    "source_sha256": "dfc27f999126da04fcd6f9ec4489b942ed75ae8e3a5feaf3888b9d8abffe7afb",
+    "tape_sha256": "45935f10ecebefc22cee25de6a46ac05c8176bb1b147a1900a28487b1f2187a8"
+  }
+}

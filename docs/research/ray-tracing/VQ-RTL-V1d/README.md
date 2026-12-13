@@ -32,3 +32,17 @@ ordered sequences of hexadecimal SHA-256 digests.
 These samples bound visible residuals to the measured crop at display
 precision. They do not measure pacing, HDR differences, the raw sun signal,
 takeoff, camera switching, world replacement or physics replay.
+
+## Accepted inputs
+
+[Matched tape](physics.json) · [Probe](../../../../research/performance/raytracing/realism/v1_flight_probe.gd)
+
+Uranio ran a two-second airborne Stik flight under synchronization validation, using the same Linux lane editor for Off and Full. Off recorded the post-conditioning input tape. Full admitted that log through the exact replay checks and consumed its inputs at 240 Hz. All 481 samples including tick zero matched byte for byte under the flight log reader's comparison of state, loads, inputs, continuous and discrete values, air, mass and applicable flap data. The two complete output logs include distinct run metadata. The five sampled camera transforms matched and all five rendered images changed.
+
+Use an imported app with the research switches enabled. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Run the probe with 1920×1080 Forward+ Vulkan, dummy audio and the following user arguments. Give each arm a new directory.
+
+```text
+--capture --t=0 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --weather=calm --engine_shadows --time-of-day=12:00 --rt_quality=high --rt=off --out=<control>/result.json
+```
+
+Set `OPENRC_RT_TAPE=<control>/flight.orfl` and replace Off with `--rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=3` for the second arm. Launch with the same engine and solver sources. The capture controls step order and draws every four accepted ticks. It does not exercise native physics, input conditioning, real-time pacing or pilot acceptance.

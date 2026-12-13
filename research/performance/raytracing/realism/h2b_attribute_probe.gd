@@ -139,13 +139,21 @@ func _run() -> void:
 	_finish()
 
 
+func _query_source() -> String:
+	return TRACE
+
+
+func _extend_bindings(_bindings: Array[RDUniform]) -> void:
+	pass
+
+
 func _setup_gpu() -> void:
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
 		_report.errors.append("Missing RenderingDevice")
 		return
 	var source := RDShaderSource.new()
-	source.source_compute = TRACE
+	source.source_compute = _query_source()
 	var spirv := _rd.shader_compile_spirv_from_source(source, false)
 	if not spirv.compile_error_compute.is_empty():
 		_report.errors.append(spirv.compile_error_compute)
@@ -175,6 +183,7 @@ func _dispatch(result: Dictionary) -> void:
 			_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 1, table),
 			_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 2, edges[0]),
 			_uniform(RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 3, _hits)]
+	_extend_bindings(bindings)
 	var set_id := _rd.uniform_set_create(bindings, _shader, 0)
 	if not set_id.is_valid():
 		result.error = "Cannot bind H2b query"

@@ -153,6 +153,12 @@ Apply [H2b](h2b-attributes.patch) then [H3](h3-albedo.patch) after A4 and the co
 
 Bit 4096 with bits 8 and 64 appends three four-word records per triangle after all geometric edges, increasing the payload from 32 to 80 bytes per triangle. Each corner holds two UV floats, an octahedral normal and a tangent with handedness. The 16 MiB stream cap still applies. Bit 8192 additionally requires L1 and enables a single sampled 2D image at binding 42. The eight extra words per instance follow all five-word spans. They store a presence bit, linear tint, UV scale and UV offset. Test repeated, linearly filtered opaque albedo only. Read `textured_instances` in the native receipt. [Hardware checks and limits](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md)
 
+## Baked arrays
+
+Stage [the packer](h3_pack_arrays.gd) under `res://realism/` in a disposable imported app. Run the pinned editor headless with `--script res://realism/h3_pack_arrays.gd -- --out=<new-absolute-directory>`. Keep the output outside the project. It stores sRGB colour with linear-light mips, renormalized normals and linear roughness in BC7 and RGBA8.
+
+Set `OPENRC_RT_ARRAYS` to that directory. Stage [the loader](h3_array_source.gd), [sampler check](h3_array_probe.gd) and [hit check](h3_array_hits.gd) beside the H2b fixture and run both checks with Vulkan validation. The sampler covers both formats. Hit defaults to 512² BC7. Use `--scenery` for 256², `--rgba8` for the fallback and `--wrong-layer` for an expected failure. Pass fixture switches after the engine separator.
+
 ## Reflection identity
 
 Apply [L3a](l3a-hit-classes.patch) after A4 and the copy dependency, with or without H2b and H3. Bit 16384 requires L1 and forces bit 2 so the classification belongs to this pixel. Use flags 16584 and check for 16586 in the final receipt. Repeat the seeded parked comparison with and without the field and at 2.5, 10, 25 and 100 m. Use `--capture --scripted --t=1.5 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --time-of-day=08:00` for the underside. The [first-hit records](../../../../docs/research/ray-tracing/VQ-RTL-L3a/README.md) include the remaining switches.

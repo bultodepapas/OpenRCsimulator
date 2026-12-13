@@ -1,0 +1,468 @@
+{
+  "manifest": {
+    "arrays": [
+      {
+        "names": [
+          "stik",
+          "carbon"
+        ],
+        "role": "albedo",
+        "size": 512
+      },
+      {
+        "names": [
+          "stik",
+          "carbon"
+        ],
+        "role": "normal",
+        "size": 512
+      },
+      {
+        "names": [
+          "stik",
+          "carbon"
+        ],
+        "role": "roughness",
+        "size": 512
+      },
+      {
+        "names": [
+          "grass",
+          "dirt"
+        ],
+        "role": "albedo",
+        "size": 256
+      },
+      {
+        "names": [
+          "grass",
+          "dirt"
+        ],
+        "role": "normal",
+        "size": 256
+      },
+      {
+        "names": [
+          "grass",
+          "dirt"
+        ],
+        "role": "roughness",
+        "size": 256
+      }
+    ],
+    "format": 1,
+    "layers": [
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "dcddcb21ce5ab78996cfcc749cbbb4c2b52125697643204cd4190b6a67b6e57a"
+        },
+        "levels": 10,
+        "name": "stik",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "436772c7dcb5d166e0687f4697cf2fe862bba0d589ac336c081aae25be92c1ae"
+        },
+        "role": "albedo",
+        "size": 512,
+        "source_rgba8": "fb207561a200c6cf8f8eb39f7fb9f58dc0a5ebc827656d9017d5033c3cac14d1",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "5c747dfb48de21aa37fdac2a5bf2e1c8e6975b52349b98c75a7e2fe16fd80005"
+        },
+        "levels": 10,
+        "name": "carbon",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "3ea16086119aff7268530fda299134e9218383c223ef76ec50624643c239321e"
+        },
+        "role": "albedo",
+        "size": 512,
+        "source_rgba8": "ae71153f7debe47bf12b72c4a280454753c9d0dfafe2b25a8b60b049007bde31",
+        "source_size": "(1024, 1024)"
+      },
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "7590833dc32544dfaac11db972c0f73c23834284f4e918d30a131de2d09f869c"
+        },
+        "levels": 10,
+        "name": "stik",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "8af34605d5bf9837e95ebbfb8b9fb979bcf85dfdbf32bcef21f8a2f88884dc33"
+        },
+        "role": "normal",
+        "size": 512,
+        "source_rgba8": "35f3077d6824bacab78db4c6dad490b7e16487371b21863b4eba34f61d50d1a1",
+        "source_size": "(1024, 1024)"
+      },
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "2c643c9c531c2a8c94f09a2920aa3a7e73b76c28bb458a5bc74979a3cb7bed9f"
+        },
+        "levels": 10,
+        "name": "carbon",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "a50b88074049870bb0bbae71317e1279a07ce0e20f56a07728c4e966df1fefd5"
+        },
+        "role": "normal",
+        "size": 512,
+        "source_rgba8": "6738dc2d32188e03d16e33b6394034077b50733b2c08bc4d999b02b6adb99d85",
+        "source_size": "(1024, 1024)"
+      },
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "9856c36e951083cc03ac510331f7f5d84f4b50a2d1b190257bd7f48d292449fe"
+        },
+        "levels": 10,
+        "name": "stik",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "32fa57d3b65c88e117d1cadca588f6bea4bdba583d0d833d0d95bb5633f6267f"
+        },
+        "role": "roughness",
+        "size": 512,
+        "source_rgba8": "da3a532eaf7403039f1e1553385b4b8dadd013239d0686b6a2e4a0b0e3052ebb",
+        "source_size": "(512, 512)"
+      },
+      {
+        "bc7": {
+          "bytes": 349552,
+          "sha256": "49a4d58791445654af07f55d56948adf24c42ccf167f25a85cae81aaadd22b63"
+        },
+        "levels": 10,
+        "name": "carbon",
+        "rgba8": {
+          "bytes": 1398100,
+          "sha256": "9eeb6cc4eefd28c652d5ab33961121c1baa537ffd91968d6d7bb00ff1bec87bb"
+        },
+        "role": "roughness",
+        "size": 512,
+        "source_rgba8": "caa7b9d4bdf767d856f41f0de330f12c959ca046bf2691d488647047bc4fdd3e",
+        "source_size": "(1024, 1024)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "d3a00711009c14c9646226537fd1a70f5d14f8764900db559b323bca88be769f"
+        },
+        "levels": 9,
+        "name": "grass",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "a81c401e8e855097555b2e22647d65b032586b2c63f0211ede1d718041ade5f8"
+        },
+        "role": "albedo",
+        "size": 256,
+        "source_rgba8": "1f2ed30e31b98f562f3b28d4500d03b8296ee3b60c17700894577d5a2e21188c",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "d0496b947ba6b62f1eb621520f498f227ea5a0d984f5783810d67ff84292724a"
+        },
+        "levels": 9,
+        "name": "dirt",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "b0382911f542f3e0ea93f3ed0d01227ed02f25bd30e0034d43e3f304797fe9d9"
+        },
+        "role": "albedo",
+        "size": 256,
+        "source_rgba8": "553e73f714624cc0f5b66f4999a81d1f08312d44ca2c6bfc124692f61db808fc",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "8d1a72395750b6653e5bd56a8a654947bb38a072ee2e3630bef3dd7a2f979cf4"
+        },
+        "levels": 9,
+        "name": "grass",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "aa8798489c5479222effda9340b63a10b550054b2b023f0f170d38fd5679499b"
+        },
+        "role": "normal",
+        "size": 256,
+        "source_rgba8": "550aecadff23d280e084778d89c7d5af9c2a790698dcd04676a93b73cb0fe50a",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "747845f705e557c0371143b15fe0a6039ae0de2196de339b18a888b2fcada191"
+        },
+        "levels": 9,
+        "name": "dirt",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "5858989067028afeed1b41008f8929c875b321ba1e7153af757b4efb833ba47c"
+        },
+        "role": "normal",
+        "size": 256,
+        "source_rgba8": "e0d62729c731640e17637287a1c513729b523e101a368be94b20a9cf065fdec0",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "dc02c9393b46c65eb62f01e60e6a1a8449c98ae243abbe761b72954479b1353b"
+        },
+        "levels": 9,
+        "name": "grass",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "10fac300fa693079bac66cc3205d19ccfeabd583a11ad876ecc53579fb7a5aaf"
+        },
+        "role": "roughness",
+        "size": 256,
+        "source_rgba8": "101416b5b22970c0b5a7d906f341315ee8a4e8cc06a9a6b217c80075aded1a30",
+        "source_size": "(2048, 2048)"
+      },
+      {
+        "bc7": {
+          "bytes": 87408,
+          "sha256": "d4600c3962e7c8cd40b79aefa83ef34edc6e190dcdf3b49d841f25ecf15e1ff6"
+        },
+        "levels": 9,
+        "name": "dirt",
+        "rgba8": {
+          "bytes": 349524,
+          "sha256": "81b21499b2f74184862a3ee66fc9167d042c3ca417712a43ddc7e0421c7a8b03"
+        },
+        "role": "roughness",
+        "size": 256,
+        "source_rgba8": "c41ef0eed7f364ca4785f08876292cdb6ed4bda94d60033a1e4e835bc72d471a",
+        "source_size": "(2048, 2048)"
+      }
+    ]
+  },
+  "sha256": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+  "runs": {
+    "h3hero": {
+      "started_utc": "2026-12-13T20:53:47Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 0,
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "captures": 4,
+      "encoding": "bc7",
+      "engine": "4.8-beta (custom_build)",
+      "errors": [],
+      "fixture": "VQ-RTL-H3",
+      "format": 1,
+      "layer_samples": 240,
+      "manifest": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+      "peak": 0.000962913036346436,
+      "size": 512,
+      "wrong_uv": false
+    },
+    "h3ground": {
+      "started_utc": "2026-12-13T20:53:51Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 0,
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "captures": 4,
+      "encoding": "bc7",
+      "engine": "4.8-beta (custom_build)",
+      "errors": [],
+      "fixture": "VQ-RTL-H3",
+      "format": 1,
+      "layer_samples": 216,
+      "manifest": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+      "peak": 0.000484555959701538,
+      "size": 256,
+      "wrong_uv": false
+    },
+    "h3rgba": {
+      "started_utc": "2026-12-13T20:53:54Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 0,
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "captures": 4,
+      "encoding": "rgba8",
+      "engine": "4.8-beta (custom_build)",
+      "errors": [],
+      "fixture": "VQ-RTL-H3",
+      "format": 1,
+      "layer_samples": 240,
+      "manifest": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+      "peak": 0.000966161489486694,
+      "size": 512,
+      "wrong_uv": false
+    },
+    "h3bad": {
+      "started_utc": "2026-12-13T20:53:58Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 1,
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "captures": 4,
+      "encoding": "bc7",
+      "engine": "4.8-beta (custom_build)",
+      "errors": [
+        "unindexed_float material mismatch 0.45229130983353",
+        "indexed_float material mismatch 0.45229130983353",
+        "edited_uv material mismatch 0.44748555496335",
+        "indexed_unorm16 material mismatch 0.45229130983353"
+      ],
+      "fixture": "VQ-RTL-H3",
+      "format": 1,
+      "layer_samples": 240,
+      "manifest": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+      "peak": 0.452291309833527,
+      "size": 512,
+      "wrong_uv": false
+    },
+    "h3sample": {
+      "started_utc": "2026-12-13T20:54:01Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 0,
+      "checks": [
+        {
+          "bytes": 2796200,
+          "encoding": "rgba8",
+          "levels": 10,
+          "peak": 0.00116661190986633,
+          "role": "albedo",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 699104,
+          "encoding": "bc7",
+          "levels": 10,
+          "peak": 0.00116661190986633,
+          "role": "albedo",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 2796200,
+          "encoding": "rgba8",
+          "levels": 10,
+          "peak": 0.0,
+          "role": "normal",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 699104,
+          "encoding": "bc7",
+          "levels": 10,
+          "peak": 0.0,
+          "role": "normal",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 2796200,
+          "encoding": "rgba8",
+          "levels": 10,
+          "peak": 0.0,
+          "role": "roughness",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 699104,
+          "encoding": "bc7",
+          "levels": 10,
+          "peak": 0.0,
+          "role": "roughness",
+          "samples": 5120,
+          "width": 512
+        },
+        {
+          "bytes": 699048,
+          "encoding": "rgba8",
+          "levels": 9,
+          "peak": 0.000484555959701538,
+          "role": "albedo",
+          "samples": 4608,
+          "width": 256
+        },
+        {
+          "bytes": 174816,
+          "encoding": "bc7",
+          "levels": 9,
+          "peak": 0.000484555959701538,
+          "role": "albedo",
+          "samples": 4608,
+          "width": 256
+        },
+        {
+          "bytes": 699048,
+          "encoding": "rgba8",
+          "levels": 9,
+          "peak": 0.0,
+          "role": "normal",
+          "samples": 4608,
+          "width": 256
+        },
+        {
+          "bytes": 174816,
+          "encoding": "bc7",
+          "levels": 9,
+          "peak": 0.0,
+          "role": "normal",
+          "samples": 4608,
+          "width": 256
+        },
+        {
+          "bytes": 699048,
+          "encoding": "rgba8",
+          "levels": 9,
+          "peak": 0.0,
+          "role": "roughness",
+          "samples": 4608,
+          "width": 256
+        },
+        {
+          "bytes": 174816,
+          "encoding": "bc7",
+          "levels": 9,
+          "peak": 0.0,
+          "role": "roughness",
+          "samples": 4608,
+          "width": 256
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3060 Ti",
+      "errors": [],
+      "layer_limit": 2048,
+      "manifest": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c"
+    },
+    "h3uv": {
+      "started_utc": "2026-12-13T20:54:04Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "0b4764ff3f9193beca75beb6190aa837d5263cf7a7f6304c2c2475edcca474c0",
+      "engine_exit": 0,
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "captures": 4,
+      "engine": "4.8-beta (custom_build)",
+      "errors": [],
+      "fixture": "VQ-RTL-H2b",
+      "format": 1,
+      "wrong_uv": false
+    }
+  }
+}
