@@ -273,3 +273,10 @@ For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on 
 ## Ground contacts
 
 Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.
+
+### L7 secondary irradiance
+
+Run [L7](l7_bounce_probe.gd) as for L6a with [the bounce functions](l7_bounce.glslinc)
+and [the L5 volume](l5a_volume.glslinc) in the same directory. It uses a fixed
+white sky, an invisible lower blocker and a horizontal ceiling. See the
+[matched controls](../../../../docs/research/ray-tracing/VQ-RTL-L7/README.md).

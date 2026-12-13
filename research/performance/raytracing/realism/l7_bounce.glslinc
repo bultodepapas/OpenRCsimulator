@@ -1,0 +1,53 @@
+// White sky, neutral diffuse ceiling at y=1. The only downward blocker
+// is a black rectangle below the receiver, invisible to its primary rays.
+// Projected solid angle of one signed quadrant of a parallel rectangle.
+float quadrant(float x, float z, float h) {
+	float a = sqrt(x*x+h*h);
+	float b = sqrt(z*z+h*h);
+	return (x/a*atan(z/a) + z/b*atan(x/b)) / 6.283185307;
+}
+
+float reference_light(vec3 o,vec3 d,float t) {
+	if (t >= 6.0) { return 1.0; }
+	vec3 hit = o+t*d;
+	vec2 c = vec2(pc.bounce.x,0.0)-hit.xz;
+	vec2 a = c-1.8;
+	vec2 b = c+1.8;
+	float h = hit.y+0.5;
+	float blocked = quadrant(b.x,b.y,h) - quadrant(a.x,b.y,h)
+			- quadrant(b.x,a.y,h) + quadrant(a.x,a.y,h);
+	return pc.bounce.y * (1.0-blocked);
+}
+
+vec2 incoming(vec3 o,vec3 dir,float t) {
+	// Y carries the one-bounce black-hit control. Never add the
+	// cached value to a second estimate of the same incoming light.
+	float direct = float(t>=6.0);
+	float value = direct;
+	if (direct == 0.0 && pc.bounce.y > 0.0) {
+		vec3 hit = o + t*dir;
+		vec4 cached = gather_light(hit-vec3(0,0.125,0),vec3(0,-1,0));
+		// A2 fallback for this constant white hemisphere. Never use stale light.
+		value = pc.bounce.y*(cached.w > 0.0 ? cached.x : 1.0);
+	}
+	return vec2(value,direct);
+}
+
+vec4 trace_quad(ivec2 p,vec4 position) {
+	if (position.w == 0.0) { return vec4(0.0); }
+	vec4 sum = vec4(0.0);
+	float turn = phase(p,false);
+	for (int i=0;i<4;i++) {
+		ivec2 pixel = p+ivec2(i&1,i>>1);
+		vec4 nr,s;
+		decode(pixel,0,nr,s);
+		vec3 o = s.xyz+0.002*nr.xyz;
+		float r2 = (float(i)+phase(pixel+ivec2(23,77),false))*0.25;
+		float angle = 6.283185307 * fract(turn+0.61803398875*float(i));
+		vec3 dir = vec3(sqrt(r2)*cos(angle),sqrt(1.0-r2),sqrt(r2)*sin(angle));
+		float t = trace_distance(o,dir);
+		sum += vec4(incoming(o,dir,t),t,0.0);
+
+	}
+	return sum*0.25;
+}

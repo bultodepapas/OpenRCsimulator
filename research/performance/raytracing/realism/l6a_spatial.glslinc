@@ -25,6 +25,12 @@ layout(set=0,binding=4,std430) writeonly buffer Results { Record records[]; };
 layout(set=0,binding=5,rgba16f) uniform writeonly image2D diagnostic;
 layout(push_constant,std430) uniform Params {
 	vec4 camera; // near, far, height, vertical span
+#ifdef SECOND_BOUNCE
+	vec4 first_spacing;
+	vec4 bounce;
+	uvec4 shape_epoch;
+	uvec4 gather;
+#endif
 	ivec4 mode; // pass, readback row, readback height, seed
 #ifdef REPROJECT
 	vec4 view; // camera world X, sample number, allow history, exposure
@@ -75,6 +81,8 @@ float phase(ivec2 pixel, bool accumulating) {
 	return float(h >> 8) / 16777216.0;
 }
 
+// L7_FUNCTIONS
+
 vec4 evaluate(vec4 nr, vec4 pos, int count, float rotation) {
 	if (pos.w == 0.0) { return vec4(0.0); }
 	vec3 n = nr.xyz;
@@ -85,8 +93,15 @@ vec4 evaluate(vec4 nr, vec4 pos, int count, float rotation) {
 	for (int i=0;i<count;i++) {
 		float r2 = (float(i)+0.5)/float(count);
 		float a = 6.283185307 * fract(float(i)*0.61803398875 + rotation);
-		float t = trace_distance(o,n*sqrt(1.0-r2) + sqrt(r2)*(x*cos(a)+z*sin(a)));
+		vec3 dir = n*sqrt(1.0-r2) + sqrt(r2)*(x*cos(a)+z*sin(a));
+#ifdef SECOND_BOUNCE
+		float t = trace_distance(o,dir);
+		// The analytic reference never contributes to displayed radiance.
+		sum += vec2(count > 4 ? reference_light(o,dir,t) : incoming(o,dir,t).x,t);
+#else
+		float t = trace_distance(o,dir);
 		sum += vec2(float(t>=6.0),t);
+#endif
 	}
 	sum /= float(count);
 	float mirror = nr.w < 0.25 ? trace_distance(o,reflect(vec3(0,-1,0),n)) : 0.0;
@@ -109,7 +124,11 @@ void reduce_trace(ivec2 tile) {
 	if (!valid) { s.w = 0.0; }
 	cells[index].normal_roughness = n;
 	cells[index].position_class = s;
+#ifdef SECOND_BOUNCE
+	cells[index].raw = trace_quad(p,s);
+#else
 	cells[index].raw = evaluate(n,s,4,phase(p,s.w == 1.0));
+#endif
 }
 
 void filter_pass(ivec2 tile, int stride) {
@@ -127,6 +146,9 @@ void filter_pass(ivec2 tile, int stride) {
 			if (!compatible(n,s,cells[j].normal_roughness,cells[j].position_class)) { continue; }
 			vec4 a = stride == 1 ? cells[j].raw : cells[j].first;
 			vec2 w = exp(-abs(center.zw-a.zw) * vec2(0.12,16.0)) * float((2-abs(x))*(2-abs(y)));
+#ifdef SECOND_BOUNCE
+			w.y = w.x;
+#endif
 			weight += w;
 			sum += a.xy*w;
 		}
@@ -179,6 +201,9 @@ void resolve(ivec2 p) {
 			vec4 a = cells[j].last;
 			refine = refine || abs(base.w-a.w) > 0.03;
 			vec2 w = exp(-abs(base.zw-a.zw)*vec2(0.12,16.0))*float((3-2*o.x)*(3-2*o.y));
+#ifdef SECOND_BOUNCE
+			w.y = w.x;
+#endif
 			weight += w;
 			sum += a.xy*w;
 		}
@@ -197,7 +222,12 @@ void resolve(ivec2 p) {
 		}
 		if (measure) {
 			reference = evaluate(n,s,128,0.37).xy;
+#ifdef SECOND_BOUNCE
+			// Both signals use L6 diffuse distance weights on this matte receiver.
+			inline_control = estimate.z;
+#else
 			inline_control = evaluate(n,s,4,phase(p,s.w == 1.0)).x;
+#endif
 			converged = evaluate(n,s,512,0.83).x;
 		}
 	}
@@ -224,6 +254,9 @@ void resolve(ivec2 p) {
 }
 
 void main() {
+#ifdef SECOND_BOUNCE
+	if (pc.mode.x == -1) { update_volume(gl_WorkGroupID.x,gl_LocalInvocationIndex); return; }
+#endif
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
 	if (pc.mode.x == 3) { resolve(p); return; }
 	if (any(greaterThanEqual(p,textureSize(depths)/2))) { return; }

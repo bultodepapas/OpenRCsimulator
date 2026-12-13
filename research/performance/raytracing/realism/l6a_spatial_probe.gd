@@ -21,6 +21,9 @@ class Spatial extends LitReflectionFixture.LinearRegions:
 	func _extend(_items: Array[RDUniform], _buffers: RenderSceneBuffersRD) -> void:
 		pass
 
+	func _before_trace(_list: int, _params: PackedByteArray) -> void:
+		pass
+
 	func _extra_params() -> PackedByteArray:
 		return PackedByteArray()
 
@@ -97,6 +100,8 @@ class Spatial extends LitReflectionFixture.LinearRegions:
 			params.append_array(PackedInt32Array([stage,524,HEIGHT_ROWS,-17 if key == "thin" else 17]).to_byte_array())
 			params.append_array(_extra_params())
 			rd.compute_list_set_push_constant(list,params,params.size())
+			if stage == 0:
+				_before_trace(list,params)
 			if stage < 3:
 				rd.compute_list_dispatch(list,120,68,1)
 				rd.compute_list_add_barrier(list)

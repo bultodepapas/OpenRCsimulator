@@ -248,6 +248,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 - **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
 - **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
 
+[L7 on Uranio](../research/ray-tracing/VQ-RTL-L7/README.md) recovered the changing second bounce using L5 and L6. The ordinary circuit comparison remains open.
+
 [P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. Integrating frozen replay poses remains open.
 
 [S4 on Windows](../research/ray-tracing/VQ-RTL-S4/README.md) reduced Stik contrast at 20 and 50 m. Retain ordinary fog. No range fault justified a traced alternative.
