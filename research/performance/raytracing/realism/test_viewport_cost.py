@@ -110,6 +110,10 @@ class ViewportCostTest(unittest.TestCase):
             metadata.write_text(metadata.read_text().replace("v2_club_probe", "v2_lake_probe"))
             path = root / "result.json"
             trial = json.loads(path.read_text())
+            args = ("--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level "
+                    "--rt=full --rt_field=on --rt_specular_range=100 --rt_apertures=on --engine_shadows "
+                    "--time-of-day=08:00 --rt_quality=high").split()
+            trial["scene"]["lighting"] = dict(arguments=args, sun="abc", color="def", energy=2, shadows=True, wind="0")
             traced = bool(trial["flags"])
             flags = 3389128 if traced else 3389128 & ~32768
             for key in ("before", "after"):
@@ -127,6 +131,13 @@ class ViewportCostTest(unittest.TestCase):
             path = directory / "result.json"
             original = path.read_text()
             trial = json.loads(original)
+            changed = original.replace("08:00", "09:00")
+            path.write_text(changed)
+            with self.assertRaisesRegex(ValueError, "lighting|mixed inputs"):
+                pair(self.runs, 2, water_owner=True)
+            path.write_text(original.replace("abc", "xyz"))
+            with self.assertRaisesRegex(ValueError, "mixed inputs"):
+                pair(self.runs, 2, water_owner=True)
             water = trial["after"]["water"]
             water["planar_active_at_report"] = not water["planar_active_at_report"]
             path.write_text(json.dumps(trial))

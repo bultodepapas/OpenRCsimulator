@@ -36,6 +36,18 @@ func _valid() -> bool:
 	var traced := _candidate
 	if not _check_route(true):
 		return false
+	var shared_args := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if not arg.begins_with("--out=") and not arg.begins_with("--rt_debug_flags="):
+			shared_args.append(arg)
+	var sun: DirectionalLight3D = _flight._sun
+	var lighting := {"arguments": shared_args, "sun": var_to_bytes(sun.global_transform).hex_encode(),
+		"energy": sun.light_energy, "color": var_to_bytes(sun.light_color).hex_encode(),
+		"shadows": sun.shadow_enabled, "wind": var_to_bytes(_flight._render_wind(_flight._t)).hex_encode()}
+	if _sent == 0:
+		_report.scene.lighting = lighting
+	elif _report.scene.lighting != lighting:
+		return false
 	var owner := Reflection.describe(_flight._field_node)
 	_report[key].water = owner
 	var water := _flight._field_node.get_node("Lake/Water") as MeshInstance3D
