@@ -326,11 +326,18 @@ func _check_print(mesh: ArrayMesh, id: String, tier: String) -> void:
 	var imported := ImporterMesh.from_mesh(mesh)
 	for level in range(-1, imported.get_surface_lod_count(0)):
 		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if level < 0 else imported.get_surface_lod_indices(0, level)
+		var open_jet := id == "sebart-avanti-s-a200-p100rx" and level == -1
 		for i in range(0, idx.size(), 3):
+			if open_jet:
+				# A rear view used to see grass through the hollow, simplified pipe.
+				var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(0.007, 0.328, 1.2),
+					Vector3.FORWARD, points[idx[i]], points[idx[i+1]], points[idx[i+2]])
+				if hit != null and hit.z > 1.07: open_jet = false
 			var tag := finishes[idx[i]]
 			if tag != finishes[idx[i+1]] or tag != finishes[idx[i+2]]:
 				check(false, "mixed panel triangle %s LOD %d" % [key, level])
 				return
+		check(not open_jet, "opaque jet exhaust " + key)
 
 
 ## A rod or a couple of stray vertices at the tail must not qualify as a stabilizer.

@@ -91,6 +91,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			var height: float = pad[1]
 			kit.block(Vector3(0.34, height - 0.035, 0.06), Vector3(0,0,z), Color("#875c36"))
 			kit.box(Vector3(0.34, 0.035, 0.06), Vector3(0,height-0.0175,z), Color("#373838"), true)
+	if stem == Atlas.JET + "_assembled":
+		_add_jet_outlet(kit, 16 if name.ends_with("_low.shell") else 32)
 	if stem == "gp-extra-300s-60_assembled":
 		_add_extra_straps(kit, info)
 	for i in kit.verts.size():
@@ -151,6 +153,23 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			return false
 		target_file.store_string(JSON.stringify(record, "\t", true, true) + "\n")
 	return true
+
+## The source pipe is open down its full length. Its exposed ring on the
+## posed mesh is centred at y=0.327 m and ends at z=1.104 m. Recess a dark
+## end plate behind a rolled lip, clear of the simplified tube at every tier.
+func _add_jet_outlet(kit: MeshKit, segments: int) -> void:
+	var axis := Vector3(0, 0.327, 0)
+	for i in segments:
+		var a := Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / segments)
+		var b := Vector3.RIGHT.rotated(Vector3.BACK, TAU * (i + 1) / segments)
+		var rim := axis + Vector3.BACK * 1.115
+		var rear := axis + Vector3.BACK * 1.105
+		var root := axis + Vector3.BACK * 1.072
+		kit.quad(root + a*0.061, root + b*0.061, rim + b*0.058, rim + a*0.058, Color("#665f54"))
+		kit.quad(rim + a*0.058, rim + b*0.058, rim + b*0.052, rim + a*0.052, Color("#bca27e"))
+		kit.quad(rim + a*0.052, rim + b*0.052, rear + b*0.049, rear + a*0.049, Color("#343336"))
+		kit.tri(rear, rear + a*0.049, rear + b*0.049, Color("#11141a"))
+
 
 ## Keep the factory panel and rivet shaders, clear glazing and pilot in the two
 ## close tiers. Batch the opaque fittings without mutating the stock snapshot.
