@@ -171,15 +171,23 @@ func _run() -> void:
 	shell._input(motion(9, -0.8))
 	check("negative axis works after OFF", shell.restarts == 3)
 	service.registry.select_device("flight", 9)
+	shell._input(motion(9, 0.0, 9))
+	shell._input(motion(9, -0.8, 9))
+	check("a registry selection alone cannot restart the flight", shell.restarts == 3 and session.radio.device_id == 7)
+	check("session accepts the replacement stick", session.apply_controller_selection(
+		9, service.registry.device_for_id(9), service.profile_for_device(9)))
 	shell._input(motion(9, -0.8, 9))
 	check("new flight device requires OFF", shell.restarts == 3)
 	shell._input(motion(9, 0.0, 9))
 	shell._input(motion(9, -0.8, 9))
 	check("new flight device works after OFF", shell.restarts == 4)
 	service.registry.disconnect_device(9)
+	session.controller_disconnected()
 	service.registry.update_devices([{id = 7, known = false, name = "Flight stick"},
 		{id = 8, known = true, name = "Menu pad"}, {id = 9, known = false, name = "Other flight stick"}])
 	service.registry.select_device("flight", 9)
+	check("session accepts the reconnected stick", session.apply_controller_selection(
+		9, service.registry.device_for_id(9), service.profile_for_device(9)))
 	shell._input(motion(9, -0.8, 9))
 	check("reconnected device generation requires OFF", shell.restarts == 4)
 	shell._input(motion(9, 0.0, 9))
