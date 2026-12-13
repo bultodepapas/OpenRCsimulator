@@ -374,3 +374,5 @@
 /app/data/ground/guaro3d_twin_porter/wheel_profiles.json text eol=lf
 /research/performance/raytracing/realism/a4-diffuse-filter.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/v1-buffer-copy.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h2b-attributes.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h3-albedo.patch text eol=lf -whitespace
