@@ -51,6 +51,10 @@ if(SHADOW_FLIGHT_STREAM)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
     if(SHADOW_DEVICE STREQUAL "metal")
         set(direct_option --color-only)
+        add_test(NAME shadow_metal_color_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" metal)
+        set_tests_properties(shadow_metal_color_pair PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
     else()
         set(direct_option --present)
     endif()
@@ -86,7 +90,11 @@ if(SHADOW_FLIGHT_STREAM)
             add_test(NAME shadow_vk_contact_pair COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
                 "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-contact)
-            set_tests_properties(shadow_vk_window_pair shadow_vk_contact_pair PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+            add_test(NAME shadow_vk_low_pair COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-low)
+            set_tests_properties(shadow_vk_window_pair shadow_vk_contact_pair shadow_vk_low_pair
+                PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
         endif()
     endif()
     foreach(scenario flight runway damage)

@@ -10,7 +10,7 @@ from tempfile import TemporaryFile
 import threading
 import time
 
-from flight import require
+from flight import direct_draws, require
 import window_clock
 
 
@@ -114,9 +114,9 @@ def analyze(lines, option):
                     t > (times[-1] if times else 0), "wrong presentation order")
             drawable = int(row["drawable"])
             times.append(t)
-    require(len(times) == len(poses) >= 5 and f"PASS {len(times)} submissions" in text and
-            text.count("ground_draws=5 caster_draws=5 eye_draws=6 color_targets=1 readback_bytes=0") == len(times),
+    require(len(times) == len(poses) >= 5 and f"PASS {len(times)} submissions" in text,
             "incomplete direct presentation")
+    direct_draws(lines, [pose[0] == 3 for pose in poses], ground=True)
     require(peak == (2 if option == "--overlap" else 1), "did not exercise the requested schedule")
     require(poses[0] == (0,1,1,1,0), "unexpected initial pose")
     last = 0

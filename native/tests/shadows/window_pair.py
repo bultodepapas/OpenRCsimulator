@@ -1,5 +1,6 @@
-"""Compare the two Stik color outputs externally on a private Linux Xvfb screen."""
+"""Compare checked and direct color on private Xvfb screens or Metal offscreen targets."""
 from hashlib import sha256
+import os
 from pathlib import Path
 import re
 import struct
@@ -9,7 +10,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from damage import approach
-from flight import require
+from flight import direct_draws, require
 
 
 def snapshot(file):
@@ -67,14 +68,57 @@ def render(directory, host, source, mode, frames, options):
     report = "".join(transcript)
     require("PASS 12 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
+    if options:
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames
+                                           if not row.startswith("STIKH")], ground=mode!="flight")
     return hashes
+
+
+def metal(host, source, mode, frames, direct):
+    result = subprocess.run([host, source, mode, "--audit-direct" if direct else "--audit"],
+                            input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1"),
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
+    report = result.stdout
+    print(report)
+    require(result.returncode == 0 and "Metal API Validation Enabled" in report and
+            "PASS 14 submissions" in report and not re.search("Metal Validation|MTLDebug", report),
+            "invalid Metal audit")
+    size = re.search(r"target=(\d+)x(\d+) window=0", report)
+    require(size and size.groups() in (("1920", "1080"), ("2560", "1600")), "unexpected target")
+    count = int(size[1])*int(size[2])*4
+    samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
+    require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,15)],
+            "missing color evidence")
+    if direct:
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames
+                                           if not row.startswith("STIKH")], mode!="flight", count)
+    return [digest for _, _, digest in samples]
+
+
+def compare(checked, direct):
+    require(checked == direct and len(checked) >= 12, "direct output differs from checked output")
+    require(len(set(direct)) >= 5 and direct[1] != direct[2] and direct[4] == direct[5] and
+            direct[7] == direct[8] and direct[0] == direct[6] == direct[9] == direct[11],
+            "missing strike, unstable hold or stale reset")
 
 
 def main():
     producer, host, source, *modes = sys.argv[1:]
-    require(modes in ([], ["flight-contact"]), "unexpected viewer")
-    mode = modes[0] if modes else "flight"
     frames = approach(producer)
+    if modes == ["metal"]:
+        # Two consecutive references to the same reset depth.
+        _, request, run, branch, op, tick, kind, *_ = frames[-1].split()
+        require(kind == "reset", "expected reset")
+        frames.extend(f"STIKR1 {int(request)+i} {run} {branch} {op} {tick}\n" for i in (1, 2))
+        for mode in ("flight", "flight-contact", "flight-low"):
+            checked = metal(host, source, mode, frames, False)
+            direct = metal(host, source, mode, frames, True)
+            compare(checked, direct)
+            require(direct[11] == direct[12] == direct[13], "lost reset depth")
+            print("PASS 14 paired Metal images", mode, *direct)
+        return
+    require(modes in ([], ["flight-contact"], ["flight-low"]), "unexpected viewer")
+    mode = modes[0] if modes else "flight"
     with TemporaryDirectory() as scratch:
         root = Path(scratch)
         left, right = root/"checked", root/"direct"
@@ -82,10 +126,7 @@ def main():
         right.mkdir()
         checked = render(left, host, source, mode, frames, [])
         direct = render(right, host, source, mode, frames, ["--present"])
-    require(checked == direct and len(checked) == 12, "direct output differs from checked output")
-    require(len(set(direct)) >= 5 and direct[1] != direct[2] and direct[4] == direct[5] and
-            direct[7] == direct[8] and direct[0] == direct[6] == direct[9] == direct[11],
-            "missing strike, unstable hold or stale reset")
+    compare(checked, direct)
     print("PASS 12 paired Xvfb images", *direct)
 
 

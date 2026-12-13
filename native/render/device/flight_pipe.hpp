@@ -16,6 +16,7 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     std::function<void()> pump;
     const bool direct;
+    unsigned depthSource = 0;
     char chunk[65536];
     std::istream input{this};
 
@@ -55,13 +56,19 @@ public:
 #endif
     }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
-    void rendered(std::ostream& out, unsigned stamp, unsigned casterDraws, unsigned eyeDraws, unsigned groundDraws) const {
-        if (casterDraws==0 || eyeDraws!=casterDraws+1)
+    // One completed slot, fixed light, pose-relative view and immutable targets.
+    // STIKR1 alone preserves every depth input. The checked path always rewrites.
+    bool retainsDepth() const { return direct && depthSource && feed.reusesPose(); }
+    void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
+                  unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
+        const auto writes = retainsDepth() ? 0u : ranges;
+        if (!ranges || eyeDraws!=ranges+1 || casterDraws!=writes || groundDraws!=(ground ? writes : 0u))
             throw std::runtime_error("incomplete direct Stik draw");
-        out << "submitted=" << stamp;
-        if (groundDraws) out << " ground_draws=" << groundDraws;
+        if (writes) depthSource = stamp;
+        out << "submitted=" << stamp << " depth_source=" << depthSource;
+        if (ground) out << " ground_draws=" << groundDraws;
         out << " caster_draws=" << casterDraws << " eye_draws=" << eyeDraws
-            << " color_targets=1 readback_bytes=0\n";
+            << " color_targets=1 readback_bytes=" << auditBytes << '\n';
         feed.report(out, stamp, false);
     }
     bool reusesPose() const { return feed.reusesPose(); }
