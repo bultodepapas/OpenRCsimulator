@@ -52,6 +52,7 @@ func _check() -> void:
 	assert(detailed_mesh != null and detailed_mesh.get_surface_count() == 1)
 	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
 	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_NORMAL)
+	assert(detailed_mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
 	var indices := detailed_mesh.surface_get_array_index_len(0)
 	assert(indices > 752 * 3 and indices <= 20000 * 3)
 	var detailed_bounds := detailed_mesh.get_aabb()

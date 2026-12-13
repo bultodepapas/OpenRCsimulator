@@ -12,6 +12,10 @@ The surprise is the moment between seeing and hearing it. Build an original SR-7
 
 The stock Club fixture crosses 380 m north of the pilot at 115 m above field datum. It travels east or west at 410 m/s (1,476 km/h), reaching the closest point at 12 seconds of accepted flight time. The complete 3.2-second route fits inside the flat 800 m field radius. At the fixed 1.70 m pilot eye the closest slant range is 396.5 m. The original 50° reference lens projects the 32.73 m airframe to about 99 pixels at 1080p. The one-surface mesh has sharp chines, projecting inlet spikes and inward-canted fins. A shallow 21° bank at midfield exposes the underside and separates the nacelles from the pilot’s viewpoint.
 
+Low scenery quality keeps the [original 752-triangle mesh](../../app/scenery/ambient/passes_art.gd). Balanced and High scenery quality use the [17,224-triangle Blackbird](../../app/data/scenery/blackbird/detailed.glb). Both span 16.94 m, measure 32.73 m nose to tail and use one opaque draw. The close model has separate tandem glazing, projecting intake cones, folded exhaust petals, corrugated wing panels and flush gear doors. Low retains the original S1b budget. The detailed tier has a 20,000-triangle cap for close views. Its S4 device timing and residency targets remain open. Compare the [Godot model views](../research/scenery-investigations/SC-FLYBY-00/blackbird-models.jpg). Regenerate the GLB with Blender 5.2.2 using `blender -b --factory-startup --python-exit-code 1 -P tools/scenery/blackbird/build.py` from the repository root.
+
+The mesh and paint are original artwork. The proportions follow the [NASA three-view, page 4](https://www.nasa.gov/wp-content/uploads/2021/09/495839main_FS-030_SR-71.pdf#page=4). The surface details follow [Jim Ross's flight photograph](https://www.nasa.gov/image-article/sr-71-blackbird-13/) and the [USAF museum photographs](https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198054/lockheed-sr-71a/).
+
 To see and hear it in a development checkout with the matching native stage installed, use the actual flight mixer and the fixed north-facing pilot view.
 
 ```sh
