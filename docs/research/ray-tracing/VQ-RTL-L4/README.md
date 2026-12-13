@@ -40,3 +40,19 @@ The Club at 08:00 used the 0018 Linux editor with experiments through solid cuto
 At 5 m and 20° elevation the combined underside changed 207,673 pixels by more than three 8-bit levels in at least one channel relative to Full. The red film darkened. Only 166 of 564 TLAS instances had full lit records, including one field instance. The remaining hits keep their fallback. At 21:00 direct sun suspended, ten emitters remained lit and 13 of 14 selected lights matched the legacy positional interface. The aircraft was hard to read. This editor lacks native 0019 light IDs and N1 apertures.
 
 These are scripted inspections. They do not qualify a physics flight, night readability, performance or promotion.
+
+## Active planar cost
+
+[Paired measurements](water-cost.json) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#lake-reflections)
+
+Uranio ran the 08:00 level Stik at 1920×1080, 4× MSAA on the RTX 3060 Ti. Both arms kept the same 16/4/1 lighting, 100 m reach, 166 lit and 38 textured instances. The scene, sunlight and wind receipts matched. The wave clock stayed fixed at 1.5 s. The 180-draw sizing tapes spanned 3.266 and 2.983 s. All six measured tapes ran for at least 61.78 s over 3,660 draws after 11 s warmup.
+
+| Round | Planar p95 ms | Traced p95 ms | Paired change p50 ms | Paired change p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 17.672 | 17.833 | −0.505 | +0.657 |
+| 2 | 18.278 | 18.031 | −0.666 | +0.686 |
+| 3 | 18.795 | 18.772 | −0.600 | +1.415 |
+
+The planar interval starts with the active 960×540 child and includes the gap before the main viewport. The traced interval covers the main viewport alone. Its planar material was inactive and the static probe remained available. Each paired change subtracts the planar time at the same draw index before computing percentiles. Tracing lowered the median but lost at the paired p95 in all rounds. Keep both fallbacks.
+
+Engine peak video allocation fell by 60.85 MiB. Device samples at 0.5 s peaked at 1,989 MiB for every process. Each log carried eight `OpVectorExtractDynamic` notices. This isolates the viewport change with lighting enabled. Work outside the tagged intervals, total cost over Off, shoreline motion and live switching still need separate evidence.
