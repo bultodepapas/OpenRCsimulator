@@ -79,3 +79,18 @@ The Linux editor above passed extension API validation against the official beta
 On an isolated source project, native stage (104), replay (249) and session (368) checks passed with their native markers. A different custom executable was refused before loading the kernel. Repeating the staging operation on an occupied project was also refused. The oracle runs bind the kernel, harness and mirrored inputs. They do not certify every asset or the rendering configuration.
 
 This build gets `OpenRCNativeFireflies` from the kernel. Loading both implementations registered the class twice. A launch without the kernel can omit fireflies, so keep it out of cross-backend night comparisons. Production installation, package verification and default backend selection are unchanged.
+
+## Native chase replay
+
+[Flight measurements](hit-data-flight.json) · [Replay procedure](../../../../research/performance/raytracing/realism/README.md#hit-data-maps)
+
+On Uranio the RTX 3060 Ti drew 121 chase frames per arm at 1920×1080 with 4× MSAA. The native Stik simulated two seconds at 240 Hz. Four Full runs matched all 481 states from the Off recording, including the initial state. At ticks 0, 120, 240, 360 and 480 the camera transform, field of view and state matched exactly in all five runs. The 7,547-file source and asset inventory excluding `.godot` matched during the Off run and after the final run. It includes the explicit surface table override. All 7,381 tracked app files matched 7a37d45a3. The same editor passed 105 strict F2 checks and the separate 91-check valid geometry profile. No synchronization hazard or Vulkan validation error appeared.
+
+| Difference between consecutive variants | Changed RGB pixels per frame | Largest code difference |
+| --- | ---: | ---: |
+| Off to combined High | 1,528,325–1,545,645 | 182 |
+| Combined High to BC7 layers | 63–572 | 32 |
+| BC7 layers to BC7 with normal maps | 61–94 | 2 |
+| BC7 to RGBA8 with normal maps | 13–67 | 1 |
+
+All Full arms lit 166 instances at the sampled ticks. The packs served 34 instances and the UV1 data path bound 19 normals. The stock aircraft supplied no mapped roughness here. The small differences do not justify mandatory data descriptors or the larger colour pack. These are display comparisons in a chase view. They cannot establish mirror accuracy or real-time speed.

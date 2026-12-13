@@ -1,0 +1,684 @@
+{
+  "app": "7a37d45a3",
+  "editor_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+  "project_source_files": 7547,
+  "manifest_sha256": "ed6299c3f966db4504ad0cc87eeeed871d519810f38c6bb4073454f5d9247972",
+  "override_cfg": "[rendering]\nopenrc/ray_tracing/surface_table_probe=true\n",
+  "baked": {
+    "dirt_albedo.rgba8": "b0382911f542f3e0ea93f3ed0d01227ed02f25bd30e0034d43e3f304797fe9d9",
+    "grass_albedo.bc7": "d3a00711009c14c9646226537fd1a70f5d14f8764900db559b323bca88be769f",
+    "dirt_normal.bc7": "747845f705e557c0371143b15fe0a6039ae0de2196de339b18a888b2fcada191",
+    "arrays.json": "496104e5920f56d59afff9d0476c3d554c1e45775a3c3cd1f45e2bc89bc23d7c",
+    "carbon_roughness.bc7": "49a4d58791445654af07f55d56948adf24c42ccf167f25a85cae81aaadd22b63",
+    "stik_roughness.bc7": "9856c36e951083cc03ac510331f7f5d84f4b50a2d1b190257bd7f48d292449fe",
+    "carbon_albedo.bc7": "5c747dfb48de21aa37fdac2a5bf2e1c8e6975b52349b98c75a7e2fe16fd80005",
+    "dirt_roughness.rgba8": "81b21499b2f74184862a3ee66fc9167d042c3ca417712a43ddc7e0421c7a8b03",
+    "carbon_albedo.rgba8": "3ea16086119aff7268530fda299134e9218383c223ef76ec50624643c239321e",
+    "stik_albedo.rgba8": "436772c7dcb5d166e0687f4697cf2fe862bba0d589ac336c081aae25be92c1ae",
+    "grass_roughness.rgba8": "10fac300fa693079bac66cc3205d19ccfeabd583a11ad876ecc53579fb7a5aaf",
+    "dirt_normal.rgba8": "5858989067028afeed1b41008f8929c875b321ba1e7153af757b4efb833ba47c",
+    "carbon_roughness.rgba8": "9eeb6cc4eefd28c652d5ab33961121c1baa537ffd91968d6d7bb00ff1bec87bb",
+    "grass_normal.bc7": "8d1a72395750b6653e5bd56a8a654947bb38a072ee2e3630bef3dd7a2f979cf4",
+    "dirt_roughness.bc7": "d4600c3962e7c8cd40b79aefa83ef34edc6e190dcdf3b49d841f25ecf15e1ff6",
+    "dirt_albedo.bc7": "d0496b947ba6b62f1eb621520f498f227ea5a0d984f5783810d67ff84292724a",
+    "grass_normal.rgba8": "aa8798489c5479222effda9340b63a10b550054b2b023f0f170d38fd5679499b",
+    "grass_albedo.rgba8": "a81c401e8e855097555b2e22647d65b032586b2c63f0211ede1d718041ade5f8",
+    "carbon_normal.rgba8": "a50b88074049870bb0bbae71317e1279a07ce0e20f56a07728c4e966df1fefd5",
+    "carbon_normal.bc7": "2c643c9c531c2a8c94f09a2920aa3a7e73b76c28bb458a5bc74979a3cb7bed9f",
+    "stik_albedo.bc7": "dcddcb21ce5ab78996cfcc749cbbb4c2b52125697643204cd4190b6a67b6e57a",
+    "stik_normal.bc7": "7590833dc32544dfaac11db972c0f73c23834284f4e918d30a131de2d09f869c",
+    "grass_roughness.bc7": "dc02c9393b46c65eb62f01e60e6a1a8449c98ae243abbe761b72954479b1353b",
+    "stik_normal.rgba8": "8af34605d5bf9837e95ebbfb8b9fb979bcf85dfdbf32bcef21f8a2f88884dc33",
+    "stik_roughness.rgba8": "32fa57d3b65c88e117d1cadca588f6bea4bdba583d0d833d0d95bb5633f6267f"
+  },
+  "runs": {
+    "off": {
+      "frames": 121,
+      "tape_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "source_sha256": "",
+      "matched": 0,
+      "hit_data_requested": true,
+      "arguments": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=off"
+      ],
+      "report_sha256": "926dcdc4214178e7f1ba2305f646723c454ab4233d1fa0d202f94bcd32ef400c",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "2548dc31c0b5f596d8d2fc4bdc5ac0c51ed8d43a9d07e7ebedfe7e352c2e4b38",
+          "flags": 0,
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "lit": 0,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "2e63255fc0a1ca2a9b8c080963efbb69209b7333e5dd317d23b4ccf03ec84376",
+          "flags": 0,
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "lit": 0,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "f3c93534f38008e5359ebb88fae37b327e3a4a172cb1e116effe72c238f081e7",
+          "flags": 0,
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "lit": 0,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "c298932f1d6d840b31674ec8555f981b433a1edc297d8a2ae2aa1eec2dd3f7f7",
+          "flags": 0,
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "lit": 0,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "233af3b2ef7d1e9062f9b9f5ab81a993daa92237e1b29c59d82c204de0a141be",
+          "flags": 0,
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "lit": 0,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        }
+      ]
+    },
+    "control": {
+      "frames": 121,
+      "tape_sha256": "4491fb27d7f22afb63e86740535c84d7c3f23094177391622eb5b6e7cbf4df0b",
+      "source_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "matched": 481,
+      "hit_data_requested": true,
+      "arguments": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined"
+      ],
+      "report_sha256": "a991b5f0cfb5bfa2d11bd404fbbae3cb3ea7203ae9617b4277c1f06233b64aa1",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "f8437a0233df5a450645bcc2c6848c320a4bdca3fcd1e22d863aa0c6865b6f85",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "a0207485f7b98908145acfc0cf84e228895d63c93d4352fc0c1da8f4f0ad2c49",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "d6b4f6e9a456eae9a28503f6f9d292d89333717aaf330b0ca916aba44c63ec72",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "40e54027f76864dc0133d1b00ee946d00b1b92d18666097b80eb601198fb36fb",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "9a8dd60bf4f1e5687e8b61478ce3504e0b23d0448a9c9db5ae049795296daf28",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 0,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        }
+      ]
+    },
+    "bc7": {
+      "frames": 121,
+      "tape_sha256": "760e6b4d375f370db6b8dce9a3b779654ce1bb71f9f9078e90a6db6447106a79",
+      "source_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "matched": 481,
+      "hit_data_requested": true,
+      "arguments": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined",
+        "--rt_baked=bc7"
+      ],
+      "report_sha256": "de8c7630a1b9e4042e04bb5cc555ca82a7e6fdc00d2999ed910308d7e252a2fa",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "a39e5de2414e1e366f9883054c3c00c47970091b903b2f8b56c3826abd54daae",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "a188f7f4a798f33d18d3012a9cd3c127d41203e696994671ab4dcd0258b78011",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "d2464df4fee1f6965590394ec9f29842618faf682da8cc500fa8ff53e0c92d2d",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "2e11fa62973b198b2f9169ea8755eaf6f25f5457e150f0d245996ab43b60b62f",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "2d472173b6e6c4a6c605266cf9e93a273e428f9d069b341e2cccc6b81c35d1b2",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        }
+      ]
+    },
+    "rgba": {
+      "frames": 121,
+      "tape_sha256": "9212adc25d51e36e00b7895e228180eb1c5d4c56be61cd4878d042313911cc22",
+      "source_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "matched": 481,
+      "hit_data_requested": true,
+      "arguments": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined",
+        "--rt_baked=rgba8"
+      ],
+      "report_sha256": "9996f6c22de57453a2344632350f4630079638c5fecfd7a23c04348964a36f44",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "d0607576ec4385f4e47d8739024a00645ee2b3768146f54f77195c47cfe6ea92",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "42ba53a7e371e0316676f0cccd4e08f7f0719887043ef7c5ed23284d64520eae",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "739b6c41bcec73ad08206e2591c570a3f3851bdf87197ff5c9dec71645dc75e5",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "5220adf3ffa8cc76255001dac0c65055811744295a153035edb6bc494c9be9d3",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "1f89c4fff0b13e5adbe4c9ad4157c8e5cf11986bf7a6ca1c94e7ab52c12f73c8",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 19,
+          "roughness_maps": 0
+        }
+      ]
+    },
+    "layer": {
+      "frames": 121,
+      "tape_sha256": "81c6774e7f9f58e9364803840f581078ec93e77adce8c338adcf1fe62f1a717f",
+      "source_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "matched": 481,
+      "hit_data_requested": false,
+      "arguments": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined",
+        "--rt_baked=bc7"
+      ],
+      "report_sha256": "ec791a8984345bd2f5cfdc528b1a3a9a8758804187d7d7e4d3a36f2bfd9dabfe",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "d836cc0d646b84651c89583821cea85698d5596605dd10057b1024683ec87937",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "431f076c6cdf63ca6bf8f8c3de9103963e2a9420ffd99bb31111477507d48e17",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "cd7e29b63ca29e7d87437ad4e7abbdaff01bee640270d040ae5a0d12d2c67cc3",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "65c6c3c289a6ae7a110c139e464ce61e54688d84f8609cd7bf5090d7d8636731",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "664ad03319831a4eb6daeae558592a6a6215d3bee110399c16d580062afa8d7d",
+          "flags": 3389128,
+          "rays": [
+            16,
+            4,
+            1
+          ],
+          "lit": 166,
+          "baked": 34,
+          "normal_maps": 0,
+          "roughness_maps": 0
+        }
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "reference": "off",
+      "trial": "control",
+      "frames": [
+        {
+          "tick": 0,
+          "changed": 1545645,
+          "above_three": 884073,
+          "peak_code": 155,
+          "center_changed": 224667
+        },
+        {
+          "tick": 120,
+          "changed": 1540905,
+          "above_three": 878306,
+          "peak_code": 144,
+          "center_changed": 225092
+        },
+        {
+          "tick": 240,
+          "changed": 1531085,
+          "above_three": 870347,
+          "peak_code": 182,
+          "center_changed": 225242
+        },
+        {
+          "tick": 360,
+          "changed": 1528325,
+          "above_three": 874813,
+          "peak_code": 142,
+          "center_changed": 225803
+        },
+        {
+          "tick": 480,
+          "changed": 1533241,
+          "above_three": 889724,
+          "peak_code": 143,
+          "center_changed": 226712
+        }
+      ]
+    },
+    {
+      "reference": "control",
+      "trial": "layer",
+      "frames": [
+        {
+          "tick": 0,
+          "changed": 572,
+          "above_three": 10,
+          "peak_code": 17,
+          "center_changed": 572
+        },
+        {
+          "tick": 120,
+          "changed": 432,
+          "above_three": 13,
+          "peak_code": 15,
+          "center_changed": 432
+        },
+        {
+          "tick": 240,
+          "changed": 228,
+          "above_three": 8,
+          "peak_code": 12,
+          "center_changed": 228
+        },
+        {
+          "tick": 360,
+          "changed": 63,
+          "above_three": 4,
+          "peak_code": 32,
+          "center_changed": 63
+        },
+        {
+          "tick": 480,
+          "changed": 83,
+          "above_three": 0,
+          "peak_code": 3,
+          "center_changed": 33
+        }
+      ]
+    },
+    {
+      "reference": "layer",
+      "trial": "bc7",
+      "frames": [
+        {
+          "tick": 0,
+          "changed": 61,
+          "above_three": 0,
+          "peak_code": 2,
+          "center_changed": 26
+        },
+        {
+          "tick": 120,
+          "changed": 73,
+          "above_three": 0,
+          "peak_code": 2,
+          "center_changed": 29
+        },
+        {
+          "tick": 240,
+          "changed": 77,
+          "above_three": 0,
+          "peak_code": 2,
+          "center_changed": 36
+        },
+        {
+          "tick": 360,
+          "changed": 75,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 28
+        },
+        {
+          "tick": 480,
+          "changed": 94,
+          "above_three": 0,
+          "peak_code": 2,
+          "center_changed": 39
+        }
+      ]
+    },
+    {
+      "reference": "bc7",
+      "trial": "rgba",
+      "frames": [
+        {
+          "tick": 0,
+          "changed": 67,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 67
+        },
+        {
+          "tick": 120,
+          "changed": 65,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 65
+        },
+        {
+          "tick": 240,
+          "changed": 24,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 24
+        },
+        {
+          "tick": 360,
+          "changed": 18,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 18
+        },
+        {
+          "tick": 480,
+          "changed": 13,
+          "above_three": 0,
+          "peak_code": 1,
+          "center_changed": 11
+        }
+      ]
+    }
+  ]
+}
