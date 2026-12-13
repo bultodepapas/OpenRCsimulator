@@ -1,0 +1,35 @@
+diff --git a/servers/rendering/rendering_device.cpp b/servers/rendering/rendering_device.cpp
+index 0760235..1536ef4 100644
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -373,8 +373,16 @@ RID RenderingDevice::blas_create(Span<AccelerationStructureGeometry> p_geometrie
+ 		Buffer *vertex_buffer = vertex_buffer_owner.get_or_null(rd_geometry.vertex_buffer);
+ 		ERR_FAIL_NULL_V(vertex_buffer, RID());
+ 
+-		ERR_FAIL_COND_V_MSG((rd_geometry.vertex_offset + rd_geometry.vertex_count * rd_geometry.vertex_stride) > vertex_buffer->size, RID(), "The specified vertex offset and count are outside the range of the vertex buffer.");
++		// Validate before the driver asks for a buffer device address.
++		ERR_FAIL_COND_V_MSG(!vertex_buffer->usage.has_flag(RDD::BUFFER_USAGE_DEVICE_ADDRESS_BIT) ||
++						!vertex_buffer->usage.has_flag(RDD::BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT),
++				RID(), "BLAS vertex buffers require device address and build input usage.");
+ 		ERR_FAIL_COND_V_MSG(rd_geometry.vertex_format >= DataFormat::DATA_FORMAT_MAX, RID(), "An invalid vertex format was specified.");
++		const uint32_t position_bytes = get_format_vertex_size(rd_geometry.vertex_format);
++		ERR_FAIL_COND_V_MSG(!rd_geometry.vertex_count || !position_bytes || rd_geometry.vertex_stride < position_bytes, RID(), "Invalid BLAS vertex count, format or stride.");
++		// A padded layout need only contain the position of its final vertex.
++		const uint64_t vertex_end = rd_geometry.vertex_offset + uint64_t(rd_geometry.vertex_count - 1) * rd_geometry.vertex_stride + position_bytes;
++		ERR_FAIL_COND_V_MSG(vertex_end > vertex_buffer->size, RID(), "The specified vertex offset and count are outside the range of the vertex buffer.");
+ 
+ 		rdd_geometry.vertex_buffer = vertex_buffer->driver_id;
+ 		rdd_geometry.vertex_offset = rd_geometry.vertex_offset;
+@@ -395,7 +403,11 @@ RID RenderingDevice::blas_create(Span<AccelerationStructureGeometry> p_geometrie
+ 			ERR_FAIL_NULL_V(index_buffer, RID());
+ 
+ 			uint32_t index_stride = (index_buffer->format == INDEX_BUFFER_FORMAT_UINT32 ? sizeof(uint32_t) : sizeof(uint16_t));
+-			ERR_FAIL_COND_V_MSG((rd_geometry.index_offset + rd_geometry.index_count * index_stride) > index_buffer->size, RID(), "The specified index offset and count are outside the range of the index buffer.");
++			ERR_FAIL_COND_V_MSG(!index_buffer->usage.has_flag(RDD::BUFFER_USAGE_DEVICE_ADDRESS_BIT) ||
++							!index_buffer->usage.has_flag(RDD::BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT),
++					RID(), "BLAS index buffers require device address and build input usage.");
++			const uint64_t index_end = rd_geometry.index_offset + uint64_t(rd_geometry.index_count) * index_stride;
++			ERR_FAIL_COND_V_MSG(!rd_geometry.index_count || rd_geometry.index_offset % index_stride || index_end > index_buffer->size, RID(), "Invalid BLAS index count, alignment or span.");
+ #ifdef DEBUG_ENABLED
+ 			ERR_FAIL_COND_V_MSG(index_buffer->max_index != 0xFFFFFFFF && index_buffer->max_index >= rd_geometry.vertex_count, RID(), "The index buffer contains an index that is outside the specified vertex range.");
+ #endif

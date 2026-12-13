@@ -78,6 +78,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
 
+[Full F2 validation](../research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) now rejects malformed BLAS inputs before driver access. Uranio passed 105 checks with no Vulkan validation errors.
+
 ## 5. Phase 1: repair the inputs
 
 ### 1a. Give the sky and field separate roles

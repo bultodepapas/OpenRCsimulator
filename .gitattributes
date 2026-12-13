@@ -391,3 +391,4 @@
 /research/performance/raytracing/realism/h5-solid-cutouts.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/n2-cluster-sampling.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-secondary-coat.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/v1-geometry-validation.patch text eol=lf -whitespace

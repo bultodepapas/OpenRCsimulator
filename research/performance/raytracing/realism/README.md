@@ -261,3 +261,5 @@ The names apply only to explicit Full requests with the engine caster scene. Ind
 ## Secondary clearcoat
 
 [The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)
+
+The [geometry guard](v1-geometry-validation.patch) runs before BLAS creation. On this lane only, run F2 with `--strict-geometry` and Khronos synchronization validation. Omit `--surface-validation` to exercise invalid descriptors. Check [the full control](../../../../docs/research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) separately from the assertion count.

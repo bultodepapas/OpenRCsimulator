@@ -1,0 +1,127 @@
+{
+  "renderer": "Vulkan Forward+, with Khronos synchronization validation",
+  "fixture": "f2_known_answer/f2_fixture.gd",
+  "patch_sha256": "91768b2c9811e8d032c22c692c766ab42f458b03c90d71eccc4c4daec592f2a0",
+  "runs": [
+    {
+      "started_utc": "2026-12-13T18:28:58Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3ecf6c0c23954b3ac093d8974b1ae92af71c12352560bfb4b8b66046296b1fe3",
+      "engine_exit": 0,
+      "user_argument": "",
+      "passed": 92,
+      "negative": [
+        {
+          "case": "vertex buffer without build-input usage",
+          "rejected_at_create": false
+        },
+        {
+          "case": "zero vertex count",
+          "rejected_at_create": false
+        },
+        {
+          "case": "vertex count beyond the buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "stride smaller than the vertex",
+          "rejected_at_create": false
+        },
+        {
+          "case": "vertex offset beyond the buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "32-bit span wrap (offset 0xfffffff4, 3 vertices, stride 12, 64-byte buffer)",
+          "rejected_at_create": false
+        },
+        {
+          "case": "index count not a multiple of three",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index count beyond the index buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index value beyond the vertex count (not detectable without reading indices)",
+          "rejected_at_create": true
+        }
+      ],
+      "vuids": [
+        "VUID-VkBufferDeviceAddressInfo-buffer-02601"
+      ],
+      "sync_hazards": 0
+    },
+    {
+      "started_utc": "2026-12-13T18:36:22Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+      "engine_exit": 0,
+      "user_argument": "--strict-geometry",
+      "passed": 105,
+      "negative": [
+        {
+          "case": "vertex buffer without build-input usage",
+          "rejected_at_create": true
+        },
+        {
+          "case": "zero vertex count",
+          "rejected_at_create": true
+        },
+        {
+          "case": "vertex count beyond the buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "stride smaller than the vertex",
+          "rejected_at_create": true
+        },
+        {
+          "case": "vertex offset beyond the buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "32-bit span wrap (offset 0xfffffff4, 3 vertices, stride 12, 64-byte buffer)",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index count not a multiple of three",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index count beyond the index buffer",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index value beyond the vertex count (not detectable without reading indices)",
+          "rejected_at_create": true
+        },
+        {
+          "case": "index buffer without build-input usage",
+          "rejected_at_create": true
+        },
+        {
+          "case": "zero index count",
+          "rejected_at_create": true
+        },
+        {
+          "case": "unaligned index offset",
+          "rejected_at_create": true
+        },
+        {
+          "case": "device address without build-input usage",
+          "rejected_at_create": true
+        },
+        {
+          "case": "build input without device address",
+          "rejected_at_create": true
+        }
+      ],
+      "vuids": [],
+      "sync_hazards": 0
+    }
+  ]
+}
