@@ -5,7 +5,7 @@ using namespace metal;
 struct Draw {
     float4 vertices[3], light, eye;
     uint4 flags;
-    float4 inset;
+    float4 inset, cascade;
 };
 struct Varying {
     float4 clip [[position]];
@@ -22,7 +22,7 @@ float2 plane(float3 p, constant Draw& d) {
     return float2(dot(p.xy, float2(d.light.y, -d.light.x)), p.z);
 }
 float3 projection(float3 p, constant Draw& d) {
-    return 0.5 + float3(plane(p,d)/d.light.z, -dot(p.xy,d.light.xy)/d.light.w);
+    return 0.5 + float3((plane(p,d)-d.cascade.xy)/d.light.z, -dot(p.xy,d.light.xy)/d.light.w);
 }
 // Metal viewport Y is inverted relative to the positive-height Vulkan viewport.
 float4 clipSpace(float2 xy, float z) { return float4(xy.x,-xy.y,z,1); }
@@ -68,17 +68,26 @@ fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
         float2 w = 1-abs(delta);
         if (ref <= map.read(uint2(tap))+0.000002) v += width == 1 ? 1.0 : w.x*w.y;
     }
+    float2 layers = float2(-1);
     if (d.inset.z > 0) {
         float2 uv = (plane(in.world,d)-d.inset.xy)/d.inset.z+0.5;
         if (all(uv >= 0) && all(uv < 1)) {
             float n = float(actor.get_width());
             float2 t = uv*n;
             float ref = p.z+slope*d.inset.z*(floor(t.x)+0.5-t.x)/n;
-            if (ref > actor.read(uint2(t))+0.000002) v = 0;
+            float farZ = actor.read(uint2(t));
+            if (d.flags.w == 6) farZ = map.read(uint2(texel));
+            float other = ref <= farZ+0.000002 ? 1.0f : 0.0f;
+            if (d.flags.w >= 5) {
+                layers = float2(farZ, smoothstep(d.cascade.z,d.cascade.w,16.0f-in.world.y));
+                if (d.flags.w == 7) layers.y = step(0.5f,layers.y);
+                v = mix(v,other,layers.y);
+            } else v *= other;
         }
     }
     Pixel result = lit(in.role,d,map.read(uint2(texel)),v,mix(1.0f,v,d.inset.w));
     if (d.flags.w >= 2) result.linear.g = receiver.y;
+    if (d.flags.w >= 5) result.linear.gb = layers;
     return result;
 }
 

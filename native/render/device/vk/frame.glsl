@@ -6,6 +6,7 @@ layout(push_constant) uniform Draw {
     vec4 eye;      // centre XZ, signed inverse width and height
     uvec4 flags;   // surface ID, submission stamp, use PCF, fault injection
     vec4 inset;    // actor centre in light plane, span (0 disables), shadow strength
+    vec4 cascade;  // first centre and positive depth overlap interval
 } draw;
 
 vec2 planeCoordinates(vec3 p) {
@@ -13,7 +14,7 @@ vec2 planeCoordinates(vec3 p) {
 }
 
 vec3 lightPosition(vec3 p) {
-    return vec3(planeCoordinates(p) / draw.light.z, -dot(p.xy, draw.light.xy) / draw.light.w) + 0.5;
+    return vec3((planeCoordinates(p) - draw.cascade.xy) / draw.light.z, -dot(p.xy, draw.light.xy) / draw.light.w) + 0.5;
 }
 
 vec2 actorUV(vec3 p) {

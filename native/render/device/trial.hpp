@@ -1,5 +1,6 @@
 #pragma once
 #include "scene_v1.hpp"
+#include "../shadows/core/cascades.hpp"
 #include "extent.hpp"
 #include "stik_check.hpp"
 #include <string_view>
@@ -14,9 +15,10 @@ struct Draw {
     float vertices[3][4], light[4], eye[4];
     uint32_t flags[4];
     float inset[4];
+    float cascade[4]; // near centre, overlap start and end (positive camera depth)
 };
 inline std::string_view tape_digest(std::string_view mode) {
-    return mode=="section" ? "9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6"
+    return mode=="section" || mode=="cascade" ? "9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6"
                            : "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4";
 }
 constexpr size_t maxProbes = 128;
@@ -32,6 +34,7 @@ struct Probe {
 struct Trial {
     Draw draw{};
     std::vector<Probe> probes;
+    double roofWeight{};
     // Analytic camera and light intersections on four cuts. Sample well
     // inside each edge so footprint and hard-map comparisons are unambiguous.
     void section(unsigned index) {
@@ -56,6 +59,45 @@ struct Trial {
                                   int((.5+(z-draw.eye[1])*draw.eye[3])*outputHeight),id,blocked,false,h});
             }
         }
+    }
+    // The primary view is orthographic, looking down from y=16. Use a
+    // common conservative Z range and different XY fits for the two maps.
+    void fit_layers(const Frame& frame, unsigned index, unsigned view, std::string_view fault) {
+        const double sign = view==1 ? -1 : 1;
+        const double width=index==15 ? 16 : 8;
+        const double height=width*outputHeight/outputWidth;
+        // Move the overlap across the roof and pan in fixed increments.
+        const double shift=index==15 ? 0 : (int(index%5)-2)*.075;
+        if (index!=15) {
+            draw.eye[0]=(int(index)-7)*.0625f;
+            draw.eye[1]=0;
+            draw.eye[2]=float(sign/(2*width));
+            draw.eye[3]=float(sign/(2*height));
+            section(index);
+        }
+        const core::Lens lens{-width,width,-height,height,11+shift,17+shift,true};
+        const core::Camera camera{{draw.eye[0],16,draw.eye[1]},{sign,0,0},{0,0,sign},{0,-1,0}};
+        std::array<Point,12> bounds{};
+        size_t count=0;
+        for (const auto& t : frame.triangles)
+            if (t.casts) for (Point p : {t.a,t.b,t.c}) bounds.at(count++)=p;
+        const auto casters=std::span(bounds).first(count);
+        for (unsigned i=0; i<2; ++i) {
+            const unsigned size=i ? 512 : 1024;
+            const auto layers=core::fit(lens,camera,frame.light,{2,0,18,18,{size,2,0,.125}},casters);
+            core::pack(layers,i,{},casters);
+            const auto roof=core::select(layers,14.);
+            roofWeight=roof.first==1 ? 1. : roof.weight;
+            const auto& layer=layers.slices[i];
+            if (layer.z0<-64 || layer.z1>64) throw std::runtime_error("depth outside fixed span");
+            float* centre=i ? draw.inset : draw.cascade;
+            centre[0]=float(layer.centreU);
+            centre[1]=float(layer.centreV);
+            (i ? draw.inset[2] : draw.light[2])=float(size*layer.pitch);
+            draw.cascade[2]=float(layers.slices[1].expandedBegin);
+            draw.cascade[3]=float(layers.slices[0].expandedEnd);
+        }
+        draw.flags[3]=fault=="layer" ? 6u : fault=="overlap" ? 7u : 5u;
     }
     Trial() = default;
     Trial(const Frame &frame, uint32_t index, uint32_t view) {
@@ -129,22 +171,24 @@ struct Trial {
 
     // Trace through the centre of the world texel addressed by this camera pixel.
     // Only horizontal, axis-aligned rectangular pairs occur in the pinned shelter.
-    double world_depth(const Frame& frame, Probe p, bool snap) const {
+    double world_depth(const Frame& frame, Probe p, bool snap, bool farLayer=false) const {
         const double x = draw.eye[0] + ((p.x+.5)/outputWidth-.5)/draw.eye[2];
         const double z = draw.eye[1] + ((p.y+.5)/outputHeight-.5)/draw.eye[3];
         const auto light = frame.light;
         const double height = p.id == 2 ? 2. : p.id == 4 ? .01 : p.height;
-        auto centre = [](double u) { return (std::floor(u*32)+.5)/32; };
-        const double u = centre(x*light.y-height*light.x), v = centre(z);
+        const double pitch = farLayer ? draw.inset[2]/512. : draw.light[2]/1024.;
+        const auto* shift = farLayer ? draw.inset : draw.cascade;
+        auto centre = [&](double u, double c) { return c+(std::floor((u-c)/pitch)+.5)*pitch; };
+        const double u = centre(x*light.y-height*light.x,shift[0]), v = centre(z,shift[1]);
         double nearest = 1;
         for (const auto& t : frame.triangles) {
-            if (!t.casts || (draw.inset[2] > 0 && t.id == 3)) continue;
+            if (!t.casts || (draw.flags[3]<5 && draw.inset[2] > 0 && t.id == 3)) continue;
             const double y = t.a.y, left = std::min({t.a.x,t.b.x,t.c.x}), right = std::max({t.a.x,t.b.x,t.c.x});
             // A rasterizer may interpolate from endpoints snapped to 1/256 texel.
-            // The world projection has 32 texels per metre. Keep vertex Z unchanged.
+            // Keep vertex Z unchanged.
             auto projected = [&](double edge) {
                 const double q = edge*light.y-y*light.x;
-                return snap ? std::round(q*8192)/8192 : q;
+                return snap ? shift[0]+std::round((q-shift[0])*256/pitch)*pitch/256 : q;
             };
             const double a = projected(left), b = projected(right);
             if (u < a || u > b || v < std::min({t.a.z,t.b.z,t.c.z}) || v > std::max({t.a.z,t.b.z,t.c.z})) continue;
@@ -155,8 +199,11 @@ struct Trial {
     }
 
     void check(const Frame& frame, const float *pixels, bool off, bool dark) const {
-        const bool sectionMode = draw.flags[3]>=2;
+        const bool sectionMode = draw.flags[3]>=2, layered = draw.flags[3]>=5;
         if (sectionMode) std::cout << " cut_samples=" << probes.size();
+        if (layered) std::cout << " near_pitch=" << draw.light[2]/1024 << " far_pitch=" << draw.inset[2]/512
+                               << " overlap=" << draw.cascade[2] << "," << draw.cascade[3]
+                               << " roof_weight=" << roofWeight;
         for (const auto &p : probes) {
             const float visibility = off || !p.blocked ? 1.f : (p.edge && draw.flags[2] ? 0.5f-1.5f*5*32/outputWidth : 0.f);
             const float gray = .125f + (dark ? 0.f : 1.f - draw.inset[3] * (1.f - visibility));
@@ -165,10 +212,17 @@ struct Trial {
                       << pixels[5];
             if (pixels[3] != float(16 * draw.flags[1] + p.id))
                 throw std::runtime_error("wrong surface or stale stamp");
-            if (sectionMode && !(std::abs(pixels[1]-p.height) < 1e-5))
+            if (layered) {
+                const double farIdeal=world_depth(frame,p,false,true), farRaster=world_depth(frame,p,true,true);
+                if (!(std::min(std::abs(pixels[1]-farIdeal),std::abs(pixels[1]-farRaster)) < 2e-6))
+                    throw std::runtime_error("far cascade depth mismatch");
+                const double weight=p.id==2 ? roofWeight : p.id==3 ? 0 : 1;
+                if (!(std::abs(pixels[2]-weight)<1e-5))
+                    throw std::runtime_error("cascade weight mismatch");
+            } else if (sectionMode && !(std::abs(pixels[1]-p.height) < 1e-5))
                 throw std::runtime_error("receiver height mismatch");
             for (int i = 0; i < 3; ++i)
-                if ((!sectionMode || i!=1) && !(std::abs(pixels[i] - expected[i]) < 1e-5f))
+                if ((!sectionMode || i!=1) && (!layered || i!=2) && !(std::abs(pixels[i] - expected[i]) < 1e-5f))
                     throw std::runtime_error("linear light mismatch");
             if (!(pixels[4] >= 0 && pixels[4] <= 1 && std::abs(pixels[5] - visibility) < 1e-5f))
                 throw std::runtime_error("depth or visibility mismatch");
@@ -245,6 +299,10 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         // The low-sun and 5 m views retain their runway probes.
         if (i!=15 && view!=2) trial.section(i);
         trial.draw.flags[3] = fault=="flat" ? 3u : fault=="frozen" ? 4u : 2u;
+    }
+    if (mode=="cascade") {
+        trial.fit_layers(frame,i,view,fault);
+        return true;
     }
     return actorPass;
 }

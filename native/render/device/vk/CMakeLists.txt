@@ -14,7 +14,7 @@ function(lab_shader name source)
 endfunction()
 
 add_executable(shadow_lab lab.cpp ../stik_check.cpp)
-target_link_libraries(shadow_lab PRIVATE scene_v1 Vulkan::Vulkan glfw)
+target_link_libraries(shadow_lab PRIVATE shadow_core Vulkan::Vulkan glfw)
 target_compile_definitions(shadow_lab PRIVATE LAB_SHADERS="${CMAKE_CURRENT_BINARY_DIR}")
 lab_shader(stik_depth stik.vert -DLIGHT_PASS)
 lab_shader(stik_eye stik.vert)
