@@ -23,6 +23,9 @@ func _run() -> void:
 	app.user_args = PackedStringArray()
 	root.add_child(app)
 	await ui.settle()
+	app.set_aircraft("extra-300-electric")
+	app.home.set_battery_mode("pack")
+	check("source aircraft uses a finite pack", app.home.battery_mode == "pack")
 	var preferred: Dictionary = app.preferences.duplicate(true)
 	for direction in ["east", "west"]:
 		app.home.landing_practice_button.pressed.emit()

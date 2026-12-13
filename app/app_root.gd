@@ -1941,7 +1941,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if (has_home or is_random) and not lesson and not helicopter_route and imported_landscape.is_empty():
 		flight.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: Home's launches fly trimmed for 50 % throttle
 	if "battery_mode" in flight: # BAT-13: Home's battery choice; random and direct routes use the aircraft default or --battery=
-		flight.battery_mode = chosen_battery if has_home and not is_random else ""
+		flight.battery_mode = chosen_battery if has_home and not is_random and not lesson else ""
 	if "fuel_start_fill" in flight: # FUEL-07: Home's fuel choice; random and direct routes start full or use --fuel=
 		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=
@@ -2009,6 +2009,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		var accepted: Dictionary = flight.bind_scenario(request)
 		if not accepted.ok:
 			flight.startup_error = "; ".join(accepted.errors)
+	if lesson and flight.startup_error.is_empty() and not (staged and _loading_cancelled):
+		_attach_statistics(flight)
+		if not statistics_service.observing(flight.session):
+			flight.startup_error = tr("Landing practice needs writable local flight history.")
 	if has_home and not flight.startup_error.is_empty():
 		var reason: String = flight.startup_error
 		if staged: _remove_flight_loading_screen()
@@ -2075,7 +2079,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		screens.set_session(flight.session)
 		if lesson:
 			flight.session.hold("landing_briefing")
-		_attach_statistics(flight)
+		else:
+			_attach_statistics(flight)
 		if lesson:
 			statistics_service.landing_attempt = flight.landing_attempt
 			flight.landing_attempt.finished.connect(_landing_result_ready.bind(flight), CONNECT_DEFERRED)

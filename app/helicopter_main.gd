@@ -759,6 +759,7 @@ func _write_trace(args: Dictionary) -> void:
    return
  if recorder.trace.row_count()!=ticks+1: get_tree().quit(1); return
  var error: Error=recorder.stop(str(args.trace))
+ if error==OK: print("helicopter trace backend: ",JSON.stringify(session.stage_backend_status()))
  get_tree().quit(error)
 
 func _request_restart() -> void:

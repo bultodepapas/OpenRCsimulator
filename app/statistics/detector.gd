@@ -97,6 +97,10 @@ func configure(profile: Dictionary, air_start: bool = false) -> void:
 	_clear_hop()
 
 
+func last_observed_tick() -> int:
+	return _last_tick
+
+
 func continuity_lost() -> bool:
 	return _continuity_lost
 

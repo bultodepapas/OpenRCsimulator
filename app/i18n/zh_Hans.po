@@ -14267,3 +14267,66 @@ msgstr "预览新显卡设置"
 
 msgid "Undo GPU settings change"
 msgstr "撤销显卡设置更改"
+
+msgid "Landing practice"
+msgstr "着陆练习"
+
+msgid "Fly eastbound"
+msgstr "向东飞行"
+
+msgid "Fly westbound"
+msgstr "向西飞行"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "驾驶 Ugly Stik 在俱乐部跑道上着陆并停稳。无风，速度 12 米/秒，高度 6 米。"
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "已就位于最后进近航段。选择“继续”接管操纵。"
+
+msgid "Retry same conditions"
+msgstr "以相同条件重试"
+
+msgid "Free flight"
+msgstr "自由飞行"
+
+msgid "Full stop. You held the runway."
+msgstr "完全停稳。飞机始终保持在跑道上。"
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "触地复飞。试着保持滑跑直至停稳。"
+
+msgid "The model left the runway again."
+msgstr "飞机触地后又弹离了跑道。"
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "飞机已停稳，但有机轮在跑道外触地。请对准中线。"
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "飞机已停止，但未确认起落架稳定受控地接地。"
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "飞机坠毁。请先查看事故详情，再重试。"
+
+msgid "An incident interrupted the landing."
+msgstr "着陆因事故中断。"
+
+msgid "Attempt interrupted."
+msgstr "本次尝试已中断。"
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "接地点距跑道入口 %.1f 米，在中线右侧 %+.1f 米。"
+
+msgid "Landing practice needs writable local flight history."
+msgstr "着陆练习需要能写入本地飞行记录。"
+
+msgid "Flight log incomplete"
+msgstr "飞行日志不完整"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "记录已停止。文件保留在磁盘上，完整的数据包可能可以恢复。"
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "飞行日志不完整。文件保留在 %s。再次选择试飞以继续。"
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "轨迹录制 %.1f 秒 · T 停止"

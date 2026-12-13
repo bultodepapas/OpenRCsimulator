@@ -19,6 +19,8 @@ var angular_motion: float
 var wave_slope := 0.0
 var wave_speed := 0.0
 var highest: float
+var _down_at_start: PackedFloat64Array
+var _vertical_clearance: float
 var _remaining_cells := MAX_CELLS
 
 func _init(definition: Dictionary, previous: PackedFloat64Array, current: PackedFloat64Array,
@@ -40,11 +42,14 @@ func _init(definition: Dictionary, previous: PackedFloat64Array, current: Packed
 	angular_motion = 2.0 * sqrt(2.0 * difference_sq)
 	time_a = start_time
 	time_b = end_time
-	highest = float(lake.water_level_down_m) - float(lake.wave_bounds.max_amplitude_m)
+	highest = float(lake.water_level_down_m)
+	_down_at_start = M.q_rotate(M.q_conj(qa), M.v3(0, 0, 1))
 	for wave: Dictionary in lake.waves:
+		highest -= float(wave.amplitude_m)
 		# The shore fade is smoothstep(distance/fade), whose largest slope is 1.5/fade.
 		wave_slope += wave.amplitude_m * (TAU / wave.wavelength_m + 1.5 / lake.wave_bounds.shore_fade_m)
 		wave_speed += wave.amplitude_m * TAU / wave.period_s
+	_vertical_clearance = highest - Lake.CONTACT_EPSILON_M - maxf(start[2], finish[2])
 
 static func clear_of_lake(definition: Dictionary, previous: PackedFloat64Array, current: PackedFloat64Array,
 		reach: float) -> bool:
@@ -77,8 +82,15 @@ func disc(hub: PackedFloat64Array, axis: PackedFloat64Array, radius: float, thic
 ## shoreline. Clipping a disc uses u²+v² <= 1, including during subdivision.
 func _search(center: PackedFloat64Array, axes: Array, circular: bool) -> Result:
 	var reach := M.norm(center)
+	# The support of the enclosing box bounds the disc too. Any point's further
+	# descent due to rotation is at most its distance from the origin times the
+	# bounded angular path. Level overflights can discard every part here.
+	var down_support := M.dot(_down_at_start, center)
 	for axis: PackedFloat64Array in axes:
 		reach += M.norm(axis)
+		down_support += absf(M.dot(_down_at_start, axis))
+	if down_support + angular_motion * reach < _vertical_clearance:
+		return Result.CLEAR
 	# Check the lowest oriented point at each end before searching grazing boundaries.
 	if _deepest_wet(start, qa, time_a, center, axes, circular) or _deepest_wet(finish, qb, time_b, center, axes, circular):
 		return Result.HIT

@@ -56,11 +56,21 @@ func _test_shape_sweeps() -> void:
 	var across := level.duplicate(); across[1] = 180.0
 	_check("fast chord crossing two shores hits water", Sweep.new(calm, level, across, 0, 1.0/240).point(hub) == Sweep.Result.HIT)
 	_check("submerged height outside the shore stays clear", Sweep.new(calm, across, across, 0, 0).box(hub,M.v3(0.1,0.1,0.1)) == Sweep.Result.CLEAR)
+	# The shore vertex at N140 E130 and its two adjoining edges bound a 1.12 mm wet chord here.
+	var skim_start := level.duplicate()
+	var skim_end := across.duplicate()
+	skim_start[0] = 139.9999; skim_end[0] = 139.9999; skim_start[1] = 75.0
+	_check("105 m sweep detects a millimetre-wide wet chord", Sweep.new(calm,skim_start,skim_end,0,1.0/240).point(hub) == Sweep.Result.HIT)
+	skim_start[0] = 140.0001; skim_end[0] = 140.0001
+	_check("sweep 0.1 mm outside the same shore vertex stays dry", Sweep.new(calm,skim_start,skim_end,0,1.0/240).point(hub) == Sweep.Result.CLEAR)
 	# One prescribed 2 s, 3 cm wave at N110; crests occur between two equal endpoint heights.
 	var varying: Dictionary = _lake.duplicate(true)
 	varying.waves = [{amplitude_m=0.03, wavelength_m=10.0, period_s=2.0, heading_rad=0.0, phase_rad=0.0}]
 	level[1] = 125.0; level[2] = varying.water_level_down_m - 0.02
 	_check("crest during a stationary interval reaches the witness", Sweep.new(varying,level,level,0,2).point(hub) == Sweep.Result.HIT)
+	level[2] = varying.water_level_down_m - 0.0301
+	_check("horizontal disc clears an actual crest by 0.1 mm over a full wave period",
+		Sweep.new(varying,level,level,0,2).disc(hub,axis,0.775) == Sweep.Result.CLEAR)
 
 
 func _test_definition() -> void:

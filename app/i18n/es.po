@@ -13857,3 +13857,66 @@ msgstr "Probar los nuevos ajustes de la GPU"
 
 msgid "Undo GPU settings change"
 msgstr "Deshacer el cambio de ajustes de la GPU"
+
+msgid "Landing practice"
+msgstr "Práctica de aterrizaje"
+
+msgid "Fly eastbound"
+msgstr "Volar hacia el este"
+
+msgid "Fly westbound"
+msgstr "Volar hacia el oeste"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Aterriza el Ugly Stik y detenlo en la pista del club. Aire en calma, 12 m/s y 6 m de altura."
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "Listo en aproximación final. Selecciona Reanudar para tomar los mandos."
+
+msgid "Retry same conditions"
+msgstr "Reintentar en las mismas condiciones"
+
+msgid "Free flight"
+msgstr "Vuelo libre"
+
+msgid "Full stop. You held the runway."
+msgstr "Parada completa. Te mantuviste en la pista."
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "Toma y despegue. Intenta mantener la carrera de aterrizaje."
+
+msgid "The model left the runway again."
+msgstr "El modelo volvió a despegar tras tocar la pista."
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "Parada completa, pero hubo contacto fuera de la pista. Apunta al eje."
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "El avión se detuvo sin que se confirmara un apoyo controlado del tren."
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "El avión se estrelló. Revisa el incidente antes de reintentar."
+
+msgid "An incident interrupted the landing."
+msgstr "Un incidente interrumpió el aterrizaje."
+
+msgid "Attempt interrupted."
+msgstr "Intento interrumpido."
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "Toma: %.1f m desde el umbral, %+.1f m a la derecha del eje."
+
+msgid "Landing practice needs writable local flight history."
+msgstr "La práctica de aterrizaje necesita guardar el historial de vuelo local."
+
+msgid "Flight log incomplete"
+msgstr "Registro de vuelo incompleto"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "Grabación detenida. El archivo sigue en el disco. Es posible recuperar los paquetes completos."
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "Registro de vuelo incompleto. El archivo se conserva en %s. Vuelve a seleccionar Vuelo de prueba para continuar."
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "Traza REC %.1f s · T detener"

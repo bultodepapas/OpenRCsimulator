@@ -15068,3 +15068,66 @@ msgstr "Проверить новые настройки видеокарты"
 
 msgid "Undo GPU settings change"
 msgstr "Отменить изменение настроек видеокарты"
+
+msgid "Landing practice"
+msgstr "Тренировка посадки"
+
+msgid "Fly eastbound"
+msgstr "Лететь на восток"
+
+msgid "Fly westbound"
+msgstr "Лететь на запад"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Посадите Ugly Stik и остановитесь на полосе клуба. Штиль, скорость 12 м/с, высота 6 м."
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "Всё готово к заходу на посадку. Нажмите «Продолжить», чтобы взять управление."
+
+msgid "Retry same conditions"
+msgstr "Повторить в тех же условиях"
+
+msgid "Free flight"
+msgstr "Свободный полёт"
+
+msgid "Full stop. You held the runway."
+msgstr "Полная остановка. Модель осталась на полосе."
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "Посадка с новым взлётом. Попробуйте продолжить пробег."
+
+msgid "The model left the runway again."
+msgstr "После касания модель снова оторвалась от полосы."
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "Полная остановка, но колёса вышли за границу полосы. Цельтесь в осевую линию."
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "Самолёт остановился, но контролируемая опора на шасси не подтверждена."
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "Самолёт разбился. Изучите происшествие перед новой попыткой."
+
+msgid "An incident interrupted the landing."
+msgstr "Происшествие прервало посадку."
+
+msgid "Attempt interrupted."
+msgstr "Попытка прервана."
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "Касание в %.1f м от порога, на %+.1f м правее осевой линии."
+
+msgid "Landing practice needs writable local flight history."
+msgstr "Для тренировки посадки нужна запись в локальную историю полётов."
+
+msgid "Flight log incomplete"
+msgstr "Журнал полёта неполон"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "Запись остановлена. Файл остался на диске. Полные пакеты могут поддаваться восстановлению."
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "Журнал полёта неполон. Файл остался в %s. Выберите испытательный полёт ещё раз, чтобы продолжить."
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "Запись трассы %.1f с · T — стоп"

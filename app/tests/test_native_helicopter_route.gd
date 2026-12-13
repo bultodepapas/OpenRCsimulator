@@ -46,6 +46,16 @@ func _activity(args: PackedStringArray, requested: String) -> void:
 			_check("activity commits a tick through the native helicopter stage",
 				session.sim.tick == before_tick + 1 and session.sim.fault_reason.is_empty() \
 				and int(after.native_stage_calls) >= int(status.native_stage_calls) + 4, str(after))
+			if not session.lake_context().is_empty():
+				var changed: Dictionary = session.lake_context()
+				changed.water_level_down_m += 0.01
+				session.environment.lake = changed
+				var accepted: PackedByteArray = session.sim.state.to_byte_array()
+				session.sim.step()
+				_check("changed lake refuses before advancing native dynamics",
+					session.sim.tick == before_tick + 1 and accepted == session.sim.state.to_byte_array() \
+					and session.stage_backend_status().native_stage_calls == after.native_stage_calls \
+					and not session.sim.fault_reason.is_empty())
 		else:
 			_check("unavailable native stage has explicit fallback", status.identity == NativeStage.reference_identity() \
 				and not status.reason.is_empty() and session.is_flyable(), str(status))

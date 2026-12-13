@@ -1,6 +1,7 @@
 # F6a: physics-tick ordering, read-only flight observation and inactive states.
 extends SceneTree
 
+const InputTiming = preload("res://debug/input_timing.gd")
 const Patch = preload("res://input/latency_patch.gd")
 const Flight = preload("res://sim/flight_session.gd")
 const Radio = preload("res://input/rc_input.gd")
@@ -76,11 +77,18 @@ func _run() -> void:
 		flight.radio.on_motion(15, 0, -0.75)
 		flight.radio.on_motion(15, 2, -1.0)
 		flight.reset()
+		flight.radio.on_motion(15, 2, -1.0)
+	var timeline := InputTiming.new()
+	check("instrumentation attaches to live input owner", timeline.start(_session, _session))
+	check("occupied controller observer is preserved", not InputTiming.new().start(_session, _session))
 	var driver: TickHook = TickHook.new()
 	driver.process_physics_priority = -2
 	driver.action = func() -> void:
 		if _comparing:
 			_ticks += 1
+			if _ticks == 3:
+				# An extra successful poll makes controller attribution ambiguous for this tick.
+				_session.radio.poll(_session.read_axis, _session.sim.dt(), _session.read_button)
 			# Change the polled backend value, not radio.axes: only FlightSession may refresh that sample.
 			_raw[0] = [-0.75, 0.0, 0.75][_ticks % 3]
 	root.add_child(driver)
@@ -89,6 +97,12 @@ func _run() -> void:
 	observer.action = func() -> void:
 		if not _comparing:
 			return
+		var result := timeline.latest_tick
+		if _ticks == 3:
+			check("two poll candidates have explicit missing coverage", result.input_coverage == "ambiguous controller polls" and result.poll_usec == null)
+		else:
+			check("accepted matching poll %d" % _ticks, result.tick == _session.sim.tick
+				and result.input_coverage == "matched" and result.poll_to_accept_usec >= 0)
 		check("first tick reflects latest poll %d" % _ticks, _patch.active and _patch.above == (_raw[0] >= 0.0) and _patch.sampled_tick == _session.sim.tick)
 		check("complete checkpoint unchanged by marker %d" % _ticks, var_to_bytes(_session.sim.checkpoint()) == var_to_bytes(_reference.sim.checkpoint()))
 		if _ticks == 240:
@@ -97,6 +111,18 @@ func _run() -> void:
 	root.add_child(observer)
 	_comparing = true
 	await compared
+	var observed := timeline.report(1)
+	check("counts accepted and matched ticks independently", observed.accepted_ticks == 240 and observed.matched_ticks == 239)
+	if DisplayServer.get_name() == "headless":
+		check("headless ticks have no renderer timestamps", observed.draw_coverage == "headless"
+			and observed.draw_rows == 0 and observed.ticks_waiting_for_draw == 240)
+		# Exercise draw correlation explicitly in this headless fixture.
+		timeline._before_draw()
+		timeline._after_draw()
+		var row: Dictionary = timeline.report(1).rows[0]
+		check("draw boundary joins the latest accepted input", row.tick == _session.sim.tick and row.ticks_before_draw == 240
+			and row.post_draw_usec >= row.pre_draw_usec and row.pre_draw_usec >= row.accepted_usec
+			and row.poll_to_draw_usec >= row.poll_to_accept_usec and row.draw_interval_usec == null)
 	for flight: Flight in [_session, _reference]:
 		flight.set_physics_process(false)
 		flight.sim.set_physics_process(false)
@@ -110,7 +136,9 @@ func _run() -> void:
 	_session.radio.armed = false
 	_patch._physics_process(0)
 	check("throttle arming does not gate raw-axis trials", _patch.active)
+	var segment_before := timeline.segment
 	_session.hold("fixture")
+	check("pause splits the latency trace", timeline.segment > segment_before and timeline.segment_reason == "pause")
 	_gray("session held")
 	_session.release("fixture")
 	_session.sim.set_paused(false)
@@ -161,7 +189,10 @@ func _run() -> void:
 	_patch.visible = true
 	check("reopening resumes sampling immediately", _patch.is_physics_processing() and _patch.marker.color == Color.BLACK)
 	_patch.free()
+	var retained_radio: Radio = _session.radio
 	_session.free()
+	check("closing the flight frees its observer and retains the report", not timeline.active and retained_radio.poll_observer.is_null()
+		and timeline.report(0).accepted_ticks == 240)
 	_reference.free()
 	print("F6a: %d checks, %d failed; 240 same-tick marker updates and exact checkpoint pairs" % [_count, _failures])
 	quit(1 if _failures else 0)

@@ -14318,3 +14318,66 @@ msgstr "新しいGPU設定を試す"
 
 msgid "Undo GPU settings change"
 msgstr "GPU設定の変更を元に戻す"
+
+msgid "Landing practice"
+msgstr "着陸練習"
+
+msgid "Fly eastbound"
+msgstr "東向きに飛行"
+
+msgid "Fly westbound"
+msgstr "西向きに飛行"
+
+msgid "Land the Ugly Stik and stop on the Club field runway. Calm air, 12 m/s, 6 m high."
+msgstr "Ugly Stik をクラブ飛行場の滑走路に着陸させて停止します。無風、速度 12 m/s、高度 6 m。"
+
+msgid "Ready on final approach. Select Resume to take control."
+msgstr "最終進入の準備ができました。「再開」を選んで操縦してください。"
+
+msgid "Retry same conditions"
+msgstr "同じ条件で再挑戦"
+
+msgid "Free flight"
+msgstr "自由飛行"
+
+msgid "Full stop. You held the runway."
+msgstr "完全停止。滑走路内で停止できました。"
+
+msgid "Touch-and-go. Try holding the rollout."
+msgstr "タッチアンドゴー。着陸滑走を続けてみましょう。"
+
+msgid "The model left the runway again."
+msgstr "機体が滑走路から再び浮き上がりました。"
+
+msgid "Full stop outside the runway goal. Aim for the centerline."
+msgstr "完全停止しましたが、車輪が滑走路外に出ました。中心線を狙いましょう。"
+
+msgid "The aircraft stopped without confirmed controlled support."
+msgstr "機体は停止しましたが、安定した接地を確認できませんでした。"
+
+msgid "The aircraft crashed. Review the incident before retrying."
+msgstr "機体が墜落しました。事故の内容を確認してから再挑戦してください。"
+
+msgid "An incident interrupted the landing."
+msgstr "事故により着陸を中断しました。"
+
+msgid "Attempt interrupted."
+msgstr "試行が中断されました。"
+
+msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
+msgstr "接地点は滑走路端から %.1f m、中心線から右へ %+.1f m。"
+
+msgid "Landing practice needs writable local flight history."
+msgstr "着陸練習にはローカルの飛行履歴への書き込みが必要です。"
+
+msgid "Flight log incomplete"
+msgstr "飛行ログが不完全です"
+
+msgid "Recording stopped. The file remains on disk. Complete packets may be recoverable."
+msgstr "記録を停止しました。ファイルはディスクに残っています。完全なパケットは復元できる場合があります。"
+
+msgid "Flight log incomplete. The file remains at %s. Select Test fly again to continue."
+msgstr "飛行ログが不完全です。ファイルは %s に残ります。続けるにはもう一度テスト飛行を選択してください。"
+
+msgid "Trace REC %.1f s · T stop"
+msgstr "トレース記録 %.1f 秒 · T で停止"

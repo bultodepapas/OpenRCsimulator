@@ -34,6 +34,9 @@ const GAMEPAD_PROFILE := {
 const RADIO_NAMES := ["edgetx", "opentx", "frsky", "radiomaster", "jumper", "taranis", "betafpv", "flysky", "ethos"]
 
 var profile: Dictionary = DEFAULT_PROFILE.duplicate(true)
+## Optional local debug observer of a completed, integrating controller poll.
+var poll_observer := Callable()
+var connection_generation := 0
 var connected := false
 var device_id := -1
 var device_key := ""
@@ -85,6 +88,7 @@ func _init() -> void:
 
 ## info: {guid,name,vendor_id,product_id,known}; saved may be a V2 or legacy profile.
 func connect_device(id: int, info: Dictionary, saved: Dictionary = {}) -> void:
+	connection_generation += 1
 	connected = true
 	_verified_gamepad_poll_used = false
 	device_id = id
@@ -173,6 +177,7 @@ func use_profile(candidate: Dictionary, source: String) -> bool:
 
 
 func disconnect_device() -> void:
+	connection_generation += 1
 	connected = false
 	_verified_gamepad_poll_used = false
 	device_id = -1
@@ -425,6 +430,8 @@ func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), in
 			elif _throttle_low_seen:
 				armed = true
 				input_error = ""
+
+	if integrate and poll_observer.is_valid(): poll_observer.call()
 
 
 ## Direct-flight calibration needs raw readings even without a trusted mapping.

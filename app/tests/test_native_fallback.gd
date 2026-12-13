@@ -85,6 +85,8 @@ func _test_summary() -> void:
 	_check("summary fields", summary == {backend = "gdscript_reference", requested = "native", kind = "missing",
 		reason = "native stage library not installed"}, summary)
 	_check("summary tolerates a missing identity", NativeFallback.summary({}).backend == "")
+	var status := {identity = {backend = "native"}, requested = "native", reason = "", native_stage_calls = 4}
+	_check("bridge exposes actual native execution", NativeFallback.summary(status).native_stage_calls == 4)
 
 
 ## Every refusal that names the native build, its receipt, package or loading must be classified stale or missing,

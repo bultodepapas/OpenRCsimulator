@@ -964,10 +964,12 @@ func _prepare_flight() -> void:
 		battery_mode = "ideal" if not _electric_demo.is_empty() or not workshop_trial.is_empty() else Catalog.default_battery_mode(aircraft_id)
 	# A Creator trial carries its own finite energy source in the frozen record; the catalog mode label does not apply.
 	if not _creator_trial() and (not Catalog.has_battery_mode(aircraft_id, battery_mode) or (battery_mode != "ideal" and not _electric_demo.is_empty())):
-		printerr("battery mode '%s' refused for '%s': use ideal, or pack where the catalog declares battery_data" % [battery_mode, aircraft_id])
+		startup_error = "battery mode '%s' refused for '%s': use ideal, or pack where the catalog declares battery_data" % [battery_mode, aircraft_id]
 		set_process(false)
 		set_process_unhandled_input(false)
-		get_tree().quit(ERR_INVALID_PARAMETER)
+		if not interactive_start:
+			printerr(startup_error)
+			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	var experimental_input_sha256 := ""
 	if args.has("experimental-aircraft-data"):
@@ -3230,6 +3232,7 @@ func _update_flight_log_label() -> void:
 		_flight_log_label.offset_left = -520
 		_flight_log_label.offset_right = -16
 		_flight_log_label.offset_top = -54
+		_flight_log_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_flight_log_label.offset_bottom = -16
 		_flight_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_flight_log_label.clip_text = true
@@ -3244,7 +3247,7 @@ func _update_flight_log_label() -> void:
 		_flight_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var trace_status := ""
 	if recorder != null:
-		trace_status = "Trace REC %.1f s · T stop" % recorder.seconds() if recorder.recording else str(recorder.note)
+		trace_status = tr("Trace REC %.1f s · T stop") % recorder.seconds() if recorder.recording else str(recorder.note)
 	_update_log_status()
 	if not trace_status.is_empty():
 		_flight_log_label.text = trace_status if _flight_log_label.text.is_empty() else _flight_log_label.text + "\n" + trace_status

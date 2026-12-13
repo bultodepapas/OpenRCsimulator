@@ -231,7 +231,7 @@ func invalidate_launch_context(scenario_only: bool = false) -> void:
 func interrupt_landing_practice() -> void:
 	if landing_attempt == null or not is_instance_valid(_session) or not landing_attempt.result.is_empty():
 		return
-	landing_attempt.interrupt(int(_session.sim.tick))
+	landing_attempt.interrupt(detector.last_observed_tick())
 	_store_landing_result(landing_attempt.result)
 	_update_active()
 	_mark_dirty()
@@ -265,7 +265,7 @@ func _observe(sample: Dictionary) -> void:
 	var events: Array = detector.observe(sample)
 	if landing_attempt != null and landing_attempt.result.is_empty():
 		if detector.continuity_lost():
-			landing_attempt.interrupt(int(_session.sim.tick))
+			landing_attempt.interrupt(detector.last_observed_tick())
 		else:
 			landing_attempt.observe(_session, adapter.profile, sample, events)
 		if not landing_attempt.result.is_empty():
