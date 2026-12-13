@@ -74,7 +74,7 @@ static func install(flight: Node, args: Dictionary) -> Node3D:
 		print("ambient sky refused: stock Club flight and installed native class required")
 		return null
 	var skin_text := str(args.get("ambient-skin", "-1"))
-	var seed_text := str(args.get("ambient-seed", "1"))
+	var seed_text := str(args.get("ambient-seed", "1" if study else "0"))
 	var cap_text := str(args.get("ambient-draws", "8"))
 	if not skin_text.is_valid_int() or not seed_text.is_valid_int() or not cap_text.is_valid_int() \
 			or int(skin_text) < -1 or int(skin_text)>5 or int(seed_text)<0 or int(seed_text)>4294967295 \

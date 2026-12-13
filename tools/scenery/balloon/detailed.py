@@ -7,7 +7,7 @@ from PIL import Image
 
 # Around the envelope, below and above the equator, and maximum triangle count.
 LEVELS = {'far': (48, 8, 7, 1800), 'mid': (96, 11, 9, 6000),
-          'close': (144, 13, 12, 16000)}
+          'close': (144, 12, 12, 14000)}
 TAU = math.tau
 WILLOW = (175, 119, 66)
 CANE = (201, 153, 90)
@@ -56,10 +56,6 @@ def hull(mesh, level, mouth, lower_curve, upper_curve):
         t = j / lower if j < lower else (j - lower) / upper
         h, radius = np.array([(1-t)**3, 3*t*(1-t)**2, 3*t*t*(1-t), t**3]) @ curve
         dh, dr = 3 * np.array([(1-t)**2, 2*t*(1-t), t*t]) @ np.diff(curve, axis=0)
-        # Keep the 16.3 m outer hull. The crown closes over a pulled-in vent.
-        if j >= lower and radius < 2.4:
-            h -= .10 * (1 - radius / 2.4)**2
-            dh += .20 / 2.4 * (1 - radius / 2.4) * dr
         dent = .052
         for i in range(segments + 1):
             a = TAU * i / segments
@@ -74,7 +70,7 @@ def hull(mesh, level, mouth, lower_curve, upper_curve):
         for i in range(segments):
             a = j * (segments + 1) + i
             if j == lower + upper - 1:
-                b = mesh.vertex((0, mouth+16.30, 0), (0, 1, 0), ((i+.5)/segments, 1))
+                b = mesh.vertex((0, mouth+16.40, 0), (0, 1, 0), ((i+.5)/segments, 1))
                 mesh.indices.extend((a, b, a+1))
             else:
                 b = a + segments + 1
@@ -128,7 +124,7 @@ def basket_outline():
 
 def wicker(mesh, floor, close):
     outline = basket_outline()
-    heights = (0, .26, .48, .66, .83, 1.08)
+    heights = (0, .26, .48, 1.08)
     def point(i, height, inset=0):
         x, z = outline[i] * (.92 + .08*height - inset)
         return np.array([x, floor+height, z])
@@ -151,13 +147,22 @@ def wicker(mesh, floor, close):
     if not close:
         return
     # Courses weave in and out around the stakes. Break the reeds at the steps.
-    for row in range(14):
-        height = .09 + .069*row
+    for row in range(12):
+        height = .09 + .080*row
         ring = [point(i, height, -.018 - .018*((i+row) % 2)) for i in range(len(outline))]
         if .26 < height < .48:
-            for i in range(len(outline)):
-                if not handhold(i, height):
-                    mesh.tube(ring[i], ring[(i+1) % len(ring)], .017, .017, CANE, 4)
+            start = next(i for i in range(len(ring)) if handhold(i, height))
+            strand = []
+            for step in range(1, len(ring)+1):
+                i = (start + step) % len(ring)
+                if handhold(i, height):
+                    if strand:
+                        cord(mesh, strand, .018, CANE, 4)
+                        strand = []
+                else:
+                    if not strand:
+                        strand.append(ring[i])
+                    strand.append(ring[(i+1) % len(ring)])
         else:
             cord(mesh, ring, .018, CANE if row % 3 else (164, 109, 57), 4, True)
 
@@ -195,9 +200,9 @@ def rig(mesh, level, mouth):
                   .148, .14, (95, 105, 90), 10)
         if close:
             coil = []
-            for j in range(73):
-                a = TAU * j / 16
-                coil.append((x+.163*math.cos(a), floor+1.82+j*.0049, .163*math.sin(a)))
+            for j in range(55):
+                a = TAU * j / 12
+                coil.append((x+.163*math.cos(a), floor+1.82+.35*j/54, .163*math.sin(a)))
             cord(mesh, coil, .019, METAL, 5)
             for h in (.25, .66):
                 mesh.tube((sign*.36, floor+h, .22), (sign*.36, floor+h+.045, .22),
@@ -207,10 +212,28 @@ def rig(mesh, level, mouth):
 
 
 def build(mesh, level, mouth, lower_curve, upper_curve):
-    hull(mesh, level, mouth, lower_curve, upper_curve)
+    # Fuller shoulders compensate for the displaced air removed by the deeper
+    # seams. Keep the original throat, maximum radius, crown and centroid.
+    lower, upper = lower_curve.copy(), upper_curve.copy()
+    lower[1, 1], upper[2, 1] = 5.27, 5.94
+    hull(mesh, level, mouth, lower, upper)
+    if level == 'close':
+        points = np.asarray(mesh.pos) - (0, mouth, 0)
+        triangles = points[np.asarray(mesh.indices).reshape(-1, 3)]
+        # The virtual mouth cap passes through the origin and contributes zero.
+        volumes = np.einsum('ij,ij->i', triangles[:, 0],
+                            np.cross(triangles[:, 1], triangles[:, 2])) / 6
+        volume = volumes.sum()
+        centroid = (volumes * triangles[:, :, 1].sum(axis=1)).sum() / (4 * volume)
+        assert abs(volume / 2200 - 1) < .005 and abs(centroid + mouth) < .02
+        assert abs(np.max(np.hypot(points[:, 0], points[:, 2])) - 8.15) < .02
+        print(f'detailed envelope: {volume:.2f} m3, centroid {centroid:.3f} m above mouth')
     rig(mesh, level, mouth)
     count = len(mesh.indices) // 3
     assert count <= LEVELS[level][3] and len(mesh.pos) < 65536
     assert np.isfinite(mesh.norm).all()
+    faces = np.asarray(mesh.pos)[np.asarray(mesh.indices).reshape(-1, 3)]
+    area = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    assert np.min(np.linalg.norm(area, axis=1)) > 1e-8
     print(f'detailed {level}: {count} triangles')
     return mesh.glb('detailed_' + level)

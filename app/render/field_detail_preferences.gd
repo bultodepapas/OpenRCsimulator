@@ -42,7 +42,11 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
 
 
-## Resolved when the Club field is built, using its actual scenery tier.
+static func balloon_enabled() -> bool:
+	return _balloon_model in ["auto", "classic", "detailed"]
+
+
+## Resolve once when the Club field is built, using its installed scenery tier.
 static func balloon_model(scenery_quality: String) -> String:
 	if _balloon_model == "auto":
 		return "detailed" if scenery_quality == "high" else "classic"

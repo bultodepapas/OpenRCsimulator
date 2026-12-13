@@ -469,7 +469,7 @@ func _build() -> void:
 	_set_localized_tooltip(_ground_detail_picker, "Simplifies grass shading while keeping runway markings and terrain cues.")
 	_balloon_model_picker = _camera_picker("BalloonModel", "balloon_model", DisplayPreferences.BALLOON_MODELS)
 	_add_row(_shadow_group, "Hot air balloon", _balloon_model_picker)
-	_set_localized_tooltip(_balloon_model_picker, "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels.")
+	_set_localized_tooltip(_balloon_model_picker, "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics.")
 	_shadow_quality_picker = _shadow_picker("ShadowQuality", "shadow_quality", ShadowSettings.QUALITY)
 	_add_row(_shadow_group, "Shadow quality", _shadow_quality_picker)
 	_set_localized_tooltip(_shadow_quality_picker, "Higher shadow quality can increase GPU cost.")

@@ -15191,5 +15191,5 @@ msgstr "Modello leggero"
 msgid "Detailed 3D"
 msgstr "3D dettagliato"
 
-msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
-msgstr "Si applica al prossimo volo sul campo del club. La modalità automatica usa il modello 3D dettagliato con il livello di dettaglio della scena Alto o Estremo e il modello leggero ai livelli inferiori."
+msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "Per il prossimo volo in aereo sul campo del club, scegli «Calma» nelle impostazioni meteo e disattiva il circuito RC. La modalità automatica usa il modello 3D dettagliato con i livelli di dettaglio della scena Alto ed Estremo. La mongolfiera richiede il motore nativo di fisica del volo."

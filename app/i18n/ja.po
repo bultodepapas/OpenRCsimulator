@@ -14415,5 +14415,5 @@ msgstr "軽量モデル"
 msgid "Detailed 3D"
 msgstr "詳細3Dモデル"
 
-msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
-msgstr "クラブ飛行場での次のフライトから適用されます。自動ではシーンの詳細度が「高」または「最高」のときは詳細3Dモデル、それより低いときは軽量モデルを使用します。"
+msgid "For the next airplane flight at the Club, choose Calm weather and turn off the RC car circuit. Automatic uses detailed 3D at High and Extreme scene detail. The balloon requires native flight physics."
+msgstr "クラブ飛行場での次の飛行機のフライトでは、天候を「無風」に設定し、RCサーキットをオフにしてください。自動ではシーンの詳細度が「高」または「最高」のときに詳細3Dモデルを使用します。熱気球にはネイティブの飛行物理エンジンが必要です。"

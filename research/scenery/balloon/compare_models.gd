@@ -21,7 +21,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_out = ProjectSettings.globalize_path("res://../balloon-comparison").simplify_path()
+	var check_root := OS.get_environment("OPENRC_CHECK_OUT")
+	if check_root.is_absolute_path():
+		_out = check_root.path_join("balloon-comparison")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")

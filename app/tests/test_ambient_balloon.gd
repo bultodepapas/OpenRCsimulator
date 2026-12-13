@@ -44,5 +44,19 @@ func _initialize() -> void:
 		capped.publish(Vector3.ZERO, Vector2.ZERO, 0.0, 0.0, 1.0, 0, limit + 1)
 		assert(not capped.visible)
 		capped.free()
+	var detailed := Balloon.new(3, true)
+	detailed.configure(Layers.PRIMARY)
+	var detailed_draw := detailed.get_child(0) as MeshInstance3D
+	for level in range(1, 4):
+		for skin in 6:
+			detailed.publish(Vector3.ZERO, Vector2.ZERO, .7, 1.0, 1.0, skin, level)
+			assert(detailed.visible and detailed_draw.mesh.get_surface_count() == 1)
+			var panels: Texture2D = detailed_draw.material_override.get_shader_parameter("panels")
+			assert(panels.resource_path.ends_with("detailed_" + Balloon.SKINS[skin] + ".png"))
+		var indices := (detailed_draw.mesh as ArrayMesh).surface_get_array_index_len(0)
+		assert(indices > 540 * 3 and indices <= 3 * [1800, 6000, 14000][level-1])
+		var bounds := detailed_draw.mesh.get_aabb()
+		assert(bounds.size.x > 16.0 and bounds.size.x <= 16.31 and absf(bounds.size.y - 21.34) < .02)
+	detailed.free()
 	print("SC-BAL installed corridor, imported LOD, skin and draw checks passed")
 	quit()
