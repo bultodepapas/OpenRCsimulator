@@ -129,3 +129,15 @@ Bit 4096 with bits 8 and 64 appends three four-word records per triangle after a
 ## Reflection identity
 
 Apply [L3a](l3a-hit-classes.patch) after A4 and the copy dependency, with or without H2b and H3. Bit 16384 requires L1 and forces bit 2 so the classification belongs to this pixel. Use flags 16584 and check for 16586 in the final receipt. Repeat the seeded parked comparison with and without the field and at 2.5, 10, 25 and 100 m. Use `--capture --scripted --t=1.5 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --time-of-day=08:00` for the underside. The [first-hit records](../../../../docs/research/ray-tracing/VQ-RTL-L3a/README.md) include the remaining switches.
+
+## Lake reflections
+
+Apply [L4](l4-water.patch) after L3a. Copy the [water fixture](l4_water_probe.gd) alongside L1 and use the same GPU runner. Bit 32768 selects one independent ray from the displaced lake fragment along its wave reflection. Explicit planar radiance retains ownership. The fallback is the existing probe path.
+
+For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md) set `OPENRC_CLUB_PITS_SEED=VQ-RTL` and launch the app with the same startup settings and 1920×1080 output.
+
+```text
+--capture --scripted --lake_target=level --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=<file.png>
+```
+
+Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.

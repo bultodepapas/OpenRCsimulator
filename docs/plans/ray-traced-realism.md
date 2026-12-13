@@ -155,6 +155,8 @@ Replace the old hit estimate **before** quad averaging. Blend the hit and enviro
 
 Compare probe, planar and traced water at the same wave phase. Require correct off-screen aircraft and trees, no black frames during switching, stable shore and one highlight. Measure total marginal cost against **active** planar at its actual resolution, including extra scene work and filtering. If slower or unstable, retain planar and probe. No concurrent planar render in the accepted traced path.
 
+[L4 water tests](../research/ray-tracing/VQ-RTL-L4/README.md) reproduced the off-screen Stik on the displaced lake. All 4,468 changed pixels matched the solid hit mask. The silhouette lacks the wing markings seen in planar. Verify aircraft texture residency, shore transitions and motion before considering replacement.
+
 ### 3d. Spend rays where the pilot can see the result
 
 Compare the full-resolution inline path with a tile list only after the corresponding material and coverage guides exist. Instrument eligible pixels, queries per eligible pixel, hit rate, fallback fraction, queue overhead, and the error change per region. Keep a deterministic work order. Do not read GPU counts back to schedule the next frame.

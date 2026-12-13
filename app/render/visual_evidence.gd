@@ -18,6 +18,13 @@ const ELEVATION_RANGE_DEG: Array = [-2.0, 45.0]
 
 
 static func validate_pose(args: Dictionary) -> String:
+	if args.has("lake_target"):
+		if not args.has("capture") or not args.has("scripted") or not POSES.has(str(args.lake_target)):
+			return "--lake_target needs a known pose and --capture --scripted"
+		for key in ["visual_pose", "visual_distance", "visual_elevation", "visual_azimuth", "look_az", "look_el", "look_alt", "view", "inspect", "autozoom"]:
+			if args.has(key):
+				return "--lake_target owns the camera and pose, remove --" + key
+		return ""
 	if not args.has("visual_pose") and not args.has("visual_distance") and not args.has("visual_elevation") and not args.has("visual_azimuth"):
 		return ""
 	if not args.has("capture") or not args.has("scripted"):
@@ -55,6 +62,14 @@ static func synthetic_pose(pose_name: String, distance: float, eye_height: float
 		pos = Frames.ned_to_render([distance * cos(el) * cos(az), distance * cos(el) * sin(az), -(eye_height + distance * sin(el))]),
 		basis = Frames.attitude_to_render(az + PI / 2.0, deg_to_rad(angles[0]), deg_to_rad(angles[1])),
 	}
+
+
+## L4. The direct view excludes the aircraft. The reflected sight line crosses
+## the mean water plane halfway between the camera and aircraft.
+static func lake_target(pose_name: String, surface: Vector3) -> Dictionary:
+	var pose := synthetic_pose(pose_name, 0.0, 0.0)
+	pose.pos = surface + Vector3.UP * 4.0
+	return {pose = pose, eye = pose.pos + Vector3.BACK * 9.0, aim = surface + Vector3.DOWN * 4.0}
 
 
 static func vector(value: Vector3) -> Array:
