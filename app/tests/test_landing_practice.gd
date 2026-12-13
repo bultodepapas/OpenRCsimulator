@@ -27,6 +27,22 @@ func _run() -> void:
 	app.home.set_battery_mode("pack")
 	check("source aircraft uses a finite pack", app.home.battery_mode == "pack")
 	var preferred: Dictionary = app.preferences.duplicate(true)
+	app.home.landing_practice_button.pressed.emit()
+	var cancelled := app.home.get_node("LandingBriefing") as ConfirmationDialog
+	cancelled.canceled.emit()
+	await ui.settle()
+	check("cancel returns to the original Home selection", app.flight == null and app.home.selected_id() == preferred.aircraft)
+	if app.statistics_service.persistent:
+		app.statistics_service.store.writable = false
+		app.home.landing_practice_button.pressed.emit()
+		app.home.get_node("LandingBriefing").confirmed.emit()
+		await ui.settle()
+		var refused := app.home.get_node_or_null("LandingBriefing") as ConfirmationDialog
+		check("unavailable history keeps the briefing and explains the failure", app.flight == null and refused != null
+			and refused.dialog_text.contains("writable"))
+		app.statistics_service.store.writable = true
+		if refused != null: refused.canceled.emit()
+		await ui.settle()
 	for direction in ["east", "west"]:
 		app.home.landing_practice_button.pressed.emit()
 		var briefing := app.home.get_node("LandingBriefing") as ConfirmationDialog
@@ -55,7 +71,8 @@ func _run() -> void:
 		check("retry reproduces state and controls", session.sim.state.to_byte_array() == initial and session.sim.inputs.to_byte_array() == controls)
 		var early: Array = app.statistics_service.data.sessions.back().get("metadata", {}).get("early_landing_attempts", [])
 		check("restart retains the early attempt and its last tick", not early.is_empty() and early.back().result.tick == previous_tick
-			and early.back().result.outcome == "interrupted" and early.back().setup.direction == direction)
+			and early.back().result.outcome == "interrupted" and early.back().setup.direction == direction
+			and is_equal_approx(early.back().setup.fuel_mass_kg, 0.149961) and is_equal_approx(early.back().setup.fuel_fill, 0.5))
 		check("retry restores the launch camera and waits for release", app.flight._rig.view == initial_view and app.screens.is_top("pause"))
 		app.continue_flight()
 		var card := preload("res://tests/crosswind_landing_card.gd").new(direction == "east")
@@ -74,10 +91,19 @@ func _run() -> void:
 				check("independent wheels stop within runway", flown.stop_time_s > 0.0 and flown.min_runway_margin_m >= 0.0)
 		await ui.settle()
 		app.open_pause()
-		app.change_aircraft()
-		await ui.settle()
-		check("Hangar focuses the flown lesson aircraft", app.home != null
-			and app.home._catalog_buttons[app.home._catalog_ids.find(Catalog.DEFAULT_ID)].has_focus())
+		if direction == "east":
+			app.pause_menu.find_child("FreeFlight", true, false).pressed.emit()
+			await ui.settle()
+			check("Free flight launches the saved aircraft without a lesson", app.flight != null
+				and app.flight.aircraft_id == preferred.aircraft and app.flight.landing_attempt == null)
+			app.open_pause()
+			app.end_flight()
+			await ui.settle()
+		else:
+			app.change_aircraft()
+			await ui.settle()
+			check("Hangar focuses the flown lesson aircraft", app.home != null
+				and app.home._catalog_buttons[app.home._catalog_ids.find(Catalog.DEFAULT_ID)].has_focus())
 		check("ordinary flight choices survive the lesson", app.home != null and app.preferences.aircraft == preferred.aircraft
 			and app.preferences.start_choice == preferred.start_choice and app.preferences.weather_config == preferred.weather_config)
 	await ui.close_app(app)

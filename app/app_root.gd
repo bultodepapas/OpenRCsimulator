@@ -4716,8 +4716,12 @@ func _attach_statistics(scene: Node) -> void:
 		metadata.failure_config = FailureCatalog.request_for_model(checked.config, model)
 		metadata.failure_seed = int(seed)
 	if scene.get("landing_attempt") != null:
+		# The stock trainer carries prescribed inventory fuel. A UI fill preference
+		# belongs to finite-tank installations and would misstate the lesson's mass.
+		var tank: Dictionary = model.fuel_system.tanks[0]
 		metadata.landing_practice = {rules_version = 1, direction = scene.landing_direction,
-			weather = scene.session.weather_configuration(), fuel_fill = scene.fuel_start_fill}
+			weather = scene.session.weather_configuration(), fuel_fill = tank.start_fill,
+			fuel_mass_kg = tank.liquid_mass_kg, fuel_mode = "prescribed"}
 	statistics_service.begin_activity(scene.session, id, str(Catalog.entry(id).get("name", id)), metadata)
 	if scene.get("_overlays") != null:
 		scene._overlays.statistics_service = statistics_service

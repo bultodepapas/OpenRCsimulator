@@ -402,6 +402,14 @@ python -m unittest discover -s tools/flight_log -p "test_*.py"
 `--headless`, saving an ignored capture under `tmp/`. Tests use isolated inputs and
 disposable log files; no golden flights or accepted aircraft data are rewritten.
 
+For a repeatable stock Ugly Stik approach, run `test_crosswind_landing.gd` with the checked runner. Place the user arguments after `--`. Use distinct output paths in an existing directory.
+
+```text
+--backend=gdscript_reference --report=/path/to/approaches.json --record=/path/to/east.orfl --record-west=/path/to/west.orfl
+```
+
+The report includes commanded elevator, actual surface angles, body pitch rate, airspeed, sink rate, prescribed fuel mass and the installed aircraft hash. Each ORFL contains one controlled spatial-wind approach. Replay both with the matching engine and backend. The report also records both fixed-command controls.
+
 [FL-01…04 source research, implementation and verification](research/flight-logging/FL-01/README.md).
 These are software checks; independent measurements and RC pilot feedback remain
 necessary for physical accuracy and flight feel.
