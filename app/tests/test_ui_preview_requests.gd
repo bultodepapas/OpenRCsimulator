@@ -1,6 +1,7 @@
 # UI-05-R3: real Home/builders with manually ordered resource completions.
 extends SceneTree
 const UiDriver := preload("res://tests/ui_driver.gd")
+const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const Conditions := preload("res://render/world/conditions.gd")
 const STIK := "jensen-das-ugly-stik-60"
@@ -13,8 +14,7 @@ const PREFS := "user://test_ui_preview_requests.cfg"
 class ManualResources:
 	extends Node
 	var callbacks: Array[Callable] = []
-	func path_for(id: String, _livery := "") -> String: return id
-	func request(_path: String, callback: Callable) -> void: callbacks.append(callback)
+	func request_vehicle(_id: String, _livery: String, callback: Callable) -> void: callbacks.append(callback)
 	func cancel_for(_owner: Object, _release := true) -> void: pass
 # Hold and deliver a geometry completion even after cancellation to exercise the
 # Home generation guard independently of the real broker's cancellation.
@@ -57,7 +57,11 @@ class NullFlightApp:
 	func _create_flight(_aircraft_id: String = "") -> Node: return null
 var checks := 0
 var failures := 0
-func _initialize() -> void: _run.call_deferred()
+func _initialize() -> void:
+	# This fixture deliberately holds a live fitting worker. Cooked layouts are
+	# exercised independently, including the path with zero fitting jobs.
+	Descriptor.enabled = false
+	_run.call_deferred()
 func _check(label: String, ok: bool) -> void:
 	checks += 1
 	if not ok: failures += 1

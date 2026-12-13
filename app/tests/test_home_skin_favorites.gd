@@ -12,7 +12,7 @@ class HeldResources:
 
 	var delivery := Callable()
 
-	func request(_path: String, callback: Callable) -> void:
+	func request_vehicle(_id: String, _paint: String, callback: Callable) -> void:
 		delivery = callback
 
 	func cancel_for(_owner: Object, _release_resources := true) -> void:

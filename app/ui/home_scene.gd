@@ -24,8 +24,10 @@ const FieldError = preload("res://ui/field_error.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
+const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
+const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: RC cars, FPV quad, RC blimp
 const Conditions := preload("res://render/world/conditions.gd")
 const HomeRenderBudget := preload("res://render/home_render_budget.gd") # VQ-07h I2
@@ -222,6 +224,59 @@ func _ready() -> void:
 	add_child(budget)
 
 
+func preview_cached(id: String, paint: String) -> bool:
+	return _preview_models.has(_preview_key(id, paint))
+
+
+## Procedural stock models have no scene for ResourceLoader to warm. Use vacant
+## slots under the startup cover. Keeping these roots detached until selection
+## also keeps their scripts, render callbacks and first draw out of startup.
+func stage_startup_preview(id: String, paint: String, deadline_usec: int) -> bool:
+	var cost := Descriptor.startup_cost_usec(id, paint)
+	if cost <= 0 or deadline_usec - Time.get_ticks_usec() < 2 * cost + 250000:
+		return false
+	var memory := OS.get_memory_info()
+	var available := int(memory.get("available", -1))
+	if available < 0: available = int(memory.get("free", -1))
+	# Two vacant cache slots each reserve at most MAX_STARTUP_BYTES. Keep
+	# headroom beyond the charge, including the separate resource queue.
+	if available < 1024 * 1024 * 1024 + Descriptor.MAX_STARTUP_BYTES:
+		return false
+	return _stage_detached(id, paint, deadline_usec)
+
+
+func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
+	var key := _preview_key(id, paint)
+	if _preview_models.size() >= PREVIEW_MODEL_LIMIT or _preview_models.has(key) or preview_pending or presentation_pending:
+		return false
+	var before := OS.get_static_memory_usage()
+	var built := _build_model(id, paint)
+	if built.is_empty(): return false
+	var source := _parked_inputs(id, built, paint)
+	if Time.get_ticks_usec() >= deadline_usec or (_needs_night_layout(lighting_config, Conditions.resolve()) and not source.has("prepared_light_layout")):
+		built.root.free()
+		return false
+	var pose := _parked_pose(id, built, source)
+	var geometry := _parked_geometry(built, pose, source)
+	if OS.get_static_memory_usage() - before > 64 * 1024 * 1024 or Time.get_ticks_usec() >= deadline_usec:
+		built.root.free()
+		return false
+	_preview_models[key] = built
+	_preview_geometry[key] = geometry
+	_preview_order.push_front(key)
+	return true
+
+
+func _release_detached_previews() -> void:
+	for key: String in _preview_models.keys():
+		var model: Node = _preview_models[key].root
+		if is_instance_valid(model) and model.get_parent() == null:
+			model.free()
+			_preview_models.erase(key)
+			_preview_geometry.erase(key)
+			_preview_order.erase(key)
+
+
 ## Shows `id` in the fixed pose, retaining at most three recent visual models for this Home only.
 ## Flight still builds and validates independently; replacing Home drops the cache and its resources.
 ## A non-default `livery` (F4U-16) is its own cached model.
@@ -231,7 +286,6 @@ func show_aircraft(id: String, livery := "") -> bool:
 	var built: Dictionary = _preview_models[key] if retained else _build_model(id, livery)
 	if built.is_empty():
 		return false
-	var vehicle: bool = built.has("vehicle")
 	if not airplane.is_empty():
 		if airplane.root != built.root:
 			_release_navigation()
@@ -252,28 +306,17 @@ func show_aircraft(id: String, livery := "") -> bool:
 		var obsolete: Node3D = _preview_models[evicted].root
 		_preview_models.erase(evicted)
 		_preview_geometry.erase(evicted)
-		remove_child(obsolete)
+		if obsolete.get_parent() == self:
+			remove_child(obsolete)
 		obsolete.queue_free()
 	var rotorcraft: bool = Catalog.is_rotorcraft(id)
-	if not retained:
-		_preview_geometry[key] = {presentation = _prepare_presentation(airplane)}
-	_presentation = _preview_geometry[key].presentation
-	var basis := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0) * (_presentation.alignment as Basis)
-	var pos := _parking_position(_presentation.lift)
-	airplane.root.transform = Transform3D(basis, pos)
-	if vehicle:
-		pass # RC cars, quad and blimp park as built: no propeller or rotor head to place
-	elif rotorcraft:
-		var main_pivot: Node3D = airplane.get("main_rotor_pivot") as Node3D
-		if main_pivot != null:
-			main_pivot.rotation.z = PROP_ANGLE
+	if retained:
+		_presentation = _preview_geometry[key].presentation
+		_place_parked(id, built, _presentation)
 	else:
-		# A hull-rested (gearless) airplane parks its blades level, clear of the field.
-		airplane.propeller.rotation.z = float(_presentation.get("propeller_angle", PROP_ANGLE))
-	if not retained:
-		# Capture the neutral model before the night kit is fitted; it must not enter the silhouette.
-		_presentation.bounds = Presentation.mesh_bounds(airplane.root, airplane.root)
-		_preview_geometry[key].merge({extent = Shadow.model_extent(airplane.root), shape = ProjectedShadow.collect(airplane.root)})
+		var source := _parked_inputs(id, built, livery)
+		_presentation = _parked_pose(id, built, source)
+		_preview_geometry[key] = _parked_geometry(built, _presentation, source)
 	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
 	if not retained:
 		if rotorcraft:
@@ -301,13 +344,48 @@ func _refresh_shown_presentation() -> void:
 
 ## Aircraft come from their builder; UI-39 RC vehicles from their activity's visual (VehiclePreview).
 static func _build_model(id: String, livery: String) -> Dictionary:
-	return VehiclePreview.build(id, livery) if VehiclePreview.handles(id) else AirplaneBuilder.build(id, NAN, {}, livery)
+	return VehiclePreview.build(id, livery) if VehiclePreview.handles(id) else AirplaneBuilder.build(id, NAN, {}, livery, NativeTextureScene.build)
 
 
-static func _prepare_presentation(model: Dictionary) -> Dictionary:
-	if model.has("vehicle"):
-		return VehiclePreview.prepare(model, Presentation.mesh_bounds(model.root, model.root))
-	return Presentation.prepare(model)
+## Lower the live gear first. The cook and the runtime compare the same local pose.
+func _parked_inputs(id: String, built: Dictionary, paint := "") -> Dictionary:
+	if not built.has("vehicle"):
+		Presentation.extend_gear(built)
+	return Descriptor.lookup(id, paint, built, Catalog.is_rotorcraft(id))
+
+
+func _parked_pose(id: String, built: Dictionary, source: Dictionary) -> Dictionary:
+	var pose: Dictionary
+	if source.has("presentation"):
+		pose = source.presentation.duplicate()
+	elif built.has("vehicle"):
+		pose = VehiclePreview.prepare(built, Presentation.mesh_bounds(built.root, built.root))
+	else:
+		pose = Presentation.prepare(built, true)
+	_place_parked(id, built, pose)
+	return pose
+
+
+func _place_parked(id: String, built: Dictionary, pose: Dictionary) -> void:
+	var basis := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0) * (pose.alignment as Basis)
+	built.root.transform = Transform3D(basis, _parking_position(pose.lift))
+	if built.has("vehicle"):
+		return
+	if Catalog.is_rotorcraft(id):
+		var pivot: Node3D = built.get("main_rotor_pivot")
+		if pivot != null: pivot.rotation.z = PROP_ANGLE
+	else:
+		built.propeller.rotation.z = float(pose.get("propeller_angle", PROP_ANGLE))
+
+
+func _parked_geometry(built: Dictionary, pose: Dictionary, source: Dictionary) -> Dictionary:
+	if not source.is_empty():
+		# Home may update its local lighting layout. Keep the cooked meshes immutable.
+		var saved := source.duplicate()
+		saved.presentation = pose
+		return saved
+	pose.bounds = Presentation.mesh_bounds(built.root, built.root)
+	return {presentation = pose, extent = Shadow.model_extent(built.root), shape = ProjectedShadow.collect(built.root)}
 
 
 func refresh_aircraft_lighting() -> void:
@@ -318,9 +396,17 @@ func refresh_aircraft_lighting() -> void:
 			World.aircraft_local_seconds(lighting_config, CLOCK))
 	else:
 		var geometry: Dictionary = _preview_geometry[_shown_key]
-		var layout: Dictionary = geometry.get("light_layout", {})
+		var layout: Dictionary = geometry.get("light_layout", geometry.get("prepared_light_layout", {}))
 		var layout_key := ""
-		if airplane.root.get_node_or_null("NightKit") == null:
+		if geometry.has("prepared_light_layout") and not geometry.has("light_layout"):
+			# Distinct geometry records may compute the exact same compact mounting
+			# layout. Reuse its object across active paints after comparing all values.
+			for cached: Dictionary in _preview_geometry.values():
+				var assigned: Dictionary = cached.get("light_layout", {})
+				if not assigned.is_empty() and assigned == layout:
+					layout = assigned
+					break
+		if layout.is_empty() and airplane.root.get_node_or_null("NightKit") == null:
 			layout_key = _light_layout_key(airplane)
 			if not layout_key.is_empty():
 				for cached: Dictionary in _preview_geometry.values():
@@ -448,6 +534,7 @@ func _park_shown_preview() -> void:
 	if shelf == null or not shelf.is_inside_tree() or shelf.is_queued_for_deletion() or not is_instance_valid(raw):
 		return
 	var model: Dictionary = _preview_models[_shown_key]
+	if model.get("home_native_texture_scene", false): return
 	var root := raw as Node3D
 	# A fresh build carries no fixed-wing night kit; the next Home dresses the model for its own hour. The kit's
 	# compact light layout stays with the geometry: it is model-local and equals a fresh trace, which costs about
@@ -481,6 +568,7 @@ static func discard_parked_preview() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_live_homes -= 1
+		_release_detached_previews()
 		_park_shown_preview()
 
 
@@ -491,9 +579,9 @@ func _prepare_preview(id: String, livery: String, generation: int) -> void:
 	if not _current_preview(id, livery, generation): return
 	if is_instance_valid(preview_resources):
 		_trace_preview_stage(generation, "resource_lookup")
-		var path: String = preview_resources.path_for(id) if livery.is_empty() else preview_resources.path_for(id, livery)
+		var delivery := _admit_ready_preview.bind(id, livery, generation, Engine.get_process_frames())
 		_trace_preview_stage(generation, "resource_wait")
-		preview_resources.request(path, _admit_ready_preview.bind(id, livery, generation, Engine.get_process_frames()))
+		preview_resources.request_vehicle(id, livery, delivery)
 	else:
 		_admit_ready_preview(true, id, livery, generation, Engine.get_process_frames())
 
@@ -527,6 +615,7 @@ var retain_resources_on_exit := false
 
 ## Loading owns the next scene. Invalidate callbacks before they can block its first feedback frame.
 func suspend_preview() -> void:
+	_release_detached_previews()
 	_preview_generation += 1
 	_presentation_generation += 1
 	_discard_preview_candidate()
@@ -627,16 +716,8 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		return
 	_trace_preview_stage(generation, "pose")
 	var pose_started := Time.get_ticks_usec()
-	var presentation: Dictionary = _prepare_presentation(built)
-	var basis := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0) * (presentation.alignment as Basis)
-	built.root.transform = Transform3D(basis, _parking_position(presentation.lift))
-	if vehicle:
-		pass
-	elif Catalog.is_rotorcraft(id):
-		var pivot: Node3D = built.get("main_rotor_pivot") as Node3D
-		if pivot != null: pivot.rotation.z = PROP_ANGLE
-	else:
-		built.propeller.rotation.z = float(presentation.get("propeller_angle", PROP_ANGLE))
+	var source := _parked_inputs(id, built, livery)
+	var presentation := _parked_pose(id, built, source)
 	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
 		_trace_preview_stage(generation, "after_pose_wait")
 		await _preview_frame
@@ -644,10 +725,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 			_release_candidate(built.get("root"))
 			return
 	_trace_preview_stage(generation, "geometry")
-	presentation.bounds = Presentation.mesh_bounds(built.root, built.root)
-	var geometry := {presentation = presentation, extent = Shadow.model_extent(built.root), shape = ProjectedShadow.collect(built.root)}
+	var geometry := _parked_geometry(built, presentation, source)
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
-	if not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
+	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
 		_trace_preview_stage(generation, "night_fit")
 		var layout: Dictionary = await _prepare_light_layout(built.root, current)
 		if not current.call():
@@ -738,7 +818,7 @@ func _presentation_needs_layout() -> bool:
 	if airplane.is_empty() or airplane.has("vehicle") or Catalog.is_rotorcraft(str(airplane.get("aircraft_id", ""))): return false
 	if airplane.root.get_node_or_null("NightKit") != null: return false
 	var geometry: Dictionary = _preview_geometry[_shown_key]
-	return not geometry.has("light_layout") and _needs_night_layout(_pending_presentation.config, _pending_presentation.conditions)
+	return not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and _needs_night_layout(_pending_presentation.config, _pending_presentation.conditions)
 
 
 func _apply_pending_presentation(generation: int) -> void:

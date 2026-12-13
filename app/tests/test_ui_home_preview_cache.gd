@@ -72,9 +72,34 @@ func _run() -> void:
 	script.discard_parked_preview()
 	await process_frame
 	_check("discarding the parked preview frees it", parked_ref.get_ref() == null)
+	await _startup_cache(script)
 	await _corsair_light_layouts(script)
 	print("Home preview cache: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _startup_cache(script: Script) -> void:
+	var home: Node3D = script.new()
+	root.add_child(home)
+	await process_frame
+	var original: Node = home.airplane.root
+	var before: int = home._preview_generation
+	var deadline := Time.get_ticks_usec() + 30000000
+	var prepared: bool = home._stage_detached("gp-extra-300s-60", "", deadline)
+	_check("startup candidate fits a vacant slot", prepared)
+	if prepared:
+		var extra: Node3D = home._preview_models["gp-extra-300s-60"].root
+		_check("startup leaves selection and tree intact", extra.get_parent() == null and original == home.airplane.root and before == home._preview_generation)
+		home.request_aircraft("gp-extra-300s-60")
+		_check("demand adopts the prepared object", home.airplane.root == extra and extra.is_visible_in_tree() and not home.preview_pending)
+		_check("an existing entry cannot be staged twice", not home._stage_detached("gp-extra-300s-60", "", deadline))
+		if home._stage_detached("stik-electric-6s", "", deadline):
+			var unseen := weakref(home._preview_models["stik-electric-6s"].root) as WeakRef
+			home.suspend_preview()
+			_check("launch releases unseen candidates", unseen.get_ref() == null and home.airplane.root == extra)
+	home.free()
+	script.discard_parked_preview()
+	await process_frame
 
 
 func _corsair_light_layouts(script: Script) -> void:
