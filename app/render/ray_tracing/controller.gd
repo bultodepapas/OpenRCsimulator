@@ -52,6 +52,7 @@ const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
+const MotionProxies := preload("res://render/ray_tracing/motion_proxies.gd")
 ## Group of the field shadow policy's hook (render/shadow_field_policy.gd RT_WORLD_OWNERS).
 const WORLD_OWNER_GROUP := &"ray_tracing_world_owners"
 ## The field's projected-cue manager (render/field_projected_shadows.gd).
@@ -204,6 +205,8 @@ var _specular_api := false
 ## the projector sources whose cues hide while owned, the meshes owned now and the manager whose cues are hidden.
 var _static_plan := {}
 var _static_nodes: Array[Dictionary] = []
+## VQ-RT-S9: rigid stand-ins for the windsock's sock and the flags (Full mode only); null otherwise.
+var _motion_proxies: RefCounted = null
 var _static_sources: Array[WeakRef] = []
 var _static_owned: Array = [] # MeshInstance3D; untyped so a freed one is skipped, not an error
 var _static_manager: WeakRef = null
@@ -265,6 +268,8 @@ var _source_cursor := 0
 ## it a field with ten sources of up to thirty nodes needed hundreds of frames before a cue hid, and the traced shadow
 ## and the cue showed together meanwhile. Reset whenever the sources' confirmations restart.
 var _source_burst_left := 0
+## VQ-RT-S9: lamp hardware nodes added to the static set (`_add_fixture_casters`).
+var _fixture_casters := 0
 const SOURCE_BURST_FRAMES := 240
 const SOURCE_BURST_QUERIES := 16
 var _traced_queries := 0
@@ -441,6 +446,7 @@ func retire() -> void:
 	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
+	_free_motion_proxies() # VQ-RT-S9: after every mark is gone
 	_stop_tracing()
 	if _effect != null:
 		_effect.registry = null
@@ -476,6 +482,7 @@ func describe() -> Dictionary:
 		"emission": _emissive.describe(status) if _emissive != null else {"api": false},
 		"owned_meshes": _owned.size(), "registry": _registry.describe() if _registry != null else {},
 		"static": _describe_static(status),
+		"motion_proxies": _motion_proxies.describe() if _motion_proxies != null else {},
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
 		"sun_to_ambient": [_effect.sun_to_ambient.x, _effect.sun_to_ambient.y, _effect.sun_to_ambient.z] if _effect != null else [],
 		"sky_ambient": sky_ambient.call() if sky_ambient.is_valid() else Vector3.ZERO,
@@ -663,7 +670,8 @@ func _prepare_static() -> void:
 		var node := entry.node as MeshInstance3D
 		_static_nodes.append({"node": weakref(node), "exclusive": bool(entry.exclusive),
 			"traced_only": bool(entry.get("traced_only", false)), "transform": entry.transform,
-			"whole_field": bool(entry.get("whole_field", false)), "people_cue": entry.get("cue_source") != null})
+			"whole_field": bool(entry.get("whole_field", false)), "people_cue": entry.get("cue_source") != null,
+			"moving": MotionProxies.moves_with_wind(node)}) # VQ-RT-S9: a windsock's basket turns with the wind
 		# visibility_changed also reaches a node when an ancestor is hidden; tree_exiting when it or an ancestor leaves.
 		node.visibility_changed.connect(_on_static_visibility_changed)
 		node.tree_exiting.connect(_on_static_tree_exiting)
@@ -690,9 +698,52 @@ func _prepare_static() -> void:
 			drawn.append(weakref(node))
 		_source_states.append({"source": weakref(people_source.source), "nodes": drawn, "cursor": 0, "streak": 0,
 			"hidden": false, "people": true})
+	_build_motion_proxies()
+	_add_fixture_casters(observer)
 	if not _static_nodes.is_empty() or not _static_batches.is_empty():
 		add_to_group(WORLD_OWNER_GROUP)
 		_static_check_due_ms = Time.get_ticks_msec() + STATIC_CHECK_MS
+
+
+## VQ-RT-S9: the field lamps' solid hardware (light masts, flood heads' housings, the runway fixture rail) lives under
+## the lamp owners beside the field (FIELD_LAMP_OWNERS), which the field collector never walks. Engine scene with
+## ownership only: a part that casts natively is handed over like a shared prop, one that does not is traced only.
+## Lamp faces and glows (quads, sprites, unshaded or blended surfaces) and anything animated stay out.
+func _add_fixture_casters(observer: Vector3) -> void:
+	_fixture_casters = 0
+	if not (_engine_rules and _engine_ownership and world_casters) or not is_instance_valid(_sun):
+		return
+	var world: Node = _sun.get_parent()
+	if world == null:
+		return
+	var shader_cache := {}
+	for owner_name: String in FIELD_LAMP_OWNERS:
+		var lamp_owner := world.get_node_or_null(owner_name)
+		if lamp_owner == null:
+			continue
+		for found: Node in lamp_owner.find_children("*", "MeshInstance3D", true, false):
+			var node := found as MeshInstance3D
+			if node.mesh == null or node.mesh is QuadMesh or not node.is_visible_in_tree() \
+					or MotionProxies.moves_with_wind(node) or StaticCasters.animated_reason(node, world) != "":
+				continue
+			var solid := false
+			var refused := false
+			for surface in node.mesh.get_surface_count():
+				var why := StaticCasters.surface_reason(node, surface, shader_cache)
+				if why == "":
+					solid = true
+				elif why != "blended":
+					refused = true
+			var box: AABB = node.global_transform * node.mesh.get_aabb()
+			if not solid or refused or box.size.y < StaticCasters.FLAT_M \
+					or box.get_center().distance_to(observer) > StaticCasters.WORLD_REACH_M + box.size.length() * 0.5:
+				continue
+			_static_nodes.append({"node": weakref(node), "exclusive": false,
+				"traced_only": node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+				"transform": node.global_transform, "whole_field": false, "people_cue": false, "moving": false})
+			node.visibility_changed.connect(_on_static_visibility_changed)
+			node.tree_exiting.connect(_on_static_tree_exiting)
+			_fixture_casters += 1
 
 
 ## Render thread. Rebuilds the TLAS from the main thread's snapshot. On seam B it then hands the frame's scene and
@@ -931,6 +982,8 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	if _motion_proxies != null:
+		_motion_proxies.update() # VQ-RT-S9: the cloth's stand-ins follow this frame's shape before the TLAS build
 	_engine_scene.mark_all(_static_nodes, _reconcile_static(), _static_batches)
 	_scene_live = true
 	_submitted_light = caster
@@ -1728,6 +1781,47 @@ func _on_static_tree_exiting() -> void:
 		_static_dirty = "left_tree"
 
 
+## VQ-RT-S9, flight load (whole field only): rigid proxies for the windsocks whose cue this scene traces and for every
+## flag, marked like traced-only static nodes. A windsock's proxies join its cue source, so the soft cue hides only
+## once its support, basket and sock proxies are all traced; they are marked only while the projected cues are shown
+## (`auto_only`: under the Native technique the sock casts natively). A flag's proxies are always traced (no flag
+## casts natively or has a cue).
+func _build_motion_proxies() -> void:
+	_free_motion_proxies()
+	if not _whole_field() or not is_instance_valid(world_root):
+		return
+	var traced_socks: Array = []
+	for state_entry: Dictionary in _source_states:
+		var source: Node = (state_entry.source as WeakRef).get_ref()
+		if MotionProxies.is_windsock(source):
+			traced_socks.append(source)
+	_motion_proxies = MotionProxies.new()
+	if _motion_proxies.build(world_root, self, traced_socks) == 0:
+		_free_motion_proxies()
+		return
+	for record: Dictionary in _motion_proxies.windsocks:
+		var root: Node = (record.root as WeakRef).get_ref()
+		for state_entry: Dictionary in _source_states:
+			if (state_entry.source as WeakRef).get_ref() == root:
+				for piece: MeshInstance3D in record.pieces:
+					(state_entry.nodes as Array).append(weakref(piece))
+		for piece: MeshInstance3D in record.pieces:
+			_static_nodes.append({"node": weakref(piece), "exclusive": false, "traced_only": true,
+				"transform": piece.global_transform, "whole_field": true, "auto_only": true, "moving": true,
+				"people_cue": false, "proxy": true})
+	for record: Dictionary in _motion_proxies.flags:
+		for piece: MeshInstance3D in record.pieces:
+			_static_nodes.append({"node": weakref(piece), "exclusive": false, "traced_only": true,
+				"transform": piece.global_transform, "whole_field": false, "moving": true, "people_cue": false,
+				"proxy": true})
+
+
+func _free_motion_proxies() -> void:
+	if _motion_proxies != null:
+		_motion_proxies.free_all()
+	_motion_proxies = null
+
+
 ## Main thread, before every frame. The traced chunks are a snapshot of flight load: if an admitted node was hidden,
 ## left the tree, was freed or moved, or the spheres stopped fitting, the whole static world is dropped for the rest
 ## of the flight. Signals raise the flag at once; transforms are compared once per second (no per-frame walk).
@@ -1754,6 +1848,8 @@ func _static_change() -> String:
 		var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
 		if node == null or not node.is_inside_tree():
 			return "left_tree"
+		if bool(entry.get("moving", false)):
+			continue # VQ-RT-S9: the windsock's basket and the motion proxies move by design; the engine follows them
 		if not node.is_visible_in_tree():
 			return "hidden"
 		if not node.global_transform.is_equal_approx(entry.transform):
@@ -1894,7 +1990,7 @@ func _describe_static(status: Dictionary = {}) -> Dictionary:
 		if bool(source_state.get("people", false)):
 			people_cues += 1
 			people_cues_hidden += 1 if bool(source_state.hidden) else 0
-	return {"requested": true, "admitted_nodes": _static_nodes.size(), "exclusive_nodes": exclusive_nodes,
+	return {"requested": true, "admitted_nodes": _static_nodes.size(), "fixture_nodes": _fixture_casters, "exclusive_nodes": exclusive_nodes,
 		"whole_field": {"requested": trace_whole_field, "live": _whole_field(), "nodes": whole_nodes,
 			"batches": whole_batches, "people_cues": people_cues, "people_cues_hidden": people_cues_hidden,
 			"people_cues_kept": int((plan.get("whole_field", {}) as Dictionary).get("people_cues_kept", 0))},

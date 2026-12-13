@@ -100,6 +100,9 @@ const PROJECTOR_MIN_HEIGHT_M := 0.04
 const MANAGER := "ProjectedFieldShadows"
 const POLICY_META := "shadow_field_policy"
 const SCENERY := "Scenery"
+## VQ-RT-S9: a windsock's root (windsock.gd) and the refusal of its sock, whose motion proxies cast in its place.
+const WINDSOCK_META := "windsock_motion"
+const MOTION_PROXY_REASON := "motion_proxy"
 ## Scenery children that are vegetation, people and vehicle batches, decals or animated parts: never walked.
 const SCENERY_SKIP: Array[String] = ["Population", "ParkedAircraft", "ImportedVegetationBatches", "BotanicalHabitats",
 	"WoodlandEdges", "AirfieldDetail", "Birds", "Motion", "PopulationContacts", "BuildingRoofs"]
@@ -262,7 +265,11 @@ static func hull_shown(node: Node, field: Node) -> bool:
 static func _collect_source(field: Node3D, source: Node3D, carries_people: bool, natives: Array, wind: Array,
 		visited: Dictionary, shader_cache: Dictionary, result: Dictionary, engine_rules: bool = false,
 		whole: bool = false) -> void:
-	var animated := animated_reason(source, field, wind)
+	# VQ-RT-S9: under the whole field a windsock's rigid hardware is traced (the basket turns by its node transform,
+	# which the engine follows every frame), and its sock, which the shader deforms, is stood in for by rigid motion
+	# proxies (motion_proxies.gd); the cue can then be hidden once all of them are traced.
+	var windsock := whole and engine_rules and source.has_meta(WINDSOCK_META)
+	var animated := "" if windsock else animated_reason(source, field, wind)
 	var entries := Projected.mesh_entries(source, false)
 	var reasons: Array[String] = []
 	var meshes_traceable := animated.is_empty()
@@ -271,10 +278,13 @@ static func _collect_source(field: Node3D, source: Node3D, carries_people: bool,
 		var mesh := entry.instance as MeshInstance3D
 		visited[mesh] = true
 		var reason := animated
-		if reason.is_empty():
+		if reason.is_empty() and not windsock:
 			reason = animated_reason(mesh, field, wind)
 		if reason.is_empty():
 			reason = admission_reason(mesh, false, shader_cache, engine_rules)
+		if windsock and reason == "vertex_displacement":
+			reasons.append(MOTION_PROXY_REASON) # the sock: its proxies cast instead, so the cue stays suppressible
+			continue
 		if reason.is_empty() and not natives.has(mesh):
 			reason = "not_a_native_caster"
 		if reason.is_empty() and dropped_surfaces(mesh) > 0 and projects_above(mesh, entry.to_model):

@@ -1724,14 +1724,27 @@ func _check_whole_field_census(technique: String, field: Node3D, observer: Vecto
 	var classes := {}
 	for entry: Dictionary in plan.nodes:
 		classes[entry.node] = [entry.exclusive, entry.traced_only]
-	var same_nodes := (whole.nodes as Array).size() == (plan.nodes as Array).size()
+	var same_nodes := true
+	var added: Array[String] = []
 	var traced_nodes: Array[String] = []
 	for entry: Dictionary in whole.nodes:
+		if not classes.has(entry.node):
+			# VQ-RT-S9: the whole field adds the windsock's rigid hardware (its sock is stood in for by motion proxies).
+			added.append("%s/%s%s" % [entry.node.get_parent().name, entry.node.name, " exclusive" if bool(entry.exclusive) else ""])
+			continue
 		same_nodes = same_nodes and classes.get(entry.node) == [entry.exclusive, entry.traced_only]
 		if bool(entry.exclusive) and bool(entry.whole_field):
 			traced_nodes.append(str(entry.node.name))
 	traced_nodes.sort()
+	added.sort()
+	same_nodes = same_nodes and (whole.nodes as Array).size() == (plan.nodes as Array).size() + added.size()
 	check("census %s whole field: every node keeps its class" % technique, same_nodes)
+	check("census %s whole field: the only additions are the windsock's support and basket, shared" % technique,
+		added == ["windsock/Basket", "windsock/Support"], str(added))
+	var sock_refusal: Array = (StaticCasters.collect(field, true, true, true).refused as Array).filter(
+		func(entry: Dictionary) -> bool: return str(entry.path).ends_with("windsock/Fabric"))
+	check("census %s whole field: the sock is refused for its motion proxies" % technique,
+		sock_refusal.size() == 1 and str(sock_refusal[0].reason) == StaticCasters.MOTION_PROXY_REASON, str(sock_refusal))
 	check("census %s whole field: both cue cells with people and both pit shelters are traced beside the cues" % technique,
 		traced_nodes == ["PitShelter_prop_pit-shelters_00", "PitShelter_prop_pit-shelters_01", "cell_-1_-1", "cell_-1_0"],
 		str(traced_nodes))

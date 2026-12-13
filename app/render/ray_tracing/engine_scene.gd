@@ -34,6 +34,7 @@ const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
 const Shell := preload("res://render/aircraft_flight_shell.gd")
+const MotionProxies := preload("res://render/ray_tracing/motion_proxies.gd")
 
 enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE, STATIC_TRACED_ONLY,
 	MULTIMESH_TRACED_ONLY, AIRCRAFT_SHELL }
@@ -631,6 +632,7 @@ func _mark(node: GeometryInstance3D, kind: Kind) -> void:
 		return
 	var id := node.get_instance_id()
 	var known: Variant = _marks.get(id)
+	MotionProxies.set_marked(node, true) # VQ-RT-S9: a proxy is visible, and so traced, only while marked
 	if known != null and (known as Dictionary).mesh == mesh:
 		known.kind = kind
 		return
@@ -663,6 +665,7 @@ func _unmark(id: int) -> void:
 	var node := (known.node as WeakRef).get_ref() as GeometryInstance3D
 	if node == null:
 		return
+	MotionProxies.set_marked(node, false) # VQ-RT-S9: an unmarked proxy must not reach the sun's shadow maps
 	if (known as Dictionary).has("coverage"):
 		engine.call(COVERAGE, [node.get_instance(), -1.0, 1]) # the engine keeps a coverage apart from the mark
 	engine.call(MARK, [node.get_instance(), false])
