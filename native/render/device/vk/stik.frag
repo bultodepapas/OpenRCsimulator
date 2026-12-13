@@ -9,8 +9,10 @@ layout(binding = 0) uniform sampler2D depthMap;
 layout(location = 0) in vec3 world;
 layout(location = 1) flat in uint role;
 layout(location = 0) out vec4 display;
+#ifndef PRESENT_ONLY
 layout(location = 1) out vec4 linearSample;
 layout(location = 2) out vec2 diagnostics;
+#endif
 
 void main() {
     vec3 edges = cross(dFdx(world), dFdy(world));
@@ -56,8 +58,11 @@ void main() {
             vec2 size = vec2(textureSize(depthMap, 0));
             vec2 address = q.xy*size;
             if (!(all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size)))) {
-                display = linearSample = vec4(1,0,1,0);
+                display = vec4(1,0,1,0);
+#ifndef PRESENT_ONLY
+                linearSample = display;
                 diagnostics = vec2(-1);
+#endif
                 return;
             }
             ivec2 tap = ivec2(floor(address));
@@ -69,7 +74,9 @@ void main() {
         }
         color = base * (0.25 + 0.75 * v * reflectedCosine(incident,incident));
     }
+#ifndef PRESENT_ONLY
     linearSample = vec4(color, float(16u * draw.flags.y + role));
     diagnostics = vec2(float(16u * draw.flags.y + role)+(role!=7u && v==0.0 ? 8.0 : 0.0), role == 7u ? v : gl_FragCoord.z);
+#endif
     display = vec4(color, 1.0);
 }

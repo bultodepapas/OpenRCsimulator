@@ -20,7 +20,7 @@ public:
     explicit FlightInput(const std::filesystem::path& path, bool north = false) : asset(path), northLight(north) {}
     bool next(std::istream& input, Fixture& model, std::ostream& notices);
     bool reusesPose() const { return redraw; }
-    void report(std::ostream& output, unsigned stamp) const;
+    void report(std::ostream& output, unsigned stamp, bool compared = true) const;
 };
 
 } // namespace shadows::stik

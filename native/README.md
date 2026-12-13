@@ -194,6 +194,19 @@ On 13 December 2026 the [connected test](tests/shadows/flight.py) drove separate
 
 The extended trace starts with a refused restore, then exercises two refused steps, a reset, two restores to the same tick and four paused redraws. Each STIKR1 reference must name the current renderable run, branch, operation and tick and carry a newer request ID. The host keeps the previous vertex upload and issues a new stamped draw. The check requires identical raster diagnostics for repeats and distinct presentation IDs. No physical tick is charged for redraw.
 
+### Direct presentation
+
+For a visible flight on either platform, install the [relocatable diagnostic](#relocatable-diagnostic) and use the window directly.
+
+```bash
+"$work/lab/bin/stik_stream" --soft --live-view | \
+  "$work/lab/bin/shadow_lab" "$work/lab/share/openrc/stik.asset" flight --present
+```
+
+Both `flight` and `flight-north` accept `--present`. Keep the camera depth, D32F light map and one display color target. The [Vulkan shader](render/device/vk/stik.frag) compiles without diagnostic outputs. The [Metal shader](render/device/metal/lab.metal) returns the display result of the shared shading function. Both hosts omit the two extra color attachments, readback buffer, image copies and CPU comparison. Each completed frame reports `rendered` with the input and operation. Only the [Metal window](#window-feedback) also reports `presented`. Metal `--color-only` exercises this path offscreen. Use the ordinary viewer for `verified` pixel results and frame captures.
+
+With a clocked producer configured, CTest checks five caster draws, six eye draws, no pixel readback and ten ordered operations including four redraws. On Linux with `xvfb-run`, [window_pair.py](tests/shadows/window_pair.py) compares two independent virtual displays outside the viewer. It holds each pose and hashes the 1920×1080 XWD pixel payload. All twelve pairs matched on lavapipe, including distinct intact and broken frames at tick 4708, holds and reset. This test cannot measure display timing. On M1 the installed direct viewers delivered ten presentation callbacks each at 1920×1080 and 2560×1600 on the scaled desktop with Metal API validation. These hosts still wait for each submission. No sustained rate or pixel comparison on Metal follows from those callbacks.
+
 ### Runway view
 
 Use [the flat runway profile](../research/one-engine/stik/README.md#flat-runway) for STIKG1. A session keeps the same profile across resets. Both paths use the same geometry for light and eye. During descent from 2.10 to 0.35 m the camera slope eases to −0.65 to expose the shadow. Its centre tracks the midpoint of the CG and its projection. Each depth tap uses the plane intersection at the texel centre. Camera fragments below the runway are discarded. The CPU comparison clips against the independently reconstructed runway depth.
