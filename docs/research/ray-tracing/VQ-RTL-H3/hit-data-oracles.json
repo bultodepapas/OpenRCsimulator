@@ -1,0 +1,231 @@
+{
+  "official_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "candidate_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+  "api": {
+    "version": "4.8",
+    "sha256": "f44ba46a874368b716dd7c713ffccec27afaa2dbaaf6b32b625c309524a730ba",
+    "bytes": 7115491
+  },
+  "control": {
+    "version": "4.8",
+    "sha256": "ca3ef2a2cf0ed8ffce3e2ae865449c36d7f925540a734b4e0b62dd87aadbc59b",
+    "bytes": 4602415
+  },
+  "control_missing_class": "OpenRC_Validator_Control_Absent_8F97A2B6",
+  "scope": "Temporary libraries and checked oracle runs only",
+  "runs": {
+    "stage_oracle": {
+      "arguments": "--states 12000",
+      "total": {
+        "compared": 140771,
+        "identical": 140771,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "stage-20261213T224503126928Z.json",
+      "sha256": "aa5c05aaec9cbcab7f1d0007b4c86a09b35f1fd2cd9d31e1249438aa9c46e50b"
+    },
+    "trajectory": {
+      "arguments": "--option ticks=960 --option skip-timing=true",
+      "total": {
+        "compared": 21878,
+        "identical": 21878,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "trajectory-20261213T224401212474Z.json",
+      "sha256": "fd484d3275fa1e0474b8e5505bbe7ce3275584bf5dc7c059ba6c41cfb8bc68d5"
+    },
+    "propeller": {
+      "arguments": "--states 1200",
+      "total": {
+        "compared": 67127,
+        "identical": 67127,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "propeller-20261213T224623650970Z.json",
+      "sha256": "3bdf65c4ebe43f9588b0e130472e05e6989bc103a8882a6b682ad16051734c7c"
+    },
+    "electric": {
+      "arguments": "--states 1000",
+      "total": {
+        "compared": 43659,
+        "identical": 43659,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "electric-20261213T224632373785Z.json",
+      "sha256": "2bb113a81fd4545c8cf8681a3d24361198072a6e7e5a7269575342c4e621ce25"
+    },
+    "electric_stage": {
+      "arguments": "--states 500 --option ticks=64",
+      "total": {
+        "compared": 100638,
+        "identical": 100638,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "electric-stage-20261213T224643767157Z.json",
+      "sha256": "3a986d281d368c901032de41b1d17df0427d8c14073c71807a1f9f0eda4ee658"
+    },
+    "liquid": {
+      "arguments": "--states 1000",
+      "total": {
+        "compared": 15679,
+        "identical": 15679,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "liquid-20261213T224731364983Z.json",
+      "sha256": "3d76d9f0f02fc67d4adf4ba8ba87dfc25caae274116ce1bd90f3d124d6255138"
+    },
+    "liquid_stage": {
+      "arguments": "--states 500 --option ticks=64",
+      "total": {
+        "compared": 64243,
+        "identical": 64243,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "liquid-stage-20261213T224740527298Z.json",
+      "sha256": "015728e518734851491109d6897ccdd1c7b6527b5e94e37c183d6197b19f8333"
+    },
+    "glow": {
+      "arguments": "--states 1000",
+      "total": {
+        "compared": 49713,
+        "identical": 49713,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "glow-20261213T224818624709Z.json",
+      "sha256": "d1adf96e70af910696a78c016c7b62b0868af601aa46a54144de05477ee3f844"
+    },
+    "glow_stage": {
+      "arguments": "--states 500 --option ticks=64",
+      "total": {
+        "compared": 79988,
+        "identical": 79988,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "glow-stage-20261213T224829255791Z.json",
+      "sha256": "2ed8621c3d3faebf93f954efd9f76719a33f2fc3c16f0e6d62addc77ef978636"
+    },
+    "helicopter": {
+      "arguments": "--states 10000",
+      "total": {
+        "compared": 50443,
+        "identical": 50443,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "helicopter-20261213T224927439074Z.json",
+      "sha256": "66c4e2991a5d8f9c41486797545139127e8128005a6e0d6c54eccd3e34ccfbcb"
+    },
+    "helicopter_stage": {
+      "arguments": "--states 715 --option ticks=64",
+      "total": {
+        "compared": 61589,
+        "identical": 61589,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "helicopter-stage-20261213T224939975455Z.json",
+      "sha256": "0e9aae87a430b2a105cc6e9d2bd49b8341f5bc51bcb6955e9afe4d169421a411"
+    },
+    "weather": {
+      "arguments": "--states 12000",
+      "total": {
+        "compared": 21809,
+        "identical": 21809,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "weather-20261213T224958168944Z.json",
+      "sha256": "0e7c3128969644abcfa75884bf196a12f35ace5f751c4a8caa0dd8240efac5dd"
+    },
+    "weather_stage": {
+      "arguments": "--states 12000 --option ticks=64 --option include-spatial=true",
+      "total": {
+        "compared": 59612,
+        "identical": 59612,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "weather-stage-20261213T225006386351Z.json",
+      "sha256": "ee1b14bfff4281d6d86c7776ec70da7bb51f42488875d7c146015cc538808ac7"
+    },
+    "wake": {
+      "arguments": "--states 1000",
+      "total": {
+        "compared": 19245,
+        "identical": 19245,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "wake-20261213T225032404780Z.json",
+      "sha256": "3671ba06b52678f56ce2e63001eecfe9ff3fe11e9efef54b9e45690ba8ad44fd"
+    },
+    "wake_spatial": {
+      "arguments": "--states 1200",
+      "total": {
+        "compared": 20515,
+        "identical": 20515,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "wake-spatial-20261213T225041445255Z.json",
+      "sha256": "cbe82c04d94527a910bf8de611418b710398eabebc30c254e697f0c12edca5a5"
+    },
+    "gear": {
+      "arguments": "--states 1000",
+      "total": {
+        "compared": 35559,
+        "identical": 35559,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "gear-20261213T225051641912Z.json",
+      "sha256": "5a4164ce2deb9c7d21fcb00d29d4fbd829d8801b264874e17238a67293acd64e"
+    },
+    "prescribed_stage": {
+      "arguments": "--states 250 --option ticks=64",
+      "total": {
+        "compared": 49678,
+        "identical": 49678,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "prescribed-stage-20261213T225125171688Z.json",
+      "sha256": "23b6ba81a3320d9d1eadc122e5d518fdf653197d8201cf2f732185011ea3eee0"
+    },
+    "legacy_ground": {
+      "arguments": "--states 1200 --option ticks=64",
+      "total": {
+        "compared": 14913,
+        "identical": 14913,
+        "mismatched": 0
+      },
+      "verdict": "pass",
+      "report": "legacy-ground-20261213T225155564255Z.json",
+      "sha256": "53d552cbe95a17ad0c41cdcb936032a271c9d9632d4940ec73618542f8061525"
+    },
+    "negative_control": {
+      "arguments": "--mutant --states 12000",
+      "total": {
+        "compared": 140771,
+        "identical": 112466,
+        "mismatched": 28305
+      },
+      "verdict": "fail",
+      "report": "stage_mutant-20261213T224543104056Z.json",
+      "sha256": "aca45c34ce7bc5c6f4de31a14438227aebb4f1f02d0d57e252b60fe63983cf52"
+    }
+  },
+  "kernel_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+  "builder_sha256": "f3b795a1118e8d0c68c976645ba639bea51b7e92d7ea10f5925e83933db09961",
+  "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f",
+  "mutant_sha256": "eb7326314b67a95da3e48fbf4f31f903edc8ae4d8eab36dcfc290082a72da799"
+}

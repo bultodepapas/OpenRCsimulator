@@ -69,3 +69,13 @@ A registered hero surface can now read its active UV1 normal and roughness textu
 Uranio passed 27 mirror checks enabled and 27 disabled on the RTX 3060 Ti with 4× MSAA at 1080p. The largest error in reflected linear intensity relative to the diffuse calibration was 0.00540. Red, green, blue, alpha and grayscale reproduced the matching scalar GGX responses. The RGB8 tilt, half strength, inverted X and Z, occlusion, in-place update, triplanar fallback, release and withdrawal checks passed. The original layer, scalar, corner-normal and diffuse fixtures passed 58 further checks. No Vulkan synchronization hazard or validation error was reported.
 
 The 57 patches produced exactly the 37 source files present in the build above the pinned Godot revision. This editor was built with the standalone firefly module disabled for the native kernel experiment. It is a research build. This fixture uses a box and constant data textures. It does not establish image quality on a curved aircraft, a global residency budget or compatibility with another editor.
+
+## Native flight editor
+
+[Oracle results](hit-data-oracles.json) · [Staging procedure](../../../../research/native-kernel/README.md#isolated-vq-rtl-editor-on-linux)
+
+The Linux editor above passed extension API validation against the official beta 2 dump. Both executables rejected the missing-class control. The same verified NK-3 library repeated all 917,059 comparisons exactly across 18 positive runs. The mutated library failed as expected with 28,305 differences. The checker requires the official installation and matches each new report to its original inputs and coverage.
+
+On an isolated source project, native stage (104), replay (249) and session (368) checks passed with their native markers. A different custom executable was refused before loading the kernel. Repeating the staging operation on an occupied project was also refused. The oracle runs bind the kernel, harness and mirrored inputs. They do not certify every asset or the rendering configuration.
+
+This build gets `OpenRCNativeFireflies` from the kernel. Loading both implementations registered the class twice. A launch without the kernel can omit fireflies, so keep it out of cross-backend night comparisons. Production installation, package verification and default backend selection are unchanged.
