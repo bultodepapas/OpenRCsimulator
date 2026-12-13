@@ -288,3 +288,7 @@ A fresh Home flight started the native player and three companion pilots with No
 The Club shell with ambient fireflies and quality-dependent balloon detail also admitted the Normal roster through Home and resolved the direct weather option. [Shell admission checks](2026-12-13-ambient-shell-admission.json)
 
 The Club admitted three companions with either pit trolley load. With scenery seed 1 the three aircraft flew 28,800 ticks with 34.57 m minimum terrain clearance. All nine paired tapes matched. [Club admission and circuit](2026-12-13-club-pits-renewal.json) · [Paired solver replays](../AFC-02/rebinds/2026-12-13-48f390ba-to-f0f6b9d2.json)
+
+### December 13 predictive Home loading
+
+The Home scheduler and flight presentation changes required new AppRoot and Main hashes. Ten companion suites passed on the earlier and renewed trees on Apple M1. Home launch, restart and restore used production solver admission. The previous Linux collision identity did not match this Mac. Both Mac trees produced byte-identical static airspace reports with scenery seed 1. Using that identity, three companions completed 28,800 ticks at Club with 34.57 m minimum ground clearance. [Source hashes, paired checks and circuit](2026-12-13-home-stream-renewal.json)

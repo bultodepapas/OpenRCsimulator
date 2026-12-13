@@ -1,0 +1,151 @@
+{
+  "scope": "AFC-02-R6 / UI-05, macOS arm64 on Apple M1, headless Godot 4.8-beta2 official, Dummy audio.",
+  "baseline": "0530c735ec5e78a4b52fdebc332c9068ec2c1c11",
+  "candidate_before_pin_renewal": "9561ffe75ecfb86f2299a0fdb6a4d7a4b4123830",
+  "source_changes": "AppRoot schedules Home previews, paint persistence and flight preparation. Main presents runway lighting, finishes sky preparation and settles lake captures. The solver, companion sources and admission rules are unchanged.",
+  "behavior_manifest": {
+    "changes": {
+      "res://app_root.gd": {
+        "old_sha256": "2a98b48072e1333e279df5fd1081f48397d14060264c3386ea8b2f5df1478176",
+        "new_sha256": "1218746d957b771794a8763f57a95137fa213223798cc428ce5ceec4028f28e9"
+      },
+      "res://main.gd": {
+        "old_sha256": "1ed87c74dfbb64f318d7320b91a99c3aa8b4fee12922698c40a18c21cfd5966c",
+        "new_sha256": "22f7f18624564c9dfef8adc1f508d2c974b198aa7ee61312c451ed30bf40d915"
+      }
+    },
+    "prior": "767826cc8798d3f43216fdd9ed8be3b8f8fbe64f69424c5c5bf5b9a093d8753b",
+    "new": "681888adebe262bb022a96ba521e0a5ca40a3e1f945afb6f04a6e34bdc9fa114",
+    "profile": "38ab6e03adba829bbddc268b8c79f70c1168e7f08a68818845974cb6015a070d",
+    "verified_sources": 16
+  },
+  "method": "Compared both source trees on the same machine. Shell and restore used temporary fixture copies with the test-only solver override removed. The checked production probe used scenery seed 1 and required the Club collision identity measured on both Mac trees. An earlier run with the Linux identity refused before tick one.",
+  "stock_airspace": {
+    "same_mac_report_sha256": "eb30a1486df7f5f49b249298b99f2773570f69a7570491023e70fbb213e81736",
+    "prior_linux_world": "87aadc072f13123551bec7712928fda9c8b21c53c005a0052e44e6589e7e7824",
+    "mac_world": "1e879492cd31ba982b48d642c455facd309c2f5331e36e54c3514b0d19eeaecc",
+    "proxy_count": 6277,
+    "protected_proxy_count": 72
+  },
+  "baseline_checks": {
+    "behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "warnings": 0
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "warnings": 0
+    },
+    "presentation": {
+      "completion": "companion presentation: 13 checks, 0 failed",
+      "engine_log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0",
+      "warnings": 0
+    },
+    "manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "warnings": 0
+    },
+    "session": {
+      "completion": "65 checks, 0 failed",
+      "engine_log_sha256": "b2eca620bec5c155550811a35d34148c42c0d07594f571e7fb4d6843c38dc7ab",
+      "warnings": 0
+    },
+    "session_failures": {
+      "completion": "companion session failures: 24 checks, 0 failed",
+      "engine_log_sha256": "5a4d2e8bd1e9367abf9450319b5804c96fd9702132d75817e0eb9346b82f40b8",
+      "warnings": 0
+    },
+    "draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "1864e4370e4f3d7bd6cb05f2b0dd81bca94affbd9b71ee53e2aa04ff86e6dc6c",
+      "warnings": 0
+    },
+    "shell": {
+      "completion": "Companions shell: 0 failed",
+      "engine_log_sha256": "7ab073a9227ce6a02c8766619532635d4c2fc30077a752f253dd9b4b97cb7925",
+      "warnings": 0
+    },
+    "restore": {
+      "completion": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "b3cf031e049935f26983d7362a1df097ddbbcd2539f233490594dfa11f16fd05",
+      "warnings": 0
+    },
+    "airspace": {
+      "completion": "AFC-02 static airspace validation: 50 checks, 0 failed",
+      "engine_log_sha256": "6d5d0a2f6e9a3bea8d621e52cd0edbf8c17ed8788412c9383e9c3e90e7e17c5f",
+      "warnings": 0
+    }
+  },
+  "candidate_checks": {
+    "behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "warnings": 0
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "warnings": 0
+    },
+    "presentation": {
+      "completion": "companion presentation: 13 checks, 0 failed",
+      "engine_log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0",
+      "warnings": 0
+    },
+    "shell": {
+      "completion": "Companions shell: 0 failed",
+      "engine_log_sha256": "8c9436005cd54f068a3a93d38adffcb90cad74df6b3a15572d7d012dbad41d23",
+      "warnings": 0
+    },
+    "restore": {
+      "completion": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "fc17bd3b4461455f99c7f814d1ba1687c844212d8804a98feb06089508d80fdd",
+      "warnings": 0
+    },
+    "manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "warnings": 0
+    },
+    "session": {
+      "completion": "65 checks, 0 failed",
+      "engine_log_sha256": "b2eca620bec5c155550811a35d34148c42c0d07594f571e7fb4d6843c38dc7ab",
+      "warnings": 0
+    },
+    "session_failures": {
+      "completion": "companion session failures: 24 checks, 0 failed",
+      "engine_log_sha256": "5a4d2e8bd1e9367abf9450319b5804c96fd9702132d75817e0eb9346b82f40b8",
+      "warnings": 0
+    },
+    "draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "1b7f5245b80b94dc58526c196b89cf49b4e23423fb03f401abfc14bcc7f2e842",
+      "warnings": 0
+    },
+    "airspace": {
+      "completion": "AFC-02 static airspace validation: 50 checks, 0 failed",
+      "engine_log_sha256": "0fa9ea4e823eae9b80dd4ecbbd23e273b8e0f838b7fbc95dc02d22e1c0ee009f",
+      "warnings": 0
+    },
+    "circuit": {
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+      "engine_log_sha256": "0a51e697d8dffe88e4b9b1d12cfc763a12a1a4316e5e90ee3c82c5c29dcf461d",
+      "warnings": 0
+    }
+  },
+  "production": {
+    "report_sha256": "da11d94cc1220c2e616aaf6d71239eedf0f7f5b1663ac7b01e04f7a4b77a697f",
+    "scenery_seed": "1",
+    "count": 3,
+    "ticks": 28800,
+    "physics_hz": 240,
+    "weather": "calm",
+    "min_clearance_m": 34.5677852280569,
+    "airspace_identity": "e530df85b3146ba24533df2ddf1240803cd6cddf837200af2f363fae1f196485",
+    "world": "1e879492cd31ba982b48d642c455facd309c2f5331e36e54c3514b0d19eeaecc"
+  },
+  "limits": "Single Club circuit with fixed inputs. No native parity, physical flight or target performance claim."
+}
