@@ -189,3 +189,9 @@ The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 
 ## Scalar hit response
 
 Add bit 2097152 to 12488 with the [surface response patch](h3-surface-response.patch) and run [the GGX probe](h3_response_probe.gd). The shader reads UNORM8 metalness, roughness and specular from the hit binding. Its direct GGX term uses correlated Smith visibility and a 0.08 roughness floor. The reflected environment uses the existing DFG lookup. This targets opaque scalar base layers. Texture overflow keeps packed colour. [Calibration and Club captures](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#scalar-response)
+
+## Diffuse strata
+
+[The L6a patch](l6a-diffuse-strata.patch) adds 4194304 to 1736. [The fixture](l6a_strata_probe.gd) tests a two-colour sky, partial and near blockers, repeated frames and fallback. For the paired viewport run add `--strata` to every fixture launch and to `viewport_cost.py`. This changes the floor to a diffuse dielectric and compares 1736 with 4196040. The existing R0b mirror comparison remains available without that switch.
+
+A full 4× MSAA quad with close normals, view depths and roughness divides the cosine sequence into four radial bands. Each fragment traces one band and exchanges incoming light across eligible edges. The symmetric weights preserve summed radiance. Incomplete coverage, other sample counts and incompatible receivers keep the inline estimator. Bit 2 disables sharing. [Quality and timing](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md)

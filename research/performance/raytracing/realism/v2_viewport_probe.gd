@@ -5,6 +5,9 @@ extends "../r0b_hit_color_probe.gd"
 const CANDIDATE := 1736
 const TAG := "vq_rtl_"
 var _variant := 0
+var _candidate := false
+var _strata := false
+var _workload := "r0b-v1-1080-vulkan-4x"
 var _limit := 3660
 var _round := 1
 var _started := 0
@@ -28,11 +31,17 @@ func _initialize() -> void:
 	_max_roughness = 0.25
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--candidate":
-			_variant = CANDIDATE
+			_candidate = true
 		elif arg.begins_with("--round="):
 			_round = int(arg.trim_prefix("--round="))
 		elif arg.begins_with("--frames="):
 			_limit = int(arg.trim_prefix("--frames="))
+
+	_variant = CANDIDATE if _candidate else 0
+	if "--strata" in OS.get_cmdline_user_args():
+		_strata = true
+		_workload = "r0b-diffuse-1080-vulkan-4x"
+		_variant = CANDIDATE | 4194304 if _candidate else CANDIDATE
 
 
 func _process(_delta: float) -> bool:
@@ -43,6 +52,17 @@ func _process(_delta: float) -> bool:
 		if _limit <= 0 or _round <= 0 or root.size != Vector2i(1920, 1080) or not RenderingServer.has_method(&"openrc_rt_set_debug_flags"):
 			return _abort("Expected the 1080p research engine and positive sample counts")
 		_build_scene()
+		if _strata:
+			var found := 0
+			for node in _red.get_parent().get_children():
+				if node is MeshInstance3D and node.mesh is PlaneMesh:
+					var material := node.material_override as StandardMaterial3D
+					material.metallic = 0.0
+					material.roughness = 1.0
+					_report.scene.floor_brdf = [material.metallic, material.roughness]
+					found += 1
+			if found != 1:
+				return _abort("Expected one diffuse receiver")
 		for box in [_red, _white]:
 			RenderingServer.call(&"instance_set_openrc_rt_caster_color", box.get_instance(), RED_ALBEDO if box == _red else WHITE_ALBEDO)
 		RenderingServer.call(&"openrc_rt_set_debug_flags", _variant)
@@ -111,8 +131,8 @@ func _receive(tag: int, frame_id: int, begin: int, end: int) -> void:
 	_last_finish = end
 	_last_frame = frame_id
 	_received += 1
-	var arm := "control" if _variant == 0 else "candidate"
-	_stamp_rows.append("%d,%s,r0b-v1-1080-vulkan-4x,%d,%d,frozen-%d,%.6f" % [_round, arm, _variant, tag, tag, float(end - begin) / 1e6])
+	var arm := "candidate" if _candidate else "control"
+	_stamp_rows.append("%d,%s,%s,%d,%d,frozen-%d,%.6f" % [_round, arm, _workload, _variant, tag, tag, float(end - begin) / 1e6])
 
 
 func _write_report() -> bool:
