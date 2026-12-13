@@ -19,6 +19,7 @@ struct Fixture {
     std::vector<Endpoint> landing;
     std::string digest;
     std::vector<std::uint32_t> indices;
+    std::vector<Surface> surfaces; // Empty only for the two-sided controls.
     std::vector<std::vector<Vertex>> frames;
 };
 Fixture read(const std::filesystem::path& path, bool landing = false);

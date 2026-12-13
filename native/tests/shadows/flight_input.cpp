@@ -112,12 +112,24 @@ int main(int argc, char** argv) try {
     const auto payload = clear + " 0 0 0 0 0 0 ";
     require(deliver(soft, plane, "STIKS1 0 1 1 1 0 initialize" + payload + "0\n"));
     const auto intact = plane.indices;
+    auto ranges = [&](unsigned count) {
+        require(plane.surfaces.size()==count);
+        require(std::count_if(plane.surfaces.begin(),plane.surfaces.end(),[](auto s){return s.twoSided;})==15);
+        uint32_t end = 0;
+        for (auto s : plane.surfaces) {
+            require(s.first==end && s.count && s.count%3==0);
+            end += s.count;
+        }
+        require(end==plane.indices.size());
+    };
+    ranges(135);
     require(deliver(soft, plane, "STIKS1 2 1 1 3 2 step" + payload + "0\n"));
     reject(soft, plane, "STIKS1 3 1 1 4 3 step" + payload + "3\n");
     reject(soft, plane, "STIKS1 3 1 1 4 3 step" + payload + "2\n");
     reject(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "1\n");
     require(deliver(soft, plane, "STIKS1 3 1 1 4 2 strike" + payload + "2\n"));
     require(plane.indices != intact && plane.frames.front().size() == 250072);
+    ranges(136);
     reject(soft, plane, "STIKS1 3 1 1 5 2 strike" + payload + "2\n");
     reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "0\n");
     reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "1\n");
@@ -126,6 +138,7 @@ int main(int argc, char** argv) try {
     require(!deliver(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 2\n"));
     require(deliver(soft, plane, "STIKS1 4 2 1 6 0 reset" + payload + "0\n"));
     require(plane.indices == intact && plane.frames.front() == neutral);
+    ranges(135);
     std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;
 } catch (const std::exception& e) {

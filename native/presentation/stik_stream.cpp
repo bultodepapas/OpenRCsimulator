@@ -181,6 +181,8 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     if (!operation || pose.broken != bool(strike)) {
         auto indices = asset.indices(pose.broken);
         model.indices.assign(indices.begin(), indices.end());
+        auto ranges = asset.surfaces(pose.broken);
+        model.surfaces.assign(ranges.begin(),ranges.end());
     }
     if (!operation) {
         model.digest = Asset::digest;

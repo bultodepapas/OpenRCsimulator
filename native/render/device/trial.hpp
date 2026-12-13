@@ -236,6 +236,25 @@ struct Trial {
     }
 };
 
+// Preserve the authored order. Merge only contiguous ranges with identical
+// raster state. A legacy capture has no material metadata and keeps both faces.
+inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
+    std::vector<stik::Surface> result;
+    uint32_t end = 0;
+    for (auto s : model.surfaces) {
+        if (!s.count || s.count%3 || s.first!=end || s.count>model.indices.size()-end)
+            throw std::runtime_error("bad Stik draw range");
+        end += s.count;
+        if (result.empty() || result.back().twoSided!=s.twoSided)
+            result.push_back(s);
+        else
+            result.back().count += s.count;
+    }
+    if (!result.empty() && end!=model.indices.size())
+        throw std::runtime_error("incomplete Stik ranges");
+    return result;
+}
+
 inline std::vector<uint32_t> mesh_indices(const stik::Fixture& model, bool omitWire, uint32_t& shadowIndices) {
     auto ids = model.indices;
     shadowIndices = uint32_t(ids.size());
@@ -303,7 +322,8 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
     trial.draw.flags[1] = stamp;
     trial.draw.flags[2] = fault == "backlight" ? 2u : mode == "pcf" || fault == "color";
-    trial.draw.flags[3] = fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
+    trial.draw.flags[3] = fault == "reverse-depth" ? 4u : fault == "reverse" ? 3u :
+        fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
     if (mode=="section") {
         if (fault=="flip") throw std::runtime_error("flip requires a standard shelter view");
         // The low-sun and 5 m views retain their runway probes.
