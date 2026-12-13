@@ -1,0 +1,49 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 8a307f2..0ebcaf7 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5698,2 +5698,6 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((flags & OPENRC_RT_DEBUG_EDGES) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && (p_flags & OPENRC_RT_DEBUG_LIT_HITS)) {
++		// L3a view. Show the first committed reflection ray of this pixel only.
++		if (p_flags & 16384u) {
++			flags |= 16384u | 2u;
++		}
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
+@@ -5910,3 +5914,4 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		span[1] = row.primitives;
+-		span[2] = row.packed_color;
++		// TLAS custom indices use 24 bits. Keep the actual instance mask in the spare byte.
++		span[2] = (row.packed_color & 0xffffffu) | (uint32_t(engine.instances[i].mask) << 24);
+ 		span[3] = uint32_t(engine.update_serial);
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 34c1a12..311beb0 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1278,2 +1278,5 @@ vec3 openrc_rt_receiver_normal = vec3(0.0, 1.0, 0.0);
+ float openrc_rt_receiver_distance = 0.0;
++#ifdef OPENRC_RT_SURFACE_TABLE
++vec3 openrc_rt_first_hit = vec3(0.0);
++#endif
+ 
+@@ -1581,3 +1584,3 @@ vec3 openrc_rt_hit_normal(uint ordinal, uint primitive, uint color, mat3 to_worl
+ 	if (base == 0u || primitive >= openrc_surface_table.colors[span + 1u] ||
+-			color != openrc_surface_table.colors[span + 2u] || openrc_rt.specular_pad1 != openrc_surface_table.colors[span + 3u]) {
++			color != (openrc_surface_table.colors[span + 2u] & 0xffffffu) || openrc_rt.specular_pad1 != openrc_surface_table.colors[span + 3u]) {
+ 		return vec3(0.0);
+@@ -1887,2 +1890,8 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 					vec3 face = openrc_rt_hit_normal(ordinal, primitive, custom_index, to_world);
++					if (k == 0u && (openrc_rt.debug_flags & 16384u) != 0u && ordinal < openrc_rt.surface_table_count) {
++						uint mask = openrc_surface_table.colors[5u * ordinal + 2u] >> 24;
++						vec3 kind = mask == 4u ? vec3(0, 1, 0) : (mask == 2u ? vec3(0, 0, 1) : vec3(1, 0, 0));
++						// Dim hits retain only the packed fallback. Misses and ineligible pixels stay black.
++						openrc_rt_first_hit = kind * (dot(face, face) > 0.5 ? 1.0 : 0.1);
++					}
+ 					if (rayQueryGetIntersectionGeometryIndexEXT(ray_query, true) == 0 && dot(face, face) > 0.5) {
+@@ -4171,2 +4180,7 @@ void fragment_shader(in SceneData scene_data) {
+ 	frag_color = vec4(emission + ambient_light + diffuse_light + direct_specular_light + indirect_specular_light, alpha);
++#if defined(OPENRC_RT_SURFACE_TABLE) && defined(OPENRC_RT_QUERY) && !defined(MODE_UNSHADED)
++		if (sc_openrc_rt_active() && (openrc_rt.debug_flags & 16384u) != 0u) {
++			frag_color.rgb = openrc_rt_first_hit;
++		}
++#endif
+ //frag_color = vec4(1.0);

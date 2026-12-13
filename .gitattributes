@@ -376,3 +376,4 @@
 /research/performance/raytracing/realism/v1-buffer-copy.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h2b-attributes.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-albedo.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/l3a-hit-classes.patch text eol=lf -whitespace

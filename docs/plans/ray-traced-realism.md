@@ -124,7 +124,7 @@ The [L1 reflection and A0–A2 sky fixtures](../research/ray-tracing/VQ-RTL-L1/R
 
 [A4 and V1](../research/ray-tracing/VQ-RTL-A4/README.md) add a spatial diffuse filter and carry copy dependencies across graph resets. Uranio reported zero synchronization hazards in the repeated controls. Pinning the Club visit reproduced a complete parked image. Only 446 of 560 instances had lit spans.
 
-**Next flight gate.** Check the cost of the copy dependency with RT off and prioritize missing spans by their visible contribution. Check the wing from below, near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
+**Next flight gate.** Check the cost of the copy dependency with RT off and prioritize missing spans by their visible contribution. Check near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
 
 [H2b and H3](../research/ray-tracing/VQ-RTL-H3/README.md) now interpolate local frames and UVs and sample one opaque albedo texture in the hit shader. Override, repeat seam, final mip, replacement and withdrawal passed on Windows. Multiple resident materials and the full material response remain open.
 
@@ -146,6 +146,8 @@ Replace the old hit estimate **before** quad averaging. Blend the hit and enviro
 
 - **L2, A4.** For cosine-weighted directions, the mean incoming radiance estimates irradiance divided by π. Sample directional sky on a free ray and L1 on a hit. Compare with A2 on identical geometry. Blend complete alternatives at the range boundary. Patch 0004 currently combines AO by minimum. Bypass both traced visibility and SSAO on the replaced diffuse term. Leave untraced materials on their existing path. Compare bent normals for the remaining IBL only. Test 1.5/3/5/10 m before changing limits. A 20 m request currently exceeds both app and engine caps. Test 4 samples first, then 8/16 only on measured regions. Prove a coloured underside, porch occlusion and constant-sky conservation.
 - **L3a.** Keep one narrow reflection ray and the 0.25 cutoff. Extend 2.5 m in profiled steps up to the current 100 m engine cap. Record which off-camera surfaces actually enter the scene, including ordinary scenery within its 120 m selection rule. Test explicit coverage masks for tree crowns. Fade partial coverage and out-of-range hits to valid environment lighting. Check a hangar leaving the frame, the Stik fin, chrome and pilot view. Extend limits only if measured omissions justify the extra scene. **L3b** waits for phase 4.
+
+[L3a hit classification](../research/ray-tracing/VQ-RTL-L3a/README.md) identifies field hits on the parked fin, fuselage and the underside of the raised wing. The 100 m reach trial remains diagnostic.
 
 ### 3c. Make the lake a separate receiver
 

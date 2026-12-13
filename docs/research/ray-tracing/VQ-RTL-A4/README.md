@@ -4,7 +4,7 @@
 
 ## Directional sky
 
-Windows RTX 3090, Forward+ Vulkan at 1920×1080 with 4× MSAA, lane 0020 with research patches through A4, the buffer dependency and H2b. All [18 linear checks](sky.json) passed. A vertical card receives equal green ground and blue sky. Tilting the shading normal clips part of the lobe below the geometric face. Keeping those zero contributions in the denominator preserves the expected 90% total. The geometric face still controls the ray origin.
+Windows RTX 3090, Forward+ Vulkan at 1920×1080 with 4× MSAA, lane 0018 with research patches through A4, the buffer dependency and H2b. All [18 linear checks](sky.json) passed. A vertical card receives equal green ground and blue sky. Tilting the shading normal clips part of the lobe below the geometric face. Keeping those zero contributions in the denominator preserves the expected 90% total. The geometric face still controls the ray origin.
 
 For the central 1400×600 pixels starting at (200, 200), four samples gave a green RGB8 standard deviation of 13.43. Sharing incident light reduced it to 6.44. Sixteen samples gave 1.71. Disabling sharing restored the exact raw PNG. These display statistics describe grain on one flat receiver. Two different emitters at the same distance can still bleed across a quad. Test edges and motion before considering a preset.
 

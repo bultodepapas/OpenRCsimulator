@@ -2,7 +2,7 @@
 
 13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#hit-attributes-and-albedo) · [Measurements](results.json)
 
-Windows RTX 3090, 621.40, Vulkan Forward+ at 1920×1080. The Godot 4.8-beta2 engine used lane 0020 and the research chain through H3. Engine logs were clean. These runs did not request Khronos synchronization validation.
+Windows RTX 3090, 621.40, Vulkan Forward+ at 1920×1080. The Godot 4.8-beta2 engine used lane 0018 and the research chain through H3. Engine logs were clean. These runs did not request Khronos synchronization validation.
 
 The eight committed hits cover unindexed, reordered indexed, UV-only edited and compressed surfaces. Normals and tangents vary at the three corners. Maximum errors were 0.000008 for barycentrics, 0.000065 for UV, 0.000044 for local normals and 0.000061 for local tangents. Both tangent signs matched exactly. Exchanging two weights in the UV oracle rejected all eight hits. Attribute edits retire only the affected stream while H2b is active.
 
