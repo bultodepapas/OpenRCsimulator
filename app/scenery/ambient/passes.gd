@@ -6,6 +6,7 @@ const Art = preload("res://scenery/ambient/passes_art.gd")
 const JetShader = preload("res://scenery/ambient/passes_jet.gdshader")
 const IceShader = preload("res://scenery/ambient/passes_ice.gdshader")
 const MeteorShader = preload("res://scenery/ambient/passes_meteor.gdshader")
+const BlackbirdShader = preload("res://scenery/ambient/passes_blackbird.gdshader")
 const SolidShader = preload("res://scenery/ambient/passes_solid.gdshader")
 const Exposure = preload("res://render/world/exposure.gd")
 const Clip = preload("res://scenery/ambient/passes_pressure.wav")
@@ -66,13 +67,14 @@ static func _meteor_mesh() -> ArrayMesh:
 func setup(layer_mask: int) -> void:
 	if _jet != null or layer_mask<=0:
 		return
+	set_process(false)
 	_mask = layer_mask
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	_jet = _mesh("Twinjet",quad,JetShader,3)
 	_ice = _mesh("HighIce",_ice_mesh(),IceShader,2)
 	_meteor = _mesh("Meteor",_meteor_mesh(),MeteorShader,1)
-	_blackbird = _mesh("ResearchAircraft",Art.blackbird(),SolidShader,3)
+	_blackbird = _mesh("ResearchAircraft",Art.blackbird(),BlackbirdShader,3)
 	_disc = _mesh("Disc",Art.disc(),SolidShader,3)
 	# Positions are supplied by the shader after native view culling.
 	var bounds := AABB(Vector3.ONE*-100000.,Vector3.ONE*200000.)
@@ -100,6 +102,7 @@ func bind_sound(soundscape: Node) -> void:
 
 
 func _unbind_sound() -> void:
+	set_process(false)
 	if _player != null:
 		_player.stop()
 		_player.queue_free()
@@ -114,8 +117,15 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_PAUSED and _player != null:
-		_player.stop()
+	if what==NOTIFICATION_PAUSED:
+		pause_sound(true)
+
+
+func pause_sound(paused: bool) -> void:
+	if paused:
+		set_process(false)
+		if _player != null:
+			_player.stop()
 
 
 func hide_all() -> void:
@@ -125,8 +135,7 @@ func hide_all() -> void:
 		_meteor.hide()
 		_blackbird.hide()
 		_disc.hide()
-	if _player != null:
-		_player.stop()
+	pause_sound(true)
 
 
 static func _vec(p: PackedFloat64Array, at: int) -> Vector3:
@@ -198,9 +207,10 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		solid.global_position = _vec(p,3)
 		solid.rotation = Vector3(0.,PI if p[6]<0 else 0.,p[33])
 		solid_mat.set_shader_parameter(&"visibility_gain",p[9])
-		solid_mat.set_shader_parameter(&"rim_night",p[10])
-		solid_mat.set_shader_parameter(&"rim_phase",p[32])
-		solid_mat.set_shader_parameter(&"reduced",bool(p[28]))
+		if _disc.visible:
+			solid_mat.set_shader_parameter(&"rim_night",p[10])
+			solid_mat.set_shader_parameter(&"rim_phase",p[32])
+			solid_mat.set_shader_parameter(&"reduced",bool(p[28]))
 	if _ice.visible:
 		_present_ice(p)
 	if _meteor.visible:
@@ -210,8 +220,18 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		mat.set_shader_parameter(&"age_ticks",p[24])
 		mat.set_shader_parameter(&"sky_gain",p[25])
 		mat.set_shader_parameter(&"pixel_height",p[27])
-	if p[29]>0 and _player!=null and is_instance_valid(_soundscape) and not get_tree().paused:
-		var gain := float(_soundscape.get("gain"))
-		if is_finite(gain) and gain>0 and AudioServer.get_bus_index(_player.bus)>=0:
-			_player.volume_db = linear_to_db(clampf(gain,0.,1.))
-			_player.play()
+	if p[29] > 0 and _player != null and not get_tree().paused:
+		set_process(true)
+
+
+func _process(_delta: float) -> void:
+	set_process(false)
+	if _player == null or not is_instance_valid(_soundscape) or get_tree().paused:
+		return
+	var bus := AudioServer.get_bus_index(_soundscape.environment_bus())
+	if bus < 1 or AudioServer.is_bus_mute(bus) or AudioServer.is_bus_mute(0):
+		return
+	var gain := float(_soundscape.get("gain"))
+	if is_finite(gain) and gain > 0.:
+		_player.volume_db = linear_to_db(clampf(gain, 0., 1.))
+		_player.play()

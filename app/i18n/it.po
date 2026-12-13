@@ -3128,6 +3128,9 @@ msgstr "Trim degli alettoni: %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Trim degli alettoni: sinistra / destra"
 
+msgid "Random sky at startup"
+msgstr "Cielo casuale all’avvio"
+
 msgid "Sky & clouds"
 msgstr "Cielo e nuvole"
 

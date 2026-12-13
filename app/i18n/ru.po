@@ -3029,6 +3029,9 @@ msgstr "Триммирование элеронов: %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Триммирование элеронов: влево / вправо"
 
+msgid "Random sky at startup"
+msgstr "Случайное небо при запуске"
+
 msgid "Sky & clouds"
 msgstr "Небо и облака"
 

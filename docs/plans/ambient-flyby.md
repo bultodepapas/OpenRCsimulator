@@ -4,9 +4,24 @@
 
 [Watch the 6.65 s pass with sound](../../research/scenery/flyby/Blackbird.mp4) · [Download the interactive study](../../research/scenery/flyby/Flyby-Study.html) · [C++ checks and sources](../research/scenery-investigations/SC-FLYBY-00/README.md) · [Shared delivery order](../SCENERY-PLAN.md#delivery-order)
 
-A long black nose appears near the top left. The dark shoulders separate into two nacelles, then the swept tips and twin fins slip past the opposite edge. The field holds quiet for just under a second. A low, compact double thump rolls off toward the hills. The RC model stays under the pilot’s control throughout.
+In the original storyboard, a long black nose appears near the top left. The dark shoulders separate into two nacelles, then the swept tips and twin fins slip past the opposite edge. The field holds quiet for just under a second. A low, compact double thump rolls off toward the hills. The RC model stays under the pilot’s control throughout.
 
 The surprise is the moment between seeing and hearing it. Build an original SR-71-inspired research-aircraft silhouette. Use the real reference dimensions in a fictional low, fast pass chosen for screen legibility. Keep this out of player-facing menus, the handbook, achievements and notifications. Nothing points the camera at it. People can miss it. Keep the implementation named, reviewable and removable.
+
+## Current development flight
+
+The stock Club fixture crosses 380 m north of the pilot at 115 m above field datum. It travels east or west at 410 m/s (1,476 km/h), reaching the closest point at 12 seconds of accepted flight time. The complete 3.2-second route fits inside the flat 800 m field radius. At the fixed 1.70 m pilot eye the closest slant range is 396.5 m. The original 50° reference lens projects the 32.73 m airframe to about 99 pixels at 1080p. The one-surface mesh has sharp chines, projecting inlet spikes and inward-canted fins.
+
+To see and hear it in a development checkout with the matching native stage installed, use the actual flight mixer and the fixed north-facing pilot view.
+
+```sh
+"$(app/get-godot.sh)" --path app --resolution 1920x1080 res://main.tscn -- \
+  --aircraft=jensen-das-ugly-stik-60 --physics-backend=native --start=runway \
+  --weather=calm --sky=clear --time_of_day=noon --ambient-study=blackbird \
+  --view=pilot --look_az=0 --look_el=1.203 --look_alt=1.7
+```
+
+At 288.15 K the first wave reaches the pilot 0.65 s after closest approach, during the departure. The stock sightline survey and 60 accepted ticks of visible exposure arm one pressure cue on the Environment bus. A missed crossing stays silent. The [flight check](../../app/tests/check_blackbird_flight.gd) exercises the installed native package, camera and mixer together with `--fixed-fps 30`. Automatic encounters still require the S2 and S5 gates. The storyboard, movie and numerical examples below retain the original S0 geometry.
 
 ## S0 · Choose the shot
 

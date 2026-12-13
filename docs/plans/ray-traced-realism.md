@@ -1,6 +1,6 @@
 # Ray-traced realism (VQ-RTL)
 
-**Implementation plan · audited 13 December 2026 · proposed work.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+**Implementation plan · audited 13 December 2026 · phase 0 in progress.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
 
 [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
@@ -66,7 +66,9 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
 
-**E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world. **V1e.** Repair the [F2 miss read and UV coverage](../research/ray-tracing/VQ-RTL-01/geometry.md#1-repair-the-oracle-before-h0) in an isolated fixture change. Run the historical 90 cases plus new assertions before relying on surface IDs.
+**E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
+
+**V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. Repeat on the RTX 3060 Ti with validation before closing the Linux row. H0 must next bind actual renderer-owned data and exercise material reorder and rollback.
 
 ## 5. Phase 1: repair the inputs
 
@@ -113,6 +115,8 @@ Build 512² hero and 256² scenery arrays offline first. Decode colour once. Tre
 ### 3a. Prove one lit hit before extending reach
 
 **L1.** Begin with a mirror, a textured test card and a blocker that shadows only the reflected card. For the first opaque diffuse target use the H1 constant material and H2a normal. Compare the textured target once H2b/H3 land. At each nearest accepted hit, compute outgoing scene-linear radiance toward the receiver. In the diffuse fixture use `Le + ρd × (E_direct + E_sky) / π`. Include source colour, cosine, secondary shadow visibility and cloud transmission exactly once. Check the engine's π convention. Apply haze to the travelled segment. Do not recurse into the same gather.
+
+Keep the [packed-colour blocker control](../research/ray-tracing/VQ-RTL-V1e/README.md) as the paired reference. Run both arms on the same lane binary with the same sample frame. With L1 enabled, require the raw direct component at the reflected red face to fall when the blocker enters the light path. The receiver with RT specular disabled and the unblocked white reflection must stay within their repeatability bands. Then repeat with zero sun to isolate sky and emission. Use the V1c converged reference to set the expected radiance change.
 
 Replace the old hit estimate **before** quad averaging. Blend the hit and environment with complementary weights. Pass incident reflection to the existing receiver BRDF and separate coat once. A correctly shaded metal hit needs a specular response. Retain a labelled approximation until it has one. Compare emission-only, full occlusion, coat toggle and adjacent bright/dark materials with sharing off. Proceed when an unseen blocker changes only the expected reflection and the Stik close-up improves.
 

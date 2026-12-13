@@ -3160,6 +3160,9 @@ msgstr "Trim des ailerons : %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Trim des ailerons : gauche / droite"
 
+msgid "Random sky at startup"
+msgstr "Ciel aléatoire au démarrage"
+
 msgid "Sky & clouds"
 msgstr "Ciel et nuages"
 

@@ -1,0 +1,27 @@
+# VQ-RTL-V1e · Windows surface identity and reflected shadow control
+
+13 December 2026. Windows RTX 3090, NVIDIA 621.40, Vulkan Forward+, 1920×1080 window. These standalone editor runs cover analytic geometry and an isolated reflection. The [realism plan](../../../plans/ray-traced-realism.md) tracks flight images, reference radiance and GPU duration separately.
+
+## Surface identity
+
+The [F2 fixture](../../../../research/performance/raytracing/f2_known_answer/f2_fixture.gd) uses the same 882 rays and two triangles as its historical multi-geometry case. Both primitives have index zero. They occupy different depths and have distinct UV charts. A float64 CPU intersection supplies the expected barycentrics. Independent affine maps of the world-space hit position give the expected UV. Only non-boundary hits enter the comparison. On the 64×64 fragment target, misses must return exactly −1 for both distance and custom index.
+
+| Windows executable and input | Historical checks | New checks | Exit |
+| --- | ---: | ---: | ---: |
+| Official 4.8 beta 2 | 90/90 | 2/2 | 0 |
+| RT lane | 90/90 | 2/2 | 0 |
+| Same RT lane with swapped UV charts | 90/90 | 1/2 | 1 |
+
+Both positive runs resolved 45 interior hits on the near triangle and 180 on the far triangle, with 15 boundary rays excluded and zero invalid lookups. All 3,002 non-boundary fragment misses returned both sentinels. The mutation failed on all 225 UVs and preserved the miss check. This fixture reads synthetic per-geometry attributes. Engine-owned material storage, overridable materials and TLAS rebuilds with a matching table belong to H0/H1.
+
+## Reflected shadow
+
+The [hit-colour fixture](../../../../research/performance/raytracing/r0b_hit_color_probe.gd) views a red and a white box in a glossy metal floor. The optional blocker lies between the red box and the sun. Its face shadow is visible to the pilot camera. The specular receiver also sees that face in the mirror direction. Compare the same 17×17 pixel regions with a fixed ray sample index. Read the PNGs through the sRGB transfer function after the linear tonemapper. These measurements describe display output.
+
+## Reproduce
+
+Use the admitted GPU session and a fresh output directory for each arm. For F2, use the standalone project with the [guarded launch procedure](../../../../research/performance/raytracing/README.md#guarded-runner). Run the unmodified fixture on both executables. In a disposable copy only, replace `3 * h.geom` with `3 * (1 - h.geom)` in the shader and repeat on the same RT lane executable. Require the UV case alone to fail. Check both engine logs for diagnostics outside F2's labelled negative tests.
+
+For the reflection, copy the F2 project settings and the hit-colour script into a fresh directory. Add `openrc/ray_tracing/scene_queries=true` under `[rendering]`. Launch the lane at 1920×1080 using Vulkan Forward+, Dummy audio and `--script res://r0b_hit_color_probe.gd`. Pass an absolute `--out=<directory>` after the engine's `--` separator. Run the default control, then `--blocker-reference --sun=1`. In a third arm set only `--range=0.05`. Those rays fall short of both boxes and the colour assertions must fail. Check the process exit, report, captured regions and images for each arm.
+
+The Linux RTX 3060 Ti row remains open. Uranio's SSH route timed out from both clients. The Windows runs did not request Vulkan validation layers or provide a GPU timing, a Cycles reference or a pilot verdict.

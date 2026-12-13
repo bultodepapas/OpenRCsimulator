@@ -8,6 +8,7 @@ const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Rain := preload("res://render/lens/rain_model.gd")
 const World := preload("res://render/world/world.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
+const BlackbirdWitness := preload("res://scenery/ambient/blackbird_witness.gd")
 const WITNESS := 1
 const BALLOON := 2
 const TRAFFIC := 4
@@ -25,6 +26,8 @@ var _session: Node
 var _field: Node3D
 var _native: RefCounted
 var _balloon: Node3D
+var _blackbird_witness: BlackbirdWitness
+var _flight_audio: Node
 var _passes: Node3D
 var _habitat: Node3D
 var _triangle: MeshInstance3D
@@ -81,7 +84,8 @@ static func install(flight: Node, args: Dictionary, opts: Dictionary, model: Str
 	owner._features = MODES[mode]
 	if owner._features & BALLOON and not load("res://scenery/ambient/balloon_route.gd").clear(flight._camera_obstacles):
 		owner._features &= ~BALLOON
-	if study and owner._features != WITNESS and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	if study and owner._features != WITNESS and mode != "blackbird" \
+			and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		owner._features = 0
 	if opts.quality != "high":
 		owner._features &= ~FIREFLIES
@@ -146,6 +150,14 @@ func _bind() -> bool:
 		active, _fixture, _seed, _skin, _detail, _field.get_instance_id()])
 	if not _native.configure(id, weather, _anchors):
 		return _fail("native schema, weather or route refused")
+	if _fixture == FIXTURES.find("blackbird"):
+		if not _native.has_method(&"blackbird_witness_window"):
+			return _fail("Blackbird study requires the matching native package")
+		_blackbird_witness = BlackbirdWitness.new()
+		_blackbird_witness.setup(get_parent()._camera_obstacles, _native.blackbird_witness_window())
+		# The straight-line acoustic model assumes still air.
+		_blackbird_witness.clear = _blackbird_witness.clear and weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
+		_view.resize(49)
 	_ticket = PackedInt64Array([1, id[1], _generation, _field.get_instance_id(), active,
 		_committed, 0, 0, _revision])
 	if _features == WITNESS and _triangle == null:
@@ -163,6 +175,17 @@ func _bind() -> bool:
 	last_failure = ""
 	return true
 
+func bind_flight_audio(audio: Node) -> void:
+	if _blackbird_witness == null or _passes == null:
+		return
+	_flight_audio = audio
+	_passes.bind_sound(audio.soundscape)
+	# Deliver once the flight mixer has updated its gain for this frame.
+	_passes.process_priority = audio.process_priority + 1
+	if not _session.sim.paused_changed.is_connected(_passes.pause_sound):
+		_session.sim.paused_changed.connect(_passes.pause_sound)
+
+
 func _transition() -> void:
 	# Close the old epoch synchronously, including a restore with no tick signal.
 	_native = null
@@ -172,6 +195,8 @@ func _transition() -> void:
 	_clear()
 
 func invalidate_view() -> void:
+	if _blackbird_witness != null and _passes != null:
+		_passes.pause_sound(true)
 	_revision += 1
 	_view_id = 0
 
@@ -253,6 +278,18 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 	_view[20] = float(preset == "clear")
 	_view[21] = float(Policy.reduced_flashes or sky.get("flashes") in ["reduced", "off"])
 	_view[22] = float(history)
+	if _blackbird_witness != null:
+		var flight := get_parent()
+		var live: bool = is_instance_valid(_flight_audio) and not capture and not _session.sim.paused \
+			and _session.holds.is_empty() and not get_tree().paused
+		_view[47] = 0.
+		_view[48] = float(live)
+		if is_instance_valid(_flight_audio):
+			_put(43, _flight_audio.listener_position())
+			_view[46] = _flight_audio.sound_speed_mps()
+		if live and preset == "clear" and elevation > 3. and not flight._last_render_pose.is_empty():
+			_view[47] = float(_blackbird_witness.visible_from(transform.origin,
+				flight._last_render_pose.pos, flight._extent.length()))
 	_view[39] = _traffic_wind.x
 	_view[40] = _traffic_wind.y
 	_view[42] = clampf(float(visual.get("moon_phase_flux", 0)), 0, 1)

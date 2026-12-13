@@ -23,13 +23,39 @@ int main() {
     }
     assert(max_age>=89.99 && min_age<1.);
     in.fixture=blackbird; in.tick=0; in.history=true; in.sound_allowed=true; in.witness=true; s={};
-    assert(arrival(in,1)==3462);
+    // Independently minimize emission time plus acoustic travel time.
+    double first_wave=100.;
+    for (int ms=-1600;ms<=1600;++ms) {
+        const double t=ms/1000.;
+        first_wave=std::min(first_wave,t+std::hypot(std::hypot(410.*t,380.),115.-1.7)/in.sound_speed);
+    }
+    assert(arrival(in,1)==std::ceil((12.+first_wave)*hz));
+    assert(arrival(in,1)==3036);
     int sounds=0;
     for (int t=0;t<5759;t+=4) {
         in.tick=t; auto p=sample(s,in);
-        if (p[29]) { ++sounds; assert(t==3464); }
+        if (p[29]) { ++sounds; assert(t==3036); }
     }
     assert(sounds==1);
+    for (int credit : {59, 60}) {
+        s={}; sounds=0;
+        for (int t=2800;t<=3040;++t) {
+            in.tick=t; in.witness=t<=2800+credit;
+            sounds+=int(sample(s,in)[29]);
+        }
+        assert(sounds==(credit==60));
+    }
+    for (int fps : {30,60,144}) {
+        s={}; sounds=0; in.witness=true;
+        for (int i=0;i<14*fps;++i) {
+            in.tick=(i*hz)/fps; in.fraction=double((i*hz)%fps)/fps;
+            const auto frame=sample(s,in);
+            if (frame[29]) { ++sounds; assert(in.tick>=3036 && in.tick<3036+hz/fps+1); }
+            assert(sample(s,in)[29]==0);
+        }
+        assert(sounds==1);
+    }
+    in.fraction=0.;
     in.tick=2700; in.fixture=blackbird; in.witness=false; s={}; sounds=0;
     for (int t=2700;t<3470;++t) { in.tick=t; sounds+=int(sample(s,in)[29]); }
     assert(sounds==0);

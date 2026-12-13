@@ -536,7 +536,7 @@ func _ready() -> void:
 			menu_audio.play(&"back"))
 	_apply_presentation(display_preferences.config)
 	_initialize_controllers()
-	preferences = Preferences.load_from(preferences_path)
+	preferences = Preferences.load_from(preferences_path, true)
 	landscape_id = preferences.landscape
 	if field_path == FieldLoader.DEFAULT_PATH:
 		field_path = Landscapes.entry(landscape_id).field_path
@@ -4850,6 +4850,8 @@ func open_time_of_day(from: Control = null) -> void:
 		bool(flight.get("_field_world_lighting")),
 		flight.sky_config,
 	)
+	if has_home and flight.remember_lighting_selection:
+		time_of_day_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	time_of_day_dialog.applied.connect(_on_time_of_day_applied)
 	time_of_day_dialog.cancelled.connect(close_time_of_day)
 	screens.push("time_of_day", time_of_day_dialog, from)
@@ -4871,6 +4873,7 @@ func _on_time_of_day_applied(raw: Dictionary) -> void:
 		var before := preferences.duplicate(true)
 		preferences.moon_config = time_of_day_dialog.applied_moon_config.duplicate(true)
 		preferences.sky_config = flight.sky_config.duplicate(true)
+		preferences.random_sky_on_start = time_of_day_dialog.sky_controls.random_on_start.button_pressed
 		preferences.night_field_lighting = flight.night_options.field_lighting
 		preferences.night_campfire = flight.night_options.campfire
 		preferences.night_field_activation = flight.night_options.field_activation
@@ -5146,6 +5149,7 @@ func open_weather(from: Control = null) -> void:
 		preferences.get("sky_config", SkyConfig.defaults()),
 		Catalog.is_rotorcraft(home.aircraft_id),
 	)
+	weather_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	weather_dialog.applied.connect(_on_weather_applied)
 	weather_dialog.cancelled.connect(close_weather)
 	screens.push("weather", weather_dialog, from)
@@ -5181,6 +5185,7 @@ func _on_weather_applied(raw: Dictionary) -> void:
 	preferences.moon_config = checked_moon.config.duplicate(true)
 	var sky_changed: bool = preferences.get("sky_config", SkyConfig.defaults()) != checked_sky.config
 	preferences.sky_config = checked_sky.config
+	preferences.random_sky_on_start = weather_dialog.sky_controls.random_on_start.button_pressed
 	var night_changed: bool = _night_options_from_preferences() != checked_night.options
 	preferences.weather_config = saved_weather.duplicate(true)
 	preferences.lighting_config = checked_lighting.config.duplicate(true)

@@ -30,7 +30,8 @@ func _check() -> void:
 	var disc := pass_view.get_node("Disc") as MeshInstance3D
 	var bounds := fast.mesh.get_aabb().size
 	assert(absf(bounds.x-32.73)<.002 and absf(bounds.z-16.94)<.002)
-	assert(fast.mesh.surface_get_array_len(0)<4500)
+	assert(fast.mesh.surface_get_array_index_len(0) > 0 and fast.mesh.surface_get_array_index_len(0) <= 4500)
+	assert(fast.material_override.shader.resource_path.ends_with("passes_blackbird.gdshader"))
 	assert(disc.mesh.get_aabb().size.is_equal_approx(Vector3(12.,3.11,12.)))
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -73,6 +74,15 @@ func _check() -> void:
 	assert(voice!=null and not voice.playing and voice.bus==mixer.environment_bus())
 	packet[0]=0.; packet[2]=0.; packet[29]=1.
 	pass_view.present(packet,camera)
+	pass_view.pause_sound(true)
+	assert(not voice.playing and not pass_view.is_processing())
+	AudioServer.set_bus_mute(bus, true)
+	pass_view.present(packet,camera)
+	pass_view._process(0.)
+	assert(not voice.playing)
+	AudioServer.set_bus_mute(bus, false)
+	pass_view.present(packet,camera)
+	pass_view._process(0.)
 	assert(voice.playing and absf(voice.volume_db-linear_to_db(.25))<.0001)
 	mixer.buses_releasing.emit()
 	assert(not voice.playing)
