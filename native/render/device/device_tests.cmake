@@ -67,6 +67,9 @@ if(SHADOW_FLIGHT_STREAM)
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_test(NAME shadow_${SHADOW_DEVICE}_motion_clock COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/motion_test.py" "${SHADOW_FLIGHT_STREAM}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_motion_clock PROPERTIES TIMEOUT 20)
         foreach(scenario backlog runway_pipe)
             add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"
