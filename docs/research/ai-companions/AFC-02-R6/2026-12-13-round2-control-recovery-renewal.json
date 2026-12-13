@@ -1,0 +1,115 @@
+{
+  "behavior_source_commit": "a86770e8518a24fd0880449db5715a8cdaac120b",
+  "behavior_app_tree": "91d85fb9892b88ac9f10c5d3b8257b2c50c1b171",
+  "paired_replay_source_commit": "312212a428f30157c42d8eeb448c63773de38a09",
+  "paired_replay_app_tree": "1543e4dffff77cd26443c328fb6cde6630e306d6",
+  "solver_equivalence": "All tracked files in app/physics, app/sim and app/failures have identical Git tree IDs on the paired-replay and behavior revisions.",
+  "solver_trees": {
+    "app/physics": "b62f4c3256596f6eb06d38baf8538e279f6abb41",
+    "app/sim": "e9722e8e7855c110ac0294f3bc8a9e16c872b129",
+    "app/failures": "3fbce491e8f11c3da79ec7040004b1518707a106"
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "mode": "headless",
+    "audio_driver": "Dummy",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "scope": "Ugly Stik airborne circuits at Club with three scripted companions. The player controller and audio repairs change session and shell source identities.",
+  "solver_receipt": "../AFC-02/rebinds/2026-12-13-5d4146e0-to-3c408a74.json",
+  "solver_method": "tools/companions/rebind.py --accept --baseline full --jobs 1 --keep. All 18 replay logs were inspected for engine errors. Both revisions used the checkout’s import assets.",
+  "paired_replays": {
+    "tapes": 9,
+    "identical_csv_rows_per_tape": 2881,
+    "source_sha256": "3c408a747404766794f46495e0027c590d6066d40f2842f435ab147b51cf127f"
+  },
+  "unit_checks": {
+    "suite": "tools/companions/test_rebind.py",
+    "passed": 49
+  },
+  "behavior_manifest": {
+    "sources": 16,
+    "changed": {
+      "res://app_root.gd": {
+        "before": "3be510b0dcd4be623cfd64d013702fc8f6ef1cdd7b5d4a1ee82d6aa5947a4f2e",
+        "after": "96b65c99cbf96363e1955ece1a7981ee38a08a033acd00f5556a1d7d7683b83d"
+      },
+      "res://main.gd": {
+        "before": "078fa56441430cb4be32f56190bae128acf70645afd2f5b5af93cf48f45714d1",
+        "after": "41df5aa645ec0628b2cfe2aa94ee6bf69f6168f2932e436b52b8d394504b173d"
+      }
+    },
+    "before_manifest": "89edb72033e7af0d7f3afa9b8be7159a673f0356f69c2116419776b21c182ead",
+    "new_manifest": "27300a7c310b92fa4cd517322b79165267e4767f00b69495214241ae4a139ad1",
+    "new_profile": "2453b091c005f289922183c447a87782c96d9395876275ca13065dbe1ed1ea37"
+  },
+  "checks": {
+    "behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "warnings": 0
+    },
+    "draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "49c9ab3496349177f85757a07db638e032c9b5e57bf4cd94055daef5ae7fd113",
+      "warnings": 5
+    },
+    "lifecycle": {
+      "completion": "companions lifecycle: 653 checks, 0 failed; 50 headless cycles, 10 visual/audio cycles",
+      "engine_log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f",
+      "warnings": 0
+    },
+    "manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "warnings": 0
+    },
+    "pre-renewal": {
+      "completion": "companion behavior manifest: 8 checks, 0 failed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd",
+      "warnings": 0
+    },
+    "production": {
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+      "engine_log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e",
+      "warnings": 0
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "warnings": 0
+    },
+    "record": {
+      "completion": "companions record: 156 checks, 0 failed",
+      "engine_log_sha256": "db69e22ef7fdf20f7aab8a6451999478e2690a264ae55e32e0b72391fb00cdf9",
+      "warnings": 0
+    },
+    "stale-source-refusal": {
+      "completion": "companion behavior manifest: 8 checks, 0 failed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd",
+      "warnings": 0
+    },
+    "strict-restore": {
+      "completion": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "bf9b53e0367b681f1f82b04602a75c692dc8e37f3646c95acc0a671a00e4255d",
+      "warnings": 3
+    },
+    "strict-shell": {
+      "completion": "Companions shell: 0 failed",
+      "engine_log_sha256": "73c7570a5f6aad8ef6f3fcb0300fc56ecfcb10b2765688b87ade612d75054c18",
+      "warnings": 6
+    }
+  },
+  "strict_shell_and_restore": "Each scratch script removes the single editor-only accept_current_solver_for_tests() override from its checked-in suite.",
+  "production": {
+    "script": "research/ai-companions/production_probe.gd",
+    "expected_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "source_report": "2026-12-13-audit-flight-shell-renewal.json",
+    "report_sha256": "f877288fd57dfd55222afba5f7cb388a069e52539b9181b81ffc033844c1605d",
+    "byte_identical": true,
+    "count": 3,
+    "ticks": 28800,
+    "min_clearance_m": 34.5677852280569
+  }
+}
