@@ -1,0 +1,140 @@
+{
+  "behavior_source_commit": "c17d8882bfb50908c1f78d562ffdbd3198e4eec8",
+  "behavior_app_tree": "c68a7ba9c5b98961233e233c978c9dbfafff55b6",
+  "paired_replay_source_commit": "306bc30eabafd4aec4ea56814fcb38b6aea8af52",
+  "paired_replay_app_tree": "c136eb03c1706d1eae8c929a497efa419aec142b",
+  "solver_trees": {
+    "app/physics": "b62f4c3256596f6eb06d38baf8538e279f6abb41",
+    "app/sim": "f7d2dc9a8632773c2c5cb86be27f1556ea360b81",
+    "app/failures": "3fbce491e8f11c3da79ec7040004b1518707a106"
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "mode": "headless",
+    "audio_driver": "Dummy",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "solver_receipt": "../AFC-02/rebinds/2026-12-13-3c408a74-to-48f390ba.json",
+  "solver_method": "tools/companions/rebind.py --baseline full --jobs 1 --keep --accept. Both sides used the regular imported assets opened by a traced replay. Every replay log was checked for engine and script errors.",
+  "paired_replays": {
+    "tapes": 9,
+    "identical_csv_rows_per_tape": 2881,
+    "engine_logs": 18,
+    "engine_errors": 0,
+    "engine_warnings": 54,
+    "current_stage_backends": [
+      "gdscript_reference"
+    ]
+  },
+  "behavior_manifest": {
+    "sources": 16,
+    "source": "res://app_root.gd",
+    "before_source_sha256": "96b65c99cbf96363e1955ece1a7981ee38a08a033acd00f5556a1d7d7683b83d",
+    "current_source_sha256": "456f182855cc0209210730ded66d418403416b15028c0785ea9be48ff969fd92",
+    "before_manifest_sha256": "27300a7c310b92fa4cd517322b79165267e4767f00b69495214241ae4a139ad1",
+    "current_manifest_sha256": "e93939e6ab4c4b86c13461806bec6dc9dcc0265eec6090db12ac4887c643db7d",
+    "new_profile_sha256": "d705f2eeddbf08b996ad5c7f9385a1881197108390b49ebfbe11b8adde742081"
+  },
+  "tool_checks": {
+    "suite": "tools/companions/test_rebind.py",
+    "passed": 49
+  },
+  "checks": {
+    "behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "warnings": 0
+    },
+    "draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "log_sha256": "5d56dfc9a57c5d706eb6876031a3fbc3857e3d136c4aadc1f626ba7afa937e29",
+      "warnings": 5
+    },
+    "fleet-quit": {
+      "completion": "UI quit: 0 failed",
+      "log_sha256": "3d2f19d422a5fddf39d93f7fe124648dc10be42a40c994f4e5b2bfdde06a5b56",
+      "warnings": 6,
+      "script_sha256": "b525e5671232614be885fa913afc7353f8fb9d8d93a1f26a6243fe407b17257d"
+    },
+    "lifecycle": {
+      "completion": "companions lifecycle: 653 checks, 0 failed; 50 headless cycles, 10 visual/audio cycles",
+      "log_sha256": "e64349dbc1be2a5bfafcc4d5ffb3f5eaa0a49b51faf6c6f97b05d143637c875f",
+      "warnings": 0
+    },
+    "manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "warnings": 0
+    },
+    "production": {
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+      "log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e",
+      "warnings": 0
+    },
+    "profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "warnings": 0
+    },
+    "real-close": {
+      "completion": "REAL WINDOW CLOSE WITH THREE AIRBORNE COMPANIONS",
+      "log_sha256": "2cc1edbbe1ae7c5f5d81f208b638b63a42cdefbfa68cef964fdf60531ff1d03c",
+      "warnings": 5,
+      "script_sha256": "04b88f53f2ff4169b30ac3342c75ba87f4dce21e54b48d68eb48558163b7059e"
+    },
+    "record": {
+      "completion": "companions record: 156 checks, 0 failed",
+      "log_sha256": "12488e6873be4c5e5123a930abc1ffb7b0aeb057300371e041f22e875aa31bfc",
+      "warnings": 0
+    },
+    "stale-source-refusal": {
+      "completion": "companion behavior manifest: 8 checks, 0 failed",
+      "log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd",
+      "warnings": 0
+    },
+    "strict-restore": {
+      "completion": "companion restore lifecycle: 36 checks, 0 failed",
+      "log_sha256": "f0db1259d0911e2c428ae9ad5a8b20e71127df88ba1ae8c5105d4538365ef58d",
+      "warnings": 3,
+      "script_sha256": "7b9908fdddd2b33558643044b0a02c5cf1160460555d5128642557cd9e23b4d1"
+    },
+    "strict-shell": {
+      "completion": "Companions shell: 0 failed",
+      "log_sha256": "905917f59f04dab15c63ff2959d464131922dbf2e9437c9a2763223ee2c8f573",
+      "warnings": 6,
+      "script_sha256": "f68a0272b4c4d03842d333966de953c735022b7dc5fa4fbcdf98ae33412a2598"
+    }
+  },
+  "strict_checks": "Restore and shell removed the single editor-only solver override from each checked-in suite. The direct quit check adds --companions=3 and verifies that all three companions are airborne and healthy before requesting close, then checks that playback retirement completed within its deadline.",
+  "production": {
+    "script": "research/ai-companions/production_probe.gd",
+    "expected_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+    "report_sha256": "f877288fd57dfd55222afba5f7cb388a069e52539b9181b81ffc033844c1605d",
+    "matches_qualified_report_bytes": true,
+    "count": 3,
+    "ticks": 28800,
+    "min_clearance_m": 34.5677852280569,
+    "source_commit": "306bc30eabafd4aec4ea56814fcb38b6aea8af52"
+  },
+  "scope": "Retained Ugly Stik command tapes and the Club companion profile on Linux. The dummy audio session exercises mixer ownership and lifecycle. Physical audio output, aircraft handling and target-hardware timing require separate evidence.",
+  "pre_renewal_source_commit": "306bc30eabafd4aec4ea56814fcb38b6aea8af52",
+  "shutdown_negative_control": {
+    "real-close": {
+      "engine_log_sha256": "2f05005bcfd55d17ba0a9a74526249844618f363d92458c470bfb2a04192818c",
+      "process_exit": 0,
+      "leaked_instance_messages": 0
+    },
+    "observed-close": {
+      "engine_log_sha256": "c88c2acb623db93d34748922eedc8fb39df66c77092b765f9dbe79001e00215b",
+      "process_exit": 0,
+      "leaked_instance_messages": 0
+    },
+    "release-pump": {
+      "engine_log_sha256": "6de83dd2c5a5c2910cac4decc8ce5ed8c7743efacfe8fefe866cb8b7774afbe9",
+      "process_exit": 0,
+      "leaked_instance_messages": 0
+    }
+  },
+  "shutdown_negative_result": "On the previous source, the real unmodified close path retained one GlowEngine playback at its deadline. Releasing the pump alone during retirement cleared all 13 playbacks in 99,943 microseconds."
+}

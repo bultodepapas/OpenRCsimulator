@@ -276,3 +276,7 @@ The Club flight with three companions reproduced the qualified 28,800-tick repor
 ### Round 2 controller recovery and flight audio
 
 The nine paired replays each reproduced 2,881 CSV rows. After renewing the shell and solver pins, the strict Home launch and restore checks passed and the three-companion Club flight reproduced the qualified 28,800-tick report. [Checks and production flight](2026-12-13-round2-control-recovery-renewal.json)
+
+### December 13 flight audio shutdown
+
+The three-companion Club flight reproduced the qualified 28,800-tick report. All three pilots were airborne before the window close request, and the audio mixer released the captured playbacks before the shutdown deadline. [Paired solver replays](../AFC-02/rebinds/2026-12-13-3c408a74-to-48f390ba.json) · [Admission and shutdown checks](2026-12-13-quit-audio-combined-renewal.json)
