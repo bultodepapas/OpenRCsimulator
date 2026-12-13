@@ -375,3 +375,9 @@ Stage [the recorder](v2_live_probe.gd) as `res://realism/v2_live_probe.gd` in an
 ```
 
 Replace `--rt=full --rt_realism=balanced` with `--rt=off` for the control. For [Maximum](#maximum-trial) use its launch switch and `--rt=full --rt_quality=maximum` without a named realism arm. Inspect the terminal `V2 live` line for backend, RT state, counts and crash status. Check the report and log with [frame_diagnose.py](../../frame_diagnose.py). Keep first and repeat runs separate. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#real-time-chase)
+
+## Sequence quality
+
+Use [the continuous flight recipe](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#continuous-frames-and-camera-cut) with a single accepted Off input log. Keep the editor, project and seed fixed. Replay combined High, balanced and rotated balanced in separate processes and output directories. Use `OPENRC_RT_QUAD_AZIMUTH=1` only on the third launch. The recorder saves the requested switch, seed, scale and MSAA state. Verify compiled support and keep the launch receipt with the data.
+
+Run `python3 sequence_quality.py HIGH ORIGINAL ROTATED` on the uncompressed directories with Pillow, NumPy, CPU Torch 2.8.0 and cvvdp 0.5.7. The script checks reports and PNG hashes, scores the two camera segments separately and reports the complete display around the cut. The worst tick uses the channel responses computed with temporal context. Review those frames at native scale. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#moving-image-quality)

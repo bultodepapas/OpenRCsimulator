@@ -60,3 +60,18 @@ Use the accepted-input recipe above with `--view=pilot --alt=12`, `OPENRC_RT_SEQ
 Both arms first cleared all three wheel contacts at tick 687 (2.8625 s). The RTX 3090 rendered 241 poses per arm and the reference solver matched all 961 recorded samples. All nine sampled transforms and fields of view matched. Full kept 34 baked and 155 lit instances. Windows printed eight `OpVectorExtractDynamic` diagnostics per arm.
 
 Simulation state stayed fixed through both holds. The images did not repeat exactly. At tick 240, four pixels changed by more than three 8-bit levels in each arm around the aircraft. Three locations coincided. At tick 960 the peak difference was one level in both arms. Do not use the first draw as a repeatability reference. This test freezes a controlled draw loop and does not exercise the pause menu or live pacing.
+
+## Moving image quality
+
+[Reports](motion-quality.json) · [Run the comparison](../../../../research/performance/raytracing/realism/README.md#sequence-quality)
+
+Uranio replayed the same Off log with combined High, balanced and [rotated balanced](../VQ-RTL-L6a/README.md#three-ray-azimuths). The RTX 3060 Ti used the same Vulkan editor at 1080p, native scale and 4× MSAA. Each replay matched 481 reference-physics samples. Repeating the three arms with the extra reporting fields reproduced all 363 PNG hashes, poses and lighting counts. The source digest covers the staged Godot scripts, shaders, scenes, text resources and configuration. It excludes imported caches and binary assets. The launch switch records the request. The shader is identified by the pinned series and editor hash.
+
+| Centre 640×360 at 60 pixels per degree | Original JOD | Rotated JOD | Worst tick in both |
+| --- | ---: | ---: | ---: |
+| Pilot, ticks 0–236 | 9.941 | 9.971 | 236 |
+| Chase, ticks 240–480 | 9.081 | 9.318 | 480 |
+
+ColorVideoVDP 0.5.7 used display RGB at 60 fps, 100 cd/m² white, 0.1 cd/m² black and no reflected light. Higher is closer to High. The metric starts fresh at the camera cut. At tick 236 the distant aircraft spans very few pixels. At 480 the gear and wing edges remain distinct against a grainy field. A small stationary overlay in the upper left lies outside the scoring crop.
+
+Full-frame checks use the largest absolute 8-bit channel difference per pixel. At tick 240 the mean dropped from 1.812 to 1.759 levels, but 34 pixels exceeded 32 levels against 23 previously. The lower centre around the plane had five such pixels in either arm. The upper left including the lake had 19 against 12. The two windows were chosen during review. Keep the rotation experimental. These clips show relative sampling error over two seconds, with no independent photometric target or pilot acceptance.

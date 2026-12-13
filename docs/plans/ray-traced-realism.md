@@ -78,7 +78,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V1d · Motion.** Lock the pilot camera for a 30 m/s low pass at 30, 60 and 120 Hz, then fly faster than one shadow width per frame. Include takeoff, a bank against trees, reflection outside the frustum, pilot/chase switch, pause, seek, reset and world replacement. Capture raster and TLAS poses, raw visibility, hit ID, raw and filtered light, rejection mask and final image for the same frame. Repeat with two different histories ending in the same state.
 
-[The scripted pilot pass](../research/ray-tracing/VQ-RTL-V1d/README.md) matched held pilot crops and vertical ray hit IDs at all four steps. Windows Off matched the official editor through motion. [Takeoff and frozen draws](../research/ray-tracing/VQ-RTL-V1d/README.md#runway-and-held-frames) matched all 961 reference samples. The first draw and held image differed slightly in both arms.
+[The scripted pilot pass](../research/ray-tracing/VQ-RTL-V1d/README.md) matched held pilot crops and vertical ray hit IDs at all four steps. Windows Off matched the official editor through motion. [Takeoff and frozen draws](../research/ray-tracing/VQ-RTL-V1d/README.md#runway-and-held-frames) matched all 961 reference samples. The first draw and held image differed slightly in both arms. [Moving image quality](../research/ray-tracing/VQ-RTL-V1d/README.md#moving-image-quality) improved against High in the central crop. Large errors increased near the camera cut.
 
 ### 0b. Establish where time goes
 

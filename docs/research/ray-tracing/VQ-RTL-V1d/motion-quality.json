@@ -1,0 +1,145 @@
+{
+  "seed": "VQ-RTL",
+  "quad_azimuth_requested": [
+    false,
+    false,
+    true
+  ],
+  "cvvdp": "0.5.7",
+  "torch": "2.8.0+cpu",
+  "crop_ltrb": [
+    640,
+    360,
+    1280,
+    720
+  ],
+  "fps": 60,
+  "source_sha256": "0b9ca6b912e4555dba546ad81ece012c9ad20ab3415acd7960e5f642eb5d8ed9",
+  "engine_sha256": "469a5e2f93e1fe8a446dac67431fdfb864f1ead27190e6fdbbd12f90d321aa4c",
+  "report_sha256": [
+    "4b0242c150757874f896366809192b645fe446eba739e20addcf489f7ca1fc4c",
+    "4ee75737eb16f30d66249e69960d5914f72b4f33bfea0574547bfa31e47a4d3f",
+    "aee42daf527f982bebaca8fcb81075b6026938b045dfac95eefed19fe2990e69"
+  ],
+  "cut": [
+    {
+      "tick": 236,
+      "original": {
+        "mean_max_channel": 1.0540634645061728,
+        "max": 38,
+        "over_32": 1,
+        "over_32_upper_left_800x460": 0,
+        "over_32_lower_center": 0
+      },
+      "rotated": {
+        "mean_max_channel": 1.042881462191358,
+        "max": 44,
+        "over_32": 5,
+        "over_32_upper_left_800x460": 0,
+        "over_32_lower_center": 0
+      }
+    },
+    {
+      "tick": 240,
+      "original": {
+        "mean_max_channel": 1.8123567708333332,
+        "max": 91,
+        "over_32": 23,
+        "over_32_upper_left_800x460": 12,
+        "over_32_lower_center": 5
+      },
+      "rotated": {
+        "mean_max_channel": 1.7592365933641976,
+        "max": 91,
+        "over_32": 34,
+        "over_32_upper_left_800x460": 19,
+        "over_32_lower_center": 5
+      }
+    },
+    {
+      "tick": 244,
+      "original": {
+        "mean_max_channel": 1.8127956211419753,
+        "max": 105,
+        "over_32": 21,
+        "over_32_upper_left_800x460": 12,
+        "over_32_lower_center": 3
+      },
+      "rotated": {
+        "mean_max_channel": 1.7606090856481482,
+        "max": 103,
+        "over_32": 50,
+        "over_32_upper_left_800x460": 34,
+        "over_32_lower_center": 4
+      }
+    }
+  ],
+  "display": "ColorVideoVDP v0.5.7, 60 [pix/deg], Lpeak=100, Lblack=0.1, Lrefl=0 [cd/m^2], (custom-display: unspecified)",
+  "pilot": {
+    "original": {
+      "jod": 9.940958023071289,
+      "worst_tick": 236
+    },
+    "rotated": {
+      "jod": 9.971461296081543,
+      "worst_tick": 236
+    }
+  },
+  "chase": {
+    "original": {
+      "jod": 9.08104133605957,
+      "worst_tick": 480
+    },
+    "rotated": {
+      "jod": 9.317782402038574,
+      "worst_tick": 480
+    }
+  },
+  "arms": [
+    {
+      "name": "high",
+      "first_started_utc": "2026-12-13T21:51:18Z",
+      "first_report_sha256": "597fbd708c3715faa6d10c4e72318f1043c22f03f4b87a87815755c338b11229",
+      "all_png_sha256": "ce51d19050e8d65bb0b058a4395c19b335ea63f5ed77265cca8201881457d2b0",
+      "matched_frames": 121,
+      "started_utc": "2026-12-13T21:57:36Z",
+      "driver": "620.70.10",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "engine_exit": 0
+    },
+    {
+      "name": "old",
+      "first_started_utc": "2026-12-13T21:53:30Z",
+      "first_report_sha256": "4907edd0f0cf8a4a1d852108468df03e5dc7127d53c60898aec95139b817c407",
+      "all_png_sha256": "9e6c35429a2e651240102434804b7e88bf1b151f19d6348a532f2426fa4da4c9",
+      "matched_frames": 121,
+      "started_utc": "2026-12-13T21:59:22Z",
+      "driver": "620.70.10",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "engine_exit": 0
+    },
+    {
+      "name": "quad",
+      "first_started_utc": "2026-12-13T21:55:14Z",
+      "first_report_sha256": "a988320c5bb2201a7d80677d797606ecc96627a59a10ee4048000d49e76568e9",
+      "all_png_sha256": "2963363fde9cb9314c9c0ffb004f3c6cf9d21c1fa0d54a0b8fc3fbb967e048ad",
+      "matched_frames": 121,
+      "started_utc": "2026-12-13T22:01:05Z",
+      "driver": "620.70.10",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "engine_exit": 0
+    }
+  ],
+  "repeat_sources": {
+    "main.gd": "05dbf1569c9bc24baf41ce38c27fd7e689736caac0e38e1ec04e85405f5f7ed5",
+    "render/ray_tracing/controller.gd": "273e8f3815478d6da48a54d5e75d06f18ced0d01a834d85cef92fc09b431a35d",
+    "render/ray_tracing/settings.gd": "e902b132da1ed68b0d880898f1c6c1c56e9059cb6fcf744d00a7e26954dcd4a2",
+    "render/ray_tracing/engine_scene.gd": "9836b5cc1c335fda385184c82a583451d11fb83a9587bd8ce084ce0afab03226",
+    "render/ray_tracing/flight_session.gd": "542a884fef76926642054fb214cdf7b461d42f56d7610c7a4f0f02f9eea6d699",
+    "render/ray_tracing/motion_proxies.gd": "1997c2cb24d0fe551a11e122d397bea16469e90427cfd3b73c355702d5f7ae57",
+    "realism/v1_flight_probe.gd": "2c300fd8c4b48ec484e803f5c0760f404b88f3b90698000cc1f41cc642a902a7",
+    "project.godot": "7ae31887e517fdfe237c63a502a390776515718b1c075f7447f19e1da3a4afd3",
+    "override.cfg": "a1f00f8b079c4c7d97d95f7419410230e72a3190f50c2d9ab5d9186de55ae9c3",
+    "app_sources": "e34123979dc78492faf770dc115663ecef0902d9c045b1154c6c033ce0f0dbcf"
+  }
+}
