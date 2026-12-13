@@ -13,7 +13,7 @@ JSON reports nearest-rank percentiles per round for both arms and their
 paired differences (candidate minus control). max_sample is the first
 sample number attaining the maximum. The p95 ranges span whole rounds.
 
-Use the planned counts. This offline format has no simulator exporter.
+Use the planned counts. See viewport_cost.py for the frozen R0b fixture exporter.
 Verify timestamp provenance, identities, alternation, duration and host
 conditions separately. The report makes no qualification decision.
 """

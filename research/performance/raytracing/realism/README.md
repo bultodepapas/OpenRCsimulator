@@ -29,7 +29,15 @@ This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, li
 
 ## Paired GPU cost
 
-[paired_cost.py](paired_cost.py) analyzes a supplied CSV. V2 must produce or adapt **completed** GPU duration records. No exporter is assumed. Do not substitute CPU frame intervals, wall time or the historical summary tables.
+The [viewport probe](v2_viewport_probe.gd) inherits the R0b script. Run it with the minimal project, both research startup switches, 1920×1080, Vulkan and `--disable-vsync`. Keep validation off for timing. Give each admitted invocation a separate runner directory. Use `--round=1` after the separator, adding `--candidate` for the second launch. Repeat with rounds 2 and 3, reversing launch order in round 2. Use `--frames=180` only for pilot sizing. The default series uses 3,660 draws per arm. Keep the parent and fixture unchanged and inspect engine logs separately.
+
+```sh
+python3 research/performance/raytracing/realism/viewport_cost.py control1 trial1 trial2 control2 control3 trial3
+```
+
+[viewport_cost.py](viewport_cost.py) checks the receipts, sequence and duration before pairing each draw. The [first hardware run](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md) compares two enabled modes.
+
+[paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
 python3 research/performance/raytracing/realism/paired_cost.py timings.csv --samples 3600 --rounds 3

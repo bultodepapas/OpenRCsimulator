@@ -68,6 +68,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
 
+[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. Full cost over Off remains open.
+
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
 **V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
