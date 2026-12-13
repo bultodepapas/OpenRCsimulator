@@ -1,6 +1,6 @@
 # The Club flight line, parked aircraft and pit shelters
 
-**SC-09-R7 · Implemented in the stock Club.** Put the next aircraft in line within a sideways glance of the pilot. Use the west Club shelter for fixed-wing repairs and the east shelter for rotorcraft preparation and transport. Make the area read from the flight line and reward a closer look at how each model is supported. Scenery owns the work. Graphics preferences, aircraft assets and flight recording each retain their existing owners. [Scenery contract](../SCENERY-PLAN.md) · [Project priorities](../../ROADMAP.md)
+**SC-09-R8 · Implemented in the stock Club.** Put the next aircraft in line within a sideways glance of the pilot. Use the west Club shelter for fixed-wing repairs and the east shelter for rotorcraft preparation and transport. Make the area read from the flight line and reward a closer look at how each model is supported. Scenery owns the work. Graphics preferences, aircraft assets and flight recording each retain their existing owners. [Scenery contract](../SCENERY-PLAN.md) · [Project priorities](../../ROADMAP.md)
 
 ## In the simulator
 
@@ -10,7 +10,7 @@ A visit draws from ten stock fixed-wing aircraft, then draws a paint and cart lo
 
 Explicit scenery files keep their authored layout. Apple Silicon installations carrying a native promotion marker use their qualified obstacle inventory by default. A seeded development run can exercise the new layout there. The native domain still checks the actual inventory at flight start. The detail setting also applies to the qualified stock inventory. Workshop additions require their own scenery snapshots.
 
-Across both cargoes and every stock airplane and paint, the largest parked inventory has 38,494 near triangles in Low, 277,145 in Medium and 572,558 in High. These counts include the flight-line airplane, helicopter, wing rack, folded chair and loaded trolley. The common shelter furniture and people are counted separately. [R7 aircraft and paint audit](../research/scenery-implementation/SC-09-R7/README.md) · [Earlier three-tier geometry and hardware measurements](../research/scenery-implementation/SC-09-R4/README.md)
+Across both cargoes and every stock airplane and paint, the largest parked inventory has 38,494 near triangles in Low, 277,145 in Medium and 572,558 in High. These counts include the flight-line airplane, helicopter, wing rack, folded chair and loaded trolley. The common shelter furniture and people are counted separately. [R8 distance and frame measurements](../research/scenery-implementation/SC-09-R8/README.md) · [R7 aircraft and paint audit](../research/scenery-implementation/SC-09-R7/README.md) · [Earlier three-tier geometry and hardware measurements](../research/scenery-implementation/SC-09-R4/README.md)
 
 ## Where detail pays off
 
