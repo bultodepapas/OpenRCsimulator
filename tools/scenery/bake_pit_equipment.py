@@ -3,13 +3,14 @@
 
 Run with the project visual Python environment. Pass --check for byte verification.
 Coordinates are metres, X along the bench, Y up. The chair and cart are club-built
-props. Aircraft are original scenery representations with no flight-model dependencies.
+props. Medium and High use the static HX-700 visual and installed factory finish.
 """
 
 import argparse
 from contextlib import contextmanager
 import json
 import math
+import os
 import struct
 from pathlib import Path
 import sys
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/assets/scenery/pit_equipment"
 sys.path.insert(0, str(Path(__file__).resolve().parent / "balloon"))
 from bake import Geometry
+from parked.bench_helicopter import bake as bake_bench_helicopter
 
 RUBBER = (51, 52, 52)
 ALLOY = (156, 164, 158)
@@ -101,20 +103,6 @@ class Prop(Geometry):
             self.face([faces[0][i], faces[0][j], faces[1][j], faces[1][i]], color)
 
 
-def canopy_finish(x):
-    # Put ring vertices exactly on the sweep of each vinyl stripe, including the far side.
-    sweep = 1.4 * x
-    stops = [0, .32, .85+sweep, 1.12+sweep, 1.23+sweep, 1.44+sweep, 2.17+.45*x, math.pi]
-    counts = (2, 3, 2, 1, 2, 3, 3)
-    glass = (61, 85, 105) if x > -.11 else ORANGE
-    palette = [(93, 120, 133) if x > -.11 else ORANGE, glass, ORANGE, IVORY, TEAL, ORANGE, GRAPHITE]
-    angles, colors = [], []
-    for start, end, count, color in zip(stops, stops[1:], counts, palette):
-        angles.extend(start + (end-start)*i/count for i in range(count))
-        colors.extend([color]*count)
-    return angles + [math.pi] + [math.tau-a for a in angles[:0:-1]], colors + colors[::-1]
-
-
 def helicopter(m):
     # The measured radius of the stock HX-700 rotor is 0.791 m. Blades rest along the worktop.
     with m.part("bench_mat"):
@@ -134,19 +122,12 @@ def helicopter(m):
             (0.27, 0.215, 0.09, 0.077),
             (0.38, 0.19, 0.016, 0.018),
         ]
-        if m.tier == 2:
-            # Extra stations follow the curved nose and crown; the colours live on the same shell.
-            canopy = sorted(canopy + [(-.235,.223,.089,.069), (-.07,.237,.128,.108),
-                                       (.03,.239,.138,.11), (.192,.232,.122,.096),
-                                       (.32,.204,.067,.058), (.354,.196,.044,.040)])
-            m.body(canopy, ORANGE, IVORY, finish=canopy_finish)
-        else:
-            m.body(canopy, ORANGE, IVORY)
-            m.body(
-                [(0.035, 0.317, 0.045, 0.071), (0.14, 0.319, 0.058, 0.078), (0.26, 0.28, 0.025, 0.058)],
-                BLUE,
-                BLUE,
-            )
+        m.body(canopy, ORANGE, IVORY)
+        m.body(
+            [(0.035, 0.317, 0.045, 0.071), (0.14, 0.319, 0.058, 0.078), (0.26, 0.28, 0.025, 0.058)],
+            BLUE,
+            BLUE,
+        )
     with m.part("boom"):
         m.tube((-0.18, 0.237, 0), (-0.87, 0.281, 0), 0.026, 0.015, GRAPHITE, 8)
     with m.part("tail_fin"):
@@ -162,20 +143,8 @@ def helicopter(m):
         m.tube((0, 0.35, 0), (0, 0.429, 0), 0.015, 0.013, ALLOY)
     with m.part("main_blades"):
         for sign in (-1, 1):
-            if m.tier == 2:
-                stations = [(0.04, 0.009), (0.125, 0.023), (0.20, 0.033), (0.61, 0.030),
-                            (0.665, 0.029), (0.72, 0.027), (0.775, 0.023), (0.791, 0.014)]
-                rings = [[(sign*x, 0.434+dy, sign*(0.011 + chord*half)) for chord, dy in
-                          [(-1, 0), (-0.35, .005), (1, 0), (-0.35, -.005)]] for x, half in stations]
-                for index, (near, far) in enumerate(zip(rings, rings[1:])):
-                    color = GRAPHITE if index < 4 else ORANGE if index == 4 else IVORY
-                    for k in range(4):
-                        j = (k+1) % 4
-                        m.face([near[k], near[j], far[j], far[k]], color)
-                m.face(rings[-1], IVORY)
-            else:
-                for x0, x1, col in ((0.04, 0.665, GRAPHITE), (0.665, 0.72, ORANGE), (0.72, 0.791, IVORY)):
-                    m.box([sign * (x0 + x1) / 2, 0.434, sign * 0.011], [x1 - x0, 0.011, 0.055], col)
+            for x0, x1, col in ((0.04, 0.665, GRAPHITE), (0.665, 0.72, ORANGE), (0.72, 0.791, IVORY)):
+                m.box([sign * (x0 + x1) / 2, 0.434, sign * 0.011], [x1 - x0, 0.011, 0.055], col)
         m.box([0, 0.433, 0], [0.102, 0.022, 0.043], ALLOY)
 
 
@@ -221,6 +190,34 @@ def sling(m, x, profile):
             m.face([loops[0][j], loops[0][i], loops[1][i], loops[1][j]], ORANGE if i in (0, 2) else GRAPHITE)
 
 
+def smooth_loft(profile, subdivisions):
+    # Hermite sections preserve the measured saddle stations and a continuous highlight.
+    points = np.array(profile)
+    steps = points[:, 0]
+    slope = np.gradient(points[:, 1:], steps, axis=0)
+    rings = []
+    for i, width in enumerate(np.diff(steps)):
+        for t in np.arange(subdivisions) / subdivisions:
+            f = t*t*(3-2*t)
+            radii = ((1-f)*points[i, 1:] + f*points[i+1, 1:]
+                     + width*t*(1-t)*((1-t)*slope[i] - t*slope[i+1]))
+            rings.append((steps[i] + width*t, *radii))
+    return rings + [profile[-1]]
+
+
+def hull_finish(m, x, blimp):
+    # Port and starboard coach lines follow the sheer, including at the nose taper.
+    belt = 1.58 + .25 * math.sin((x + .3) * 2.7)
+    stops = (0, belt-.19, belt-.09, belt+.12, math.pi)
+    ink = (IVORY, ORANGE, TEAL, (69, 100, 112)) if blimp else (IVORY, BLUE, ORANGE, GRAPHITE)
+    counts = (m.sides//4-2, 1, 1, m.sides//4)
+    angles, colors = [], []
+    for j, count in enumerate(counts):
+        angles.extend(np.linspace(stops[j], stops[j+1], count, endpoint=False))
+        colors.extend([ink[j]] * count)
+    return angles + [math.pi] + [math.tau-a for a in angles[:0:-1]], colors + colors[::-1]
+
+
 def loaded_trolley(m, blimp):
     trolley(m)
     # Clear space for the gondola or fuselage keel between two padded supports.
@@ -239,9 +236,13 @@ def loaded_trolley(m, blimp):
             (0.66, 0.55, 0.086, 0.082),
             (0.75, 0.55, 0.012, 0.012),
         ]
-        for i in range(len(profile) - 1):
-            with m.part(f"envelope_{i}"):
-                m.body(profile[i : i + 2], TEAL if i == 4 else IVORY, BLUE, i == 0, i == len(profile) - 2)
+        if m.tier:
+            profile = smooth_loft(profile, 3 if m.tier == 1 else 6)
+            m.body(profile, IVORY, BLUE, finish=lambda x: hull_finish(m, x, True))
+        else:
+            for i in range(len(profile) - 1):
+                with m.part(f"envelope_{i}"):
+                    m.body(profile[i : i + 2], TEAL if i == 4 else IVORY, BLUE, i == 0, i == len(profile) - 2)
         for x in (-0.29, 0.29):
             with m.part(f"webbing_{x}"):
                 sling(m, x, profile)
@@ -259,6 +260,16 @@ def loaded_trolley(m, blimp):
                 BLUE,
                 GRAPHITE,
             )
+        if m.tier:
+            for side in (-1, 1):
+                for x in (-.035, .025, .080):
+                    m.box([x,.329,side*.043], [.044,.031,.004], (42,65,78))
+                if m.tier == 2:
+                    m.tube((.02,.330,side*.045), (.02,.330,side*.102), .008,.006, ALLOY, 10)
+                    m.tube((-.014,.330,side*.102), (.055,.330,side*.102), .013,.019, TEAL, 16)
+                    for blade in (-1,1):
+                        m.tube((.060,.330,side*.102), (.059,.330+blade*.031,side*.102+blade*.019),
+                               .007,.004, GRAPHITE, 8)
     else:
         profile = [
             (-0.97, 0.49, 0.054, 0.052),
@@ -269,15 +280,19 @@ def loaded_trolley(m, blimp):
             (0.81, 0.478, 0.06, 0.063),
             (0.99, 0.464, 0.013, 0.014),
         ]
-        for i in range(len(profile) - 1):
-            with m.part(f"fuselage_{i}"):
-                m.body(
-                    profile[i : i + 2],
-                    ORANGE if i in (1, 4) else IVORY,
-                    GRAPHITE,
-                    i == 0,
-                    i == len(profile) - 2,
-                )
+        if m.tier:
+            profile = smooth_loft(profile, 3 if m.tier == 1 else 6)
+            m.body(profile, IVORY, GRAPHITE, finish=lambda x: hull_finish(m, x, False))
+        else:
+            for i in range(len(profile) - 1):
+                with m.part(f"fuselage_{i}"):
+                    m.body(
+                        profile[i : i + 2],
+                        ORANGE if i in (1, 4) else IVORY,
+                        GRAPHITE,
+                        i == 0,
+                        i == len(profile) - 2,
+                    )
         with m.part("canopy"):
             m.body(
                 [
@@ -380,18 +395,7 @@ def chair(m):
 
 def exterior_fittings(m, name):
     """Small visible fittings inside the existing equipment footprint."""
-    if name == "heli":
-        # Main shaft, swashplate, pitch links and boom stays.
-        m.tube((0, .356, 0), (0, .367, 0), .047, .042, ALLOY, m.sides)
-        for sign in (-1, 1):
-            m.tube((-.20, .15, sign*.082), (-.65, .267, sign*.014), .006, .004, ALLOY, 8)
-            if m.tier == 2:
-                m.tube((0, .366, sign*.034), (sign*.039, .422, sign*.016), .0035, .0035, GRAPHITE, 8)
-                for x in (-.18, -.15, -.12):
-                    m.box([x, .24, sign*.093], [.009, .052, .013], GRAPHITE)
-        if m.tier == 2:
-            m.tube((-.85,.276,.027), (-.85,.276,.040), .023,.017, ALLOY, 16)
-    elif name.endswith("_cart"):
+    if name.endswith("_cart"):
         for x in (-.47, .47):
             for sign in (-1, 1):
                 z = sign*.215
@@ -426,7 +430,9 @@ def exterior_fittings(m, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    check = parser.parse_args().check
+    parser.add_argument("--gltfpack", default=os.getenv("GLTFPACK", "gltfpack"), help="meshoptimizer v0.25 executable")
+    args = parser.parse_args()
+    check = args.check
     parts = {}
     outputs = {}
     builders = {
@@ -439,6 +445,10 @@ def main():
     for name, build in builders.items():
         for tier, suffix in enumerate(("", "_medium", "_detail")):
             mesh = Prop(tier)
+            if tier and name == "heli":
+                mesh.box([0, .005, 0], [.83, .01, .37], GRAPHITE)
+                outputs[OUT / (name + suffix + ".glb")] = bake_bench_helicopter(ROOT, mesh.glb("mat"), tier, args.gltfpack)
+                continue
             build(mesh)
             if tier:
                 exterior_fittings(mesh, name)

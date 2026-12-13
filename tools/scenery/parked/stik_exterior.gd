@@ -7,6 +7,7 @@ const Covering := preload("res://scenery/club_stik_covering.gdshader")
 const TAIL := ["stab", "fin", "elevator", "rudder"]
 var finishes := {}
 var maps := {}
+var map_content := {}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -15,22 +16,28 @@ func _run() -> void:
 	for tier: String in ["standard", "high"]:
 		finishes.clear()
 		maps.clear()
+		map_content.clear()
+		if not _bake("stik-electric-6s", tier, "assembled"):
+			quit(1)
+			return
 		for variant: String in ["assembled", "service", "assembled_honeybee"]:
-			if not _bake(tier, variant):
+			if not _bake(Fleet.STIK_ID, tier, variant):
 				quit(1)
 				return
 	print("PARKED STIK EXTERIORS COMPLETE")
 	quit()
 
-func _bake(tier: String, variant: String) -> bool:
-	var plane := Fleet.AirplaneBuilder.build(Fleet.STIK_ID, NAN, {}, "honeybee" if variant.ends_with("honeybee") else "")
+func _bake(id: String, tier: String, variant: String) -> bool:
+	var plane := Fleet.AirplaneBuilder.build(id, NAN, {}, "honeybee" if variant.ends_with("honeybee") else "")
 	var aircraft: Node3D = plane.root
 	if variant == "service":
 		Fleet._configure_service(plane)
 	else:
 		Fleet._deploy_gear(plane)
 		Fleet.AirplaneBuilder.apply_gear(plane, {}, 0.0)
-		aircraft.rotation.x = deg_to_rad(Models.info(Fleet.STIK_ID).ground_pitch_deg)
+		Fleet._apply_ground_pitch(aircraft, plane)
+		if id == Fleet.STIK_ID:
+			aircraft.rotation.x = deg_to_rad(Models.info(id).ground_pitch_deg)
 	var bounds := {}
 	Fleet._collect_bounds(aircraft, Transform3D.IDENTITY, "body", bounds)
 	var box: AABB = bounds.body
@@ -38,7 +45,7 @@ func _bake(tier: String, variant: String) -> bool:
 	var offset := Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
 	# Origin of the installed inventory is fixed by the three contact wheels.
 	# The legacy mesh had been recentered after losing the trailing edge.
-	if variant != "service":
+	if variant != "service" and id == Fleet.STIK_ID:
 		var legacy: Array = Models.info(Fleet.STIK_ID).ground_wheel_contacts
 		var posed := Fleet.snapshot(Fleet.STIK_ID, "assembled", true)
 		var difference := float(legacy[0][2]) - float(posed.ground_wheel_contacts[0][2])
@@ -50,12 +57,17 @@ func _bake(tier: String, variant: String) -> bool:
 	var triangles := 0
 	for key: String in batches:
 		var builder: SurfaceTool = batches[key].builder
+		# append_from retains the entire original vertex buffer behind the selected indices.
+		builder.deindex()
 		builder.index()
 		builder.commit(mesh)
 		var s := mesh.get_surface_count() - 1
 		mesh.surface_set_material(s, batches[key].finish)
 		triangles += mesh.surface_get_array_index_len(s) / 3
-	var label := Fleet.STIK_ID + "_" + variant + "_" + tier
+	var lods := ImporterMesh.from_mesh(mesh)
+	lods.generate_lods(25.0, 60.0, [])
+	mesh = lods.get_mesh()
+	var label := id + "_" + variant + "_" + tier
 	print(label, " ", triangles, " triangles / ", mesh.get_surface_count(), " draws ", mesh.get_aabb())
 	return ResourceSaver.save(mesh, Models.DIR.path_join(label + ".res"), ResourceSaver.FLAG_COMPRESS) == OK
 
@@ -90,6 +102,8 @@ func _collect(node: Node3D, parent: Transform3D, batches: Dictionary, tier: Stri
 			selected.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			var mat: Material = node.get_active_material(s)
 			var key := Fleet._material_key(mat)
+			# Keep the fin and tailplane separate through the final screen-space LOD pass.
+			if part in TAIL: key += "/" + part
 			if not batches.has(key):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -102,21 +116,34 @@ func _collect(node: Node3D, parent: Transform3D, batches: Dictionary, tier: Stri
 func _finish(source: Material, tier: String) -> Material:
 	if not source is BaseMaterial3D: return source
 	var mat := source.duplicate() as BaseMaterial3D
+	# Workshop paint bindings keep an undo copy of the entire original material.
+	for tag: StringName in mat.get_meta_list(): mat.remove_meta(tag)
 	for property: Dictionary in source.get_property_list():
 		if property.type != TYPE_OBJECT: continue
 		var tex := source.get(property.name) as Texture2D
-		if not tex or not tex.resource_path.is_empty(): continue
+		if not tex: continue
+		# Imported embedded textures can have a path but discard their backing buffer.
+		# A standalone compressed texture is already owned by a distributable resource.
+		if tex is CompressedTexture2D and ResourceLoader.exists(tex.resource_path): continue
 		if not maps.has(tex):
 			var img := tex.get_image()
 			if img.is_compressed(): img.decompress()
 			var limit := 1024 if tier == "high" else 512
+			if not source.resource_name.contains("covering"): limit /= 4
+			elif str(property.name) != "albedo_texture": limit /= 2
 			var scale := minf(1.0, float(limit) / maxi(img.get_width(), img.get_height()))
 			img.resize(maxi(1, roundi(img.get_width()*scale)), maxi(1, roundi(img.get_height()*scale)), Image.INTERPOLATE_LANCZOS)
 			img.generate_mipmaps()
-			var packed := PortableCompressedTexture2D.new()
-			packed.keep_compressed_buffer = true
-			packed.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_S3TC, str(property.name).contains("normal"))
-			maps[tex] = packed
+			var digest := HashingContext.new()
+			digest.start(HashingContext.HASH_SHA256)
+			digest.update(img.get_data())
+			var key := "%s/%s/%s" % [img.get_size(), img.get_format(), digest.finish().hex_encode()]
+			if not map_content.has(key):
+				var packed := PortableCompressedTexture2D.new()
+				packed.keep_compressed_buffer = true
+				packed.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSLESS)
+				map_content[key] = packed
+			maps[tex] = map_content[key]
 		mat.set(property.name, maps[tex])
 	if source.resource_name.begins_with("classic-covering-v") and mat.albedo_texture:
 		var film := ShaderMaterial.new()

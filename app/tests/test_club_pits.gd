@@ -10,10 +10,11 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 const SourceBudget := preload("res://tests/scene_source_budget.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
-const LIMITS := {"lightweight": 40000, "standard": 220000, "detailed": 500000}
+const LIMITS := {"lightweight": 40000, "standard": 300000, "detailed": 620000}
 
 var failures := 0
 var triangle_counts := {}
+var inspected_tails := {}
 
 
 func check(value: bool, label: String) -> void:
@@ -168,7 +169,10 @@ func _check_geometry(scenario: Dictionary, catalog: Array[String], cargo: String
 				for item: Dictionary in group.placements:
 					var mesh := Pits.Equipment.mesh(item.kind, tier)
 					check(mesh != null, "equipment mesh " + str(item.kind))
-					if mesh != null: fixed += Population.triangles(mesh)
+					if mesh != null:
+						fixed += Population.triangles(mesh)
+						if item.kind == "heli" and tier != "lightweight":
+							_check_rotor(mesh, tier)
 		check(bays == 1, "one waiting bay")
 		var worst := 0
 		var most_expensive := ""
@@ -189,14 +193,18 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 	if not triangle_counts.has(key):
 		var mesh := Pits.Models.mesh(id, configuration, tier, paint)
 		check(mesh != null and mesh.get_surface_count() >= 1, "loaded exterior " + key)
-		if tier != "detailed" and mesh != null:
+		var stik := id in [Pits.Catalog.DEFAULT_ID, "stik-electric-6s"]
+		var pbr := tier != "lightweight" and (stik or (id == "p51d-mustang-120" and paint.is_empty()))
+		if tier != "detailed" and not pbr and mesh != null:
 			check(mesh.get_surface_count() == 1, "single-surface exterior " + key)
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
-		if id == Pits.Catalog.DEFAULT_ID and configuration == "assembled" and paint == "" and tier == "standard" and mesh != null:
-			var material := mesh.surface_get_material(0) as ShaderMaterial
-			var print_texture := material.get_shader_parameter("wing_print") as Texture2D if material != null else null
-			check(print_texture != null and print_texture.get_width() == 512 and print_texture.get_height() == 112,
-				"Medium carries the printed factory wing inside its single surface")
+		var basic_factory := id == Pits.Catalog.DEFAULT_ID and configuration == "assembled" and paint == ""
+		if stik and (tier != "lightweight" or basic_factory) and mesh != null and not inspected_tails.has(mesh.resource_path):
+			inspected_tails[mesh.resource_path] = true
+			_check_tail(mesh, key, false)
+			_check_tail(mesh, key, true)
+			if configuration == "assembled" and id == Pits.Catalog.DEFAULT_ID:
+				_check_wheels(mesh, Pits.Models.info(id).ground_wheel_contacts)
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
 			# The source skin is a procedural shader. A failed bake previously made its
 			# wings white while the conventional wheel and cockpit materials survived.
@@ -209,3 +217,79 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		if id == "sebart-avanti-s-a200-p100rx" and mesh != null:
 			check(absf(mesh.get_aabb().position.y) <= 0.01, "Avanti wheel contact " + tier)
 	return triangle_counts[key]
+
+## A rod or a couple of stray vertices at the tail must not qualify as a stabilizer.
+func _check_tail(mesh: ArrayMesh, key: String, coarsest: bool) -> void:
+	var imported := ImporterMesh.from_mesh(mesh)
+	var horizontal := Vector2.ZERO
+	var vertical := 0.0
+	var top := mesh.get_aabb().end.y
+	var rear := mesh.get_aabb().end.z
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		if coarsest:
+			for lod in imported.get_surface_lod_count(s):
+				var candidate := imported.get_surface_lod_indices(s, lod)
+				if candidate.size() < idx.size(): idx = candidate
+		for i in range(0, idx.size(), 3):
+			var p := v[idx[i]]
+			var q := v[idx[i+1]]
+			var r := v[idx[i+2]]
+			var center := (p+q+r)/3.0
+			if center.z < rear - 0.33: continue
+			var area := (q-p).cross(r-p) * 0.5
+			if center.x > 0.09: horizontal.x += absf(area.y)
+			if center.x < -0.09: horizontal.y += absf(area.y)
+			if center.y > top - 0.13: vertical += absf(area.x)
+	check(minf(horizontal.x, horizontal.y) > 0.012 and vertical > 0.025,
+		"visible port and starboard tailplane and vertical fin %s far=%s" % [key, coarsest])
+
+
+func _check_rotor(mesh: ArrayMesh, tier: String) -> void:
+	var blade_bounds := {}
+	var painted := 0
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as BaseMaterial3D
+		if mat and mat.albedo_texture: painted += 1
+		var part: String = {"Pala_Carbono": "main_blades", "Tail blades": "tail_blades"}.get(mat.resource_name, "")
+		if part.is_empty(): continue
+		var points: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var box := AABB(points[0], Vector3.ZERO)
+		for p in points: box = box.expand(p)
+		blade_bounds[part] = box
+	check(blade_bounds.size() == 2 and painted >= 3, "HX-700 rotors and factory paint " + tier)
+	for contact: Dictionary in Pits.Equipment.parts("heli"):
+		if not blade_bounds.has(contact.part): continue
+		var c: Array = contact.center
+		var size: Array = contact.size
+		var extent := Vector3(size[0], size[1], size[2])
+		var physical := AABB(Vector3(c[0], c[1], c[2]) - extent * 0.5, extent)
+		var visual: AABB = blade_bounds[contact.part]
+		var span := 0 if contact.part == "main_blades" else 1
+		check(physical.grow(0.001).encloses(visual) and absf(visual.size[span] - extent[span]) < 0.004,
+			"stopped rotor fits its contact, including blade tips " + contact.part + " " + tier)
+
+
+func _check_wheels(mesh: ArrayMesh, contacts: Array) -> void:
+	var distance := PackedFloat32Array([INF, INF, INF])
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, indices.size(), 3):
+			var p := vertices[indices[i]]
+			var q := vertices[indices[i+1]]
+			var r := vertices[indices[i+2]]
+			if minf(p.y, minf(q.y, r.y)) > 0.015: continue
+			for wheel in contacts.size():
+				var c: Array = contacts[wheel]
+				var contact := Vector3(c[0], c[1], c[2])
+				# A decimated tire can carry its whole footprint on a single flat tread face.
+				var hit: Variant = Geometry3D.ray_intersects_triangle(contact - Vector3.UP*0.02, Vector3.UP, p, q, r)
+				if hit is Vector3: distance[wheel] = minf(distance[wheel], contact.distance_to(hit))
+				for edge: Array in [[p,q], [q,r], [r,p]]:
+					var closest := Geometry3D.get_closest_point_to_segment(contact, edge[0], edge[1])
+					distance[wheel] = minf(distance[wheel], contact.distance_to(closest))
+	for d in distance: check(d < 0.009, "Stik rests on its installed wheel contact")

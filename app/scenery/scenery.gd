@@ -823,11 +823,10 @@ static func _build_fleet_placement(context: _SceneryBuild, group: Dictionary, pl
 	var modern := context.stock_pit_visuals
 	var bay := "ready" if group.id == "pilot-wait" else ("west" if pl.east < 0 else "east")
 	var batch_id := "%s_%s_%s" % [pl.aircraft, config, bay]
-	if modern and context.pit_detail == "detailed":
-		# Original factory materials and repaintable shells cannot share a draw.
+	if modern:
+		# Batch identical resources. A single airplane can have separate factory or Honeybee coverings.
 		var path := ClubPits.Models.mesh_path(pl.aircraft, config, context.pit_detail, pl.get("paint", ""))
-		if path.begins_with(ParkedAircraft.DIR + "/"):
-			batch_id += "_factory"
+		batch_id += "_" + path.get_file().get_basename()
 	if not fleet_batches.has(batch_id):
 		var model: ArrayMesh
 		if modern:

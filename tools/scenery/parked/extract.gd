@@ -17,12 +17,12 @@ func _run() -> void:
 		quit(1)
 		return
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] != "honeybee"):
+	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] not in ["honeybee", "factory-stik"]):
 		printerr("expected one absolute scratch directory")
 		quit(1)
 		return
-	if args.size() == 2 and args[1] == "honeybee":
-		quit(0 if await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee") else 1)
+	if args.size() == 2:
+		quit(0 if await _write(Catalog.DEFAULT_ID, "assembled", args[0], "honeybee" if args[1] == "honeybee" else "") else 1)
 		return
 	for entry: Dictionary in Catalog.player_entries():
 		var id := str(entry.id)
@@ -54,6 +54,13 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		model.free()
 		var box := mesh.get_aabb()
 		shift = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
+	elif id == Catalog.DEFAULT_ID and config == "assembled":
+		# The historical factory snapshot lost both tail surfaces before the Low reducer ran.
+		var snapshot := Fleet.snapshot(id, config, true)
+		mesh = snapshot.mesh
+		var box := mesh.get_aabb()
+		shift = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
+		shift.z += float(info.ground_wheel_contacts[0][2]) - float(snapshot.ground_wheel_contacts[0][2])
 	elif not info.is_empty():
 		mesh = Parked.mesh(id, config, "high")
 	else:
