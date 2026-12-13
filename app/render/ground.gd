@@ -199,6 +199,10 @@ static func configure_surfaces(material: ShaderMaterial, surfaces: Array) -> boo
 	material.set_shader_parameter("surface_kinds", kinds)
 	material.set_shader_parameter("surface_bounds", Vector4(bounds.position.x, bounds.position.y, bounds.end.x, bounds.end.y))
 	material.set_shader_parameter("surface_count", ordered.size())
+	if OS.get_environment("OPENRC_RT_TERRAIN") == "clipmap":
+		var station: Variant = material.get_shader_parameter("pilot_xz")
+		if station is Vector2 and station.is_finite():
+			material.set_shader_parameter("rt_terrain_center", station)
 	return true
 
 

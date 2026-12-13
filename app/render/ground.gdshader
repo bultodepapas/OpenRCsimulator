@@ -72,6 +72,8 @@ uniform int surface_kind = 0;
 uniform vec2 rect_center = vec2(0.0);
 uniform vec2 rect_half = vec2(1.0);
 // Ground.MAX_SURFACES; initialized in full by configure_surfaces. Zero count keeps the legacy fixture unchanged.
+// VQ-RTL-H4b. Optional native material metadata for secondary terrain hits.
+uniform vec2 rt_terrain_center = vec2(0.0);
 uniform int surface_count = 0;
 uniform vec4 surface_rects[32];
 uniform int surface_kinds[32];

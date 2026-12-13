@@ -42,6 +42,16 @@ func _run() -> void:
 		and ordinary.get_shader_parameter("surface_count") == 1
 		and ordinary.get_shader_parameter("terrain_surface_count") == 1
 		and ordinary.get_shader_parameter("terrain_surface_kinds")[0] == 2)
+	var previous_terrain := OS.get_environment("OPENRC_RT_TERRAIN")
+	var focus := Vector2(-11.5, 80.0)
+	independent.set_shader_parameter("pilot_xz", focus)
+	OS.set_environment("OPENRC_RT_TERRAIN", "")
+	_check("RT terrain stays dormant by default", Ground.configure_surfaces(independent, surfaces)
+		and independent.get_shader_parameter("rt_terrain_center") == null)
+	OS.set_environment("OPENRC_RT_TERRAIN", "clipmap")
+	_check("secondary terrain follows pilot coordinates", Ground.configure_surfaces(independent, surfaces)
+		and independent.get_shader_parameter("rt_terrain_center") == focus)
+	OS.set_environment("OPENRC_RT_TERRAIN", previous_terrain)
 	var terrain_rects: PackedVector4Array = ordinary.get_shader_parameter("terrain_surface_rects")
 	_check("terrain mask keeps the renderer runway rectangle", terrain_rects.size() == Ground.MAX_SURFACES
 		and terrain_rects[0] == Vector4(0.0, -6.0, 50.0, 6.0))

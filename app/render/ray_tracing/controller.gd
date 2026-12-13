@@ -694,7 +694,7 @@ func _enable_engine_scene() -> void:
 	var flags := int(_engine_status().get("debug_flags", 0))
 	var lit_reflection := (flags & 128) != 0 and specular_samples > 0 and specular_hit_color
 	if lit_reflection or ((flags & 512) != 0 and ambient_samples > 0):
-		_engine_scene.set_reflection_field(world_root)
+		_engine_scene.set_reflection_field(world_root, _camera if (flags & 8192) != 0 else null)
 
 
 ## VQ-RT-E4, main thread, when binding ends: enables the engine scene for the aircraft's world and takes the

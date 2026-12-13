@@ -280,3 +280,10 @@ Run [L7](l7_bounce_probe.gd) as for L6a with [the bounce functions](l7_bounce.gl
 and [the L5 volume](l5a_volume.glslinc) in the same directory. It uses a fixed
 white sky, an invisible lower blocker and a horizontal ceiling. See the
 [matched controls](../../../../docs/research/ray-tracing/VQ-RTL-L7/README.md).
+
+### H4b terrain materials
+
+For [the terrain probe](h4b_terrain_probe.gd) stage the L1 and L2 scripts
+and the R0b base under their existing relative paths in a full app.
+Use `OPENRC_RT_TERRAIN=clipmap`, the realism lane with surface publication
+and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md).

@@ -25,3 +25,4 @@ h3-secondary-coat.patch
 v1-geometry-validation.patch
 n3-strip-emitters.patch
 s2-ground-contact.patch
+h4b-terrain.patch

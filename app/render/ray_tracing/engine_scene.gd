@@ -88,6 +88,7 @@ var colors := false
 var coverage := false
 var _world: World3D
 var _reflection_field: Array[WeakRef] = []
+var _terrain_camera: Camera3D
 var _aircraft: Array[WeakRef] = []
 ## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
 var multimesh := false
@@ -224,7 +225,8 @@ static func deformed(node: MeshInstance3D) -> bool:
 
 ## H4a uses the field builder's near mesh. The far sectors are separate children.
 ## Mask 0x04 admits it to L1 and L2, outside visibility rays. Zero emission takes no light slot.
-func set_reflection_field(field: Node3D) -> void:
+func set_reflection_field(field: Node3D, camera: Camera3D = null) -> void:
+	_terrain_camera = camera if OS.get_environment("OPENRC_RT_TERRAIN") == "clipmap" else null
 	_reflection_field.clear()
 	if not is_instance_valid(field) or not field.get_meta("surfaces_consolidated", false):
 		return
@@ -235,6 +237,27 @@ func set_reflection_field(field: Node3D) -> void:
 		var material := ground.material_override as ShaderMaterial
 		if material != null and material.shader != null and material.shader.resource_path == "res://render/ground.gdshader":
 			_reflection_field.append(weakref(ground))
+
+
+## Snap by the coarsest cell. Keep all levels aligned in world space, including
+## when the camera cuts to chase. A missing centre denotes an unqualified layout.
+static func update_terrain_focus(material: ShaderMaterial, point: Vector3) -> void:
+	var prior: Variant = material.get_shader_parameter("rt_terrain_center")
+	if prior is Vector2 and point.is_finite():
+		var focus := Vector2(point.x, point.z).snapped(Vector2(8.0, 8.0))
+		if focus != prior:
+			material.set_shader_parameter("rt_terrain_center", focus)
+
+
+func _follow_terrain() -> void:
+	if not _terrain_camera.is_inside_tree():
+		return
+	for reference in _reflection_field:
+		var ground := reference.get_ref() as MeshInstance3D
+		if ground != null and ground.is_inside_tree():
+			var material := ground.material_override as ShaderMaterial
+			if material != null:
+				update_terrain_focus(material, _terrain_camera.global_position)
 
 
 func _mark_reflection_field() -> void:
@@ -348,6 +371,8 @@ static func _surface_triangles(mesh: Mesh, surface: int) -> int:
 func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[Dictionary] = []) -> void:
 	if not enabled:
 		return
+	if is_instance_valid(_terrain_camera):
+		_follow_terrain()
 	if not live:
 		live = true
 		_exclusive_marked = false

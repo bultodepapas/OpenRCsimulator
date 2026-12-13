@@ -165,6 +165,8 @@ Replace the old hit estimate **before** quad averaging. Blend the hit and enviro
 
 **H4a.** Add a bounded terrain intersection for the parked wing. Use the actual field surface or a validated coarse proxy and the surface owner's linear colour. Choose the nearest of terrain and mesh hits. A caster-sphere early exit cannot reject terrain independently. Keep the lower hemisphere for misses. **H4b.** Extend coverage with a top-down clipmap, field-specific materials, terrain LOD and explicit invalid tiles. Test the bank, field edge, empty tile and camera teleport. Avoid a second ground bounce.
 
+[H4b secondary materials](../research/ray-tracing/VQ-RTL-H4b/README.md) distinguish runway and mown grass on the existing field mesh. Far geometry and edge motion remain open.
+
 ### 3b. Replace ambient and widen the useful field
 
 - **L2, A4.** For cosine-weighted directions, the mean incoming radiance estimates irradiance divided by π. Sample directional sky on a free ray and L1 on a hit. Compare with A2 on identical geometry. Blend complete alternatives at the range boundary. Patch 0004 currently combines AO by minimum. Bypass both traced visibility and SSAO on the replaced diffuse term. Leave untraced materials on their existing path. Compare bent normals for the remaining IBL only. Test 1.5/3/5/10 m before changing limits. A 20 m request currently exceeds both app and engine caps. Test 4 samples first, then 8/16 only on measured regions. Prove a coloured underside, porch occlusion and constant-sky conservation.
