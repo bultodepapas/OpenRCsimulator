@@ -6,7 +6,7 @@ import sys
 
 import damage
 import runway
-from flight import require
+from flight import direct_draws, require
 
 
 def main():
@@ -33,8 +33,8 @@ def main():
         stage = "rendered" if fast else "verified"
         require(re.findall(stage + r"=.* tick=(\d+)", text) == ticks, "lost contact pose")
         if fast:
-            require(text.count("ground_draws=5 caster_draws=5 eye_draws=6 color_targets=1 readback_bytes=0")
-                    == len(ticks), "wrong contact pass count")
+            direct_draws(text.splitlines(), [row.startswith("STIKR1") for row in frames
+                                             if not row.startswith("STIKH")], ground=True)
         else:
             if low:
                 require(text.count("sun_x=0.996195 ") == len(ticks), "wrong grazing light")

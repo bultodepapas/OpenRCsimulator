@@ -6,7 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryFile
 
-from flight import require
+from flight import direct_draws, require
 
 
 def held(producer):
@@ -18,16 +18,17 @@ def held(producer):
             session.stdin.flush()
             for _ in range(64):
                 rows.append(session.stdout.readline())
-            session.stdin.write("2 pause\n3 redraw\n4 reset\n")
+            session.stdin.write("2 pause\n3 redraw\n4 redraw\n5 reset\n")
             session.stdin.close()
             rows.extend(session.stdout)
             require(session.wait(timeout=5) == 0 and not session.stderr.read(), "failed clocked command")
         finally:
             if session.poll() is None:
                 session.kill()
-    require(rows[0].split()[6]=="initialize" and rows[-2].startswith("STIKR1 3 ") and
+    require(rows[0].split()[6]=="initialize" and rows[-3].startswith("STIKR1 3 ") and
+            rows[-2].startswith("STIKR1 4 ") and
             rows[-1].split()[6]=="reset", "missing clocked boundaries")
-    for tick, line in enumerate(rows[1:-2], 1):
+    for tick, line in enumerate(rows[1:-3], 1):
         require(line.split()[:7] == ["STIKA1", "1", "1", "1", str(tick+1), str(tick), "step"],
                 "incomplete held-command tape")
     return rows
@@ -36,7 +37,7 @@ def held(producer):
 def main():
     producer, host, source, device = sys.argv[1:]
     rows = held(producer)
-    count = len(rows)-3
+    count = len(rows)-4
     require(64 <= count <= 128 and len("".join(rows)) < 65536, "unbounded clocked sample")
     option = "--color-only" if device=="metal" else "--present"
     env = os.environ.copy()
@@ -60,8 +61,9 @@ def main():
 
     output = show(rows)
     require(f"coalesced={count-1} input=1 operation={count+1} tick={count}\n" in output and
-            "PASS 4 submissions" in output,"missed held-command group")
-    expected = [(0,1,1,0),(1,1,count+1,count),(3,1,count+1,count),(4,2,count+2,0)]
+            "PASS 5 submissions" in output,"missed held-command group")
+    direct_draws(output.splitlines(), [False, False, True, True, False])
+    expected = [(0,1,1,0),(1,1,count+1,count),(3,1,count+1,count),(4,1,count+1,count),(5,2,count+2,0)]
     require([line for line in output.splitlines() if line.startswith("rendered=")] ==
             [f"rendered={i} input={request} run={run} branch=1 operation={op} tick={tick}"
              for i,(request,run,op,tick) in enumerate(expected,1)],"stale frame or missing redraw")

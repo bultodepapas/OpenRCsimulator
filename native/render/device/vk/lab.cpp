@@ -489,10 +489,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                AccessFlagBits::eShaderRead);
                     return count;
                 };
-                worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, Pass::World);
-                if (actorPass) {
-                    actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, ground ? Pass::Ground : Pass::Actor);
-                    if (fault == "omit") trial.draw.inset[2] = 0;
+                if (!feed || !feed->retainsDepth()) {
+                    worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, Pass::World);
+                    if (actorPass) {
+                        actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, ground ? Pass::Ground : Pass::Actor);
+                        if (fault == "omit") trial.draw.inset[2] = 0;
+                    }
                 }
                 cmd.bindDescriptorSets(PipelineBindPoint::eGraphics, *layout, 0, set, {});
             }
@@ -503,8 +505,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             attachment(cmd, images[id], false);
             const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
-            if (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != ((cascade || ground) ? 2*required : required))
+            if (!direct && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
+                worldDraws + actorDraws != ((cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
@@ -535,7 +537,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (direct) {
                 if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
                     throw std::runtime_error("unexpected direct readback");
-                feed->rendered(std::cout,stamp,worldDraws,eyeDraws,actorDraws);
+                feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws);
                 continue;
             }
             if (model || sectors) {

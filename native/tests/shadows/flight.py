@@ -37,6 +37,20 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
+def direct_draws(lines, redraws, ground=False, audit_bytes=0):
+    actual = [line for line in lines if line.startswith("submitted=")]
+    expected = []
+    source = 0
+    for index, redraw in enumerate(redraws, 1):
+        if not redraw:
+            source = index
+        writes = 0 if redraw else 5
+        plane = f" ground_draws={writes}" if ground else ""
+        expected.append(f"submitted={index} depth_source={source}{plane} caster_draws={writes} "
+                        f"eye_draws=6 color_targets=1 readback_bytes={audit_bytes}")
+    require(actual == expected and source, "wrong depth source or direct passes")
+
+
 def main():
     producer, host, source, device, *options = sys.argv[1:]
     direct = options in (["--present"], ["--color-only"], ["--overlap"])
@@ -72,9 +86,7 @@ def main():
     require(len(submissions) == len(EXPECTED), "missing submission")
     if direct:
         require("verified=" not in result and "eye_px=" not in result, "unexpected pixel comparison")
-        for index, line in enumerate(submissions, 1):
-            require(line == f"submitted={index} caster_draws=5 eye_draws=6 color_targets=1 readback_bytes=0",
-                    "wrong direct passes")
+        direct_draws(submissions, [request in (6, 9, 12, 16) for request, *_ in EXPECTED])
     else:
         metrics = [line.split(" pose=", 1)[1] for line in submissions]
         for index in (2, 5, 6, 7, 9):

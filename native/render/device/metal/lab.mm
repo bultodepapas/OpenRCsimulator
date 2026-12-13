@@ -403,8 +403,9 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
-         const std::filesystem::path& directory, bool direct, bool overlap) {
+         const std::filesystem::path& directory, bool direct, bool overlap, bool audit) {
     const bool airborne = flightMode(mode);
+    require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
@@ -457,6 +458,13 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible);
+    // Test-only copy of the same BGRA output on both sides of the comparison.
+    constexpr size_t colorBytes = width*height*4;
+    id<MTLBuffer> pixels = nil;
+    if (audit) {
+        pixels = [host.device newBufferWithLength:colorBytes options:MTLResourceStorageModeShared];
+        require(pixels != nil,"missing color audit buffer");
+    }
     if (visible) window.prepareSurface(host.queue);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
@@ -490,19 +498,27 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             auto commands = [host.queue commandBuffer];
             require(commands != nil,"missing command buffer");
             unsigned worldDraws = 0, actorDraws = 0;
-            if (!off) {
+            if (!off && (!feed || !feed->retainsDepth())) {
                 worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil);
                 if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
             const unsigned required=sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-            require(actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
-                    worldDraws+actorDraws == ((cascade || ground) ? 2*required : required),
+            require(direct || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
+                    worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
             const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
                                            visible ? drawable.texture : window.offscreen,actor);
             if (!direct) host.copy(commands,trial,sectors);
+            if (audit) {
+                auto blit = [commands blitCommandEncoder];
+                require(blit != nil,"missing color audit encoder");
+                [blit copyFromTexture:window.offscreen sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0)
+                      sourceSize:MTLSizeMake(width,height,1) toBuffer:pixels destinationOffset:0
+                      destinationBytesPerRow:width*4 destinationBytesPerImage:colorBytes];
+                [blit endEncoding];
+            }
             Window::Receipt receipt;
             const auto drawableID = visible ? drawable.drawableID : 0;
             if (visible) {
@@ -517,9 +533,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (commands.status != MTLCommandBufferStatusCompleted)
                     throw std::runtime_error(commands.error.localizedDescription.UTF8String);
             }
+            if (audit)
+                std::cout << "audit=" << stamp << " bytes=" << colorBytes << " bgra_sha256="
+                          << sha256({static_cast<const uint8_t*>(pixels.contents),colorBytes}) << '\n';
             if (direct) {
                 require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
-                feed->rendered(std::cout,stamp,worldDraws,eyeDraws,actorDraws);
+                feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0);
                 if (visible) window.confirm(stamp,drawableID,receipt,overlap);
                 continue;
             }
@@ -566,9 +585,10 @@ int main(int argc, char** argv) {
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
             const bool overlap = option=="--overlap";
-            const bool direct = overlap || option=="--present" || option=="--color-only";
-            if (argc == 4 && !direct && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap);
+            const bool audit = option=="--audit" || option=="--audit-direct";
+            const bool direct = overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
+            if (argc == 4 && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
+            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap,audit);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';
