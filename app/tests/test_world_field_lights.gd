@@ -104,7 +104,7 @@ func _initialize() -> void:
 		lights.get_node_or_null("field_mast_pole") != null and lights.get_node_or_null("flood_west_pole") == null
 		and lights.get_node_or_null("windsock_mount_pole") != null)
 	var west: SpotLight3D = lights.get_node("flood_west")
-	_check("flood energy = 8,000 cd / 1e5 lux", is_equal_approx(west.light_energy, 0.08), str(west.light_energy))
+	_check("flood energy = 4,000 cd / 1e5 lux", is_equal_approx(west.light_energy, 0.04), str(west.light_energy))
 	_check("radial decay follows inverse-square exponent", is_equal_approx(west.spot_attenuation, 2.0)
 		and is_equal_approx(west.spot_angle_attenuation, 1.0))
 	var aim := (Frames.ned_to_render([9.0, -38.0, 0.0]) - west.position).normalized()
@@ -117,7 +117,7 @@ func _initialize() -> void:
 		var depression := rad_to_deg(atan2(fixture.height - fixture.aim_height, horizontal))
 		horizon_safe = horizon_safe and fixture.beam_half_angle <= depression - 1.99
 	_check("all runway spot cones stay at least 2 degrees below the horizon", horizon_safe)
-	_check("4,000 K is warm neutral", west.light_color.r == 1.0 and west.light_color.b > 0.65 and west.light_color.b < 0.9, str(west.light_color))
+	_check("3,500 K is warm neutral", west.light_color.r == 1.0 and west.light_color.b > 0.45 and west.light_color.b < 0.7, str(west.light_color))
 	_check("stake rows are one MultiMesh each", (lights.get_node("runway_edge_stakes") as MultiMeshInstance3D).multimesh.instance_count == 12)
 	_check("lamp radiance: 5 cd from 5 cm ≈ 0.08", absf(FieldLights.lamp_radiance(5.0, 0.05, 100000.0) - 0.08) < 1e-9)
 	_check("engine radial edge reaches zero at range", FieldLights.radial_transport(75.0, 75.0, 2.0) == 0.0)

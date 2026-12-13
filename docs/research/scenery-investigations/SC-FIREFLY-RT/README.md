@@ -126,7 +126,7 @@ The lens emission follows the light. Reduced flashes keep the steady dim glow. T
 | Light | Colour and behaviour | Used here |
 | --- | --- | --- |
 | Runway edge | White (or yellow near the end), steady | Every edge stake: warm white, steady |
-| Threshold / end | Green toward the approach, red toward the runway, steady | Threshold stakes: green, steady (the stakes are omni, so no red face) |
+| Threshold / end | Green toward the approach, red toward the runway, steady | Threshold stakes: a green face outward and a red face inward, steady |
 | Runway end identifier (REIL) | White, a pair per threshold, synchronised, 60–120 flashes a minute | Four heads, 60 a minute, a short LED strobe |
 | Aerodrome beacon | White and green alternating, 24–30 flashes a minute, a rotating beam sweeping the field | Two opposed spots on the field mast, 15 rpm (30 flashes a minute) |
 | Small grass strips | Mostly steady low lights; strobes and beacons at larger fields | Kept: steady stakes are the base; REIL and beacon add the accents |
@@ -134,15 +134,56 @@ The lens emission follows the light. Reduced flashes keep the steady dim glow. T
 Photo references (Wikimedia Commons; licences as listed there): [Runway lights](https://commons.wikimedia.org/wiki/File:Runway_lights_(16304931130).jpg) (public domain), [Orlovka airfield at night](https://commons.wikimedia.org/wiki/File:Night.Airfield_Orlovka._(10983255796).jpg) (CC BY-SA 2.0), [Landing lights](https://commons.wikimedia.org/wiki/File:Day_58_Landing_lights_(8133741312).jpg) (CC BY 2.0). The photos set the look: small, saturated points along the edges, a green bar at the end, a pool of light on the turf around each lamp only, and a beacon beam seen as a moving shaft in haze and as a flash when it faces the eye.
 
 **What was built** ([`runway_lamps.gd`](../../../../app/render/landscape_upgrade/runway_lamps.gd), node `RunwayLamps`, built from [`lights.json`](../../../../app/data/fields/lights.json)):
-- one small omni light per edge and threshold stake (18 on Club), each at the stake's data intensity (5 cd) and colour, reach 1.6 m. They replace the helper's painted pools and approach marker while they are on (`AirfieldLighting.set_real_stake_lamps`);
+- one small omni light per edge stake (12 on Club, 5 cd, 2,850 K: the warm "aviation white" of an incandescent edge light; the data said 4,000 K until the owner's review), and two half-space spots per threshold stake (6): green toward the approach and red toward the runway, as a real threshold/end light and as the stake optics already drew it. Reach 1.6 m. They replace the helper's painted pools and approach marker while they are on (`AirfieldLighting.set_real_stake_lamps`);
 - four REIL heads, 40 cd, 0.35 m up, 1.2 m outboard of the edge rows and 1.5 m before each runway end, with lens points drawn by [`runway_lamp_point.gdshader`](../../../../app/render/landscape_upgrade/runway_lamp_point.gdshader) (the firefly point physics: flux conserved over the eye's one-arcminute footprint, capped after exposure);
 - an aerodrome beacon 0.35 m above the 12 m field mast: two opposed spots, white and green, 15,000 cd, 5° half-angle aimed 5° above the horizon (real beacons keep their beam above it; a first capture aimed 3° down painted a bright pool on the turf 200 m out), reach 420 m, turning at 15 rpm. The lens flashes the colour of whichever beam faces the eye (a Gaussian lobe, σ 7° in azimuth).
 
 The lamps follow the club's night factor (profile, activation, dusk curve). Low lighting quality keeps the painted pools. Reduced flashes: no REIL, no sweeping beams, a steady dim lens. `--runway-lamps=off` removes them. The ray-tracing controller reads `RunwayLamps` as a field-lamp owner, with lens stops `runway_lamp` 0.04 m, `reil` 0.06 m and `beacon` 0.2 m ([`light_selection.gd`](../../../../app/render/ray_tracing/light_selection.gd)). Per frame the presenter sets about 24 energies and two rotations: GDScript, measured trivial (plan design decision 9).
 
-**Checks.** [`test_runway_lamps.gd`](../../../../app/tests/test_runway_lamps.gd) 82 checks: counts and colours from the data, REIL placement, height and flash waveform, beacon rate, lobe and colour alternation, day/night switching and the hand-over of the pools, reduced flashes, ray-tracing owner and families. Unchanged and passing: `test_landscape_lighting` 118, `test_club_fixture_receivers`, `test_rt_lights` 149, `test_rt_light_priority` 76, `test_fireflies` 24, `test_rt_flight_session` 47.
+**Checks.** [`test_runway_lamps.gd`](../../../../app/tests/test_runway_lamps.gd) 96 checks: counts and colours from the data, threshold faces green outward and red inward, REIL placement, height and flash waveform, beacon rate, lobe and colour alternation, day/night switching and the hand-over of the pools, reduced flashes, ray-tracing owner and families. Unchanged and passing: `test_landscape_lighting` 118, `test_club_fixture_receivers`, `test_rt_lights` 149, `test_rt_light_priority` 76, `test_fireflies` 24, `test_rt_flight_session` 47.
 
 <!-- RUNWAY-CAPTURES -->
+
+## Aircraft anti-collision beacon
+
+**Request (owner, 13 December 2026):** a realistic beacon flash on the aircraft lights, with ray tracing, tried on the airplanes.
+
+**Research** (one Sonnet helper): 14 CFR 25.1401 asks for an anti-collision system flashing 40 to 100 times a minute, aviation red or white, at least 400 cd effective intensity near the horizontal ([eCFR text](https://www.law.cornell.edu/cfr/text/14/25.1401), primary). A Whelen Orion LED beacon flashes 45 ± 4 times a minute ([retailer listing](https://www.aircraftspruce.ca/catalog/pnpages/11-16641.php), secondary). Hobby emulations of the rotating beacon agree on a smooth ramp up and down with a pause ([PICAXE mini beacon](https://www.laureanno.com/RC/picaxe-minibeacon.htm), secondary). No licence-verified night photo was found.
+
+**What was built** ([`aircraft_lights.gd`](../../../../app/render/world/aircraft_lights.gd)):
+- `BEACON`: a soft flash, a 0.2 s swell and a 0.35 s fade, 45 times a minute (period 1365/1024 s, so the clock wrap stays seamless). It runs free of the white tip double flash, as real systems do. A new flash kind (`w = 2`) carries it through [`light_sprite.gdshader`](../../../../app/render/world/light_sprite.gdshader), [`rgb_lamp.gdshader`](../../../../app/render/lighting/rgb_lamp.gdshader) and [`LampWash.flash_on`](../../../../app/render/lighting/lamp_wash.gd). That one gate drives the lens, the traced strobe slot (`strobe_spill`, a real red light that dims with the fade) and the emissive casters. Reduced flashes hold it steady.
+- Without an authored `strobe_dorsal`, the kit seats a red beacon on the fin top: `fin_top` takes the highest point where the skin crosses the symmetry plane in the aft 30 %. On the MoonRunner, which has no centre fin, that is the aft fuselage top. Authored dorsal and ventral seats now flash the same way.
+
+**Checks.** [`test_aircraft_beacon.gd`](../../../../app/tests/test_aircraft_beacon.gd) 89 checks:
+- the waveform (rate inside 25.1401, swell, fade, dark rest, repeat, reduced flashes);
+- the fin finder;
+- a red, upright beacon on all 14 catalog aircraft;
+- the traced slot at the peak, dimming on the fade and dark between sweeps.
+
+Unchanged and passing: `test_lighting_lamp_wash` 109, `test_rt_lights` 149, `test_night_kit` 44, `test_lighting_fleet_attachment` 292, `test_aircraft_light_control` 267 and the other aircraft-lighting suites. `test_rt_lights` hides the fin beacon in its tip-strobe timing case. The customization registry was regenerated for the new presentation-source hashes.
+
+**Captures** (run 33, RTX 3090, ray-tracing lane, Full High, 1920×1080, dark night, 30 m up): Stik and P-51, chase and close-up.
+- At the beacon peak (9.53 s) a red point stands on the fin top above the white tail light, with the tip strobes dark.
+- At 10.02 s the tip strobes fire with the beacon dark.
+- The close-up shows the red dome lens.
+- Its light falls on little of its own airframe, because it sits above it, as on a real fin-top beacon.
+
+## Owner review: tone and strength
+
+**Request (owner, 13 December 2026):** the lamps and white lights are too strong and too white; the aircraft's front light too; check where the runway lamps stand and what they indicate.
+
+| Light | Before | After | Why |
+| --- | --- | --- | --- |
+| Mast floods (4) | 8,000 cd, 4,000 K | 4,000 cd, 3,500 K | The data's own sweep is 4,000–8,000 cd; its upper end washed the whole field. The windsock flood is also 3,500 K. |
+| Runway edge stakes | 4,000 K | 2,850 K | The warm "aviation white" of an incandescent edge light. |
+| Threshold stakes | Green omni light | Green face toward the approach, red face toward the runway | How a real threshold/end light indicates; the stake optics already drew it. |
+| Landing light (airplanes, helicopter) | 2,000 cd (1,800 cd), about 5,700 K | 700 cd, about 4,800 K | A 3 W LED, about 150 lm, behind a 15° lens; neutral white. |
+| REIL and beacon lenses | Flat squares up close | Round glow | The display cap now limits the peak and keeps the profile. |
+| Aerodrome beacon beam | 3° down | 5° up, 5° half-angle | Real beacons keep the beam above the horizon; the old one painted a pool on the turf 200 m out. |
+
+Placement checked against the field data: the edge stakes stand 0.4 m outside the 12 m runway, at 20 m spacing along its 100 m. The threshold rows stand 1 m beyond each end. The REIL heads stand 1.2 m outboard of the edge rows and 1.5 m before the thresholds.
+
+<!-- REVIEW-CAPTURES -->
 
 ## Sources
 

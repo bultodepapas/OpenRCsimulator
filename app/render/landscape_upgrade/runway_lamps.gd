@@ -1,6 +1,7 @@
 ## LU-RT: real lamps around the runway, so the ray-tracing lane traces their light (and the normal renderer lights
 ## the turf with them too). Built from the field-lights data (app/data/fields/lights.json):
-## - every runway-edge stake (steady warm white) and threshold stake (steady green) gets its own small omni light;
+## - every runway-edge stake gets its own small omni light (steady warm white); every threshold stake two half-space
+##   spots, green toward the approach and red toward the runway, as a real threshold/end light (and as the stake optics);
 ## - four runway end identifier lights (REIL) beside the thresholds flash white, synchronised, 60 per minute;
 ## - an aerodrome beacon on the field mast turns two opposed spots, white and green, at 15 rpm (30 flashes per
 ##   minute): its beams sweep the field and the trees, and its lens flashes as a beam crosses the eye.
@@ -22,6 +23,10 @@ const EDGE_ROLE := "runway_edge"
 const THRESHOLD_ROLE := "runway_threshold"
 ## Stake lamps: their pool on the turf (5 cd at 0.12 m lights about 1.5 m around).
 const STAKE_RANGE_M := 1.6
+## Threshold faces: as airfield_lighting.gd's near-threshold marker (83 deg half-angle, its green and red).
+const THRESHOLD_GREEN := Color("#22e66d")
+const THRESHOLD_RED := Color("#ff453c")
+const THRESHOLD_FACE_DEG := 83.0
 ## REIL: small LED units, 40 cd peak, 0.35 m up, 1.2 m outboard of the edge line and 1.5 m before the threshold.
 const REIL_INTENSITY_CD := 40.0
 const REIL_HEIGHT_M := 0.35
@@ -50,7 +55,7 @@ const GREEN := Color(0.15, 1.0, 0.35)
 ## Display ceiling for a lamp's light after exposure, so a lamp keeps its hue at night (as club_fixtures.gd).
 const LIGHT_DISPLAY_CAP := 0.6
 
-var stake_lights: Array[OmniLight3D] = []
+var stake_lights: Array[Light3D] = []
 var reil_lights: Array[OmniLight3D] = []
 var beacon_spots: Array[SpotLight3D] = []
 var beacon_at := Vector3(INF, INF, INF)
@@ -118,12 +123,27 @@ func build(lights: Dictionary, airfield: Node) -> bool:
 
 
 func _stake(at: Vector3, color: Color, intensity_cd: float, role: String) -> void:
+	if role == THRESHOLD_ROLE:
+		# Two faces: green toward the approach (outward along the runway), red toward the runway.
+		var outward := Vector3.RIGHT if at.x >= 0.0 else Vector3.LEFT
+		for face in [[THRESHOLD_GREEN, outward], [THRESHOLD_RED, -outward]]:
+			var spot := SpotLight3D.new()
+			spot.spot_angle = THRESHOLD_FACE_DEG
+			spot.spot_attenuation = 2.0
+			spot.spot_range = STAKE_RANGE_M
+			spot.basis = Basis.looking_at(face[1])
+			_add_stake_light(spot, at, face[0], intensity_cd, role)
+		return
 	var light := OmniLight3D.new()
+	light.omni_range = STAKE_RANGE_M
+	light.omni_attenuation = 1.0
+	_add_stake_light(light, at, color, intensity_cd, role)
+
+
+func _add_stake_light(light: Light3D, at: Vector3, color: Color, intensity_cd: float, role: String) -> void:
 	light.name = "%s_%d" % [role, stake_lights.size()]
 	light.position = at
 	light.light_color = color
-	light.omni_range = STAKE_RANGE_M
-	light.omni_attenuation = 1.0
 	light.light_size = 0.05
 	light.shadow_enabled = false # the ray-tracing lane traces it; raster keeps it shadowless and cheap
 	light.set_meta("role", "runway_lamp")

@@ -87,9 +87,14 @@ func _check() -> void:
 				Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
 	pass_view.child_exiting_tree.connect(observe_preparation)
 	pass_view.prepare_blackbird(null)
+	var compatibility := DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if compatibility:
+		assert(pass_view.get_child_count() == 6 and prepared_triangles.is_empty())
+		await RenderingServer.frame_post_draw
+		await process_frame
 	pass_view.child_exiting_tree.disconnect(observe_preparation)
 	root.scaling_3d_scale = original_scale
-	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	if compatibility:
 		assert(prepared_triangles == [752])
 	else:
 		assert(prepared_triangles.is_empty())

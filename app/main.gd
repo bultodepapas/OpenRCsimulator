@@ -666,6 +666,8 @@ func _ready() -> void:
 		# tick-zero model and camera without advancing simulation, clocks or input.
 		_render_pose(_current_pose(), session.surfaces(), _prop_angle)
 		_present_ambient()
+	if _ambient_sky != null:
+		await _ambient_sky.finish_preparation()
 	startup_complete = true
 	startup_finished.emit()
 

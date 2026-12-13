@@ -170,10 +170,10 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 8000,
+        "value": 4000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Upper end of the plan's initial 4000-8000 cd sweep; art estimate, not calibrated luminaire data."
+        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
       },
       "beam_half_angle": {
         "value": 14.0,
@@ -188,10 +188,10 @@
         "source": "Outer runway sector range estimate."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 3500,
         "unit": "K",
         "kind": "estimated",
-        "source": "Initial neutral-warm mast tint from the plan."
+        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
       },
       "distance_attenuation": {
         "value": 2,
@@ -248,10 +248,10 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 8000,
+        "value": 4000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Upper end of the plan's initial sweep; art estimate."
+        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
       },
       "beam_half_angle": {
         "value": 28.9,
@@ -266,10 +266,10 @@
         "source": "Inner runway sector range estimate."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 3500,
         "unit": "K",
         "kind": "estimated",
-        "source": "Initial neutral-warm mast tint."
+        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
       },
       "distance_attenuation": {
         "value": 2,
@@ -326,10 +326,10 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 8000,
+        "value": 4000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Upper end of the plan's initial sweep; art estimate."
+        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
       },
       "beam_half_angle": {
         "value": 28.9,
@@ -344,10 +344,10 @@
         "source": "Inner runway sector range estimate."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 3500,
         "unit": "K",
         "kind": "estimated",
-        "source": "Initial neutral-warm mast tint."
+        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
       },
       "distance_attenuation": {
         "value": 2,
@@ -404,10 +404,10 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 8000,
+        "value": 4000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Upper end of the plan's initial sweep; art estimate."
+        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
       },
       "beam_half_angle": {
         "value": 14.0,
@@ -422,10 +422,10 @@
         "source": "Outer runway sector range estimate."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 3500,
         "unit": "K",
         "kind": "estimated",
-        "source": "Initial neutral-warm mast tint."
+        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
       },
       "distance_attenuation": {
         "value": 2,
@@ -500,10 +500,10 @@
         "source": "Local lamp range."
       },
       "color_temperature": {
-        "value": 4000,
+        "value": 3500,
         "unit": "K",
         "kind": "estimated",
-        "source": "Neutral-white LED estimate."
+        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
       },
       "distance_attenuation": {
         "value": 2,

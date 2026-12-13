@@ -9,6 +9,8 @@ const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Vfx := preload("res://render/lighting/lighting_vfx.gd")
+const Policy := preload("res://render/lighting/lighting_policy.gd")
 
 var _checks := 0
 var _failed := 0
@@ -30,6 +32,7 @@ func _run() -> void:
 	_waveform()
 	_fin_finder()
 	_fleet()
+	_traced_slot()
 	print("test_aircraft_beacon: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -77,6 +80,38 @@ func _fin_finder() -> void:
 	var top := Kit.fin_top(tris, all)
 	_check("fin top found at the fin tip", top.is_finite() and absf(top.y - 0.3) < 0.01 and top.z > 0.4 and absf(top.x) < 1e-6, str(top))
 	_check("no crossing aft: no fin", not Kit.fin_top(PackedVector3Array([Vector3(-0.1, 0, -0.5), Vector3(0.1, 0, -0.5), Vector3(0.1, 0.1, -0.4)]), all).is_finite())
+
+
+## The beacon's light is a real (traced) light: at its peak, with the tip strobes dark, it takes the flash slot
+## (lighting_vfx.gd strobe_spill, which the ray-tracing controller lists as a strobe) and dims with the waveform.
+func _traced_slot() -> void:
+	var built: Dictionary = Builder.build(Catalog.DEFAULT_ID)
+	if not built.get("root") is Node3D:
+		_check("stock aircraft builds", false)
+		return
+	var model: Node3D = built.root
+	root.add_child(model)
+	var kit := Kit.attach(model)
+	var beacon := kit.get_node_or_null("strobe_dorsal") as MeshInstance3D
+	_check("stock aircraft has a fin beacon", beacon != null)
+	if beacon == null:
+		return
+	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
+	var b := Kit.BEACON
+	var peak := 7.0 * b.x + b.y # tip strobes: 7 * 1.333 + 0.2 = 9.53 s, mid-way between their pulses
+	_check("peak instant has the tip strobes dark", LampWash.flash_on(Kit.STROBE, peak) == 0.0)
+	var vfx := Vfx.new()
+	vfx.drive_stock(model, kit, peak, 8.0, 5.0, 1.0, 100)
+	var spot := beacon.get_node_or_null("strobe_spill") as SpotLight3D
+	_check("beacon peak: a real red light at the fin", spot != null and spot.visible and spot.light_energy > 0.0
+		and spot.light_color.r > 0.9 and spot.light_color.g < 0.2, str(spot.light_color) if spot != null else "none")
+	var full := spot.light_energy if spot != null else 0.0
+	vfx.drive_stock(model, kit, peak + b.z * 0.5, 8.0, 5.0, 1.0, 100)
+	_check("fading: the traced light dims with the waveform", spot != null and spot.light_energy > 0.0 and spot.light_energy < full,
+		"%f of %f" % [spot.light_energy if spot != null else 0.0, full])
+	vfx.drive_stock(model, kit, peak + b.z + 0.05, 8.0, 5.0, 1.0, 100)
+	_check("dark between sweeps: no light", spot != null and not spot.visible)
+	model.queue_free()
 
 
 func _fleet() -> void:

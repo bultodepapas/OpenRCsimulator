@@ -46,20 +46,31 @@ func _test() -> void:
 	if lamps == null:
 		_finish()
 		return
-	_check(lamps.stake_lights.size() == expected_stakes, "one light per stake (%d)" % lamps.stake_lights.size())
+	var expected_lights := expected_stakes + 6 # each threshold stake shows two faces
+	_check(lamps.stake_lights.size() == expected_lights, "one light per edge stake, two per threshold stake (%d)" % lamps.stake_lights.size())
 	_check(lamps.reil_lights.size() == 4, "four REIL heads (%d)" % lamps.reil_lights.size())
 	_check(lamps.beacon_spots.size() == 2, "two beacon heads")
 	var greens := 0
-	for light: OmniLight3D in lamps.stake_lights:
+	var reds := 0
+	var warm := 0
+	for light: Light3D in lamps.stake_lights:
 		_check(str(light.get_meta("role", "")) == "runway_lamp", "stake light family")
 		_check(light.position.y > 0.05 and light.position.y < 0.3, "stake light at lamp height (%.2f)" % light.position.y)
-		if light.light_color.g > 0.9 and light.light_color.r < 0.3:
+		var axis := -light.global_basis.z
+		var outward := signf(light.position.x)
+		if light is SpotLight3D and light.light_color == RunwayLamps.THRESHOLD_GREEN and axis.x * outward > 0.99:
 			greens += 1
-	_check(greens == 6, "six green threshold lamps (%d)" % greens)
+		elif light is SpotLight3D and light.light_color == RunwayLamps.THRESHOLD_RED and axis.x * outward < -0.99:
+			reds += 1
+		elif light is OmniLight3D and light.light_color.r > light.light_color.b * 1.4:
+			warm += 1
+	_check(greens == 6, "six threshold faces green toward the approach (%d)" % greens)
+	_check(reds == 6, "six threshold faces red toward the runway (%d)" % reds)
+	_check(warm == 12, "twelve warm-white edge lamps (%d)" % warm)
 	# REIL stand outside the edge rows and before the runway ends, symmetric about the runway.
 	var edge_min := INF
 	var edge_max := -INF
-	for light: OmniLight3D in lamps.stake_lights:
+	for light: Light3D in lamps.stake_lights:
 		edge_min = minf(edge_min, light.position.x)
 		edge_max = maxf(edge_max, light.position.x)
 	var reil_sum := Vector3.ZERO
@@ -100,12 +111,12 @@ func _test() -> void:
 	LightingPolicy.reduced_flashes = false
 	lamps.present(camera, RunwayLamps.REIL_RISE_S + 0.01)
 	_check(lamps.active and airfield._real_stake_lamps, "night: lamps on, stake pools handed over")
-	_check(_visible(lamps.stake_lights) == expected_stakes, "night: every stake lit")
+	_check(_visible(lamps.stake_lights) == lamps.stake_lights.size(), "night: every stake lit")
 	_check(lamps.stake_lights[0].light_energy > 0.0, "stake energy")
 	_check(_visible(lamps.reil_lights) == 4, "REIL flash together")
 	_check(_visible(lamps.beacon_spots) == 2, "beacon beams on")
 	lamps.present(camera, 0.6)
-	_check(_visible(lamps.reil_lights) == 0 and _visible(lamps.stake_lights) == expected_stakes, "REIL dark between flashes, stakes steady")
+	_check(_visible(lamps.reil_lights) == 0 and _visible(lamps.stake_lights) == lamps.stake_lights.size(), "REIL dark between flashes, stakes steady")
 	# Put the eye where the white beam points at t = 0 (heading 0: along -Z), level with the lens.
 	camera.global_position = lamps.beacon_at + Vector3(0.0, 0.0, -200.0)
 	lamps.present(camera, 0.0)

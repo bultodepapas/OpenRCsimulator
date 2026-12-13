@@ -296,19 +296,20 @@ func _run() -> void:
 	var spots_capped := true
 	var runway_spots_visible := true
 	for spot: SpotLight3D in existing_spots:
-		var cap := 800.0 if spot.name.begins_with("flood_") else 0.6
+		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
 		var expected_cap_energy := minf(original_spot_energies[existing_spots.find(spot)], cap / 10000.0)
 		spots_capped = spots_capped and spot.light_energy > 0.0 and absf(spot.light_energy - expected_cap_energy) < 1e-8
 		if spot.name.begins_with("flood_"):
-			runway_spots_visible = runway_spots_visible and spot.light_energy >= 0.0799
+			# At exposure 1e4 the display cap (RUNWAY_SPOT_DISPLAY_CAP / exposure) still leaves the data energy whole.
+			runway_spots_visible = runway_spots_visible and spot.light_energy >= original_spot_energies[existing_spots.find(spot)] * 0.999
 	_check("all five existing spot contributions use their high-exposure caps", spots_capped)
-	_check("runway flood spots retain the 800-unit inverse-square display budget", runway_spots_visible)
+	_check("runway flood spots keep their rated output under the night display budget", runway_spots_visible)
 	helper.apply_lighting({"sun_elevation_deg": -0.5})
 	var spot_transition := true
 	var spot_factor := float(helper.get_meta("night_factor"))
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := 800.0 if spot.name.begins_with("flood_") else 0.6
+		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
 		var expected := minf(original_spot_energies[i], cap / 10000.0) * spot_factor
 		spot_transition = spot_transition and absf(spot.light_energy - expected) < 1e-8
 	_check("existing spot energy fades continuously under high exposure", spot_transition)
@@ -329,7 +330,7 @@ func _run() -> void:
 	var sdr_spots_bounded := true
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := 800.0 if spot.name.begins_with("flood_") else 0.6
+		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
 		var expected := minf(original_spot_energies[i] * 1000.0, cap / 0.6)
 		sdr_spots_bounded = sdr_spots_bounded and absf(spot.light_energy - expected) < 5e-6
 	_check("SDR gain cannot exceed the runway and auxiliary output caps", sdr_spots_bounded)

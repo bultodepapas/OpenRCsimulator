@@ -102,9 +102,9 @@ func setup(layer_mask: int, detailed_blackbird := false) -> void:
 
 ## Prepare the first Compatibility draw during loading. GLES3 selects the lit
 ## variant using the environment, lights and whether 3D is scaled.
-func prepare_blackbird(sun: DirectionalLight3D) -> void:
+func prepare_blackbird(sun: DirectionalLight3D) -> SubViewport:
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		return
+		return null
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(32, 32)
 	viewport.world_3d = World3D.new()
@@ -129,8 +129,10 @@ func prepare_blackbird(sun: DirectionalLight3D) -> void:
 	sample.cast_shadow = _blackbird.cast_shadow
 	sample.gi_mode = _blackbird.gi_mode
 	viewport.add_child(sample)
-	RenderingServer.force_draw(false)
-	viewport.free()
+	# Let the next loading frame perform the submission. Forcing a draw here
+	# would synchronously render every active viewport, including the Club.
+	RenderingServer.frame_post_draw.connect(viewport.queue_free, CONNECT_ONE_SHOT)
+	return viewport
 
 
 func bind_sound(soundscape: Node, mix_updated: Signal) -> void:

@@ -21,7 +21,10 @@ const RUNWAY_GROUND_SPILL_SHADER: Shader = preload("res://render/landscape_upgra
 
 const LIGHTS_ON_ELEVATION_DEG := 3.0
 const FULL_NIGHT_ELEVATION_DEG := -4.0
-const RUNWAY_SPOT_DISPLAY_CAP := 800.0 # per runway flood, scene-linear after current view exposure; art-directed, not a lux claim.
+## Per runway flood, scene-linear after current view exposure; art-directed, not a lux claim. At night exposure this cap,
+## not the floods' candela, sets how bright the floodlit field reads: 800 washed the whole field (owner review
+## 2026-12-13), 400 keeps a lit runway with the field around it falling off.
+const RUNWAY_SPOT_DISPLAY_CAP := 400.0
 const AUXILIARY_SPOT_DISPLAY_CAP := 0.6 # windsock flood; lower local display cap, not a lux claim.
 const VERANDA_OMNI_DISPLAY_CAP := 0.12 # per light, scene-linear after current view exposure; art-directed, not a lux claim.
 const PILOT_LAMP_DISPLAY_CAP := 0.10 # FW-93 pilot-station Omni, scene-linear after exposure; art-directed, not a lux claim.

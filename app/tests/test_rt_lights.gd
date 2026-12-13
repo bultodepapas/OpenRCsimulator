@@ -797,6 +797,11 @@ func _test_stock_kit_roles() -> void:
 	var scene := _night_scene(model)
 	var controller: Node = scene.controller
 	var kit: Node3D = KitLights.attach(model)
+	# The tip strobes alone: the free-running fin beacon would hold the flash slot at other instants
+	# (its own traced slot is checked in test_aircraft_beacon.gd).
+	var fin_beacon := kit.get_node_or_null("strobe_dorsal") as Node3D
+	if fin_beacon != null:
+		fin_beacon.visible = false
 	var raster := Vfx.new()
 	raster.drive_stock(model, kit, BETWEEN_S, 8.0, 5.0, 1.0, 100)
 	var picked: Array[Dictionary] = controller._select_lamps()
