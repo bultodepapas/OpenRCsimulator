@@ -266,3 +266,9 @@ The later Main presentation change required renewing the Main and manifest hashe
 ### December 13 flight and Home renewal
 
 The previous Main pin refused Home flights with companions. With the renewed Main and AppRoot pins, Home launch, restart and checkpoint restore passed with production admission enabled. The three-companion Club probe reproduced every field of the qualified 28,800-tick report. [Source identities, refusal checks and flight evidence](2026-12-13-round4-behavior-renewal.json)
+
+### December 13 audit flight-shell renewal
+
+All nine retained tapes produced 2,881 identical CSV rows apiece when replayed against the previous and current solvers. The renewed Main and AppRoot pins admitted the saved roster for Home flights. Both landing lessons kept the saved roster out of the lesson and preserved the pilot's preferences. [Paired solver replays](../AFC-02/rebinds/2026-12-13-5d690127-to-5d4146e0.json)
+
+The Club flight with three companions reproduced the qualified 28,800-tick report byte for byte. A direct westbound approach advanced the native player and all three reference companions for 48 ticks. [Admission checks and flight evidence](2026-12-13-audit-flight-shell-renewal.json)
