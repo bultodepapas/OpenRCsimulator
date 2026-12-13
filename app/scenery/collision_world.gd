@@ -5,6 +5,7 @@ extends RefCounted
 const Treeline := preload("res://render/treeline.gd")
 const Prefabs := preload("res://scenery/prefabs.gd")
 const Models := preload("res://scenery/models.gd")
+const ClubPits := preload("res://scenery/club_pits.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const Palette := preload("res://scenery/palette.gd")
 const VegetationPlacement := preload("res://scenery/vegetation_placement.gd")
@@ -145,7 +146,10 @@ static func _build_uncached(field: Dictionary, scenery: Dictionary, lights: Dict
 	_add_scenery(proxies, scenery, support_surfaces, parked_info)
 	_add_lights(proxies, lights)
 	_add_rc_track(proxies, rc_track)
-	return _index_proxies(proxies)
+	var result := _index_proxies(proxies)
+	if result.ok and scenery.has("club_pits"):
+		result.world.club_pits = scenery.club_pits.duplicate()
+	return result
 
 
 ## Oriented envelopes baked in local field metres from imported building geometry.
@@ -227,7 +231,7 @@ static func _parked_aircraft_snapshots(scenery: Dictionary) -> Dictionary:
 			var configuration: String = str(placement.get("configuration", "assembled"))
 			var by_configuration: Dictionary = snapshots.get(aircraft_id, {})
 			if not by_configuration.has(configuration):
-				by_configuration[configuration] = ParkedAircraft.info(aircraft_id, configuration)
+				by_configuration[configuration] = ClubPits.Models.info(aircraft_id, configuration) if scenery.has("club_pits") else ParkedAircraft.info(aircraft_id, configuration)
 				snapshots[aircraft_id] = by_configuration
 	return snapshots
 
@@ -360,6 +364,13 @@ static func _add_scenery(proxies: Array[Dictionary], scenery: Dictionary,
 			continue
 		var group: Dictionary = group_value
 		var group_id := str(group.get("id", "group"))
+		if group.get("type") == "pit_equipment":
+			for item: Dictionary in group.placements:
+				for part: Dictionary in ClubPits.Equipment.parts(item.kind):
+					_placement_box(proxies, "pit:%s:%s" % [item.id, part.part], "pit_equipment",
+						part.part, "light_airframe_impulse", item.north, item.east, item.heading,
+						part.center, part.size, 1.0, item.elevation)
+			continue
 		if str(group.get("type", "")) == "fleet":
 			for index: int in group.get("placements", []).size():
 				var placement: Dictionary = group.placements[index]

@@ -14384,3 +14384,15 @@ msgstr "精细 3D 模型"
 
 msgid "At the Club, turn off the RC car circuit and fly an airplane in calm air or a steady horizontal wind up to 5 m/s. Automatic turns the balloon off at Low, uses Lightweight at Medium and Detailed 3D at High and Extreme. The balloon requires native flight physics."
 msgstr "在俱乐部机场关闭 RC 赛道，在无风或水平风速稳定且不超过 5 米/秒的条件下飞行固定翼飞机。自动模式会在低场景细节下关闭热气球，中等时使用轻量模型，高和极高时使用精细 3D 模型。热气球需要原生飞行物理引擎。"
+
+msgid "Parked aircraft"
+msgstr "停放的航模"
+
+msgid "Include parked models and pit equipment as obstacles in the next Club session."
+msgstr "下次进入俱乐部场地时，将停放的航模和准备区设备作为障碍物。"
+
+msgid "Club pit detail"
+msgstr "准备区细节"
+
+msgid "Automatic follows Scene detail. Applies when the Club field loads."
+msgstr "自动模式跟随场景细节设置。加载俱乐部场地时生效。"

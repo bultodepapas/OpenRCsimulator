@@ -87,6 +87,21 @@ func _run() -> void:
 	settings.keep_changes()
 	_check("disabling the mountain rainbow is saved for the next flight",
 		not FieldDetail.mountain_rainbow and not DisplayPreferences.load_from(PREFS + ".display").mountain_rainbow)
+	var parked_toggle := settings.find_child("ParkedAircraft", true, false) as CheckButton
+	var pit_detail := settings.find_child("ParkedDetail", true, false) as OptionButton
+	_check("a fresh Club layout contains parked models", parked_toggle.button_pressed and FieldDetail.parked_enabled())
+	_check("automatic parked detail follows the loaded field tier", pit_detail.get_selected_metadata() == "auto"
+		and FieldDetail.parked_detail("low") == "lightweight" and FieldDetail.parked_detail("balanced") == "standard"
+		and FieldDetail.parked_detail("high") == "detailed")
+	parked_toggle.button_pressed = false
+	for index: int in range(1, pit_detail.item_count):
+		pit_detail.select(index)
+		pit_detail.item_selected.emit(index)
+		var detail: String = pit_detail.get_item_metadata(index)
+		settings.keep_changes()
+		var saved := DisplayPreferences.load_from(PREFS + ".display")
+		_check("Club pit override persists independently of membership: " + detail, saved.parked_detail == detail
+			and not saved.parked_enabled and not FieldDetail.parked_enabled() and FieldDetail.parked_detail("low") == detail)
 	var balloon_picker: OptionButton = settings.find_child("BalloonModel", true, false)
 	_check("the Club balloon defaults to Automatic", balloon_picker.get_selected_metadata() == "auto")
 	for index: int in balloon_picker.item_count:
@@ -158,6 +173,8 @@ func _run() -> void:
 	_check("Keep saves the Reflex request", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "off")
 	settings._restore_graphics_defaults()
 	settings.keep_changes()
+	_check("graphics reset restores pit detail and preserves the Club obstacle choice",
+		pit_detail.get_selected_metadata() == "auto" and not parked_toggle.button_pressed and not FieldDetail.parked_enabled())
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
 	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
 	_check("restoring graphics defaults returns the balloon to Automatic",

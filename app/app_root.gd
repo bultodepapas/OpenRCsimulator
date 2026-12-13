@@ -366,6 +366,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	preload("res://scenery/club_pits.gd").next_visit()
 	# Global graphics switches also apply to direct vehicle routes and never select a flight.
 	if user_args.has("--managed-scene-lights"):
 		SceneLightPolicy.apply({"scene_lights": "auto", "aircraft_lighting_quality_source": "inherited"})
@@ -785,6 +786,7 @@ func _show_first_home_staged() -> void:
 ## instead of holding the last activity frame. `after` runs once Home exists (for example the debrief).
 ## Headless routes, and a request while a staged build is already running, stay synchronous.
 func _return_home(after: Callable = Callable()) -> void:
+	preload("res://scenery/club_pits.gd").next_visit()
 	if not flight_loading_enabled or home_build_pending or not is_inside_tree():
 		show_home()
 		if not home_build_pending:

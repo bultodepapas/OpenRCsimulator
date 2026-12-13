@@ -49,7 +49,7 @@ func _test_landscape_disabled(field: Dictionary) -> void:
 	var loaded: Dictionary = SceneryLoader.load_from(SceneryLoader.DEFAULT_PATH, field)
 	var fixtures: Dictionary = FieldLights.load_from()
 	var baseline: Dictionary = CollisionSetup.build(field)
-	var expected: Dictionary = CollisionWorld.build(field, loaded.scenery, fixtures.lights) \
+	var expected: Dictionary = CollisionWorld.build(field, Scenery.resolved_scenery(loaded.scenery, Scenery.options()), fixtures.lights) \
 		if loaded.ok and fixtures.ok else {ok = false}
 	_check("landscape baseline retains the visible field and scenery inventory",
 		baseline.ok and expected.ok and baseline.world == expected.world)
@@ -124,7 +124,7 @@ func _test_quality_filter(field: Dictionary) -> void:
 		if CollisionWorld.instance_has_collision(prefab) != not proxies.is_empty():
 			mismatches.append(prefab)
 	_check("render-retention policy matches actual catalog collision builders: %s" % [mismatches], mismatches.is_empty())
-	var expected: Dictionary = CollisionWorld.build(field, source_result.scenery, lights_result.lights)
+	var expected: Dictionary = CollisionWorld.build(field, Scenery.resolved_scenery(source_result.scenery, Scenery.options()), lights_result.lights)
 	_check("unfiltered physical scenario builds", expected.ok)
 	if not expected.ok: return
 	var expected_bench := false

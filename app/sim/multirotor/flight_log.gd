@@ -86,6 +86,7 @@ func start(context: Dictionary = {field_path = ""}, destination := "") -> Error:
 		solver_sha256 = solver.sha256, solver_identity_kind = solver.kind,
 		session = _session.identity(), options = _session.options.duplicate(true),
 		field_path = str(context.get("field_path", "")), collision_identity = _session.collision_identity(),
+		club_pits = _session.club_pit_layout(),
 		checkpoint = envelope,
 		layout = {pilot = _session.input_size(), state = STATE, continuous = _session.sim.continuous.size(),
 			aux = _session.sim.aux.size(), modes = _session.sim.modes.size()},
@@ -354,7 +355,7 @@ static func _replay(session: Node, field: Dictionary, head: Dictionary, read: Di
 		# RC-TRACK: a flight recorded with the RC car circuit had its dressing in the obstacle inventory; a candidate
 		# that overrides the circuit gets the matching inventory (terrain and obstacles stay one decision).
 		var recorded_track: Variant = overrides.get("rc_track", head.options.get("rc_track", {}))
-		var built: Dictionary = CollisionSetup.build(field, recorded_track if typeof(recorded_track) == TYPE_DICTIONARY else {})
+		var built: Dictionary = CollisionSetup.build(field, recorded_track if typeof(recorded_track) == TYPE_DICTIONARY else {}, head.get("club_pits", {}))
 		if not built.ok or not session.set_collision_world(built.world) or session.collision_identity() != str(head.collision_identity):
 			report.error = "Recorded obstacle inventory differs from the current field."
 			return report

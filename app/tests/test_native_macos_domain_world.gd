@@ -91,7 +91,7 @@ func _run() -> void:
 	var loaded: Dictionary = FieldLoader.load_from()
 	_check("stock field loads", loaded.get("ok", false))
 	if not loaded.get("ok", false): return
-	var built: Dictionary = CollisionSetup.build(loaded.field)
+	var built: Dictionary = CollisionSetup.build(loaded.field, {}, {})
 	_check("stock collision world builds", built.get("ok", false), str(built.get("errors", "")))
 	if not built.get("ok", false): return
 	var world: Dictionary = built.world

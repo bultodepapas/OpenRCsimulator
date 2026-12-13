@@ -55,6 +55,7 @@ func _run() -> void:
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
 		and migrated.scene_lights == "auto" and migrated.balloon_model == "auto" and migrated.mountain_rainbow
+		and migrated.parked_enabled and migrated.parked_detail == "auto"
 		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
 	_check("legacy schema stays writable without a warning", migrated.writable and migrated.note.is_empty())
 	_check("legacy settings rewrite succeeds with additive defaults", DisplayPreferences.save_to(PREFS, migrated) == OK)
@@ -403,7 +404,7 @@ func _independent_recovery() -> void:
 	var chosen: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	chosen.merge({"window_mode": "borderless", "window_resolution": "1920x1080", "ui_scale": 1.5,
 		"max_fps": 120, "vsync_mode": "disabled", "msaa_3d": 1, "reconstruction": "fsr2_quality",
-		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "opaque_panels": true,
+		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "parked_enabled": false, "parked_detail": "lightweight", "opaque_panels": true,
 		"reduced_motion": true, "menu_volume": 0.2, "master_volume": 0.3,
 		"aircraft_lighting_quality": "high", "camera_fov": 60}, true)
 	var cases := [
@@ -411,6 +412,7 @@ func _independent_recovery() -> void:
 		["display", "ui_scale", 1.13], ["graphics", "max_fps", 75],
 		["graphics", "vsync_mode", "adaptive"], ["graphics", "msaa_3d", 4],
 		["graphics", "reconstruction", "unknown"], ["graphics", "fsr2_sharpness", 2.0],
+		["graphics", "parked_detail", "invalid"], ["field", "parked_enabled", 0],
 		["graphics", "mountain_rainbow", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],

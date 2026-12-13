@@ -5,6 +5,8 @@ const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 
 static var mountain_rainbow := true
+static var _parked_enabled := true
+static var _parked_detail := "auto"
 static var _balloon_model := "auto"
 static var _tree_detail := "full"
 static var _ground_simple := false
@@ -31,6 +33,8 @@ static func ensure_ground_global() -> void:
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
 	mountain_rainbow = bool(config.get("mountain_rainbow", true))
+	_parked_enabled = bool(config.get("parked_enabled", true))
+	_parked_detail = str(config.get("parked_detail", "auto"))
 	_balloon_model = str(config.get("balloon_model", "auto"))
 	var detail := str(config.get("tree_detail", "full"))
 	if detail != _tree_detail:
@@ -42,6 +46,20 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		_ground_simple = simple
 		ensure_ground_global()
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
+
+
+## Field membership is frozen by the caller when it prepares the next session.
+static func parked_enabled() -> bool:
+	return _parked_enabled
+
+
+static func parked_detail(scenery_quality: String) -> String:
+	if _parked_detail != "auto":
+		return _parked_detail
+	match scenery_quality:
+		"low": return "lightweight"
+		"high", "extreme": return "detailed"
+		_: return "standard"
 
 
 static func balloon_requested() -> bool:

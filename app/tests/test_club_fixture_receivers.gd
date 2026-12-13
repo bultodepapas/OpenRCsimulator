@@ -107,7 +107,7 @@ func _run() -> void:
 	fixtures.set_power(1, 1, 1)
 	var blocked := await _sample() - dark
 	ShadowSettings.apply({"shadow_technique": "off", "shadow_quality": "high"})
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	var exposed := await _sample() - dark
 	_check("bay card is illuminated without the wing's shadow", exposed.y > 0.01 and not work.shadow_enabled, exposed)
 	if native:
@@ -115,7 +115,7 @@ func _run() -> void:
 	else:
 		_check("Compatibility uses its calibrated unshadowed local light", absf(blocked.y - exposed.y) <= 0.05 * exposed.y, blocked)
 	ShadowSettings.apply({"shadow_technique": "native", "shadow_quality": "high"})
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	for attempt in 120:
 		if not str(flag.diagnostics().country).is_empty():
 			break
@@ -125,17 +125,17 @@ func _run() -> void:
 	var target := flag.to_global(points[10].lerp(points[20], 0.5))
 	_camera.size = 0.18
 	_camera.look_at_from_position(target + Vector3.BACK * 1.4, target)
-	fixtures.set_clock(0.8)
+	fixtures.set_clock(Fixtures.BEACON_DARK_S)
 	dark = await _sample()
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	delta = await _sample() - dark
 	_check("red beacon lights the printed cloth during its pulse", delta.x > 0.01 and delta.x > 2.0 * maxf(delta.y, delta.z), delta)
-	fixtures.set_clock(0.8)
+	fixtures.set_clock(Fixtures.BEACON_DARK_S)
 	delta = await _sample() - dark
 	_check("cloth returns to the original dark frame", delta.length() < 0.001, delta)
 	var beacon := fixtures.get_node("flagpole_0/FlagBeacon") as OmniLight3D
 	_check("dark pulse releases beacon shadow pass", not beacon.shadow_enabled, Vector3.ZERO)
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	_check("bright pulse shadows the deformed flag on supported renderers",
 		beacon.shadow_enabled == native and (flag.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) == native, Vector3.ZERO)
 	# Keep the receiver visible from the side while the printed cloth remains
@@ -150,12 +150,12 @@ func _run() -> void:
 	# camera visibility and source occlusion are independently controllable.
 	var camera_side := side if side.z < 0.0 else -side
 	_camera.look_at_from_position(behind + camera_side * 0.45 - ray * 0.15, behind)
-	fixtures.set_clock(0.8)
+	fixtures.set_clock(Fixtures.BEACON_DARK_S)
 	dark = await _sample()
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	blocked = await _sample() - dark
 	ShadowSettings.apply({"shadow_technique": "native", "shadow_quality": "medium"})
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	exposed = await _sample() - dark
 	_check("medium retains positive beacon spill with zero local shadow work", exposed.x > 0.01 and not beacon.shadow_enabled, exposed)
 	flag.hide()
@@ -167,7 +167,7 @@ func _run() -> void:
 	else:
 		_check("fallback retains the unshadowed flag receiver response", absf(blocked.x - exposed.x) <= 0.05 * exposed.x, blocked)
 	ShadowSettings.apply({"shadow_technique": "native", "shadow_quality": "high"})
-	fixtures.set_clock(0.1)
+	fixtures.set_clock(Fixtures.BEACON_PEAK_S)
 	fixtures.apply_damage({"prop:bay:00": {"state": "broken"}})
 	_check("broken bay releases existing wing batch without suppressing a live beacon",
 		not work.shadow_enabled and wing.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and beacon.shadow_enabled == native, Vector3.ZERO)
