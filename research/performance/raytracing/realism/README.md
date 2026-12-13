@@ -360,3 +360,18 @@ Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pas
 With [the sampling patch](l6a-quad-azimuth.patch), set `OPENRC_RT_QUAD_AZIMUTH=1` before starting a [balanced flight](#flight-comparisons). Omit the switch for the original 4/3/1 sequence. Only filtered, fixed-frame three-ray diffuse with 4× MSAA and quad sampling allowed uses the new sequence. The four-ray combined path is unchanged.
 
 Capture both passes over the same views. Compare with `python3 pass_flip.py --ppd 60 --balanced-pair HIGH ORIGINAL ROTATED`, using 16/4/1 for HIGH. For the Club cost tape use the same environment on Off and combined with `--rt_samples=4 --rt_ambient=3` and analyse with `viewport_cost.py --reduced --ambient 3`. [Evidence](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths)
+
+## Live flight
+
+Stage [the recorder](v2_live_probe.gd) as `res://realism/v2_live_probe.gd` in an isolated Club checkout. Use the research editor with the same scene query and surface table settings as [flight comparisons](#flight-comparisons). It runs the normal live clock, disables external pilot input on ready and reads the effective renderer once at the end. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL` and `OPENRC_RT_QUAD_AZIMUTH=1` for both arms. Use fresh absolute report paths.
+
+```sh
+"$editor" --path "$project" --audio-driver Dummy --rendering-method forward_plus \
+  --rendering-driver vulkan --windowed --resolution 1920x1080 --disable-vsync --max-fps 60 \
+  --script res://realism/v2_live_probe.gd -- --warmup=30 --t=60 --frame-diagnostics \
+  --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference \
+  --start=airborne --alt=60 --view=chase --weather=calm --engine_shadows --time-of-day=12:00 \
+  --rt_quality=high --rt=full --rt_realism=balanced --frametimes="$report"
+```
+
+Replace `--rt=full --rt_realism=balanced` with `--rt=off` for the control. For [Maximum](#maximum-trial) use its launch switch and `--rt=full --rt_quality=maximum` without a named realism arm. Inspect the terminal `V2 live` line for backend, RT state, counts and crash status. Check the report and log with [frame_diagnose.py](../../frame_diagnose.py). Keep first and repeat runs separate. [Windows results](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#real-time-chase)

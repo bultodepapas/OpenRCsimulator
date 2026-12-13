@@ -1,0 +1,284 @@
+{
+  "backend": "gdscript_reference",
+  "renderer": "Forward+ Vulkan",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "max_fps": 60,
+  "runs": [
+    {
+      "run": "live1",
+      "arm": "maximum",
+      "frames_sha256": "79711be71e7c8ac2bd5f1fffa86388ef7ac8639ac874df9e63e44faa301f7e6a",
+      "engine_sha256": "aacf21f253bafaaea2ba85d638d712a12ab19a5632288860da6999b05bf8446e",
+      "shader_diagnostics": 8,
+      "rt_state": "ACTIVE",
+      "terminal": {
+        "debug_flags": 3389128,
+        "lit_instances": 166,
+        "tlas_instances": 564,
+        "pending_builds": 0,
+        "samples": 16,
+        "ambient_samples": 4,
+        "specular_samples": 1
+      },
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": true,
+      "warmup_s": 10.0,
+      "actual_warmup_s": 10.004016,
+      "actual_sample_s": 60.0058940000001,
+      "frame_ms": {
+        "max": 849.069,
+        "p50": 33.325,
+        "p95": 34.211,
+        "p99": 38.215
+      },
+      "frames": 1755,
+      "sim_wall": 0.972583,
+      "start_tick": 149,
+      "end_tick": 14148,
+      "over_25_ms": 1742,
+      "over_50_ms": 3,
+      "worst_frame_1_based": 129,
+      "worst_sim_tick": 1179,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.179,
+        "render_cpu_ms": 1.41,
+        "render_gpu_ms": 13.9426
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 826.199,
+        "render_cpu_ms": 2.327,
+        "render_gpu_ms": 16.622
+      },
+      "engine_video_peak_bytes": 1619483904
+    },
+    {
+      "run": "live2",
+      "arm": "maximum",
+      "frames_sha256": "33abdf480cb2bee171e93e4167eb3ed4c23aaad7d6f728daa4229898caf057cd",
+      "engine_sha256": "aacf21f253bafaaea2ba85d638d712a12ab19a5632288860da6999b05bf8446e",
+      "shader_diagnostics": 8,
+      "rt_state": "ACTIVE",
+      "terminal": {
+        "debug_flags": 3389128,
+        "lit_instances": 166,
+        "tlas_instances": 564,
+        "pending_builds": 0,
+        "samples": 16,
+        "ambient_samples": 4,
+        "specular_samples": 1
+      },
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": false,
+      "warmup_s": 30.0,
+      "actual_warmup_s": 30.002929,
+      "actual_sample_s": 60.014251,
+      "frame_ms": {
+        "max": 19.022,
+        "p50": 16.668,
+        "p95": 17.035,
+        "p99": 17.244
+      },
+      "frames": 3601,
+      "sim_wall": 0.99997,
+      "start_tick": 7111,
+      "end_tick": 21510,
+      "over_25_ms": 0,
+      "over_50_ms": 0,
+      "worst_frame_1_based": 1674,
+      "worst_sim_tick": 13803,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.09,
+        "render_cpu_ms": 0.629,
+        "render_gpu_ms": 6.423
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 0.086,
+        "render_cpu_ms": 0.6,
+        "render_gpu_ms": 6.395
+      },
+      "engine_video_peak_bytes": 1619746048
+    },
+    {
+      "run": "paceoff",
+      "arm": "off",
+      "frames_sha256": "889031dee19a27b806603b7d44bd09fb222b3ee9d93f4658bb0c39f80e60c4fa",
+      "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+      "shader_diagnostics": 8,
+      "rt_state": "NOT_STARTED",
+      "terminal": {},
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": false,
+      "warmup_s": 30.0,
+      "actual_warmup_s": 38.014728,
+      "actual_sample_s": 60.008239,
+      "frame_ms": {
+        "max": 489.497,
+        "p50": 16.666,
+        "p95": 17.065,
+        "p99": 17.355
+      },
+      "frames": 3562,
+      "sim_wall": 0.992309,
+      "start_tick": 35,
+      "end_tick": 14304,
+      "over_25_ms": 8,
+      "over_50_ms": 3,
+      "worst_frame_1_based": 277,
+      "worst_sim_tick": 1168,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.1299,
+        "render_cpu_ms": 0.7919,
+        "render_gpu_ms": 6.2808
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 475.106,
+        "render_cpu_ms": 0.893,
+        "render_gpu_ms": 5.235
+      },
+      "engine_video_peak_bytes": 1500244672
+    },
+    {
+      "run": "pacequad",
+      "arm": "balanced_rotated",
+      "frames_sha256": "277d5dc89fbe0fc7b2d95171ca4cefc688115bd2c497b85e431258646963c5a2",
+      "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+      "shader_diagnostics": 8,
+      "rt_state": "ACTIVE",
+      "terminal": {
+        "debug_flags": 3389128,
+        "lit_instances": 166,
+        "tlas_instances": 564,
+        "pending_builds": 0,
+        "samples": 4,
+        "ambient_samples": 3,
+        "specular_samples": 1
+      },
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": false,
+      "warmup_s": 30.0,
+      "actual_warmup_s": 30.000969,
+      "actual_sample_s": 60.011131,
+      "frame_ms": {
+        "max": 935.883,
+        "p50": 16.659,
+        "p95": 17.214,
+        "p99": 17.848
+      },
+      "frames": 3547,
+      "sim_wall": 0.985369,
+      "start_tick": 7107,
+      "end_tick": 21295,
+      "over_25_ms": 1,
+      "over_50_ms": 1,
+      "worst_frame_1_based": 3464,
+      "worst_sim_tick": 20966,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.168,
+        "render_cpu_ms": 1.226,
+        "render_gpu_ms": 6.407
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 0.137,
+        "render_cpu_ms": 921.46,
+        "render_gpu_ms": 14.403
+      },
+      "engine_video_peak_bytes": 1619483904
+    },
+    {
+      "run": "warmquad",
+      "arm": "balanced_rotated",
+      "frames_sha256": "95fed5386b8d6530a21369db85bfd963001437a7d94fcf72ae7d1571d95cde26",
+      "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+      "shader_diagnostics": 8,
+      "rt_state": "ACTIVE",
+      "terminal": {
+        "debug_flags": 3389128,
+        "lit_instances": 166,
+        "tlas_instances": 564,
+        "pending_builds": 0,
+        "samples": 4,
+        "ambient_samples": 3,
+        "specular_samples": 1
+      },
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": false,
+      "warmup_s": 30.0,
+      "actual_warmup_s": 30.01342,
+      "actual_sample_s": 60.014039,
+      "frame_ms": {
+        "max": 19.023,
+        "p50": 16.663,
+        "p95": 17.016,
+        "p99": 17.211
+      },
+      "frames": 3601,
+      "sim_wall": 1.000038,
+      "start_tick": 7110,
+      "end_tick": 21510,
+      "over_25_ms": 0,
+      "over_50_ms": 0,
+      "worst_frame_1_based": 2092,
+      "worst_sim_tick": 15474,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.088,
+        "render_cpu_ms": 0.638,
+        "render_gpu_ms": 6.428
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 0.146,
+        "render_cpu_ms": 0.982,
+        "render_gpu_ms": 6.15
+      },
+      "engine_video_peak_bytes": 1619483904
+    },
+    {
+      "run": "warmoff",
+      "arm": "off",
+      "frames_sha256": "a5ef146e7c9266265a4ab8c91b08aa0a2c5c1a45b9a54786df34fd321675309e",
+      "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+      "shader_diagnostics": 8,
+      "rt_state": "NOT_STARTED",
+      "terminal": {},
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "screen_refresh_hz": 30.0,
+      "vsync": false,
+      "warmup_s": 30.0,
+      "actual_warmup_s": 30.005377,
+      "actual_sample_s": 60.014262,
+      "frame_ms": {
+        "max": 18.481,
+        "p50": 16.67,
+        "p95": 17.017,
+        "p99": 17.24
+      },
+      "frames": 3601,
+      "sim_wall": 0.999972,
+      "start_tick": 7127,
+      "end_tick": 21526,
+      "over_25_ms": 0,
+      "over_50_ms": 0,
+      "worst_frame_1_based": 827,
+      "worst_sim_tick": 10431,
+      "monitor_p95": {
+        "frame_setup_cpu_ms": 0.085,
+        "render_cpu_ms": 0.595,
+        "render_gpu_ms": 5.904
+      },
+      "monitor_peak_near_worst_plus_minus_2": {
+        "frame_setup_cpu_ms": 0.073,
+        "render_cpu_ms": 0.555,
+        "render_gpu_ms": 5.432
+      },
+      "engine_video_peak_bytes": 1500244672
+    }
+  ]
+}
