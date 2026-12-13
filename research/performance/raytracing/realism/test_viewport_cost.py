@@ -103,6 +103,37 @@ class ViewportCostTest(unittest.TestCase):
                 ",1736,", ",3389128,"))
             (root / "memory.csv").write_text("time,512,35,50\n" * 160)
 
+    def test_water_ownership(self):
+        self.club_inputs()
+        for root in self.runs:
+            metadata = root / "receipt.json"
+            metadata.write_text(metadata.read_text().replace("v2_club_probe", "v2_lake_probe"))
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            traced = bool(trial["flags"])
+            flags = 3389128 if traced else 3389128 & ~32768
+            for key in ("before", "after"):
+                water = dict(requested="" if traced else "planar", mode="probe" if traced else "planar",
+                             capture_size_at_report=[0, 0] if traced else [960, 540], planar_active_at_report=not traced)
+                trial[key].update(active=True, controller=True, debug_flags=flags, frame_index=0,
+                                  tlas_instances=15, water=water)
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace("club-stik-14m", "club-stik-water-owner")
+                            .replace(f"vulkan-4x,{trial['flags']},", f"vulkan-4x,{flags},"))
+            trial["flags"] = flags
+            path.write_text(json.dumps(trial))
+        self.assertEqual(len(pair(self.runs, 2, water_owner=True)["runs"]), 6)
+        for directory in self.runs[:2]:
+            path = directory / "result.json"
+            original = path.read_text()
+            trial = json.loads(original)
+            water = trial["after"]["water"]
+            water["planar_active_at_report"] = not water["planar_active_at_report"]
+            path.write_text(json.dumps(trial))
+            with self.assertRaisesRegex(ValueError, "owner"):
+                pair(self.runs, 2, water_owner=True)
+            path.write_text(original)
+
     def test_field_budget(self):
         self.club_inputs()
         with self.assertRaisesRegex(ValueError, "field budget"):

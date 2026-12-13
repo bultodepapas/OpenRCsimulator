@@ -11,7 +11,7 @@ from pathlib import Path
 from paired_cost import HEADER, analyze
 
 
-def club_state(trial, candidate, reduced, lake, ambient=1, field_budget=""):
+def club_state(trial, candidate, reduced, lake, ambient=1, field_budget="", water_owner=False):
     output = [2560, 1440] if lake else [1920, 1080]
     scene = trial["scene"]
     if (scene["output"] != output or scene["scale"] != 1 or scene["msaa"] != 4
@@ -22,12 +22,20 @@ def club_state(trial, candidate, reduced, lake, ambient=1, field_budget=""):
         status = trial[key]
         if status.get("field_budget", "") != field_budget:
             raise ValueError("Unexpected field budget")
-        if status.get("frame_index", None if field_budget else 0) != 0:
+        if water_owner:
+            water = status["water"]
+            if (water["mode"] != ("probe" if candidate else "planar")
+                    or water["planar_active_at_report"] is not (not candidate)
+                    or water["capture_size_at_report"] != ([0, 0] if candidate else [960, 540])
+                    or water["requested"] != ("" if candidate else "planar") or water.get("split_capture")):
+                raise ValueError("Unexpected lake reflection owner")
+        if status.get("frame_index", None if field_budget or water_owner else 0) != 0:
             raise ValueError("Unexpected sample frame")
-        if (status["active"] is not candidate or status["controller"] is not candidate
+        full = candidate or water_owner
+        if (status["active"] is not full or status["controller"] is not full
                 or status["pending_builds"] != 0 or status["debug_flags"] != trial["flags"]):
             raise ValueError("Unexpected Club route")
-        if candidate:
+        if full:
             if (status["samples"] != (4 if reduced else 16) or status["ambient_samples"] != (ambient if reduced else 4) or status["specular_samples"] != 1
                     or status["specular_range"] != 100 or status["lit_instances"] <= 0
                     or status["textured_instances"] <= 0 or status["tlas_instances"] < status["lit_instances"]):
@@ -53,12 +61,14 @@ def club_memory(path, duration):
             "memory_samples": len(used), "memory_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1, field_budget=""):
+def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1, field_budget="", water_owner=False):
     if ambient not in (1, 3) or (ambient != 1 and not reduced):
         raise ValueError("Ambient trials require reduced mode")
     if field_budget not in ("", "sun", "both") or (field_budget and reduced):
         raise ValueError("Field budget requires a combined High trial")
-    club = club or reduced or lake or bool(field_budget)
+    if water_owner and (reduced or lake or field_budget):
+        raise ValueError("Water ownership requires the 1080p High lake comparison")
+    club = club or reduced or lake or bool(field_budget) or water_owner
     if club and strata:
         raise ValueError("Specify one workload")
     if len(directories) < 6 or len(directories) % 2:
@@ -69,6 +79,8 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
     states = {}
     if club:
         workload, candidate, fixture = "club-stik-14m-1080-vulkan-4x", 3389128, "/v2_club_probe.gd"
+    if water_owner:
+        workload, baseline, fixture = "club-stik-water-owner-1080-vulkan-4x", candidate & ~32768, "/v2_lake_probe.gd"
     if lake:
         workload = "club-stik-lake-1440-vulkan-4x"
     if field_budget:
@@ -110,7 +122,7 @@ def pair(directories, samples, strata=False, club=False, reduced=False, lake=Fal
         if (trial["round"], trial["flags"], trial["samples"]) != (number, flags, samples):
             raise ValueError(f"{root}: expected round {number} {arm} with {samples} samples")
         if club:
-            state = club_state(trial, arm == "candidate", reduced, lake, ambient, field_budget)
+            state = club_state(trial, arm == "candidate", reduced, lake, ambient, field_budget, water_owner)
             if states.setdefault(arm, state) != state:
                 raise ValueError("Inconsistent Club coverage across rounds")
         raw = (root / "timings.csv").read_bytes()
@@ -152,9 +164,10 @@ def main():
     parser.add_argument("--lake", action="store_true", help="Check 1440p lake Off and combined renders")
     parser.add_argument("--field-budget", choices=("sun", "both"), default="",
                         help="Check field sampling on combined High in both processes")
+    parser.add_argument("--water-owner", action="store_true", help="Compare active planar and traced water at 1080p")
     args = parser.parse_args()
     try:
-        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake, args.ambient, args.field_budget)
+        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake, args.ambient, args.field_budget, args.water_owner)
     except (KeyError, ValueError, csv.Error, OSError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(result, default=float, allow_nan=False, indent=2))

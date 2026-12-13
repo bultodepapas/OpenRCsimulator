@@ -94,6 +94,10 @@ func _process(_delta: float) -> bool:
 
 
 func _valid() -> bool:
+	return _check_route(_candidate)
+
+
+func _check_route(expect_full: bool) -> bool:
 	var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
 	var live := is_instance_valid(_flight._ray_tracing)
 	if status.get("field_budget", "") != _field_budget or status.get("frame_index", -1) != 0:
@@ -103,7 +107,7 @@ func _valid() -> bool:
 			"samples","ambient_samples","specular_samples","specular_range","surface_table_bytes"]:
 		data[key] = status.get(key)
 	_report["before" if _sent == 0 else "after"] = data
-	if not _candidate:
+	if not expect_full:
 		return not live and not bool(status.get("active",false)) and int(status.get("tlas_instances",0)) == 0
 	return live and status.active and status.debug_flags == _variant and status.tlas_instances > 0 \
 			and status.lit_instances > 0 and status.pending_builds == 0 and status.specular_range == 100.0
