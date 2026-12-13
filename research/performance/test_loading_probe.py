@@ -493,6 +493,10 @@ def check_switch_options(engine, folder):
         assert not list(Path(private_profile).rglob("switch-session"))
 
     reject(rows, "require a rendered viewport", "--switch-interval-ms=50", "--switch-capture")
+    reject(rows, "require a rendered viewport", "--switch-staged", "--switch-dwell-ms=400", "--switch-session-paint-seed=42")
+    reject(rows, "Use --switch-staged without a value", "--switch-staged=true")
+    reject(rows, "Invalid session paint seed", "--switch-session-paint-seed=-1")
+    reject(rows, "Invalid switch dwell", "--switch-dwell-ms=10001")
     reject("not-json\n", "Invalid switch schedule row 0")
     reject([rows[0], dict(rows[1], seq=0)], "Invalid switch schedule row 1")
     reject([rows[0], dict(rows[1], vehicle="mt8-bisonte")], "Arrow target does not match")

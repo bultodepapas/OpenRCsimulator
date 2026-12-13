@@ -294,7 +294,18 @@ func _choose(id: String) -> void:
 	selected.emit(id)
 
 
-## Keep the gallery usable during a try-on. Pressing the active card retries only a failed preview.
+## The first card can represent the empty factory paint.
+func preview_card() -> int:
+	if buttons.is_empty(): return -1
+	var viewport := get_viewport()
+	for control: Control in [viewport.gui_get_hovered_control(), viewport.gui_get_focus_owner()]:
+		var index := buttons.find(control)
+		if index >= 0 and index != _selected_index:
+			return index
+	return (_selected_index + 1) % buttons.size() if buttons.size() > 1 else -1
+
+
+## Pressing the active card retries only a failed preview.
 func set_preview_state(state: String) -> void:
 	_preview_status.accessibility_live = 2 if state == "failed" else 1
 	_preview_status.text = "Loading aircraft preview…" if state == "loading" else "Aircraft preview could not be loaded."

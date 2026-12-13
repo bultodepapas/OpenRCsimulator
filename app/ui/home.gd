@@ -186,6 +186,7 @@ var launch_warning: Label
 var review_conditions_button: Button
 var _launch_note_key := ""
 var _launch_note_reason := ""
+var preview_direction := 1
 var previous_button: Button
 var next_button: Button
 var aircraft_count_label: Label
@@ -1144,6 +1145,7 @@ func _request_vehicle(id: String) -> void:
 
 ## UI-39: the Flight page arrows step through every vehicle, aircraft first.
 func _step_vehicle(delta: int) -> void:
+	preview_direction = signi(delta)
 	var id := Roster.step(selected_id(), delta)
 	if not id.is_empty():
 		_emit_vehicle_request(id)
@@ -1156,7 +1158,28 @@ func _emit_vehicle_request(id: String) -> void:
 		aircraft_requested.emit(id)
 
 
-## The selected vehicle: the activity when one is selected, else the aircraft.
+func focused_arrow() -> int:
+	if not is_inside_tree() or not is_instance_valid(next_button) or not next_button.is_visible_in_tree():
+		return 0
+	var viewport := get_viewport()
+	for control: Control in [viewport.gui_get_hovered_control(), viewport.gui_get_focus_owner()]:
+		if control == previous_button: return -1
+		if control == next_button: return 1
+	return 0
+
+
+func preview_row() -> String:
+	if _pages.size() <= 1 or not _pages[1].visible:
+		return ""
+	var viewport := get_viewport()
+	for control: Control in [viewport.gui_get_hovered_control(), viewport.gui_get_focus_owner()]:
+		var row := _catalog_buttons.find(control)
+		if row >= 0 and _catalog_buttons[row].is_visible_in_tree() and _catalog_ids[row] != selected_id():
+			return _catalog_ids[row]
+	return ""
+
+
+## The selected activity or aircraft.
 func selected_id() -> String:
 	return activity_id if not activity_id.is_empty() else aircraft_id
 
@@ -1302,7 +1325,7 @@ func _ready() -> void:
 
 
 func browsing_vehicles() -> bool:
-	return _pages.size() > 1 and _pages[1].visible
+	return (_pages.size() > 1 and _pages[1].visible) or focused_arrow() != 0
 
 
 func _select_page(index: int) -> void:

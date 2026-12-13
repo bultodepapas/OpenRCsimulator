@@ -15,6 +15,10 @@ var interval := "settled"
 var prefetch := "scene_trim"
 var delay_ms := 350
 var capture := false
+var staged := false
+var session_paint_seed := -1
+var dwell_msec := 0
+var first_home_usec := 0
 var rows: Array[Dictionary] = []
 var samples: Array[Dictionary] = []
 var active := {}
@@ -39,6 +43,15 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 			"--switch-cases": cases = value
 			"--output": output = value
 			"--switch-interval-ms": interval = value
+			"--switch-session-paint-seed":
+				if not value.is_valid_int() or int(value) < 0: return "Invalid session paint seed"
+				session_paint_seed = int(value)
+			"--switch-staged":
+				if name != option: return "Use --switch-staged without a value"
+				staged = true
+			"--switch-dwell-ms":
+				if not value.is_valid_int() or int(value) < 0 or int(value) > 10000: return "Invalid switch dwell"
+				dwell_msec = int(value)
 			"--switch-capture":
 				if name != option: return "Use --switch-capture without a value"
 				capture = true
@@ -95,7 +108,7 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 	else:
 		prefs.aircraft = initial.vehicle
 	for row in rows:
-		if not prefs.paint_favorites.has(row.vehicle) and Roster.family(row.vehicle) != Roster.MULTIROTOR:
+		if session_paint_seed < 0 and not prefs.paint_favorites.has(row.vehicle) and Roster.family(row.vehicle) != Roster.MULTIROTOR:
 			prefs.paint_favorites[row.vehicle] = row.skin
 	if Prefs.save_to(cfg, prefs) != OK:
 		error = "Could not initialize private switch settings"
@@ -106,16 +119,39 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 		host.set("_app", app)
 		app.user_args = PackedStringArray()
 		app.preferences_path = cfg
+		if session_paint_seed >= 0:
+			app.child_entered_tree.connect(_seed_session_paints)
 		app.home_flight_prefetch_mode = prefetch
 		app.home_flight_prefetch_delay_msec = delay_ms
+		var cover: CanvasLayer
+		if staged:
+			cover = CanvasLayer.new()
+			cover.layer = 100
+			var curtain := ColorRect.new()
+			curtain.color = Color.BLACK
+			cover.add_child(curtain)
+			tree.root.add_child(cover)
+			curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			app.startup_progress = func(_stage: String) -> void: pass
+		var start := Time.get_ticks_usec()
 		tree.root.add_child(app)
+		if staged:
+			# Branded startup disables AppRoot input until the loading surface leaves.
+			app.process_mode = Node.PROCESS_MODE_DISABLED
+			while app.home_build_pending and Time.get_ticks_usec() - start < TIMEOUT_USEC:
+				await tree.process_frame
+			app.process_mode = Node.PROCESS_MODE_INHERIT
+			cover.free()
+			await RenderingServer.frame_post_draw
+		first_home_usec = Time.get_ticks_usec() - start
 		scene = app.home_scene
 		if scene == null or app.home == null:
 			error = "Home did not open"
 		else:
 			await _measure()
 	var report := {format = "openrc-home-switch v1", complete = error.is_empty(), error = error,
-		interval = interval, diagnostic_capture = capture, cases_sha256 = FileAccess.get_sha256(cases),
+		staged = staged, dwell_msec = dwell_msec, first_home_usec = first_home_usec,
+		session_paint_seed = session_paint_seed, interval = interval, diagnostic_capture = capture, cases_sha256 = FileAccess.get_sha256(cases),
 		engine = Engine.get_version_info(), adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), display_server = DisplayServer.get_name(),
 		window_pixels = [tree.root.size.x, tree.root.size.y], viewport_id = tree.root.get_instance_id(),
@@ -128,6 +164,10 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 		report.landscape = app.landscape_id
 		report.lighting = scene.lighting_config
 		report.sky = app.preferences.get("sky_config")
+		if "_home_preview_startup" in app:
+			report.startup_warmup = app._home_preview_startup
+			report.lookahead = {offers = app._preview_stream.offered, completions = app._preview_stream.completed,
+				resources = app._home_preview_resources.warm_stats()}
 	var counts := {}
 	for sample in samples:
 		if sample.action != "setup":
@@ -181,9 +221,18 @@ func read_cases(path: String) -> String:
 
 
 ## UI inventory includes installed paints. Access it only after verifying the isolated, stock-only profile.
+func _seed_session_paints(_child: Node) -> void:
+	if app._home_paints != null:
+		app._home_paints._rng.seed = session_paint_seed
+		app.child_entered_tree.disconnect(_seed_session_paints)
+
+
 func _validate_stock() -> String:
+	var verifier := preload("res://app_state/home_paints.gd").new("", false)
+	verifier._rng.seed = session_paint_seed
 	var by_vehicle := {}
 	var last_paint := {}
+	var stock_choices := {}
 	for row in rows:
 		var id: String = row.vehicle
 		if not by_vehicle.has(id):
@@ -193,6 +242,11 @@ func _validate_stock() -> String:
 				ids.append("" if index == 0 and not Roster.is_activity(id) else str(choices[index].id))
 			if ids.is_empty(): ids.append("")
 			by_vehicle[id] = ids
+			stock_choices[id] = choices
+		if session_paint_seed >= 0:
+			if row.action == "paint":
+				return "Session paint route must use vehicle navigation only"
+			row.skin = verifier.choose(id, stock_choices[id], null)
 		if not by_vehicle[id].has(row.skin):
 			return "Unknown effective stock paint at row %d" % row.seq
 		if row.action != "paint" and last_paint.has(id) and last_paint[id] != row.skin:
@@ -215,6 +269,15 @@ func _measure() -> void:
 			if button == null or not _focus(button):
 				error = "Cannot reach %s for case %d" % [row.action, row.seq]
 				break
+			if dwell_msec > 0:
+				# A newly opened picker defers its initial focus until after layout.
+				await tree.process_frame
+				if not _focus(button):
+					error = "Lost target focus for case %d" % row.seq
+					break
+				var until := Time.get_ticks_msec() + dwell_msec
+				while Time.get_ticks_msec() < until:
+					await tree.process_frame
 			if interval != "settled" and previous_dispatch > 0:
 				while Time.get_ticks_usec() < previous_dispatch + int(interval) * 1000 and error.is_empty():
 					await tree.process_frame
@@ -226,6 +289,7 @@ func _measure() -> void:
 			dispatch_us = Time.get_ticks_usec(), navigation_started_us = nav_begin, outcome = "pending",
 			generation = int(scene._preview_generation), shown_before = scene._shown_key,
 			model_cache_hit = scene._preview_models.has(key), max_draw_gap_us = 0, following_draw_gaps_us = []}
+		active.pipelines_at_dispatch = _pipeline_counts()
 		samples.append(active)
 		if row.action != "setup":
 			if app.screens.is_top("liveries"): active.thumbnails_pending = app.screens.top()._pending.size()
@@ -328,6 +392,13 @@ func _feedback_matches() -> bool:
 	return app.home.aircraft_name_label.text == app.home.tr(Roster.short_name(active.vehicle))
 
 
+func _pipeline_counts() -> Dictionary:
+	return {mesh = int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)),
+		surface = int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)),
+		draw = int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)),
+		specialization = int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))}
+
+
 func _visible_root_id() -> int:
 	if scene.preview_pending or scene.presentation_pending or scene._preview_failed or scene._shown_key != active.key:
 		return 0
@@ -381,6 +452,12 @@ func _after_draw() -> void:
 	if not active.has("feedback_draw_us") or before_draw_root == 0 or before_draw_root != _visible_root_id(): return
 	active.outcome = "drawn"
 	active.draw_us = stamp
+	active.pipelines_at_draw = _pipeline_counts()
+	active.cached_roots = scene._preview_models.size()
+	active.static_bytes = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	active.video_bytes = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+	if "_home_preview_startup" in app:
+		active.resource_cache = app._home_preview_resources.warm_stats()
 	active.root_id = before_draw_root
 	active.frame = Engine.get_frames_drawn()
 	var root: Node3D = scene.airplane.root
@@ -413,6 +490,10 @@ func _after_draw() -> void:
 		active.outcome = "failed"
 		return
 	active.projector_present = shadow != null
+	var geometry: Dictionary = scene._preview_geometry.get(scene._shown_key, {})
+	active.descriptor_route = str(geometry.get("descriptor_route", "live"))
+	active.geometry_lookup_us = int(geometry.get("descriptor_lookup_usec", 0))
+	if active.model_cache_hit: active.geometry_lookup_us = 0
 	var model_bounds: AABB = scene._presentation.bounds
 	if not model_bounds.is_finite() or not model_bounds.has_volume():
 		error = "Missing model geometry for row %d" % active.seq
