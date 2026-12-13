@@ -123,7 +123,7 @@ class OpenRCNativeAmbient : public RefCounted {
 
   public:
 	static Vector3 blackbird_witness_window() {
-		return {ambient_passes::witness_half_width, ambient_passes::pass_height, -ambient_passes::pass_north};
+		return {ambient_passes::pass_speed * ambient_passes::pass_half_time, ambient_passes::pass_height, -ambient_passes::pass_north};
 	}
 
 	bool configure(const Ticket &id, const Dictionary &weather, const PackedVector3Array &anchors) {

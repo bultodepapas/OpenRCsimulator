@@ -10,7 +10,7 @@ The surprise is the moment between seeing and hearing it. Build an original SR-7
 
 ## Current development flight
 
-The stock Club fixture crosses 380 m north of the pilot at 115 m above field datum. It travels east or west at 410 m/s (1,476 km/h), reaching the closest point at 12 seconds of accepted flight time. The complete 3.2-second route fits inside the flat 800 m field radius. At the fixed 1.70 m pilot eye the closest slant range is 396.5 m. The original 50° reference lens projects the 32.73 m airframe to about 99 pixels at 1080p. The one-surface mesh has sharp chines, projecting inlet spikes and inward-canted fins.
+The stock Club fixture crosses 380 m north of the pilot at 115 m above field datum. It travels east or west at 410 m/s (1,476 km/h), reaching the closest point at 12 seconds of accepted flight time. The complete 3.2-second route fits inside the flat 800 m field radius. At the fixed 1.70 m pilot eye the closest slant range is 396.5 m. The original 50° reference lens projects the 32.73 m airframe to about 99 pixels at 1080p. The one-surface mesh has sharp chines, projecting inlet spikes and inward-canted fins. A shallow 21° bank at midfield exposes the underside and separates the nacelles from the pilot’s viewpoint.
 
 To see and hear it in a development checkout with the matching native stage installed, use the actual flight mixer and the fixed north-facing pilot view.
 

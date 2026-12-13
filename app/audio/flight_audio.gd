@@ -1,6 +1,9 @@
 ## AUD-03. Read-only presentation adapter; runs after main's pose/camera update.
 extends Node
 
+## One-shot listeners can consume a due field cue with this frame's mixer gain.
+signal mix_updated
+
 const Soundscape = preload("res://audio/soundscape.gd")
 const FieldSiteAudio = preload("res://audio/field_audio_scene.gd")
 const SoundscapeModel = preload("res://audio/soundscape_model.gd")
@@ -550,6 +553,8 @@ func _process(delta: float) -> void:
 	_last_tick = tick
 	var sound_snapshot: Dictionary = snapshot()
 	soundscape.update_sound(sound_snapshot, delta)
+	if mix_updated.has_connections():
+		mix_updated.emit()
 	if is_instance_valid(site_audio):
 		site_audio.present(sound_snapshot, flight.get("_env") as Environment, soundscape.gain)
 	var paused: bool = bool(sound_snapshot.get("paused", false))

@@ -7,17 +7,25 @@ const EYE_TOLERANCE := 0.05
 
 var window: Vector3
 var clear := false
+var route_clear := false
 
 
 func setup(world: Dictionary, edge: Vector3) -> void:
 	window = edge
 	clear = not str(world.get("identity", "")).is_empty() and not world.get("proxies", []).is_empty()
+	route_clear = clear
 	for proxy: Dictionary in world.get("proxies", []):
+		# The full exposed route lies in the flat 800 m Club disk. Check
+		# the whole east/west strip with the same 19 m hull as native culling.
+		if float(proxy.bounds_north_max) >= -edge.z - 19. and float(proxy.bounds_north_min) <= -edge.z + 19. \
+				and float(proxy.bounds_east_min) <= 800. and float(proxy.bounds_east_max) >= -800. \
+				and -float(proxy.bounds_down_min) >= edge.y - 19. and -float(proxy.bounds_down_max) <= edge.y + 19.:
+			route_clear = false
+
 		if overlaps(float(proxy.bounds_north_min), float(proxy.bounds_north_max),
 				float(proxy.bounds_east_min), float(proxy.bounds_east_max),
 				-float(proxy.bounds_down_max), -float(proxy.bounds_down_min)):
 			clear = false
-			break
 
 
 ## Conservative vertical and lateral bounds over this obstacle's north interval.

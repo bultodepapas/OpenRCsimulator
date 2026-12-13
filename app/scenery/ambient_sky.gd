@@ -155,6 +155,8 @@ func _bind() -> bool:
 			return _fail("Blackbird study requires the matching native package")
 		_blackbird_witness = BlackbirdWitness.new()
 		_blackbird_witness.setup(get_parent()._camera_obstacles, _native.blackbird_witness_window())
+		if not _blackbird_witness.route_clear:
+			return _fail("Blackbird corridor obstructed or unavailable")
 		# The straight-line acoustic model assumes still air.
 		_blackbird_witness.clear = _blackbird_witness.clear and weather.uniform[0] == 0 and _traffic_wind.is_zero_approx()
 		_view.resize(49)
@@ -179,11 +181,16 @@ func bind_flight_audio(audio: Node) -> void:
 	if _blackbird_witness == null or _passes == null:
 		return
 	_flight_audio = audio
-	_passes.bind_sound(audio.soundscape)
-	# Deliver once the flight mixer has updated its gain for this frame.
-	_passes.process_priority = audio.process_priority + 1
+	_bind_pass_voice()
+	if not audio.soundscape.tree_entered.is_connected(_bind_pass_voice):
+		audio.soundscape.tree_entered.connect(_bind_pass_voice, CONNECT_DEFERRED)
 	if not _session.sim.paused_changed.is_connected(_passes.pause_sound):
 		_session.sim.paused_changed.connect(_passes.pause_sound)
+
+
+func _bind_pass_voice() -> void:
+	if is_inside_tree() and is_instance_valid(_flight_audio) and _flight_audio.soundscape.is_inside_tree():
+		_passes.bind_sound(_flight_audio.soundscape, _flight_audio.mix_updated)
 
 
 func _transition() -> void:
@@ -283,11 +290,17 @@ func present(camera: Camera3D, lighting: Dictionary, sky: Dictionary, environmen
 		var live: bool = is_instance_valid(_flight_audio) and not capture and not _session.sim.paused \
 			and _session.holds.is_empty() and not get_tree().paused
 		_view[47] = 0.
-		_view[48] = float(live)
+		_view[48] = 0.
 		if is_instance_valid(_flight_audio):
-			_put(43, _flight_audio.listener_position())
-			_view[46] = _flight_audio.sound_speed_mps()
-		if live and preset == "clear" and elevation > 3. and not flight._last_render_pose.is_empty():
+			var listener: Vector3 = _flight_audio.listener_position()
+			var sound_speed: float = _flight_audio.sound_speed_mps()
+			if listener.is_finite() and is_finite(sound_speed) and sound_speed > 0.:
+				_put(43, listener)
+				_view[46] = sound_speed
+				_view[48] = float(live)
+			else:
+				_view[46] = 0.
+		if _view[48] == 1. and preset == "clear" and elevation > 3. and not flight._last_render_pose.is_empty():
 			_view[47] = float(_blackbird_witness.visible_from(transform.origin,
 				flight._last_render_pose.pos, flight._extent.length()))
 	_view[39] = _traffic_wind.x

@@ -5408,6 +5408,9 @@ msgstr "保存済み構成を検索"
 msgid "Favorites only"
 msgstr "お気に入りのみ"
 
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "この塗装をお気に入りに設定すると、起動時に使われます。お気に入りがない場合は、塗装がランダムに選ばれます。"
+
 msgid "Add favorite"
 msgstr "お気に入りに追加"
 

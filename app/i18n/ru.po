@@ -5734,6 +5734,9 @@ msgstr "Поиск сохранённых конфигураций"
 msgid "Favorites only"
 msgstr "Только избранное"
 
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Добавьте эту раскраску в избранное, чтобы она использовалась при запуске. Если избранной раскраски нет, игра выберет случайную."
+
 msgid "Add favorite"
 msgstr "Добавить в избранное"
 

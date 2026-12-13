@@ -5873,6 +5873,9 @@ msgstr "Buscar configurações de aeronave salvas"
 msgid "Favorites only"
 msgstr "Somente favoritos"
 
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Marque esta pintura como favorita para usá-la ao iniciar o jogo. Sem uma favorita, o jogo escolhe uma pintura aleatória."
+
 msgid "Add favorite"
 msgstr "Adicionar aos favoritos"
 

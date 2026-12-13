@@ -33,7 +33,7 @@ int main() {
     assert(arrival(in,1)==3036);
     int sounds=0;
     for (int t=0;t<5759;t+=4) {
-        in.tick=t; auto p=sample(s,in);
+        in.clear=t>=2200; in.tick=t; auto p=sample(s,in);
         if (p[29]) { ++sounds; assert(t==3036); }
     }
     assert(sounds==1);
@@ -56,6 +56,19 @@ int main() {
         assert(sounds==1);
     }
     in.fraction=0.;
+    // A cut, a moved listener or a muted deadline retires the receipt.
+    for (int veto=0;veto<3;++veto) {
+        s={}; sounds=0;
+        for (int t=2770;t<3050;++t) {
+            in.tick=t;
+            in.history=!(veto==0 && t==2950);
+            in.listener[0]=(veto==1 && t>=2950) ? 1. : 0.;
+            in.sound_allowed=!(veto==2 && t==3036);
+            sounds+=int(sample(s,in)[29]);
+        }
+        assert(sounds==0);
+    }
+    in.history=true; in.sound_allowed=true; in.listener[0]=0.;
     in.tick=2700; in.fixture=blackbird; in.witness=false; s={}; sounds=0;
     for (int t=2700;t<3470;++t) { in.tick=t; sounds+=int(sample(s,in)[29]); }
     assert(sounds==0);

@@ -25,6 +25,7 @@ var _corners := PackedVector4Array()
 var _parcels := PackedVector2Array()
 var _player: AudioStreamPlayer
 var _soundscape: Node
+var _mix_updated: Signal
 
 
 func _mesh(label: String, mesh: Mesh, shader: Shader, priority: int) -> MeshInstance3D:
@@ -67,7 +68,6 @@ static func _meteor_mesh() -> ArrayMesh:
 func setup(layer_mask: int) -> void:
 	if _jet != null or layer_mask<=0:
 		return
-	set_process(false)
 	_mask = layer_mask
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -84,7 +84,7 @@ func setup(layer_mask: int) -> void:
 	_parcels.resize(ICE_VERTICES)
 
 
-func bind_sound(soundscape: Node) -> void:
+func bind_sound(soundscape: Node, mix_updated: Signal) -> void:
 	_unbind_sound()
 	if not is_instance_valid(soundscape) or not soundscape.is_inside_tree():
 		return
@@ -93,6 +93,7 @@ func bind_sound(soundscape: Node) -> void:
 	var bus := StringName(soundscape.call("environment_bus"))
 	if bus==&"Master" or AudioServer.get_bus_index(bus)<0:
 		return
+	_mix_updated = mix_updated
 	_soundscape = soundscape
 	_soundscape.connect("buses_releasing",_unbind_sound)
 	_player = AudioStreamPlayer.new()
@@ -102,9 +103,9 @@ func bind_sound(soundscape: Node) -> void:
 
 
 func _unbind_sound() -> void:
-	set_process(false)
+	pause_sound(true)
+	_mix_updated = Signal()
 	if _player != null:
-		_player.stop()
 		_player.queue_free()
 		_player = null
 	if is_instance_valid(_soundscape) and _soundscape.is_connected("buses_releasing",_unbind_sound):
@@ -123,7 +124,8 @@ func _notification(what: int) -> void:
 
 func pause_sound(paused: bool) -> void:
 	if paused:
-		set_process(false)
+		if not _mix_updated.is_null() and _mix_updated.is_connected(_play_pressure):
+			_mix_updated.disconnect(_play_pressure)
 		if _player != null:
 			_player.stop()
 
@@ -205,7 +207,14 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		var solid := _blackbird if _blackbird.visible else _disc
 		var solid_mat: ShaderMaterial = solid.material_override
 		solid.global_position = _vec(p,3)
-		solid.rotation = Vector3(0.,PI if p[6]<0 else 0.,p[33])
+		var heading := PI if p[6] < 0. else 0.
+		if _blackbird.visible:
+			# A shallow bank across the flight line separates the two nacelles
+			# from the fixed pilot eye. Ease back to level at each end.
+			var bank := -signf(p[6]) * deg_to_rad(21.) * (1. - smoothstep(150., 500., absf(p[3])))
+			solid.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, bank)
+		else:
+			solid.rotation = Vector3(0., heading, p[33])
 		solid_mat.set_shader_parameter(&"visibility_gain",p[9])
 		if _disc.visible:
 			solid_mat.set_shader_parameter(&"rim_night",p[10])
@@ -220,12 +229,11 @@ func present(p: PackedFloat64Array, camera: Camera3D) -> void:
 		mat.set_shader_parameter(&"age_ticks",p[24])
 		mat.set_shader_parameter(&"sky_gain",p[25])
 		mat.set_shader_parameter(&"pixel_height",p[27])
-	if p[29] > 0 and _player != null and not get_tree().paused:
-		set_process(true)
+	if p[29] > 0 and _player != null and not get_tree().paused and not _mix_updated.is_connected(_play_pressure):
+		_mix_updated.connect(_play_pressure, CONNECT_ONE_SHOT)
 
 
-func _process(_delta: float) -> void:
-	set_process(false)
+func _play_pressure() -> void:
 	if _player == null or not is_instance_valid(_soundscape) or get_tree().paused:
 		return
 	var bus := AudioServer.get_bus_index(_soundscape.environment_bus())

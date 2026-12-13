@@ -57,6 +57,8 @@ var _material: ShaderMaterial
 var _lights: Array[OmniLight3D] = []
 var _capacity := 0
 var _conversion := DEFAULT_CONVERSION
+var _trace := false
+var _traced_second := -1
 
 
 static func supported() -> bool:
@@ -97,6 +99,7 @@ func setup(field: Node3D, field_data: Dictionary, seed: int) -> bool:
 	if site_count == 0:
 		last_failure = "no habitat sites"
 		return false
+	_trace = OS.get_cmdline_user_args().has("--fireflies-sites")
 	_native = ClassDB.instantiate(NATIVE_CLASS)
 	if not _native.configure(seed, sites):
 		last_failure = "native configure refused"
@@ -239,6 +242,11 @@ func present(camera: Camera3D, sim_time_s: float, lighting: Dictionary, sky_conf
 	var frame: PackedFloat64Array = _native.evaluate(tick, ticks - tick, eye, elevation, ShaderClock.last_wind, rain,
 		LightingPolicy.reduced_flashes)
 	var count := int(frame[0]) if frame.size() >= 2 else 0
+	if _trace and floori(sim_time_s) != _traced_second:
+		# Developer aid (with --fireflies-sites): once per simulated second, what the population returned.
+		_traced_second = floori(sim_time_s)
+		print("fireflies frame t=%.3f elevation=%.2f wind=%s rain=%.2f count=%d activity=%.3f" % [sim_time_s,
+			elevation, str(ShaderClock.last_wind), rain, count, frame[1] if frame.size() >= 2 else -1.0])
 	if count <= 0 or frame.size() < 2 + count * 6:
 		_hide()
 		return

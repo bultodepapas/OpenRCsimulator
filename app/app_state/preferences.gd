@@ -90,6 +90,8 @@ const DEFAULTS := {
 	# Stock paint per RC car ([vehicle_skins] section, render/vehicle_paint.gd). Additive: no schema change. The
 	# delivered paint keeps no entry; an ID the car no longer offers is dropped on load.
 	vehicle_skins = {},
+	# An absent key allows a random paint. An empty value pins factory paint.
+	paint_favorites = {},
 }
 
 
@@ -303,7 +305,21 @@ static func _load_locked(path: String) -> Dictionary:
 			var skin: Variant = cfg.get_value("vehicle_skins", vehicle_id)
 			if _valid_vehicle_skin(vehicle_id, skin):
 				prefs.vehicle_skins[vehicle_id] = skin
+	if cfg.has_section("paint_favorites"):
+		for vehicle: String in cfg.get_section_keys("paint_favorites"):
+			var paint: Variant = cfg.get_value("paint_favorites", vehicle)
+			if _valid_paint_favorite(vehicle, paint):
+				prefs.paint_favorites[vehicle] = paint
 	return prefs
+
+
+static func _valid_paint_favorite(vehicle: Variant, paint: Variant) -> bool:
+	if not vehicle is String or not paint is String:
+		return false
+	if VehicleRoster.is_activity(vehicle):
+		return (VehicleRoster.family(vehicle) == VehicleRoster.GROUND and VehicleRoster.resolve_skin(vehicle, paint) == paint) \
+			or (VehicleRoster.family(vehicle) == VehicleRoster.AIRSHIP and AirshipCatalog.contains(paint))
+	return Catalog.is_player_selectable(vehicle) and (paint.is_empty() or ModelManifest.is_livery_id(paint))
 
 
 ## A non-default stock paint that the RC car still offers.
@@ -459,6 +475,13 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		for vehicle_id: Variant in vehicle_ids:
 			if _valid_vehicle_skin(vehicle_id, vehicle_skins[vehicle_id]):
 				cfg.set_value("vehicle_skins", vehicle_id, vehicle_skins[vehicle_id])
+	var favorites: Variant = prefs.get("paint_favorites", {})
+	if not favorites is Dictionary:
+		return ERR_INVALID_DATA
+	for vehicle: Variant in favorites:
+		if not _valid_paint_favorite(vehicle, favorites[vehicle]):
+			return ERR_INVALID_DATA
+		cfg.set_value("paint_favorites", vehicle, favorites[vehicle])
 	var error := PreferencesFile.save(path, cfg)
 	if error == OK and commit_aircraft:
 		prefs.erase("_retained_aircraft")

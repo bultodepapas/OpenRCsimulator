@@ -5856,6 +5856,9 @@ msgstr "Cerca configurazioni salvate"
 msgid "Favorites only"
 msgstr "Solo preferiti"
 
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Imposta questa livrea come preferita per usarla all’avvio. Senza una preferita, il gioco sceglie una livrea a caso."
+
 msgid "Add favorite"
 msgstr "Aggiungi ai preferiti"
 

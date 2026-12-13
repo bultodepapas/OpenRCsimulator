@@ -323,7 +323,7 @@ inline void meteor(State &s, const Input &in, bool continuous, Frame &f) {
 // Stock Club, metres above datum. The complete body stays inside the flat
 // 800 m field radius even at the ends of its short exposure.
 constexpr double pass_north = 380., pass_height = 115., pass_speed = 410.;
-constexpr double pass_half_time = 1.60, witness_half_width = 175.;
+constexpr double pass_half_time = 1.60;
 inline int arrival(const Input &in, double sign) {
 	const double c = in.sound_speed;
 	if (!finite(in.listener) || !std::isfinite(c) || c <= 0. || c >= pass_speed)
@@ -338,11 +338,16 @@ inline int arrival(const Input &in, double sign) {
 }
 inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
 	const double t = (in.tick + in.fraction) / hz - 12.;
-	if (std::abs(t) >= pass_half_time || in.sun_deg <= 3.)
+	if (std::abs(t) >= pass_half_time)
 		return;
+	if (!in.clear || in.sun_deg <= 3. || in.grants <= 0) {
+		s.paid = s.paid || s.witnessed || s.credit > 0;
+		s.witnessed = false;
+		return;
+	}
 	const double sign = draw(in.seed, 0, 70) < .5 ? -1. : 1.;
 	const Vec p{sign * pass_speed * t, pass_height, -pass_north};
-	if (visible(in, p, 19.) && in.grants > 0) {
+	if (visible(in, p, 19.)) {
 		f[0] = 2;
 		put(f, 3, p);
 		put(f, 6, {sign, 0., 0.});
@@ -350,7 +355,7 @@ inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
 	}
 	// The owner surveys the complete witness window from the stationary
 	// pilot. Only credit intervals whose endpoints contain the full body.
-	const bool seen = in.witness && f[0] == 2 && std::abs(p[0]) <= witness_half_width && visible(in, p, -19.);
+	const bool seen = in.witness && f[0] == 2 && f[9] >= .5 && visible(in, p, -19.);
 	if (s.credit || s.witnessed) {
 		if (!continuous || in.listener != s.listener || in.sound_speed != s.sound_speed)
 			s.paid = true;
@@ -411,16 +416,14 @@ inline Frame sample(State &s, const Input &in) {
 	f[27] = in.pixel_height;
 	f[28] = in.reduced_flashes;
 	f[13] = 1.;
-	if (in.clear && in.grants > 0) {
-		if (in.fixture == blackbird)
-			fast_pass(s, in, continuous, f);
-		else if (in.fixture == saucer)
+	if (in.fixture == blackbird) {
+		fast_pass(s, in, continuous, f);
+	} else if (in.clear && in.grants > 0) {
+		if (in.fixture == saucer)
 			disc(in, f);
 		else if (in.fixture == eastbound || in.fixture == westbound || in.fixture == old_ice ||
 		         (in.fixture == natural && in.traffic))
 			jet(s, in, dt, continuous, f);
-	} else if (in.fixture == blackbird) {
-		s.paid = true;
 	}
 	meteor(s, in, continuous, f);
 	s.last_tick = in.tick;
