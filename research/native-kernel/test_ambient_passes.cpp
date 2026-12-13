@@ -22,15 +22,15 @@ int main() {
         min_age=std::min(age,min_age); max_age=std::max(age,max_age);
     }
     assert(max_age>=89.99 && min_age<1.);
-    in.fixture=blackbird; in.tick=0; in.history=true; in.sound_allowed=true; in.witness=true; s={};
+    in.fixture=blackbird; in.seed=1; in.tick=0; in.history=true; in.sound_allowed=true; in.witness=true; s={};
     // Independently minimize emission time plus acoustic travel time.
     double first_wave=100.;
     for (int ms=-1600;ms<=1600;++ms) {
         const double t=ms/1000.;
         first_wave=std::min(first_wave,t+std::hypot(std::hypot(410.*t,380.),115.-1.7)/in.sound_speed);
     }
-    assert(arrival(in,1)==std::ceil((12.+first_wave)*hz));
-    assert(arrival(in,1)==3036);
+    assert(arrival(in,blackbird_route(1))==std::ceil((12.+first_wave)*hz));
+    assert(arrival(in,blackbird_route(1))==3036);
     int sounds=0;
     for (int t=0;t<5759;t+=4) {
         in.clear=t>=2200; in.tick=t; auto p=sample(s,in);
@@ -39,8 +39,8 @@ int main() {
     assert(sounds==1);
     for (int credit : {59, 60}) {
         s={}; sounds=0;
-        for (int t=2800;t<=3040;++t) {
-            in.tick=t; in.witness=t<=2800+credit;
+        for (int t=2900;t<=3040;++t) {
+            in.tick=t; in.witness=t>=3036-credit;
             sounds+=int(sample(s,in)[29]);
         }
         assert(sounds==(credit==60));
@@ -72,6 +72,62 @@ int main() {
     in.tick=2700; in.fixture=blackbird; in.witness=false; s={}; sounds=0;
     for (int t=2700;t<3470;++t) { in.tick=t; sounds+=int(sample(s,in)[29]); }
     assert(sounds==0);
+    // All headings stay inside the Club disk including the 19 m bounding sphere.
+    // A stationary listener hears exactly once, even while looking straight down.
+    std::array<int,8> sectors{};
+    double low=155., high=90.;
+    for (Key seed=0;seed<512;++seed) {
+        const auto route=blackbird_route(seed);
+        const auto start=pass_position(route,-pass_half_time), end=pass_position(route,pass_half_time);
+        assert(std::hypot(start[0],start[2])+19.<800. && std::hypot(end[0],end[2])+19.<800.);
+        assert(std::abs(dot(route.heading,route.heading)-1.)<1e-12);
+        assert(std::abs(dot(route.heading,route.center))<1e-10 && route.heading[1]==0.);
+        assert(std::abs(dot(sub(end,start),route.heading)-1312.)<1e-9);
+        assert(route.center[2]<=0. && route.center[1]>=90. && route.center[1]<=155.);
+        const double offset=std::hypot(route.center[0],route.center[2]);
+        assert(offset>=250. && offset<=(seed==1 ? 380. : 370.));
+        low=std::min(low,route.center[1]); high=std::max(high,route.center[1]);
+        const double angle=std::atan2(route.heading[2],route.heading[0]);
+        ++sectors[int(std::floor((angle+2*pi)/(pi/4.)))%8];
+        if (seed>=32) continue;
+        Input ear;
+        ear.fixture=blackbird; ear.seed=seed; ear.history=true; ear.sound_allowed=true;
+        ear.clear=true; ear.grants=1; ear.witness=true; ear.listener={3.,1.7,-7.};
+        // Alternate cold and hot still-air installations. Seed 1 at 45 °C
+        // reaches its earliest arrival from the first exposed endpoint.
+        ear.sound_speed=std::sqrt(1.4*287.05*(seed%2 ? 318.15 : 253.15));
+        ear.forward={0,-1,0}; ear.up={0,0,-1};
+        double first=100.;
+        for (int i=-16000;i<=16000;++i) {
+            const double t=i/10000.;
+            const auto relative=sub(pass_position(route,t),ear.listener);
+            first=std::min(first,t+std::sqrt(dot(relative,relative))/ear.sound_speed);
+        }
+        const int expected=int(std::ceil((12.+first)*hz));
+        assert(arrival(ear,route)==expected);
+        State hidden;
+        int receipts=0;
+        for (int t=2496;t<3264;++t) {
+            ear.tick=t;
+            const auto frame=sample(hidden,ear);
+            assert(frame[0]==0);
+            if (frame[29]) { ++receipts; assert(t==expected); }
+        }
+        assert(receipts==1);
+        // The published model points along the same line used by acoustics.
+        ear.tick=12*hz;
+        ear.forward=unit(sub(route.center,ear.eye));
+        ear.right=unit(cross(ear.forward,{0.,1.,0.}));
+        ear.up=cross(ear.right,ear.forward);
+        const auto midpoint=sample(hidden,ear);
+        assert(midpoint[0]==2 && midpoint[33]==route.bank);
+        for (int axis=0;axis<3;++axis) {
+            assert(midpoint[3+axis]==route.center[axis]);
+            assert(midpoint[6+axis]==route.heading[axis]);
+        }
+    }
+    for (int count:sectors) assert(count>0);
+    assert(low<91. && high>154.);
     in.fixture=shooting_star; in.sun_deg=-18.; in.tick=81; in.fraction=2./3.; s={};
     f=sample(s,in); assert(f[2]==1 && std::abs(f[24]-81.-2./3.)<1e-12);
     in.tick=174; assert(sample(s,in)[2]==0);

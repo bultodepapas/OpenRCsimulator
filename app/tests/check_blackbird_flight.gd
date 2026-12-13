@@ -9,15 +9,35 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Independently find the earliest pressure arrival among emission points
+## on this particular segment. The sample spacing is below one accepted tick.
+func _first_wave(route: PackedVector3Array, listener: Vector3, c: float) -> int:
+	var duration := route[0].distance_to(route[1]) / 410.
+	var earliest := INF
+	for step in 1601:
+		var fraction := step / 1600.
+		var emitted := 12. + (fraction - .5) * duration
+		var distance := listener.distance_to(route[0].lerp(route[1], fraction))
+		earliest = minf(earliest, emitted + distance / c)
+	return ceili(earliest * 240.)
+
+
 func _run() -> void:
 	var missed := OS.get_cmdline_user_args().has("--miss-crossing")
 	var tracking := OS.get_cmdline_user_args().has("--track-stik")
+	var restart := OS.get_cmdline_user_args().has("--restart-pass")
 	var detailed := OS.get_cmdline_user_args().has("--detailed-blackbird")
 	OS.set_environment("OPENRC_SCENERY_QUALITY", "balanced" if detailed else "low")
 	var flight: Node = load("res://main.tscn").instantiate()
 	var options := PackedStringArray(["--aircraft=jensen-das-ugly-stik-60", "--physics-backend=native",
 		"--weather=calm", "--sky=clear", "--time_of_day=noon", "--ambient-study=blackbird",
 		"--view=pilot", "--audio-seed=123"])
+	var seed_arg := "--ambient-seed=1"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ambient-seed="):
+			seed_arg = arg
+	if not OS.get_cmdline_user_args().has("--random-route"):
+		options.append(seed_arg)
 	if tracking:
 		options.append_array(PackedStringArray(["--start=airborne", "--autozoom=1"]))
 	else:
@@ -48,6 +68,18 @@ func _run() -> void:
 		printerr("Unexpected Blackbird mesh for selected scene detail: %d indices" % indices)
 		quit(1)
 		return
+	var route: PackedVector3Array = sky._native.blackbird_route()
+	var center := route[0].lerp(route[1], .5)
+	var heading := route[0].direction_to(route[1])
+	if not tracking:
+		# Exercise the real fixed pilot view looking into or away from the
+		# selected corridor. Gameplay never points this camera at the visitor.
+		var eye := Vector3(0, 1.7, 0)
+		var bearing := rad_to_deg(atan2(center.x, -center.z))
+		var elevation := rad_to_deg(atan2(center.y - eye.y, Vector2(center.x, center.z).length()))
+		if sky._seed == 1:
+			elevation = 1.203 # Historical north-facing 99 px baseline.
+		flight._rig.look = Vector2(bearing + (180. if missed else 0.), elevation)
 	var voice: AudioStreamPlayer = sky._passes._player
 	var sim: Node = flight.session.sim
 	# Advance only the uneventful lead-in. The crossing then goes through
@@ -67,15 +99,18 @@ func _run() -> void:
 	var starts := 0
 	var playing := false
 	var length_px := 0.
-	var closest_x := INF
+	var closest := INF
+	var aligned := true
 	for frame in 600:
 		await process_frame
 		if body.visible and sky.visible:
 			if first < 0:
 				first = sky._shown_tick
 			last = sky._shown_tick
-			if absf(body.global_position.x) < closest_x:
-				closest_x = absf(body.global_position.x)
+			aligned = aligned and body.global_basis.x.dot(heading) > .999
+			var midpoint_distance := body.global_position.distance_to(center)
+			if midpoint_distance < closest:
+				closest = midpoint_distance
 				var camera: Camera3D = flight._camera
 				var tip := body.global_transform.basis.x * (body.mesh.get_aabb().size.x / 2.)
 				length_px = camera.unproject_position(body.global_position + tip).distance_to(
@@ -84,18 +119,30 @@ func _run() -> void:
 			sound_tick = sky._shown_tick
 			starts += 1
 		playing = voice.playing
-		if sim.tick > 3500:
+		if sim.tick > 3500 or (restart and playing):
 			break
 	var width := root.get_visible_rect().size.x
-	var ok: bool = first < 2880 and first >= 0 and last > 2880 and length_px / width > 0.04 \
-		and starts == 1 and sound_tick >= 3036 and sound_tick <= 3048 \
-		and voice.bus == flight._soundscape_audio.soundscape.environment_bus()
-	if tracking:
-		ok = first >= 0 and last > first and starts == 1 and sound_tick >= 3036 and sound_tick <= 3048
+	var due := _first_wave(route, flight._soundscape_audio.listener_position(), flight._soundscape_audio.sound_speed_mps())
+	var ok: bool = starts == 1 and sound_tick >= due and sound_tick < due + 12 \
+		and voice.bus == flight._soundscape_audio.soundscape.environment_bus() and aligned
 	if missed:
-		ok = sim.tick > 3500 and first == -1 and starts == 0
-	print("Blackbird Club flight visible ticks %d..%d length %.1f px / %.0f, audio starts %d at %d, bus %s" %
-		[first, last, length_px, width, starts, sound_tick, voice.bus])
+		ok = ok and sim.tick > 3500 and first == -1
+	elif tracking:
+		ok = ok and first >= 0 and last > first
+	else:
+		ok = ok and first >= 0 and first < 2880 and last > 2880 and length_px / width > 0.04
+	print("Blackbird Club flight seed %d, route %s to %s, visible ticks %d..%d, length %.1f px / %.0f, audio starts %d at %d (due %d), bus %s" %
+		[sky._seed, route[0], route[1], first, last, length_px, width, starts, sound_tick, due, voice.bus])
+	if restart:
+		var generation: int = sky._generation
+		ok = ok and voice.playing
+		flight.session.reset()
+		ok = ok and not voice.playing
+		await process_frame
+		await process_frame
+		ok = ok and sky._native != null and sky._generation != generation
+		if not OS.get_cmdline_user_args().has("--random-route") and sky._native != null:
+			ok = ok and sky._native.blackbird_route() == route
 	flight.queue_free()
 	await process_frame
 	await process_frame

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const BlackbirdWitness := preload("res://scenery/ambient/blackbird_witness.gd")
 const Passes := preload("res://scenery/ambient/passes.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 
@@ -18,17 +19,27 @@ func _initialize() -> void:
 
 
 func _check() -> void:
-	var witness := preload("res://scenery/ambient/blackbird_witness.gd").new()
-	var edge := Vector3(175, 115, -380)
-	witness.setup({}, edge)
-	assert(not witness.clear)
-	# A roof halfway along the upward sightline can hide the entire study.
-	witness.setup({identity = "fixture", proxies = [{bounds_north_min = 185., bounds_north_max = 195.,
-		bounds_east_min = -9., bounds_east_max = 9., bounds_down_min = -62., bounds_down_max = -50.}]}, edge)
-	assert(not witness.clear and witness.route_clear)
-	witness.setup({identity = "fixture", proxies = [{bounds_north_min = 380., bounds_north_max = 390.,
-		bounds_east_min = 600., bounds_east_max = 602., bounds_down_min = -100., bounds_down_max = 0.}]}, edge)
-	assert(not witness.route_clear)
+	var witness := BlackbirdWitness.new()
+	var route := PackedVector3Array([Vector3(-480, 115, -480), Vector3(480, 115, 480)])
+	var outside := {identity = "fixture", proxies = [{bounds_north_min = 300., bounds_north_max = 309.,
+		bounds_east_min = 300., bounds_east_max = 309., bounds_down_min = -120., bounds_down_max = -100.}]}
+	assert(not BlackbirdWitness.route_clear({}, route))
+	assert(BlackbirdWitness.route_clear(outside, route))
+	var reverse := route.duplicate()
+	reverse.reverse()
+	assert(BlackbirdWitness.route_clear(outside, reverse))
+	# A roof within the expanded diagonal intersects the body, even when the
+	# centerline misses it. The same roof is below a higher northbound pass.
+	var roof := {identity = "fixture", proxies = [{bounds_north_min = -124., bounds_north_max = -120.,
+		bounds_east_min = 101., bounds_east_max = 105., bounds_down_min = -100., bounds_down_max = -70.}]}
+	assert(not BlackbirdWitness.route_clear(roof, route))
+	var northbound := PackedVector3Array([Vector3(102, 150, 600), Vector3(102, 150, -600)])
+	assert(BlackbirdWitness.route_clear(roof, northbound))
+	northbound[1] = Vector3(102, 150, -780)
+	assert(not BlackbirdWitness.route_clear(roof, northbound))
+	witness.calm = true
+	assert(witness.can_hear(Vector3(0, 1.7, 0)))
+	assert(not witness.can_hear(Vector3(0, 3, 0)))
 	var pass_view := Passes.new()
 	root.add_child(pass_view)
 	pass_view.setup(Layers.PRIMARY)
@@ -76,13 +87,19 @@ func _check() -> void:
 	pass_view.present(packet,camera)
 	assert(pass_view.get_node("Twinjet").visible and not fast.visible)
 	packet[0]=2.
-	pass_view.present(packet,camera)
-	assert(fast.visible and not pass_view.get_node("Twinjet").visible)
-	assert(fast.basis.x.dot(Vector3.RIGHT) > .999 and fast.basis.y.z < -.3)
-	packet[6] = -1.
-	pass_view.present(packet,camera)
-	assert(fast.basis.x.dot(Vector3.LEFT) > .999 and fast.basis.y.z < -.3)
+	for heading: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK,
+			Vector3(3.,0.,-4.).normalized(), Vector3(-4.,0.,3.).normalized()]:
+		packet[6] = heading.x
+		packet[8] = heading.z
+		for bank: float in [-.36, 0., .36]:
+			packet[33] = bank
+			pass_view.present(packet,camera)
+			assert(fast.visible and not pass_view.get_node("Twinjet").visible)
+			assert(fast.basis.x.dot(heading) > .99999)
+			assert(fast.basis.y.is_equal_approx(Vector3.UP.rotated(heading, bank)))
 	packet[6] = 1.
+	packet[8] = 0.
+	packet[33] = 0.
 	packet[0]=3.
 	packet[2]=1.
 	packet[9]=.75
