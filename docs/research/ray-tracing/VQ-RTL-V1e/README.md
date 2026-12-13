@@ -1,4 +1,4 @@
-# VQ-RTL-V1e · Windows surface identity and reflected shadow control
+# VQ-RTL-V1e · Surface identity and reflected shadow control
 
 13 December 2026. Windows RTX 3090, NVIDIA 621.40, Vulkan Forward+, 1920×1080 window. These standalone editor runs cover analytic geometry and an isolated reflection. The [realism plan](../../../plans/ray-traced-realism.md) tracks flight images, reference radiance and GPU duration separately.
 
@@ -32,4 +32,8 @@ Use the admitted GPU session and a fresh output directory for each arm. For F2, 
 
 For the reflection, copy the F2 project settings and the hit-colour script into a fresh directory. Add `openrc/ray_tracing/scene_queries=true` under `[rendering]`. Launch the lane at 1920×1080 using Vulkan Forward+, Dummy audio and `--script res://r0b_hit_color_probe.gd`. Pass an absolute `--out=<directory>` after the engine's `--` separator. Run the default control, then `--blocker-reference --sun=1`. In a third arm set only `--range=0.05`. Those rays fall short of both boxes and the colour assertions must fail. Check the process exit, report, captured regions and images for each arm.
 
-The Linux RTX 3060 Ti row remains open. Uranio's SSH route timed out from both clients. The Windows runs did not request Vulkan validation layers or provide a GPU timing, a Cycles reference or a pilot verdict.
+## Linux RTX 3060 Ti
+
+On Uranio the 1920×1080 unblocked and blocked PNGs matched the two retained Windows files byte for byte. The official Linux editor and the historical 0018 Linux lane each passed 91/91 checks in the F2 `--surface-validation` profile. The swapped charts again failed on all 225 interior hits. This profile covers valid geometry, empty TLAS, rebuilds and teardown and skips the historical invalid-input controls. The Windows results above use the full profile.
+
+The [Linux run record](linux-rtx3060ti.json) identifies the executables, scripts, process exits and PNGs. All five arms were repeated with the Khronos validation layer explicitly enabled. The Vulkan loader confirmed device-layer insertion in each Godot log. The verdicts and the two retained blocker PNGs repeated with zero VUIDs or synchronization hazards reported. GPU duration, a converged radiance reference and pilot acceptance remain separate measurements.

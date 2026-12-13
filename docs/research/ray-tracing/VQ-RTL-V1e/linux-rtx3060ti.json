@@ -1,0 +1,196 @@
+{
+  "run": "Uranio CT 603, Linux Vulkan Forward+, NVIDIA GeForce RTX 3060 Ti, driver 620.70.10",
+  "display": [
+    1920,
+    1080
+  ],
+  "f2_profile": "--surface-validation",
+  "engine_arguments": "--gpu-validation --verbose",
+  "validation_layer_load": "not established by these logs",
+  "script_sha256": {
+    "f2/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
+    "mutant/f2_fixture.gd": "3282d66e1b4a331eb0f09f1c086a347ae50fb167213bf9bef23dd445fb6a0d7a",
+    "color/r0b_hit_color_probe.gd": "880db65f9c7acf6c57b71eefd3164e5bb4972ac2362f0db638fceb0b1ba2c56d"
+  },
+  "arms": {
+    "official": {
+      "started_utc": "2026-12-13T13:12:19Z",
+      "stop_reason": "completed",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "engine_exit": 0,
+      "gpu_temp_peak_c": 35,
+      "passed": 91,
+      "failed": 0,
+      "uv": {
+        "hits_per_geometry": [
+          45,
+          180
+        ],
+        "boundary_skipped": 15,
+        "mismatches": 0,
+        "invalid_lookups": 0
+      },
+      "fragment_misses": {
+        "bad_sentinels": 0,
+        "boundary_skipped": 0,
+        "misses": 3002
+      }
+    },
+    "lane": {
+      "started_utc": "2026-12-13T13:12:24Z",
+      "stop_reason": "completed",
+      "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+      "engine_exit": 0,
+      "gpu_temp_peak_c": 36,
+      "passed": 91,
+      "failed": 0,
+      "uv": {
+        "hits_per_geometry": [
+          45,
+          180
+        ],
+        "boundary_skipped": 15,
+        "mismatches": 0,
+        "invalid_lookups": 0
+      },
+      "fragment_misses": {
+        "bad_sentinels": 0,
+        "boundary_skipped": 0,
+        "misses": 3002
+      }
+    },
+    "mutant": {
+      "started_utc": "2026-12-13T13:12:27Z",
+      "stop_reason": "completed",
+      "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+      "engine_exit": 1,
+      "gpu_temp_peak_c": 36,
+      "passed": 90,
+      "failed": 1,
+      "uv": {
+        "hits_per_geometry": [
+          45,
+          180
+        ],
+        "boundary_skipped": 15,
+        "mismatches": 225,
+        "invalid_lookups": 0
+      },
+      "fragment_misses": {
+        "bad_sentinels": 0,
+        "boundary_skipped": 0,
+        "misses": 3002
+      }
+    },
+    "blocker": {
+      "started_utc": "2026-12-13T13:12:31Z",
+      "stop_reason": "completed",
+      "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+      "engine_exit": 0,
+      "gpu_temp_peak_c": 37,
+      "checks": 14,
+      "failed_checks": [],
+      "arguments": "--blocker-reference --sun=1",
+      "red_face": {
+        "lit": 0.183676742438972,
+        "ok": true,
+        "shaded": 0.0992645623054355
+      },
+      "reflection": {
+        "after": [
+          0.1259,
+          0.0015,
+          0.0012
+        ],
+        "before": [
+          0.1259,
+          0.0015,
+          0.0012
+        ],
+        "ok": true
+      },
+      "hit_color.png": "822aa43f42f11b9dbfaf4b3901adc766444814438bc4aed47021dde97434e033",
+      "blocked_hit_color.png": "5399fe19008e4e52b971e064fff50808673d5717c198ee1eb676e2515ff6ee5e"
+    },
+    "miss": {
+      "started_utc": "2026-12-13T13:12:41Z",
+      "stop_reason": "completed",
+      "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+      "engine_exit": 1,
+      "gpu_temp_peak_c": 37,
+      "checks": 8,
+      "failed_checks": [
+        "red_default_is_neutral",
+        "red_hit_is_red",
+        "red_occlusion_darkens",
+        "white_default_is_neutral",
+        "white_hit_is_white",
+        "white_occlusion_darkens"
+      ],
+      "arguments": "--range=0.05"
+    }
+  },
+  "layer_repeat": {
+    "environment": {
+      "VK_INSTANCE_LAYERS": "VK_LAYER_KHRONOS_validation",
+      "VK_LOADER_DEBUG": "layer",
+      "VK_LAYER_ENABLES": "VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT"
+    },
+    "fixture_sha256": {
+      "f2_known_answer/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
+      "r0b_hit_color_probe.gd": "296a7fa7ed087471360621c7c05176c6bbbb566cb239560e8299cc30887bdb0c"
+    },
+    "runs": {
+      "stock-f2": {
+        "started_utc": "2026-12-13T13:32:59Z",
+        "stop_reason": "completed",
+        "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+        "engine_exit": 0,
+        "gpu_temp_peak_c": 34,
+        "passed": 91,
+        "failed": 0
+      },
+      "p18-f2": {
+        "started_utc": "2026-12-13T13:33:04Z",
+        "stop_reason": "completed",
+        "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+        "engine_exit": 0,
+        "gpu_temp_peak_c": 35,
+        "passed": 91,
+        "failed": 0
+      },
+      "p18-charts": {
+        "started_utc": "2026-12-13T13:33:07Z",
+        "stop_reason": "completed",
+        "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+        "engine_exit": 1,
+        "gpu_temp_peak_c": 35,
+        "passed": 90,
+        "failed": 1
+      },
+      "p18-blocker": {
+        "started_utc": "2026-12-13T13:33:11Z",
+        "stop_reason": "completed",
+        "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+        "engine_exit": 0,
+        "gpu_temp_peak_c": 35,
+        "failed_checks": []
+      },
+      "p18-miss": {
+        "started_utc": "2026-12-13T13:33:15Z",
+        "stop_reason": "completed",
+        "engine_sha256": "561d292dbf0ba41b6da9f0342eac6aaf120a756ce4d9c76ddca52ac5c0710e86",
+        "engine_exit": 1,
+        "gpu_temp_peak_c": 36,
+        "failed_checks": [
+          "red_default_is_neutral",
+          "red_hit_is_red",
+          "red_occlusion_darkens",
+          "white_default_is_neutral",
+          "white_hit_is_white",
+          "white_occlusion_darkens"
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Ray-traced realism (VQ-RTL)
 
-**Implementation plan · audited 13 December 2026 · phase 0 in progress.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+**Implementation plan · audited 13 December 2026 · phase 0 controls running and H0 prototyped.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
 
 [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
@@ -68,7 +68,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
-**V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. Repeat on the RTX 3060 Ti with validation before closing the Linux row. H0 must next bind actual renderer-owned data and exercise material reorder and rollback.
+**V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
 
 ## 5. Phase 1: repair the inputs
 
@@ -107,6 +107,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 | H1 | Preserve custom index RGB, coverage, emission and masks. For engine-built scenes, map final TLAS instance ordinal to geometry span and resolved material, then use geometry and primitive indices. Keep stable instance and material generations for history. Publish or roll back TLAS and table together. | Two materials on one mesh, shared geometry with overrides, MultiMesh, swapped textures, reorder and deletion all resolve correctly. Script TLAS stays independent. |
 | H2a | Use a primitive face-normal stream. Compare optional position fetch on BLAS built for data access. Transform edges to world, handle mirrored winding and keep position decoding separate from normal transforms. Offset secondary origins along the geometric normal with a tested error bound. | Match the CPU **geometric** normal on flat, compressed and nonuniform geometry. Check struts, near contact and distant objects for acne and detached shadows. |
 | H2b, H3 | Recover indexed UVs, tangent sign and shading normals by barycentrics. Resolve override, linear colour, emission, roughness, metalness, alpha, coat and UV transform. Use explicit ray-cone mip selection. Keep packed colour for unrepresented surfaces. After E2 parity, unify the unset and unsupported greys in a separate calibrated change. | Raster and reflected decals agree on seams, mirrored UVs and mips. Distinguish unsupported, unset and black. Check a reloaded skin, Extra shell and windsock in motion. |
+
+The [H0 surface-table experiment](../research/ray-tracing/VQ-RTL-H0/README.md) adds a startup-gated native lookup to the research build. It copies the packed colour in final TLAS order after MultiMesh expansion and surface rollback. The settled-frame fixture distinguishes the table from the ordinary packed path, including overflow and recovery. Keep this opt-in until the renderer proves generation matching for every presented frame, exposes invalid ordinal accesses and accounts for transient and retired resources. For H1, introduce one mesh with two distinct material overrides, change their submission order and force a partial build. Compare the raw per-hit material identities against the last successfully published generation before adding lighting.
 
 Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 
