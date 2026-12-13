@@ -304,8 +304,9 @@ var _flight_companions_available := false
 var last_random_scenario: Dictionary = {}
 var random_seed_source: Callable = Callable()
 var _random_seed_rng := RandomNumberGenerator.new()
+var _selection_save_error: Error = OK
+var _retry_commit_aircraft := false
 ## Whether the OS window still has focus; tests replace it (headless always reports focus).
-var _selection_save_failed := false
 var window_focus_probe: Callable = func() -> bool: return DisplayServer.window_is_focused(get_window().get_window_id())
 var natural_random_screen: CanvasLayer:
 	get:
@@ -663,6 +664,10 @@ func _tick_home_flight_preparation() -> void:
 		and not _home_preparation_quit_pending and has_home and home != null and screens.is_top("home") \
 		and is_instance_valid(home_scene) and home.activity_id.is_empty() \
 		and Catalog.can_fly(home.aircraft_id) and not Catalog.is_rotorcraft(home.aircraft_id)
+	var browsing: bool = screens.is_top("liveries") or (eligible and home.browsing_vehicles())
+	if is_instance_valid(_home_flight_preparation):
+		_home_flight_preparation.set_browsing(browsing)
+	eligible = eligible and not browsing
 	if eligible and DisplayServer.get_name() != "headless":
 		eligible = get_window().mode != Window.MODE_MINIMIZED and bool(window_focus_probe.call())
 	if not is_instance_valid(_home_flight_preparation):
@@ -1416,7 +1421,7 @@ func set_aircraft(id: String) -> bool:
 		preferences.start_choice = "airborne" # D6e-R4: the former explicit choice is Home's airborne start
 	if home_scene != null:
 		home_scene.request_aircraft(id, home.livery_id)
-	_report_selection_save(Preferences.save_to(preferences_path, preferences, true))
+	_save_home_selection(true)
 	home.set_stock_selection_notice(Preferences.retained_aircraft(preferences))
 	return true
 
@@ -1436,7 +1441,7 @@ func set_vehicle(id: String) -> bool:
 	home.set_livery(_home_paint_for(id, home.livery_choices()))
 	if home_scene != null:
 		home_scene.request_aircraft(id, home.livery_id)
-	_report_selection_save(Preferences.save_to(preferences_path, preferences))
+	_save_home_selection()
 	home.set_stock_selection_notice(Preferences.retained_aircraft(preferences))
 	return true
 
@@ -1488,14 +1493,14 @@ func set_livery(livery: String) -> void:
 			preferences.vehicle_skins = skins
 			if home_scene != null:
 				home_scene.request_aircraft(vehicle, resolved)
-			_report_selection_save(Preferences.save_to(preferences_path, preferences))
+			_save_home_selection()
 			return
 		if resolved.is_empty():
 			return
 		preferences.airship_skin = resolved
 		if home_scene != null:
 			home_scene.request_aircraft(vehicle, resolved)
-		_report_selection_save(Preferences.save_to(preferences_path, preferences))
+		_save_home_selection()
 		return
 	var id: String = home.aircraft_id
 	var liveries: Dictionary = preferences.get("liveries", {}).duplicate()
@@ -1506,7 +1511,7 @@ func set_livery(livery: String) -> void:
 	preferences.liveries = liveries
 	if home_scene != null:
 		home_scene.request_aircraft(id, home.livery_id)
-	_report_selection_save(Preferences.save_to(preferences_path, preferences))
+	_save_home_selection()
 
 
 func open_livery_picker(from: Control = null) -> void:
@@ -1517,8 +1522,20 @@ func open_livery_picker(from: Control = null) -> void:
 	if choices.size() < 2 and not custom_skins: return
 	var dialog := LiveryPicker.new(choices, home.livery_id, tr(VehicleRoster.short_name(vehicle_id)), home.livery_preview_cache, home.theme, custom_skins,
 		preferences.paint_favorites.get(vehicle_id))
+	if home_scene != null and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id:
+		dialog.set_preview_state(home_scene.preview_state())
+	dialog.set_save_error(_selection_save_error)
+	dialog.save_retry_requested.connect(func() -> void:
+		if not _loading_active and screens.top() == dialog and home != null \
+				and home.selected_id() == vehicle_id and _selection_save_error != OK:
+			_save_home_selection())
+	dialog.retry_requested.connect(func() -> void:
+		if not _loading_active and screens.top() == dialog and home != null and home.selected_id() == vehicle_id and home_scene != null \
+				and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id \
+				and home_scene.preview_state() == "failed":
+			home_scene.request_aircraft(vehicle_id, home.livery_id))
 	dialog.favorite_changed.connect(func(id: Variant) -> void:
-		if home == null or home.selected_id() != vehicle_id:
+		if _loading_active or screens.top() != dialog or home == null or home.selected_id() != vehicle_id:
 			return
 		if id == null:
 			preferences.paint_favorites.erase(vehicle_id)
@@ -1526,12 +1543,14 @@ func open_livery_picker(from: Control = null) -> void:
 			# The picker emits the current card, whose factory ID can differ from its runtime ID.
 			preferences.paint_favorites[vehicle_id] = home.livery_id
 		dialog.set_favorite(preferences.paint_favorites.get(vehicle_id))
-		_report_selection_save(Preferences.save_to(preferences_path, preferences)))
+		_save_home_selection())
 	dialog.close_requested.connect(close_livery_picker)
 	dialog.create_skin_requested.connect(open_skin_tools)
 	dialog.load_skin_requested.connect(open_skin_tools.bind(true))
 	dialog.selected.connect(func(id: String) -> void:
 		# UI-40c: try-on — the paint applies at once and the panel stays open beside the model.
+		if _loading_active or screens.top() != dialog:
+			return
 		if home == null or home.selected_id() != vehicle_id:
 			close_livery_picker()
 			return
@@ -1571,14 +1590,22 @@ func open_skin_tools(load_file := false) -> void:
 
 ## UI-32 (UI-30 F8): a selection keeps Home's note (failure debrief, launch rejection) unless saving it failed;
 ## a later successful save clears only its own error.
-func _report_selection_save(err: Error) -> void:
+func _save_home_selection(commit_aircraft := false) -> void:
+	# A later paint/favorite save can also finish a previously refused explicit aircraft selection.
+	var replace_retained := commit_aircraft or _retry_commit_aircraft
+	var err := Preferences.save_to(preferences_path, preferences, replace_retained)
+	if err == OK and _retry_commit_aircraft:
+		home.set_stock_selection_notice(Preferences.retained_aircraft(preferences))
+	_retry_commit_aircraft = err != OK and replace_retained
+	if err == OK and _selection_save_error == OK:
+		return
+	_selection_save_error = err
 	if err != OK:
 		_menu_feedback(&"reject")
-		_selection_save_failed = true
-		home.set_note(tr("Could not save settings (error %d).") % err)
-	elif _selection_save_failed:
-		_selection_save_failed = false
-		home.set_note("")
+	home.set_note(tr("Could not save settings (error %d).") % err if err != OK else "")
+	var picker := screens.get_screen("liveries") as LiveryPicker
+	if picker != null:
+		picker.set_save_error(err)
 
 
 func _connect_home_preview(scene: Node3D) -> void:
@@ -1603,7 +1630,11 @@ func _connect_home_preview(scene: Node3D) -> void:
 func _on_home_preview_state(id: String, state: String, scene: Node3D) -> void:
 	if scene == home_scene and home != null and home.selected_id() == id:
 		_wake_home_idle_cap()
+		_on_home_launch_setup_changed() # Start the quiet period after this choice is visible.
 		home.set_preview_state(state)
+		var picker := screens.get_screen("liveries") as LiveryPicker
+		if picker != null and scene.requested_livery == home.livery_id:
+			picker.set_preview_state(state)
 		if state == "failed":
 			_menu_feedback(&"reject")
 
@@ -1667,7 +1698,7 @@ func set_wind_preset(id: String) -> bool:
 			return false
 		preferences.weather_config = _custom_wind.duplicate(true) # exactly as the player left it
 		home.set_weather_config(weather_for_aircraft(selected_aircraft, _custom_wind))
-		_report_selection_save(Preferences.save_to(preferences_path, preferences))
+		_save_home_selection()
 		return true
 	var applied: Dictionary = WindPresets.apply(shown, id)
 	if applied.is_empty():
@@ -1677,7 +1708,7 @@ func set_wind_preset(id: String) -> bool:
 		home.custom_wind_available = true
 	preferences.weather_config = _weather_keeping_saved_turbulence(selected_aircraft, applied).duplicate(true)
 	home.set_weather_config(weather_for_aircraft(selected_aircraft, applied))
-	_report_selection_save(Preferences.save_to(preferences_path, preferences))
+	_save_home_selection()
 	return true
 
 
@@ -5418,7 +5449,7 @@ func set_landscape(id: String) -> bool:
 	home.set_landscape(id)
 	home.reapply_start_preference()
 	preferences.landscape = id
-	_report_selection_save(Preferences.save_to(preferences_path, preferences))
+	_save_home_selection()
 	return true
 
 
@@ -5598,6 +5629,8 @@ func _commit_app_quit() -> void:
 	if not renderer_guard_path.is_empty():
 		RendererGuard.confirm(renderer_guard_path) # a clean quit proves the renderer survived
 	_home_preparation_quit_pending = true
+	if is_instance_valid(home_scene):
+		home_scene.suspend_preview()
 	await shutdown_home_flight_preparation()
 	if not is_inside_tree():
 		return

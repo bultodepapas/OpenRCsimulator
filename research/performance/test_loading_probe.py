@@ -468,6 +468,45 @@ def run_live_evidence(engine: str, folder: Path, profile: Path) -> None:
     print("PASS real Home Fly evidence across two headless cycles", flush=True)
 
 
+def check_switch_options(engine, folder):
+    fixture = folder / "switch.jsonl"
+    output = folder / "switch-output.json"
+    rows = [
+        dict(seq=0, action="setup", vehicle="jensen-das-ugly-stik-60", skin=""),
+        dict(seq=1, action="next", vehicle="stik-electric-6s", skin=""),
+    ]
+
+    private_profile = str(output) + ".profile"
+    env = dict(os.environ, APPDATA=private_profile, LOCALAPPDATA=private_profile, XDG_DATA_HOME=private_profile)
+
+    def reject(schedule, expected, *options):
+        source = schedule if isinstance(schedule, str) else "".join(json.dumps(row) + "\n" for row in schedule)
+        fixture.write_text(source, encoding="utf-8")
+        result = subprocess.run([engine, "--headless", "--path", str(ROOT / "app"),
+                                 "--audio-driver", "Dummy", "--script", str(PROBE), "--",
+                                 "--output=" + str(output), "--switch-cases=" + str(fixture),
+                                 *options], env=env, capture_output=True, text=True, timeout=30)
+        log = result.stdout + result.stderr
+        assert result.returncode == 1 and expected in log, log
+        assert "SCRIPT ERROR:" not in log and "Error parsing JSON" not in log, log
+        assert not output.exists() and not Path(str(output) + ".frames").exists()
+        assert not list(Path(private_profile).rglob("switch-session"))
+
+    reject(rows, "require a rendered viewport", "--switch-interval-ms=50", "--switch-capture")
+    reject("not-json\n", "Invalid switch schedule row 0")
+    reject([rows[0], dict(rows[1], seq=0)], "Invalid switch schedule row 1")
+    reject([rows[0], dict(rows[1], vehicle="mt8-bisonte")], "Arrow target does not match")
+    reject([rows[0], dict(rows[1], action="launch")], "Unknown switch action")
+    reject([rows[0], dict(rows[1], vehicle="missing")], "Invalid switch schedule row 1")
+    if sys.platform != "darwin":  # Mac profiles require a disposable checkout with its own override.cfg.
+        reject([rows[0], dict(rows[1], skin="missing_stock")], "Unknown effective stock paint at row 1")
+        reject([rows[0], dict(rows[1], vehicle="f4u-corsair-250", action="row", skin="midnight")],
+               "Unknown effective stock paint at row 1")  # Named factory card normalizes to "" at runtime.
+        reject(rows + [dict(rows[0], seq=2, action="row", skin="silver_ace")],
+               "Revisited vehicle does not retain its last paint at row 2")
+    print("PASS switch schedule admission and rendered-only boundary", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path)
@@ -522,6 +561,8 @@ def main():
         assert rejected.returncode == 1
         assert output.read_bytes() == b"existing report" and settings.read_bytes() == b"existing settings"
         print("PASS existing files preserved")
+
+        check_switch_options(engine, folder)
 
         diagnostic_output = folder / "headless-diagnostics.json"
         rejected = subprocess.run([engine, "--headless", "--path", str(ROOT / "app"), "--audio-driver",

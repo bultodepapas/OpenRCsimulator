@@ -7,6 +7,7 @@ var _broker: WeakRef
 var _home: WeakRef
 var _home_id := 0
 var _drawn := false
+var _browsing := false
 var _stable_since_msec := 0
 var _intent := ""
 var _scene_job: Node
@@ -63,6 +64,13 @@ func mark_home_drawn() -> void:
 	_drawn = true
 
 
+## The Vehicles page and paint gallery can stay open longer than the normal quiet delay.
+func set_browsing(active: bool) -> void:
+	if active != _browsing:
+		_browsing = active
+		intent_changed()
+
+
 func intent_changed() -> void:
 	_stable_since_msec = Time.get_ticks_msec()
 
@@ -79,7 +87,7 @@ func tick(eligible: bool, preview_pending: bool, path: String, aircraft_id: Stri
 	# selected aircraft previews replace one another. No second scene cache is held here.
 	if _scene_attempted and is_instance_valid(broker):
 		broker.retained(FLIGHT_SCENE)
-	if not eligible or not _drawn or preview_pending or Time.get_ticks_msec() - _stable_since_msec < delay_msec:
+	if not eligible or _browsing or not _drawn or preview_pending or Time.get_ticks_msec() - _stable_since_msec < delay_msec:
 		return
 	var app: Node = _app.get_ref() if _app != null else null
 	if not is_instance_valid(broker) or not is_instance_valid(app) or broker.is_busy() or scene_busy():
@@ -153,9 +161,8 @@ func shutdown() -> void:
 	_stopping = true
 	if _trim_owned and trim_abandon.is_valid():
 		trim_abandon.call()
-	var broker: Node = _broker.get_ref() if _broker != null else null
-	if is_instance_valid(broker):
-		broker.discard_queued_request()
+	# This owner stops speculation. The foreground owner keeps its queued selection
+	# through the drain, or cancels its own callback on launch, quit or detachment.
 
 
 func _process(_delta: float) -> void:

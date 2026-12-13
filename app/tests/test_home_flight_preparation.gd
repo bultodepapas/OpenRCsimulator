@@ -13,6 +13,8 @@ class FixedWingHome extends "res://ui/screen.gd":
 	var activity_id := ""
 	var aircraft_id: String = preload("res://app_state/aircraft_catalog.gd").DEFAULT_ID
 	var battery_mode := "ideal"
+	var vehicles_open := false
+	func browsing_vehicles() -> bool: return vehicles_open
 
 class SettledPreview extends Node3D:
 	var preview_pending := false
@@ -135,6 +137,13 @@ func _run() -> void:
 	for _frame in 600:
 		app._tick_home_flight_preparation()
 	_check("600 eligible Home frames build zero diagnostic snapshots", counted.eligible_ticks == 600 and counted.reads == 0)
+	app.home.vehicles_open = true
+	app._tick_home_flight_preparation()
+	_check("Vehicles browsing suspends new flight preparation", counted._browsing and counted.eligible_ticks == 600)
+	app.home.vehicles_open = false
+	app._tick_home_flight_preparation()
+	_check("returning to Flight restarts its quiet period", not counted._browsing and counted.eligible_ticks == 601
+		and Time.get_ticks_msec() - counted._stable_since_msec < 100)
 	var first: Dictionary = app.home_flight_preparation
 	first.trim_cache.clear()
 	counted.mark_home_drawn()
@@ -174,6 +183,20 @@ func _run() -> void:
 	_check("adopted scene drains while latest Fly resource waits", _callbacks == ["Fly resource"] and broker.retained(prep.FLIGHT_SCENE) != null)
 	_check("one result shares existing two-resource bound", broker._resources.size() <= 2 and prep.snapshot().scene_completed == 1 and prep.snapshot().scene_adopted == 1)
 	prep.shutdown()
+	f.host.queue_free()
+	await _frames()
+
+	# Workshop drains speculation while the same Home still owns the selected preview.
+	f = _new_fixture()
+	prep = f.prep
+	prep.mark_home_drawn()
+	prep.tick(true, false, "A", "A")
+	var entered := await _wait_started(f.gate)
+	f.broker.request("", _ready_callback.bind("Home after drain"))
+	prep.shutdown()
+	f.gate.release.post()
+	await _wait_drained(prep)
+	_check("draining speculation delivers the last foreground selection", entered and _callbacks == ["Fly resource", "Home after drain"])
 	f.host.queue_free()
 	await _frames()
 

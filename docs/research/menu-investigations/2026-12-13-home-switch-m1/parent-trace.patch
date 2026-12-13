@@ -1,0 +1,38 @@
+--- a/app/ui/home_scene.gd
++++ b/app/ui/home_scene.gd
+@@ -66,0 +67,2 @@
++## Optional loading probe. Each event marks the start of a selection stage on the main thread.
++signal preview_stage(generation: int, stage: String)
+@@ -363,0 +366 @@
++		_trace_preview_stage(_preview_generation, "retained_commit")
+@@ -368,0 +372 @@
++	_trace_preview_stage(_preview_generation, "feedback_wait")
+@@ -370,0 +375,5 @@
++
++
++func _trace_preview_stage(generation: int, stage: String) -> void:
++	if preview_stage.has_connections():
++		preview_stage.emit(generation, stage)
+@@ -468,0 +478 @@
++		_trace_preview_stage(generation, "resource_lookup")
+@@ -469,0 +480 @@
++		_trace_preview_stage(generation, "resource_wait")
+@@ -480,0 +492 @@
++	_trace_preview_stage(generation, "resource_ready")
+@@ -564,0 +577,2 @@
++	if preview_geometry.busy():
++		_trace_preview_stage(generation, "worker_wait")
+@@ -567,0 +582 @@
++	_trace_preview_stage(generation, "build")
+@@ -574,0 +590 @@
++	_trace_preview_stage(generation, "after_build_wait")
+@@ -578,0 +595 @@
++	_trace_preview_stage(generation, "pose")
+@@ -588,0 +606 @@
++	_trace_preview_stage(generation, "after_pose_wait")
+@@ -592,0 +611 @@
++	_trace_preview_stage(generation, "geometry")
+@@ -596,0 +616 @@
++		_trace_preview_stage(generation, "night_fit")
+@@ -608,0 +629 @@
++	_trace_preview_stage(generation, "commit")
