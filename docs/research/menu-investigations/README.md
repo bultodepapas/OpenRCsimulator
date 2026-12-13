@@ -1,5 +1,9 @@
 # Investigaciones para la entrada y los menús de OpenRC
 
+## UI-05 / UI-39 · Vehicle switching on Home, 2026-12-13
+
+[Selection path, stock asset counts and cache replay](2026-12-13-vehicle-switching.md) covers first visits, eviction and waits behind unrelated work. [Implementation plan](../../plans/instant-home-vehicle-switching.md)
+
 ## UI-34c / VQ-07h · Home, Workshop and paused flight, 2026-12-12
 
 The menu investigation covers interrupted resolution trials, hidden UI updates, activity handoffs, and the cost of drawing a settled world. [Implementation and target-host evidence](2026-12-12-menu-performance/README.md)
