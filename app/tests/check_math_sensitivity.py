@@ -486,11 +486,14 @@ def main() -> int:
         root = Path(temporary)
         variants: dict[str, dict] = {}
         for name, mutation in (("baseline", "none"), ("direct_builtin", "direct"),
-                               ("ulp", "ulp"), ("branch_mutation", "branch")):
+                               ("branch_mutation", "branch"), ("ulp", "ulp")):
             project = root / name
             make_copy(APP_ROOT, project, mutation)
             result_path = root / f"{name}.json"
             variants[name] = run_probe(project, godot, result_path)
+            # Only the ULP project runs a second probe below.
+            if mutation != "ulp":
+                shutil.rmtree(project)
 
         baseline = variants["baseline"]
         direct_builtin = variants["direct_builtin"]
