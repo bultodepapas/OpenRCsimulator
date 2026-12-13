@@ -81,6 +81,7 @@ func _run() -> void:
 	_check("shutdown drains without callback", not completions.has("shutdown"))
 	await _warm_resources(paths)
 	await _paint_resources(paths)
+	await _parallel_idle(paths)
 	await _burst_builds()
 	_check_costs()
 	_check_idle_budget()
@@ -186,6 +187,38 @@ func _paint_resources(paths: Array[String]) -> void:
 		and completions == ["selected", "replacement"])
 
 
+func _parallel_idle(paths: Array[String]) -> void:
+	var inputs := SizedInputs.new()
+	inputs.capacity = 4
+	inputs.price = 64 * Dependencies.MIB
+	inputs._worker_slots = 3
+	completions.clear()
+	inputs.begin(PackedStringArray(paths), _complete.bind("wide"), false, true)
+	_check("stable idle starts three reads and reserves their combined cost",
+		inputs.stats().active_jobs == 3 and inputs.stats().reserved_bytes == 3 * inputs.price)
+	inputs.cancel_warm(false)
+	inputs.begin(PackedStringArray([paths[0], paths[3]]), _complete.bind("click"), true)
+	_check("a click takes one matching token and the free slot",
+		inputs.stats().promotions == 1 and inputs.stats().started == 4
+		and inputs.stats().retained_bytes + inputs.stats().reserved_bytes == 4 * inputs.price)
+	var deadline := Time.get_ticks_msec() + 10000
+	while inputs.busy() and Time.get_ticks_msec() < deadline:
+		await process_frame
+		inputs.poll()
+	_check("paid inputs survive navigation without delivering obsolete callbacks",
+		completions == ["click"] and inputs.stats().retained_items == 4 and inputs.stats().reserved_bytes == 0)
+	inputs.clear(true)
+	inputs.begin(PackedStringArray(paths), _complete.bind("closing"), false, true)
+	inputs.cancel_warm(true)
+	inputs.drain_on_exit()
+	_check("teardown discards all parallel work", inputs.stats().retained_items == 0
+		and inputs.stats().reserved_bytes == 0 and completions == ["click"])
+	inputs._worker_slots = 1
+	inputs.begin(PackedStringArray(paths), _complete.bind("small"), false, true)
+	_check("small worker pools keep serial predictions", inputs.stats().active_jobs == 1)
+	inputs.drain_on_exit()
+
+
 func _burst_builds() -> void:
 	var broker: Node = load("res://ui/home_preview_resources.gd").new()
 	root.add_child(broker)
@@ -250,9 +283,12 @@ func _check_idle_budget() -> void:
 		Dependencies.budget(memory, integrated, 0) == Dependencies.BYTE_LIMIT
 		and Dependencies.budget(memory, {}, MIB) == Dependencies.BYTE_LIMIT)
 	_check("idle capacity is bounded by shared memory and graphics headroom",
-		Dependencies.budget(memory, integrated, 1024 * MIB) == Dependencies.IDLE_LIMIT
+		Dependencies.budget(memory, integrated, 1024 * MIB) == 1536 * MIB
 		and Dependencies.budget(memory, integrated, 4096 * MIB) == 0
 		and Dependencies.budget(memory, discrete, 3072 * MIB) == 256 * MIB)
+	_check("large adapters cannot spend all of system memory",
+		Dependencies.budget({available = 24000 * MIB, physical = 32768 * MIB},
+			{"matched": true, "class": "discrete", "vram_gb": 16}, MIB) == Dependencies.IDLE_LIMIT)
 	memory.available = 200 * MIB
 	_check("system pressure suspends new work", Dependencies.budget(memory, integrated, MIB) == 0)
 	var inputs := SizedInputs.new()

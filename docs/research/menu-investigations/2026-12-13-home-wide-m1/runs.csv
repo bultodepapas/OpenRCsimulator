@@ -1,0 +1,14 @@
+run,waiting_on,home_ms,staged,idle_frames,idle_p95_ms,idle_max_ms,over_40_ms,scenes,last_scene_observed_ms,resources,estimated_mib,peak_sampled_video_mib,peak_idle_jobs,jobs_at_end,sum_draw_ms,retained_scenes
+control-still1,jensen-das-ugly-stik-60,7273.7,2,345,24.9,68.6,3,5,5308,17,1021.9,1312.5,1,0,1976.54,guaro3d-twin-porter extra-300-electric timber ion_r5 MT8_Bisonte
+pass-still1,jensen-das-ugly-stik-60,8181.2,2,329,28.498,71.58,7,7,4890,19,1359.7,1312.5,3,0,2376.38,guaro3d-twin-porter extra-300-electric timber moonrunner_x99 ion_r5 historico MT8_Bisonte
+control-still2,jensen-das-ugly-stik-60,7600.0,2,347,24.866,67.041,4,5,5304,17,1021.9,1312.5,1,0,2168.94,guaro3d-twin-porter extra-300-electric timber ion_r5 MT8_Bisonte
+pass-still2,jensen-das-ugly-stik-60,7666.4,2,342,26.247,50.397,4,7,4347,19,1359.7,1312.5,3,0,2295.19,guaro3d-twin-porter extra-300-electric timber moonrunner_x99 ion_r5 historico MT8_Bisonte
+control-options1,stik-electric-6s,7552.5,2,287,24.616,39.635,0,1,40,6,145.6,1120.5,0,0,2563.06,guaro3d-twin-porter
+pass-options1,stik-electric-6s,7707.4,2,270,29.27,57.479,6,7,3679,15,1327.7,1376.5,1,0,2257.81,guaro3d-twin-porter extra-300-electric timber moonrunner_x99 ion_r5 historico MT8_Bisonte
+control-options2,stik-electric-6s,7458.0,2,284,24.82,39.589,0,1,40,6,145.6,1088.5,0,0,2658.95,guaro3d-twin-porter
+pass-options2,stik-electric-6s,7577.2,2,279,28.982,50.077,4,7,3500,19,1359.7,1312.5,3,0,1990.13,guaro3d-twin-porter extra-300-electric timber moonrunner_x99 ion_r5 historico MT8_Bisonte
+control-second1,stik-electric-6s,7458.2,2,297,27.413,69.598,3,5,3247,17,1021.9,1312.5,1,0,2128.73,guaro3d-twin-porter extra-300-electric timber ion_r5 MT8_Bisonte
+pass-second1,stik-electric-6s,8251.2,2,293,27.59,61.107,5,7,2216,19,1359.7,1312.5,3,0,2325.45,guaro3d-twin-porter extra-300-electric timber moonrunner_x99 ion_r5 historico MT8_Bisonte
+control-gallery1,jensen-das-ugly-stik-60,7103.7,2,302,25.381,43.231,1,0,,15,426.0,1216.5,1,0,427.74,
+pass-gallery1,jensen-das-ugly-stik-60,7684.2,2,298,26.222,54.912,2,5,1831,29,1343.5,1344.5,3,0,357.59,extra-300-electric guaro3d-twin-porter timber ion_r5 MT8_Bisonte
+pass-families,moonrunner-x99,5956.6,0,290,25.426,49.873,3,6,3975,29,1375.8,1280.5,3,0,1367.12,ion_r5 hx-700 cromo-carbono-azul MT8_Bisonte guaro3d-twin-porter timber

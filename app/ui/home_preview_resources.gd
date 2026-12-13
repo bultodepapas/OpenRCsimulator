@@ -71,16 +71,18 @@ static func home_path_for(id: String, paint := "", common_only := false) -> Stri
 
 ## Predict only immutable stock inputs. An unknown paint may use a GLB only when
 ## every appearance shares that asset. No custom inventory or selection history is read.
-func warm_vehicle(id: String, paint: String, completed: Callable, paint_known := true, idle := false) -> bool:
+func warm_vehicle(id: String, paint: String, completed: Callable, paint_known := true, idle := false, part: StringName = &"all") -> bool:
 	if not completed.is_valid() or not Roster.has(id) or _admissions_paused or not _active_path.is_empty() \
 			or not _vehicle_callback.is_null() or not _queued_callback.is_null():
 		return false
-	var family := _paint_family(id)
-	var paths := VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
-	var scene := home_path_for(id, paint if paint_known else "", not paint_known)
+	var paths := PackedStringArray()
+	if part != &"scene":
+		var family := _paint_family(id)
+		paths = VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
+	var scene := "" if part == &"maps" else home_path_for(id, paint if paint_known else "", not paint_known)
 	if not scene.is_empty() and not _resources.has(scene):
 		paths.insert(0, scene)
-	if paths.is_empty() and scene.is_empty() and not paint_known:
+	if paths.is_empty() and scene.is_empty() and (idle or not paint_known):
 		return false
 	_dependencies.begin(paths, completed, false, idle)
 	set_process(is_busy())
@@ -88,8 +90,10 @@ func warm_vehicle(id: String, paint: String, completed: Callable, paint_known :=
 
 
 func trim_warm(suspended := false) -> void:
-	if not _dependencies.busy() and _dependencies.stats().retained_items > 0:
-		_dependencies.trim(suspended)
+	if suspended:
+		_dependencies.suspend()
+	elif not _dependencies.busy() and _dependencies.stats().retained_items > 0:
+		_dependencies.trim()
 
 
 func warm_stats() -> Dictionary:

@@ -11,7 +11,7 @@ class Broker extends Node:
 	var trims := 0
 	func trim_warm(_suspended := false) -> void:
 		trims += 1
-	func warm_vehicle(vehicle: String, paint: String, callback: Callable, known: bool, idle: bool) -> bool:
+	func warm_vehicle(vehicle: String, paint: String, callback: Callable, known: bool, idle: bool, _part: StringName) -> bool:
 		calls.append([vehicle, paint, known])
 		if idle: idle_calls.append(vehicle)
 		delivery = callback
@@ -54,6 +54,7 @@ func _initialize() -> void:
 	stream.stop(broker, true)
 	expect(stream.ready.is_empty(), "Stopping drops all construction candidates")
 	_check_idle()
+	_check_variants()
 	var paints := Paints.new("", false)
 	var choices := [{id = "factory"}, {id = "red"}]
 	var state: int = paints._rng.state
@@ -129,4 +130,34 @@ func _check_idle() -> void:
 	stream.suspend(broker, 22200)
 	stream.suspend(broker, 22220)
 	expect(broker.trims == 2, "Suspension trims promptly and avoids per-frame pressure checks")
+	broker.free()
+
+
+func _check_variants() -> void:
+	var stock := [{id = "stock"}, {id = "red"}, {id = "blue"}]
+	var queue := []
+	Stream.queue_variants(queue, "plane", "", stock, false)
+	Stream.queue_variants(queue, "airship", "red", stock, true)
+	Stream.queue_variants(queue, "current", "red", stock, false, true)
+	var visits := []
+	while not queue.is_empty():
+		var variant := Stream.next_variant(queue)
+		if not variant.is_empty():
+			visits.append(variant.vehicle + "/" + variant.paint)
+	expect(visits == ["current/", "plane/red", "airship/stock", "current/blue", "plane/blue", "airship/blue"],
+		"Rotate through stock variants without repeating the predicted paint or conflating activity defaults")
+	Stream.queue_variants(queue, "unknown", null, stock, false)
+	expect(Stream.next_variant(queue).paint == "" and Stream.next_variant(queue).paint == "red"
+		and Stream.next_variant(queue).paint == "blue" and queue.is_empty(), "An unknown selection still allows the final stock sweep")
+	var stream := Stream.new()
+	var broker := Broker.new()
+	var target := func(cursor: Dictionary) -> Dictionary:
+		var index := int(cursor.get("index", 0))
+		cursor.index = index + 1
+		return {vehicle = str(index), paint = "", known = true} if index < 52 else {}
+	for i in 55:
+		stream.tick(broker, "large", target, 500 * i, 0)
+		if not stream.settled(): broker.delivery.call(true)
+	expect(stream.settled() and broker.calls.size() == 52, "The producer can finish a gallery larger than 32 choices")
+	stream.stop(broker, true)
 	broker.free()

@@ -667,35 +667,41 @@ func _frame_generation_bind_flight() -> void:
 		owner.get_ref().call("bind_simulation", current_session.get("sim"))
 
 
-## Share the selection broker. Resolve only the next candidate when the
-## stream admits it, after focus settles and foreground preparation yields.
+## Passive dialogs keep Home's resource queue alive. A settings screen
+## opened over a paused flight must never restart menu work.
+func _home_stream_visible() -> bool:
+	if not has_home or not is_instance_valid(home) or screens.get_screen("home") != home:
+		return false
+	for id: String in ["home", "liveries", "settings", "controls", "help", "telemetry_info", "statistics"]:
+		if screens.is_top(id):
+			return true
+	return false
+
+
 func _tick_preview_stream() -> void:
 	if not home_preview_lookahead or not is_instance_valid(_home_preview_resources) or home_build_pending:
 		return
 	var now := Time.get_ticks_msec()
 	if now < _next_preview_poll_msec:
 		return
-	_next_preview_poll_msec = now + 60
-	if not has_home or not (screens.is_top("home") or screens.is_top("liveries")) or not _dynamic_resolution_window_ready():
+	_next_preview_poll_msec = now + 40
+	if not _home_stream_visible() or not _dynamic_resolution_window_ready():
 		_preview_stream.suspend(_home_preview_resources, now)
 		return
 	if _loading_active or _quit_audio_pending or _home_prefetch_suspended \
-			or not is_instance_valid(home_scene) or home == null or home_scene.preview_pending or home_scene.presentation_pending \
+			or not is_instance_valid(home_scene) or home_scene.preview_pending or home_scene.presentation_pending \
 			or (is_instance_valid(_home_flight_preparation) and _home_flight_preparation.work_pending()):
 		_preview_stream.stop(_home_preview_resources)
 		return
 	var vehicle: String = home.selected_id()
 	if screens.is_top("liveries"):
 		var picker: LiveryPicker = screens.top() as LiveryPicker
-		var index := picker.preview_card() if picker != null else -1
-		if index < 0:
-			_preview_stream.stop(_home_preview_resources)
-			return
+		var index := maxi(0, picker.preview_card()) if picker != null else 0
 		var paint_key := "%d|%s|%d|%s" % [picker.get_instance_id(), vehicle, index, home.livery_id]
 		_preview_stream.tick(_home_preview_resources, paint_key, _next_gallery_target.bind(vehicle, index), now)
 	else:
-		var focus: String = home.preview_row()
-		var direction: int = home.focused_arrow()
+		var focus: String = home.preview_row() if screens.is_top("home") else ""
+		var direction: int = home.focused_arrow() if screens.is_top("home") else 0
 		if direction == 0: direction = home.preview_direction
 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
 		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
@@ -705,32 +711,71 @@ func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Di
 	if cursor.is_empty():
 		cursor.choices = home.livery_choices()
 		cursor.offset = 0
+		cursor.cards = 0
+		cursor.roster = {}
+		cursor.vehicle_turn = false
+	# Give the focused cards first access, then share time and memory
+	# between the gallery and the rest of the roster.
+	if cursor.vehicle_turn:
+		cursor.vehicle_turn = false
+		var target := _next_roster_target(cursor.roster, vehicle, home.preview_direction, "", true)
+		if not target.is_empty():
+			return target
 	var choices: Array = cursor.choices
 	while cursor.offset < choices.size():
 		var card := (index + int(cursor.offset)) % choices.size()
 		cursor.offset += 1
 		var paint := str(choices[card].id) if card != 0 or VehicleRoster.is_activity(vehicle) else ""
 		if paint != home.livery_id and not CustomSkin.is_custom_id(paint) and not home_scene.preview_cached(vehicle, paint):
+			cursor.cards += 1
+			cursor.vehicle_turn = cursor.cards >= HomePreviewStream.NEAR_TARGETS
 			return {vehicle = vehicle, paint = paint, known = true}
-	return {}
+	return _next_roster_target(cursor.roster, vehicle, home.preview_direction, "", true)
 
 
-func _next_roster_target(cursor: Dictionary, current: String, direction: int, focused: String) -> Dictionary:
+func _next_roster_target(cursor: Dictionary, current: String, direction: int, focused: String, gallery := false) -> Dictionary:
 	if cursor.is_empty():
 		cursor.rng = _home_paints.lookahead_rng()
 		cursor.remaining = VehicleRoster.ids().size()
 		cursor.vehicle = focused if not focused.is_empty() else VehicleRoster.step(current, direction)
-	while cursor.remaining > 0 and not cursor.vehicle.is_empty() and cursor.vehicle != current:
+		cursor.near = 0 if gallery else HomePreviewStream.NEAR_TARGETS
+		cursor.maps = []
+		cursor.variants = []
+	while cursor.remaining > 0 and not cursor.vehicle.is_empty():
 		cursor.remaining -= 1
 		var vehicle: String = cursor.vehicle
 		cursor.vehicle = VehicleRoster.step(vehicle, direction)
+		if vehicle == current:
+			continue
 		var activity := VehicleRoster.is_activity(vehicle)
 		var choices: Array = VehicleRoster.skin_choices(vehicle) if activity else AirplaneBuilder.stock_livery_choices(vehicle)
 		var paint: Variant = _home_paints.peek_stock(vehicle, choices, preferences.paint_favorites.get(vehicle), not activity and CustomSkin.may_have_installed(vehicle), cursor.rng)
-		if paint == null: cursor.rng = null # An unknown inventory can consume the next random draw.
-		if paint == null or not home_scene.preview_cached(vehicle, str(paint)):
-			return {vehicle = vehicle, paint = str(paint) if paint != null else "", known = paint != null}
-	return {}
+		# Unknown paint permits common inputs now. The optional final pass
+		# can still visit the stock catalog without predicting a selection.
+		HomePreviewStream.queue_variants(cursor.variants, vehicle, paint, choices, activity)
+		if paint == null:
+			cursor.rng = null # An unknown inventory can consume the next random draw.
+		elif home_scene.preview_cached(vehicle, str(paint)):
+			continue
+		var target := {vehicle = vehicle, paint = str(paint) if paint != null else "", known = paint != null}
+		if cursor.near > 0:
+			cursor.near -= 1
+		else:
+			# Reserve space for other vehicles before a distant skin's maps.
+			cursor.maps.append(target.duplicate())
+			target.part = &"scene"
+		return target
+	if not cursor.maps.is_empty():
+		var maps: Dictionary = cursor.maps.pop_front()
+		maps.part = &"maps"
+		return maps
+	if not cursor.has("current_done"):
+		cursor.current_done = true
+		if not gallery:
+			var activity := VehicleRoster.is_activity(current)
+			var choices: Array = VehicleRoster.skin_choices(current) if activity else AirplaneBuilder.stock_livery_choices(current)
+			HomePreviewStream.queue_variants(cursor.variants, current, home.livery_id, choices, activity, true)
+	return HomePreviewStream.next_variant(cursor.variants)
 
 
 ## Use frame boundaries already owned by the startup curtain. The selected
