@@ -54,6 +54,8 @@ class Flight extends "res://main.gd":
 		report.device = RenderingServer.get_rendering_device().get_device_name()
 		report.arguments = OS.get_cmdline_user_args()
 		report.quad_azimuth_requested = OS.get_environment("OPENRC_RT_QUAD_AZIMUTH") == "1"
+		report.hit_data_requested = OS.get_environment("OPENRC_RT_HIT_DATA") == "1"
+		report.field_budget = OS.get_environment("OPENRC_RT_FIELD_BUDGET")
 		report.seed = OS.get_environment("OPENRC_CLUB_PITS_SEED")
 		report.msaa4 = get_viewport().msaa_3d == Viewport.MSAA_4X
 		report.scale_3d = get_viewport().scaling_3d_scale
@@ -106,6 +108,11 @@ class Flight extends "res://main.gd":
 			report.frames += 1
 			if every_frame or tick % 120 == 0:
 				var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+				if status.get("hit_data_available", false) != report.hit_data_requested or \
+						status.get("field_budget", "") != report.field_budget or \
+						status.get("quad_azimuth", false) != report.quad_azimuth_requested or status.get("frame_index", -1) != 0:
+					_fail_probe("Renderer startup configuration mismatch")
+					return
 				if (full and (not status.active or status.debug_flags != 3389128 or status.lit_instances <= 0 \
 						or not _ray_tracing.owns_aircraft())) or (not full and status.enabled):
 					_fail_probe("Wrong rendering mode at tick %d" % tick)
@@ -121,7 +128,9 @@ class Flight extends "res://main.gd":
 					return
 				report.samples.append({"tick": tick, "sha256": FileAccess.get_sha256(path),
 					"state": sim.state.to_byte_array().hex_encode(), "flags": status.debug_flags,
-					"lit": status.lit_instances, "baked": status.get("baked_albedo_instances", 0), "rays": rays, "view": _rig.view, "fov": _camera.fov,
+					"lit": status.lit_instances, "baked": status.get("baked_albedo_instances", 0),
+					"normal_maps": status.get("normal_map_instances", 0), "roughness_maps": status.get("roughness_map_instances", 0),
+					"rays": rays, "view": _rig.view, "fov": _camera.fov,
 					"camera": str(_camera.global_transform), "transform": var_to_bytes(_camera.global_transform).hex_encode()})
 				if runway and tick in [240, 960]:
 					# Draw the exact same accepted state for eight additional frames.

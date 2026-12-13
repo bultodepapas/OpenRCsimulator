@@ -218,4 +218,8 @@ class Flight extends "res://main.gd":
 
 
 func _initialize() -> void:
+	if not OS.get_environment("OPENRC_RT_FIELD_BUDGET").is_empty():
+		printerr("V1d requires a full-rate High reference. Unset OPENRC_RT_FIELD_BUDGET.")
+		quit(2)
+		return
 	root.add_child.call_deferred(Flight.new())
