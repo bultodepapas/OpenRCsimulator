@@ -60,6 +60,10 @@ OPENRC_SCENE_DETAIL=low "$(app/get-godot.sh)" --path app --rendering-method gl_c
 
 ## Flight path
 
+![Three pilot views of the same eastbound pass with detail crops](club-drift.jpg)
+
+The three frames show 82.5, 165 and 247.5 s from a single pilot camera. The inset in each row enlarges that frame’s balloon. The Linux OpenGL Compatibility capture on Mesa llvmpipe saved all seven requested frames and matched the headless positions. Both headless runs exited successfully. The rendered runner timed out during shutdown after saving its report and printing the success marker.
+
 One enabled Club balloon follows the horizontal wind measured by the flight weather provider. The stock field survey covers an ellipse centered 520 m north of the pilot, with north and east radii of 135 and 495 m. In a steady breeze it enters from the upwind edge. Coverage eases in and out over at most 12 seconds or 48 m. The camera can turn away, pause or change zoom while the pass follows the same accepted clock.
 
 | Menu weather | Flight path | Time across the ellipse |
