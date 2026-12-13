@@ -4,10 +4,13 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 #include "../trial.hpp"
+#include "../display.hpp"
 #include "tape_io.hpp"
 #include "shaders.hpp"
 
 #include <cstring>
+#include <future>
+#include <memory>
 #include <fstream>
 #include <optional>
 
@@ -50,6 +53,7 @@ id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library
 }
 
 struct Window {
+    DisplayOrder display;
     NSWindow* window = nil;
     CAMetalLayer* layer = nil;
     id<MTLTexture> offscreen = nil;
@@ -97,6 +101,28 @@ struct Window {
         require(drawable && drawable.texture.width == width && drawable.texture.height == height,
                 "missing drawable or changed extent");
         return drawable;
+    }
+
+    // Capture no window, command buffer or mutable frame in a late callback.
+    std::future<DisplaySample> observe(id<CAMetalDrawable> drawable) {
+        auto result = std::make_shared<std::promise<DisplaySample>>();
+        auto ready = result->get_future();
+        [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
+            result->set_value(DisplaySample{shown.drawableID, shown.presentedTime});
+        }];
+        return ready;
+    }
+
+    void confirm(unsigned stamp, NSUInteger expected, std::future<DisplaySample>& receipt) {
+        using namespace std::chrono;
+        const auto deadline = steady_clock::now() + seconds(3);
+        while (receipt.wait_for(milliseconds(2)) != std::future_status::ready) {
+            pollEvents();
+            require(steady_clock::now() < deadline,"presentation callback timeout");
+        }
+        pollEvents();
+        require((window.occlusionState & NSWindowOcclusionStateVisible) != 0, "occluded output");
+        display.confirm(std::cout, stamp, expected, receipt.get());
     }
 };
 
@@ -311,7 +337,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (dark) trial.draw.flags[2] = 1;
             host.draw(commands,frame,trial.draw,host.camera,visible ? drawable.texture : window.offscreen,actor);
             host.copy(commands,trial);
-            if (visible) [commands presentDrawable:drawable];
+            std::future<DisplaySample> receipt;
+            const auto drawableID = visible ? drawable.drawableID : 0;
+            if (visible) {
+                receipt = window.observe(drawable);
+                [commands presentDrawable:drawable];
+            }
             [commands commit];
             [commands waitUntilCompleted];
             if (commands.status != MTLCommandBufferStatusCompleted)
@@ -335,10 +366,11 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (fault == "depth") data[4] = .5f;
                 trial.check(frame,data.data(),off,dark);
             }
+            if (visible) window.confirm(stamp,drawableID,receipt);
         }
     }
-    std::cout << "PASS " << stamp << " submissions, " << (visible ? "presentation queued" : "offscreen")
-              << ", display unmeasured\n";
+    std::cout << "PASS " << stamp << " submissions, "
+              << (visible ? "Metal presentation callbacks verified" : "offscreen, display unmeasured") << '\n';
 }
 } // namespace
 

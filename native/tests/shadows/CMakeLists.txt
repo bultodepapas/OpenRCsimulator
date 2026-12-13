@@ -1,4 +1,6 @@
 add_executable(shadow_tests shadow_tests.cpp)
+add_executable(shadow_display display.cpp)
+add_test(NAME display_order COMMAND shadow_display)
 target_link_libraries(shadow_tests PRIVATE scene_v1)
 if(MSVC)
     target_compile_options(shadow_tests PRIVATE /fp:strict)
