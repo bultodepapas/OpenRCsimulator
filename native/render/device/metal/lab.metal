@@ -122,7 +122,17 @@ vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
                         const device float4* vertices [[buffer(1)]]) {
     if (d.flags.w == 5 && vertices[i].w == 8) return float4(2,2,2,1);
     if (d.flags.w == 2 && vertices[i].w == 5) return float4(2,2,2,1);
-    float3 q = projection(positionOf(vertices[i],d),d);
+    float3 p = positionOf(vertices[i],d);
+    if (d.flags.w==10) {
+        float h=p.y+d.vertices[1].z;
+        float2 xy=float2(p.x-h*d.light.x/d.light.y,.6*p.z);
+        if (d.vertices[1].z>0) {
+            xy.x=xy.x*d.vertices[2].x+d.vertices[1].z*d.vertices[2].y;
+            xy.y=p.z;
+        }
+        return clipSpace(2*(xy-d.eye.xy)*d.eye.zw,1-h/128);
+    }
+    float3 q = projection(p,d);
     return clipSpace(2*q.xy-1,q.z);
 }
 
@@ -147,22 +157,26 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
     float v = 1;
     float3 edges = cross(dfdx(in.world),dfdy(in.world));
     if (in.role == 7) {
-        float2 extent = d.vertices[1].xy;
-        float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
-        float altitude = d.vertices[1].z;
-        float2 ground = delta/float2(extent.x,(altitude > 0 ? 1.0 : 0.6)*extent.x)+d.eye.xy;
-        float size = float(map.get_width());
-        float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
-        if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
-        if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
-        if (all(texel >= 0) && all(texel < size)) {
-            float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
-            float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
-            float z = map.read(uint2(texel));
-            v = z < 1 && z < receiver ? 0 : 1;
-            if (d.flags.x) {
-                float a = aircraft.read(uint2(texel));
-                v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,d.inset.w,d.flags.w==7);
+        if (d.flags.w==9) {
+            v=aircraft.read(uint2(in.clip.xy))<1 ? 0 : 1;
+        } else {
+            float2 extent = d.vertices[1].xy;
+            float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
+            float altitude = d.vertices[1].z;
+            float2 ground = delta/float2(extent.x,(altitude > 0 ? 1.0 : 0.6)*extent.x)+d.eye.xy;
+            float size = float(map.get_width());
+            float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
+            if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
+            if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
+            if (all(texel >= 0) && all(texel < size)) {
+                float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
+                float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
+                float z = map.read(uint2(texel));
+                v = z < 1 && z < receiver ? 0 : 1;
+                if (d.flags.x) {
+                    float a = aircraft.read(uint2(texel));
+                    v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,d.inset.w,d.flags.w==7);
+                }
             }
         }
         color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);

@@ -4,7 +4,7 @@ function(device_case name mode)
     if(mode STREQUAL "section" OR mode STREQUAL "cascade")
         set(tape "${CMAKE_BINARY_DIR}/section.bin")
         set(required section_tape)
-    elseif(mode MATCHES "^phase-" OR mode STREQUAL "asset" OR mode STREQUAL "sided" OR mode STREQUAL "self" OR mode STREQUAL "apron" OR mode STREQUAL "apron-split")
+    elseif(mode STREQUAL "contact" OR mode MATCHES "^phase-" OR mode STREQUAL "asset" OR mode STREQUAL "sided" OR mode STREQUAL "self" OR mode STREQUAL "apron" OR mode STREQUAL "apron-split")
         set(tape "${STIK_ASSET}")
     elseif(mode STREQUAL "stik")
         set(tape "${SHADOW_STIK_FIXTURE}")
@@ -27,6 +27,8 @@ device_case(phase_shift phase-wire shift "Stik phase raster mismatch")
 device_case(asset asset)
 device_case(sided sided)
 device_case(self self)
+device_case(contact contact)
+device_case(contact_old contact old-map "Stik runway projection mismatch")
 device_case(apron apron)
 device_case(apron_split apron-split)
 device_case(apron_joint apron-split joint "Stik split visibility mismatch")
@@ -52,6 +54,10 @@ if(SHADOW_FLIGHT_STREAM)
     else()
         set(direct_option --present)
     endif()
+    add_test(NAME shadow_${SHADOW_DEVICE}_contact_session COMMAND Python3::Interpreter -B
+        "${PROJECT_SOURCE_DIR}/tests/shadows/contact.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+    set_tests_properties(shadow_${SHADOW_DEVICE}_contact_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
     add_test(NAME shadow_${SHADOW_DEVICE}_direct COMMAND Python3::Interpreter -B
         "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
@@ -70,7 +76,10 @@ if(SHADOW_FLIGHT_STREAM)
             add_test(NAME shadow_vk_window_pair COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
                 "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}")
-            set_tests_properties(shadow_vk_window_pair PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+            add_test(NAME shadow_vk_contact_pair COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-contact)
+            set_tests_properties(shadow_vk_window_pair shadow_vk_contact_pair PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
         endif()
     endif()
     foreach(scenario flight runway damage)
