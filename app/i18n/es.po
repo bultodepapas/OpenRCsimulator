@@ -2765,6 +2765,9 @@ msgstr "Compensación de alerones: izquierda / derecha"
 
 
 # FW-78: cloudscape selection
+msgid "Random sky at startup"
+msgstr "Cielo aleatorio al iniciar"
+
 msgid "Sky & clouds"
 msgstr "Cielo y nubes"
 

@@ -13,6 +13,7 @@ const FLASHES := ["full", "reduced", "off"]
 const FLASH_LABELS := ["Full", "Reduced", "Off"]
 var draft: Dictionary
 var preset_buttons: Dictionary = {}
+var random_on_start := CheckBox.new()
 var motion_picker: OptionButton
 var flash_picker: OptionButton
 var speed_input: SpinBox
@@ -35,6 +36,9 @@ func _init(initial: Variant = null) -> void:
 	var checked: Dictionary = SkyConfig.validate(SkyConfig.defaults() if initial == null else initial)
 	draft = checked.config if checked.ok else SkyConfig.defaults()
 	add_child(Widgets.label("Choose the cloudscape. Time and flight wind stay as selected.", "SecondaryLabel", true))
+	random_on_start.text = "Random sky at startup"
+	random_on_start.visible = false
+	add_child(random_on_start)
 	_gallery = GridContainer.new()
 	_gallery.name = "SkyGallery"
 	_gallery.columns = 2
@@ -145,17 +149,16 @@ func _notification(what: int) -> void:
 		_refresh()
 
 
+func show_startup_choice(enabled: bool) -> void:
+	random_on_start.set_pressed_no_signal(enabled)
+	random_on_start.show()
+
+
 func select_preset(id: String) -> void:
-	var next: Dictionary = SkyConfig.for_preset(id)
+	var next: Dictionary = SkyConfig.for_preset(id, draft)
 	if next.is_empty():
 		return
-	# Shape selection does not discard an explicitly chosen motion, seed or audio preference.
-	next.seed = draft.seed
-	next.motion = draft.motion if draft.motion != "legacy" or id == "classic" else "follow_wind"
-	next.wind_aloft_speed_mps = draft.wind_aloft_speed_mps
-	next.wind_aloft_from_deg = draft.wind_aloft_from_deg
-	next.flashes = draft.flashes
-	next.thunder_volume = draft.thunder_volume
+	random_on_start.set_pressed_no_signal(false)
 	draft = next
 	_refresh()
 
@@ -242,6 +245,8 @@ func read_draft() -> Dictionary:
 
 func focus_controls() -> Array[Control]:
 	var result: Array[Control] = []
+	if random_on_start.visible:
+		result.append(random_on_start)
 	for button: Button in preset_buttons.values():
 		result.append(button)
 	result.append(motion_picker)

@@ -2797,6 +2797,9 @@ msgstr "副翼微调：%+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "副翼微调：左 / 右"
 
+msgid "Random sky at startup"
+msgstr "启动时随机选择天空"
+
 msgid "Sky & clouds"
 msgstr "天空与云层"
 

@@ -2890,6 +2890,9 @@ msgstr "エルロンのトリム：%+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "エルロンのトリム：左 / 右"
 
+msgid "Random sky at startup"
+msgstr "起動時に空をランダムに選ぶ"
+
 msgid "Sky & clouds"
 msgstr "空と雲"
 

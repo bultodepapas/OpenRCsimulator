@@ -76,6 +76,9 @@ static func install(parent: Node, field: Node3D, field_data: Dictionary, seed: i
 		node.queue_free()
 		return null
 	print("fireflies: %d habitat sites" % node.site_count)
+	if OS.get_cmdline_user_args().has("--fireflies-sites"):
+		# Developer aid: the surveyed sites (x, y, z, radius, kind per site) for choosing evaluation views offline.
+		print("fireflies sites ", JSON.stringify(Array(node.sites)))
 	return node
 
 

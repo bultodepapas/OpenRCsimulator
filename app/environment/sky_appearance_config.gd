@@ -48,13 +48,13 @@ static func defaults() -> Dictionary:
 	return DEFAULTS.duplicate(true)
 
 
-static func for_preset(id: String) -> Dictionary:
+static func for_preset(id: String, initial: Dictionary = DEFAULTS) -> Dictionary:
 	var state := _catalog_state()
 	if not state.ok or not state.by_id.has(id):
 		return {}
-	var config := defaults()
+	var config := initial.duplicate(true)
 	config["preset"] = id
-	if id != "classic":
+	if id != "classic" and config.motion == "legacy":
 		config["motion"] = "follow_wind"
 	return config
 

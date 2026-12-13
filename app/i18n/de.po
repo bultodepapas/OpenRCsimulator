@@ -3150,6 +3150,9 @@ msgstr "Querrudertrimmung: %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Querrudertrimmung: links / rechts"
 
+msgid "Random sky at startup"
+msgstr "Zufälliger Himmel beim Start"
+
 msgid "Sky & clouds"
 msgstr "Himmel und Wolken"
 

@@ -73,8 +73,9 @@ const DEFAULTS := {
 	night_field_lighting = "club",
 	night_campfire = false,
 	night_field_activation = "auto",
-	# FW-78: additive visual selection. Old preferences retain the exact classic sky.
+	# FW-78: the concrete appearance is independent of the Home startup choice.
 	sky_config = SkyConfig.DEFAULTS,
+	random_sky_on_start = true,
 	# EM-09: optional injected failures are off until the player opts in.
 	failure_config = {"probability_percent": 0, "include_catastrophic": false, "notify": true},
 	# D6-TRIM-01: natural out-of-trim airframes are off until the player opts in ([trim_practice] section, additive).
@@ -94,7 +95,7 @@ const DEFAULTS := {
 
 ## Returns the preferences: the DEFAULTS keys plus `writable` (false for a newer file or an unreadable file that
 ## could not be preserved) and `note` (what happened to an unusable file, "" when all is well).
-static func load_from(path: String) -> Dictionary:
+static func load_from(path: String, starting_home := false) -> Dictionary:
 	var lock_error := PreferencesFile._acquire(path)
 	if lock_error != OK:
 		var unavailable := DEFAULTS.duplicate(true)
@@ -102,8 +103,27 @@ static func load_from(path: String) -> Dictionary:
 		unavailable.note = "Settings are in use or unavailable. Saved settings were kept."
 		return unavailable
 	var loaded := _load_locked(path)
+	if starting_home:
+		_resolve_home_sky(path, loaded)
 	PreferencesFile._release(path)
 	return loaded
+
+
+## Remember the opening sky separately so starting Home never commits unrelated preferences.
+static func _resolve_home_sky(path: String, prefs: Dictionary) -> void:
+	var history_path := path + ".last-sky"
+	var previous := FileAccess.get_file_as_string(history_path) if FileAccess.file_exists(history_path) else ""
+	if prefs.random_sky_on_start:
+		var choices := SkyConfig.EXPECTED_PRESET_IDS.duplicate()
+		choices.erase(previous)
+		var rng := RandomNumberGenerator.new()
+		var selected := SkyConfig.for_preset(choices[rng.randi_range(0, choices.size() - 1)], prefs.sky_config)
+		if not selected.is_empty():
+			prefs.sky_config = selected
+	if prefs.writable and previous != prefs.sky_config.preset:
+		var history := FileAccess.open(history_path, FileAccess.WRITE)
+		if history != null:
+			history.store_string(prefs.sky_config.preset)
 
 
 static func _load_locked(path: String) -> Dictionary:
@@ -236,8 +256,12 @@ static func _load_locked(path: String) -> Dictionary:
 	var night_field_lighting: Variant = cfg.get_value("night", "field_lighting", DEFAULTS.night_field_lighting)
 	if cfg.has_section_key("sky", "config"):
 		var checked_sky: Dictionary = SkyConfig.validate(cfg.get_value("sky", "config"))
+		# Older versions also wrote the stock classic config on unrelated saves.
+		prefs.random_sky_on_start = false
 		if checked_sky.ok:
 			prefs.sky_config = checked_sky.config
+			var random_start: Variant = cfg.get_value("sky", "random_on_start", checked_sky.config == SkyConfig.DEFAULTS)
+			prefs.random_sky_on_start = typeof(random_start) == TYPE_BOOL and random_start
 		else:
 			prefs.note = _append_note(prefs.note, "invalid sky settings; using classic clouds")
 	if typeof(night_field_lighting) == TYPE_STRING and NIGHT_FIELD_LIGHTING_CHOICES.has(night_field_lighting):
@@ -328,7 +352,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		return ERR_INVALID_DATA
 	var time_of_day: Variant = prefs.get("time_of_day", DEFAULTS.time_of_day)
 	var checked_sky: Dictionary = SkyConfig.validate(prefs.get("sky_config", SkyConfig.DEFAULTS))
-	if not checked_sky.ok:
+	if not checked_sky.ok or typeof(prefs.get("random_sky_on_start", DEFAULTS.random_sky_on_start)) != TYPE_BOOL:
 		return ERR_INVALID_DATA
 	var checked_failures: Dictionary = FailureConfig.validate(
 		prefs.get("failure_config", FailureConfig.defaults())
@@ -396,6 +420,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("night", "campfire", checked_night.options.campfire)
 	cfg.set_value("night", "field_activation", checked_night.options.field_activation)
 	cfg.set_value("sky", "config", checked_sky.config)
+	cfg.set_value("sky", "random_on_start", prefs.get("random_sky_on_start", DEFAULTS.random_sky_on_start))
 	cfg.set_value("failures", "config", checked_failures.config.duplicate(true))
 	cfg.set_value("trim_practice", "config", checked_trim.config.duplicate(true))
 	cfg.set_value("moon", "config", checked_moon.config)

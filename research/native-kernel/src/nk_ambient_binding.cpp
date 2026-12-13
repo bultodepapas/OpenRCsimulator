@@ -115,11 +115,17 @@ class OpenRCNativeAmbient : public RefCounted {
 		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"), &OpenRCNativeAmbient::configure);
 		ClassDB::bind_method(D_METHOD("configure_transfer", "identity", "weather", "view", "camera", "through_tick"),
 							 &OpenRCNativeAmbient::configure_transfer);
+		ClassDB::bind_static_method("OpenRCNativeAmbient", D_METHOD("blackbird_witness_window"),
+									&OpenRCNativeAmbient::blackbird_witness_window);
 		ClassDB::bind_method(D_METHOD("accept", "generation", "first", "last"), &OpenRCNativeAmbient::accept);
 		ClassDB::bind_method(D_METHOD("evaluate", "ticket", "view"), &OpenRCNativeAmbient::evaluate);
 	}
 
   public:
+	static Vector3 blackbird_witness_window() {
+		return {ambient_passes::witness_half_width, ambient_passes::pass_height, -ambient_passes::pass_north};
+	}
+
 	bool configure(const Ticket &id, const Dictionary &weather, const PackedVector3Array &anchors) {
 		ready_ = false;
 		// schema/session/generation/birth/feature mask/forced pass/seed/skin/detail/field
@@ -210,7 +216,7 @@ class OpenRCNativeAmbient : public RefCounted {
 		// primary camera, serial, appearance. Both payloads are returned atomically.
 		if (!ready_ || ticket.size() != 9 || ticket[0] != schema || ticket[1] != session_ || ticket[2] != generation_ ||
 			ticket[3] != field_ || ticket[4] != requested_ || ticket[6] <= 0 || ticket[8] <= 0 || ticket[5] != last_ ||
-			ticket[7] <= serial_ || v.size() != 43)
+			ticket[7] <= serial_ || (v.size() != 43 && !(fixture_ == ambient_passes::blackbird && v.size() == 49)))
 			return {};
 		for (const auto &value : v)
 			if (!std::isfinite(value))
@@ -271,6 +277,12 @@ class OpenRCNativeAmbient : public RefCounted {
 			in.moon = v[42];
 			in.wind_e = v[39];
 			in.wind_n = v[40];
+			if (fixture_ == ambient_passes::blackbird && v.size() == 49) {
+				in.listener = vec(43);
+				in.sound_speed = v[46];
+				in.witness = v[47] == 1.;
+				in.sound_allowed = v[48] == 1.;
+			}
 			const auto f = ambient_passes::sample(passes_, in);
 			draws += (f[0] > 0) + (f[1] > 0) + (f[2] > 0);
 			traffic = pack(f);
