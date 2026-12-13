@@ -1,6 +1,6 @@
-# VQ-RTL offline checks
+# VQ-RTL measurement tools
 
-Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. Neither program launches the simulator.
+Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. The Python tools run offline.
 
 ## Analytic controls
 
@@ -45,3 +45,18 @@ round,arm,workload,variant,sample,sample_id,gpu_ms
 - Exclude warmup before numbering. Use consecutive 1-based round and sample numbers. Derive each unique sample ID from actual rendered input including frame, accepted state, presentation fraction, view and seed. Match it across both arms and every round. Do not pair unrelated uncapped flights by row number. Keep live pacing separate.
 - Export positive finite milliseconds only after resolving timestamp availability, queue domain, valid bits, wrap and period. Retain the raw receipts. The tool rejects malformed, mixed, missing, shifted or duplicate records. It cannot verify hardware provenance, warmup, duration, clock synchronization, alternation or the truth of labels.
 - Evaluate `candidate_minus_control_ms.p95` per round. The tool subtracts first, ranks second, preserves negative differences and reports the cross-round range. In the [test counterexample](test_paired_cost.py) both arms have p95 of 14 ms yet the p95 difference is 10 ms because the slow frames differ. Report inconclusive runs. Never pool away a failing round.
+
+## Renderer-owned surface table (H0)
+
+Build the pinned Linux editor with the [ordered lane](../../../../tools/graphics/raytracing/README.md), then apply [the experimental H0 patch](h0-surface-table.patch) to that engine tree and rebuild with the same flags. Keep a copy of the original executable as control. The experimental patch lives outside the lane build list.
+
+Copy the F2 `project.godot`, [the parent hit-colour fixture](../r0b_hit_color_probe.gd) and [the H0 fixture](h0_surface_table_probe.gd) into a fresh directory, retaining the relative script layout. Add these lines under the existing `[rendering]` section and launch the H0 fixture with the [guarded runner](../README.md#guarded-runner), Vulkan Forward+ at 1920×1080 and a fresh output directory.
+
+```ini
+openrc/ray_tracing/scene_queries=true
+openrc/ray_tracing/surface_table_probe=true
+```
+
+The fixture toggles diagnostic bit 4. A reflected red caster should turn blue and a blue caster should turn red only when the fragment shader reads the table. The two colours trade places, one caster leaves, both leave, and two visible MultiMesh items enter alongside a regular mesh. Raising the visible batch to 4,096 should preserve ordinary packed colours for the entire 4,097-entry scene. Reducing it to two items should restore the lookup. Each capture checks the traced population, published row count, allocated table bytes or colour as applicable. Clearing the bit must release the table and restore the original reflection. For a negative control, run the same fixture on the baseline executable. To test admission on the candidate, remove the second startup setting, add `--expect-table-disabled` after the engine's `--` and require the packed colours in every frame captured.
+
+For valid-geometry F2 checks pass `--surface-validation` to the F2 script. On Vulkan, request `--gpu-validation --verbose` and retain loader output proving the Khronos layer was inserted into the Godot process. Keep the swapped-UV control in a disposable project. The [hardware record](../../../../docs/research/ray-tracing/VQ-RTL-H0/README.md) identifies the measured configurations and remaining gates.

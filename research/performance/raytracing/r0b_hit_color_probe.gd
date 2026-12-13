@@ -47,6 +47,7 @@ var _wait := 0
 var _mode := "off"
 var _modes: Array[String] = MODES.duplicate()
 var _blocker_reference := false
+var _fixed_sample_frame := -1
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _red: MeshInstance3D
@@ -76,6 +77,7 @@ func _initialize() -> void:
 			_sun_energy = clampf(float(argument.trim_prefix("--sun=")), 0.0, 4.0)
 
 	if _blocker_reference:
+		_fixed_sample_frame = 0
 		_modes.append_array(["blocked_off", "blocked_hit_color"])
 		if _sun_energy <= 0.0:
 			_failed = "--blocker-reference needs a nonzero --sun"
@@ -115,7 +117,14 @@ func _process(_delta: float) -> bool:
 			return _finish()
 	if _step >= _modes.size():
 		return _finish()
-	_mode = _modes[_step]
+	_begin_mode(_modes[_step])
+	_step += 1
+	_wait = SETTLE
+	return false
+
+
+func _begin_mode(mode: String) -> void:
+	_mode = mode
 	if _mode == "blocked_off":
 		_add_sun_blocker()
 	if _mode == "hit_color" and not _colors_set:
@@ -123,16 +132,13 @@ func _process(_delta: float) -> bool:
 		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _red.get_instance(), RED_ALBEDO)
 		RenderingServer.call(&"instance_set_openrc_rt_caster_color", _white.get_instance(), WHITE_ALBEDO)
 		_colors_set = true
-	_step += 1
-	_wait = SETTLE
-	return false
 
 
 ## The sun, samples and frame index every frame, as the application's controller does; the specular setting per mode.
 func _send_frame() -> void:
 	var toward_sun := _sun.global_transform.basis.z if _sun != null else Vector3.UP
 	# Hold patch 0018's ray rotation fixed across every arm of the blocker comparison.
-	var sample_frame := 0 if _blocker_reference else _frame
+	var sample_frame := _fixed_sample_frame if _fixed_sample_frame >= 0 else _frame
 	RenderingServer.call(&"openrc_rt_set_scene", RID(), toward_sun, 0.004625, 4, PackedVector4Array(), sample_frame)
 	var samples := 0 if _mode in ["off", "blocked_off"] else _samples
 	var hit_color := _mode in ["hit_default", "hit_color", "blocked_hit_color"]
@@ -201,7 +207,7 @@ func _build_scene() -> void:
 		"max_roughness": _max_roughness,
 		"strength": _strength,
 		"sun_energy": _sun_energy,
-		"fixed_sample_frame": 0 if _blocker_reference else null,
+		"fixed_sample_frame": _fixed_sample_frame if _fixed_sample_frame >= 0 else null,
 		"floor": {"metallic": polished.metallic, "roughness": polished.roughness, "albedo": polished.albedo_color.to_html(false), "size_m": FLOOR_SIZE},
 		"boxes": {"size_m": BOX_SIZE, "red": {"centre": _vector(RED_CENTRE), "albedo": RED_ALBEDO.to_html(false)}, "white": {"centre": _vector(WHITE_CENTRE), "albedo": WHITE_ALBEDO.to_html(false)}},
 		"sky": SKY_COLOR.to_html(false),
