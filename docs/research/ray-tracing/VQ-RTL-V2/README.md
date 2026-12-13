@@ -13,3 +13,19 @@ The two 180-frame pilots each spanned 2.983 s. The measured series capped submis
 | 3 | Control first | 5.492 | 5.457 | −0.014 | 0.976 |
 
 The near-zero median is below the shared-host resolution. Pairing by draw ordinal does not synchronize device clock changes across launches. The distribution tails are much wider than the median differences. This measurement cannot settle the High budget, which requires total added time over Off, memory, a representative world and live pacing.
+
+## Club and lake
+
+Three alternating pairs per series, 3,660 draws per launch after 11 s warm-up, 60.98 s per sample tape. VSync off, cap 60, single viewport, 4× MSAA, scale 1. The control is lane Off. The trial uses the installed Full controller, 100 m specular reach, 166 lit and 38 textured instances among 564. The Club camera sees a level Ugly Stik at 14 m at noon. Windows sees the aircraft reflected in the lake at 08:00. Both freeze the scripted scene at 1.5 s.
+
+| Device and view | Sun / ambient / reflection | Paired GPU p95 ms, rounds 1–3 | Sampled board peak MiB, Off → Full |
+| --- | --- | --- | --- |
+| [3060 Ti Club 1080p](club.json) | 16 / 4 / 1 | 4.129, 4.201, 4.173 | 1937 → 1985 |
+| [3060 Ti Club 1080p](reduced.json) | 4 / 1 / 1 | 1.155, 1.161, 1.261 | 1937 → 1985 |
+| [3090 lake 1440p](lake.json) | 4 / 1 / 1 | 2.533, 2.537, 2.523 | 4717–4718 → 4765–4829 |
+
+Reject the first configuration for the 2.5 ms target. The reduced trials fit their viewport limits. Godot estimated an extra 119,763,520 bytes in each case. The board samples cover all processes at 500 ms intervals including startup. Neither source captures a guaranteed allocation peak. Two Linux exits warned about four leaked objects each (Club Full and reduced series Off, round 3). Investigate teardown before qualification. The Linux lane lacks the later Windows light source extensions. These are distinct workloads. Live native flight, CPU and pacing, transitions and 5090 costs remain open.
+
+[Motion check](motion.json) on Uranio used the same validation setup as [V1d](../VQ-RTL-V1d/README.md). Across four runs the 192 first draws all matched the corresponding held images and hit masks. Both sample counts produced identical ordered hit masks per path. The reduced trial visibly increases grain across the field and aircraft. Keep it diagnostic. The crops below show the same bank at −1.5 m, 16/4/1 above and 4/1/1 below.
+
+![Banked Stik and grass at both ray counts](bank.png)

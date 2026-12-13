@@ -1,0 +1,242 @@
+{
+  "inputs": {
+    "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "extra_arguments": "--disable-vsync",
+    "scene": {
+      "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.996195, 0.087156), Z: (0.0, -0.087156, 0.996195), O: (0.0, 1.7, 0.0)]",
+      "fixed_sample_frame": 0,
+      "fov": 50.0,
+      "model": "[X: (-0.0, 0.0, 1.0), Y: (0.0, 1.0, 0.0), Z: (-1.0, 0.0, -0.0), O: (-0.005608, 2.924972, -13.94673)]",
+      "msaa": 4,
+      "output": [
+        1920,
+        1080
+      ],
+      "scale": 1.0,
+      "seed": "VQ-RTL",
+      "time": 1.5
+    },
+    "routes": {
+      "control": {
+        "active": false,
+        "ambient_samples": 0,
+        "controller": false,
+        "debug_flags": 0,
+        "lit_instances": 0,
+        "pending_builds": 0,
+        "samples": 0,
+        "specular_range": 0.0,
+        "specular_samples": 0,
+        "surface_table_bytes": 0,
+        "textured_instances": 0,
+        "tlas_instances": 0
+      },
+      "candidate": {
+        "active": true,
+        "ambient_samples": 1,
+        "controller": true,
+        "debug_flags": 3389128,
+        "lit_instances": 166,
+        "pending_builds": 0,
+        "samples": 4,
+        "specular_range": 100.0,
+        "specular_samples": 1,
+        "surface_table_bytes": 16990208,
+        "textured_instances": 38,
+        "tlas_instances": 564
+      }
+    }
+  },
+  "runs": [
+    {
+      "round": 1,
+      "arm": "control",
+      "started_utc": "2026-12-13T19:40:46Z",
+      "warmup_us": 11016275,
+      "submission_span_us": 60980845,
+      "gpu_temp_peak_c": 49,
+      "csv_sha256": "ba6365906c7b183e5b0d48b2c20ec86854bbb5a294a95118a20e5f535b204087",
+      "device_peak_mib": 1937,
+      "device_initial_mib": 120,
+      "memory_samples": 176,
+      "memory_sha256": "2748a06281fa710fc342cb50a8edf05b909ee59cea9686a72b1c4a74c1ab9803",
+      "engine_peak_bytes": 1456906592
+    },
+    {
+      "round": 1,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T19:42:14Z",
+      "warmup_us": 11016307,
+      "submission_span_us": 60980814,
+      "gpu_temp_peak_c": 58,
+      "csv_sha256": "2504b89fe92a57431a03bd8ebc48c33fad3fe5c4fe5e48d5fb35072d7c43b283",
+      "device_peak_mib": 1985,
+      "device_initial_mib": 120,
+      "memory_samples": 178,
+      "memory_sha256": "2ae6677b09029e4ac442ca60f9302d7b520104f6dec976be2ab48d8a6fe70b3b",
+      "engine_peak_bytes": 1576670112
+    },
+    {
+      "round": 2,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T19:43:43Z",
+      "warmup_us": 11016297,
+      "submission_span_us": 60980812,
+      "gpu_temp_peak_c": 61,
+      "csv_sha256": "ccdf0e4af89e2d08d771ccff33fa4324047ca45d3d8664864b8d9055f43f8e9e",
+      "device_peak_mib": 1985,
+      "device_initial_mib": 120,
+      "memory_samples": 178,
+      "memory_sha256": "80a352f9c70b54c66faf147296b8e0857cbbb8fd9c67e6b1b8715427f7b02a8c",
+      "engine_peak_bytes": 1576670112
+    },
+    {
+      "round": 2,
+      "arm": "control",
+      "started_utc": "2026-12-13T19:45:12Z",
+      "warmup_us": 11016282,
+      "submission_span_us": 60980842,
+      "gpu_temp_peak_c": 57,
+      "csv_sha256": "82e7d4c2f38d60c136506d9de32965715efd1227dba29b3c8969867c6b99a52a",
+      "device_peak_mib": 1937,
+      "device_initial_mib": 120,
+      "memory_samples": 176,
+      "memory_sha256": "5aa069fd9d99a8b77e1c1c9c144c58a920d339cf04bbdfb415a5beeae84329b5",
+      "engine_peak_bytes": 1456906592
+    },
+    {
+      "round": 3,
+      "arm": "control",
+      "started_utc": "2026-12-13T19:46:40Z",
+      "warmup_us": 11016281,
+      "submission_span_us": 60980837,
+      "gpu_temp_peak_c": 50,
+      "csv_sha256": "b4757de6b96d595fb6f47607c06c1f9bb9f5236b72ef773260219b421a2e3d1d",
+      "device_peak_mib": 1937,
+      "device_initial_mib": 120,
+      "memory_samples": 176,
+      "memory_sha256": "d4c66a3be0a7adb7ad0796468b7d6d224b84b511e39ef89b49d261c2c6598672",
+      "engine_peak_bytes": 1456906592
+    },
+    {
+      "round": 3,
+      "arm": "candidate",
+      "started_utc": "2026-12-13T19:48:08Z",
+      "warmup_us": 11016292,
+      "submission_span_us": 60980820,
+      "gpu_temp_peak_c": 58,
+      "csv_sha256": "52c165d6dd322fdbe7c1922bc72937ed10b9f9fda2a10057f012bf0aa83e6654",
+      "device_peak_mib": 1985,
+      "device_initial_mib": 120,
+      "memory_samples": 178,
+      "memory_sha256": "9e5b186b0d94200f3ee36febbe8f1641708e0773dccb6a687f61f32e86b05051",
+      "engine_peak_bytes": 1576670112
+    }
+  ],
+  "workload": "club-stik-14m-1080-vulkan-4x-reduced",
+  "variants": {
+    "control": "0",
+    "candidate": "3389128"
+  },
+  "pairs_per_round": 3660,
+  "percentile_method": "nearest rank",
+  "rounds": [
+    {
+      "round": 1,
+      "control_ms": {
+        "p50": 5.829888,
+        "p95": 6.3632,
+        "p99": 6.375936,
+        "min": 5.738208,
+        "max": 6.444256,
+        "max_sample": 41
+      },
+      "candidate_ms": {
+        "p50": 6.64912,
+        "p95": 7.010112,
+        "p99": 7.061536,
+        "min": 6.10992,
+        "max": 7.163296,
+        "max_sample": 933
+      },
+      "candidate_minus_control_ms": {
+        "p50": 0.79424,
+        "p95": 1.15504,
+        "p99": 1.208576,
+        "min": -0.170912,
+        "max": 1.340192,
+        "max_sample": 3482
+      }
+    },
+    {
+      "round": 2,
+      "control_ms": {
+        "p50": 5.82432,
+        "p95": 6.359296,
+        "p99": 6.3712,
+        "min": 5.735744,
+        "max": 6.498816,
+        "max_sample": 2984
+      },
+      "candidate_ms": {
+        "p50": 6.637312,
+        "p95": 6.9936,
+        "p99": 7.0408,
+        "min": 6.159648,
+        "max": 7.093664,
+        "max_sample": 2165
+      },
+      "candidate_minus_control_ms": {
+        "p50": 0.7904,
+        "p95": 1.160992,
+        "p99": 1.215872,
+        "min": -0.03216,
+        "max": 1.279328,
+        "max_sample": 2727
+      }
+    },
+    {
+      "round": 3,
+      "control_ms": {
+        "p50": 5.824288,
+        "p95": 6.358624,
+        "p99": 6.37104,
+        "min": 5.747392,
+        "max": 6.484096,
+        "max_sample": 746
+      },
+      "candidate_ms": {
+        "p50": 6.738144,
+        "p95": 7.098688,
+        "p99": 7.150464,
+        "min": 6.17072,
+        "max": 7.537056,
+        "max_sample": 1469
+      },
+      "candidate_minus_control_ms": {
+        "p50": 0.89264,
+        "p95": 1.26064,
+        "p99": 1.313824,
+        "min": 0.128224,
+        "max": 1.474528,
+        "max_sample": 35
+      }
+    }
+  ],
+  "p95_range_across_rounds": {
+    "control_ms": [
+      6.358624,
+      6.3632
+    ],
+    "candidate_ms": [
+      6.9936,
+      7.098688
+    ],
+    "candidate_minus_control_ms": [
+      1.15504,
+      1.26064
+    ]
+  }
+}

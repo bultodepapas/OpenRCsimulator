@@ -11,11 +11,60 @@ from pathlib import Path
 from paired_cost import HEADER, analyze
 
 
-def pair(directories, samples, strata=False):
+def club_state(trial, candidate, reduced, lake):
+    output = [2560, 1440] if lake else [1920, 1080]
+    scene = trial["scene"]
+    if (scene["output"] != output or scene["scale"] != 1 or scene["msaa"] != 4
+            or scene["seed"] != "VQ-RTL" or scene["time"] != 1.5 or not scene["model"] or not scene["camera"]):
+        raise ValueError("Unexpected Club scene")
+    stable = {}
+    for key in ("before", "after"):
+        status = trial[key]
+        if (status["active"] is not candidate or status["controller"] is not candidate
+                or status["pending_builds"] != 0 or status["debug_flags"] != trial["flags"]):
+            raise ValueError("Unexpected Club route")
+        if candidate:
+            if (status["samples"] != (4 if reduced else 16) or status["ambient_samples"] != (1 if reduced else 4) or status["specular_samples"] != 1
+                    or status["specular_range"] != 100 or status["lit_instances"] <= 0
+                    or status["textured_instances"] <= 0 or status["tlas_instances"] < status["lit_instances"]):
+                raise ValueError("Unexpected Club lighting")
+        elif status["tlas_instances"] or status["surface_table_bytes"]:
+            raise ValueError("Off retained RT resources")
+        state = {k: v for k, v in status.items() if k not in ("video_memory_estimate_peak", "max_delta_us")}
+        if stable and state != stable:
+            raise ValueError("Club scene changed during timing")
+        stable = state
+    return stable
+
+
+def club_memory(path, duration):
+    raw = path.read_bytes()
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8")), strict=True))
+    if len(rows) < duration or any(len(row) != 4 for row in rows):
+        raise ValueError("Incomplete device memory log")
+    used = [int(row[1]) for row in rows]
+    if min(used) <= 0:
+        raise ValueError("Invalid device memory sample")
+    return {"device_peak_mib": max(used), "device_initial_mib": used[0],
+            "memory_samples": len(used), "memory_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def pair(directories, samples, strata=False, club=False, reduced=False, lake=False):
+    club = club or reduced or lake
+    if club and strata:
+        raise ValueError("Specify one workload")
     if len(directories) < 6 or len(directories) % 2:
         raise ValueError("Supply at least three complete pairs")
     workload = "r0b-diffuse-1080-vulkan-4x" if strata else "r0b-v1-1080-vulkan-4x"
     baseline, candidate = (1736, 1736 | 4194304) if strata else (0, 1736)
+    fixture = "/v2_viewport_probe.gd"
+    states = {}
+    if club:
+        workload, candidate, fixture = "club-stik-14m-1080-vulkan-4x", 3389128, "/v2_club_probe.gd"
+    if lake:
+        workload = "club-stik-lake-1440-vulkan-4x"
+    if reduced:
+        workload += "-reduced"
     stream = io.StringIO()
     writer = csv.writer(stream)
     writer.writerow(HEADER)
@@ -34,7 +83,7 @@ def pair(directories, samples, strata=False):
         warm, span = trial["warmup_us"], trial["submission_span_us"]
         if warm < 10_000_000 or span < 60_000_000 or (warm + span) / 1e6 > receipt["duration_s"] + 1:
             raise ValueError(f"{root}: invalid or short duration")
-        if trial["adapter"] != receipt["gpu"] or not receipt["script"].endswith("/v2_viewport_probe.gd"):
+        if trial["adapter"] != receipt["gpu"] or not receipt["script"].endswith(fixture):
             raise ValueError(f"{root}: unexpected fixture or adapter")
         identity = {k: receipt[k] for k in ("engine_sha256", "gpu", "driver", "extra_arguments")}
         identity["scene"] = trial["scene"]
@@ -48,6 +97,10 @@ def pair(directories, samples, strata=False):
         arm, flags = ("control", baseline) if i % 4 in (0, 3) else ("candidate", candidate)
         if (trial["round"], trial["flags"], trial["samples"]) != (number, flags, samples):
             raise ValueError(f"{root}: expected round {number} {arm} with {samples} samples")
+        if club:
+            state = club_state(trial, arm == "candidate", reduced, lake)
+            if states.setdefault(arm, state) != state:
+                raise ValueError("Inconsistent Club coverage across rounds")
         raw = (root / "timings.csv").read_bytes()
         rows = csv.reader(io.StringIO(raw.decode("utf-8")), strict=True)
         if next(rows, None) != HEADER:
@@ -62,6 +115,11 @@ def pair(directories, samples, strata=False):
         runs.append({"round": number, "arm": arm, "started_utc": receipt["started_utc"],
                      "warmup_us": warm, "submission_span_us": span,
                      "gpu_temp_peak_c": receipt["gpu_temp_peak_c"], "csv_sha256": hashlib.sha256(raw).hexdigest()})
+        if club:
+            runs[-1].update(club_memory(root / "memory.csv", receipt["duration_s"]))
+            runs[-1]["engine_peak_bytes"] = trial["after"]["video_memory_estimate_peak"]
+    if club:
+        common["routes"] = states
     if strata:
         # The inherited scene recipe is recorded before the diffuse override.
         scene = common["scene"]
@@ -76,9 +134,12 @@ def main():
     parser.add_argument("directories", type=Path, nargs="+")
     parser.add_argument("--samples", type=int, default=3660)
     parser.add_argument("--strata", action="store_true", help="Compare A4 with reduced diffuse sampling on a matte floor")
+    parser.add_argument("--club", action="store_true", help="Check frozen Club Off and combined renders")
+    parser.add_argument("--reduced", action="store_true", help="Check Club with four sun and one ambient ray")
+    parser.add_argument("--lake", action="store_true", help="Check 1440p lake Off and combined renders")
     args = parser.parse_args()
     try:
-        result = pair(args.directories, args.samples, args.strata)
+        result = pair(args.directories, args.samples, args.strata, args.club, args.reduced, args.lake)
     except (KeyError, ValueError, csv.Error, OSError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(result, default=float, allow_nan=False, indent=2))

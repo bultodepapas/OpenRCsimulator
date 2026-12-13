@@ -37,6 +37,13 @@ python3 research/performance/raytracing/realism/viewport_cost.py control1 trial1
 
 [viewport_cost.py](viewport_cost.py) checks the receipts, sequence and duration before pairing each draw. The [first hardware run](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md) compares two enabled modes.
 
+For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake), stage [the Club script](v2_club_probe.gd) with its parent under `res://realism/` in an imported app and R0b at the project root. Set `OPENRC_RT_ROUND`, `OPENRC_RT_FRAMES=3660` and `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Use the same runner options with `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --rt_realism=combined` plus the output argument and either `--rt=off` or `--rt=full`. For the reduced series replace combined with reduced in both arms.
+
+* Club uses `--visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --time-of-day=12:00`.
+* Lake uses `--lake_target=level --time-of-day=08:00` at 2560×1440.
+
+Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts.
+
 [paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
@@ -255,6 +262,7 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `diffuse` | 1736 | 2.5 m | Lit hits with filtered diffuse replacement |
 | `lake` | 3190984 | 100 m | Lit hits with textured GGX response and traced water |
 | `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
+| `reduced` | 3389128 | 100 m | Combined with four sun, one ambient and one specular ray. Diagnostic only. |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
 
