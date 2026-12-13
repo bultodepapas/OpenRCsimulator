@@ -1,0 +1,129 @@
+"""Interactive terminal and backpressure tests for the clocked ONE Stik stream on Linux."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import pty
+import select
+import subprocess
+import tempfile
+import time
+import tty
+
+from verify import AXES, POSE, check_pose, require
+
+
+class Terminal:
+    def __init__(self, path, root):
+        self.master, slave = pty.openpty()
+        tty.setraw(slave)
+        try:
+            self.child = subprocess.Popen([path, "--live"], stdin=slave, stdout=subprocess.PIPE,
+                                          cwd=root, env={})
+        finally:
+            os.close(slave)
+        self.pending = b""
+
+    def close(self):
+        os.close(self.master)
+        self.child.kill()
+        self.child.wait(timeout=3)
+        self.child.stdout.close()
+
+    def type(self, text):
+        data = text.encode("ascii")
+        require(os.write(self.master, data) == len(data), "incomplete terminal write")
+
+    def read(self):
+        while b"\n" not in self.pending:
+            out = self.child.stdout
+            require(select.select([out], [], [], 3)[0], "timed out waiting for a receipt")
+            chunk = os.read(out.fileno(), 16384)
+            require(chunk, "unexpected EOF")
+            self.pending += chunk
+        line, self.pending = self.pending.split(b"\n", 1)
+        return line.decode("ascii").split()
+
+    def until(self, request):
+        for _ in range(1000):
+            row = self.read()
+            if row[0] == str(request):
+                return row
+        raise ValueError(f"missing request {request}")
+
+
+def terminal_test(term, oracle):
+    initial = term.read()
+    require(initial[:7] == "0 accepted 1 1 1 pose 0".split(), "no initial pose")
+    check_pose(POSE.pack(*map(float, initial[7:])), oracle.read(POSE.size), 0)
+    command = None
+    for tick in range(1, 241):
+        pilot = AXES.unpack(oracle.read(AXES.size))
+        if tick == 1:
+            command = pilot
+            term.type("1 step " + " ".join(map(str, pilot)) + "\n")
+            start = time.monotonic()
+        if tick == 40:
+            term.type("2 pa")  # A partial line cannot block subsequent physics.
+        require(pilot == command, "reference pilot changed during hold")
+        row = term.read()
+        require(row[:7] == f"1 accepted 1 1 {tick + 1} pose {tick}".split(), "bad hold chronology")
+        check_pose(POSE.pack(*map(float, row[7:])), oracle.read(POSE.size), tick)
+    elapsed = time.monotonic() - start
+    term.type("use\n3 step 0 0 0 0.4\n4 resume\n5 step -0.3 0.1 0.2 0.4\n")
+    paused = term.until(2)
+    require(paused[:4] == "2 accepted 1 1".split() and len(paused) == 5, "pause failed")
+    op = int(paused[4])
+    require(term.read() == f"3 refused 1 1 {op} paused".split(), "paused input leaked")
+    require(term.read() == f"4 accepted 1 1 {op}".split(), "resume published a pose")
+    change = term.read()
+    require(change[:7] == f"5 accepted 1 1 {op + 1} pose {op}".split(), "input identity lost")
+    require(float(change[7]) < -0.25, "roll command did not reach the accepted pose")
+    term.type("6 reset\n")
+    reset = term.until(6)
+    require(reset[1:4] == ["accepted", "2", "1"] and reset[5:] == initial[5:], "reset mismatch")
+    require(not term.pending and not select.select([term.child.stdout], [], [], 0.05)[0],
+            "old command crossed reset")
+    return elapsed
+
+
+def stalled_reader(term):
+    term.read()
+    size = fcntl.fcntl(term.child.stdout, fcntl.F_SETPIPE_SZ, 4096)
+    term.type("1 step 0 0 0 0.3\n")
+    first = term.read()
+    require(first[5:7] == ["pose", "1"], "no first sample")
+    time.sleep(0.2)
+    previous = 1
+    for _ in range(500):
+        row = term.read()
+        require(row[:4] == ["1", "accepted", "1", "1"] and len(row) == 64, "torn receipt")
+        tick = int(row[6])
+        require(int(row[4]) == tick + 1 and tick > previous, "stale or repeated tick")
+        if tick > previous + 1:
+            return size, tick - previous - 1
+        previous = tick
+    raise ValueError("no evidence of progress across a full telemetry pipe")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("reference", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as root, args.reference.open("rb") as oracle:
+        for run in (terminal_test, stalled_reader):
+            term = Terminal(args.executable.resolve(), root)
+            try:
+                if run is terminal_test:
+                    elapsed = run(term, oracle)
+                else:
+                    capacity, skipped = run(term)
+            finally:
+                term.close()
+    print(f"PASS PTY: 240 exact steps in {elapsed:.3f}s, pause, change, reset, "
+          f"{skipped} skipped samples on a {capacity}-byte pipe")
+
+
+if __name__ == "__main__":
+    main()
