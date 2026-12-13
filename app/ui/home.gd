@@ -2763,7 +2763,7 @@ func show_landing_briefing(error := "") -> void:
 
 
 func _on_fly() -> void:
-	if _fly_sent:
+	if not _active or _fly_sent:
 		return
 	if not activity_id.is_empty():
 		# UI-39: AppRoot starts the activity in its exclusive slot (and keeps this Home usable if it cannot).
