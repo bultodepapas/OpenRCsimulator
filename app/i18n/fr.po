@@ -1063,6 +1063,9 @@ msgstr "Des arcs-en-ciel pourront apparaître au-dessus des crêtes du Club lors
 msgid "Northern winter noon"
 msgstr "Midi d’hiver nordique"
 
+msgid "Winter noon"
+msgstr "Midi d’hiver"
+
 msgid "Golden hour"
 msgstr "Heure dorée"
 

@@ -490,10 +490,11 @@ func _ready() -> void:
 	DisplayPreferences.first_run_defaults = {}
 	if player_display:
 		SceneDetail.calibration = AutoCalibration.load_result(adapter, RenderingServer.get_current_rendering_method())
-		var native_retina := OS.has_feature("arm64") and AutoGraphicsPolicy.GpuCapability.mac_native_target(
-			OS.get_name(), DisplayServer.screen_get_scale(screen))
-		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_display(DisplayServer.screen_get_size(screen),
-			native_retina, DisplayServer.screen_get_usable_rect(screen).size)
+		# Resolve missing options against this adapter before reading an older display file.
+		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter, OS.get_name(),
+			DisplayServer.screen_get_scale(screen), DisplayServer.screen_get_refresh_rate(screen),
+			{screen = DisplayServer.screen_get_size(screen), usable = DisplayServer.screen_get_usable_rect(screen).size,
+			arm64 = OS.has_feature("arm64")})
 		fresh_install = not FileAccess.file_exists(preferences_path) and not FileAccess.file_exists(display_path)
 	DisplayPreferences.first_run_applies = fresh_install
 	display_preferences = DisplayPreferences.new(display_path)

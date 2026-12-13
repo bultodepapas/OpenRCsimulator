@@ -17,7 +17,7 @@ const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
 	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
 ## These settings follow a different adapter only after the player previews and keeps its recommendation.
-const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "dynamic_resolution_fps",
+const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "mountain_rainbow", "dynamic_resolution_fps",
 	"shadow_softness", "aircraft_lighting_show_vfx", "lens_effects", "lens_rain", "lens_grime", "impact_effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
@@ -318,6 +318,10 @@ static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gp
 	gpu_review.clear()
 	owned_gpu_defaults.clear()
 	var result := defaults()
+	# A profile predating the checkbox takes the hardware default when no value was saved.
+	var rainbow: Variant = first_run_defaults.get("mountain_rainbow")
+	if rainbow is bool:
+		result.mountain_rainbow = rainbow
 	result.writable = true
 	result.note = ""
 	if not FileAccess.file_exists(file_path):
@@ -388,7 +392,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 			result[key] = value
 		elif key in LENS_FILE_KEYS and _valid_lens_value(key, value):
 			result[key] = value
-		elif key == "aircraft_lighting_show_vfx" and value is bool:
+		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow"] and value is bool:
 			result[key] = value
 		elif key == "birds" and value in BIRD_LEVELS:
 			result[key] = value
@@ -438,7 +442,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
-	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", DEFAULTS.mountain_rainbow)
+	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
 	raw.balloon_model = cfg.get_value("graphics", "balloon_model", DEFAULTS.balloon_model)
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
@@ -484,7 +488,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		var single := DEFAULTS.duplicate(true)
 		single[key] = raw[key]
 		if not validate(single).ok:
-			raw[key] = defaults()[key] if RayTracingSettings.DEFAULTS.has(key) else DEFAULTS[key]
+			raw[key] = result[key]
 			recovered_base = true
 	if recovered_base:
 		result.note = _append_note(result.note, "invalid display values were replaced with defaults")

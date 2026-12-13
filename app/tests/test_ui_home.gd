@@ -74,7 +74,7 @@ func _run() -> void:
 	await ui.settle() # Theme lookups and deferred focus need a frame inside the tree
 	var home: Control = app.home
 	_check("Home shown, no flight scene, no simulation", home != null and app.flight == null and _sessions(root) == 0)
-	_check("Home names the first flight's wind", home.wind_button.text == "Wind: Normal", home.wind_button.text)
+	_check("Home names the first flight's wind", home.wind_button.text == "Wind\nNormal", home.wind_button.text)
 	home.set_note("Session status")
 	home.set_basic_graphics_notice(true)
 	await ui.settle()

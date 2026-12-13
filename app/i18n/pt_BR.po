@@ -1054,6 +1054,9 @@ msgstr "Permite que apareçam arco-íris de vez em quando nas montanhas do Clube
 msgid "Northern winter noon"
 msgstr "Meio-dia de inverno no norte"
 
+msgid "Winter noon"
+msgstr "Meio-dia de inverno"
+
 msgid "Golden hour"
 msgstr "Hora dourada"
 

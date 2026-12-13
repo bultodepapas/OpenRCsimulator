@@ -974,6 +974,9 @@ msgstr "Во время следующего полёта над горами к
 msgid "Northern winter noon"
 msgstr "Северный зимний полдень"
 
+msgid "Winter noon"
+msgstr "Зимний полдень"
+
 msgid "Golden hour"
 msgstr "Золотой час"
 

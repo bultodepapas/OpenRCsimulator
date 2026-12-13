@@ -1457,10 +1457,7 @@ func _update_wind_compass() -> void:
 	var across := tr("crosswind %s m/s from the right") % String.num(absf(parts.y), 1) if parts.y > 0.05 \
 		else tr("crosswind %s m/s from the left") % String.num(absf(parts.y), 1) if parts.y < -0.05 \
 		else tr("no crosswind")
-	wind_compass_note.text = "%s %s" % [
-		tr("From %03.0f° at %s m/s.") % [fposmod(from, 360.0), String.num(speed, 1)],
-		tr("Runway start: %s, %s.") % [along, across],
-	]
+	wind_compass_note.text = tr("Runway start: %s, %s.") % [along, across]
 
 
 ## UI-40e/UI-40q: keyboard and gamepad users see the explanation a mouse user gets as a tooltip.

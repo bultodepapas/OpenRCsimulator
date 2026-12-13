@@ -1057,6 +1057,9 @@ msgstr "Beim nächsten Flug kann gelegentlich ein Regenbogen über den Bergen de
 msgid "Northern winter noon"
 msgstr "Nordischer Wintermittag"
 
+msgid "Winter noon"
+msgstr "Wintermittag"
+
 msgid "Golden hour"
 msgstr "Goldene Stunde"
 

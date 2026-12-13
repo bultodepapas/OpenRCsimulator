@@ -589,13 +589,25 @@ func _test_independent_field_details() -> void:
 	_check("a legacy field defaults to full detail", store.config.tree_detail == "full" and store.config.ground_detail == "full")
 	_check("fresh profile persists independent simple choices",
 		store.apply_gpu_defaults(true) == OK and store.config.tree_detail == "simple" and store.config.ground_detail == "simple")
+	_check("the lightweight GPU starts with the mountain rainbow unchecked", not store.config.mountain_rainbow)
 	var manual := store.config.duplicate()
 	manual.tree_detail = "off"
-	_check("tree visibility persists independently of ground detail",
+	manual.mountain_rainbow = true
+	_check("manual tree and rainbow choices persist independently of ground detail",
 		store.save(manual) == OK and DisplayPreferences.new(PREFS).config == manual)
 	manual.ground_detail = "invalid"
 	_check("invalid ground detail is rejected without losing tree choice",
 		store.save(manual) == ERR_INVALID_DATA and DisplayPreferences.new(PREFS).config.tree_detail == "off")
+	var older := ConfigFile.new()
+	older.load(PREFS)
+	older.erase_section_key("graphics", "mountain_rainbow")
+	older.save(PREFS)
+	for adapter: String in ["Intel(R) UHD Graphics 630", "Apple M1 (Apple7)", "NVIDIA GeForce RTX 3090"]:
+		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter)
+		var expected := adapter != "Intel(R) UHD Graphics 630"
+		_check("missing rainbow option and Restore use the hardware default for " + adapter,
+			DisplayPreferences.new(PREFS).config.mountain_rainbow == expected
+			and DisplayPreferences.recommended_defaults().mountain_rainbow == expected)
 	DisplayPreferences.first_run_defaults = previous
 
 
@@ -619,7 +631,8 @@ func _test_adapter_review() -> void:
 	var changes := store.adapter_review_changes()
 	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
 		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"
-		and changes.get("ground_detail") == "full" and not changes.has("max_fps") and not changes.has("tree_detail"))
+		and changes.get("ground_detail") == "full" and changes.get("mountain_rainbow") == true
+		and not changes.has("max_fps") and not changes.has("tree_detail"))
 	var accepted := manual.merged(changes, true)
 	store.writable = false
 	_check("failed Keep preserves the complete pending review", store.save_adapter_review(accepted, false) == ERR_FILE_NO_PERMISSION

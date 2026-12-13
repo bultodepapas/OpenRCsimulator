@@ -875,6 +875,9 @@ msgstr "下次飞行时，俱乐部的山脊上偶尔会出现彩虹。可以尝
 msgid "Northern winter noon"
 msgstr "北国冬日正午"
 
+msgid "Winter noon"
+msgstr "冬日正午"
+
 msgid "Golden hour"
 msgstr "黄金时刻"
 

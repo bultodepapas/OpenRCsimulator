@@ -962,6 +962,9 @@ msgstr "次のフライトで、クラブの山並みに時折虹がかかりま
 msgid "Northern winter noon"
 msgstr "北国の冬の正午"
 
+msgid "Winter noon"
+msgstr "冬の正午"
+
 msgid "Golden hour"
 msgstr "ゴールデンアワー"
 

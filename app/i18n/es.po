@@ -928,6 +928,9 @@ msgstr "Permite que aparezcan arcoíris de vez en cuando sobre las montañas del
 msgid "Northern winter noon"
 msgstr "Mediodía de invierno boreal"
 
+msgid "Winter noon"
+msgstr "Mediodía invernal"
+
 msgid "Golden hour"
 msgstr "Hora dorada"
 
@@ -13562,16 +13565,16 @@ msgid "Calm: no steady wind on the runway."
 msgstr "Calma: no hay viento constante en la pista."
 
 msgid "headwind %s m/s"
-msgstr "viento de cara %s m/s"
+msgstr "%s m/s de cara"
 
 msgid "tailwind %s m/s"
-msgstr "viento de cola %s m/s"
+msgstr "%s m/s de cola"
 
 msgid "crosswind %s m/s from the right"
-msgstr "viento cruzado %s m/s por la derecha"
+msgstr "%s m/s desde la derecha"
 
 msgid "crosswind %s m/s from the left"
-msgstr "viento cruzado %s m/s por la izquierda"
+msgstr "%s m/s desde la izquierda"
 
 msgid "no crosswind"
 msgstr "sin viento cruzado"
@@ -13580,7 +13583,7 @@ msgid "From %03.0f° at %s m/s."
 msgstr "Desde %03.0f° a %s m/s."
 
 msgid "Runway start: %s, %s."
-msgstr "Salida en pista: %s, %s."
+msgstr "Al despegar: %s, %s."
 
 msgid "Time & sky"
 msgstr "Hora y cielo"

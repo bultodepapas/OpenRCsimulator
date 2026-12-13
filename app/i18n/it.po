@@ -1049,6 +1049,9 @@ msgstr "Durante il prossimo volo potrà apparire un arcobaleno sulle montagne de
 msgid "Northern winter noon"
 msgstr "Mezzogiorno d’inverno nordico"
 
+msgid "Winter noon"
+msgstr "Mezzogiorno d’inverno"
+
 msgid "Golden hour"
 msgstr "Ora dorata"
 

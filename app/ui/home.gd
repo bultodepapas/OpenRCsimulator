@@ -2651,6 +2651,7 @@ func _update_weather_text() -> void:
 		])
 	weather_button.text = "%s\n%s" % [tr("Conditions"), weather_brief]
 	var time_brief := tr("Evening") if time_of_day == "evening" else tr(Conditions.HOME_LABELS[time_of_day])
+	if compact and time_of_day == "winter_noon": time_brief = tr("Winter noon")
 	if compact and time_of_day == "night": time_brief = tr("Full moon")
 	if compact and time_of_day == "moonrise": time_brief = tr("Moonrise") # FW-MOON-11
 	if compact and time_of_day == "night_dark": time_brief = tr("New moon")

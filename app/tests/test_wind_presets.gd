@@ -262,7 +262,7 @@ func _dialog_help() -> void:
 	_check("the compass shows the draft wind", is_equal_approx(dialog.wind_compass.speed_mps, 1.5)
 		and is_equal_approx(dialog.wind_compass.from_deg, 90.0) and dialog.wind_compass.is_visible_in_tree())
 	_check("the runway sentence names the headwind", dialog.wind_compass_note.text
-		== "From 090° at 1.5 m/s. Runway start: headwind 1.5 m/s, no crosswind.", dialog.wind_compass_note.text)
+		== "Runway start: headwind 1.5 m/s, no crosswind.", dialog.wind_compass_note.text)
 	var from_edit: LineEdit = dialog.field_inputs["from_deg"]
 	from_edit.grab_focus()
 	await ui.settle()

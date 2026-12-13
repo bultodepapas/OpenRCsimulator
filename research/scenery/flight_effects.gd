@@ -45,7 +45,9 @@ func _run() -> void:
 			printerr("Drift capture needs a player balloon, a wind preset and a fresh absolute --drift-out")
 			quit(1)
 			return
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.disable_3d = true
+		viewport.msaa_3d = Viewport.MSAA_DISABLED
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		DisplayColor.configure(viewport)
 		flight.lighting_config = flight.LightingConfig.defaults()
 		flight.lighting_config.mode = "astronomical"
@@ -67,7 +69,8 @@ func _run() -> void:
 	else:
 		FieldDetail.apply(self, {balloon_model = model})
 		flight.interactive_start = true
-		flight.start_choice = "runway"
+		# The trainer's idle runway support solve refuses the 5 m/s crosswind.
+		flight.start_choice = "airborne" if drift_weather == "crosswind" else "runway"
 		flight.weather_config = flight.FlightSession.WeatherConfig.preset("calm" if drift_weather.is_empty() else drift_weather)
 		flight.set_user_args(PackedStringArray())
 	viewport.add_child(flight)
@@ -78,6 +81,8 @@ func _run() -> void:
 	var owner: Node3D = flight.get_node_or_null("AmbientSky")
 	var ok: bool = flight.startup_complete
 	if not drift_out.is_empty():
+		if not ok or owner == null:
+			printerr("Club drift startup failed: ", flight.startup_error, " ambient owner=", owner)
 		ok = ok and owner != null and await _drift(viewport, flight, owner, model, drift_weather, drift_out)
 	elif model == "off":
 		ok = ok and owner == null
@@ -218,7 +223,7 @@ func _drift(viewport: SubViewport, flight: Node, owner: Node3D, model: String, w
 		var row := {tick = at, elapsed_s = elapsed_s, draws = frame[1]}
 		if data.is_empty():
 			owner._balloon.hide()
-			if frame[1] != 0 or at not in [0, duration_ticks + 12]:
+			if frame[1] != 0 or owner._balloon.get_child(0).is_visible_in_tree() or at not in [0, duration_ticks + 12]:
 				printerr("Missing visible drift packet at ", at)
 				return false
 		else:
@@ -247,7 +252,7 @@ func _drift(viewport: SubViewport, flight: Node, owner: Node3D, model: String, w
 			owner.show()
 			owner._balloon.publish(pos, Vector2(data[3], data[4]), data[5], data[6], data[7], int(data[8]), int(data[9]))
 		if rendered:
-			await RenderingServer.frame_post_draw
+			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 			await RenderingServer.frame_post_draw
 			var image := DisplayColor.display_image(viewport.get_texture().get_image(), viewport.use_hdr_2d)
 			row.image = "club-%05d.jpg" % at
@@ -258,7 +263,7 @@ func _drift(viewport: SubViewport, flight: Node, owner: Node3D, model: String, w
 			return false
 		samples.append(row)
 	var heading := fposmod(rad_to_deg(atan2(last.x - first.x, first.z - last.z)), 360.0)
-	var report := {weather = wind, model = model, session_backend = backend, live_match_tick = LIVE_TICK,
+	var report := {weather = wind, model = model, aircraft_start = flight.start_choice, session_backend = backend, live_match_tick = LIVE_TICK,
 		scene = "Club; aircraft and sky held after live match; native balloon advanced at 240 Hz",
 		fov_y_deg = camera.fov, pilot_xyz = [pilot_view.origin.x, pilot_view.origin.y, pilot_view.origin.z],
 		resolution = [viewport.size.x, viewport.size.y],
