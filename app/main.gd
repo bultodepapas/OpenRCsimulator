@@ -198,6 +198,7 @@ var _world_environment: WorldEnvironment
 var _sun: DirectionalLight3D
 var _mountain_shower: Node3D
 var _fireflies: Node3D # SC-FIREFLY-RT
+var _runway_lamps: Node3D # LU-RT runway lamps
 var _ambient_sky: Node3D
 var _field_node: Node3D
 
@@ -1397,6 +1398,10 @@ func _prepare_flight() -> void:
 		var firefly_script := preload("res://scenery/ambient/fireflies.gd")
 		if firefly_script.supported():
 			_fireflies = firefly_script.install(self, _field_node, field, int(args.get("fireflies-seed", 2063)))
+	# LU-RT: real lamps on the runway stakes, REIL and a rotating aerodrome beacon, switched with the club's lights.
+	if workshop_trial.is_empty() and donor_visual.is_empty() and not args.has("trace") \
+			and str(args.get("runway-lamps", "auto")) != "off" and has_node("AirfieldLighting"):
+		_runway_lamps = preload("res://render/landscape_upgrade/runway_lamps.gd").install(self)
 	if not _scripted and landscape_id == "club_field" and workshop_trial.is_empty() and donor_visual.is_empty() \
 			and (not interactive_start or FieldDetail.mountain_rainbow) \
 			and str(args.get("mountain-rainbow", "auto")) != "off" and not args.has("ambient-study") \
@@ -4158,6 +4163,8 @@ func _present_ambient(capture := false) -> void:
 		_mountain_shower.present(_env, _camera, sky_config, session.sim.time())
 	if is_instance_valid(_fireflies):
 		_fireflies.present(_camera, session.sim.time(), _lighting, sky_config)
+	if is_instance_valid(_runway_lamps):
+		_runway_lamps.present(_camera, session.sim.time())
 	if _ambient_sky != null:
 		_ambient_sky.present(_camera, _lighting, sky_config, _env, capture)
 

@@ -139,7 +139,7 @@ static void cook(const char* source, const char* stem, size_t light_budget) {
     }
     for (int i:lowest) if (i>=0) locks[i]=meshopt_SimplifyVertex_Lock;
     const float weights[]={0.25f,0.25f,0.25f};
-    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",4400},{"high",9400}}}) {
+    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",14000},{"high",64000}}}) {
         std::vector<Index> dest(shell.size());
         size_t count=meshopt_simplifyWithAttributes(dest.data(),shell.data(),shell.size(),
             welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),

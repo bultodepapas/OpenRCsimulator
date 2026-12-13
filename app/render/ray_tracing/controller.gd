@@ -85,7 +85,7 @@ const NAV_NAME := "nav_spill"
 const STROBE_NAME := "strobe_spill"
 const STRIP_PREFIX := "strip_spill_"
 ## World children that own field lamps (render/world/world.gd): floods, clubhouse fittings and the campfire.
-const FIELD_LAMP_OWNERS: Array[String] = ["FieldLights", "AirfieldLighting", "Campfire", "Fireflies"]
+const FIELD_LAMP_OWNERS: Array[String] = ["FieldLights", "AirfieldLighting", "Campfire", "Fireflies", "RunwayLamps"]
 ## Lamp owners inside the field (`world_root`): the shelters' work lights and the flagpole beacon
 ## (render/landscape_upgrade/club_fixtures.gd), which hang on the scenery placements they light.
 const SCENERY_LAMP_OWNERS: Array[String] = ["Scenery/ClubFixtures"]

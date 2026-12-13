@@ -117,6 +117,9 @@ var _meter_ground := 0.0
 var _target_cell := Vector3i.ZERO
 var _rank_cell := Vector3i.ZERO
 var _marker_has_direct := false
+## LU-RT (runway_lamps.gd): real stake lamps light the turf themselves, so the painted edge pools and the single
+## borrowed marker light step aside while they are active.
+var _real_stake_lamps := false
 var _marker_fade := 0.0
 var _marker_energy := -1.0
 var _last_night_factor := -1.0
@@ -196,6 +199,8 @@ func bind_environment(environment: Environment, field_lights_node: Node3D = null
 ## Promote the closest stake around the vehicle. The physical beam fades out before a
 ## slot changes sides along the 4 m threshold spacing. One edge omni or two threshold spots.
 func update_marker_target(target: Variant) -> void:
+	if _real_stake_lamps:
+		return
 	var nearest := -1
 	var best_squared := MARKER_RANGE_M * MARKER_RANGE_M
 	if _last_night_factor > 0.0 and target is Vector3 and (target as Vector3).is_finite():
@@ -374,6 +379,17 @@ func metered_light(target: Vector3, ground_weight: float) -> float:
 	return FieldLights.illuminance_point(_meter_lights, target) + ground_weight * _meter_ground
 
 
+## LU-RT: true while runway_lamps.gd gives every stake its own light (painted pools and borrowed light retire).
+func set_real_stake_lamps(active: bool) -> void:
+	if active == _real_stake_lamps:
+		return
+	_real_stake_lamps = active
+	if active and _selected_marker >= 0:
+		_apply_marker(-1, 0.0)
+	if is_instance_valid(_ground_spill_node):
+		_ground_spill_node.visible = float(get_meta("night_factor", 0.0)) > 0.0 and not active
+
+
 func _apply_marker(index: int, fade: float) -> void:
 	var energy := 0.0
 	if index >= 0:
@@ -497,7 +513,7 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	if is_instance_valid(_ground_spill_material):
 		_ground_spill_material.set_shader_parameter("night_factor", factor)
 	if is_instance_valid(_ground_spill_node):
-		_ground_spill_node.visible = factor > 0.0
+		_ground_spill_node.visible = factor > 0.0 and not _real_stake_lamps
 	for material: ShaderMaterial in _spill_materials:
 		if is_instance_valid(material):
 			material.set_shader_parameter("night_factor", factor)
