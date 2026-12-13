@@ -7,6 +7,7 @@ const Models := preload("res://scenery/club_parked_models.gd")
 const Covering := preload("res://scenery/club_stik_covering.gdshader")
 const Fittings := preload("fittings.gd")
 const TAIL := ["stab", "fin", "elevator", "rudder"]
+const ENGINE_LOD_ERROR_M := 0.004
 var reducer: String
 var finishes := {}
 var maps := {}
@@ -83,6 +84,7 @@ func _bake(id: String, tier: String, variant: String) -> bool:
 		var s := mesh.get_surface_count() - 1
 		mesh.surface_set_material(s, batches[key].finish)
 	mesh = _distance_levels(mesh, batches.keys())
+	if mesh == null: return false
 	var triangles := 0
 	for s in mesh.get_surface_count(): triangles += mesh.surface_get_array_index_len(s) / 3
 	var label := id + "_" + variant + "_" + tier
@@ -160,13 +162,23 @@ func _distance_levels(mesh: ArrayMesh, keys: Array) -> ArrayMesh:
 		var arrays := source.get_surface_arrays(s)
 		var lods := {}
 		var key: String = keys[s]
+		var material := mesh.surface_get_material(s)
+		var engine := material != null and material.resource_name.begins_with("M_RT_")
 		for i in source.get_surface_lod_count(s):
+			var error := source.get_surface_lod_size(s, i)
+			if engine and error >= ENGINE_LOD_ERROR_M: continue
 			var reduced := source.get_surface_lod_indices(s, i)
 			if key.ends_with("/tail") and not _has_stik_tail(arrays[Mesh.ARRAY_VERTEX], reduced, mesh.get_aabb().end):
 				continue
-			lods[source.get_surface_lod_size(s, i)] = reduced
+			lods[error] = reduced
+		if engine:
+			# Split UV islands otherwise leave thousands of triangles per casting
+			# at every distance. Reuse the full-resolution vertices and material.
+			var far := arrays.duplicate()
+			if not Reduce.run(reducer, "--engine", far): return null
+			lods[ENGINE_LOD_ERROR_M] = far[Mesh.ARRAY_INDEX]
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
-		result.surface_set_material(s, mesh.surface_get_material(s))
+		result.surface_set_material(s, material)
 	return result
 
 ## The service and painted variants collapse at different triangle counts.

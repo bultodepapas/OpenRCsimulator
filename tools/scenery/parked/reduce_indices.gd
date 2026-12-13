@@ -1,4 +1,4 @@
-## Exchange packed positions, colour and indices with the offline meshoptimizer reducer.
+## Exchange packed positions, UVs (engine) or colour, and indices with meshoptimizer.
 extends RefCounted
 
 static func run(reducer: String, mode: String, arrays: Array) -> bool:
@@ -8,7 +8,8 @@ static func run(reducer: String, mode: String, arrays: Array) -> bool:
 	var output := input + ".idx"
 	src.store_32(arrays[Mesh.ARRAY_VERTEX].size())
 	src.store_32(arrays[Mesh.ARRAY_INDEX].size())
-	for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]:
+	var attributes := Mesh.ARRAY_TEX_UV if mode == "--engine" else Mesh.ARRAY_COLOR
+	for slot in [Mesh.ARRAY_VERTEX, attributes, Mesh.ARRAY_INDEX]:
 		src.store_buffer(arrays[slot].to_byte_array())
 	src.close()
 	var status := OS.execute(reducer, [mode, input, output])
