@@ -196,6 +196,7 @@ var _visual_context_status: String = "present"
 var _field_world_lighting: bool = false
 var _world_environment: WorldEnvironment
 var _sun: DirectionalLight3D
+var _mountain_shower: Node3D
 var _ambient_sky: Node3D
 var _field_node: Node3D
 
@@ -1388,6 +1389,14 @@ func _prepare_flight() -> void:
 			Engine.get_architecture_name(), OS.has_feature("template_release"))
 		if not fallback_warning.is_empty() and not args.has("trace") and not args.has("capture"):
 			push_warning(fallback_warning)
+	if not _scripted and landscape_id == "club_field" and workshop_trial.is_empty() and donor_visual.is_empty() \
+			and str(args.get("mountain-rainbow", "auto")) != "off" and not args.has("ambient-study") \
+			and is_instance_valid(_field_node) and _field_node.has_node("DistantRidges"):
+		var shower_script := preload("res://render/weather/mountain_shower.gd")
+		if shower_script.supported():
+			_mountain_shower = shower_script.new()
+			_mountain_shower.name = "MountainShower"
+			_field_node.add_child(_mountain_shower)
 	if args.has("ambient-study") or (interactive_start and FieldDetail.balloon_enabled()):
 		_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args)
 	if args.has("trace"):
@@ -4130,6 +4139,8 @@ func _write_trace_and_quit(ticks: int, path: String) -> void:
 
 
 func _present_ambient(capture := false) -> void:
+	if is_instance_valid(_mountain_shower):
+		_mountain_shower.present(_env, _camera, sky_config, session.sim.time())
 	if _ambient_sky != null:
 		_ambient_sky.present(_camera, _lighting, sky_config, _env, capture)
 

@@ -1,4 +1,5 @@
 #include "src/ambient_habitat.hpp"
+#include "src/mountain_shower.hpp"
 #include <cassert>
 #include <iostream>
 using namespace openrc::ambient_habitat;
@@ -33,6 +34,28 @@ std::array<double,2> emitted_energy(int hz) {
 }
 
 int main() {
+    // Seed 1's first 110-second shower arrives 181 seconds into the flight.
+    for (auto [time, strength] : std::array<std::array<double,2>,7>{{
+            {0,0},{181,0},{193,.5},{205,1},{267,1},{279,.5},{291,0}}})
+        assert(mountain_shower_strength(1,time)==strength);
+    assert(mountain_shower_strength(10,.05)==1 && mountain_shower_strength(10,60)==0);
+    assert(mountain_shower_strength(1253,850)==1 && mountain_shower_strength(1253,60)==0);
+    for (double seconds : {-1., std::numeric_limits<double>::quiet_NaN(),
+                            std::numeric_limits<double>::infinity(), 1e20})
+        assert(mountain_shower_strength(1,seconds)==0);
+    assert(mountain_shower_strength(-1,230)==0 && mountain_shower_strength(INT64_MAX,230)==0);
+    for (int seed=0; seed<32; ++seed) {
+        int visible=0;
+        double previous=mountain_shower_strength(seed,0);
+        for (int second=1; second<=7200; ++second) {
+            const double level=mountain_shower_strength(seed,second);
+            assert(level>=0 && level<=1 && std::abs(level-previous)<=1.5/24.);
+            visible+=level>0;
+            previous=level;
+        }
+        // Ten windows have 75–135 s of water apiece, plus partial endpoints.
+        assert(visible>610 && visible<1490);
+    }
     auto reference = emitted_energy(240);
     assert(reference[0]>1. && reference[1]>0.);
     for (int hz : {24,30,50,60,90,120,144,165}) {

@@ -3,6 +3,7 @@
 #include "ambient_balloon_transfer.hpp"
 #include "ambient_habitat.hpp"
 #include "ambient_passes.hpp"
+#include "mountain_shower.hpp"
 #include "nk_weather_binding.hpp"
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -109,6 +110,8 @@ class OpenRCNativeAmbient : public RefCounted {
 
   protected:
 	static void _bind_methods() {
+		ClassDB::bind_static_method("OpenRCNativeAmbient", D_METHOD("mountain_shower_strength", "seed", "seconds"),
+									&habitat::mountain_shower_strength);
 		ClassDB::bind_method(D_METHOD("configure", "identity", "weather", "anchors"), &OpenRCNativeAmbient::configure);
 		ClassDB::bind_method(D_METHOD("configure_transfer", "identity", "weather", "view", "camera", "through_tick"),
 							 &OpenRCNativeAmbient::configure_transfer);

@@ -1,6 +1,6 @@
 #include "res://render/world/engine_srgb.gdshaderinc"
 uniform sampler2D opaque_depth : hint_depth_texture, repeat_disable, filter_nearest;
-uniform sampler2D bow_lut : repeat_disable, filter_linear_mipmap;
+#include "res://render/weather/solar_spectrum.gdshaderinc"
 uniform vec3 center;
 uniform vec3 radii;
 uniform vec3 sun_direction;
@@ -8,9 +8,6 @@ uniform vec3 direct_rgb;
 uniform float incident;
 uniform float water_density;
 uniform float haze_density;
-// The phase table is peak-normalized. Scale its scene-linear source before haze
-// and coverage, using the same response for distant rain and coarse spray.
-const float SPECTRAL_RESPONSE = 3.0;
 
 varying vec3 world_p;
 
@@ -21,7 +18,7 @@ void fragment() {
 	vec3 dir = normalize(world_p-eye);
 	// Evaluate angular gradients before any nonuniform clip/branch.
 	float theta = acos(clamp(dot(dir,-sun_direction),-1.0,1.0));
-	vec2 lut_uv = vec2(theta*(2.0/PI),0.5);
+	vec2 lut_uv = solar_spectrum_uv(theta);
 	vec2 dx = dFdx(lut_uv);
 	vec2 dy = dFdy(lut_uv);
 	vec3 p = (eye-center)/radii, d = dir/radii;
