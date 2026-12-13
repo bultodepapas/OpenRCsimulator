@@ -2,7 +2,7 @@
 
 ## UI-05 / UI-39 · Vehicle switching on Home, 2026-12-13
 
-[Selection path, stock asset counts and cache replay](2026-12-13-vehicle-switching.md) covers first visits, eviction and waits behind unrelated work. [56 follow-up investigations and replay cases](2026-12-13-vehicle-switch-studies.md) · [Implementation plan](../../plans/instant-home-vehicle-switching.md) · [Staged startup, resource predictions and package checks on M1](2026-12-13-home-stream-m1/README.md) · [Reusing parked models and native textures on M1](2026-12-13-home-parked-m1/README.md)
+[Selection path, stock asset counts and cache replay](2026-12-13-vehicle-switching.md) covers first visits, eviction and waits behind unrelated work. [56 follow-up investigations and replay cases](2026-12-13-vehicle-switch-studies.md) · [Implementation plan](../../plans/instant-home-vehicle-switching.md) · [Staged startup, resource predictions and package checks on M1](2026-12-13-home-stream-m1/README.md) · [Reusing parked models and native textures on M1](2026-12-13-home-parked-m1/README.md) · [Sharing parked shadow geometry on M1](2026-12-13-home-flow-m1/README.md)
 
 ## UI-34c / VQ-07h · Home, Workshop and paused flight, 2026-12-12
 
