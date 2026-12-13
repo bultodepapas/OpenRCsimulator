@@ -14,7 +14,13 @@
     "mode": "headless",
     "audio_driver": "Dummy",
     "engine": "4.8.beta2.official.cafc17a19",
-    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "render_asset_refresh": {
+      "path": "app/assets/landscape/lake/default_geometry.res",
+      "revision": "45f267bb3b6757047ffe81ce1ed8e6b5491bdfc5",
+      "git_blob": "97302d637c8bb8fc4b4fb759cf231fb50acf2d9e",
+      "scope": "The shared checkout refreshed this baked mesh during the suite. The production probe loads the lake context from data/fields/lake.json and runs without rendering."
+    }
   },
   "scope": "Ugly Stik airborne circuits at Club with three scripted companions. The player controller and audio repairs change session and shell source identities.",
   "solver_receipt": "../AFC-02/rebinds/2026-12-13-5d4146e0-to-3c408a74.json",
