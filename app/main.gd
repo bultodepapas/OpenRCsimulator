@@ -4218,6 +4218,8 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	elif not _ray_tracing_admission.is_empty():
 		print("ray_tracing ", JSON.stringify(_ray_tracing_status())) # VQ-RT-S3: the player route refused it
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		_capture_settle_frames += LakeReflection.capture_warmup(_field_node, _camera)
 	for _frame: int in _capture_settle_frames:
 		await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out).get_base_dir())

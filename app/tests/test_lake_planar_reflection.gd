@@ -84,6 +84,16 @@ func _run() -> void:
 
 	var first_camera := _make_camera("FirstCamera", planar.global_position + Vector3(0.0, 20.0, 26.0), planar.global_position)
 	first_camera.cull_mask = 1048575
+	_check("M3a visible water warms the cube before still capture", LakeReflection.capture_warmup(field, first_camera) == 16)
+	first_camera.cull_mask &= ~2
+	_check("M3a excluded water costs no capture frames", LakeReflection.capture_warmup(field, first_camera) == 0)
+	first_camera.cull_mask |= 2
+	first_camera.rotate_y(PI)
+	_check("M3a water behind the camera skips warm-up", LakeReflection.capture_warmup(field, first_camera) == 0)
+	first_camera.look_at(planar.global_position, Vector3.UP)
+	probe.reflection_mask = 0
+	_check("M3a an active planar replacement needs no cube warm-up", LakeReflection.capture_warmup(field, first_camera) == 0)
+	probe.reflection_mask = 2
 	var first_source_environment := _make_source_environment(
 		Color(0.31, 0.42, 0.53), Color(0.23, 0.34, 0.45), 2.4)
 	first_camera.environment = first_source_environment

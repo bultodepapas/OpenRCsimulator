@@ -59,6 +59,26 @@ func _sync_color_ambient(environment: Environment, compatibility: bool) -> void:
 		ambient_color_energy = environment.ambient_light_energy
 
 
+## M3a. A cold UPDATE_ONCE cube can darken the water on draws 2–8.
+## Allow 16 draws before starting a still capture's reconstruction interval.
+## This is a bounded warm-up measured on Forward+, not a GPU completion signal.
+static func capture_warmup(field_root: Node, camera: Camera3D) -> int:
+	if not is_instance_valid(field_root) or not is_instance_valid(camera):
+		return 0
+	var probe := field_root.get_node_or_null("Lake/Reflection") as ReflectionProbe
+	var water := field_root.get_node_or_null("Lake/Water") as MeshInstance3D
+	if probe == null or water == null or water.mesh == null or not water.is_visible_in_tree() \
+			or (camera.cull_mask & water.layers & probe.reflection_mask) == 0:
+		return 0
+	var bounds := water.custom_aabb if water.custom_aabb.has_surface() else water.mesh.get_aabb()
+	var world_bounds := water.global_transform * bounds
+	for plane in camera.get_frustum():
+		# The lake is entirely outside this plane when even its nearest corner is outside.
+		if plane.distance_to(world_bounds.get_center()) > plane.normal.abs().dot(world_bounds.size) * 0.5:
+			return 0
+	return 16
+
+
 ## End-of-collection evidence only; installation and current activity are distinct.
 ## Return plain values so a saved report cannot retain any scene resources.
 static func describe(field_root: Node) -> Dictionary:
