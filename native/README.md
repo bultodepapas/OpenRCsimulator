@@ -18,7 +18,7 @@ cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The ten cases cover [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs and M01/M06–M08 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The 24 default cases cover [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 

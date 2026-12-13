@@ -8,6 +8,8 @@
 #include <stdexcept>
 #include <string_view>
 
+#include "reference_cases.hpp"
+
 namespace shadows {
 inline void math_case(std::string_view id, std::span<const double> v) {
     const double rad = std::numbers::pi / 180;
@@ -42,7 +44,7 @@ inline void math_case(std::string_view id, std::span<const double> v) {
         for (int i : {6,8})
             std::cout << ' ' << (static_cast<float>(v[i]+v[i+1])-static_cast<float>(v[i]));
     } else {
-        throw std::runtime_error("unknown math case or wrong input size");
+        reference::evaluate(id, v);
     }
     std::cout << '\n';
 }
