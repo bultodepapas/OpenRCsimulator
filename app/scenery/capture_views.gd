@@ -89,6 +89,7 @@ func capture_field() -> int:
 	var report := {scenery = Scenery.enabled(), field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), shadows = ShadowSettings.effective(),
 		viewport = [root.size.x, root.size.y], window = [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		viewport_hdr_2d = root.use_hdr_2d,
 		scale_3d = root.scaling_3d_scale, vsync = DisplayServer.window_get_vsync_mode(),
 		stats = scenery.get_meta("stats") if scenery else {}, views = {}}
 	var wanted: Array = Postcards.names()
@@ -116,7 +117,8 @@ func capture_field() -> int:
 				frame_times.append((now - last) / 1000.0)
 				last = now
 			frame_times.sort()
-		var pixels := root.get_texture().get_image()
+		# World enables linear HDR on Mobile. Encode for display after the timed draws.
+		var pixels := World.ViewportColor.display_image(root.get_texture().get_image(), root.use_hdr_2d)
 		report["output_pixels"] = [pixels.get_width(), pixels.get_height()]
 		if pixels.save_png(out.path_join(name + ".png")) != OK:
 			world.free()
