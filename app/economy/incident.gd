@@ -594,8 +594,15 @@ func _continues_held(snapshot: Dictionary, bindings: Dictionary) -> bool:
 	if not is_same(bindings, _held.bindings) or int(snapshot.tick) <= int(held.tick) \
 			or snapshot.events.size() != held.events.size():
 		return false
+	# Only the newest packet survives a merge. Validate both batches before
+	# discarding either identity. Failed merges release the older packet alone.
+	if not _held.get("validated", false) and not Events.validate_events(held.events, held.tick, bindings):
+		return false
+	if not Events.validate_events(snapshot.events, snapshot.tick, bindings):
+		return false
 	for index: int in snapshot.events.size():
-		if snapshot.events[index].point_index != held.events[index].point_index \
+		if snapshot.events[index].measure.travel_limit_m != held.events[index].measure.travel_limit_m \
+				or snapshot.events[index].point_index != held.events[index].point_index \
 				or snapshot.events[index].get("contact_id") != held.events[index].get("contact_id"):
 			return false
 	return true
@@ -607,6 +614,7 @@ func _hold(snapshot: Dictionary, bindings: Dictionary) -> void:
 		_held = {snapshot = snapshot, bindings = bindings, peaks = {}}
 	else:
 		_held.snapshot = snapshot
+		_held.validated = true # _continues_held checked this batch against the same bindings.
 	var peaks: Dictionary = _held.peaks
 	for event: Dictionary in snapshot.events:
 		var compression: float = event.measure.compression_m
@@ -1131,6 +1139,13 @@ func _apply_v2_game_scopes() -> void:
 		candidate.supersedes_receipt_id = ""
 		_game_scopes[id] = candidate
 		_decision_revisions[id] = candidate.evidence_revision
+
+
+## Main decides whether to include economics before it asks for checkpoint().
+## Keep has_damage() cheap on accepted ticks, where a one-frame delay is intentional.
+func has_checkpoint_damage() -> bool:
+	release_held_samples()
+	return has_damage()
 
 
 func has_damage() -> bool:

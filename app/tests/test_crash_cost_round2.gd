@@ -27,6 +27,7 @@ func _initialize() -> void:
 	if not stik.get("ok", false):
 		quit(1)
 		return
+	_test_held_support()
 	_test_prop_scope()
 	_test_local_persistence()
 	_test_multiple_contacts()
@@ -88,6 +89,54 @@ func receipt(value: RefCounted, id: String, component: String, action: String) -
 		catalog_hash = ctx.catalog_hash, expected_revision = ctx.revision, full_inspection = false,
 		total_loss = false, basis = "scenario_assumption", evidence = "Synthetic scoped inspection.",
 		components = {component: {disposition = action, quantity = 1, damage_flags = [], evidence = "Synthetic conclusion."}}}
+
+
+## A valid batch may neither inherit a rejected peak nor be discarded with a rejected successor.
+func _test_held_support() -> void:
+	var leg := -1
+	for i in stik_bindings.support_points.size():
+		if stik_bindings.support_points[i].id == "contact_main_left":
+			leg = i
+	check("Stik left leg is bound", leg >= 0)
+	if leg < 0:
+		return
+	for bad_first: bool in [true, false]:
+		var ledger := owner()
+		var first := Events.support_event(leg, 0.09, 0.02, 0.1, 2, stik_bindings)
+		var second := Events.support_event(leg, 0.02, 0.09, 0.1, 3, stik_bindings)
+		if bad_first:
+			first.event_id = "invalid"
+		else:
+			second.event_id = "invalid"
+		var a: Dictionary = ledger.observe({tick = 2, events = [first]}, stik_bindings, false)
+		var b: Dictionary = ledger.observe({tick = 3, events = [second]}, stik_bindings, false)
+		var c: Dictionary = ledger.observe({tick = 4, events = []}, stik_bindings, false)
+		ledger.evaluate_pending()
+		check("malformed held input reported exactly once, bad first=%s" % bad_first,
+			[a, b, c].filter(func(r: Dictionary) -> bool: return not r.ok).size() == 1)
+		check("only valid peak affects the bill, bad first=%s" % bad_first,
+			not ledger.has_damage() if bad_first else ledger.report.get("total_minor") == 700)
+	var resizing := owner()
+	for row: Array in [[2, 0.09, 0.1], [3, 0.02, 0.2]]:
+		var sample := Events.support_event(leg, row[1], 0.02, row[2], row[0], stik_bindings)
+		resizing.observe({tick = row[0], events = [sample]}, stik_bindings, false)
+	resizing.evaluate_pending()
+	check("do not divide an earlier peak by a later travel limit", resizing.report.get("total_minor") == 700)
+	var value := owner()
+	var low := Events.support_event(leg, 0.02, 0.0, 0.1, 1, stik_bindings)
+	var high := Events.support_event(leg, 0.09, 0.02, 0.1, 2, stik_bindings)
+	value.observe({tick = 1, events = [low]}, stik_bindings, false)
+	check("quiet support does not require a paired checkpoint", not value.has_checkpoint_damage())
+	var status: Dictionary = value.observe({tick = 2, events = [high]}, stik_bindings, false)
+	check("first damaging sample is held until the boundary", status.get("status") == "held" and not value.has_damage())
+	check("checkpoint gate observes the first damaging peak", value.has_checkpoint_damage())
+	var saved: Dictionary = value.checkpoint(2, stik_bindings)
+	var copy := owner()
+	var prepared: Dictionary = copy.prepare_restore(saved, 2, stik_bindings)
+	check("gear checkpoint is restorable", prepared.get("ok", false), prepared)
+	if prepared.get("ok", false):
+		copy.commit_restore(prepared)
+		check("gear assessment survives restore", copy.report.get("total_minor") == 700)
 
 
 func _test_prop_scope() -> void:

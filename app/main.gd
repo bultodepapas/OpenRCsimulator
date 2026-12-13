@@ -2856,7 +2856,7 @@ func checkpoint() -> Dictionary:
 			}
 			wrapped["payload_sha256"] = _water_checkpoint_digest(paired, water_render)
 			paired = wrapped
-	if _accident_incident != null and _accident_incident.has_damage():
+	if _accident_incident != null and _accident_incident.has_checkpoint_damage():
 		if _accident_reload_pending:
 			return {}
 		var ledger: Dictionary = _accident_incident.checkpoint(session.sim.tick, _accident_bindings)
