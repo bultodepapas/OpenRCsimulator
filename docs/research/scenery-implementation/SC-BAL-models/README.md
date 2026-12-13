@@ -30,13 +30,15 @@ The [comparison fixture](../../../../research/scenery/balloon/compare_models.gd)
 
 The six liveries use the same cloth transmission pattern. Light rises from the open throat, scatters through the dyed panels and falls off at the crown. Doubled seams, load tapes and the heat skirt attenuate the light. The two modeled burner jets widen above the coils, with a blue core and a warmer tip. Upward-facing surfaces catch a small reflection. The airborne Dawn Patrol and the grounded Levin glow guided the appearance. [Dawn Patrol photograph](https://commons.wikimedia.org/wiki/File:Albuquerque_Balloon_Fiesta_Dawn_Patrol.jpg) · [Levin photograph](https://commons.wikimedia.org/wiki/File:Hot_air_balloons_glowing_at_night_at_Lift_Off_Levin_night_glow.jpg)
 
-![Six detailed balloon liveries during the same native firing event](night-liveries.jpg)
+![Idle, burning, reduced flashes and dusk at a fixed viewing distance](night-cycle.jpg)
+
+The [six liveries](night-liveries.jpg) were also captured on Vulkan Forward+ at the same native pulse. Across both OpenGL Compatibility and Vulkan Forward+ on Linux Mesa llvmpipe, 48 comparisons exercised both models at 32 m and 580 m. The resolved Boyacá lower panel gained 0.167 and 0.172 in linear display luminance on the two renderers. Its crown sample gained zero. Repeating the held sample reproduced identical pixels.
 
 The native director derives the effect from each balloon’s four-second heating command and accepted simulation ticks. Full night contrast starts at −4° solar elevation and smoothly falls to 10% by +3°. Normal cloth response rises over 50 ms and fades over 300 ms after cutoff. Reduced flashes smooth the onset over 600 ms, limit peak cloth emission to 32% and suppress the visible jets. In the production shader, fabric, jets and hardware share an opaque draw. The detailed model uses 1,524, 5,376 and 13,972 triangles from Far to Close. Lightweight uses 540.
 
-The [Club night view](club-night.jpg) shows the burner during an Ugly Stik flight at the Club. Both panels use the pilot’s position at 1.7 m and the same accepted tick. The left view uses the normal 50° vertical field of view and the right uses an 8° zoom. The scene uses the Calm weather preset and fixed astronomical lighting at 19:00 at the reference equatorial site on the March equinox. The Sun is 13.16° below the horizon. [Player flight fixture](../../../../research/scenery/flight_effects.gd)
+The [Club night view](club-night.jpg) shows the burner during an Ugly Stik flight at the Club. Both panels use the pilot’s position at 1.7 m and accepted tick 2,880 (12 s). The left view uses the normal 50° vertical field of view and the right uses an 8° zoom. The scene uses the Calm weather preset and fixed astronomical lighting at 19:00 at the reference equatorial site on the March equinox. The Sun is 13.16° below the horizon. [Player flight fixture](../../../../research/scenery/flight_effects.gd)
 
-**Night GPU timings at 1920 × 1080.** The stationary benchmark submits one Boyacá balloon against a dark background with the burner at peak cloth emission. Each range spans the medians of two 90-frame passes at 4× MSAA. Values are total GPU milliseconds for the isolated viewport. Both options used one draw. [Per-pass results and settings](night-gpu.json)
+**Night GPU timings at 1920 × 1080.** The stationary benchmark submits one Boyacá balloon against a dark background with the burner at peak cloth emission. Each range spans the medians of two 90-frame passes at 4× MSAA. Values are total GPU milliseconds for the isolated viewport. Both options used one draw. [Per-pass results and settings](night-gpu.json) · [Benchmark input hashes](night-inputs.json)
 
 | GPU and renderer | Distance | Lightweight | Detailed 3D |
 | --- | ---: | ---: | ---: |
@@ -44,6 +46,8 @@ The [Club night view](club-night.jpg) shows the burner during an Ugly Stik fligh
 | Intel UHD 630, Linux OpenGL Compatibility | 32 m | 5.217–5.291 | 5.935–5.945 |
 | RTX 3090, Windows Vulkan Forward+ | 580 m | 0.090 | 0.091 |
 | RTX 3090, Windows Vulkan Forward+ | 32 m | 0.116–0.122 | 0.146 |
+
+The Club capture and the 48 isolated visual checks used the qualified Linux x86_64 kernel (SHA-256 `256656b6642494e870a0ae8b7af4c27c79f0eaa72a47748bd3f519fefa58b821`). The isolated GPU timings measure the submitted material and mesh at a prescribed pulse.
 
 Append `--night` to the [comparison command above](#isolated-gpu-timings-13-december-2026) to repeat the GPU measurements. To capture the native pulse and the full Club view, use the pinned editor with a verified native stage and fresh output directories:
 
