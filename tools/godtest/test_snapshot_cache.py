@@ -302,6 +302,7 @@ class IdentityHashCacheTests(unittest.TestCase):
     def test_unchanged_files_reuse_cached_hashes_and_changed_files_are_rehashed(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
+            self.enterContext(mock.patch.dict(os.environ, {"OPENRC_GODTEST_OUTPUT_ROOT": str(root / "tmp/godtest")}))
             _write(root, {"app/project.godot": b"project", "app/main.gd": b"code"})
             responses = lambda: [b"fixture-commit\n", b"", b"app/project.godot\0app/main.gd\0"]
             calls = []
@@ -329,6 +330,7 @@ class IdentityHashCacheTests(unittest.TestCase):
     def test_corrupt_cache_and_refused_output_root_fall_back_to_hashing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
+            self.enterContext(mock.patch.dict(os.environ, {"OPENRC_GODTEST_OUTPUT_ROOT": str(root / "tmp/godtest")}))
             _write(root, {"app/project.godot": b"project", "tmp/godtest/identity-cache.json": b"{not json"})
             responses = [b"fixture-commit\n", b"", b"app/project.godot\0"]
             with mock.patch.object(runner, "ROOT", root), mock.patch.object(runner.subprocess, "check_output", side_effect=responses):

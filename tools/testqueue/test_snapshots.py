@@ -16,7 +16,8 @@ from tools.testqueue import snapshots
 class SnapshotTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows path/handle timestamp compatibility")
     def test_windows_open_handle_matches_path_after_modification(self):
-        path = self.base / "timestamp.bin"
+        # A .cmd path also has synthetic execute bits absent from the handle.
+        path = self.base / "timestamp.cmd"
         path.write_bytes(b"stable bytes")
         metadata = path.stat()
         # Keep creation and modification times different deterministically.
