@@ -227,3 +227,16 @@ Run [N2](n2_overlap_probe.gd) like L2 with `--profile-only` after the argument s
 ## Half-resolution spatial filter
 
 Run [the L6a spatial fixture](l6a_spatial_probe.gd) like L2 on the H1 publication lane. [The compute shader](l6a_spatial.glslinc) requests 4× MSAA depth and packed normal/roughness through the post-opaque effect, decodes the dynamic bit per sample and filters incident diffuse and mirror signals with separate distance weights. Use Vulkan standard sample locations and a 1920×1080 single view. The diagnostic buffer and strip readbacks are for [accuracy tests](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#half-resolution-spatial-reconstruction).
+
+## Frozen radiance
+
+Run [P2](p2_frozen_probe.gd) in the H1 publication project with [the shader](p2_frozen.glslinc), L5a and its base scripts under `res://realism/`. Pass `--out=<absolute-file>.json` after the separator. Add `--film` to accumulate the full frame and save the first 256-sample batch beside the report as linear EXR. Use a fresh path. Without that switch only the measured strip is allocated.
+
+Use the [Cycles reference](p2_cycles.py) independently on the CPU and [compare](p2_compare.py) the 30 patches. From this directory with Blender 5.2.2 on the path and a fresh temporary output location, run the following commands.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python p2_cycles.py -- "$OUT/cycles.json"
+python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
+```
+
+[Measured disagreement and limitations](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md)

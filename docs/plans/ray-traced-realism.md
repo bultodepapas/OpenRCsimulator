@@ -62,6 +62,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V1c · Reference.** Build a neutral fixture with a diffuse grey card (0.18), white card, coloured panels, mirror, roughness ramp, thin blocker, porch and an unlit emissive stripe. Start with the [analytic checks](../../research/performance/raytracing/realism/README.md). Match camera, geometry, material lobes, lights, sky, fog, time, scene units and colour transform in Cycles. Converge independent reference batches and record residual disagreement. Use Mitsuba for a disputed material. If the field cannot be matched, use it for paired review only. Exclude the implementation under test from its own reference. Do not score a changed reference as an improvement.
 
+[The neutral V1c fixture](../research/ray-tracing/VQ-RTL-P2/README.md) now has independent Cycles batches. Its 30 linear patches cover diffuse, mirror, GGX and emission.
+
 **V1d · Motion.** Lock the pilot camera for a 30 m/s low pass at 30, 60 and 120 Hz, then fly faster than one shadow width per frame. Include takeoff, a bank against trees, reflection outside the frustum, pilot/chase switch, pause, seek, reset and world replacement. Capture raster and TLAS poses, raw visibility, hit ID, raw and filtered light, rejection mask and final image for the same frame. Repeat with two different histories ending in the same state.
 
 ### 0b. Establish where time goes
@@ -229,6 +231,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.
 - **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
 - **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
+
+[P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. Integrating frozen replay poses remains open.
 
 ## 11. Licensing track
 

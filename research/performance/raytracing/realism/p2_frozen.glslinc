@@ -1,0 +1,69 @@
+#version 460
+#extension GL_EXT_ray_query : require
+layout(local_size_x=8, local_size_y=8) in;
+layout(set=0,binding=0) uniform accelerationStructureEXT scene;
+layout(set=0,binding=1,std430) buffer Film { vec4 film[]; };
+layout(push_constant,std430) uniform Params {
+	uvec4 batch; // first sample, count, independent scramble, tile start row
+	vec4 light; // linear sky RGB and camera X
+} pc;
+
+uint mix_bits(uint h) {
+	h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu;
+	return h ^ (h >> 16);
+}
+
+float random_value(uint key) { return (float(mix_bits(key) >> 9) + 0.5) / 8388608.0; }
+
+const vec3 COLORS[] = vec3[](vec3(0.18), vec3(1), vec3(0.8,0.1,0.05), vec3(0.1,0.7,0.05), vec3(0.05,0.1,0.8));
+const float ROUGHNESS[] = float[](0.0,0.1,0.25,0.4);
+
+vec3 radiance(uvec2 p,uint key) {
+	float column = float(p.x) + random_value(key) + pc.light.w*300.0;
+	if (column < 0.0 || column >= 1920.0) { return pc.light.rgb; }
+	uint card = uint(column / 192.0);
+	if (card == 9u) { return vec3(2,0.5,0.125); }
+	vec2 xy = (vec2(p) + vec2(random_value(key),random_value(key+1u)) - vec2(960,540))/300.0;
+	vec3 origin = vec3(xy.x+pc.light.w,0.0,xy.y);
+	float u = random_value(key+2u);
+	float angle = 6.283185307 * random_value(key+3u);
+	vec3 radial = vec3(cos(angle),0,sin(angle));
+	vec3 up = vec3(0,1,0);
+	vec3 direction;
+	vec3 weight;
+	if (card < 5u) {
+		direction = sqrt(u)*radial + sqrt(1.0-u)*up;
+		weight = COLORS[card];
+	} else {
+		// White, single-scatter GGX conductor at normal incidence. The
+		// half-vector PDF cancels D and the reflection Jacobian leaves G1.
+		float r = ROUGHNESS[card-5u];
+		float alpha = r*r;
+		vec3 half_vector = normalize(up + alpha*sqrt(u/(1.0-u))*radial);
+		direction = reflect(-up,half_vector);
+		float c = direction.y;
+		if (c <= 0.0) { return vec3(0); }
+		weight = vec3(2.0*c/(c + sqrt(alpha*alpha+(1.0-alpha*alpha)*c*c)));
+	}
+	rayQueryEXT q;
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT,1u,origin,0.0001,direction,64.0);
+	while (rayQueryProceedEXT(q)) {}
+	return rayQueryGetIntersectionTypeEXT(q,true) == gl_RayQueryCommittedIntersectionNoneEXT ? pc.light.rgb*weight : vec3(0);
+}
+
+void main() {
+	uvec2 p = gl_GlobalInvocationID.xy;
+	uint index = p.y*1920u+p.x;
+	if (pc.batch.y == 0u) {
+		film[index] = vec4(film[index].rgb/film[index].w,1.0);
+		return;
+	}
+	p.y += pc.batch.w;
+	uint pixel = mix_bits((p.y*1920u+p.x)^mix_bits(pc.batch.z));
+	vec4 sum = pc.batch.x == 0u ? vec4(0) : film[index];
+	for (uint i=0u;i<pc.batch.y;i++) {
+		uint key = mix_bits(pixel ^ mix_bits(pc.batch.x+i));
+		sum += vec4(radiance(p,key),1.0);
+	}
+	film[index] = sum;
+}
