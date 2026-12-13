@@ -35,3 +35,20 @@ Reject the first configuration for the 2.5 ms target. The reduced trials fit the
 [Club at noon](ambient3.json) on Uranio with 4/3/1 took 2.081, 2.088 and 2.068 ms over Off at paired p95. Same 1080p protocol and memory readings as 4/1/1. This editor includes the P2 sequence change. Sampling stayed frozen at frame zero. One timing exit warned about four objects. A separate verbose motion exit identified MP3 and WAV streams and their playbacks. The timing log lacks their identities.
 
 [Level and banked passes](ambient3-motion.json) repeated all 192 first draws against their held images and masks under validation. At 25 held positions per path, the 16/4/1 controls from the two builds matched exactly, as did hit masks at all three rates. Mean per-image RGB RMSE over the 896×464 crop in 8-bit display units against 16/4/1 fell from 4.761 to 2.344 level and 5.407 to 2.642 banked when switching from one to three ambient rays. The MAE fields use the largest absolute channel difference per pixel. These measure agreement with the more expensive profile. Independent image quality, moving native flight and full frame pacing still need verification. Keep this choice opt-in.
+
+## Display comparison
+
+[LDR-FLIP maps summarized over 25 poses per path](flip.json) · [Reader](../../../../research/performance/raytracing/realism/README.md#display-flip)
+
+Use the same frozen captures as above. Assume 60 pixels per degree. Compute FLIP over each full crop before selecting a 192×144 window centred on the projected aircraft or the bottom 96 rows. The window includes background. Each cell lists mean / pooled pixel p95 against the matching 16/4/1 control. Both builds produced identical control pixels.
+
+| Path and region | 4/1/1 | 4/3/1 |
+| --- | ---: | ---: |
+| Level crop | 0.0553 / 0.1352 | 0.0348 / 0.0854 |
+| Level aircraft window | 0.0300 / 0.0869 | 0.0182 / 0.0485 |
+| Level foreground | 0.0876 / 0.1518 | 0.0557 / 0.0966 |
+| Bank crop | 0.0714 / 0.1449 | 0.0447 / 0.0912 |
+| Bank aircraft window | 0.0711 / 0.1531 | 0.0415 / 0.0893 |
+| Bank foreground | 0.0870 / 0.1507 | 0.0552 / 0.0957 |
+
+All six regions move closer to High. These windows and viewing assumptions were chosen after the first captures. This exploratory comparison cannot qualify a preset against an independent reference or measure temporal quality.

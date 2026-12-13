@@ -27,6 +27,16 @@ The illustrative payload is four simultaneous half-width, half-height RGBA16F im
 
 This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, live and retired acceleration structures, vertex and material buffers, other guides, histories, SDK allocations and staging. Count shared resources once and confirm aliasing with a trace. The reported remainder is arithmetic headroom before those items. It cannot qualify a tier or predict milliseconds.
 
+## Display FLIP
+
+For the [three-ray pass](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#display-comparison) use an isolated analysis environment with `flip-evaluator==1.7` and NumPy. Capture the [V1d motion paths](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md) at High with combined, reduced and reduced plus `--rt_ambient=3` respectively. Run once per path.
+
+```sh
+python3 research/performance/raytracing/realism/pass_flip.py --ppd 60 combined reduced three
+```
+
+The reader checks repeated frames, ray hits, poses and capture settings. Verify engine identity, colour transforms and display assumptions separately. It measures the sRGB PNGs directly. Do not use it for HDR images.
+
 ## Paired GPU cost
 
 The [viewport probe](v2_viewport_probe.gd) inherits the R0b script. Run it with the minimal project, both research startup switches, 1920×1080, Vulkan and `--disable-vsync`. Keep validation off for timing. Give each admitted invocation a separate runner directory. Use `--round=1` after the separator, adding `--candidate` for the second launch. Repeat with rounds 2 and 3, reversing launch order in round 2. Use `--frames=180` only for pilot sizing. The default series uses 3,660 draws per arm. Keep the parent and fixture unchanged and inspect engine logs separately.
