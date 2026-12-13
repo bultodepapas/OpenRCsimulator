@@ -30,6 +30,7 @@ struct State {
 	std::array<double, 3> wheels{};
 	std::array<double, 3> travel{};
 	Step guard = Step::accepted;
+	size_t point = 0;
 	std::array<double, 6> loads{};
 };
 
@@ -106,8 +107,10 @@ class Airborne {
 					!nk::tick_finite(compression.data(), 3)) return false;
 			for (size_t i = 0; i < 3; ++i) {
 				candidate.travel[i] = std::max(0., compression[i].v);
-				if (compression[i] > ground.gear.contacts[i].max_compression)
+				if (candidate.guard == Step::accepted && compression[i] > ground.gear.contacts[i].max_compression) {
 					candidate.guard = Step::gear_limit;
+					candidate.point = i;
+				}
 			}
 		} else candidate.travel.fill(0);
 		const auto r = nk::wheel_rotation(s);
@@ -116,6 +119,7 @@ class Airborne {
 			const auto down = r[6]*h[i] + r[7]*h[i+1] + r[8]*h[i+2];
 			if (s[2]+down >= 0.) {
 				candidate.guard = Step::hull_contact;
+				candidate.point = i/3;
 				break;
 			}
 		}

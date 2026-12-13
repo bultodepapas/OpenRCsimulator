@@ -37,7 +37,8 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 				return false
 			var impact = flight.crash.impact
 			print(scenario, " terminal ", impact.trigger, " tick ", impact.tick)
-			return impact.tick == i and output.store_line(impact.trigger)
+			return impact.tick == i and output.store_line(impact.trigger) and output.store_buffer(
+				PackedFloat64Array([impact.point_index, flight.crash.speed, flight.crash.sink]).to_byte_array())
 		if flight.sim.tick != i + 1 or kernel.tick_stats().answers != answers + i + 1 \
 				or not flight.sim.fault_reason.is_empty() or not _record(flight, output):
 			return false
