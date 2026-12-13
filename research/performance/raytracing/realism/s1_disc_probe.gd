@@ -45,6 +45,10 @@ func _run() -> void:
 	_left = _panel(0.0)
 	_right = _panel(0.0)
 	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, true)
+	if OS.get_cmdline_user_args().has("--motion"):
+		await _motion()
+		_finish()
+		return
 	for d in [2, 30, 50, 100, 300]:
 		var radius := float(d) * tan(deg_to_rad(DIAMETER * 0.5))
 		_camera.size = radius * 6.0
@@ -92,3 +96,59 @@ func _sample(label: String, flags: int, count: int, strips := 1.0) -> void:
 	_report.captures[label] = {visibility = mean, stddev = sqrt(maxf(0.0, square / 1600.0 - mean * mean)),
 			flags = flags, samples = count, height_m = _camera.size}
 	_report.checks[label] = {ok = absf(mean - (1.0 - strips * 0.245235)) < 0.045}
+
+
+## First draw at each pose, including the vacated footprint. One tick at 240 Hz
+## covers 0.125 m at 30 m/s. The fixed camera projects 240 pixels per metre.
+func _motion() -> void:
+	_report.step = "VQ-RTL-S1 moving edge"
+	_camera.size = 4.5
+	(_left.mesh as BoxMesh).size = Vector3(0.05, 0.0001, 6.0)
+	_left.position = Vector3(-3.0, 2.00805, 0.0)
+	_right.position = Vector3(50.0, 2.0, 0.0)
+	var previous := -720
+	for flags in [RADIAL, FILTER]:
+		RenderingServer.call(&"openrc_rt_set_debug_flags", flags)
+		for frame in 12:
+			_submit_sun()
+			await RenderingServer.frame_post_draw
+		var center_bytes := PackedByteArray()
+		for hz in [30, 60, 120]:
+			for step in range(-3, 4):
+				var tick: int = step * (240 / int(hz))
+				var x := 30 * tick
+				var label := "%d_%d_%d" % [flags, hz, step]
+				await process_frame
+				_left.position.x = float(tick) * 0.125
+				_submit_sun()
+				await RenderingServer.frame_post_draw
+				var image := root.get_texture().get_image()
+				var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
+				if image.get_size() != Vector2i(WIDTH, HEIGHT_PX) or status.get("debug_flags") != flags 						or status.get("tlas_instances") != 2 or status.get("samples") != 4:
+					_report.errors.append("Unexpected render state " + label)
+					return
+				if x == 0:
+					if center_bytes.is_empty():
+						center_bytes = image.get_data()
+					elif image.get_data() != center_bytes:
+						_report.errors.append("History changed the centre pose " + label)
+				var weight := 0.0
+				var first := 0.0
+				var vacated := 0.0
+				for row in range(476, 604):
+					for offset in range(-12, 12):
+						var darkness := 1.0 - image.get_pixel(960 + x + offset, row).srgb_to_linear().r
+						weight += darkness
+						first += (offset + 0.5) * darkness
+						if x != previous:
+							vacated = maxf(vacated, 1.0 - image.get_pixel(960 + previous + offset, row).srgb_to_linear().r)
+				var shift := first / maxf(weight, 0.0001)
+				var width := weight / 128.0
+				_report.captures[label] = {tick = tick, center_px = 960 + x, shift_px = shift, width_px = width, residual = vacated}
+				_report.checks[label] = {ok = absf(shift) < 0.5 and absf(width - 12.0) < 0.5 and vacated < 0.01}
+				previous = x
+
+
+func _submit_sun() -> void:
+	RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, tan(deg_to_rad(DIAMETER * 0.5)),
+			4, PackedVector4Array(), 0)

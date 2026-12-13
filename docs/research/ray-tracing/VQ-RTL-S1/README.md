@@ -16,3 +16,9 @@ The reference strip blocks 24.5235% of the projected sun. An independent polar q
 Two distinct strips at 30 and 100 m gave 0.5054 against the analytic 0.5095. The spatial path uses the nearest accepted blocker among all sampled directions. Neighbours exchange a symmetric fraction of the visibility difference. This avoids bias from renormalizing over a different number of neighbours at the shadow edge. Disabling the filter restored the raw PNG exactly. Removing the second blocker restored the filtered PNG exactly.
 
 This test moves a blocker between settled states. It cannot establish thin-part retention during flight, performance, or visibility at glancing incidence. The additional nearest-hit traversal is optional. Keep the binary fast path for the ordinary shadow.
+
+## Moving strip
+
+The [motion series](motion.json) uses the Windows N1 editor with the same GPU and settings. A 50 mm strip at 2 m height moves at 30 m/s across the receiver. A fixed camera projects 240 pixels per metre. The test jumps by 8, 4 or 2 ticks of the 240 Hz clock, corresponding to 30, 60 or 120 Hz. Each jump is at least five strip widths. Read the very first draw at each pose.
+
+All 42 samples passed. The largest absolute centroid offset was 0.047 px raw and 0.048 px filtered. Integrated width stayed within 0.058 px of 12 px. No vacated region retained any measurable darkness. Within each mode, the complete centre images matched across the three histories. Readbacks stall the renderer. This checks pose alignment and residuals on a planar receiver, without measuring achievable frame rates, aircraft motion or flight pacing.
