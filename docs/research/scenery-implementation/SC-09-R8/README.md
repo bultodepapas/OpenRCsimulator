@@ -58,9 +58,30 @@ Devil ran the final assets at `d72b261ca` on an RTX 3090, driver 621.40, OpenGL 
 
 In every tier the aerial camera had the highest p95 on Devil. At the west shelter, switching from Low to High added 0.264 ms at p95. The pilot facing the runway had a median between 1.465 and 1.481 ms across all four options. The two NVIDIA machines used different rendering methods and shadow passes, so these numbers cannot rank the GPUs.
 
+## Ángela on Apple Silicon
+
+Ángela ran the same `d72b261ca` benchmark on AC with macOS 27.0.1 and a seven-core Apple M1 GPU. All 7,542 source and tool files matched the archive before isolating the user profile by project name. The checked import left those inputs intact. Use the [managed script](../../../../app/tests/bench_club_pits.gd) with `--rendering-method mobile --rendering-driver metal --windowed --resolution 2560x1600 --disable-vsync`. Godot reported Metal 4.0, Mobile, HDR 2D, scale 1.0 and V-Sync off.
+
+The [field CSV](field.csv) records the Retina pass. Window, viewport and PNG matched 2560 × 1600 on the built-in display. The capture tool does not measure the Metal drawable or internal 3D buffer separately. These are static rates calculated as 1,000 divided by the median wall interval in milliseconds.
+
+| Camera, Retina FPS | Off | Low | Medium | High |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot facing runway | 40.1 | 40.1 | 40.3 | 40.2 |
+| Pilot facing club | 41.2 | 41.1 | 41.1 | 41.0 |
+| Aerial | 34.4 | 34.3 | 34.0 | 33.7 |
+| West shelter | 44.3 | 44.4 | 43.5 | 43.1 |
+| Waiting Stik | 32.2 | 33.1 | 32.8 | 32.6 |
+| Helicopter and trolley | 37.5 | 38.6 | 38.4 | 38.3 |
+
+At the west shelter, Low to High changed the median by 0.658 ms and the p95 by 4.375 ms. Both pilot views changed by less than 0.1 ms at the median between Low and High. One short pass cannot establish the cause of the p95 difference.
+
+The [second window size](angela-1080.csv) used the same inputs with `--resolution 1920x1080`. Window, viewport and PNG matched 1920 × 1080 on the built-in display. This changes aspect ratio as well as pixel count. On High, the west shelter rose from 43.1 to 67.5 FPS. The waiting Stik rose from 32.6 to 52.8 FPS. Changing the window size had a larger effect than changing the parked tier in every camera. Neither windowed run qualifies full-screen pacing or flight.
+
+Two attempts at each resolution overlapped a separate shadow benchmark and were discarded. In the retained runs, checks about three seconds apart detected no competing shadow process, screen lock, loss of AC power or thermal warning. A Retina focus sample before the first Off image showed another foreground process. Treat that first runway sample as provisional. Godot was in front at the remaining samples through Low, Medium and High. Both checks passed with a warning about four remaining ObjectDB instances at shutdown. Import reported eight OBJ material warnings.
+
 ## Active flight and limits
 
-Both M1 desktops were locked. Ángela also had an active Godot job. The [R7 Mac results](../SC-09-R7/README.md) cover a different set of cameras and assets. A separate GPU campaign held Uranio after the static pass. The prepared native package matched the engine and 146 source inputs, but the right circuit could not start. There is no evidence of native execution from the static pass.
+The [R7 Mac results](../SC-09-R7/README.md) cover different cameras and assets. A separate GPU campaign held Uranio after the static pass. The prepared native package matched the engine and 146 source inputs, but the right circuit could not start. There is no evidence of native execution from the static passes.
 
 Primis attempted the [God Test](../../../../tools/godtest/README.md) `ugly-club-short` at `b078b7e01` using the unchanged Low assets. It requested native execution, a pilot view, calm daylight, seed 20261110, Club seed 72, scene Low, OpenGL Compatibility at 1080p and 75% scale. The host passed its 4 GiB preflight. During the flag phase its watchdog stopped CT405 after 45 seconds below 1,536 MiB available, reaching 1,288 MiB. No completed report or runtime backend receipt was available. The host event does not identify the cause of the memory pressure.
 
