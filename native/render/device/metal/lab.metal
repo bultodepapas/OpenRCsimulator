@@ -111,7 +111,7 @@ fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
 
 float3 positionOf(float4 vertexData, constant Draw& d) {
     float3 p = vertexData.xyz;
-    if (vertexData.w != 7) {
+    if (vertexData.w < 7) {
         p.xz *= d.vertices[0].x;
         p.yz += d.vertices[0].yz;
     }
@@ -120,6 +120,7 @@ float3 positionOf(float4 vertexData, constant Draw& d) {
 
 vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
                         const device float4* vertices [[buffer(1)]]) {
+    if (d.flags.w == 5 && vertices[i].w == 8) return float4(2,2,2,1);
     if (d.flags.w == 2 && vertices[i].w == 5) return float4(2,2,2,1);
     float3 q = projection(positionOf(vertices[i],d),d);
     return clipSpace(2*q.xy-1,q.z);
@@ -128,6 +129,7 @@ vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
 vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
                        const device float4* vertices [[buffer(1)]]) {
     float3 p = positionOf(vertices[i],d);
+    if (d.flags.w == 6 && vertices[i].w == 9) p.y = 0;
     float2 xy = float2(p.x,0.6*p.z-0.8*p.y);
     float4 clip = clipSpace(2*(xy-d.eye.xy)*d.eye.zw,0.5-(0.6*p.y+0.8*p.z)/32);
     if (d.vertices[1].z > 0) {
@@ -161,7 +163,8 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
         color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
     } else {
         if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
-        float3 base = in.role == 0 ? float3(0.86,0.15,0.035) :
+        float3 base = in.role > 7 ? float3(0.25,0.46,0.54) :
+                      in.role == 0 ? float3(0.86,0.15,0.035) :
                       in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
         float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
         float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
@@ -183,7 +186,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map) {
         color = base*(0.25+0.75*v*reflectedCosine(incident,incident));
     }
     float code = float(16*d.flags.y+in.role);
-    return {float4(color,1),float4(color,code),float2(code+(in.role!=7 && v==0 ? 8 : 0),in.role == 7 ? v : in.clip.z)};
+    return {float4(color,1),float4(color,code),float2(in.role!=7 && v==0 ? -code : code,in.role == 7 ? v : in.clip.z)};
 }
 
 fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],

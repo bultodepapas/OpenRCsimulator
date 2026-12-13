@@ -572,12 +572,13 @@ int main(int argc, char **argv) try {
         run({}, mode, "", &model, directory, &feed, direct);
         return 0;
     }
-    const bool modelFault = mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
+    const bool apron = mode == "apron";
+    const bool modelFault = apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
-    const bool authored = mode == "asset" || mode == "sided" || mode == "self";
+    const bool authored = apron || mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
-        auto model = authored ? shadows::stik::articulate(argv[1],mode!="asset") : shadows::stik::read(argv[1], landing);
-        model.receive = mode=="self";
+        auto model = authored ? shadows::stik::articulate(argv[1],mode!="asset",apron) : shadows::stik::read(argv[1], landing);
+        model.receive = apron || mode=="self";
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))

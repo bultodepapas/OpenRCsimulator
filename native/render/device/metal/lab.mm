@@ -360,6 +360,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
+    const bool apron = mode == "apron";
     const bool landing = mode == "landing";
     Tape tape;
     std::optional<stik::Fixture> model;
@@ -371,13 +372,13 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         model->receive = true;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-    } else if (mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
-        require(fault.empty() || (mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+    } else if (apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
+        require(fault.empty() || (apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
-        model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset") : stik::read(path,landing);
+        model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-        model->receive = mode=="self";
+        model->receive = apron || mode=="self";
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
