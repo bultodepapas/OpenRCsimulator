@@ -387,3 +387,4 @@
 /research/performance/raytracing/realism/h3-resident-albedos.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-surface-response.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/l6a-diffuse-strata.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/h5-alpha-scissor.patch text eol=lf -whitespace

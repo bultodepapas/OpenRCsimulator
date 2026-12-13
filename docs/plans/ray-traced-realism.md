@@ -216,6 +216,8 @@ Test each reduction against the fixed-quality control, including transitions thr
 | N3 | Use analytic strip geometry tied to an N1 omni/spot ID, or extend the area-light loop explicitly. Let the emissive surface supply its visible image. Exclude duplicate specular contributions. | Check a pulsing RGB strip over grass, a blocked lamp and its reflection separately. Keep the [night lighting](night-flight-lighting.md) owner's intensity and stops. |
 | S2 | Re-test the pinned engine's contact shadows first. Trial a ≤1 m screen ray for missing grass only. Keep off-screen tree and aircraft ownership. | Compare a minimum visibility merge with the unmodified path. Reject dark fringes, grazing-angle loss and screen-edge popping. |
 
+[H5 cutout trials](../research/ray-tracing/VQ-RTL-H5/README.md) passed secondary shadow tests on Windows and nearest-visible-hit tests on Uranio. Unsupported surfaces keep existing coverage.
+
 ## 10. Phase 6: top tier
 
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.

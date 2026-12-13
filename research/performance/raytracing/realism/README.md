@@ -195,3 +195,7 @@ Add bit 2097152 to 12488 with the [surface response patch](h3-surface-response.p
 [The L6a patch](l6a-diffuse-strata.patch) adds 4194304 to 1736. [The fixture](l6a_strata_probe.gd) tests a two-colour sky, partial and near blockers, repeated frames and fallback. For the paired viewport run add `--strata` to every fixture launch and to `viewport_cost.py`. This changes the floor to a diffuse dielectric and compares 1736 with 4196040. The existing R0b mirror comparison remains available without that switch.
 
 A full 4× MSAA quad with close normals, view depths and roughness divides the cosine sequence into four radial bands. Each fragment traces one band and exchanges incoming light across eligible edges. The symmetric weights preserve summed radiance. Incomplete coverage, other sample counts and incompatible receivers keep the inline estimator. Bit 2 disables sharing. [Quality and timing](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md)
+
+## Alpha scissor
+
+[H5](h5-alpha-scissor.patch) adds bit 8388608 to 12488. A partially covering instance with a resident scissor map tests alpha before confirming the intersection. Validity, UV transform, addressing and cone mip selection use the same hit data as H3. The threshold uses 16 fractional bits. Without a current binding the existing barycentric coverage decision applies. The [sun blocker](h5_cutout_probe.gd) and [nearest visible hit](h5_through_probe.gd) run separately. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H5/README.md)

@@ -1,0 +1,169 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index a2fc56b..f830f49 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5753,7 +5753,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 		if (openrc_rt.texture_slots && (flags & OPENRC_RT_DEBUG_ATTRIBUTES)) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 			if (flags & OPENRC_RT_DEBUG_TEXTURE) {
+-				flags |= p_flags & (262144u | 2097152u);
++				flags |= p_flags & (262144u | 2097152u | 8388608u);
+ 				if (openrc_rt.texture_slots > 1) {
+ 					flags |= p_flags & 1048576u;
+ 				}
+@@ -5993,7 +5993,8 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		}
+ 		span[0] = stream->atlas_word;
+ 		// Keep the first distinct eligible images in publication order. Overflow retains packed albedo.
+-		if (binding && stream->attributes) {
++		if (binding && stream->attributes &&
++				(!engine.lit_textures[i].scissor || ((openrc_rt.ubo.debug_flags & 8388608u) && engine.instances[i].mask == OPENRC_RT_MASK_COVERAGE))) {
+ 			const auto &sample = engine.lit_textures[i];
+ 			// Optional aircraft trial. Layer 8 is the static lake-probe set.
+ 			// Restrict new slots to clamped atlases outside that set.
+@@ -6021,7 +6022,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 				}
+ 			}
+ 			if (slot < engine.map_count) {
+-				binding[0] = (slot << 2) | (sample.clamp_uv ? 2u : 1u);
++				binding[0] = sample.scissor | (slot << 2) | (sample.clamp_uv ? 2u : 1u);
+ 				const float params[] = { sample.tint.r, sample.tint.g, sample.tint.b, float(sample.scale.x), float(sample.scale.y), float(sample.offset.x), float(sample.offset.y) };
+ 				memcpy(binding + 1, params, sizeof(params));
+ 				engine.textured_instances++;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index a942b51..a2d7ae8 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -591,7 +591,7 @@ void SceneShaderForwardClustered::MaterialData::get_probe_binding(uint64_t &r_re
+ 	MutexLock lock(SceneShaderForwardClustered::singleton_mutex);
+ 	r_revision = probe_revision;
+ 	r_texture = probe_albedo.texture.get_id();
+-	if (r_sample && !shader_data->uses_alpha_pass() && !shader_data->uses_alpha_clip && !shader_data->uses_discard) {
++	if (r_sample && ((!shader_data->uses_alpha_pass() && !shader_data->uses_alpha_clip && !shader_data->uses_discard) || probe_albedo.scissor)) {
+ 		*r_sample = probe_albedo;
+ 	}
+ }
+@@ -638,6 +638,15 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 			}
+ 			const Variant *scale = p_parameters.getptr(SNAME("uv1_scale"));
+ 			const Variant *offset = p_parameters.getptr(SNAME("uv1_offset"));
++			probe_albedo.scissor = 0;
++			const Variant *clip = p_parameters.getptr(SNAME("alpha_scissor_threshold"));
++			if (shader_data->uses_alpha_clip && !shader_data->uses_discard && shader_data->uniforms.has(SNAME("alpha_scissor_threshold")) &&
++					probe_albedo.texture.is_valid() && tint && tint->get_type() == Variant::COLOR && ((Color)*tint).a == 1.0f &&
++					scalar(clip) && float(*clip) >= 0.0f && float(*clip) <= 1.0f) {
++				// Cutout and scalar response occupy disjoint variants of the hit binding.
++				probe_albedo.scissor = (1u << 29) | (uint32_t(float(*clip) * 65536.0f + 0.5f) << 5);
++				probe_albedo.response = 0;
++			}
+ 			probe_albedo.tint = tint && tint->get_type() == Variant::COLOR ? ((Color)*tint).srgb_to_linear() : Color(1, 1, 1);
+ 			probe_albedo.scale = scale && scale->get_type() == Variant::VECTOR3 ? (Vector3)*scale : Vector3(1, 1, 1);
+ 			probe_albedo.offset = offset && offset->get_type() == Variant::VECTOR3 ? (Vector3)*offset : Vector3();
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index c30a907..46756e9 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -46,6 +46,7 @@ private:
+ public:
+ 	struct ProbeTexture {
+ 		uint32_t response = 0;
++		uint32_t scissor = 0;
+ 		bool clamp_uv = false;
+ 		RID texture;
+ 		Color tint;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 9662bcb..217cc3b 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1171,6 +1171,15 @@ bool openrc_rt_cell_covered(uint packed, uint primitive, vec2 barycentrics) {
+ 	return (h >> 24u) < (packed & 0xFFu);
+ }
+ 
++#if defined(OPENRC_RT_SURFACE_TABLE) && defined(OPENRC_RT_ALBEDO_MAP)
++bool openrc_rt_cutout(uint ordinal, uint primitive, uint color, vec2 bc, mat3 to_world, float travel, bool fallback);
++#define OPENRC_RT_CANDIDATE(q, prim, fallback) openrc_rt_cutout(uint(rayQueryGetIntersectionInstanceIdEXT(q, false)), prim, \
++		uint(rayQueryGetIntersectionInstanceCustomIndexEXT(q, false)), rayQueryGetIntersectionBarycentricsEXT(q, false), \
++		mat3(rayQueryGetIntersectionObjectToWorldEXT(q, false)), rayQueryGetIntersectionTEXT(q, false), fallback)
++#else
++#define OPENRC_RT_CANDIDATE(q, prim, fallback) fallback
++#endif
++
+ // Traversal of a ray query. Hits on opaque casters commit without a candidate step, so a ray that meets no partially
+ // covering caster leaves the loop at the first rayQueryProceedEXT(), as before. A candidate (only partially covering
+ // casters yield them) is confirmed when its cell is covered; with gl_RayFlagsTerminateOnFirstHitEXT that ends the
+@@ -1180,7 +1189,8 @@ bool openrc_rt_cell_covered(uint packed, uint primitive, vec2 barycentrics) {
+ 		if (sc_openrc_rt_coverage()) { \
+ 			uint openrc_rt_packed = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(m_query, false); \
+ 			uint openrc_rt_primitive = uint(rayQueryGetIntersectionPrimitiveIndexEXT(m_query, false)); \
+-			if (openrc_rt_cell_covered(openrc_rt_packed, openrc_rt_primitive, rayQueryGetIntersectionBarycentricsEXT(m_query, false))) { \
++			bool cell = openrc_rt_cell_covered(openrc_rt_packed, openrc_rt_primitive, rayQueryGetIntersectionBarycentricsEXT(m_query, false)); \
++			if (OPENRC_RT_CANDIDATE(m_query, openrc_rt_primitive, cell)) { \
+ 				rayQueryConfirmIntersectionEXT(m_query); \
+ 			} \
+ 		} \
+@@ -1676,7 +1686,7 @@ vec2 openrc_rt_pair(uint index) {
+ 	return uintBitsToFloat(uvec2(openrc_surface_table.colors[index], openrc_surface_table.colors[index + 1u]));
+ }
+ 
+-vec3 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv, vec2 scale, vec3 e0, vec3 e1, float travel, float spread, vec2 coord) {
++vec4 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv, vec2 scale, vec3 e0, vec3 e1, float travel, float spread, vec2 coord) {
+ 	vec2 size = vec2(textureSize(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), 0));
+ 	float area = abs((du.x * dv.y - du.y * dv.x) * scale.x * scale.y) * size.x * size.y;
+ 	float density = sqrt(area / max(length(cross(e0, e1)), 1e-16));
+@@ -1684,18 +1694,18 @@ vec3 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv,
+ 	float lod = log2(max(1.0, width * density));
+ 	vec3 tint = vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
+ 	if ((openrc_surface_table.colors[material] & 3u) == 2u) {
+-		return tint * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod).rgb;
++		return vec4(tint, 1.0) * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod);
+ 	}
+-	return tint * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod).rgb;
++	return vec4(tint, 1.0) * textureLod(sampler2D(albedo_map, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod);
+ }
+ 
+ // The caller has checked the current generation, primitive range and geometric normal.
+-vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
++vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
+ 	uint material = 5u * openrc_rt.surface_table_count + 8u * ordinal;
+ 	uint info = openrc_surface_table.colors[material];
+-	if (info == 0u) { return fallback; }
++	if (info == 0u) { return vec4(fallback, 1.0); }
+ 	if ((info & 3u) == 0u) {
+-		return vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
++		return vec4(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]), 1.0);
+ 	}
+ 	uint base = openrc_surface_table.colors[5u * ordinal];
+ 	uint count = openrc_surface_table.colors[5u * ordinal + 1u];
+@@ -1716,9 +1726,31 @@ vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world,
+ 	if (slot == 2u) { return openrc_rt_sample_map(openrc_rt_albedo[2], material, du, dv, scale, e0, e1, travel, spread, coord); }
+ 	if (slot == 1u) { return openrc_rt_sample_map(openrc_rt_albedo[1], material, du, dv, scale, e0, e1, travel, spread, coord); }
+ #endif
+-	if (slot != 0u) { return fallback; }
++	if (slot != 0u) { return vec4(fallback, 1.0); }
+ 	return openrc_rt_sample_map(openrc_rt_albedo[0], material, du, dv, scale, e0, e1, travel, spread, coord);
+ }
++vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
++	return openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, spread, fallback).rgb;
++}
++
++// Only coverage-marked triangles reach the candidate loop. Unavailable maps,
++// stale tables and unsupported materials keep the object-space coverage rule.
++bool openrc_rt_cutout(uint ordinal, uint primitive, uint color, vec2 bc, mat3 to_world, float travel, bool fallback) {
++	if ((openrc_rt.debug_flags & 8388608u) == 0u || ordinal >= openrc_rt.surface_table_count) {
++		return fallback;
++	}
++	uint span = 5u * ordinal;
++	if (openrc_surface_table.colors[span] == 0u || primitive >= openrc_surface_table.colors[span + 1u] ||
++			color != (openrc_surface_table.colors[span + 2u] & 0xffffffu) || openrc_rt.specular_pad1 != openrc_surface_table.colors[span + 3u]) {
++		return fallback;
++	}
++	uint info = openrc_surface_table.colors[5u * openrc_rt.surface_table_count + 8u * ordinal];
++	if ((info & (1u << 29u)) == 0u || (info & 3u) == 0u) {
++		return fallback;
++	}
++	float alpha = openrc_rt_hit_rgba(ordinal, primitive, bc, to_world, travel, 0.0, vec3(1.0)).a;
++	return alpha >= float((info >> 5u) & 131071u) / 65536.0;
++}
+ #endif
+ 
+ vec3 openrc_rt_hit_sun(vec3 position, vec3 normal, uint layers) {

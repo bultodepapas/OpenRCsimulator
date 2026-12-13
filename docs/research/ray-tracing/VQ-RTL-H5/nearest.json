@@ -1,0 +1,160 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3060 Ti",
+  "engine": "4.8-beta (custom_build)",
+  "checks": {
+    "closed": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "front"
+    },
+    "front": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "front"
+    },
+    "ignore": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "rear"
+    },
+    "open": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "rear"
+    },
+    "rear": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "rear"
+    },
+    "repeat": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "front"
+    },
+    "reverse": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "rear"
+    },
+    "separation": {
+      "ok": true
+    },
+    "unmark": {
+      "max_error": 0.0,
+      "ok": true,
+      "reference": "front"
+    }
+  },
+  "resolution": [
+    1920,
+    1080
+  ],
+  "frames": {
+    "rear": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 0,
+      "debug_flags": 9449930
+    },
+    "front": {
+      "linear_red_target": [
+        0.123386055231094,
+        0.123386055231094,
+        0.132018834352493
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 0,
+      "debug_flags": 9449930
+    },
+    "open": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 8,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 9449930
+    },
+    "closed": {
+      "linear_red_target": [
+        0.123386055231094,
+        0.123386055231094,
+        0.132018834352493
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 8,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 9449930
+    },
+    "ignore": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 9449930
+    },
+    "reverse": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 8,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 9449930
+    },
+    "repeat": {
+      "linear_red_target": [
+        0.123386055231094,
+        0.123386055231094,
+        0.132018834352493
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 8,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 9449930
+    },
+    "unmark": {
+      "linear_red_target": [
+        0.123386055231094,
+        0.123386055231094,
+        0.132018834352493
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 0,
+      "debug_flags": 9449930
+    }
+  },
+  "synchronization_errors": 0,
+  "driver": "620.70.10",
+  "editor_sha256": "59767aba2f441130af847e3d72ef15ed08dad1dd969d90778fe511bd0f20bbc8",
+  "regressions": {
+    "res-h5": {
+      "checks": 12,
+      "started_utc": "2026-12-13T17:40:42Z"
+    },
+    "l2-h5": {
+      "checks": 27,
+      "started_utc": "2026-12-13T17:40:53Z"
+    },
+    "n3-h5": {
+      "checks": 33,
+      "started_utc": "2026-12-13T17:41:00Z"
+    }
+  }
+}

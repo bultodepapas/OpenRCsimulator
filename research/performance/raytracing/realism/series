@@ -18,3 +18,4 @@ e2-gates.patch
 h3-resident-albedos.patch
 h3-surface-response.patch
 l6a-diffuse-strata.patch
+h5-alpha-scissor.patch
