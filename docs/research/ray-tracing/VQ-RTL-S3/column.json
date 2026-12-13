@@ -1,0 +1,195 @@
+{
+  "settings": {
+    "OPENRC_CLUB_PITS_SEED": "VQ-RTL",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "msaa": 4,
+    "clear_sky_crop_xywh": [
+      350,
+      0,
+      1220,
+      400
+    ],
+    "threshold": "all RGB > 249 in rendered PNG",
+    "gpu_validation_errors": 0
+  },
+  "views": {
+    "sky": {
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_az=90 --look_el=8 --look_alt=1.65 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "debug_flags": 3389128,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "base": {
+        "sha256": "3b80c825078b16e28e2efc9f4a8a0ead71da6741c6c4d8ce0127ddb4c0de51a0",
+        "utc": "2026-12-13T19:01:24Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0,
+        "near_white": 36712
+      },
+      "base3": {
+        "sha256": "3b80c825078b16e28e2efc9f4a8a0ead71da6741c6c4d8ce0127ddb4c0de51a0",
+        "utc": "2026-12-13T19:10:28Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0,
+        "near_white": 36712
+      },
+      "field": {
+        "sha256": "9d66e8c9b61c5b322f1854a9d1b6a736cb1bccb9b860f555484fb899c80048ab",
+        "utc": "2026-12-13T19:01:54Z",
+        "changed": 288502,
+        "mean_channel_delta": 1.548,
+        "near_white": 36712
+      },
+      "col": {
+        "sha256": "e43f90b4c153287f455524a1752955ea94ada57f465612b13313923424ce6a89",
+        "utc": "2026-12-13T19:00:33Z",
+        "changed": 2056288,
+        "mean_channel_delta": 14.3704,
+        "near_white": 330803
+      },
+      "col-b": {
+        "sha256": "384d9753e9240fb3407312590004b7a8bd2d96f233b77f26fd0d967486bc41f8",
+        "utc": "2026-12-13T19:07:57Z",
+        "changed": 2056288,
+        "mean_channel_delta": 14.3704,
+        "near_white": 330803
+      },
+      "col3": {
+        "sha256": "b6b16742c9dac04dc938484ce6c7107ac6a9d47187e75f72ec67c4f1a7cdf204",
+        "utc": "2026-12-13T19:09:57Z",
+        "changed": 2071975,
+        "mean_channel_delta": 32.8011,
+        "near_white": 2587
+      },
+      "col3-b": {
+        "sha256": "b6b16742c9dac04dc938484ce6c7107ac6a9d47187e75f72ec67c4f1a7cdf204",
+        "utc": "2026-12-13T19:12:19Z",
+        "changed": 2071975,
+        "mean_channel_delta": 32.8011,
+        "near_white": 2587
+      }
+    },
+    "noon": {
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=8 --visual_elevation=10 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "debug_flags": 3389128,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "base": {
+        "sha256": "69553f48790d1fd351bae8fd8a7f5585d8e96a0d8b5ce05ee873dc61c3b924b8",
+        "utc": "2026-12-13T19:02:24Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0
+      },
+      "col": {
+        "sha256": "315a5cb0d9b3fe5f71ae79de01f63bf6ab905671180b4fc1bd9218e94ebf75c3",
+        "utc": "2026-12-13T19:02:55Z",
+        "changed": 2071932,
+        "mean_channel_delta": 64.2505
+      },
+      "col3": {
+        "sha256": "63d0d1a29761dd7d2c447a12859ba2cacd3d932a48c6558f05197023ef6adc9b",
+        "utc": "2026-12-13T19:10:56Z",
+        "changed": 2071519,
+        "mean_channel_delta": 39.9881
+      }
+    },
+    "lake": {
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "debug_flags": 3389128,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "base": {
+        "sha256": "6021f1d2348199bd6ebaf1a13433c9dd216f6c30e5f94a8e081c7186aef1cbea",
+        "utc": "2026-12-13T19:03:24Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0
+      },
+      "col": {
+        "sha256": "137df9acecb416a2fa32ef55f39912aa7a148ce05c80ac3700b8cebb1671c037",
+        "utc": "2026-12-13T19:03:50Z",
+        "changed": 2069659,
+        "mean_channel_delta": 5.4961
+      },
+      "col3": {
+        "sha256": "38c27e05bbc08e59ea44f4e336c040bbe3793c1c68a3f485cc933bfed0e2408d",
+        "utc": "2026-12-13T19:11:25Z",
+        "changed": 2072390,
+        "mean_channel_delta": 19.9309
+      }
+    },
+    "night": {
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=8 --visual_elevation=10 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "debug_flags": 3389128,
+      "specular_range": 100.0,
+      "tlas_instances": 576,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "resident_albedos": 4,
+      "albedo_overflow_instances": 6,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "base": {
+        "sha256": "3533c36c0e2d829276aba50abeda34b532922af02b8660fc5b9ea25a46be811a",
+        "utc": "2026-12-13T19:07:28Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0
+      },
+      "col": {
+        "sha256": "3533c36c0e2d829276aba50abeda34b532922af02b8660fc5b9ea25a46be811a",
+        "utc": "2026-12-13T19:04:16Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0
+      },
+      "col3": {
+        "sha256": "3533c36c0e2d829276aba50abeda34b532922af02b8660fc5b9ea25a46be811a",
+        "utc": "2026-12-13T19:11:51Z",
+        "changed": 0,
+        "mean_channel_delta": 0.0
+      }
+    }
+  }
+}

@@ -40,6 +40,31 @@ const SKY_PROCESS_MODE := Sky.PROCESS_MODE_INCREMENTAL
 ## VQ-RTL A0: optional Forward+ capture controls. Read once so a flight keeps its initial lighting policy.
 static var sky_experiment := OS.get_environment("OPENRC_RT_SKY")
 static var shaft_experiment := OS.get_environment("OPENRC_RT_SHAFTS") == "on"
+const Daylight := preload("res://render/weather/daylight_column.gd")
+static var _daylight: Daylight
+static var _daylight_key := Vector2i(-1, -1)
+
+
+## S3 daylight probe. Quantize the column only. The solar disc and shadows
+## retain the displayed direction. Night and Compatibility keep their owners.
+static func _column(lighting: Dictionary) -> Daylight:
+	if sky_experiment != "column" or not HighGraphics.active():
+		return null
+	var mu := sun_direction(lighting).y
+	if mu < 0.035 or (_uses_flow_state(lighting) and float(state.sun_elevation_deg) < 2.0):
+		return null
+	var key := Vector2i(roundi(mu * 512.0), roundi(visual_beta() * 1000000.0))
+	if _daylight == null or key != _daylight_key:
+		_daylight = Daylight.new(key.x / 512.0, key.y / 1000000.0)
+		_daylight_key = key
+	return _daylight
+
+
+static func _column_scale(column: Daylight, lighting: Dictionary) -> float:
+	# The directional source represents the transmitted beam. Undo that
+	# attenuation once for the scattering integral above the observer.
+	return sun_linear(lighting).dot(Daylight.LUMA) / maxf(0.00001, column.sun_transmission.dot(Daylight.LUMA))
+
 
 # L15d: one active flight environment, like ShaderClock. A global offset also reaches duplicated
 # mown/runway materials. Register lazily before any ground material is rendered.
@@ -450,6 +475,9 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 ## VQ-RT-S1: sky radiance averaged over the upper hemisphere with a cosine weight, from the same horizon and zenith
 ## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
 static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
+	var column := _column(lighting)
+	if column != null:
+		return column.ambient * _column_scale(column, lighting)
 	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
 	if _appearance_enabled:
 		zenith *= _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith))
@@ -460,7 +488,14 @@ static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 
 ## The accepted appearance tint in the same linear units as Environment fog.
 static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
-	return _profile_haze_linear(haze_linear(lighting))
+	var haze := _profile_haze_linear(haze_linear(lighting))
+	var column := _column(lighting)
+	if column != null:
+		# Fit the shared achromatic engine fog to the 1 km air colour.
+		var air := column.aerial[4]
+		if air.dot(Daylight.LUMA) > 0.000001:
+			return air * (haze.dot(Daylight.LUMA) / air.dot(Daylight.LUMA))
+	return haze
 
 
 ## Compensation for Compatibility's sRGB blending of shadowed lights, used only with engine shadows (L3).
@@ -602,6 +637,11 @@ static func sun_linear(lighting: Dictionary = {}) -> Vector3:
 ## The directional light's colour (sRGB): the calibrated sun, or the time-of-day sun/moon.
 static func light_color(lighting: Dictionary = {}) -> Color:
 	var color: Color = state.light_color if _uses_flow_state(lighting) else parameters(lighting).sun_color
+	var column := _column(lighting)
+	if column != null:
+		var beam := column.sun_transmission
+		beam *= _linear_color(color).dot(Daylight.LUMA) / maxf(beam.dot(Daylight.LUMA), 0.00001)
+		color = Color(beam.x, beam.y, beam.z).linear_to_srgb()
 	if not _appearance_enabled:
 		return color
 	var tinted := _linear_color(color) * _profile_ratio(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color))
@@ -907,11 +947,28 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
 	if sky_experiment.is_empty() or not HighGraphics.active() or env.sky == null:
 		return
-	if sky_experiment not in ["color-haze", "color-field", "sky-haze", "sky-field"]:
-		return
 	var mat := env.sky.sky_material as ShaderMaterial
+	if mat == null:
+		return
+	if sky_experiment == "column":
+		var column := _column(lighting)
+		if column == null:
+			_set_sky_uniform_if_changed(mat, &"column_scale", 0.0)
+			_set_sky_uniform_if_changed(mat, &"field_hemisphere", false)
+			_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", false)
+			return
+		if mat.get_meta("daylight_key", Vector2i(-1, -1)) != _daylight_key:
+			mat.set_shader_parameter("column_view", ImageTexture.create_from_image(column.sky_view))
+			mat.set_meta("daylight_key", _daylight_key)
+		_set_sky_uniform_if_changed(mat, &"column_scale", _column_scale(column, lighting))
+		var haze := visual_haze_linear(lighting)
+		env.fog_light_color = Color(haze.x, haze.y, haze.z).linear_to_srgb()
+		env.fog_light_energy = 1.0
+		_set_sky_uniform_if_changed(mat, &"haze_lin", haze)
+	elif sky_experiment not in ["color-haze", "color-field", "sky-haze", "sky-field"]:
+		return
 	var sky := sky_ambient_linear(lighting)
-	if sky_experiment.begins_with("sky-"):
+	if sky_experiment.begins_with("sky-") or sky_experiment == "column":
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_sky_contribution = 1.0
 	else:
@@ -920,7 +977,7 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 			# Fixed daylight has no existing colour override. Use the same calibrated estimate as RT.
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color(sky.x, sky.y, sky.z).linear_to_srgb()
-	var field := sky_experiment.ends_with("-field")
+	var field := sky_experiment.ends_with("-field") or sky_experiment == "column"
 	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
 	_set_sky_uniform_if_changed(mat, &"field_hemisphere", field)
 	if field:
