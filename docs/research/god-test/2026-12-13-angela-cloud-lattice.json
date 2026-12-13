@@ -1,0 +1,809 @@
+{
+  "decision": "Retain the current default. The candidate increased loop FPS in all five pairs and reduced p95 and p99 in all five. Its median paired gain was 4.772%, below the 5% whole-workload promotion threshold. Both arms missed the 60 Hz pacing targets. No recurrent hitch or memory defect was identified as removed.",
+  "scope": "Physical M1 measurements of an uncapped source-editor flight. Timings cover the Godot loop. Physical presentation, packaged builds, input latency, battery life and sustained thermal performance were outside this screen.",
+  "study": "MacBookAir10,1, macOS 27.0.1, Apple M1 with 7 GPU cores, 8 GiB, AC, native fixed-wing backend. Stock Ugly Stik, Club Field, airborne right circuit, seed 20261110, calm, day, classic sky, medium detail, pilot camera, windowed 2560x1600, 1920x1200 viewport coordinates, scale 1.0, bilinear, native reconstruction, MSAA 2x, platform default audio, VSync disabled, uncapped, Mobile/Metal. Native drawable and physically presented frames were not observed.",
+  "method": "Frozen source and checked import in private directories. One fresh isolated editor process and user profile per arm under the host performance lock. All application inputs matched across the arms except the single shader include. Five pairs in AB BA AB BA AB order. Exclude 30 seconds after entry to right_circuit, then retain complete, drawn, focused, unpaused frames contained in the next 120 seconds. Two-sided baseline repeat and scale/observer diagnostics used separate 35-second circuits. Timers omitted from the benchmark arms. cpu_render_bracket_ms includes submission and waits. over_33ms counts frames above 1000/30 ms. fps_low_1pct is the reciprocal of the mean of the slowest 1% of frame times. Process CPU per wall second and peak sampled RSS cover the observation interval after bridge readiness, including transitions. GPU viewport samples can repeat or lag. CPU and GPU durations overlap.",
+  "build": "51a1a6c3cc13056fd08f5ae592027a9e7b877cc2",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "native_binary_sha256": "eb9f145d64a88c5584acf043c2f442af49c979c437656b557fa1f3017dce5338",
+  "variant": {
+    "path": "app/render/cloud_field.gdshaderinc",
+    "baseline_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+    "candidate_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+    "candidate_function": "int cloud_field_wrap(int value, int period) {\n\t// Most callers have already folded the floating-point coordinates into this lattice.\n\tif (value >= 0 && value < period) return value;\n\tint remainder = value % period;\n\treturn remainder < 0 ? remainder + period : remainder;\n}"
+  },
+  "snapshots": {
+    "app_inputs": 7203,
+    "A_manifest_sha256": "d578c4664a6595f4a04cbce72e8e49e713901cc245fa0708ba9f588a718269b2",
+    "B_manifest_sha256": "b0c838adda8abcdbbbc90159063821753e9d6518bc18fbd7da18b770494ffd31"
+  },
+  "reproduction": "python3 tools/godtest/godtest.py run soak --start airborne --aircraft jensen-das-ugly-stik-60 --sample-s 152 --timeout-s 372 --phase-timeout-s 252 --resolution 2560x1600 --window-mode windowed --render-scale 100 --rendering-method mobile --rendering-driver metal --scene-detail medium --sky classic --max-fps 0 --vsync-mode disabled --resources --render-thread safe --snapshot SNAPSHOT --godot ENGINE --out NEW_DIR",
+  "medians": {
+    "A": {
+      "fps": 45.435,
+      "p95_ms": 27.003,
+      "p99_ms": 28.816,
+      "fps_low_1pct": 32.52,
+      "session_process_cpu_s_per_wall_s": 0.507,
+      "total_session_peak_rss_mib": 1466.938
+    },
+    "B": {
+      "fps": 47.562,
+      "p95_ms": 25.991,
+      "p99_ms": 27.569,
+      "fps_low_1pct": 34.642,
+      "session_process_cpu_s_per_wall_s": 0.512,
+      "total_session_peak_rss_mib": 1479.062
+    }
+  },
+  "paired_median_percent": {
+    "fps_percent": 4.772,
+    "p95_ms_percent": -3.514,
+    "p99_ms_percent": -4.059,
+    "slow_1pct_fps_percent": 5.882
+  },
+  "pairs": [
+    {
+      "pair": 1,
+      "fps_percent": 5.305,
+      "p95_ms_percent": -3.514,
+      "p99_ms_percent": -0.281,
+      "slow_1pct_fps_percent": 1.568
+    },
+    {
+      "pair": 2,
+      "fps_percent": 4.286,
+      "p95_ms_percent": -2.96,
+      "p99_ms_percent": -4.059,
+      "slow_1pct_fps_percent": 6.535
+    },
+    {
+      "pair": 3,
+      "fps_percent": 4.772,
+      "p95_ms_percent": -3.504,
+      "p99_ms_percent": -2.302,
+      "slow_1pct_fps_percent": 3.726
+    },
+    {
+      "pair": 4,
+      "fps_percent": 4.82,
+      "p95_ms_percent": -3.896,
+      "p99_ms_percent": -5.252,
+      "slow_1pct_fps_percent": 9.423
+    },
+    {
+      "pair": 5,
+      "fps_percent": 4.68,
+      "p95_ms_percent": -3.794,
+      "p99_ms_percent": -5.712,
+      "slow_1pct_fps_percent": 5.882
+    }
+  ],
+  "repeatability": {
+    "short_control_fps_percent": 1.222,
+    "neighboring_same_arm_fps_absolute_delta_pct": [
+      0.074,
+      0.341,
+      0.007,
+      0.029
+    ]
+  },
+  "gpu_profile": {
+    "method": "Godot --gpu-profile on a separate Safe baseline circuit. Complete consecutive logged blocks within seconds 5 to 35 of flight, located by polling progress and engine log byte offsets. A printed pass averages frames within the reporting interval. The total is the latest GPU frame in that block. Unlisted intervals omit values at or below the engine reporting threshold.",
+    "blocks": 28,
+    "total_last_frame_median_ms": 26.109,
+    "passes": [
+      {
+        "name": "Render Opaque",
+        "median_ms": 15.2891,
+        "blocks": 28
+      },
+      {
+        "name": "Render CanvasItems",
+        "median_ms": 4.932,
+        "blocks": 28
+      },
+      {
+        "name": "Render Transparent",
+        "median_ms": 1.9005,
+        "blocks": 28
+      },
+      {
+        "name": "Render Shadows",
+        "median_ms": 1.4653,
+        "blocks": 28
+      },
+      {
+        "name": "Tonemap",
+        "median_ms": 0.8506,
+        "blocks": 28
+      },
+      {
+        "name": "Setup Sky",
+        "median_ms": 0.5816,
+        "blocks": 28
+      },
+      {
+        "name": "Prepare Render Frame",
+        "median_ms": 0.2854,
+        "blocks": 28
+      },
+      {
+        "name": "Update GPUParticles",
+        "median_ms": 0.2098,
+        "blocks": 28
+      },
+      {
+        "name": "Setup Shadows",
+        "median_ms": 0.1858,
+        "blocks": 28
+      },
+      {
+        "name": "Cull DirectionalLight3D, Split 1",
+        "median_ms": 0.111,
+        "blocks": 28
+      },
+      {
+        "name": "Cull CanvasItem Tree",
+        "median_ms": 0.0862,
+        "blocks": 28
+      },
+      {
+        "name": "Setup 3D Scene",
+        "median_ms": 0.0644,
+        "blocks": 28
+      },
+      {
+        "name": "Update Visibility Dependencies",
+        "median_ms": 0.0442,
+        "blocks": 28
+      },
+      {
+        "name": "Cull 3D Scene",
+        "median_ms": 0.0375,
+        "blocks": 28
+      },
+      {
+        "name": "Update Occlusion Buffer",
+        "median_ms": 0.0366,
+        "blocks": 28
+      },
+      {
+        "name": "Cull DirectionalLight3D, Split 0",
+        "median_ms": 0.0358,
+        "blocks": 28
+      },
+      {
+        "name": "Prepare 3D Scene",
+        "median_ms": 0.0335,
+        "blocks": 28
+      },
+      {
+        "name": "Render 3D Scene",
+        "median_ms": 0.0332,
+        "blocks": 28
+      },
+      {
+        "name": "Frame Begin",
+        "median_ms": 0.0281,
+        "blocks": 28
+      },
+      {
+        "name": "Cull 2D Lights",
+        "median_ms": 0.012,
+        "blocks": 28
+      }
+    ],
+    "interpretation": "The Mobile Render Opaque timestamp interval also includes drawing the sky. Godot labels Draw Sky inside that interval without adding a timestamp. A GPU frame capture or an isolated control is needed to distinguish the two.",
+    "renderer_source": "servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp at cafc17a192acf67903910a68aeb3c076c0907a4b"
+  },
+  "visual": {
+    "compat-atlas": {
+      "api": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.2",
+      "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "dimensions": [
+        3072,
+        256
+      ],
+      "base_png_sha256": "1ca3a0ffe6c4b2c798c7d1ef585b591c6721c386d097c8782c0924bf2f8f81c0",
+      "candidate_png_sha256": "1ca3a0ffe6c4b2c798c7d1ef585b591c6721c386d097c8782c0924bf2f8f81c0",
+      "comparison": {
+        "max_byte_delta": 0,
+        "mean_abs_byte_delta": 0.0,
+        "p99_sample_delta": 0.0,
+        "changed_sample_fraction": 0.0
+      },
+      "base_range": [
+        0,
+        255
+      ],
+      "candidate_range": [
+        0,
+        255
+      ],
+      "assertions": "Bounds, variation, positive and negative coordinates, 64-cell periodic offsets, zero coverage, sky/ground projection, wrong-sign mutation, drift-wrap continuity."
+    },
+    "full-atlas": {
+      "api": "4.0",
+      "renderer": "Apple M1 (Apple7)",
+      "dimensions": [
+        3072,
+        256
+      ],
+      "base_png_sha256": "afe40323fe1ea6484d28ddd72c92350e0ba0850999f43b05fa1830c0a1d02c54",
+      "candidate_png_sha256": "afe40323fe1ea6484d28ddd72c92350e0ba0850999f43b05fa1830c0a1d02c54",
+      "comparison": {
+        "max_byte_delta": 0,
+        "mean_abs_byte_delta": 0.0,
+        "p99_sample_delta": 0.0,
+        "changed_sample_fraction": 0.0
+      },
+      "base_range": [
+        0,
+        255
+      ],
+      "candidate_range": [
+        0,
+        255
+      ],
+      "assertions": "Bounds, variation, positive and negative coordinates, 64-cell periodic offsets, zero coverage, sky/ground projection, wrong-sign mutation, drift-wrap continuity."
+    },
+    "metal_sky": {
+      "matching_images": 14,
+      "count": 16,
+      "matched": false,
+      "rgb8_sha256": {
+        "baseline": [
+          "9c4fc086094fe9bd59bff6f8a2faee0cde7507b0f31648d115656d035948c79d",
+          "644855cdbb84c7d1814877b5565e4bb5a36c81c08d2669fa205ddc8da030d8dc",
+          "d5da660a05324ebdca121a58143f394713b1fe7b2d71fc3b3bb6cf113a8f8c66",
+          "2ac1072eb215d67b50a19255502b81c951f65f8e58018a75a3ba34e30ef7fc19",
+          "3b06b466f51e8e393b2d6b79be735fb5e38285988410ceb999428ee90f37fd63",
+          "4cdf13bb3b70af262ec76207fb9e744c4ff6e8de9ae508da8076c73b782799e7",
+          "e64bc145470cabe6e49de3828868c8277c14bf06f5c63ad036e786c15c6778d5",
+          "77ede688cc9f625ff4cb5c712d706fd91faded70000029f65b3109d03148545c",
+          "edcf254b2fdd3fcb9d18efbb47eaf2b1c70e539120727bfb2dd044ffa51c1e2f",
+          "f9215a8630a95cc19c208654d281afd8b0821e602d6d9d7538229be0293fb5df",
+          "8e81f5673229404cb8343cc124eefdfa1e8102af9fb5e1e90ae313e95281fe6c",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "0b7d09c6b1a9a48503754c3ed8a63812bb44487991133335f6006cd0698ecaf6",
+          "0b7d09c6b1a9a48503754c3ed8a63812bb44487991133335f6006cd0698ecaf6"
+        ],
+        "candidate": [
+          "9c4fc086094fe9bd59bff6f8a2faee0cde7507b0f31648d115656d035948c79d",
+          "644855cdbb84c7d1814877b5565e4bb5a36c81c08d2669fa205ddc8da030d8dc",
+          "d5da660a05324ebdca121a58143f394713b1fe7b2d71fc3b3bb6cf113a8f8c66",
+          "2ac1072eb215d67b50a19255502b81c951f65f8e58018a75a3ba34e30ef7fc19",
+          "e7b6a825b1897351d940a6e1b44783e7490a36ba272718b282498d507dbdcbb1",
+          "0b76f2884b9c4d4e3a7ad71cb06e5861bb6cb6e1ea76fd3f4bf8b672675440ff",
+          "e64bc145470cabe6e49de3828868c8277c14bf06f5c63ad036e786c15c6778d5",
+          "77ede688cc9f625ff4cb5c712d706fd91faded70000029f65b3109d03148545c",
+          "edcf254b2fdd3fcb9d18efbb47eaf2b1c70e539120727bfb2dd044ffa51c1e2f",
+          "f9215a8630a95cc19c208654d281afd8b0821e602d6d9d7538229be0293fb5df",
+          "8e81f5673229404cb8343cc124eefdfa1e8102af9fb5e1e90ae313e95281fe6c",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "e99f4bafeba5b96c8c90e5de6f508e72568caeb04ca9490ced4f514b93eb8481",
+          "0b7d09c6b1a9a48503754c3ed8a63812bb44487991133335f6006cd0698ecaf6",
+          "0b7d09c6b1a9a48503754c3ed8a63812bb44487991133335f6006cd0698ecaf6"
+        ],
+        "matched": false
+      },
+      "cases_in_order": [
+        "deck analytic",
+        "deck cached",
+        "horizon wrap analytic",
+        "horizon wrap cached",
+        "solar analytic",
+        "solar cached",
+        "solar drift analytic",
+        "solar drift cached",
+        "control",
+        "poisoned texture",
+        "solar center cached",
+        "solar center analytic",
+        "twilight cached",
+        "twilight analytic",
+        "stale cache",
+        "analytic fallback"
+      ],
+      "check": "All stock visual assertions passed on both arms. Cross-arm solar captures differed. A separate A/B/A run repeated those views and compared each RGB8 pixel.",
+      "solar_repeat": {
+        "4-A1-B": {
+          "changed_pixels": 2,
+          "pixels": 2073600,
+          "max_byte_delta": 1
+        },
+        "4-A1-A2": {
+          "changed_pixels": 0,
+          "pixels": 2073600,
+          "max_byte_delta": 0
+        },
+        "4-B-A2": {
+          "changed_pixels": 2,
+          "pixels": 2073600,
+          "max_byte_delta": 1
+        },
+        "5-A1-B": {
+          "changed_pixels": 1,
+          "pixels": 2073600,
+          "max_byte_delta": 1
+        },
+        "5-A1-A2": {
+          "changed_pixels": 0,
+          "pixels": 2073600,
+          "max_byte_delta": 0
+        },
+        "5-B-A2": {
+          "changed_pixels": 1,
+          "pixels": 2073600,
+          "max_byte_delta": 1
+        }
+      }
+    },
+    "method": "The repository cloud probe rendered 12 panels. Linux used the standard OpenGL checker. On Metal, an isolated project disabled root content scaling and explicitly matched the 2D override to the atlas so all rows rendered. Discarded an initial clipped Metal capture before verifying the replacement. The production Classic sky check captured ordered full-frame RGB8 hashes at 1920x1080 in both arms."
+  },
+  "other_hosts": {
+    "Windows RTX 3090": "The Windows host admitted one exclusive 1920x1080 request. Its history clone timed out during staging before Godot launched and another campaign reserved the workstation. No comparable flight samples.",
+    "Uranio": "The host retained another campaign reservation and lacked a healthy Frigate receipt. No admitted flight."
+  },
+  "diagnostics": [
+    {
+      "run": "control-a",
+      "frames": 1594,
+      "seconds": 35.0191,
+      "fps": 45.518,
+      "p50_ms": 22.673,
+      "p95_ms": 28.625,
+      "p99_ms": 30.341,
+      "slowest_ms": 45.569,
+      "fps_low_1pct": 30.5333,
+      "over_33ms": 4,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 16.6045,
+      "physics_ms": 2.765,
+      "process_ms": 2.3595,
+      "total_session_peak_rss_mib": 1232.3281,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        10.0,
+        8411.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "e8e2b2ea21695d44682d2a61dc8b77b266b24278bd1a1e33bdaa26cf8841595a",
+      "session_process_cpu_s_per_wall_s": 0.5847,
+      "over_60hz_frame_budget": 1216,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "timers",
+      "frames": 1606,
+      "seconds": 35.0227,
+      "fps": 45.856,
+      "p50_ms": 21.889,
+      "p95_ms": 28.888,
+      "p99_ms": 33.47,
+      "slowest_ms": 45.344,
+      "fps_low_1pct": 27.6311,
+      "over_33ms": 17,
+      "sim_wall": 0.9999,
+      "cpu_render_bracket_ms": 15.9205,
+      "physics_ms": 2.5885,
+      "process_ms": 2.288,
+      "total_session_peak_rss_mib": 1381.6719,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        10.0,
+        8411.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "8c6b9b1ab966760774d688da27904b849934ec3ede8fc6f9a47dd6255838bb9f",
+      "session_process_cpu_s_per_wall_s": 0.5925,
+      "over_60hz_frame_budget": 1253,
+      "longest_consecutive_over_33ms": 1,
+      "positive_gpu_samples": 1606,
+      "gpu_viewport_median_ms": 21.6595,
+      "cpu_viewport_median_ms": 0.756,
+      "frame_setup_cpu_median_ms": 0.159
+    },
+    {
+      "run": "pixels75",
+      "frames": 2227,
+      "seconds": 35.0109,
+      "fps": 63.6087,
+      "p50_ms": 16.084,
+      "p95_ms": 21.212,
+      "p99_ms": 22.417,
+      "slowest_ms": 26.366,
+      "fps_low_1pct": 43.1517,
+      "over_33ms": 0,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 11.333,
+      "physics_ms": 1.935,
+      "process_ms": 1.998,
+      "total_session_peak_rss_mib": 1391.9531,
+      "render_scale": 0.75,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        8.0,
+        8408.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "34ad5cb209305a4e04d2e1d9e7e952b32af8a91402bb42cdff578d7736818975",
+      "session_process_cpu_s_per_wall_s": 0.6332,
+      "over_60hz_frame_budget": 999,
+      "longest_consecutive_over_33ms": 0
+    },
+    {
+      "run": "control-b",
+      "frames": 1614,
+      "seconds": 35.0303,
+      "fps": 46.0743,
+      "p50_ms": 21.9785,
+      "p95_ms": 29.134,
+      "p99_ms": 33.982,
+      "slowest_ms": 46.014,
+      "fps_low_1pct": 26.842,
+      "over_33ms": 18,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 16.0945,
+      "physics_ms": 2.575,
+      "process_ms": 2.293,
+      "total_session_peak_rss_mib": 1361.3281,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        16.0,
+        8418.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "894c3e9dd9f2ccf7a18e33f5f799c545cf9382aec62eddc4780effe4ce555146",
+      "session_process_cpu_s_per_wall_s": 0.5924,
+      "over_60hz_frame_budget": 1255,
+      "longest_consecutive_over_33ms": 1
+    }
+  ],
+  "screening": [
+    {
+      "run": "pair1-A",
+      "frames": 5414,
+      "seconds": 119.9723,
+      "fps": 45.1271,
+      "p50_ms": 21.7355,
+      "p95_ms": 27.122,
+      "p99_ms": 28.816,
+      "slowest_ms": 62.669,
+      "fps_low_1pct": 32.4621,
+      "over_33ms": 3,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 15.8545,
+      "physics_ms": 2.691,
+      "process_ms": 2.368,
+      "total_session_peak_rss_mib": 1453.8281,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        7226.0,
+        36013.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "b0cca2efcdf3b2976c51809ad6e2a2fc66dea7fecef7429fbcc39292b84b3379",
+      "session_process_cpu_s_per_wall_s": 0.506,
+      "over_60hz_frame_budget": 5372,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair1-B",
+      "frames": 5702,
+      "seconds": 119.9882,
+      "fps": 47.5213,
+      "p50_ms": 20.469,
+      "p95_ms": 26.169,
+      "p99_ms": 28.735,
+      "slowest_ms": 36.835,
+      "fps_low_1pct": 32.9712,
+      "over_33ms": 4,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 14.809,
+      "physics_ms": 2.497,
+      "process_ms": 2.274,
+      "total_session_peak_rss_mib": 1337.8594,
+      "render_scale": 1.0,
+      "source_shader_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+      "ticks": [
+        7222.0,
+        36014.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "660f8f4c8107b5ff030140c4561099d756c6a11d6617fb001930a8051ddfc996",
+      "session_process_cpu_s_per_wall_s": 0.5077,
+      "over_60hz_frame_budget": 5586,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair2-B",
+      "frames": 5706,
+      "seconds": 119.9834,
+      "fps": 47.5566,
+      "p50_ms": 20.488,
+      "p95_ms": 25.962,
+      "p99_ms": 27.42,
+      "slowest_ms": 30.026,
+      "fps_low_1pct": 35.4495,
+      "over_33ms": 0,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 14.83,
+      "physics_ms": 2.508,
+      "process_ms": 2.2765,
+      "total_session_peak_rss_mib": 1479.0625,
+      "render_scale": 1.0,
+      "source_shader_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+      "ticks": [
+        7214.0,
+        36005.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "34eb03ad0def6c8551df1a0f3336f328dab95be21d97a075f110e4b9d0355b8d",
+      "session_process_cpu_s_per_wall_s": 0.5121,
+      "over_60hz_frame_budget": 5580,
+      "longest_consecutive_over_33ms": 0
+    },
+    {
+      "run": "pair2-A",
+      "frames": 5471,
+      "seconds": 119.9732,
+      "fps": 45.6019,
+      "p50_ms": 21.312,
+      "p95_ms": 26.754,
+      "p99_ms": 28.58,
+      "slowest_ms": 34.859,
+      "fps_low_1pct": 33.2751,
+      "over_33ms": 5,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 15.557,
+      "physics_ms": 2.671,
+      "process_ms": 2.392,
+      "total_session_peak_rss_mib": 1484.0312,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        7219.0,
+        36007.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "76fda569e062e556d412549ff0ade6d41ff3457fd4db7942b8034f02f5759449",
+      "session_process_cpu_s_per_wall_s": 0.5102,
+      "over_60hz_frame_budget": 5452,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair3-A",
+      "frames": 5452,
+      "seconds": 119.9659,
+      "fps": 45.4463,
+      "p50_ms": 21.5735,
+      "p95_ms": 26.942,
+      "p99_ms": 28.5,
+      "slowest_ms": 35.299,
+      "fps_low_1pct": 33.3973,
+      "over_33ms": 2,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 15.714,
+      "physics_ms": 2.713,
+      "process_ms": 2.4015,
+      "total_session_peak_rss_mib": 1438.3438,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        7223.0,
+        36009.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "e09e8895a28c98c1f9d6d481a4d39f3b187ab20bc97d375885cd3c380d76d813",
+      "session_process_cpu_s_per_wall_s": 0.5085,
+      "over_60hz_frame_budget": 5387,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair3-B",
+      "frames": 5713,
+      "seconds": 119.9831,
+      "fps": 47.615,
+      "p50_ms": 20.484,
+      "p95_ms": 25.998,
+      "p99_ms": 27.844,
+      "slowest_ms": 31.769,
+      "fps_low_1pct": 34.6417,
+      "over_33ms": 0,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 14.834,
+      "physics_ms": 2.483,
+      "process_ms": 2.272,
+      "total_session_peak_rss_mib": 1445.8906,
+      "render_scale": 1.0,
+      "source_shader_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+      "ticks": [
+        7218.0,
+        36008.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "01b39d5081f1181c580c304538170fcc3876128e87a9f02f61b34322b64f319a",
+      "session_process_cpu_s_per_wall_s": 0.5125,
+      "over_60hz_frame_budget": 5603,
+      "longest_consecutive_over_33ms": 0
+    },
+    {
+      "run": "pair4-B",
+      "frames": 5713,
+      "seconds": 119.9919,
+      "fps": 47.6115,
+      "p50_ms": 20.459,
+      "p95_ms": 25.951,
+      "p99_ms": 27.474,
+      "slowest_ms": 35.271,
+      "fps_low_1pct": 35.2572,
+      "over_33ms": 1,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 14.766,
+      "physics_ms": 2.507,
+      "process_ms": 2.314,
+      "total_session_peak_rss_mib": 1510.2344,
+      "render_scale": 1.0,
+      "source_shader_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+      "ticks": [
+        7214.0,
+        36007.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "07f4a28c9dd0c3d103fda6b1a94d1aa873ba7dd1fb0a736cd3b0e11c6b26e86e",
+      "session_process_cpu_s_per_wall_s": 0.512,
+      "over_60hz_frame_budget": 5586,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair4-A",
+      "frames": 5450,
+      "seconds": 119.9855,
+      "fps": 45.4222,
+      "p50_ms": 21.361,
+      "p95_ms": 27.003,
+      "p99_ms": 28.997,
+      "slowest_ms": 48.581,
+      "fps_low_1pct": 32.2209,
+      "over_33ms": 8,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 15.616,
+      "physics_ms": 2.683,
+      "process_ms": 2.395,
+      "total_session_peak_rss_mib": 1483.7344,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        7219.0,
+        36010.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "5100f0b9ce10fb72e04a5c46ecc2bc1931e4d9e78d3e44a7c1ba532b2e15fd66",
+      "session_process_cpu_s_per_wall_s": 0.5057,
+      "over_60hz_frame_budget": 5414,
+      "longest_consecutive_over_33ms": 2
+    },
+    {
+      "run": "pair5-A",
+      "frames": 5451,
+      "seconds": 119.9728,
+      "fps": 45.4353,
+      "p50_ms": 21.417,
+      "p95_ms": 27.016,
+      "p99_ms": 29.239,
+      "slowest_ms": 35.222,
+      "fps_low_1pct": 32.5202,
+      "over_33ms": 7,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 15.668,
+      "physics_ms": 2.698,
+      "process_ms": 2.391,
+      "total_session_peak_rss_mib": 1466.9375,
+      "render_scale": 1.0,
+      "source_shader_sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5",
+      "ticks": [
+        7220.0,
+        36007.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "ae2494cba158e7cfb307949b5e1ce727a53be54b8bb31747f8b2df91852f3e20",
+      "session_process_cpu_s_per_wall_s": 0.5074,
+      "over_60hz_frame_budget": 5417,
+      "longest_consecutive_over_33ms": 1
+    },
+    {
+      "run": "pair5-B",
+      "frames": 5706,
+      "seconds": 119.9702,
+      "fps": 47.5618,
+      "p50_ms": 20.5565,
+      "p95_ms": 25.991,
+      "p99_ms": 27.569,
+      "slowest_ms": 34.378,
+      "fps_low_1pct": 34.4332,
+      "over_33ms": 3,
+      "sim_wall": 1.0,
+      "cpu_render_bracket_ms": 14.844,
+      "physics_ms": 2.517,
+      "process_ms": 2.312,
+      "total_session_peak_rss_mib": 1512.2656,
+      "render_scale": 1.0,
+      "source_shader_sha256": "f4cb15ec55c4785ed3279408f931d636776688975ff708a9f4f1375f42c6066e",
+      "ticks": [
+        7223.0,
+        36010.0
+      ],
+      "engine_error_warning_leak": [
+        0,
+        0,
+        0
+      ],
+      "frame_stream_sha256": "7ba5ef148226615b2ce4c66ffb35ae81e5b2d2bf04dbbdd4fdcf842a5f2a7edc",
+      "session_process_cpu_s_per_wall_s": 0.5155,
+      "over_60hz_frame_budget": 5564,
+      "longest_consecutive_over_33ms": 1
+    }
+  ]
+}
