@@ -7,6 +7,7 @@ const Loader := preload("res://scenery/scenery_loader.gd")
 const Population := preload("res://scenery/population.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
+const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const SourceBudget := preload("res://tests/scene_source_budget.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
@@ -283,6 +284,8 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 				_check_nose_wire(mesh, key)
 			if configuration == "assembled" and id == Pits.Catalog.DEFAULT_ID:
 				_check_wheels(mesh, Pits.Models.info(id).ground_wheel_contacts)
+			if id == Pits.Catalog.DEFAULT_ID and tier != "lightweight":
+				_check_engine_lods(mesh, key, configuration == "assembled")
 		if id == "gp-extra-300s-60" and paint.is_empty() and mesh != null:
 			# The source skin is a procedural shader. A failed bake previously made its
 			# wings white while the conventional wheel and cockpit materials survived.
@@ -340,6 +343,39 @@ func _check_print(mesh: ArrayMesh, id: String, tier: String) -> void:
 				check(false, "mixed panel triangle %s LOD %d" % [key, level])
 				return
 		check(not open_jet, "opaque jet exhaust " + key)
+
+
+func _indexed_box(points: PackedVector3Array, indices: PackedInt32Array) -> AABB:
+	var box := AABB(points[indices[0]], Vector3.ZERO)
+	for i in indices: box = box.expand(points[i])
+	return box
+
+
+func _check_engine_lods(mesh: ArrayMesh, key: String, assembled: bool) -> void:
+	var surfaces: Array = mesh.get("_surfaces")
+	var expected := ["M_RT_Body", "M_RT_Head", "M_RT_Carb", "M_RT_Muffler"]
+	if assembled: expected.append("M_RT_Drive")
+	var total := 0
+	for s in mesh.get_surface_count():
+		var part := mesh.surface_get_material(s).resource_name
+		if part not in expected: continue
+		expected.erase(part)
+		var arrays := mesh.surface_get_arrays(s)
+		var decoded := ProceduralSkin._lods(surfaces[s])
+		check(decoded.ok and not decoded.lods.is_empty(), "engine distance levels " + key + part)
+		if not decoded.ok or decoded.lods.is_empty(): continue
+		var far: PackedInt32Array = decoded.lods[decoded.lods.keys().max()]
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var valid := not far.is_empty() and far.size() % 3 == 0
+		for index in far:
+			if index < 0 or index >= points.size(): valid = false
+		if not valid:
+			check(false, "invalid engine triangles " + key + part)
+			continue
+		total += far.size() / 3
+		check(_indexed_box(points, far).is_equal_approx(_indexed_box(points, arrays[Mesh.ARRAY_INDEX])),
+			"engine part extent at distance " + key + part)
+	check(expected.is_empty() and total <= 2500, "complete engine within distant budget " + key)
 
 
 ## A rod or a couple of stray vertices at the tail must not qualify as a stabilizer.

@@ -206,7 +206,9 @@ static void cook(const char* source, const char* stem, size_t light_budget) {
 }
 
 // Preserve the original normals by returning indices into the posed source.
-static void reduce_indices(const char* source, const char* output, bool outfit) {
+static void reduce_indices(const char* source, const char* output, const std::string& mode) {
+    const bool engine = mode == "--engine";
+    const bool outfit = mode == "--outfit";
     std::ifstream f(source, std::ios::binary);
     Index n, count;
     read(f, &n, 4);
@@ -214,35 +216,57 @@ static void reduce_indices(const char* source, const char* output, bool outfit) 
     if (!n || n > 1000000 || !count || count > 3000000 || count % 3)
         throw std::runtime_error("invalid surface");
     std::vector<V3> positions(n);
-    std::vector<std::array<float,4>> colors(n);
+    const size_t channels = engine ? 2 : 4;
+    std::vector<float> attributes(n * channels);
     std::vector<Index> indices(count), reduced(count);
     read(f, positions.data(), n * sizeof(V3));
-    read(f, colors.data(), n * sizeof(colors[0]));
+    read(f, attributes.data(), attributes.size() * sizeof(float));
     read(f, indices.data(), count * sizeof(Index));
     if (*std::max_element(indices.begin(), indices.end()) >= n)
         throw std::runtime_error("invalid surface index");
     std::vector<unsigned char> locks(n);
-    for (size_t i = 0; i < n; ++i)
-        if (positions[i][1] < .003f) locks[i] = meshopt_SimplifyVertex_Lock;
+    if (engine) {
+        // A locked vertex can still lose all its triangles. Pin one complete
+        // face at each indexed extremum of the casting, including UV seams.
+        for (int axis = 0; axis < 3; ++axis) {
+            auto ends = std::minmax_element(indices.begin(), indices.end(),
+                [&](Index a, Index b) { return positions[a][axis] < positions[b][axis]; });
+            for (auto corner : {ends.first, ends.second}) {
+                const size_t start = (corner - indices.begin()) / 3 * 3;
+                for (size_t j = start; j < start + 3; ++j)
+                    locks[indices[j]] = meshopt_SimplifyVertex_Lock;
+            }
+        }
+    } else {
+        for (size_t i = 0; i < n; ++i)
+            if (positions[i][1] < .003f) locks[i] = meshopt_SimplifyVertex_Lock;
+    }
     // Clothing needs a lower colour weight so hair and atlas seams do not
     // monopolise the triangles needed by the hands, boots and upper body.
-    const float color = outfit ? .012f : .06f;
-    const float weights[] = {color, color, color};
-    const size_t budget = outfit ? 1320 : 1450;
+    const float weight = engine ? .015f : (outfit ? .012f : .06f);
+    const float weights[] = {weight, weight, weight};
+    const size_t budget = engine ? 96 : (outfit ? 1320 : 1450);
+    // Engine coordinates are metres. Work to a 2 mm error before the
+    // renderer switches to this index buffer at a 4 mm screen-space step.
+    unsigned int options = meshopt_SimplifyPermissive;
+    if (engine) options |= meshopt_SimplifyErrorAbsolute;
     size_t kept = meshopt_simplifyWithAttributes(reduced.data(), indices.data(), count,
-        positions[0].data(), n, sizeof(V3), colors[0].data(), sizeof(colors[0]),
-        weights, 3, locks.data(), budget * 3, .03f, meshopt_SimplifyPermissive);
-    if (!kept || kept > (outfit ? 1380 : 1750) * 3) throw std::runtime_error("surface outside budget");
+        positions[0].data(), n, sizeof(V3), attributes.data(), channels * sizeof(float),
+        weights, engine ? 2 : 3, locks.data(), std::min<size_t>(count, budget * 3),
+        engine ? .002f : .03f, options);
+    if (!kept || (!engine && kept > (outfit ? 1380 : 1750) * 3))
+        throw std::runtime_error("surface outside budget");
     std::ofstream out(output, std::ios::binary);
     out.write(reinterpret_cast<const char*>(reduced.data()), kept * sizeof(Index));
     if (!out) throw std::runtime_error("cannot write reduced indices");
 }
 
 int main(int argc,char**argv) {
-    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles] | --fittings/--outfit input.bin output.idx\n";return 2;}
+    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles] | --fittings/--outfit/--engine input.bin output.idx\n";return 2;}
     try {
-        if (argc == 4 && (std::string(argv[1]) == "--fittings" || std::string(argv[1]) == "--outfit")) {
-            reduce_indices(argv[2], argv[3], std::string(argv[1]) == "--outfit");
+        const std::string mode = argv[1];
+        if (argc == 4 && (mode == "--fittings" || mode == "--outfit" || mode == "--engine")) {
+            reduce_indices(argv[2], argv[3], mode);
             return 0;
         }
         const size_t light_budget = argc==4 ? std::stoul(argv[3]) : 1500;
