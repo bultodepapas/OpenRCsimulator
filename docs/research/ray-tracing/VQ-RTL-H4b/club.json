@@ -1,0 +1,45 @@
+{
+  "OPENRC_CLUB_PITS_SEED": "VQ-RTL",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "driver": "621.40",
+  "msaa": 4,
+  "gpu": "RTX 3090",
+  "engine_sha256": "09319b98a4f36566c59551ee3d3831543fa4772f305c3dd5c0e2b2cdfedcd411",
+  "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=6 --visual_elevation=5 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+  "h4raw2": {
+    "sha256": "8370bf6ec52bdd14a21775b6423faab199d699bf020834286bc8543d2467ba69",
+    "changed_pixels": 0,
+    "maximum": 0,
+    "over_two": 0,
+    "debug_flags": 3389128,
+    "lit_instances": 166,
+    "lit_reflection_only": 1,
+    "tlas_instances": 564,
+    "textured_instances": 38
+  },
+  "h4map2": {
+    "sha256": "8591c0dc9321cde43d4a532d7aa980316e98e332ebea244c07f116a4ac1924f9",
+    "changed_pixels": 8634,
+    "maximum": 6,
+    "over_two": 642,
+    "debug_flags": 3389128,
+    "lit_instances": 166,
+    "lit_reflection_only": 1,
+    "tlas_instances": 564,
+    "textured_instances": 38
+  },
+  "h4again2": {
+    "sha256": "8591c0dc9321cde43d4a532d7aa980316e98e332ebea244c07f116a4ac1924f9",
+    "changed_pixels": 8634,
+    "maximum": 6,
+    "over_two": 642,
+    "debug_flags": 3389128,
+    "lit_instances": 166,
+    "lit_reflection_only": 1,
+    "tlas_instances": 564,
+    "textured_instances": 38
+  }
+}

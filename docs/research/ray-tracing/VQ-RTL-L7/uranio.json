@@ -1,0 +1,129 @@
+{
+  "bounce7-d": {
+    "checks": {
+      "black": {
+        "ok": true
+      },
+      "east": {
+        "ok": true
+      },
+      "repeat": {
+        "ok": true
+      },
+      "shadow": {
+        "ok": true
+      },
+      "stale": {
+        "ok": true
+      },
+      "west": {
+        "ok": true
+      }
+    },
+    "started_utc": "2026-12-13T19:21:32Z",
+    "captures": {
+      "black": {
+        "black_hit_rmse": 0.0216503890437556,
+        "contrast": 0.00234247330857518,
+        "convergence": 0.00957554524930128,
+        "filtered_rmse": 0.0216503890437556,
+        "left": 0.524465075117769,
+        "pixels": 61440,
+        "raw": 0.522786458333333,
+        "raw_rmse": 0.126778664659181,
+        "reference": 0.523222986857096,
+        "right": 0.522122601809194,
+        "target_contrast": 0.00231424967447917
+      },
+      "east": {
+        "black_hit_rmse": 0.225001272206838,
+        "contrast": 0.0787332636934783,
+        "convergence": 0.00500887115710439,
+        "filtered_rmse": 0.0167742448695717,
+        "left": 0.746675653578131,
+        "pixels": 61440,
+        "raw": 0.707059377429929,
+        "raw_rmse": 0.0747107022984394,
+        "reference": 0.717006072105141,
+        "right": 0.667942389884653,
+        "target_contrast": 0.0771339316658365
+      },
+      "restore": {
+        "black_hit_rmse": 0.225001272206838,
+        "contrast": 0.0787332636934783,
+        "convergence": 0.00500887115710439,
+        "filtered_rmse": 0.0167742448695717,
+        "left": 0.746675653578131,
+        "pixels": 61440,
+        "raw": 0.707059377429929,
+        "raw_rmse": 0.0747107022984394,
+        "reference": 0.717006072105141,
+        "right": 0.667942389884653,
+        "target_contrast": 0.0771339316658365
+      },
+      "stale": {
+        "black_hit_rmse": 0.225001272206838,
+        "contrast": 0.000702743424335495,
+        "convergence": 0.00500887115710439,
+        "filtered_rmse": 0.169408644204904,
+        "left": 0.857339532310531,
+        "pixels": 61440,
+        "raw": 0.856835939812784,
+        "raw_rmse": 0.173372779123863,
+        "reference": 0.717006072105141,
+        "right": 0.856636788886196,
+        "target_contrast": 0.0771339316658365
+      },
+      "stale_west": {
+        "black_hit_rmse": 0.225067497294099,
+        "contrast": 0.000702743424335495,
+        "convergence": 0.00507865785685388,
+        "filtered_rmse": 0.169405043686764,
+        "left": 0.857339532310531,
+        "pixels": 61440,
+        "raw": 0.856835939812784,
+        "raw_rmse": 0.173371171811711,
+        "reference": 0.717041419545421,
+        "right": 0.856636788886196,
+        "target_contrast": -0.0745981731607268
+      },
+      "west": {
+        "black_hit_rmse": 0.225067497294099,
+        "contrast": -0.0800172745075542,
+        "convergence": 0.00507865785685388,
+        "filtered_rmse": 0.0134830835692094,
+        "left": 0.67363073383458,
+        "pixels": 61440,
+        "raw": 0.71336021370953,
+        "raw_rmse": 0.0739830082700062,
+        "reference": 0.717041419545421,
+        "right": 0.753648008342134,
+        "target_contrast": -0.0745981731607268
+      }
+    },
+    "adapter": "NVIDIA GeForce RTX 3060 Ti",
+    "engine": "4.8-beta (custom_build)",
+    "errors": [],
+    "format": 1,
+    "ok": true,
+    "step": "VQ-RTL-L7"
+  },
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "engine_sha256": "3f42b7c9e3e305f1f5a20cc639641030d90dcac9ea2b650a7e35be402af79177",
+  "spatial-7d": {
+    "checks": 20,
+    "started_utc": "2026-12-13T19:21:36Z",
+    "captures": 5
+  },
+  "history-7d": {
+    "checks": 27,
+    "started_utc": "2026-12-13T19:21:40Z",
+    "captures": 20
+  },
+  "volume-7": {
+    "checks": 10,
+    "started_utc": "2026-12-13T19:19:37Z",
+    "captures": 8
+  }
+}

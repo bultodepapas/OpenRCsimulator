@@ -1,0 +1,452 @@
+[
+  {
+    "label": "noon-e1-b",
+    "extract_first": true,
+    "started_utc": "2026-12-13T18:36:32Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "e4ccf6d7ebd3bdb0c563f13bff2e03fb964153cb45f8163f98c9761f5071aa2f",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 564,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1257,
+    "frames": 77,
+    "microseconds": {
+      "cloth": {
+        "max": 25,
+        "p50": 18,
+        "p95": 22
+      },
+      "light_selection": {
+        "max": 295,
+        "p50": 69,
+        "p95": 86
+      },
+      "marks": {
+        "max": 81225,
+        "p50": 3,
+        "p95": 4
+      },
+      "poll": {
+        "max": 757,
+        "p50": 39,
+        "p95": 735
+      },
+      "pre_draw": {
+        "max": 147025,
+        "p50": 174,
+        "p95": 1054
+      },
+      "reconcile": {
+        "max": 13,
+        "p50": 6,
+        "p95": 7
+      },
+      "static_world": {
+        "max": 213,
+        "p50": 3,
+        "p95": 179
+      },
+      "status_wait": {
+        "max": 47,
+        "p50": 0,
+        "p95": 37
+      },
+      "submission": {
+        "max": 25,
+        "p50": 17,
+        "p95": 21
+      }
+    },
+    "retained": 77
+  },
+  {
+    "label": "noon-e1-c",
+    "extract_first": false,
+    "started_utc": "2026-12-13T18:38:55Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "e4ccf6d7ebd3bdb0c563f13bff2e03fb964153cb45f8163f98c9761f5071aa2f",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 564,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1288,
+    "frames": 77,
+    "microseconds": {
+      "cloth": {
+        "max": 24,
+        "p50": 19,
+        "p95": 23
+      },
+      "light_selection": {
+        "max": 306,
+        "p50": 72,
+        "p95": 86
+      },
+      "marks": {
+        "max": 117907,
+        "p50": 4,
+        "p95": 5
+      },
+      "poll": {
+        "max": 970,
+        "p50": 40,
+        "p95": 750
+      },
+      "pre_draw": {
+        "max": 186185,
+        "p50": 180,
+        "p95": 1071
+      },
+      "reconcile": {
+        "max": 16,
+        "p50": 6,
+        "p95": 7
+      },
+      "static_world": {
+        "max": 255,
+        "p50": 3,
+        "p95": 180
+      },
+      "status_wait": {
+        "max": 69,
+        "p50": 0,
+        "p95": 49
+      },
+      "submission": {
+        "max": 93,
+        "p50": 18,
+        "p95": 24
+      }
+    },
+    "retained": 77
+  },
+  {
+    "label": "noon-e1-d",
+    "extract_first": true,
+    "started_utc": "2026-12-13T18:40:27Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "e4ccf6d7ebd3bdb0c563f13bff2e03fb964153cb45f8163f98c9761f5071aa2f",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 564,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1285,
+    "frames": 77,
+    "microseconds": {
+      "cloth": {
+        "max": 26,
+        "p50": 17,
+        "p95": 23
+      },
+      "light_selection": {
+        "max": 299,
+        "p50": 70,
+        "p95": 90
+      },
+      "marks": {
+        "max": 80884,
+        "p50": 3,
+        "p95": 4
+      },
+      "poll": {
+        "max": 748,
+        "p50": 39,
+        "p95": 727
+      },
+      "pre_draw": {
+        "max": 143958,
+        "p50": 175,
+        "p95": 1036
+      },
+      "reconcile": {
+        "max": 8,
+        "p50": 6,
+        "p95": 7
+      },
+      "static_world": {
+        "max": 217,
+        "p50": 3,
+        "p95": 181
+      },
+      "status_wait": {
+        "max": 70,
+        "p50": 0,
+        "p95": 47
+      },
+      "submission": {
+        "max": 27,
+        "p50": 17,
+        "p95": 21
+      }
+    },
+    "retained": 77
+  },
+  {
+    "label": "night-e1-b",
+    "extract_first": true,
+    "started_utc": "2026-12-13T18:37:00Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "0cb82d9a718ea3e09317cd1431a77ae7b26cba077a8e96908e93e60e74f2dc8e",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1150,
+    "frames": 258,
+    "microseconds": {
+      "cloth": {
+        "max": 51,
+        "p50": 18,
+        "p95": 29
+      },
+      "light_selection": {
+        "max": 1036,
+        "p50": 448,
+        "p95": 703
+      },
+      "marks": {
+        "max": 83059,
+        "p50": 3,
+        "p95": 5
+      },
+      "poll": {
+        "max": 0,
+        "p50": 0,
+        "p95": 0
+      },
+      "pre_draw": {
+        "max": 147252,
+        "p50": 638,
+        "p95": 1091
+      },
+      "reconcile": {
+        "max": 17,
+        "p50": 6,
+        "p95": 10
+      },
+      "static_world": {
+        "max": 198,
+        "p50": 3,
+        "p95": 6
+      },
+      "status_wait": {
+        "max": 27,
+        "p50": 0,
+        "p95": 0
+      },
+      "submission": {
+        "max": 651,
+        "p50": 142,
+        "p95": 223
+      }
+    },
+    "retained": 258
+  },
+  {
+    "label": "night-e1-c",
+    "extract_first": false,
+    "started_utc": "2026-12-13T18:39:24Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "0cb82d9a718ea3e09317cd1431a77ae7b26cba077a8e96908e93e60e74f2dc8e",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1226,
+    "frames": 258,
+    "microseconds": {
+      "cloth": {
+        "max": 39,
+        "p50": 18,
+        "p95": 25
+      },
+      "light_selection": {
+        "max": 955,
+        "p50": 441,
+        "p95": 663
+      },
+      "marks": {
+        "max": 114310,
+        "p50": 3,
+        "p95": 5
+      },
+      "poll": {
+        "max": 0,
+        "p50": 0,
+        "p95": 0
+      },
+      "pre_draw": {
+        "max": 183718,
+        "p50": 633,
+        "p95": 969
+      },
+      "reconcile": {
+        "max": 18,
+        "p50": 5,
+        "p95": 8
+      },
+      "static_world": {
+        "max": 208,
+        "p50": 3,
+        "p95": 5
+      },
+      "status_wait": {
+        "max": 29,
+        "p50": 0,
+        "p95": 0
+      },
+      "submission": {
+        "max": 629,
+        "p50": 140,
+        "p95": 200
+      }
+    },
+    "retained": 258
+  },
+  {
+    "label": "night-e1-d",
+    "extract_first": true,
+    "started_utc": "2026-12-13T18:39:59Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "3e797422c97eaa2273d4d6dfdda36d91a499d544767d7e4cd8cc9264ea70e7d1",
+    "sha256": "0cb82d9a718ea3e09317cd1431a77ae7b26cba077a8e96908e93e60e74f2dc8e",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "last_build_us": 1146,
+    "frames": 258,
+    "microseconds": {
+      "cloth": {
+        "max": 47,
+        "p50": 18,
+        "p95": 27
+      },
+      "light_selection": {
+        "max": 1238,
+        "p50": 442,
+        "p95": 697
+      },
+      "marks": {
+        "max": 78827,
+        "p50": 3,
+        "p95": 5
+      },
+      "poll": {
+        "max": 0,
+        "p50": 0,
+        "p95": 0
+      },
+      "pre_draw": {
+        "max": 146832,
+        "p50": 627,
+        "p95": 1015
+      },
+      "reconcile": {
+        "max": 11,
+        "p50": 5,
+        "p95": 8
+      },
+      "static_world": {
+        "max": 291,
+        "p50": 3,
+        "p95": 5
+      },
+      "status_wait": {
+        "max": 29,
+        "p50": 0,
+        "p95": 0
+      },
+      "submission": {
+        "max": 644,
+        "p50": 136,
+        "p95": 208
+      }
+    },
+    "retained": 258
+  }
+]

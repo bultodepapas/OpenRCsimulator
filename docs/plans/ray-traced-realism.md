@@ -68,15 +68,21 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **V1d · Motion.** Lock the pilot camera for a 30 m/s low pass at 30, 60 and 120 Hz, then fly faster than one shadow width per frame. Include takeoff, a bank against trees, reflection outside the frustum, pilot/chase switch, pause, seek, reset and world replacement. Capture raster and TLAS poses, raw visibility, hit ID, raw and filtered light, rejection mask and final image for the same frame. Repeat with two different histories ending in the same state.
 
+[The scripted pilot pass](../research/ray-tracing/VQ-RTL-V1d/README.md) matched held pilot crops and vertical ray hit IDs at all four steps. Windows Off matched the official editor through motion.
+
 ### 0b. Establish where time goes
 
 **V2.** Label scene upload, BLAS, TLAS, prepass, direct visibility, secondary queries, hit shading, filtering, composition, lake and probes. Use device timestamps with availability checks, submission IDs and valid queue domains. Do not sum overlapping spans. Measure the inline path by changing one specialization per run. Collect ray counts, eligible pixels, hits, range misses, absent representation, alpha candidates and history rejection in a separate instrumentation pass. Keep traces out of timing runs.
 
-[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. Full cost over Off remains open.
+[V2 viewport timestamps](../research/ray-tracing/VQ-RTL-V2/README.md) cover three alternating pairs of 3,660 draws per arm. The p95 of paired differences reached 0.970–1.062 ms between two enabled modes on the isolated mirror. [Club over Off](../research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake) reached 4.13–4.20 ms at 1080p on the 3060 Ti. Reject that configuration. Reduced counts fit both measured viewport limits but increased visible grain. Keep them experimental.
 
 **E1.** Profile [controller](../../app/render/ray_tracing/controller.gd) pre-draw, light selection, marks, cloth, reconciliation, waits and render-thread cost at noon and night. Measure dynamic changes and a quiet world.
 
+[Club profiling](../research/ray-tracing/VQ-RTL-E1/README.md) reduced peak marking time from 118 to 81 ms at noon and from 114 to 79 ms at night. PNGs repeated exactly on the same binary. Dynamic flight and render-thread costs remain open.
+
 **V1e · Surface identity.** The [two-geometry and miss controls](../research/ray-tracing/VQ-RTL-V1e/README.md) now run in F2. Both Windows engines passed the original 90 checks and the two new checks. Swapping the UV charts failed all 225 interior hits. The official Linux editor and lane through 0018 passed the 91 valid-geometry checks on the RTX 3060 Ti, and the UV mutation failed on the same 225 hits. Both complete blocker images matched Windows. All five Linux arms repeated with verified Khronos device-layer insertion and no reported validation errors. H0/H1 now move from synthetic attributes to renderer-owned data, reorder and rollback.
+
+[Full F2 validation](../research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) now rejects malformed BLAS inputs before driver access. Uranio passed 105 checks with no Vulkan validation errors.
 
 ## 5. Phase 1: repair the inputs
 
@@ -90,6 +96,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 - **M1.** Retain Stik film F0 near 0.04, atlas and normal scale. Sweep roughness 0.12–0.22 around today's 0.20 with a masked variation trial. Inspect highlights at 20/50/100 m before adding detail. Test metal, varnish, a painted composite with a single coat layer and a transparent canopy on their own parts. Check the engine roughness limiter first. Treat roughness, chrome and wear as hypotheses until matched. Preserve [aircraft contracts](../AIRCRAFT_CONTRACT.md), skin tooling and [graphics gates](advanced-graphics.md).
 - **M2, M4.** Under [grass](grass-quality.md) and [ground](ground-surface-realism.md), compare the matte control with calibrated lawn colour, macro variation beyond the near detail, blade lean and the [low-sun response](../research/ray-tracing/VQ-RT-S8/README.md). Recheck dirt separately. Trial tree roughness, treeline sheen and window glass on one asset each. Use the [data and texture shortlist](../research/ray-tracing/VQ-RTL-01/README.md#reference-assets). Hand changes to their owners.
+- [M2 and M4 on Windows](../research/ray-tracing/VQ-RTL-M2/README.md) isolated low-sun grass, foliage and pane response. The dirt control and every restored image matched.
 - **M3a.** Reproduce black water before tuning. S7 suspected early capture. Run 24 also saw it. Record first visible frame and settled result. Toggle probe, planar, transmitted background, direct, body and fog individually. Log the [probe refresh](../../app/render/lake/lake_reflection.gd), mask, camera, capture generation and [planar activation](../../app/render/lake/lake_planar_reflection.gd). A zero mask during active planar rendering prevents an override. Restore it on exit, invalid capture or failure. Fix a capture race in the harness if the settled lake is correct.
 - [M3a on Windows](../research/ray-tracing/VQ-RTL-M3/README.md) reproduced the black lake on the second draw with the static probe. Draws 16, 32 and 60 agreed in the measured region. Forward+ still captures now give a visible lake a bounded warm-up before reconstruction. Verify on other renderers and test in-flight provider changes separately.
 
@@ -105,13 +112,15 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **S3.** Under the sky owner, compare a physically based atmosphere using transmittance, multiple scattering, sky view and aerial perspective tables. Share sun colour, sky and haze, including reflected paths. Keep limb darkening under SUN-D2. Recalibrate A1/A2 and revisit units only after this works. S3 is a later sky milestone. It does not block the first L1 test.
 
+[Daylight column](../research/ray-tracing/VQ-RTL-S3/README.md) reduced near-white coverage in the sunrise view and preserved the night control. Keep it experimental.
+
 ## 6. Phase 2: native foundation
 
 ### 2a. Preserve behaviour during the port
 
 **E2a.** Replay ordered marks, light roles and IDs, handback, moving proxies, transforms and world generations through a native service in shadow mode. Only one path submits work. Keep tree reads on the main thread. Publish immutable changes before render-thread shadow culling. Deduplicate unchanged uploads and measure the TLAS build separately. Keep aircraft updates independent of scenery refresh.
 
-[E2a static gates](../research/ray-tracing/VQ-RTL-E2a/README.md) now compare ordered native predictions with the live GDScript submissions. Six transitions matched on Windows. Keep GDScript in control until the remaining inputs, failure paths and costs are covered.
+[E2a static gates](../research/ray-tracing/VQ-RTL-E2a/README.md) now compare ordered native predictions with the live GDScript submissions. Six transitions matched on Windows. [Light slot prediction](../research/ray-tracing/VQ-RTL-E2a/README.md#light-slots) matched 258 night lists and 2,048 synthetic inputs. [Buffer membership](../research/ray-tracing/VQ-RTL-E2a/README.md#last-view) traced the difference to the windsock light outside the north view. Keep GDScript in control until the remaining inputs, failure paths and costs are covered.
 
 **E2b.** Compare inputs, receipts and deterministic capture bytes against the GDScript control on the same device. Force incomplete batches, node replacement, load failure, return Home and a night scene with no sun. Restore native ownership on failure in that frame. Switch one family at a time. Retire the old lane path only after parity and the CPU gate. Preserve the official composite. Use one native scene service per world and measure clean registration, updates and retirement independently.
 
@@ -155,6 +164,8 @@ Keep the [packed-colour blocker control](../research/ray-tracing/VQ-RTL-V1e/READ
 Replace the old hit estimate **before** quad averaging. Blend the hit and environment with complementary weights. Pass incident reflection to the existing receiver BRDF and separate coat once. A correctly shaded metal hit needs a specular response. Retain a labelled approximation until it has one. Compare emission-only, full occlusion, coat toggle and adjacent bright/dark materials with sharing off. Proceed when an unseen blocker changes only the expected reflection and the Stik close-up improves.
 
 **H4a.** Add a bounded terrain intersection for the parked wing. Use the actual field surface or a validated coarse proxy and the surface owner's linear colour. Choose the nearest of terrain and mesh hits. A caster-sphere early exit cannot reject terrain independently. Keep the lower hemisphere for misses. **H4b.** Extend coverage with a top-down clipmap, field-specific materials, terrain LOD and explicit invalid tiles. Test the bank, field edge, empty tile and camera teleport. Avoid a second ground bounce.
+
+[H4b secondary materials](../research/ray-tracing/VQ-RTL-H4b/README.md) distinguish runway and mown grass on the existing field mesh. [Horizon sectors](../research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing) closed 32,768 gaps at the 800 m seam for a banked Stik. Check first-draw streaming and cost before promotion.
 
 ### 3b. Replace ambient and widen the useful field
 
@@ -232,13 +243,21 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 [N2 on Windows](../research/ray-tracing/VQ-RTL-N2/README.md) preserved the protected lamp and recovered the exhaustive mean within the fixture tolerances. Four samples still more than doubled red variance at 16 lights. Keep the flight path exhaustive.
 
+[N3 line visibility](../research/ray-tracing/VQ-RTL-N3/README.md) passed 21 checks including RGB pulses, occlusion and reflected highlights. The [stock night pose](../research/ray-tracing/VQ-RTL-N1/README.md#club-at-night) still needs a visibility review.
+
+[S2 ground contacts](../research/ray-tracing/VQ-RTL-S2/README.md) removed distant tree changes in all three still views. Check moving edges before promotion.
+
 ## 10. Phase 6: top tier
 
 - **L7.** Compare one diffuse ray per eligible pixel with L5 as a secondary cache and L6 reconstruction. Replace the receiver's previous indirect estimate. Stop if the ordinary circuit does not gain enough to justify it.
 - **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
 - **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
 
-[P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. Integrating frozen replay poses remains open.
+[L7 on Uranio](../research/ray-tracing/VQ-RTL-L7/README.md) recovered the changing second bounce using L5 and L6. The ordinary circuit comparison remains open.
+
+[P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. [Recorded Stik poses](../research/ray-tracing/VQ-RTL-P2/README.md#recorded-poses) now produce linear HDR batches on Uranio. Returning to tick 120 repeated both EXRs exactly. Full-scene calibration remains open.
+
+[S4 on Windows](../research/ray-tracing/VQ-RTL-S4/README.md) reduced Stik contrast at 20 and 50 m. Retain ordinary fog. No range fault justified a traced alternative.
 
 ## 11. Licensing track
 

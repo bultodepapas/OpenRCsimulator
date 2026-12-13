@@ -41,6 +41,11 @@ class FakeStatusController extends "res://render/ray_tracing/controller.gd":
 		return status.duplicate()
 
 
+class StripController extends "res://render/ray_tracing/controller.gd":
+	func _emission_wanted() -> bool:
+		return true
+
+
 class RecordingController extends "res://render/ray_tracing/controller.gd":
 	var calls: Array[StringName] = []
 
@@ -63,6 +68,7 @@ func check(label: String, ok: bool, detail := "") -> void:
 func run() -> void:
 	_test_samples()
 	_test_select()
+	_test_slot_audit()
 	_test_stop_distance()
 	_test_decoy()
 	_test_sun_and_status()
@@ -96,6 +102,21 @@ func _test_samples() -> void:
 
 func _candidate(kind: int, position: Vector3, stop: float = 0.2, active := true) -> Dictionary:
 	return {"kind": kind, "position": position, "stop": stop, "active": active}
+
+
+func _test_slot_audit() -> void:
+	var pool := [_candidate(Lights.Kind.NAV, Vector3.UP), _candidate(Lights.Kind.LANDING, Vector3.DOWN)]
+	var audit := Lights.SlotAudit.new()
+	var prediction := PackedInt32Array([1, -1, 1, 0])
+	audit.engine = func(_method: StringName, _args: Array) -> PackedInt32Array: return prediction
+	var control := Lights.select_ranked(pool, Vector3.ZERO, null, [], 2)
+	var observed := Lights.select_ranked(pool, Vector3.ZERO, null, [], 2, false, {}, false, audit)
+	check("valid native slots match in role order", observed == control and audit.comparisons == 1 and audit.errors == 0)
+	for broken in [[1, -1, 0, 1], [1, -1, 1, 9], [1], [], [1, 1, -1, 0]]:
+		prediction.clear()
+		prediction.append_array(PackedInt32Array(broken))
+		observed = Lights.select_ranked(pool, Vector3.ZERO, null, [], 2, false, {}, false, audit)
+		check("slot audit leaves submissions unchanged", observed == control and audit.errors == audit.comparisons - 1)
 
 
 func _test_select() -> void:
@@ -378,6 +399,39 @@ func _test_scan() -> void:
 		and is_equal_approx(picked[0].stop, 0.3 / cos(0.0) + Lights.CARRIED_MARGIN_M))
 	check("N2: the strip spill (internal child of the strip) gets the strip stop, not the airframe box's", picked.size() > 1
 		and is_equal_approx(picked[1].stop, Lights.strip_stop(Lights.STRIP_DEFAULT_WIDTH_M)))
+	check("N3: missing strip metadata keeps the spill point", Controller._strip_half_axis(spill) == Vector3.ZERO)
+	strip.set_meta("lighting_centerline", PackedVector3Array([Vector3.LEFT, Vector3.ZERO, Vector3.RIGHT]))
+	strip.rotation.y = PI / 2.0
+	strip.scale = Vector3.ONE * 0.5
+	check("N3: half-axis follows the displayed tape", Controller._strip_half_axis(spill).is_equal_approx(Vector3.FORWARD * 0.5))
+	for middle in [Vector3.UP, Vector3.RIGHT * 2.0, Vector3(NAN, 0, 0)]:
+		strip.set_meta("lighting_centerline", PackedVector3Array([Vector3.LEFT, middle, Vector3.RIGHT]))
+		check("N3: no line across bent, folded or invalid tape", Controller._strip_half_axis(spill) == Vector3.ZERO)
+	var neighbor := MeshInstance3D.new()
+	neighbor.mesh = BoxMesh.new()
+	strip.add_child(neighbor)
+	var center := spill.global_position
+	check("N3: no suppression on absent or ambiguous reflection geometry",
+		not Controller._isolated_strip(spill, center, Vector3.FORWARD, 0.02, [])
+		and not Controller._isolated_strip(spill, center, Vector3.FORWARD, 0.02, [strip, neighbor]))
+	neighbor.position.y = 3.0
+	check("N3: isolated registered tape", Controller._isolated_strip(spill, center, Vector3.FORWARD, 0.02, [strip, neighbor]))
+	neighbor.free()
+	strip.remove_meta("lighting_centerline")
+	strip.rotation.y = 0.0
+	strip.scale = Vector3.ONE
+	controller._native_light_sources = true
+	controller._lamp_apertures = true
+	var sources := [{"base_id": 5, "stop": 0.02, "radius_m": 0.0, "rays": 4, "strip_half_axis": Vector3.LEFT,
+		"kind": Lights.Kind.STRIP, "distance": 1.0}, {"base_id": 7, "stop": 0.0, "radius_m": 0.05, "rays": 1}]
+	check("N3: N1 ABI retains five arguments", controller._lamp_arguments(sources, 1).size() == 5)
+	controller._lamp_strips = true
+	var packed: Array = controller._lamp_arguments(sources, 1)
+	check("N3: axis follows the native ID order including ordinary apertures", packed.size() == 6
+		and packed[5] == PackedVector3Array([Vector3.LEFT, Vector3.ZERO]) and Lights.aperture_samples(sources[0], null) == 4)
+	controller._lamp_strips = false
+	controller._lamp_apertures = false
+	controller._native_light_sources = false
 	check("field lamps use the field stop", picked.size() > 3 and picked[2].stop == Lights.FIELD_STOP_M
 		and is_equal_approx(picked[2].distance, near_flood.global_position.distance_to(plane.global_position)))
 	check("the listed position is the rendered one", picked.size() > 0
@@ -746,6 +800,16 @@ func _test_sixteen_limit() -> void:
 	var described: Dictionary = controller.describe().lights
 	check("N2b: status shows the limit and the engine's matched count", described.max == 16 and described.count == 16
 		and described.matched == 16 and described.unmatched_reads == 0, str(described))
+	# The dummy renderer can return the same empty base for every light.
+	picked[0].base_id = 0x100000001
+	picked[1].base_id = 0x200000001
+	var buffer := PackedInt64Array([picked[0].base_id])
+	described = controller._describe_lamps({"light_buffer_sources": buffer})
+	check("position matching does not claim source identity", not described.list[0].has("in_light_buffer"))
+	controller._native_light_sources = true
+	described = controller._describe_lamps({"light_buffer_sources": buffer})
+	check("report buffer membership by light base", described.list[0].in_light_buffer and not described.list[1].in_light_buffer)
+	controller._native_light_sources = false
 	described = controller._describe_lamps({"lights_matched": 14})
 	check("N2b: fewer matched than listed is a warning counter", described.matched == 14 and described.unmatched_reads == 1)
 	controller.status = {}
@@ -950,6 +1014,29 @@ func _test_rgb_rig_roles(fitted: bool) -> void:
 			and is_equal_approx(float(entry.stop), Lights.strip_stop(float(strip.get_meta("lighting_width_m", 0.0)))))
 	var traced := picked.filter(func(entry: Dictionary) -> bool: return int(entry.kind) == Lights.Kind.STRIP)
 	check("N2: %s rig: lit strips are traced" % label, traced.size() >= 1)
+	var trial := StripController.new()
+	trial._model = model
+	trial._bounds = controller._bounds
+	trial._sun = controller._sun
+	trial._native_light_sources = true
+	trial._lamp_apertures = true
+	trial._lamp_strips = true
+	trial._emissive = Controller.Emissive.new()
+	trial._emissive.engine = func(_method: StringName, _arguments: Array) -> void: pass
+	trial._emissive.update(model, true)
+	trial._scan_lamps()
+	var selected := trial._select_lamps()
+	var lines := selected.filter(func(entry: Dictionary) -> bool: return entry.has("strip_half_axis"))
+	if fitted:
+		check("N3: isolated tape on the fitted Stik reaches the line sampler", not lines.is_empty())
+	for lamp: Dictionary in lines:
+		check("N3: only real tape uses the line sampler", lamp.kind == Lights.Kind.STRIP
+			and lamp.strip_half_axis.length() > 0.09 and lamp.radius_m == 0.0 and lamp.rays == 4)
+	trial._emissive.clear()
+	selected = trial._select_lamps()
+	check("N3: %s missing emitter restores point fallback" % label,
+		not selected.any(func(entry: Dictionary) -> bool: return entry.has("strip_half_axis")))
+	trial.free()
 	rig.dispose()
 	picked = controller._select_lamps()
 	picked = controller._select_lamps()

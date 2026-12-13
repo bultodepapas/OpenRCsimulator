@@ -1,0 +1,108 @@
+{
+  "editor_sha256": "643ba62abbb3f65d5fb91fdfd7b89b76b4928a94a578a18e18fed800ed12650a",
+  "app": "1044a8440",
+  "runs": [
+    {
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png",
+      "sha256": "ccb080ac4447c0b48b67348ce238555f2f106ba26ed6f6f6a0a2724f2ef86067",
+      "tick": 0,
+      "emitters": 10,
+      "native_light_sources": true,
+      "light_apertures": true,
+      "roles": {
+        "field": {
+          "candidates": 48,
+          "chosen": 10,
+          "dropped": 28,
+          "lit": 38
+        },
+        "landing": {
+          "candidates": 1,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "nav": {
+          "candidates": 2,
+          "chosen": 2,
+          "dropped": 0,
+          "lit": 2
+        },
+        "strip": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        },
+        "strobe": {
+          "candidates": 3,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "wash": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        }
+      },
+      "frames": 258,
+      "count": 14,
+      "matched": 13,
+      "max": 1024
+    },
+    {
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --out=stik.png --rt_apertures=off",
+      "sha256": "a5c471475d1a6ceb4a3e25193e41f4dbf99dc0025fc1f142f9f9fe19d0cb1050",
+      "tick": 0,
+      "emitters": 10,
+      "native_light_sources": true,
+      "light_apertures": false,
+      "roles": {
+        "field": {
+          "candidates": 48,
+          "chosen": 10,
+          "dropped": 28,
+          "lit": 38
+        },
+        "landing": {
+          "candidates": 1,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "nav": {
+          "candidates": 2,
+          "chosen": 2,
+          "dropped": 0,
+          "lit": 2
+        },
+        "strip": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        },
+        "strobe": {
+          "candidates": 3,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "wash": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        }
+      },
+      "frames": 258,
+      "count": 14,
+      "matched": 13,
+      "max": 1024
+    }
+  ],
+  "changed_pixels": 181,
+  "max_abs_code": 75
+}

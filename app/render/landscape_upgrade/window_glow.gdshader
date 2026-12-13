@@ -8,6 +8,7 @@ global uniform float world_exposure;
 uniform vec3 warm_tint : source_color = vec3(1.0, 0.62, 0.34);
 uniform float night_glow : hint_range(0.0, 1.0) = 0.0;
 uniform float display_cap = 0.55;
+uniform float pane_roughness : hint_range(0.0, 1.0) = 0.16;
 varying float glazing;
 
 void vertex() {
@@ -27,7 +28,7 @@ void fragment() {
 	vec3 opal = vec3(0.50, 0.52, 0.48) * (0.82 + 0.18 * flute);
 	ALBEDO = encode_for_engine(mix(opal, glass, glazing) * (1.0 - night_glow));
 	SPECULAR = mix(0.32, 0.5, glazing) * (1.0 - night_glow);
-	ROUGHNESS = mix(0.38, 0.16, glazing);
+	ROUGHNESS = mix(0.38, pane_roughness, glazing);
 	float night_detail = mix(0.70 + 0.30 * flute, 0.76 + 0.24 * (1.0 - UV.y), glazing);
 	float brightest = max(max(warm_tint.r, warm_tint.g), warm_tint.b);
 	vec3 capped = warm_tint * min(night_glow, display_cap * night_glow / max(brightest * world_exposure, 0.0001));

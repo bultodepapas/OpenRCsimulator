@@ -44,10 +44,22 @@ void main() {
 		effect_callback_type = CompositorEffect.EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
 		access_resolved_color = true
 
+	func _code() -> String:
+		return SOURCE
+
+	func _bytes() -> int:
+		return 32
+
+	func _dispatch(list: int) -> void:
+		rd.compute_list_dispatch(list, 2, 1, 1)
+
+	func _readback() -> bool:
+		return true
+
 	func prepare() -> void:
 		rd = RenderingServer.get_rendering_device()
 		var source := RDShaderSource.new()
-		source.source_compute = SOURCE
+		source.source_compute = _code()
 		var spirv := rd.shader_compile_spirv_from_source(source)
 		if spirv.compile_error_compute != "":
 			failure = spirv.compile_error_compute
@@ -55,7 +67,7 @@ void main() {
 		shader = rd.shader_create_from_spirv(spirv, "L1 pre-tonemap reflection windows")
 		if shader.is_valid():
 			pipeline = rd.compute_pipeline_create(shader)
-		output = rd.storage_buffer_create(32)
+		output = rd.storage_buffer_create(_bytes())
 		if not pipeline.is_valid() or not output.is_valid():
 			failure = "Could not allocate the reflection readback"
 
@@ -92,9 +104,9 @@ void main() {
 		rd.compute_list_bind_compute_pipeline(list, pipeline)
 		rd.compute_list_bind_uniform_set(list, bindings, 0)
 		rd.compute_list_set_push_constant(list, coordinates, 16)
-		rd.compute_list_dispatch(list, 2, 1, 1)
+		_dispatch(list)
 		rd.compute_list_end()
-		if rd.buffer_get_data_async(output, _receive.bind(mode)) != OK:
+		if _readback() and rd.buffer_get_data_async(output, _receive.bind(mode)) != OK:
 			failure = "Failed to queue the linear color readback"
 
 	func _receive(bytes: PackedByteArray, mode: String) -> void:

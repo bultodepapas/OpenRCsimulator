@@ -123,6 +123,7 @@ var _sbt_range2 := 0
 var _blas_tri: RID
 var _blas_quad: RID
 var _lifetime_tlas: RID
+var _strict_geometry := false
 var _stage := 0
 
 
@@ -130,6 +131,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--strict-geometry":
+			_strict_geometry = true
 		elif arg == "--surface-validation":
 			_surface_validation = true
 	_report["profile"] = "surface_validation" if _surface_validation else "full"
@@ -822,11 +825,24 @@ func _run_negative_cases(tri_vb: RID, quad_vb: RID) -> void:
 		"index count beyond the index buffer": _geometry(quad_vb, 4, short_ib, 600),
 		"index value beyond the vertex count (not detectable without reading indices)": _geometry(tri_vb, 3, oob_ib, 3),
 	}
+	if _strict_geometry:
+		var missing_usage := _index_buffer(PackedInt32Array([0, 1, 2]), RenderingDevice.INDEX_BUFFER_FORMAT_UINT32, 0)
+		cases["index buffer without build-input usage"] = _geometry(tri_vb, 3, missing_usage, 3)
+		cases["zero index count"] = _geometry(tri_vb, 3, short_ib, 0)
+		var misaligned := _geometry(tri_vb, 3, short_ib, 3)
+		misaligned.index_offset = 1
+		cases["unaligned index offset"] = misaligned
+		var address_only := _vertex_buffer(PackedFloat32Array(TRI), RenderingDevice.BUFFER_CREATION_DEVICE_ADDRESS_BIT)
+		cases["device address without build-input usage"] = _geometry(address_only, 3)
+		var input_only := _vertex_buffer(PackedFloat32Array(TRI), RenderingDevice.BUFFER_CREATION_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT)
+		cases["build input without device address"] = _geometry(input_only, 3)
 	for label: String in cases:
 		print("EXPECT-ERROR-BEGIN negative: " + label)
 		var blas := _rd.blas_create([cases[label]], 0)
 		print("EXPECT-ERROR-END")
 		var rejected := not blas.is_valid()
+		if _strict_geometry and not label.begins_with("index value"):
+			_check("geometry rejected " + label, rejected)
 		_report["negative"].append({"case": label, "rejected_at_create": rejected})
 		print("F2 NEGATIVE %s -> %s" % [label, "rejected" if rejected else "ACCEPTED (not built)"])
 		if blas.is_valid():

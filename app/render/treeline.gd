@@ -122,6 +122,8 @@ static func build(object_data: Dictionary, pilot: Dictionary, front_azimuth: flo
 		sizes[ids.find(entry.id)] = float(entry.frame_size_m)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = TREE_SHADER
+	if OS.get_environment("OPENRC_RT_LEAVES") == "treeline":
+		material.set_shader_parameter("leaf_roughness", 0.72)
 	material.set_shader_parameter("atlas", load(catalog.catalog.atlas))
 	material.set_shader_parameter("foliage_mask", foliage_mask)
 	material.set_shader_parameter("frame_sizes", sizes)

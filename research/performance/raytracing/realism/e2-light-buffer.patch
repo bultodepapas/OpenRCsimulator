@@ -1,0 +1,64 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index b005891..8ee2593 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -4181,6 +4181,9 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["max_light_sources"] = (int64_t)RendererRD::LightStorage::get_singleton()->openrc_rt_source_capacity();
+ 	status["max_lights"] = (int)OPENRC_RT_MAX_LIGHTS; // 0016.
+ 	status["lights_matched"] = (int64_t)RendererRD::LightStorage::get_singleton()->openrc_rt_lights_matched;
++	if (RendererRD::LightStorage::get_singleton()->openrc_rt_report_lights) {
++		status["light_buffer_sources"] = RendererRD::LightStorage::get_singleton()->openrc_rt_buffer_sources;
++	}
+ 	status["ambient_samples"] = (int)openrc_rt.ubo.ambient_samples;
+ 	status["ambient_range"] = openrc_rt.ubo.ambient_range;
+ 	status["ambient_strength"] = openrc_rt.ubo.ambient_strength;
+@@ -5814,6 +5817,12 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 		}
+ 	}
+ 	openrc_rt.ubo.debug_flags = flags;
++	// E2a. Observe the last view's positional light buffer before matching.
++	RendererRD::LightStorage *storage = RendererRD::LightStorage::get_singleton();
++	storage->openrc_rt_report_lights = flags != 0 && OS::get_singleton()->get_environment("OPENRC_RT_LIGHT_REPORT") == "1";
++	if (!storage->openrc_rt_report_lights) {
++		storage->openrc_rt_buffer_sources.clear();
++	}
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+index b4bfd8b..5f43061 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+@@ -738,6 +738,9 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 	omni_light_count = 0;
+ 	spot_light_count = 0;
+ 	openrc_rt_lights_matched = 0; // OpenRC (0016).
++	if (openrc_rt_report_lights) {
++		openrc_rt_buffer_sources.clear();
++	}
+ 	area_light_count = 0;
+ 	uint32_t directional_contact_shadows_count = 0;
+ 
+@@ -1088,6 +1091,9 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 		if (openrc_rt_light_slots && type != RSE::LIGHT_AREA) {
+ 			// OpenRC (0016): the list slot + 1 of the first listed position within 0.02 m, else 0, read by the Forward+
+ 			// scene shader; the same rule its per-fragment search applied before.
++			if (openrc_rt_report_lights) {
++				openrc_rt_buffer_sources.push_back(light_instance->light.get_id());
++			}
+ 			const auto *source_stop = openrc_rt_light_stops.getptr(light_instance->light.get_id());
+ 			uint32_t slot = 0;
+ 			for (uint32_t k = 0; k < openrc_rt_light_count; k++) {
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.h b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+index 1d59752..ac2b3b3 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+@@ -848,6 +848,8 @@ public:
+ 	uint32_t openrc_rt_source_capacity() const { return 2 * max_lights; } // Native spot and omni buffers.
+ 	uint32_t openrc_rt_light_count = 0;
+ 	Vector3 openrc_rt_light_positions[OPENRC_RT_MAX_LIGHTS]; // World space, as listed with openrc_rt_set_lights().
++	bool openrc_rt_report_lights = false;
++	PackedInt64Array openrc_rt_buffer_sources;
+ 	uint32_t openrc_rt_lights_matched = 0; // Omni and spot lights given a slot by the last update_light_buffers().
+ 
+ 	RID get_omni_light_buffer() { return omni_light_buffer; }

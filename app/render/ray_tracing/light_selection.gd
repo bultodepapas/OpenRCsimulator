@@ -4,6 +4,42 @@
 ## functions over plain data, so the policy is testable without a GPU; render/ray_tracing/controller.gd reads the nodes.
 extends RefCounted
 
+## E2a. The observer sees plain rows in discovery order before either sort.
+## Its prediction cannot change a slot or the hysteresis used by the next frame.
+class SlotAudit:
+	const PLAN := &"openrc_rt_plan_lights"
+	var engine: Callable
+	var comparisons := 0
+	var errors := 0
+	var selected := 0
+
+	func predict(pool: Array[Dictionary], previous: Dictionary, limit: int, managed: bool) -> PackedInt32Array:
+		var rows := []
+		for item in pool:
+			rows.append([item.kind, str(item.id), float(item.score), float(item.near_score), previous.has(item.id)])
+		var prediction: Variant = engine.call(PLAN, [rows, limit, managed])
+		return prediction if prediction is PackedInt32Array else PackedInt32Array()
+
+	func compare(plan: PackedInt32Array, order: Array, result: Dictionary) -> void:
+		comparisons += 1
+		selected += result.list.size()
+		var divider := plan.find(-1)
+		if divider <= 0 or plan[0] != result.reserved or plan.size() != 2 + result.ids.size() \
+				or plan.size() - divider - 1 != result.list.size():
+			errors += 1
+			return
+		for i: int in result.ids.size():
+			var slot := i - (divider - 1)
+			var index := plan[i + 1 if slot < 0 else i + 2]
+			if index < 0 or index >= order.size() or order[index].id != result.ids[i] \
+					or (slot >= 0 and order[index].order != result.list[slot].order):
+				errors += 1
+				return
+
+	func describe() -> Dictionary:
+		return {"comparisons": comparisons, "errors": errors, "selected": selected}
+
+
 ## Patch 0002 compares the squared distance to this inclusive constant in the positional shader.
 const MATCH_DISTANCE_SQUARED := 0.0004
 ## Roles, in list order. LANDING: landing beams. NAV/STROBE: the steady and flashing aperture lights at the lenses.
@@ -204,7 +240,7 @@ static func select(candidates: Array, aircraft: Vector3, reference: Variant = nu
 ## return after the pulse. Returns {list, ids, dropped, reserved}; `ids` is the next call's `previous`. An absent id is
 ## the input index. Managed reserves landing lights and up to three aircraft spills, then ranks every remaining role.
 static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
-		limit: int = -1, managed := false, view: Dictionary = {}, all_active := false) -> Dictionary:
+		limit: int = -1, managed := false, view: Dictionary = {}, all_active := false, audit: SlotAudit = null) -> Dictionary:
 	var most := candidates.size() if limit < 0 else limit
 	var previous_ids := {}
 	for id: Variant in previous:
@@ -245,6 +281,11 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 		if str(a.id) != str(b.id):
 			return str(a.id) < str(b.id)
 		return a.order < b.order
+	var plan: PackedInt32Array
+	var order: Array
+	if audit != null:
+		order = pool.duplicate()
+		plan = audit.predict(pool, previous_ids, most, managed)
 	pool.sort_custom(by_rank)
 	var list: Array[Dictionary] = []
 	var rest := _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
@@ -274,7 +315,10 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 		overflow += 1
 	for entry in list:
 		ids.append(entry.id)
-	return {"list": list, "ids": ids, "dropped": dropped, "reserved": reserved}
+	var result := {"list": list, "ids": ids, "dropped": dropped, "reserved": reserved}
+	if audit != null:
+		audit.compare(plan, order, result)
+	return result
 
 
 ## The field lamps' reserved slots: first the lamps that light the aircraft or the observer's place (`near_score`,
@@ -361,7 +405,7 @@ static func field_family(role: String, node_name: String) -> String:
 
 ## VQ-RTL-N1 trial. Keep full disc sampling close to the aircraft or pilot and on landing beams.
 static func aperture_samples(lamp: Dictionary, observer: Variant) -> int:
-	if lamp.radius_m <= 0.0:
+	if lamp.radius_m <= 0.0 and not lamp.has("strip_half_axis"):
 		return 1
 	if lamp.kind == Kind.LANDING or lamp.distance <= 12.0:
 		return 4

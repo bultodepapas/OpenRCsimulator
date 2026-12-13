@@ -1,0 +1,474 @@
+{
+  "driver_version": "621.40",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "VQ-RTL-M2-vulkan": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "captures": {
+      "-4_-1": {
+        "canopy": {
+          "lit": 0.00217244296763965,
+          "sha256": "26b89affeaa94e2b50aea1faf085c5835f3af985767822804cef720e9cd085e0",
+          "shadow": 0.00260229711529973,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.00217244296763965,
+          "sha256": "26b89affeaa94e2b50aea1faf085c5835f3af985767822804cef720e9cd085e0",
+          "shadow": 0.00260229711529973,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.00217244296763965,
+          "sha256": "26b89affeaa94e2b50aea1faf085c5835f3af985767822804cef720e9cd085e0",
+          "shadow": 0.00260229711529973,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "-4_1": {
+        "canopy": {
+          "lit": 0.00285213319904869,
+          "sha256": "9fc85c6b14207d6c219cf45bec5e3d51f9521dbf499240940f73dca5a4fd7426",
+          "shadow": 0.00291830621245026,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.00285213319904869,
+          "sha256": "9fc85c6b14207d6c219cf45bec5e3d51f9521dbf499240940f73dca5a4fd7426",
+          "shadow": 0.00291830621245026,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.00285213319904869,
+          "sha256": "9fc85c6b14207d6c219cf45bec5e3d51f9521dbf499240940f73dca5a4fd7426",
+          "shadow": 0.00291830621245026,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "12_-1": {
+        "canopy": {
+          "lit": 0.062141486168257,
+          "sha256": "267cfa80066e451fed0c01c1747ff9b67ed387f50e6dd0dbe20e47c25bab3e74",
+          "shadow": 0.03946419883403,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0512963843072066,
+          "sha256": "a7488ce8daf816d354190502f8910b8a3e4dca440211a5158ad3e14d773d9094",
+          "shadow": 0.03946419883403,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0512963843072066,
+          "sha256": "a7488ce8daf816d354190502f8910b8a3e4dca440211a5158ad3e14d773d9094",
+          "shadow": 0.03946419883403,
+          "unchanged": true
+        },
+        "lit_gain_pct": 21.142
+      },
+      "12_1": {
+        "canopy": {
+          "lit": 0.0764320367859909,
+          "sha256": "722ca5fe4d5cf46e16afb9eff82acc902fb4be5950ec84ec7dc17dc2be7fffdc",
+          "shadow": 0.0402436877324362,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0632698900054675,
+          "sha256": "5083d8f1a253cb785d70c3f01f033d07e27e6d46660c653e89ca12001547f600",
+          "shadow": 0.0402436877324362,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0632698900054675,
+          "sha256": "5083d8f1a253cb785d70c3f01f033d07e27e6d46660c653e89ca12001547f600",
+          "shadow": 0.0402436877324362,
+          "unchanged": true
+        },
+        "lit_gain_pct": 20.803
+      },
+      "65_-1": {
+        "canopy": {
+          "lit": 0.211091246772558,
+          "sha256": "d9d0ebc58911bf1bd789a9fe5f8985c93bc608adaa3c51c142ecbd303ba04b57",
+          "shadow": 0.254865491562523,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.211091246772558,
+          "sha256": "d9d0ebc58911bf1bd789a9fe5f8985c93bc608adaa3c51c142ecbd303ba04b57",
+          "shadow": 0.254865491562523,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.211091246772558,
+          "sha256": "d9d0ebc58911bf1bd789a9fe5f8985c93bc608adaa3c51c142ecbd303ba04b57",
+          "shadow": 0.254865491562523,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "65_1": {
+        "canopy": {
+          "lit": 0.250659560617059,
+          "sha256": "30b0e3ecbf7019f348cc833abe27e21e58d74a403822df9377d5743d5d1262cf",
+          "shadow": 0.254566646029707,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.250659560617059,
+          "sha256": "30b0e3ecbf7019f348cc833abe27e21e58d74a403822df9377d5743d5d1262cf",
+          "shadow": 0.254566646029707,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.250659560617059,
+          "sha256": "30b0e3ecbf7019f348cc833abe27e21e58d74a403822df9377d5743d5d1262cf",
+          "shadow": 0.254566646029707,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "6_-1": {
+        "canopy": {
+          "lit": 0.0313182535921806,
+          "sha256": "5dd5d381f3ed33bb59c25e21337429923a6076f3253dccd25aab2d888338b920",
+          "shadow": 0.0221178120162222,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.022580080544285,
+          "sha256": "474fc99234b265986623b141cb74a11debdcf21f130de3fd16d33832c4c01f94",
+          "shadow": 0.0221178120162222,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.022580080544285,
+          "sha256": "474fc99234b265986623b141cb74a11debdcf21f130de3fd16d33832c4c01f94",
+          "shadow": 0.0221178120162222,
+          "unchanged": true
+        },
+        "lit_gain_pct": 38.699
+      },
+      "6_1": {
+        "canopy": {
+          "lit": 0.0387870713471784,
+          "sha256": "85fcf3340c3aa9e1327968161966dbc5db2fff7e6e90e9b7675023c90a20d7e3",
+          "shadow": 0.0230256382268271,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0279458945227088,
+          "sha256": "ca165f5ecfb6f1db9da42aa29c2b50493cee7d7c0c862410975424e3036543d3",
+          "shadow": 0.0230256382268271,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0279458945227088,
+          "sha256": "ca165f5ecfb6f1db9da42aa29c2b50493cee7d7c0c862410975424e3036543d3",
+          "shadow": 0.0230256382268271,
+          "unchanged": true
+        },
+        "lit_gain_pct": 38.793
+      },
+      "dirt": {
+        "canopy": {
+          "lit": 0.0125167381066422,
+          "sha256": "5ba6ec26b81add12f7fde1c3e8fe183c07bdf172b12fceefee1b69a59f69863d",
+          "shadow": 0.00781884268748399,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.0125167381066422,
+          "sha256": "5ba6ec26b81add12f7fde1c3e8fe183c07bdf172b12fceefee1b69a59f69863d",
+          "shadow": 0.00781884268748399,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0125167381066422,
+          "sha256": "5ba6ec26b81add12f7fde1c3e8fe183c07bdf172b12fceefee1b69a59f69863d",
+          "shadow": 0.00781884268748399,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      }
+    },
+    "driver": "vulkan",
+    "errors": [],
+    "queries": true,
+    "step": "VQ-RTL-M2",
+    "stderr": [],
+    "engine": "595b5d974fe00980219e88779db6515c4e5308201a1d6b5b1ee88a14d9af030f"
+  },
+  "VQ-RTL-M2-opengl3": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "captures": {
+      "-4_-1": {
+        "canopy": {
+          "lit": 0.00198100346568026,
+          "sha256": "fcc6f0455f5578cc131c1bcffff95230fb4c2d4c75dcc8cc796c60df026db2c9",
+          "shadow": 0.00247442479751044,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.00198100346568026,
+          "sha256": "fcc6f0455f5578cc131c1bcffff95230fb4c2d4c75dcc8cc796c60df026db2c9",
+          "shadow": 0.00247442479751044,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.00198100346568026,
+          "sha256": "fcc6f0455f5578cc131c1bcffff95230fb4c2d4c75dcc8cc796c60df026db2c9",
+          "shadow": 0.00247442479751044,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "-4_1": {
+        "canopy": {
+          "lit": 0.00274616503866127,
+          "sha256": "37fa95c8ed551c05825d48a2bb044a1bce1e80a229c56a2011d746d3a8e79743",
+          "shadow": 0.00281324208346632,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.00274616503866127,
+          "sha256": "37fa95c8ed551c05825d48a2bb044a1bce1e80a229c56a2011d746d3a8e79743",
+          "shadow": 0.00281324208346632,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.00274616503866127,
+          "sha256": "37fa95c8ed551c05825d48a2bb044a1bce1e80a229c56a2011d746d3a8e79743",
+          "shadow": 0.00281324208346632,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "12_-1": {
+        "canopy": {
+          "lit": 0.0630849742155988,
+          "sha256": "fd96238a7ac1e44a9ab27cec6abb0e9da8fdf9bb65de9ee5348a3e3ee528c636",
+          "shadow": 0.039718795469671,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0498436291518738,
+          "sha256": "209c2dde3d721b5cb9165b533c4ab5eeb6589c86e132d4c201f4759517233069",
+          "shadow": 0.039718795469671,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0498436291518738,
+          "sha256": "209c2dde3d721b5cb9165b533c4ab5eeb6589c86e132d4c201f4759517233069",
+          "shadow": 0.039718795469671,
+          "unchanged": true
+        },
+        "lit_gain_pct": 26.566
+      },
+      "12_1": {
+        "canopy": {
+          "lit": 0.0806895757990424,
+          "sha256": "d63d170466dc39a951f01a2a671a26c7949c05f4d29c10f19671e99b96311de9",
+          "shadow": 0.0404853696856299,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0638592605211306,
+          "sha256": "902959054ce3c77f22fd5fe193a9f9e74ab3e37499f7651e25e5a2c5058b9a99",
+          "shadow": 0.0404853696856299,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0638592605211306,
+          "sha256": "902959054ce3c77f22fd5fe193a9f9e74ab3e37499f7651e25e5a2c5058b9a99",
+          "shadow": 0.0404853696856299,
+          "unchanged": true
+        },
+        "lit_gain_pct": 26.355
+      },
+      "65_-1": {
+        "canopy": {
+          "lit": 0.267168147466145,
+          "sha256": "5ae293a21991a4a9ff973b0c030bd650aaa016ba26bf76a9b0c57d76d54d8af1",
+          "shadow": 0.340046057694126,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.267168147466145,
+          "sha256": "5ae293a21991a4a9ff973b0c030bd650aaa016ba26bf76a9b0c57d76d54d8af1",
+          "shadow": 0.340046057694126,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.267168147466145,
+          "sha256": "5ae293a21991a4a9ff973b0c030bd650aaa016ba26bf76a9b0c57d76d54d8af1",
+          "shadow": 0.340046057694126,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "65_1": {
+        "canopy": {
+          "lit": 0.332711636805907,
+          "sha256": "8054fc67a072624a6bfdf5cd4372b50e7819f24654bccefde1fd8dd0a157cb80",
+          "shadow": 0.339334808583371,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.332711636805907,
+          "sha256": "8054fc67a072624a6bfdf5cd4372b50e7819f24654bccefde1fd8dd0a157cb80",
+          "shadow": 0.339334808583371,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.332711636805907,
+          "sha256": "8054fc67a072624a6bfdf5cd4372b50e7819f24654bccefde1fd8dd0a157cb80",
+          "shadow": 0.339334808583371,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      },
+      "6_-1": {
+        "canopy": {
+          "lit": 0.0276697556208819,
+          "sha256": "9ae467cf140e41a982be16c897d4519ab1ff382333a17b3ea18c7d45d72a38ad",
+          "shadow": 0.0221842504219967,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.017904280393268,
+          "sha256": "1408762fc2e523cde2ecd3cf52d11a75e08b004e639e5aa52f22e3c17377760c",
+          "shadow": 0.0221842504219967,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.017904280393268,
+          "sha256": "1408762fc2e523cde2ecd3cf52d11a75e08b004e639e5aa52f22e3c17377760c",
+          "shadow": 0.0221842504219967,
+          "unchanged": true
+        },
+        "lit_gain_pct": 54.543
+      },
+      "6_1": {
+        "canopy": {
+          "lit": 0.0358061195569462,
+          "sha256": "66ad2fa78212200c4d24c623e8625ec014fe02ea75fc7842209c33d6d94b375f",
+          "shadow": 0.023077906286635,
+          "unchanged": false
+        },
+        "matte": {
+          "lit": 0.0226427713219891,
+          "sha256": "b97ab428f414a3d85681a63c45096ded39d0ca6f330b1ae31e2d2556c7442c87",
+          "shadow": 0.023077906286635,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.0226427713219891,
+          "sha256": "b97ab428f414a3d85681a63c45096ded39d0ca6f330b1ae31e2d2556c7442c87",
+          "shadow": 0.023077906286635,
+          "unchanged": true
+        },
+        "lit_gain_pct": 58.135
+      },
+      "dirt": {
+        "canopy": {
+          "lit": 0.00898228312598803,
+          "sha256": "b556d092812ac03c4f268599a26d6f13d9b252d11b342aac9a77879f701799dc",
+          "shadow": 0.00762144634194556,
+          "unchanged": true
+        },
+        "matte": {
+          "lit": 0.00898228312598803,
+          "sha256": "b556d092812ac03c4f268599a26d6f13d9b252d11b342aac9a77879f701799dc",
+          "shadow": 0.00762144634194556,
+          "unchanged": true
+        },
+        "restore": {
+          "lit": 0.00898228312598803,
+          "sha256": "b556d092812ac03c4f268599a26d6f13d9b252d11b342aac9a77879f701799dc",
+          "shadow": 0.00762144634194556,
+          "unchanged": true
+        },
+        "lit_gain_pct": 0.0
+      }
+    },
+    "driver": "opengl3",
+    "errors": [],
+    "queries": false,
+    "step": "VQ-RTL-M2",
+    "stderr": [],
+    "engine": "official 4.8 beta 2"
+  },
+  "VQ-RTL-M4-vulkan": {
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "captures": {
+      "fagus_control": {
+        "materials": 1,
+        "roughness": 0.85,
+        "sha256": "88fb549926917bb16f229989885cbbc785130cf34eb718858d427423e3ecbb62"
+      },
+      "fagus_restore": {
+        "materials": 1,
+        "roughness": 0.85,
+        "sha256": "88fb549926917bb16f229989885cbbc785130cf34eb718858d427423e3ecbb62"
+      },
+      "fagus_trial": {
+        "materials": 1,
+        "roughness": 0.72,
+        "sha256": "655770336c66d999b190a7cd6ff04aaed893e66ed157a2c1a500250528493a19",
+        "changed_pixels": 155991,
+        "max_difference": 61
+      },
+      "treeline_control": {
+        "materials": 1,
+        "roughness": 1.0,
+        "sha256": "49993bb983ba33a40e1b686efffaaf1863aefee93ee8f62e0320cd60ef5b62a2"
+      },
+      "treeline_restore": {
+        "materials": 1,
+        "roughness": 1.0,
+        "sha256": "49993bb983ba33a40e1b686efffaaf1863aefee93ee8f62e0320cd60ef5b62a2"
+      },
+      "treeline_trial": {
+        "materials": 1,
+        "roughness": 0.72,
+        "sha256": "5d16369143814af61a49bea58bff19c2d7d2ceb3352796ee9ab38483f7037202",
+        "changed_pixels": 58303,
+        "max_difference": 17
+      },
+      "window_control": {
+        "materials": 1,
+        "roughness": 0.16,
+        "sha256": "7464cb4d7765eaf388940f6b1cfa6e73580472ba2416e9aca32753887ae7e39b"
+      },
+      "window_restore": {
+        "materials": 1,
+        "roughness": 0.16,
+        "sha256": "7464cb4d7765eaf388940f6b1cfa6e73580472ba2416e9aca32753887ae7e39b"
+      },
+      "window_trial": {
+        "materials": 1,
+        "roughness": 0.08,
+        "sha256": "2f91ed49454dfba832d2cd7558da87434eeab7a1fb5327ba223bf40c9302e73a",
+        "changed_pixels": 278705,
+        "max_difference": 46
+      }
+    },
+    "driver": "vulkan",
+    "errors": [],
+    "step": "VQ-RTL-M4",
+    "stderr": [
+      "OpVectorExtractDynamic is not supported yet.",
+      "OpVectorExtractDynamic is not supported yet.",
+      "OpVectorExtractDynamic is not supported yet.",
+      "OpVectorExtractDynamic is not supported yet."
+    ],
+    "engine": "official 4.8 beta 2"
+  }
+}

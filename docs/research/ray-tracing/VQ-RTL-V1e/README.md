@@ -37,3 +37,9 @@ For the reflection, copy the F2 project settings and the hit-colour script into 
 On Uranio the 1920×1080 unblocked and blocked PNGs matched the two retained Windows files byte for byte. The official Linux editor and the historical 0018 Linux lane each passed 91/91 checks in the F2 `--surface-validation` profile. The swapped charts again failed on all 225 interior hits. This profile covers valid geometry, empty TLAS, rebuilds and teardown and skips the historical invalid-input controls. The Windows results above use the full profile.
 
 The [Linux run record](linux-rtx3060ti.json) identifies the executables, scripts, process exits and PNGs. All five arms were repeated with the Khronos validation layer explicitly enabled. The Vulkan loader confirmed device-layer insertion in each Godot log. The verdicts and the two retained blocker PNGs repeated with zero VUIDs or synchronization hazards reported. GPU duration, a converged radiance reference and pilot acceptance remain separate measurements.
+
+## Invalid geometry
+
+The [full F2 control](geometry.json) on Uranio passed 92 assertions while Vulkan reported VUID 02601 on a buffer without device address usage. Four deliberately invalid descriptors still returned handles. The [geometry validation patch](../../../../research/performance/raytracing/realism/v1-geometry-validation.patch) checks both buffer usage flags, counts, stride, index alignment and 64-bit byte ranges before requesting addresses. It permits a final vertex without trailing padding.
+
+On the same 0018 research lane with the patch, add `--strict-geometry` to F2 with synchronization validation enabled. The editor passed 105 assertions, rejected every negative control and emitted zero validation errors. Expected Godot input errors must stay inside labelled cases. Index values remain a diagnostic where CPU-side maxima are available. These checks do not inspect GPU-only index contents.

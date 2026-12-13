@@ -149,3 +149,18 @@ static func configure_flow_sky(env: Environment) -> void:
 static func supports_frame_sky(env: Environment) -> bool:
 	return active() and env.sky != null and env.sky.process_mode == Sky.PROCESS_MODE_REALTIME \
 		and env.sky.radiance_size == Sky.RADIANCE_SIZE_256
+
+
+## VQ-RTL-S4. Bound the trial to 2% optical depth over the first 100 m.
+## Volumetric lighting uses the directional shadow map, without a history.
+static func apply_shafts(env: Environment, enabled: bool) -> void:
+	if not enabled or not active():
+		env.volumetric_fog_enabled = false
+		return
+	env.volumetric_fog_density = 0.0002
+	env.volumetric_fog_length = 120.0
+	env.volumetric_fog_anisotropy = 0.6
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_temporal_reprojection_enabled = false
+	env.volumetric_fog_enabled = true

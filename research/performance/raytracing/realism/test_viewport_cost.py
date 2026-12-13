@@ -79,3 +79,37 @@ class ViewportCostTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     pair(self.runs, 2)
                 path.write_text(original)
+
+    def test_club_off_and_combined(self):
+        for root in self.runs:
+            metadata = root / "receipt.json"
+            receipt = json.loads(metadata.read_text())
+            receipt["script"] = "/test/v2_club_probe.gd"
+            metadata.write_text(json.dumps(receipt))
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            trial["scene"].update(output=[1920, 1080], scale=1.0, msaa=4, seed="VQ-RTL", time=1.5,
+                                  model="stik", camera="pilot")
+            full = bool(trial["flags"])
+            flags = 3389128 if full else 0
+            state = dict(active=full, controller=full, pending_builds=0, debug_flags=flags, samples=16,
+                         ambient_samples=4, specular_samples=1, specular_range=100, textured_instances=5,
+                         lit_instances=10, tlas_instances=15 if full else 0, surface_table_bytes=0,
+                         video_memory_estimate_peak=1234)
+            trial.update(before=state, after=state, flags=flags)
+            path.write_text(json.dumps(trial))
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace("r0b-v1-1080", "club-stik-14m-1080").replace(
+                ",1736,", ",3389128,"))
+            (root / "memory.csv").write_text("time,512,35,50\n" * 160)
+        self.assertEqual(pair(self.runs, 2, club=True)["runs"][0]["device_peak_mib"], 512)
+        with self.assertRaisesRegex(ValueError, "Club scene"):
+            pair(self.runs, 2, lake=True)
+        with self.assertRaisesRegex(ValueError, "unexpected frame"):
+            pair(self.runs, 2, reduced=True)
+        path = self.runs[0] / "result.json"
+        trial = json.loads(path.read_text())
+        trial["after"]["tlas_instances"] = 1
+        path.write_text(json.dumps(trial))
+        with self.assertRaisesRegex(ValueError, "Off retained"):
+            pair(self.runs, 2, club=True)

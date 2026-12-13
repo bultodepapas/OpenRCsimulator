@@ -133,6 +133,8 @@ static func grass_material(lighting: Dictionary = {}) -> ShaderMaterial:
 	var material := Atmosphere.ground_material(ImageTexture.create_from_image(_default_grass_image()), lighting)
 	material.set_shader_parameter("turf_detail", TURF_DETAIL)
 	material.set_shader_parameter("turf_detail_strength", 1.0)
+	if OS.get_environment("OPENRC_RT_GRASS") == "canopy":
+		material.set_shader_parameter("canopy_fraction", 0.3)
 	if GrassQuality.enhanced():
 		var grass_detail := load("res://render/grass_ground_material.gd")
 		grass_detail.configure(material)
@@ -197,6 +199,10 @@ static func configure_surfaces(material: ShaderMaterial, surfaces: Array) -> boo
 	material.set_shader_parameter("surface_kinds", kinds)
 	material.set_shader_parameter("surface_bounds", Vector4(bounds.position.x, bounds.position.y, bounds.end.x, bounds.end.y))
 	material.set_shader_parameter("surface_count", ordered.size())
+	if OS.get_environment("OPENRC_RT_TERRAIN") == "clipmap":
+		var station: Variant = material.get_shader_parameter("pilot_xz")
+		if station is Vector2 and station.is_finite():
+			material.set_shader_parameter("rt_terrain_center", station)
 	return true
 
 

@@ -193,26 +193,29 @@ static func _average(texture: Texture2D) -> Variant:
 
 
 static func _compute_average(texture: Texture2D) -> Variant:
-	var source := texture.get_image()
+	return _image_average(texture.get_image())
+
+
+static func _image_average(source: Image) -> Variant:
 	if source == null or source.is_empty():
 		return null
-	# Work on a copy: the texture's own image is never modified.
-	var image := source.duplicate() as Image
-	if image.is_compressed() and image.decompress() != OK:
-		return null
-	if image.is_empty():
-		return null
-	var small := image
-	var mips := image.get_mipmap_count()
+	# Extract the exact same last mip before decompression. A 4K BC texture
+	# then needs a single decoded block instead of a full RGBA mip chain.
+	var small: Image
+	var mips := source.get_mipmap_count()
 	if mips > 0:
-		var width := maxi(1, image.get_width() >> mips)
-		var height := maxi(1, image.get_height() >> mips)
-		var data := image.get_data().slice(image.get_mipmap_offset(mips))
-		small = Image.create_from_data(width, height, false, image.get_format(), data)
-		if small == null or small.is_empty():
-			return null
-	elif image.get_width() > 4 or image.get_height() > 4:
-		small.resize(mini(image.get_width(), 4), mini(image.get_height(), 4), Image.INTERPOLATE_BILINEAR)
+		var width := maxi(1, source.get_width() >> mips)
+		var height := maxi(1, source.get_height() >> mips)
+		var data := source.get_data().slice(source.get_mipmap_offset(mips))
+		small = Image.create_from_data(width, height, false, source.get_format(), data)
+	else:
+		small = source.duplicate() as Image
+	if small == null or small.is_empty():
+		return null
+	if small.is_compressed() and small.decompress() != OK:
+		return null
+	if small.get_width() > 4 or small.get_height() > 4:
+		small.resize(mini(small.get_width(), 4), mini(small.get_height(), 4), Image.INTERPOLATE_BILINEAR)
 	var sum := Vector3.ZERO
 	var count := 0
 	for y in small.get_height():

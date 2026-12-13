@@ -1,0 +1,215 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 68d365e..b005891 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6016,6 +6016,21 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 			engine.edge_cursor += stream->bytes;
+ 		}
+ 		span[0] = stream->atlas_word;
++		// The H3 header has a fixed upper bound. A full header keeps
++		// packed grass. No atlas cursor or texture slot moves for H4b.
++		if (binding && engine.instances[i].mask == OPENRC_RT_MASK_EMISSION_ONLY && !engine.lit_textures[i].terrain.is_empty()) {
++			const Vector<uint32_t> &map = engine.lit_textures[i].terrain;
++			const uint32_t base = engine.surface_colors.size();
++			if (map.size() == 771 && base + 771 <= header_bytes / sizeof(uint32_t)) {
++				binding[0] = 1u << 31;
++				binding[1] = base;
++				engine.surface_colors.resize(base + 771);
++				memcpy(engine.surface_colors.ptr() + base, map.ptr(), 771 * sizeof(uint32_t));
++			}
++			engine.lit_reflection_only++;
++			valid++;
++			continue;
++		}
+ 		// Keep the first distinct eligible images in publication order. Overflow retains packed albedo.
+ 		// H5b reserves all map slots for cutouts, including solid-marked alpha cards.
+ 		const bool cutouts_only = openrc_rt.ubo.debug_flags & 16777216u;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index d7b328d..270d773 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -600,6 +600,58 @@ void SceneShaderForwardClustered::MaterialData::set_next_pass(RID p_pass) {
+ 	next_pass = p_pass;
+ }
+ 
++// Top-down material clipmap for actual ground hits. Three pilot-centred
++// levels, 64x64 at 0.5, 2 and 8 m. A cell stores the owning surface kind.
++// Raster and RT use the same ordered, world-space rectangles.
++static Vector<uint32_t> openrc_terrain_map(const HashMap<StringName, Variant> &p_params) {
++	const Variant *centre = p_params.getptr(SNAME("rt_terrain_center"));
++	const Variant *rects = p_params.getptr(SNAME("surface_rects"));
++	const Variant *kinds = p_params.getptr(SNAME("surface_kinds"));
++	const Variant *count = p_params.getptr(SNAME("surface_count"));
++	if (!centre || centre->get_type() != Variant::VECTOR2 || !rects || rects->get_type() != Variant::PACKED_VECTOR4_ARRAY ||
++			!kinds || kinds->get_type() != Variant::PACKED_INT32_ARRAY || !count || count->get_type() != Variant::INT) {
++		return {};
++	}
++	const Vector2 origin = *centre;
++	const Vector<Vector4> rectangles = *rects;
++	const Vector<int32_t> classes = *kinds;
++	const int64_t n = *count;
++	if (!origin.is_finite() || n <= 0 || n > 32 || n > classes.size() || n > rectangles.size()) {
++		return {};
++	}
++	const Variant *club = p_params.getptr(SNAME("club_field_detail"));
++	Vector<uint32_t> words;
++	words.resize(3 + 3 * 256);
++	words.fill(0);
++	uint32_t *dst = words.ptrw();
++	const float xy[] = { float(origin.x), float(origin.y) };
++	memcpy(dst, xy, sizeof(xy));
++	dst[2] = club && club->get_type() == Variant::BOOL && bool(*club) ? 1u : 0u;
++	for (int i = 0; i < n; i++) {
++		const Vector4 &rect = rectangles[i];
++		if (!rect.is_finite() || rect.z <= 0 || rect.w <= 0 || classes[i] < 1 || classes[i] > 3) {
++			return {};
++		}
++		for (int level = 0; level < 3; level++) {
++			auto edge = [level](real_t p_distance) {
++				return int(CLAMP(Math::ceil(p_distance * (2.0 / (1 << (level * 2))) + 31.5), 0.0, 64.0));
++			};
++			const int x0 = edge(rect.x - origin.x - rect.z);
++			const int y0 = edge(rect.y - origin.y - rect.w);
++			const int x1 = edge(rect.x - origin.x + rect.z);
++			const int y1 = edge(rect.y - origin.y + rect.w);
++			for (int y = y0; y < y1; y++) {
++				for (int x = x0; x < x1; x++) {
++					uint32_t &bits = dst[3 + level * 256 + y * 4 + x / 16];
++					const uint32_t shift = 2 * (x % 16);
++					bits = (bits & ~(3u << shift)) | (uint32_t(classes[i]) << shift);
++				}
++			}
++		}
++	}
++	return words;
++}
++
+ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<StringName, Variant> &p_parameters, bool p_uniform_dirty, bool p_textures_dirty) {
+ 	if (shader_data->version.is_valid()) {
+ 		RID shader_rid = SceneShaderForwardClustered::singleton->shader.version_get_shader(shader_data->version, 0);
+@@ -607,6 +659,29 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 		MutexLock lock(SceneShaderForwardClustered::singleton_mutex);
+ 		if (singleton->track_probe_materials && (p_uniform_dirty || p_textures_dirty || probe_revision == 0)) {
+ 			probe_revision = ++singleton->last_probe_material_revision;
++			if (shader_data->path == "res://render/ground.gdshader" && p_parameters.has(SNAME("rt_terrain_center"))) {
++				// Sky motion also dirties this material. Compare only layout
++				// inputs and retain the packed arrays through copy-on-write.
++				const StringName names[] = { SNAME("rt_terrain_center"), SNAME("surface_rects"), SNAME("surface_kinds"), SNAME("surface_count"), SNAME("club_field_detail") };
++				bool changed = terrain_inputs.is_empty();
++				if (changed) {
++					terrain_inputs.resize(5);
++				}
++				for (int i = 0; i < 5; i++) {
++					const Variant *value = p_parameters.getptr(names[i]);
++					const Variant input = value ? *value : Variant();
++					if (input.get_type() != terrain_inputs[i].get_type() || input != terrain_inputs[i]) {
++						terrain_inputs.write[i] = input;
++						changed = true;
++					}
++				}
++				if (changed) {
++					probe_albedo.terrain = openrc_terrain_map(p_parameters);
++				}
++			} else if (!terrain_inputs.is_empty()) {
++				terrain_inputs.clear();
++				probe_albedo.terrain.clear();
++			}
+ 			// The population owner uses base_color.a * texture(base_texture, UV).a.
+ 			// Other custom shaders retain their existing fallback.
+ 			const bool person = shader_data->path == "res://scenery/population_person.gdshader";
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index dbac238..b34d54a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -45,6 +45,8 @@ private:
+ 
+ public:
+ 	struct ProbeTexture {
++		// H4b. Immutable, shared words only for the marked terrain material.
++		Vector<uint32_t> terrain;
+ 		uint32_t response = 0;
+ 		uint32_t coat = 0;
+ 		uint32_t scissor = 0;
+@@ -347,6 +349,7 @@ public:
+ 	private:
+ 		uint64_t probe_revision = 0;
+ 		ProbeTexture probe_albedo;
++		Vector<Variant> terrain_inputs;
+ 
+ 	public:
+ 		void get_probe_binding(uint64_t &r_revision, uint64_t &r_texture, ProbeTexture *r_sample) const;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 1baf72d..fdd1a24 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1762,7 +1762,7 @@ vec4 openrc_rt_sample_map(texture2D albedo_map, uint material, vec2 du, vec2 dv,
+ vec4 openrc_rt_hit_rgba(uint ordinal, uint primitive, vec2 bc, mat3 to_world, float travel, float spread, vec3 fallback) {
+ 	uint material = 5u * openrc_rt.surface_table_count + 8u * ordinal;
+ 	uint info = openrc_surface_table.colors[material];
+-	if (info == 0u) { return vec4(fallback, 1.0); }
++	if (info == 0u || info == 0x80000000u) { return vec4(fallback, 1.0); }
+ 	if ((info & 3u) == 0u) {
+ 		return vec4(openrc_rt_hit_tint(material), 1.0);
+ 	}
+@@ -1841,8 +1841,61 @@ vec3 openrc_rt_hit_sun(vec3 position, vec3 normal, uint layers) {
+ 	return energy * (visibility * cosine / M_PI);
+ }
+ 
++#ifdef OPENRC_RT_ALBEDO_MAP
++// Interpolate coverage of the mown and runway classes independently.
++vec2 openrc_rt_terrain_level(uint base, vec2 delta, uint level) {
++	vec2 xy = delta * (2.0 / float(1u << (level * 2u))) + 31.5;
++	vec2 f = fract(xy);
++	vec2 result = vec2(0.0);
++	for (int corner = 0; corner < 4; corner++) {
++		vec2 side = vec2(corner & 1, corner >> 1);
++		uvec2 cell = uvec2(clamp(floor(xy) + side, vec2(0.0), vec2(63.0)));
++		uint entry = base + 3u + level * 256u + cell.y * 4u + cell.x / 16u;
++		uint kind = (openrc_surface_table.colors[entry] >> (2u * (cell.x % 16u))) & 3u;
++		vec2 weight = mix(1.0 - f, f, side);
++		result += vec2(float(kind != 0u), float(kind == 2u)) * weight.x * weight.y;
++	}
++	return result;
++}
++
++// Keep H4a intersection, visibility and incoming light. Only the secondary
++// diffuse albedo varies. Outside the coarsest level use the field fallback.
++vec3 openrc_rt_terrain(vec3 albedo, vec3 position, float travel, uint ordinal) {
++	if ((openrc_rt.debug_flags & 8192u) == 0u) {
++		return albedo;
++	}
++	uint binding_word = 5u * openrc_rt.surface_table_count + 8u * ordinal;
++	if (openrc_surface_table.colors[binding_word] != 0x80000000u) {
++		return albedo;
++	}
++	uint base = openrc_surface_table.colors[binding_word + 1u];
++	vec2 center = uintBitsToFloat(uvec2(openrc_surface_table.colors[base], openrc_surface_table.colors[base + 1u]));
++	vec2 delta = position.xz - center;
++	float extent = max(abs(delta.x), abs(delta.y));
++	float footprint = (openrc_rt_receiver_distance + travel) * scene_data_block.data.screen_pixel_size.y;
++	float radius = max(extent, 32.0 * footprint);
++	if (!(radius < 256.0)) {
++		return albedo;
++	}
++	uint level = radius < 16.0 ? 0u : (radius < 64.0 ? 1u : 2u);
++	float edge = float(16u << (2u * level));
++	vec2 cover = openrc_rt_terrain_level(base, delta, level);
++	if (radius > edge * 0.75) {
++		vec2 next = level < 2u ? openrc_rt_terrain_level(base, delta, level + 1u) : vec2(0.0);
++		cover = mix(cover, next, smoothstep(edge * 0.75, edge, radius));
++	}
++	bool club = openrc_surface_table.colors[base + 2u] != 0u;
++	float value = club ? (1.09 * cover.x + 0.065 * cover.y) : 1.25 * cover.x;
++	float luma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
++	return albedo * (1.0 - cover.x) + mix(albedo, vec3(luma), club ? 0.075 : 0.15) * value;
++}
++#endif
++
+ // Scene-linear incoming radiance, before quad sharing and the receiver's BRDF.
+ vec3 openrc_rt_lit_hit(vec3 position, vec3 normal, float travel, vec3 albedo, vec3 emission, uint layers, uint ordinal, vec3 view_dir) {
++#ifdef OPENRC_RT_ALBEDO_MAP
++	albedo = openrc_rt_terrain(albedo, position, travel, ordinal);
++#endif
+ 	vec3 direct = openrc_rt_hit_sun(position, normal, layers);
+ 	vec3 direct_light = albedo * max(direct, vec3(0.0));
+ 	vec3 sky = openrc_rt_hit_ambient(normal);

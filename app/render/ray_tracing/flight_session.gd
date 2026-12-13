@@ -24,7 +24,8 @@
 ## `--rt_scene=script|engine` (VQ-RT-E4: the lane engine's own caster scene; the controller falls back to the script
 ## registry when the engine does not offer it), `--rt_vegetation=on|off|<metres>` (VQ-RT-M1b),
 ## `--rt_whole_field=on|off` (field buildings under every shadow technique, where the controller offers it),
-## `--rt_realism=lit|diffuse|lake|combined` selects a research comparison with `--rt=full`.
+## `--rt_realism=lit|diffuse|lake|combined|reduced` selects a research comparison with `--rt=full`.
+## `--rt_strips=on` adds line visibility for straight emissive tapes on N3 builds.
 ## `--rt_apertures=on` tests per-source lamp radii on an N1 build.
 ## `--rt_field=on` adds the near field mesh to L1 reflections on a research build with debug flags 200.
 ## `--rt_specular_range=<m>` overrides reflection reach for matched captures (0.05 to 100 metres).
@@ -47,17 +48,19 @@ const FlightShell := preload("res://render/aircraft_flight_shell.gd")
 const ARGS_ENVIRONMENT := "OPENRC_RT_ARGS"
 
 # The research series on top of the lane. Keep diagnostic views, injected errors,
-# reduced ray counts and temporal history out of all four comparison arms.
+# and temporal history separate. Only the reduced trial overrides profile counts.
 const LIT := 8 | 64 | 128
 const FILTERED_DIFFUSE := 512 | 1024
 const SURFACE_RESPONSE := 4096 | 8192 | 1048576 | 2097152
 const WATER := 32768
 const SOLAR_DISC := 65536 | 131072
+const COMBINED := LIT | SURFACE_RESPONSE | WATER | FILTERED_DIFFUSE | SOLAR_DISC
 const REALISM := {
 	"lit": LIT,
 	"diffuse": LIT | FILTERED_DIFFUSE,
 	"lake": LIT | SURFACE_RESPONSE | WATER,
-	"combined": LIT | SURFACE_RESPONSE | WATER | FILTERED_DIFFUSE | SOLAR_DISC,
+	"combined": COMBINED,
+	"reduced": COMBINED,
 }
 
 ## Evidence captures of activities without a capture argument (ground vehicle, quad, airship): with
@@ -96,8 +99,10 @@ static func comparison_args(args: Dictionary, full_engine: bool) -> Dictionary:
 		return args
 	var expanded := args.duplicate()
 	expanded.merge({"rt_debug_flags": REALISM[arm], "rt_field": "on",
-		"rt_specular_range": 100.0 if arm in ["lake", "combined"] else 2.5})
-	if arm == "combined" and not expanded.has("rt_apertures"):
+		"rt_specular_range": 100.0 if arm in ["lake", "combined", "reduced"] else 2.5})
+	if arm == "reduced":
+		expanded.merge({"rt_samples": 4, "rt_ambient": 1, "rt_specular": 1})
+	if arm in ["combined", "reduced"] and not expanded.has("rt_apertures"):
 		expanded.rt_apertures = "on"
 	return expanded
 
@@ -186,11 +191,11 @@ func start(request: Dictionary) -> Node:
 		resolved = Admission.resolve(preference, str(request.get("activity", "fixed_wing")), ShadowSettings.native_enabled())
 		mode = Admission.planned_mode(resolved)
 		profile = Admission.profile(resolved)
-	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
 	var caster_scene := str(args.get("rt_scene", profile.caster_scene)) # VQ-RT-E4
 	var notes: Array = resolved.get("notes", [])
 	if args.has("rt_realism") and developer and mode == "full" and caster_scene == "engine":
 		args = comparison_args(args, _offers_realism())
+	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
 	var vehicle: Dictionary = request.get("vehicle", {})
 	var root := vehicle.get("root") as Node3D
 	if FlightShell.of(root) != null and (caster_scene != "engine" or not Settings.engine_offers_scene_queries()):
@@ -213,6 +218,8 @@ func start(request: Dictionary) -> Node:
 		return null
 	var tracer: Node = Controller.new()
 	tracer.name = "RayTracingController"
+	if developer and str(args.get("rt_profile", "")) == "on":
+		tracer.enable_frame_costs()
 	host.add_child(tracer)
 	controller = tracer
 	var sky_ambient: Variant = request.get("sky_ambient")
@@ -242,7 +249,8 @@ func start(request: Dictionary) -> Node:
 			Controller.StaticCasters.VEGETATION_REACH_M)
 	tracer.world_root = request.get("world_root") as Node3D
 	tracer.audit_gates = developer and mode == "full" and str(args.get("rt_gate_audit", "")) == "on"
-	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "")) == "on"
+	tracer.request_lamp_strips = developer and mode == "full" and str(args.get("rt_strips", "")) == "on"
+	tracer.request_lamp_apertures = developer and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"
 	tracer.reflect_field = developer and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")

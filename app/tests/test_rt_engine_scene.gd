@@ -217,6 +217,7 @@ func _initialize() -> void:
 func _run() -> void:
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	_test_fallback()
+	_test_frame_costs()
 	_test_debug_claim()
 	_test_reflection_field()
 	await _test_stik_marks()
@@ -281,6 +282,24 @@ func _marked(controller: FakeEngineController) -> Array:
 	return rids
 
 
+func _test_frame_costs() -> void:
+	var controller := FakeEngineController.new()
+	check("disabled timing has no frame ring", controller._costs == null and not controller.describe().has("cpu_profile"))
+	controller.enable_frame_costs()
+	var costs := controller._costs
+	check("empty profile", costs.report().retained == 0)
+	for i in costs.CAPACITY + 1:
+		costs.begin()
+		costs.add(costs.CLOTH, Time.get_ticks_usec() - (10000000 if i == 0 else 10))
+		costs.finish(Time.get_ticks_usec())
+	var profile: Dictionary = controller.describe().cpu_profile
+	check("bounded frame ring", profile.frames == costs.CAPACITY + 1 and profile.retained == costs.CAPACITY)
+	check("overwritten outlier and ordered percentiles", profile.microseconds.cloth.max < 10000000
+		and profile.microseconds.cloth.p95 >= profile.microseconds.cloth.p50 and profile.microseconds.cloth.p50 >= 10)
+	check("empty stages stay zero", profile.microseconds.marks.max == 0)
+	controller.free()
+
+
 func _test_debug_claim() -> void:
 	var owner := FakeEngineController.new()
 	owner.integrated = true
@@ -322,6 +341,8 @@ func _test_reflection_field() -> void:
 	field.add_child(ground)
 	var sector := _box("FarSector")
 	sector.material_override = material
+	sector.position = Vector3(900.0, 0.0, 0.0)
+	sector.set_meta("rt_horizon_sector", true)
 	ground.add_child(sector)
 	field.add_child(_box("Other"))
 	var controller := FakeEngineController.new()
@@ -337,8 +358,20 @@ func _test_reflection_field() -> void:
 	check("H4a skips unqualified field geometry", controller.marks.is_empty())
 	scene.unmark_all()
 	field.set_meta("surfaces_consolidated", true)
-	scene.set_reflection_field(field)
+	var camera := Camera3D.new()
+	field.add_child(camera)
+	material.set_shader_parameter("rt_terrain_center", Vector2.ZERO)
+	var prior := OS.get_environment("OPENRC_RT_TERRAIN")
+	OS.set_environment("OPENRC_RT_TERRAIN", "clipmap")
+	scene.set_reflection_field(field, camera)
+	OS.set_environment("OPENRC_RT_TERRAIN", prior)
 	scene.mark_all([], false)
+	camera.position = Vector3(288.5, 4.0, -20.5)
+	scene.mark_all([], false)
+	check("H4b camera cut snaps the live map", material.get_shader_parameter("rt_terrain_center") == Vector2(288, -24))
+	camera.free()
+	scene.mark_all([], false)
+	check("H4b retired camera leaves the last map valid", material.get_shader_parameter("rt_terrain_center") == Vector2(288, -24))
 	check("H4a only the near ground participates", scene.marked_nodes() == [ground])
 	check("H4a reflected terrain takes no sun ownership", controller.index_of(emission, 3, true) >= 0)
 	var calls := controller.calls.size()
@@ -350,6 +383,35 @@ func _test_reflection_field() -> void:
 	ground.mesh = PlaneMesh.new()
 	scene.refresh([])
 	check("H4a replacement reapplies the mask", controller.count(emission) == 4)
+	camera = Camera3D.new()
+	field.add_child(camera)
+	OS.set_environment("OPENRC_RT_TERRAIN", "clipmap")
+	scene.set_reflection_field(field, camera)
+	OS.set_environment("OPENRC_RT_TERRAIN", prior)
+	scene.unmark_all()
+	camera.position = Vector3(820, 5, 0)
+	scene.mark_all([], false)
+	check("H4b camera reaches far sector", scene.marked_nodes().has(sector) and scene.marked_nodes().has(ground))
+	calls = controller.calls.size()
+	camera.rotate_y(PI)
+	scene.mark_all([], false)
+	check("H4b off-screen sector retains its mark", calls == controller.calls.size())
+	var aircraft := Node3D.new()
+	field.add_child(aircraft)
+	aircraft.position = Vector3(840, 12, 0)
+	scene.set_aircraft(aircraft)
+	camera.position = Vector3.ZERO
+	scene.mark_all([], false)
+	check("H4b distant aircraft keeps ground in range", scene.marked_nodes().has(sector))
+	sector.visible = false
+	scene.mark_all([], false)
+	check("H4b missing sector leaves a gap", not scene.marked_nodes().has(sector))
+	sector.visible = true
+	scene.mark_all([], false)
+	check("H4b sector returns", scene.marked_nodes().has(sector))
+	aircraft.position = Vector3.ZERO
+	scene.mark_all([], false)
+	check("H4b teleport retires distant geometry", scene.marked_nodes() == [ground])
 	scene.disable()
 	check("H4a retirement withdraws terrain", controller.marks.is_empty())
 	field.free()
@@ -482,10 +544,17 @@ func _test_stik_marks() -> void:
 	var scene_calls := controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
 	var all_engine_frames := true
 	for call: Array in scene_calls:
-		all_engine_frames = all_engine_frames and not (call[1][0] as RID).is_valid() and (call[1][4] as PackedVector4Array).is_empty()
+		all_engine_frames = all_engine_frames and not (call[1][0] as RID).is_valid() and (call[1][4] as PackedVector4Array).is_empty() and call[1][5] == 0
 	var sun: DirectionalLight3D = harness.sun
 	check("Stik: every frame sends the sun only (no TLAS, no spheres)", all_engine_frames and not scene_calls.is_empty()
 		and (scene_calls[-1][1][1] as Vector3).is_equal_approx(sun.global_transform.basis.z) and int(scene_calls[-1][1][3]) == 16)
+	controller.capture_sample = 31
+	_frames(controller, 1)
+	controller.capture_sample = 0
+	_frames(controller, 1)
+	scene_calls = controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
+	check("Stik: frozen film varies the ray pattern and restores the default",
+		scene_calls[-2][1][5] == 31 and scene_calls[-1][1][5] == 0 and controller.count(EngineScene.MARK) == marks_before)
 	controller.retire()
 	check("Stik: retire removes every mark", controller.marks.is_empty())
 	_teardown(harness, [model])

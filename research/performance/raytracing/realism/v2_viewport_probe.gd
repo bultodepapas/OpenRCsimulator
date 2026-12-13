@@ -75,6 +75,10 @@ func _process(_delta: float) -> bool:
 	_send_frame()
 	if _frame == 60:
 		_started = Time.get_ticks_usec()
+	return _sample_frame()
+
+
+func _sample_frame() -> bool:
 	if _started == 0 or Time.get_ticks_usec() - _started < 11000000:
 		return false
 	if _sent == 0:
@@ -147,6 +151,9 @@ func _write_report() -> bool:
 	var result := {"round": _round, "flags": _variant, "samples": _received,
 		"warmup_us": _first_submission - _started, "submission_span_us": _elapsed, "last_readback_frame": _last_frame,
 		"scene": _report.scene, "adapter": RenderingServer.get_video_adapter_name()}
+	for key in ["before","after"]:
+		if _report.has(key):
+			result[key] = _report[key]
 	f = FileAccess.open(_out.path_join("result.json"), FileAccess.WRITE)
 	if f == null:
 		return _abort("Missing timing receipt")
@@ -154,8 +161,12 @@ func _write_report() -> bool:
 	f.close()
 	print("V2 ", JSON.stringify(result))
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), false)
-	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
+	_retire()
 	return true
+
+
+func _retire() -> void:
+	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
 
 
 func _abort(message: String) -> bool:

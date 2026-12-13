@@ -97,6 +97,12 @@ func _test_arguments() -> void:
 			Session.comparison_args({"rt_realism": key}, true).rt_debug_flags == expected)
 	var custom := {"rt_realism": "combined", "rt_field": "off", "rt_apertures": "off", "rt_specular_range": 8}
 	check("explicit comparison overrides", Session.comparison_args(custom, true) == custom.merged({"rt_debug_flags": 3389128}))
+	var reduced := Session.comparison_args({"rt_realism": "reduced"}, true)
+	check("reduced keeps the combined hit path", reduced.rt_debug_flags == enabled.rt_debug_flags
+		and reduced.rt_specular_range == 100.0 and reduced.rt_apertures == "on" and reduced.rt_field == "on")
+	check("reduced ray counts", reduced.rt_samples == 4 and reduced.rt_ambient == 1 and reduced.rt_specular == 1)
+	var manual := Session.comparison_args({"rt_realism": "reduced", "rt_samples": 8, "rt_ambient": 0}, true)
+	check("explicit sample counts survive", manual.rt_samples == 8 and manual.rt_ambient == 0)
 	var numeric := {"rt_realism": "combined", "rt_debug_flags": 0}
 	check("numeric control is independent", Session.comparison_args(numeric, true) == numeric)
 	check("user arguments parse as main.gd reads them", Session.parse_args(PackedStringArray(["--rt=full",

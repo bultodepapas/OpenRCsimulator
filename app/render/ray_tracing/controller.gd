@@ -100,6 +100,56 @@ enum State { IDLE, BINDING, READY, ACTIVE, SUSPENDED, FAILED, RETIRED }
 ## otherwise the bind failure (`self_test_failed` when the runtime self-test refused this device).
 signal bind_finished(error: String)
 
+## E1 optional main-thread instrumentation. One bounded ring, allocated on request.
+## Stage totals overlap when a synchronous renderer query occurs within a stage.
+class FrameCosts:
+	const CAPACITY := 512
+	enum { TOTAL, WORLD, LIGHTS, CLOTH, RECONCILE, MARKS, SUBMIT, STATUS, POLL, STRIDE }
+	const NAMES := ["pre_draw", "static_world", "light_selection", "cloth", "reconcile",
+		"marks", "submission", "status_wait", "poll"]
+	var values := PackedInt64Array()
+	var frames := 0
+	var _row := -1
+
+	func _init() -> void:
+		values.resize(CAPACITY * STRIDE)
+
+	func begin() -> void:
+		_row = (frames % CAPACITY) * STRIDE
+		for i in STRIDE:
+			values[_row+i] = 0
+
+	func add(stage: int, start_us: int) -> void:
+		if _row >= 0:
+			values[_row+stage] += Time.get_ticks_usec() - start_us
+
+	func finish(start_us: int) -> void:
+		add(TOTAL, start_us)
+		_row = -1
+		frames += 1
+
+	func report() -> Dictionary:
+		var count := mini(frames, CAPACITY)
+		var result := {"frames": frames, "retained": count, "microseconds": {}}
+		if count == 0:
+			return result
+		for i in STRIDE:
+			var samples := PackedInt64Array()
+			for row in count:
+				samples.append(values[row*STRIDE+i])
+			samples.sort()
+			result.microseconds[NAMES[i]] = {"p50": samples[(count-1) >> 1],
+				"p95": samples[ceili(count*0.95)-1], "max": samples[count-1]}
+		return result
+
+
+var _costs: FrameCosts
+
+
+func enable_frame_costs() -> void:
+	_costs = FrameCosts.new()
+
+
 ## The controller bound to the engine's scene, if any (weak).
 static var _claim: WeakRef = null
 
@@ -141,7 +191,9 @@ var trace_whole_field := false
 var world_root: Node3D
 var reflect_field := false
 var request_lamp_apertures := false
+var request_lamp_strips := false
 var audit_gates := false
+var _lamp_audit: Lights.SlotAudit
 ## The global renderer override belongs to the successful claimant until retirement.
 var requested_debug_flags := -1
 var _prior_debug_flags := -1
@@ -199,6 +251,7 @@ var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for desc
 var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
 var _native_light_sources := false
 var _lamp_apertures := false
+var _lamp_strips := false
 var _scanned_maximum := false
 var _lamps_matched := -1
 var _lamps_unmatched_reads := 0
@@ -239,6 +292,9 @@ var _static_exclusive_taken := false
 static var _world_generation := 0
 var _generation := 0
 var _publication_epoch := 0
+## P2 frozen captures vary the ray sequence without advancing the simulation.
+## Ordinary sessions retain the deterministic first pattern.
+var capture_sample := 0
 ## The once-per-second check of the admitted nodes' transforms and tree state (a few microseconds on the Club field).
 const STATIC_CHECK_MS := 1000
 
@@ -359,6 +415,9 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		_engine_scene = EngineScene.new()
 		_engine_scene.engine = _engine
 		_engine_scene.audit_gates = audit_gates and _engine_has(EngineScene.PLAN_GATES)
+		if audit_gates and _engine_has(Lights.SlotAudit.PLAN):
+			_lamp_audit = Lights.SlotAudit.new()
+			_lamp_audit.engine = _engine
 		RenderingServer.call_on_render_thread(_bind_engine)
 	else:
 		_registry = Registry.new()
@@ -378,6 +437,7 @@ func _read_light_limit() -> void:
 	var status := _engine_status() if _lamp_api else {}
 	_max_lights = Lights.engine_limit(status, _native_light_sources) if _lamp_api else 0
 	_lamp_apertures = request_lamp_apertures and _native_light_sources and bool(status.get("light_apertures", false))
+	_lamp_strips = request_lamp_strips and _lamp_apertures and bool(status.get("light_strips", false))
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -484,7 +544,7 @@ func retire() -> void:
 
 func describe() -> Dictionary:
 	var status := _engine_status() if integrated else {}
-	return {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
+	var report := {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
 		"seam": "integrated" if integrated else "composite", "frames_submitted": _frames_submitted, "held": _held,
 		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
 			"reason": _caster_scene_reason},
@@ -505,6 +565,9 @@ func describe() -> Dictionary:
 			"ambient_energy": _environment.ambient_light_energy if _environment != null else 0.0,
 			"ambient_sky_contribution": _environment.ambient_light_sky_contribution if _environment != null else 0.0} if is_instance_valid(_sun) else {},
 		"effect_error": _effect.last_error if _effect != null else ""}
+	if _costs != null:
+		report["cpu_profile"] = _costs.report()
+	return report
 
 
 func _exit_tree() -> void:
@@ -586,7 +649,10 @@ func _engine_has_multimesh(status: Dictionary) -> bool:
 
 ## Main thread; waits for the render thread.
 func _engine_status() -> Dictionary:
+	var start := Time.get_ticks_usec() if _costs != null else 0
 	var status: Variant = _engine(&"openrc_rt_get_status")
+	if _costs != null:
+		_costs.add(FrameCosts.STATUS, start)
 	return status if status is Dictionary else {}
 
 
@@ -635,7 +701,7 @@ func _enable_engine_scene() -> void:
 	var flags := int(_engine_status().get("debug_flags", 0))
 	var lit_reflection := (flags & 128) != 0 and specular_samples > 0 and specular_hit_color
 	if lit_reflection or ((flags & 512) != 0 and ambient_samples > 0):
-		_engine_scene.set_reflection_field(world_root)
+		_engine_scene.set_reflection_field(world_root, _camera if (flags & 8192) != 0 else null)
 
 
 ## VQ-RT-E4, main thread, when binding ends: enables the engine scene for the aircraft's world and takes the
@@ -813,6 +879,16 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 
 ## Main thread, after every presentation update of the frame and before the viewport is drawn.
 func _pre_draw() -> void:
+	if _costs == null:
+		_prepare_draw()
+		return
+	_costs.begin()
+	var start := Time.get_ticks_usec()
+	_prepare_draw()
+	_costs.finish(start)
+
+
+func _prepare_draw() -> void:
 	match state:
 		State.BINDING:
 			if _bind_error != "":
@@ -834,7 +910,10 @@ func _pre_draw() -> void:
 			return
 	if state == State.BINDING:
 		return
+	var started := Time.get_ticks_usec() if _costs != null else 0
 	_check_static_world()
+	if _costs != null:
+		_costs.add(FrameCosts.WORLD, started)
 	if _commit_failed or (_effect != null and _effect.last_error != ""):
 		_fail(_effect.last_error if _effect != null and _effect.last_error != "" else "scene commit failed")
 		return
@@ -868,10 +947,14 @@ func _pre_draw() -> void:
 		state = State.READY
 		_confirmed_from = -1
 	_submit_frame(caster)
+	if _costs != null:
+		started = Time.get_ticks_usec()
 	if state == State.ACTIVE and _engine_scene != null:
 		_recheck_engine_scene()
 	if state == State.ACTIVE and _engine_ownership:
 		_poll_traced()
+	if _costs != null:
+		_costs.add(FrameCosts.POLL, started)
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
 		# Tracing must be seen running before the aircraft leaves the shadow maps; until then both draw.
@@ -963,7 +1046,10 @@ func _recheck_engine_scene() -> void:
 func _submit_frame(caster: DirectionalLight3D) -> void:
 	var lamps: Array[Dictionary] = []
 	if _lamps_supported():
+		var start := Time.get_ticks_usec() if _costs != null else 0
 		lamps = _select_lamps()
+		if _costs != null:
+			_costs.add(FrameCosts.LIGHTS, start)
 	if caster == null and lamps.is_empty() and not _ambient_wanted():
 		if _scene_live:
 			_stop_tracing()
@@ -1017,19 +1103,30 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	var started := Time.get_ticks_usec() if _costs != null else 0
 	if _motion_proxies != null:
 		_motion_proxies.update() # VQ-RT-S9: the cloth's stand-ins follow this frame's shape before the TLAS build
-	_engine_scene.mark_all(_static_nodes, _reconcile_static(), _static_batches)
+	if _costs != null:
+		_costs.add(FrameCosts.CLOTH, started)
+		started = Time.get_ticks_usec()
+	var exclusive := _reconcile_static()
+	if _costs != null:
+		_costs.add(FrameCosts.RECONCILE, started)
+		started = Time.get_ticks_usec()
+	_engine_scene.mark_all(_static_nodes, exclusive, _static_batches)
+	if _costs != null:
+		_costs.add(FrameCosts.MARKS, started)
+		started = Time.get_ticks_usec()
 	_scene_live = true
 	_submitted_light = caster
 	if caster != null:
 		_engine(&"openrc_rt_set_scene", [RID(), caster.global_transform.basis.z,
-			tan(deg_to_rad(maxf(caster.light_angular_distance, 0.01) * 0.5)), samples, _no_spheres, 0])
+			tan(deg_to_rad(maxf(caster.light_angular_distance, 0.01) * 0.5)), samples, _no_spheres, capture_sample])
 		_frames_submitted += 1
 	else:
 		# Matches no directional light, so the sun keeps its shadow-map shadow and only the listed lamps trace.
 		_engine(&"openrc_rt_set_scene", [RID(),
-			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, 0])
+			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, capture_sample])
 	if not lamps.is_empty() or _lights_live:
 		_engine(_lamp_method(), _lamp_arguments(lamps, Lights.light_samples(samples)))
 		_lights_live = not lamps.is_empty()
@@ -1042,6 +1139,8 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 	if _emissive != null:
 		_emissive.update(_model, _emission_wanted())
 	_lamps = lamps
+	if _costs != null:
+		_costs.add(FrameCosts.SUBMIT, started)
 
 
 ## VQ-RT-N2b: the emission reaches the image only through specular rays that show hit colours (patch 0010).
@@ -1079,7 +1178,7 @@ func _stop_tracing() -> void:
 			return
 		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
 		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
-		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, 0])
+		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, capture_sample])
 		if engine_owned:
 			_engine_scene.unmark_all()
 		if _lights_live:
@@ -1113,6 +1212,11 @@ func _lamp_arguments(lamps: Array, rays: int) -> Array:
 	for lamp: Dictionary in lamps:
 		radii.append(lamp.radius_m)
 		counts.append(lamp.rays)
+	if _lamp_strips:
+		var axes := PackedVector3Array()
+		for lamp: Dictionary in lamps:
+			axes.append(lamp.get("strip_half_axis", Vector3.ZERO))
+		return [ids, stops, rays, radii, counts, axes]
 	return [ids, stops, rays, radii, counts]
 
 
@@ -1258,6 +1362,11 @@ func _select_lamps() -> Array[Dictionary]:
 			if _lamp_apertures:
 				var diameter := float(entry.get("diameter_m", light.get_meta("lamp_diameter_m", 2.0 * light.light_size)))
 				candidates.back().radius_m = clampf(0.5 * diameter, 0.0, 10.0) if is_finite(diameter) else 0.0
+				if _lamp_strips and entry.kind == Lights.Kind.STRIP and _emissive != null and _emission_wanted():
+					var axis := _strip_half_axis(light)
+					if axis != Vector3.ZERO and _isolated_strip(light, position, axis, stop, _emissive.marked_nodes()):
+						candidates.back().strip_half_axis = axis
+						candidates.back().radius_m = 0.0
 	# Scored at the observer (the camera) and at the aircraft.
 	var observer: Variant = null
 	if is_instance_valid(_camera) and _camera.is_inside_tree():
@@ -1267,7 +1376,7 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_view_in <= 0:
 		_lamp_view_in = LAMP_VIEW_FRAMES
 		_lamp_view = _camera_view(managed)
-	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5)
+	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed, _lamp_view, SceneLightPolicy.level == 5, _lamp_audit)
 	_lamp_ids = result.ids
 	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
@@ -1275,6 +1384,8 @@ func _select_lamps() -> Array[Dictionary]:
 	if _lamp_apertures:
 		for lamp in chosen:
 			lamp.radius_m = candidates[lamp.order].radius_m
+			if candidates[lamp.order].has("strip_half_axis"):
+				lamp.strip_half_axis = candidates[lamp.order].strip_half_axis
 			lamp.rays = Lights.aperture_samples(lamp, observer)
 	return chosen
 
@@ -1410,6 +1521,52 @@ static func _aperture_offset(light: Light3D) -> float:
 	return offset if is_finite(offset) else float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
 
 
+## Only associate a tape when its own emitter is registered and no other
+## emissive mesh overlaps the segment's matching tolerance.
+static func _isolated_strip(light: Light3D, center: Vector3, axis: Vector3, stop: float, emitters: Array) -> bool:
+	var tape := light.get_parent() as MeshInstance3D
+	if tape == null:
+		return false
+	var shell: Variant = tape.get_meta("passive_shell", false)
+	var target := (shell as WeakRef).get_ref() as MeshInstance3D if shell is WeakRef else tape
+	if target == null or not emitters.has(target):
+		return false
+	for other: GeometryInstance3D in emitters:
+		if other == target or not other.is_inside_tree():
+			continue
+		var bounds := (_render_transform(other) * other.get_aabb()).grow(stop + 0.002)
+		if bounds.has_point(center) or bounds.intersects_segment(center - axis, center + axis) != null:
+			return false
+	return true
+
+
+## The spill light is mounted halfway along the accepted centerline. A single
+## straight segment cannot represent folds or bends outside the tape footprint.
+static func _strip_half_axis(light: Light3D) -> Vector3:
+	var strip := light.get_parent() as MeshInstance3D
+	if strip == null or not strip.has_meta("lighting_centerline"):
+		return Vector3.ZERO
+	var path: Variant = strip.get_meta("lighting_centerline")
+	if not path is PackedVector3Array or path.size() < 2:
+		return Vector3.ZERO
+	var line: PackedVector3Array = path
+	var basis := _render_transform(strip).basis
+	var chord := basis * (line[-1] - line[0])
+	var length := chord.length()
+	if not is_finite(length) or length < 0.002 or length > 8.0:
+		return Vector3.ZERO
+	var direction := chord / length
+	var previous := 0.0
+	for i in range(1, line.size() - 1):
+		var point := basis * (line[i] - line[0])
+		var along := point.dot(direction)
+		if not point.is_finite() or along <= previous or along >= length \
+				or (point - direction * along).length() > 0.5 * _strip_width(light):
+			return Vector3.ZERO
+		previous = along
+	return chord * 0.5
+
+
 ## Width of the tape a strip spill light belongs to, as lighting_vfx.gd _spill_mount reads it; 0 when unknown.
 static func _strip_width(light: Light3D) -> float:
 	var strip := light.get_parent() as MeshInstance3D
@@ -1441,22 +1598,29 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 			"view_score": snappedf(float(lamp.get("view_score", 0.0)), 0.00001),
 			"fixture_id": lamp.get("fixture_id", lamp.get("id", "")), "binding_revision": lamp.get("binding_revision", 0),
 			"reserved": bool(lamp.get("reserved", false))})
+		if _native_light_sources and status.has("light_buffer_sources"):
+			listed.back().in_light_buffer = (status.light_buffer_sources as PackedInt64Array).has(lamp.base_id)
 		if lamp.has("radius_m"):
 			listed.back().radius_m = lamp.radius_m
 			listed.back().rays = lamp.rays
+			if lamp.has("strip_half_axis"):
+				listed.back().strip_length_m = 2.0 * lamp.strip_half_axis.length()
 	var roles := {}
 	for kind in Lights.Kind.size():
 		var candidates := _lamp_role_candidates[kind] if kind < _lamp_role_candidates.size() else 0
 		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
-	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
-		"light_apertures": _lamp_apertures, "count": _lamps.size(), "dropped": _lamps_dropped,
+	var data := {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
+		"light_apertures": _lamp_apertures, "light_strips": _lamp_strips, "count": _lamps.size(), "dropped": _lamps_dropped,
 		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
 		"view": not _lamp_view.is_empty(), "view_radius_m": Lights.VIEW_RADIUS_M,
 		"list": listed}
+	if _lamp_audit != null:
+		data.slot_audit = _lamp_audit.describe()
+	return data
 
 
 func _attach_effect() -> void:

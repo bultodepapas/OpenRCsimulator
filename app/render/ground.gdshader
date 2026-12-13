@@ -42,8 +42,10 @@ uniform float appearance_shadow_density = 1.0;
 uniform uint appearance_shadow_seed = 1253u;
 uniform float appearance_shadow_cluster = 0.0;
 varying float cloud_transmission;
-// How much of this fragment is lawn (1) rather than bare soil (0), for the low-sun canopy term.
+// Both low-sun models exclude bare soil. The M2 trial replaces the ordinary canopy term.
 varying float grass_canopy_weight;
+uniform float canopy_fraction : hint_range(0.0, 1.0) = 0.0;
+varying float canopy_weight;
 
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -73,6 +75,8 @@ uniform int surface_kind = 0;
 uniform vec2 rect_center = vec2(0.0);
 uniform vec2 rect_half = vec2(1.0);
 // Ground.MAX_SURFACES; initialized in full by configure_surfaces. Zero count keeps the legacy fixture unchanged.
+// VQ-RTL-H4b. Optional native material metadata for secondary terrain hits.
+uniform vec2 rt_terrain_center = vec2(0.0);
 uniform int surface_count = 0;
 uniform vec4 surface_rects[32];
 uniform int surface_kinds[32];
@@ -348,6 +352,10 @@ void fragment() {
 	rc_soil_specular = 0.0;
 	float dirt_weight = (rc_surface_enabled && rc_track_surface) ? smoothstep(0.0, 1.0, clamp(rc_coverage, 0.0, 1.0)) : 0.0;
 	grass_canopy_weight = 1.0 - dirt_weight;
+	// VQ-RTL-M2. The field has one sky light. Preserve the matte response
+	// above 25 degrees, below the horizon and on the dirt track.
+	canopy_weight = canopy_fraction * (1.0 - dirt_weight) * smoothstep(0.0, 0.06, sun_dir.y)
+			* (1.0 - smoothstep(0.12, 0.42262, sun_dir.y));
 	// Far-away photo detail and absent dirt contribute nothing to the surface.
 	if (photo_weight > 0.0 || dirt_weight > 0.0) {
 		vec2 uv_a;
@@ -400,7 +408,13 @@ void fragment() {
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	// A low sun still lights the blades of the lawn (render/grass_canopy.gdshaderinc); bare soil stays Lambert.
-	float diffuse = (LIGHT_IS_DIRECTIONAL ? mix(nl, grass_canopy_nl(nl, grass_canopy), grass_canopy_weight) : nl) * (1.0 / PI);
+	float diffuse = (LIGHT_IS_DIRECTIONAL && canopy_fraction == 0.0 ? mix(nl, grass_canopy_nl(nl, grass_canopy), grass_canopy_weight) : nl) * (1.0 / PI);
+	if (LIGHT_IS_DIRECTIONAL && canopy_weight > 0.0) {
+		// Mean absolute projected area of two-sided vertical blades with
+		// uniform azimuth is 2/pi times the horizontal light component.
+		float side = (2.0 / PI) * sqrt(max(0.0, 1.0 - sun_dir.y * sun_dir.y));
+		diffuse = mix(diffuse, side / PI, canopy_weight);
+	}
 	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * transmission;
 	// Dry soil's weak dielectric reflection, with the downloaded roughness.

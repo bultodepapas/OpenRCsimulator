@@ -16,4 +16,20 @@ Each patch averages 16×8 pixels. The table covers all 90 channel means. Pilot a
 | P2 256 vs 256 | 0.001590 | 0.004298 |
 | P2 vs Cycles | 0.001136 | 0.004105 |
 
-The central mirror patch covered exactly 75% black in each batch. Changing the camera, sky or porch discarded earlier samples. Pose, tick, material, world and weather revisions tested the reset contract using supplied keys. An independent restart reproduced the first batch. This is an offline fixture with analytic primary visibility. Replay integration, automatic scene revision tracking and general material support remain open. These measurements do not qualify flight lighting or temporal filtering.
+The central mirror patch covered exactly 75% black in each batch. Changing the camera, sky or porch discarded earlier samples. Pose, tick, material, world and weather revisions tested the reset contract using supplied keys. An independent restart reproduced the first batch. This is an offline fixture with analytic primary visibility. Full scene revision tracking and general material support remain open. These measurements do not qualify flight lighting or temporal filtering.
+
+## Recorded poses
+
+[Uranio results](poses.json) · [Input tape](../../../../research/aircraft-editor/AE-01-R1/baseline.orfl) · [Procedure](../../../../research/performance/raytracing/realism/README.md#recorded-poses)
+
+The complete Stik tape contains 261 states at 240 Hz. Load the recorded pose and servo positions into the current aircraft and pilot camera, set a fixed propeller phase and use the seeded noon Club. The original log used 4.8 beta 1. This is pose playback under changed solver identity. No physics steps, original weather reconstruction or exact replay claim.
+
+The 3060 Ti rendered two 32-pattern batches per pose at 1920×1080 with 4× MSAA. The compositor averages resolved linear colour in float32 after transparency, before tone mapping. A first experiment changed only 50–68 pixels per pair because diffuse directions ignored the pattern. The revised shader keeps pattern zero fixed and varies azimuth and area within each ring for subsequent draws.
+
+| Tick | Pixels differing between batches | RGB RMSE | Maximum channel difference |
+| --- | ---: | ---: | ---: |
+| 0 | 291702 | 0.000128 | 0.01566 |
+| 120 | 327044 | 0.000120 | 0.01273 |
+| 260 | 421846 | 0.000192 | 0.01314 |
+
+Blender read all eight linear EXRs with finite colour. Seeking back to tick 120 reproduced both files byte for byte. Khronos synchronization validation reported no hazards. The probe clears on every batch and rejects drift in camera, lighting snapshot, time, exposure, RT counts, watched aircraft meshes, materials and transforms. Static scenery is a fixed input. These numbers measure repeatability and sampling variation. The independent Cycles comparison above covers the cards only.

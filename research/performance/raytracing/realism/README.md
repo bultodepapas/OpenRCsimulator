@@ -37,6 +37,13 @@ python3 research/performance/raytracing/realism/viewport_cost.py control1 trial1
 
 [viewport_cost.py](viewport_cost.py) checks the receipts, sequence and duration before pairing each draw. The [first hardware run](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md) compares two enabled modes.
 
+For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake), stage [the Club script](v2_club_probe.gd) with its parent under `res://realism/` in an imported app and R0b at the project root. Set `OPENRC_RT_ROUND`, `OPENRC_RT_FRAMES=3660` and `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Use the same runner options with `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --rt_realism=combined` plus the output argument and either `--rt=off` or `--rt=full`. For the reduced series replace combined with reduced in both arms.
+
+* Club uses `--visual_pose=level --visual_distance=14 --visual_elevation=5 --autozoom=0 --time-of-day=12:00`.
+* Lake uses `--lake_target=level --time-of-day=08:00` at 2560×1440.
+
+Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts.
+
 [paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
@@ -182,6 +189,10 @@ For a still capture add bit 524288 to the L4 flags. The matched shader uses the 
 
 Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into a disposable app project, enable scene queries and run at 1920×1080 on the admitted Vulkan device. Supply `--out=<file.json>` in a fresh directory. Require identical submitted actions and images with and without the observer, and rejection of an incomplete row and a corrupted answer. Use `--rt=full --rt_gate_audit=on` in developer runs to check the engine scene's `gate_audit` counters. No counters means that no audit was installed. [Windows result](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md)
 
+[Light slot prediction](e2-light-slots.patch) extends the same switch. Run [the seeded comparison](e2_light_probe.gd) under `res://realism/` with the current light selection script and a fresh `--out=<file.json>`. To exercise the controller, capture the stock Stik with `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined` and a fixed Club seed. Repeat with `--rt_gate_audit=on`. Compare PNGs, inspect `lights.slot_audit` and check actual matched counts separately. [Results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#light-slots)
+
+[Source reporting](e2-light-buffer.patch) adds a developer-only view of the last omni and spot buffer. Set `OPENRC_RT_LIGHT_REPORT=1` before starting the combined flight comparison. Inspect `lights.list[].in_light_buffer` only on the source-ID route. A selected light can be outside the view. The report includes runtime IDs and adds work, so disable it for timings. [Night results](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md#last-view)
+
 ## Bounded albedo residency
 
 The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)
@@ -241,6 +252,16 @@ python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
 
 [Measured disagreement and limitations](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md)
 
+## Recorded poses
+
+Stage [the scripted capture](p2_recorded_probe.gd) and [its compositor parent](l1_reflection_probe.gd) under `res://realism/` in an imported app with R0b at the project root. Use the research editor including [P2 diffuse sampling](p2-diffuse-sequence.patch), Forward+ Vulkan, 1920×1080, 4× MSAA, and set `OPENRC_RT_POSE_LOG` to the absolute path of `research/aircraft-editor/AE-01-R1/baseline.orfl`. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Give the probe a fresh output directory and these user arguments.
+
+```sh
+--capture --scripted --aircraft=jensen-das-ugly-stik-60 --autozoom=1 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=/absolute/new/result.json
+```
+
+From this directory run `blender -b --factory-startup --python-exit-code 1 -P p2_check_film.py -- /absolute/new/result.json /absolute/new/stats.json`. The [checker](p2_check_film.py) requires the selected ticks, finite linear images, distinct batches and exact return to the middle pose. [Measured results](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md#recorded-poses)
+
 ## Static receiver history
 
 Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)
@@ -255,9 +276,40 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `diffuse` | 1736 | 2.5 m | Lit hits with filtered diffuse replacement |
 | `lake` | 3190984 | 100 m | Lit hits with textured GGX response and traced water |
 | `combined` | 3389128 | 100 m | Lake plus filtered diffuse, spatial stratified sun and supported N1 apertures |
+| `reduced` | 3389128 | 100 m | Combined with four sun, one ambient and one specular ray. Diagnostic only. |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
 
 ## Secondary clearcoat
 
 [The H3 extension](h3-secondary-coat.patch) adds 536870912 to the scalar-response flags to enable one constant coat at an eligible opaque hit. Run [the coat fixture](h3_coat_probe.gd) like the scalar-response comparison. Keep its parent fixtures in the project. [Results and fallbacks](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#secondary-clearcoat)
+
+The [geometry guard](v1-geometry-validation.patch) runs before BLAS creation. On this lane only, run F2 with `--strict-geometry` and Khronos synchronization validation. Omit `--surface-validation` to exercise invalid descriptors. Check [the full control](../../../../docs/research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) separately from the assertion count.
+
+## Strip emitters
+
+Apply [N3](n3-strip-emitters.patch) through the series. Use the N1 project with [the strip probe](n3_strip_probe.gd) and its N1 parent. Run both at 1920×1080 with a fresh `--out=<dir>` per script. The sixth argument of `openrc_rt_set_light_sources` optionally supplies a world-space half-axis per ID. Two float32 words encode the sample count, millimetre extent, quarter-millimetre stop and 12-bit octahedral coordinates. Zero axes preserve discs. Earlier callers retain their three- and five-argument forms.
+
+For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on a fitted Neon RGB installation. Explicit `--rt_apertures=off` wins. The line only changes visibility and withdraws the base highlight in proportion to reflected tape coverage. See [measurements and limits](../../../../docs/research/ray-tracing/VQ-RTL-N3/README.md).
+
+## Ground contacts
+
+Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.
+
+### L7 secondary irradiance
+
+Run [L7](l7_bounce_probe.gd) as for L6a with [the bounce functions](l7_bounce.glslinc)
+and [the L5 volume](l5a_volume.glslinc) in the same directory. It uses a fixed
+white sky, an invisible lower blocker and a horizontal ceiling. See the
+[matched controls](../../../../docs/research/ray-tracing/VQ-RTL-L7/README.md).
+
+### H4b terrain materials
+
+For [the terrain probe](h4b_terrain_probe.gd) stage the L1 and L2 scripts
+and the R0b base under their existing relative paths in a full app.
+Use `OPENRC_RT_TERRAIN=clipmap`, the realism lane with surface publication
+and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md).
+
+### Horizon crossing
+
+Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pass.gd` in the imported Club app. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_TERRAIN=clipmap` and `OPENRC_RT_HORIZON=off`. Use 1920×1080 at 4× MSAA, `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined` and a fresh `--out=<directory>/result.json`. Repeat with `OPENRC_RT_HORIZON=on`. The fixed scan covers 12 × 3 m centred on the 800 m seam. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing)

@@ -12,6 +12,7 @@ uniform bool wind_enabled = true; // capture ablation switch; cards follow the s
 //   Godot's back-face flip), so the three crossed cards agree and the half-lit/half-dark seam disappears;
 // - soft fill (BACKLIGHT, a sky lean of the normal, a bounded underside) and trunk-base contact darkening;
 // - leaves and bark graded toward measured reflectance (linear space), with modest foliage-only patch and tree variation.
+uniform float leaf_roughness : hint_range(0.0, 1.0) = 1.0;
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // Data mask baked from the source glTF material IDs; intentionally no source_color hint.
 uniform sampler2D foliage_mask : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -103,6 +104,6 @@ void fragment() {
     NORMAL = normalize(vec3(q, sqrt(max(0.0, 1.0 - dot(q, q)))) + up_bias * up_view);
     // Source material IDs keep opaque trunks/branches out of the leaf-light path.
     BACKLIGHT = vec3(backlight) * foliage;
-    ROUGHNESS = 1.0;
+    ROUGHNESS = mix(1.0, leaf_roughness, foliage);
     METALLIC = 0.0;
 }
