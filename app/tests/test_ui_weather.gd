@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Preferences := preload("res://app_state/preferences.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 
@@ -43,21 +44,25 @@ func _preferences_contract() -> void:
 	for path in [PREFS, PREFS + ".bad"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var prefs := Preferences.load_from(PREFS)
-	_check("fresh defaults include the gentle practice config", prefs.weather_config == WeatherSettings.GENTLE_PRACTICE)
+	_check("fresh defaults include Normal wind", prefs.weather_config == WeatherPresets.NORMAL)
 	prefs.weather_config.speed_mps = 3.0
-	_check("nested defaults are detached between loads", Preferences.load_from(PREFS).weather_config == WeatherSettings.GENTLE_PRACTICE)
+	_check("nested defaults are detached between loads", Preferences.load_from(PREFS).weather_config == WeatherPresets.NORMAL)
 
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "schema", 1)
 	cfg.set_value("flight", "aircraft", "jensen-das-ugly-stik-60")
 	_check("old schema-1 file without weather remains readable", cfg.save(PREFS) == OK
+		and Preferences.load_from(PREFS).weather_config == WeatherPresets.NORMAL)
+	cfg.set_value("meta", "schema", 2)
+	cfg.set_value("flight", "weather_config", WeatherSettings.GENTLE_PRACTICE)
+	_check("saved Gentle breeze keeps its original wind", cfg.save(PREFS) == OK
 		and Preferences.load_from(PREFS).weather_config == WeatherSettings.GENTLE_PRACTICE)
 
 	var malformed := WeatherSettings.defaults()
 	malformed["gust_period_s"] = 0.25
 	cfg.set_value("flight", "weather_config", malformed)
-	_check("invalid saved weather falls back to gentle practice", cfg.save(PREFS) == OK
-		and Preferences.load_from(PREFS).weather_config == WeatherSettings.GENTLE_PRACTICE)
+	_check("invalid saved weather falls back to Normal wind", cfg.save(PREFS) == OK
+		and Preferences.load_from(PREFS).weather_config == WeatherPresets.NORMAL)
 	prefs = Preferences.load_from(PREFS)
 	prefs.weather_config["unknown"] = 1.0
 	_check("saving an invalid weather object is rejected", Preferences.save_to(PREFS, prefs) == ERR_INVALID_DATA)

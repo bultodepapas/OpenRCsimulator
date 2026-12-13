@@ -2,6 +2,7 @@
 ## name the current preset in both places and persist through the real Home row.
 extends SceneTree
 
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const Weather := preload("res://physics/wind_config.gd")
 const Dialog := preload("res://ui/weather_dialog.gd")
 const WindPresets := preload("res://ui/wind_presets.gd")
@@ -61,7 +62,7 @@ func _custom_air() -> Dictionary:
 
 
 func _spatial() -> Dictionary:
-	for entry: Dictionary in Weather.presets():
+	for entry: Dictionary in WeatherPresets.entries():
 		if entry.config.get("format") == Weather.SPATIAL_FORMAT:
 			return entry.config.duplicate(true)
 	return Weather.spatial_defaults()
@@ -83,9 +84,22 @@ func _sources() -> Dictionary:
 
 
 func _helper_rules() -> void:
-	_check("seven quick presets, mild to strong", WindPresets.ids() == WindPresets.QUICK_IDS and WindPresets.ids().size() == 7)
+	var normal: Dictionary = Preferences.DEFAULTS.weather_config
+	var field: Dictionary = preload("res://physics/wind_field.gd").build(normal)
+	_check("fresh wind is the Normal preset", WindPresets.current_id(normal) == "normal" and field.ok)
+	if field.ok:
+		var base: PackedFloat64Array = field.field.sample(0.0)
+		var gust: PackedFloat64Array = field.field.sample(normal.gust_delay_s + normal.gust_duration_s / 2.0)
+		_check("eastbound departure has a light headwind and a smaller crosswind from the left",
+			-base[1] > 1.0 and -base[1] < 2.0 and -base[0] > 0.25 and -base[0] < -base[1] * 0.5)
+		_check("Normal adds a gentle headwind gust and lift during the takeoff roll",
+			normal.gust_delay_s + normal.gust_duration_s / 2.0 < 5.0
+			and base[1] - gust[1] > 0.3 and base[1] - gust[1] < 1.0 and gust[2] < 0.0 and gust[2] > -0.3)
+		for rms: float in normal.turbulence_rms_mps:
+			_check("Normal has mild turbulence on each axis", rms > 0.0 and rms <= 0.25)
+	_check("eight quick presets, mild to strong", WindPresets.ids() == WindPresets.QUICK_IDS and WindPresets.ids().size() == 8)
 	_check("rotorcraft skip turbulence practice", not WindPresets.ids(true).has("turbulent")
-		and WindPresets.ids(true).size() == 6)
+		and WindPresets.ids(true).size() == 7)
 	_check("air presets are not quick wind presets", WindPresets.apply(Weather.defaults(), "hot-high").is_empty()
 		and WindPresets.apply(Weather.defaults(), "unknown").is_empty())
 	_check("calm and gentle are named", WindPresets.current_id(Weather.defaults()) == "calm"
@@ -119,7 +133,7 @@ func _helper_rules() -> void:
 
 func _dialog_parity() -> void:
 	var sources := _sources()
-	var entries: Array[Dictionary] = Weather.presets()
+	var entries: Array[Dictionary] = WeatherPresets.entries()
 	for name: String in sources:
 		for id: String in WindPresets.QUICK_IDS:
 			_result = {}
@@ -206,20 +220,25 @@ func _rotorcraft_v2_turbulence() -> void:
 	var home: Control = app.home
 	_check("a helicopter sees the airplane's practice as Steady breeze", home.wind_button.text == "Wind: Steady breeze",
 		home.wind_button.text)
-	for id: String in ["calm", "crosswind", "gentle-practice"]:
+	for id: String in ["calm", "crosswind", "gentle-practice", "normal"]:
 		_check("rotorcraft %s is accepted" % id, app.set_wind_preset(id))
 		var saved: Dictionary = Preferences.load_from(PREFS).weather_config
 		var expected_wind := WindPresets.apply(Weather.defaults(), id)
 		# A preset with its own turbulence fields keeps its timing (the UI-32 rule copies the RMS); a v1 preset has none
 		# and takes the airplane's whole turbulence.
-		var timing_kept: bool = id == "gentle-practice" or (saved.get("turbulence_tau_s") == airplane.turbulence_tau_s
-			and saved.get("turbulence_seed") == airplane.turbulence_seed)
+		var timing := expected_wind if expected_wind.has("turbulence_tau_s") else airplane
+		var timing_kept: bool = saved.get("turbulence_tau_s") == timing.turbulence_tau_s \
+			and saved.get("turbulence_seed") == timing.turbulence_seed
 		_check("rotorcraft %s keeps the airplane turbulence and saves the new wind" % id,
 			saved.get("turbulence_rms_mps") == airplane.turbulence_rms_mps and timing_kept
 			and saved.speed_mps == expected_wind.speed_mps and saved.from_deg == expected_wind.from_deg, str(saved))
 		_check("the helicopter flies %s without turbulence" % id,
 			not Weather.has_turbulence(home.weather_config) and WindPresets.current_id(home.weather_config, true) == id,
 			str(home.weather_config))
+	app.open_weather()
+	await ui.settle()
+	var picker: OptionButton = app.weather_dialog.preset_picker
+	_check("helicopter Conditions names the Normal wind shown on Home", picker.get_item_text(picker.selected) == "Normal")
 	app.queue_free()
 	await ui.settle()
 

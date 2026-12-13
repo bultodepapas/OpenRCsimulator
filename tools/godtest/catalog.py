@@ -58,7 +58,7 @@ AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", 
 FAMILIES = {"plane": tuple(AIRCRAFT), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,)}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night", "night_dark"}
-WEATHER = {"calm", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
+WEATHER = {"calm", "normal", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
 SKIES = {"classic", "clear", "cirrus", "fair_cumulus", "broken", "overcast", "prestorm", "distant_storm", "electrical_storm"}
 RESOLUTIONS = {(1920, 1080), (1920, 1200), (2560, 1440), (2560, 1600), (2560, 1664),
                (2880, 1800), (2880, 1864), (3024, 1964), (3456, 2234), (3440, 1440),

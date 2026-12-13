@@ -45,6 +45,13 @@ class WeatherCLI(unittest.TestCase):
         self.assertEqual(result['rows'], 721)
         self.assertLess(result['max_speed_error_mps'], 1e-6)
 
+    def test_normal_preset_through_first_gust(self):
+        path = self.directory/'normal.csv'
+        self.run_app(['--weather=normal', '--trace='+str(path), '--t=6'])
+        result = check(path, 6)
+        self.assertEqual(result['rows'], 1441)
+        self.assertLess(result['max_turbulence_error_mps'], 2e-8)
+
     def test_v6_wheel_metadata_is_validated_and_legacy_weather_metadata_stays_strict(self):
         lines = self.valid.read_text().splitlines()
         metadata = {line[2:].partition(': ')[0]: line[2:].partition(': ')[2]

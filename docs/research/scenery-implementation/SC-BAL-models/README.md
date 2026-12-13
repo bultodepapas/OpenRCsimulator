@@ -57,3 +57,30 @@ Append `--night` to the [comparison command above](#isolated-gpu-timings-13-dece
 OPENRC_SCENE_DETAIL=low "$(app/get-godot.sh)" --path app --rendering-method gl_compatibility --resolution 1920x1080 \
   --script "$PWD/research/scenery/flight_effects.gd" -- --player-balloon=detailed --night-out="$PWD/tmp/club-night"
 ```
+
+## Flight path
+
+One enabled Club balloon follows the horizontal wind measured by the flight weather provider. The stock field survey covers an ellipse centered 520 m north of the pilot, with north and east radii of 135 and 495 m. In a steady breeze it enters from the upwind edge. Coverage eases in and out over at most 12 seconds or 48 m. The camera can turn away, pause or change zoom while the pass follows the same accepted clock.
+
+| Menu weather | Flight path | Time across the ellipse |
+| --- | --- | ---: |
+| Calm | Already aloft at N 520 m, E 245 m. The suspension hangs below the envelope as the balloon climbs and descends | Remains aloft |
+| Steady breeze, 3 m/s from the west | E −495 to +495 m along N 520 m | 330 s |
+| Crosswind, 5 m/s from the north | N 655 to 385 m along E 0 | 54 s |
+
+A steady custom wind under 0.5 m/s starts the balloon already aloft near the middle and carries it toward the downwind boundary. Strong winds, gusts, vertical air movement and spatial wind profiles are outside the player pass. After an exit the sky remains clear until the next flight start or scenery reset.
+
+The burner uses its four-second pulses to make small changes in cruise altitude. The target starts at 105 m, then changes by 3–5 m above or below that height at intervals of 75–106 s. The target moves at up to 0.18 m/s. Heating, cooling and inertia determine the actual height. In a 30-minute sea-level calm-air run with seed 0, height ranged from 100.0 to 111.3 m and vertical speed from −0.29 to +0.28 m/s. The first flame appeared at 12.0 s while the basket was still descending. It began to rise at 20.4 s.
+
+![Native altitude trace with individual burner commands shaded in orange](calm-altitude.png)
+
+The rendered rig retains over 40 m of obstacle clearance even at the lower survey limit. The highest obstacle in the stock route’s bounding rectangle is a 24.924 m tree crown. In one-hour standalone runs across 63 admitted density/temperature combinations with seed 0, the lowest and highest sampled centers were 81.46 and 131.72 m. The [regression](../../../../research/native-kernel/ambient_balloon_test.cpp) also exercises diagonal, reversed and weak winds, cold dense air, low density, solar independence and interpolation at large tick counts.
+
+A single player balloon updates its motion in C++ at 20 Hz. The burner controller runs at 10 Hz. The presenter interpolates between accepted positions and submits at most one draw per frame. In a standalone Linux VM probe (Core i5-10500, g++ 13 `-O2 -ffp-contract=off`), the updated director took **0.061–0.085 µs per 60 Hz frame** in two batches. Each batch used the median of 21 three-minute passes with four tick accepts and one presentation per frame, after one warmup. The sampler returned constant air. This figure covers the C++ director alone. The [GPU comparison above](#night-burner) measures the material and mesh separately.
+
+The [Club drift fixture](../../../../research/scenery/flight_effects.gd) exercises the player option with the selected weather. It first matches a pose from the live native flight. It then advances the same native director in a separate instance with the installed weather data and a fixed pilot camera to sample the complete route. Run with the verified native stage and a fresh output directory. Replace `steady` with `crosswind` for the shorter pass.
+
+```sh
+OPENRC_SCENE_DETAIL=low "$(app/get-godot.sh)" --path app --rendering-method gl_compatibility --resolution 1920x1080 \
+  --script "$PWD/research/scenery/flight_effects.gd" -- --player-balloon=detailed --drift-weather=steady --drift-out="$PWD/tmp/club-drift"
+```

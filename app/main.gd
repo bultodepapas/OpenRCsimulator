@@ -287,7 +287,7 @@ func _weather_options(options: Dictionary) -> Dictionary:
 	if options.has("weather"):
 		if typeof(options.weather) != TYPE_STRING:
 			return {ok = false, config = {}, errors = PackedStringArray(["--weather needs a preset ID"])}
-		raw = FlightSession.WeatherConfig.preset(options.weather)
+		raw = preload("res://environment/weather_presets.gd").preset(options.weather)
 		if raw.is_empty():
 			return {ok = false, config = {}, errors = PackedStringArray(["unknown weather preset '%s'" % options.weather])}
 	if options.has("weather-file"):

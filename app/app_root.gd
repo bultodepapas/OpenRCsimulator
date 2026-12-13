@@ -5143,6 +5143,7 @@ func open_weather(from: Control = null) -> void:
 		preferences.get("lighting_config", TimeOfDay.defaults()),
 		_night_options_from_preferences(),
 		preferences.get("sky_config", SkyConfig.defaults()),
+		Catalog.is_rotorcraft(home.aircraft_id),
 	)
 	weather_dialog.applied.connect(_on_weather_applied)
 	weather_dialog.cancelled.connect(close_weather)

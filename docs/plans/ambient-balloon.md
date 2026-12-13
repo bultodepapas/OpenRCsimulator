@@ -3,6 +3,8 @@
 **SC-BAL · Revision 6 · Proposal for an opt-in C++ prototype**
 Owner [Scenery and field life](../SCENERY-PLAN.md) · [Track boundaries](../TRACKS.md) · [Priority and acceptance](../../ROADMAP.md) · [Independent review](../research/scenery-investigations/SC-BAL-00/REVIEW.md) · [Evidence and commands](../research/scenery-investigations/SC-BAL-00/README.md) · [Research sources](../research/scenery-investigations/SC-BAL-00/SOURCES.md) · [Distant airliner](ambient-airliner.md) · [Night lighting](ambient-night-lighting.md#n2--a-balloon-lit-from-the-inside)
 
+**Player flight.** The installed solo balloon follows the Club wind corridor. Its current entry rules, supported weather and measured altitude trace are in the [flight path record](../research/scenery-implementation/SC-BAL-models/README.md#flight-path).
+
 **Start here.** Follow the [shared host sequence](../SCENERY-PLAN.md#native-sky-passes) and [joint review](../research/scenery-investigations/SC-SKY-00/README.md). First demonstrate the 16∶9 steady flight with a single body and a verified solo departure. Keep the transfer shader, forecast search and automatic admission out of that build.
 
 **First build.** A single **Boyacá** balloon drifts past the hills above the default runway. Its lower panels briefly light up. The basket keeps sinking for a moment before the first climb. A closer pass reveals a stitched rim, the coils of the burner, two secured cylinder covers and an empty wicker interior. At the flight line the player can still see which wing of the RC plane is low.

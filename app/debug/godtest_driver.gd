@@ -472,9 +472,8 @@ func _configure_home() -> bool:
 	if str(config.aircraft) != DRONE and config.aircraft not in CARS and not app.set_start_choice(str(config.start)):
 		_fail("Home refused the requested start")
 		return false
-	var wind: Script = load("res://physics/wind_config.gd")
 	var weather_id := str(config.get("weather", "calm"))
-	var entries: Array = wind.presets()
+	var entries: Array = preload("res://environment/weather_presets.gd").entries()
 	var preset_index := -1
 	for index: int in entries.size():
 		if str(entries[index].id) == weather_id: preset_index = index + 1

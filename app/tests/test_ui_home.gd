@@ -74,6 +74,7 @@ func _run() -> void:
 	await ui.settle() # Theme lookups and deferred focus need a frame inside the tree
 	var home: Control = app.home
 	_check("Home shown, no flight scene, no simulation", home != null and app.flight == null and _sessions(root) == 0)
+	_check("Home names the first flight's wind", home.wind_button.text == "Wind: Normal", home.wind_button.text)
 	home.set_note("Session status")
 	home.set_basic_graphics_notice(true)
 	await ui.settle()
@@ -556,7 +557,7 @@ func _run() -> void:
 
 	var saved: Dictionary = Preferences.load_from(PREFS)
 	_check("Fly saves the selected default runway start", FileAccess.file_exists(PREFS) and saved.start_choice == "runway")
-	_check("fresh Home flight uses gentle turbulent wind", saved.weather_config == Preferences.DEFAULTS.weather_config
+	_check("fresh Home flight uses Normal wind", saved.weather_config == Preferences.DEFAULTS.weather_config
 		and app.flight.session.weather_configuration() == saved.weather_config)
 	_check("fresh Home flight keeps evening lighting and camera diagnostics off", saved.time_of_day == "evening"
 		and app.flight._field_world_lighting and not saved.latency_marker and app.flight.get_node_or_null("LatencyPatch") == null)
@@ -600,7 +601,6 @@ func _run() -> void:
 
 	# Home owns the rotorcraft selection and its complete pause-menu lifecycle.
 	var saved_home_preferences: Dictionary = Preferences.DEFAULTS.duplicate(true)
-	saved_home_preferences.weather_config = WeatherSettings.GENTLE_PRACTICE.duplicate(true)
 	saved_home_preferences.night_field_lighting = "airfield"
 	saved_home_preferences.night_campfire = true
 	_check("saved fixed-wing weather fixture starts with turbulence", WeatherSettings.has_turbulence(saved_home_preferences.weather_config))
@@ -621,9 +621,10 @@ func _run() -> void:
 	# UI-32 (UI-30 AS-3): the helicopter shows and flies without turbulence; the saved airplane selection keeps it.
 	_check("helicopter selection shows only steady wind/gusts and keeps the saved airplane turbulence",
 		not WeatherSettings.has_turbulence(selected_helicopter_weather)
-		and selected_helicopter_weather.speed_mps == WeatherSettings.GENTLE_PRACTICE.speed_mps
-		and selected_helicopter_weather.gust_mps == WeatherSettings.GENTLE_PRACTICE.gust_mps
-		and selected_helicopter_weather.gust_up_mps == WeatherSettings.GENTLE_PRACTICE.gust_up_mps
+		and selected_helicopter_weather.speed_mps == saved_home_preferences.weather_config.speed_mps
+		and selected_helicopter_weather.from_deg == saved_home_preferences.weather_config.from_deg
+		and selected_helicopter_weather.gust_mps == saved_home_preferences.weather_config.gust_mps
+		and selected_helicopter_weather.gust_up_mps == saved_home_preferences.weather_config.gust_up_mps
 		and WeatherSettings.has_turbulence(home_helicopter_app.preferences.weather_config))
 	_check("Home selects the HX-700 visual and keeps Fly enabled",
 		home_helicopter_app.home.aircraft_id == "xcell-60-research"
@@ -642,7 +643,7 @@ func _run() -> void:
 		await ui.settle()
 		_check("Weather Apply keeps unsupported turbulence out of the helicopter summary and the saved airplane turbulence intact",
 			WeatherSettings.has_turbulence(home_helicopter_app.preferences.weather_config)
-			and home_helicopter_app.preferences.weather_config.turbulence_rms_mps == WeatherSettings.GENTLE_PRACTICE.turbulence_rms_mps
+			and home_helicopter_app.preferences.weather_config.turbulence_rms_mps == saved_home_preferences.weather_config.turbulence_rms_mps
 			and not WeatherSettings.has_turbulence(home_helicopter_app.home.weather_config)
 			and not home_helicopter_app.home.weather_button.text.contains("Turbulence")
 			and home_helicopter_app.home.note_label.text.contains("Helicopter turbulence is not qualified"))

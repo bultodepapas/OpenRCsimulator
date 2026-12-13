@@ -12,6 +12,7 @@ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Conditions := preload("res://render/world/conditions.gd")
+const WeatherPresets := preload("res://environment/weather_presets.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
 const OverlaySettings := preload("res://render/overlays/overlay_settings.gd")
@@ -61,8 +62,7 @@ const DEFAULTS := {
 	fuel_fill = 1.0,
 	# The FW Home preset remains an additive schema-1 field; selecting astronomical lighting clears it to "day".
 	time_of_day = "evening",
-	# UI-06d: only fresh interactive preferences use gentle moving air; technical routes remain calm by default.
-	weather_config = WeatherSettings.GENTLE_PRACTICE,
+	weather_config = WeatherPresets.NORMAL,
 	latency_marker = false,
 	# A separate, visual-only selection. Its default preserves the original fixed daylight image.
 	lighting_config = TimeOfDay.DEFAULTS,
