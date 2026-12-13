@@ -1,0 +1,337 @@
+{
+  "editor_sha256": "aacf21f253bafaaea2ba85d638d712a12ab19a5632288860da6999b05bf8446e",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "club_seed": "VQ-RTL",
+  "runs": {
+    "off": {
+      "device": "NVIDIA GeForce RTX 3090",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "",
+        "requested": "gdscript_reference"
+      },
+      "tape_sha256": "8546d05311a4ee44c7c695f23d9efb19ed7fce350db2e5a9e0cb7943faa70318",
+      "source_sha256": "",
+      "matched": 0,
+      "start": "runway",
+      "frames": 241,
+      "rate": 240,
+      "step_ticks": 4,
+      "liftoff_tick": 687,
+      "holds": [
+        {
+          "identical": false,
+          "sha256": "d5bba4f49fc6877d9b28dc935fd1aced25c81239d519026fc7d2ee272b60bb86",
+          "tick": 240,
+          "changed": 7637,
+          "over_one": 4,
+          "over_three": 4,
+          "peak": 71
+        },
+        {
+          "identical": false,
+          "sha256": "1e35220829443ce29856bd59c75dfa30964b0a37f99ad9e71a503e4f09b625a0",
+          "tick": 960,
+          "changed": 6903,
+          "over_one": 0,
+          "over_three": 0,
+          "peak": 1
+        }
+      ],
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=gdscript_reference",
+        "--start=runway",
+        "--view=chase",
+        "--weather=calm",
+        "--engine_shadows",
+        "--time-of-day=08:00",
+        "--rt_quality=high",
+        "--rt=off"
+      ],
+      "op_vector_extract_warnings": 8,
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "d13cec392985f12a439d01f01c3889bcc7a6dbae298783e1b7e901a678a734f1",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 120,
+          "sha256": "81df6bce2f7527065cb153ab8ac781928da1e3823c72807a182554c2b1734d74",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 240,
+          "sha256": "204fb7c1e798d8fdc0a849927a23a9cdefd5287a3bb7f076200f126628dba936",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 360,
+          "sha256": "4cb70b0570f6af2c6fa083cc1857234514bc9b375eb3a663a16174d47d3bc36c",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 480,
+          "sha256": "0cdf3558a5f165aa9e37f735e65c6aa52a1ac046875ad386a919644cbd27694b",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 600,
+          "sha256": "4b8cb5fca9d4e0bbc50cf02b80aa7e0a5ccb2dee1a0980baafef1a7e20d02d83",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 720,
+          "sha256": "8f029fd59d1e1c6f06553edd2411179ded58250adb61fd382fdad47c82d834b4",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 840,
+          "sha256": "603ad4735d936069e88202b8e06dc111cae72c97fdecc6625aa61d4c32fd5723",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        },
+        {
+          "tick": 960,
+          "sha256": "3c7ae1b63b683c9410f9bd1d3f697d301c8dd58325ff57ae849a84c4e6e55384",
+          "rays": [
+            0,
+            0,
+            0
+          ],
+          "flags": 0,
+          "baked": 0,
+          "lit": 0
+        }
+      ]
+    },
+    "full": {
+      "device": "NVIDIA GeForce RTX 3090",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "",
+        "requested": "gdscript_reference"
+      },
+      "tape_sha256": "eba7508b1b8c9cef845b2a64390a159cd91424d633a8179ffa182f2508bc4781",
+      "source_sha256": "8546d05311a4ee44c7c695f23d9efb19ed7fce350db2e5a9e0cb7943faa70318",
+      "matched": 961,
+      "start": "runway",
+      "frames": 241,
+      "rate": 240,
+      "step_ticks": 4,
+      "liftoff_tick": 687,
+      "holds": [
+        {
+          "identical": false,
+          "sha256": "fe233afb4296e1e554014a87061c2a9d9009113236f52b9eba7a275289b1ee48",
+          "tick": 240,
+          "changed": 127,
+          "over_one": 5,
+          "over_three": 4,
+          "peak": 73
+        },
+        {
+          "identical": false,
+          "sha256": "485d387d8e1ace61e1214cf264a5e0b2eba39b421b507aa97722a9d988966343",
+          "tick": 960,
+          "changed": 336,
+          "over_one": 0,
+          "over_three": 0,
+          "peak": 1
+        }
+      ],
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=gdscript_reference",
+        "--start=runway",
+        "--view=chase",
+        "--weather=calm",
+        "--engine_shadows",
+        "--time-of-day=08:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=balanced",
+        "--rt_baked=bc7"
+      ],
+      "op_vector_extract_warnings": 8,
+      "samples": [
+        {
+          "tick": 0,
+          "sha256": "f11c9b41c1e5087541b7d4a7d2b740c7301eaeedbac019cb8d09624b660b6e61",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 120,
+          "sha256": "e5b59b6a7cbb87963d78bab5b0ef81932e7c87d01dea4075b953fb5df0417c9a",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 240,
+          "sha256": "d627552aee2db58764023adad0963abb29e7a7e031ad2f59f2d7914e6ee477d4",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 360,
+          "sha256": "8ea100f35e75c30a2ff3dc2fdd6153a23be1951f09a331ebd09ab67d834e3fc1",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 480,
+          "sha256": "70b4cabbc359cc7126ca941f047419a32c46a349bb31998b69e9d04f2f41c943",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 600,
+          "sha256": "be5f3113beacc597f3a55ed130cdaafc55eb845a1cf127051afd0ce57fc02706",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 720,
+          "sha256": "58bccdf04d1e5c0753442e37eab4150bf56b2ff3c63ad4fbece0dcf0958040c4",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 840,
+          "sha256": "0f3738ac22b5b56ab1584d4f4790dcc20ac8f2c100045b7dccce4cdcca6759df",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        },
+        {
+          "tick": 960,
+          "sha256": "860be74982185447e71727fbae3cc22e414a31311642c70a7a8c276d1f33ed02",
+          "rays": [
+            4,
+            3,
+            1
+          ],
+          "flags": 3389128,
+          "baked": 34,
+          "lit": 155
+        }
+      ]
+    }
+  }
+}

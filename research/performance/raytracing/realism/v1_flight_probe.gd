@@ -4,7 +4,8 @@ extends SceneTree
 
 class Flight extends "res://main.gd":
 	const Reader := preload("res://tools/flight_log_cli.gd")
-	const TICKS := 480
+	const Contact := preload("res://physics/ground_contact.gd")
+	var _ticks := 480
 	const STRIDE := 4
 	var _rows: Array = []
 
@@ -14,6 +15,9 @@ class Flight extends "res://main.gd":
 
 	func _capture(_time: float, _commands: Dictionary, out: String) -> void:
 		var sim: Node = session.sim
+		var runway: bool = _user_args().get("start", "") == "runway"
+		if runway:
+			_ticks = 960
 		var full: bool = _user_args().get("rt") == "full"
 		var backend: Dictionary = session.stage_backend_status()
 		if _scripted or not session.physics_enabled or sim.tick != 0 or full != is_instance_valid(_ray_tracing) \
@@ -41,16 +45,22 @@ class Flight extends "res://main.gd":
 			_fail_probe("Expected a different view for the camera cut")
 			return
 		report.sequence = every_frame
+		report.liftoff_tick = -1
+		report.holds = []
+		report.start = "runway" if runway else "airborne"
 		report.cut = cut
 		report.step_ticks = STRIDE
 		report.engine_sha256 = FileAccess.get_sha256(OS.get_executable_path())
 		report.device = RenderingServer.get_rendering_device().get_device_name()
 		report.arguments = OS.get_cmdline_user_args()
 		var prop_angle := 0.0
-		for tick in TICKS + 1:
+		for tick in _ticks + 1:
 			if tick > 0:
 				if full:
 					sim.inputs = _rows[tick].inputs.duplicate()
+				elif runway:
+					# Same hands-off trim and throttle step as the takeoff roll check.
+					sim.inputs[3] = 1.0
 				else:
 					sim.inputs[0] = 0.08 if tick < 160 else (-0.08 if tick < 320 else 0.0)
 					sim.inputs[1] = -0.02
@@ -61,6 +71,10 @@ class Flight extends "res://main.gd":
 			if sim.tick != tick or not sim.fault_reason.is_empty():
 				_fail_probe("Step %d stopped: %s" % [tick, sim.fault_reason])
 				return
+			if runway and report.liftoff_tick < 0:
+				var wheels := Contact.compressions(sim.state, session.aircraft.model.landing_gear)
+				if wheels[0] <= 0 and wheels[1] <= 0 and wheels[2] <= 0:
+					report.liftoff_tick = tick
 			if full:
 				var error := Reader.disagreement(_rows[tick], flight_log._sample({}))
 				if not error.is_empty():
@@ -68,7 +82,7 @@ class Flight extends "res://main.gd":
 					return
 			if tick % STRIDE != 0:
 				continue
-			if tick == TICKS / 2 and not cut.is_empty() and not _rig.set_view(cut):
+			if tick == _ticks / 2 and not cut.is_empty() and not _rig.set_view(cut):
 				_fail_probe("Camera cut was rejected")
 				return
 			_camera_dt = 0.0 if tick == 0 else STRIDE * sim.dt()
@@ -103,13 +117,27 @@ class Flight extends "res://main.gd":
 					return
 				report.samples.append({"tick": tick, "sha256": FileAccess.get_sha256(path),
 					"state": sim.state.to_byte_array().hex_encode(), "flags": status.debug_flags,
-					"lit": status.lit_instances, "rays": rays, "view": _rig.view, "fov": _camera.fov,
+					"lit": status.lit_instances, "baked": status.get("baked_albedo_instances", 0), "rays": rays, "view": _rig.view, "fov": _camera.fov,
 					"camera": str(_camera.global_transform), "transform": var_to_bytes(_camera.global_transform).hex_encode()})
+				if runway and tick in [240, 960]:
+					# Draw the exact same accepted state for eight additional frames.
+					var before: PackedByteArray = sim.state.to_byte_array()
+					for hold in 8:
+						await RenderingServer.frame_post_draw
+					var held := out.get_base_dir().path_join("held_%d.png" % tick)
+					if sim.tick != tick or sim.state.to_byte_array() != before or get_viewport().get_texture().get_image().save_png(held) != OK:
+						_fail_probe("Unstable frozen state at %d" % tick)
+						return
+					report.holds.append({"tick": tick, "sha256": FileAccess.get_sha256(held),
+						"identical": FileAccess.get_sha256(held) == report.samples.back().sha256})
+		if runway and report.liftoff_tick <= 0:
+			_fail_probe("Runway roll failed to reach lift-off")
+			return
 		if flight_log.stop() != OK:
 			_fail_probe(flight_log.failure)
 			return
 		var checked := Reader.inspect(output_tape)
-		if not checked.get("ok", false) or not checked.complete or checked.first_tick != 0 or checked.footer.final_tick != TICKS:
+		if not checked.get("ok", false) or not checked.complete or checked.first_tick != 0 or checked.footer.final_tick != _ticks:
 			_fail_probe("Incomplete output log")
 			return
 		report.tape_sha256 = FileAccess.get_sha256(output_tape)
@@ -125,7 +153,7 @@ class Flight extends "res://main.gd":
 
 	func _load_tape(path: String) -> bool:
 		var checked := Reader.inspect(path)
-		if not checked.get("ok", false) or not checked.complete or checked.first_tick != 0 or checked.footer.final_tick != TICKS:
+		if not checked.get("ok", false) or not checked.complete or checked.first_tick != 0 or checked.footer.final_tick != _ticks:
 			return false
 		var replay := Reader.prepare_replay(checked.header)
 		if not replay.get("ok", false):
@@ -148,7 +176,7 @@ class Flight extends "res://main.gd":
 				if row.tick != _rows.size() or not row.intervention.is_empty():
 					return false
 				_rows.append(row)
-		return _rows.size() == TICKS + 1
+		return _rows.size() == _ticks + 1
 
 
 func _initialize() -> void:
