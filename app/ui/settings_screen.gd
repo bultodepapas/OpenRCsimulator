@@ -132,6 +132,7 @@ var _aircraft_detail_picker: OptionButton
 var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
+var _balloon_model_picker: OptionButton
 var _birds_picker: OptionButton
 var _runway_meadow_picker: OptionButton
 var _tree_detail_picker: OptionButton
@@ -466,6 +467,9 @@ func _build() -> void:
 	_ground_detail_picker = _camera_picker("GroundDetail", "ground_detail", DisplayPreferences.GROUND_DETAILS)
 	_add_row(_shadow_group, "Ground detail", _ground_detail_picker)
 	_set_localized_tooltip(_ground_detail_picker, "Simplifies grass shading while keeping runway markings and terrain cues.")
+	_balloon_model_picker = _camera_picker("BalloonModel", "balloon_model", DisplayPreferences.BALLOON_MODELS)
+	_add_row(_shadow_group, "Hot air balloon", _balloon_model_picker)
+	_set_localized_tooltip(_balloon_model_picker, "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels.")
 	_shadow_quality_picker = _shadow_picker("ShadowQuality", "shadow_quality", ShadowSettings.QUALITY)
 	_add_row(_shadow_group, "Shadow quality", _shadow_quality_picker)
 	_set_localized_tooltip(_shadow_quality_picker, "Higher shadow quality can increase GPU cost.")
@@ -955,6 +959,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
 		"flag_animation": return {"auto": tr("Automatic"), "static": tr("Static"), "basic": tr("Basic"),
 			"detailed": tr("Detailed")}.get(value, str(value))
+		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
 		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full")}.get(value, str(value))
 		"runway_meadow": return {off = tr("Off"), on = tr("On")}.get(value, str(value))
@@ -1682,6 +1687,7 @@ func _sync_controls() -> void:
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
+	_select_metadata(_balloon_model_picker, _draft.get("balloon_model", DisplayPreferences.DEFAULTS.balloon_model))
 	_select_metadata(_birds_picker, _draft.get("birds", DisplayPreferences.DEFAULTS.birds))
 	_select_metadata(_tree_detail_picker, _draft.tree_detail)
 	_select_metadata(_ground_detail_picker, _draft.ground_detail)
@@ -2022,7 +2028,7 @@ func _refresh_translated_text() -> void:
 			_update_channel_picker.set_item_text(index, _update_channel_caption(str(_update_channel_picker.get_item_metadata(index))))
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
-	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
+	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],

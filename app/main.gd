@@ -1387,7 +1387,7 @@ func _prepare_flight() -> void:
 			Engine.get_architecture_name(), OS.has_feature("template_release"))
 		if not fallback_warning.is_empty() and not args.has("trace") and not args.has("capture"):
 			push_warning(fallback_warning)
-	if args.has("ambient-study"):
+	if interactive_start or args.has("ambient-study"):
 		_ambient_sky = load("res://scenery/ambient_sky.gd").install(self, args)
 	if args.has("trace"):
 		if not session.aircraft.ok or not session.surface_error.is_empty():

@@ -10,6 +10,8 @@ import struct
 import numpy as np
 from PIL import Image
 
+import detailed
+
 OUT = Path(__file__).resolve().parents[3] / 'app/data/scenery/balloon'
 MOUTH = -8.756
 FLOOR = MOUTH - 4.8
@@ -267,6 +269,9 @@ def main():
     args = parser.parse_args()
     assets = {name+'.glb': model(name) for name in LEVELS}
     assets.update({name+'.png': texture(name) for name in SKINS})
+    assets.update({'detailed_'+level+'.glb': detailed.build(Geometry(), level, MOUTH, LOWER, UPPER)
+                   for level in detailed.LEVELS})
+    assets.update({'detailed_'+skin+'.png': detailed.cloth(palette) for skin, palette in SKINS.items()})
     for name, data in assets.items():
         path = OUT / name
         if args.check:

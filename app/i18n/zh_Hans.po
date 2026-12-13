@@ -14354,3 +14354,15 @@ msgstr "请将摇杆回中并松开扳机后再继续。"
 
 msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 msgstr "设置会按新尺寸重新计算估算值和部件清单。实测和手动输入的数据会保留。"
+
+msgid "Hot air balloon"
+msgstr "热气球"
+
+msgid "Lightweight"
+msgstr "轻量模型"
+
+msgid "Detailed 3D"
+msgstr "精细 3D 模型"
+
+msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
+msgstr "从下次在俱乐部场地飞行时生效。自动模式在场景细节为高或极高时使用精细 3D 模型，在较低级别使用轻量模型。"

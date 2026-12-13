@@ -14405,3 +14405,15 @@ msgstr "再開前にスティックを中央に戻し、トリガーを離して
 
 msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 msgstr "新しいサイズに合わせて推定値と搭載品の一覧を再計算します。実測値と手入力した項目は保持されます。"
+
+msgid "Hot air balloon"
+msgstr "熱気球"
+
+msgid "Lightweight"
+msgstr "軽量モデル"
+
+msgid "Detailed 3D"
+msgstr "詳細3Dモデル"
+
+msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
+msgstr "クラブ飛行場での次のフライトから適用されます。自動ではシーンの詳細度が「高」または「最高」のときは詳細3Dモデル、それより低いときは軽量モデルを使用します。"

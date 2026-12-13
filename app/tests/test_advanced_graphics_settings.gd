@@ -4,6 +4,7 @@ extends SceneTree
 
 const UiDriver := preload("res://tests/ui_driver.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const NvidiaReflex := preload("res://render/nvidia_reflex.gd")
@@ -80,6 +81,22 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
 	settings._show_category(3)
+	var balloon_picker: OptionButton = settings.find_child("BalloonModel", true, false)
+	_check("the Club balloon defaults to Off", balloon_picker.get_selected_metadata() == "off"
+		and FieldDetail.balloon_model("high") == "off")
+	for index: int in balloon_picker.item_count:
+		balloon_picker.select(index)
+		balloon_picker.item_selected.emit(index)
+		var requested := str(balloon_picker.get_item_metadata(index))
+		for quality: String in ["low", "balanced", "high"]:
+			var expected := requested
+			if expected == "auto":
+				expected = "detailed" if quality == "high" else "classic"
+			_check("balloon %s at %s scenery quality" % [requested, quality],
+				FieldDetail.balloon_model(quality) == expected)
+		settings.keep_changes()
+		_check("Keep saves balloon " + requested,
+			DisplayPreferences.load_from(PREFS + ".display").balloon_model == requested)
 	settings._scene_lights_picker.select(5)
 	settings._scene_lights_picker.item_selected.emit(5)
 	_check("Maximum previews without a display trial", settings._draft.scene_lights == "5"
@@ -137,6 +154,8 @@ func _run() -> void:
 	settings._restore_graphics_defaults()
 	settings.keep_changes()
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
+	_check("restoring graphics defaults also turns off the balloon",
+		FieldDetail.balloon_model("high") == "off" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "off")
 	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
 	# VQ-07h-A7: the info tooltip explains Automatic's choice for this GPU and its measurement state.
 	settings._refresh_graphics_info()

@@ -1,6 +1,7 @@
 extends Node3D
 ## SC-SKY-01. Optional flight sibling. Only the owner of a verified physics
 ## flight may create it. All mutable state and resources die with this flight.
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const Layers := preload("res://scenery/ambient/layers.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const Weather := preload("res://sim/native/weather_adapter.gd")
@@ -34,6 +35,7 @@ var _fixture := 0
 var _seed := 0
 var _skin := -1
 var _detail := 1
+var _detailed_balloon := false
 var _spare := 0
 var _generation := 0
 var _committed := -1
@@ -54,10 +56,14 @@ var submitted_draws := 0
 var last_failure := ""
 
 static func install(flight: Node, args: Dictionary) -> Node3D:
-	var mode := str(args.get("ambient-study", "off"))
-	if not MODES.has(mode) or OS.has_feature("template_release"):
+	var study := args.has("ambient-study")
+	var mode := str(args.get("ambient-study", "balloon"))
+	if not MODES.has(mode) or (study and OS.has_feature("template_release")):
 		return null
 	var opts := Scenery.options()
+	var model := FieldDetail.balloon_model(opts.quality)
+	if not study and model == "off":
+		return null
 	if flight.session == null or flight._scripted or not flight.workshop_trial.is_empty() \
 			or not flight.donor_visual.is_empty() or flight.landscape_id != "club_field" \
 			or flight.field_path != flight.FieldLoader.DEFAULT_PATH or not is_instance_valid(flight._field_node) \
@@ -65,7 +71,7 @@ static func install(flight: Node, args: Dictionary) -> Node3D:
 			or not Scenery.layout_file_applies(flight.field, opts) or not flight._rc_track.is_empty() \
 			or flight.session.stage_backend_identity().get("backend") != "native" \
 			or not ClassDB.class_exists(&"OpenRCNativeAmbient"):
-		print("ambient study refused: stock Club flight and installed native class required")
+		print("ambient sky refused: stock Club flight and installed native class required")
 		return null
 	var skin_text := str(args.get("ambient-skin", "-1"))
 	var seed_text := str(args.get("ambient-seed", "1"))
@@ -73,23 +79,26 @@ static func install(flight: Node, args: Dictionary) -> Node3D:
 	if not skin_text.is_valid_int() or not seed_text.is_valid_int() or not cap_text.is_valid_int() \
 			or int(skin_text) < -1 or int(skin_text)>5 or int(seed_text)<0 or int(seed_text)>4294967295 \
 			or int(cap_text)<0 or int(cap_text)>8:
-		print("ambient study refused: invalid seed, skin or draw allowance")
+		print("ambient sky refused: invalid seed, skin or draw allowance")
 		return null
 	var owner = load("res://scenery/ambient_sky.gd").new()
 	owner.name = "AmbientSky"
 	owner._features = MODES[mode]
 	if owner._features & BALLOON and not load("res://scenery/ambient/balloon_route.gd").clear(flight._camera_obstacles):
 		owner._features &= ~BALLOON
-	if owner._features != WITNESS and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	if study and owner._features != WITNESS and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		owner._features = 0
 	if opts.quality != "high":
 		owner._features &= ~FIREFLIES
 	if owner._features == 0:
-		print("ambient study refused: route, renderer or detail")
+		print("ambient sky refused: route, renderer or detail")
 		owner.free()
 		return null
 	owner._fixture = maxi(0, FIXTURES.find(mode))
 	owner._detail = 3 if opts.quality == "high" else (1 if opts.quality == "low" else 2)
+	if not study:
+		owner._detailed_balloon = model == "detailed"
+		owner._detail = 3 if owner._detailed_balloon else 1
 	owner._seed = int(seed_text)
 	owner._skin = int(skin_text)
 	owner._spare = int(cap_text)
@@ -98,7 +107,7 @@ static func install(flight: Node, args: Dictionary) -> Node3D:
 	owner._view.resize(43)
 	flight.add_child(owner)
 	if not owner._bind():
-		print("ambient study refused: ", owner.last_failure)
+		print("ambient sky refused: ", owner.last_failure)
 		owner.free()
 		return null
 	owner._session.resetting.connect(owner._transition)
@@ -148,7 +157,7 @@ func _bind() -> bool:
 		_triangle = _make_triangle()
 		add_child(_triangle)
 	if _features & BALLOON and _balloon == null:
-		_balloon = load("res://scenery/ambient/balloon.gd").new(_detail)
+		_balloon = load("res://scenery/ambient/balloon.gd").new(_detail, _detailed_balloon)
 		add_child(_balloon)
 		_balloon.configure(Layers.PRIMARY)
 	if _features & TRAFFIC and _passes == null:

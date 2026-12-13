@@ -15193,3 +15193,15 @@ msgstr "Centralize os manches e solte os gatilhos antes de continuar."
 
 msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 msgstr "A configuração recalcula os valores estimados e o inventário para o novo tamanho. As medições e os dados inseridos manualmente são mantidos."
+
+msgid "Hot air balloon"
+msgstr "Balão de ar quente"
+
+msgid "Lightweight"
+msgstr "Leve"
+
+msgid "Detailed 3D"
+msgstr "3D detalhado"
+
+msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
+msgstr "A alteração vale a partir do próximo voo no campo do clube. O modo automático usa o modelo 3D detalhado com o nível de detalhe da cena em Alto ou Extremo e o modelo leve nos níveis inferiores."

@@ -15299,3 +15299,15 @@ msgstr "Bringe die Steuerknüppel in Mittelstellung und lasse die Trigger los, b
 
 msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 msgstr "Die Einrichtung berechnet die geschätzten Werte und das Inventar für die neue Größe erneut. Gemessene und manuell eingegebene Werte bleiben erhalten."
+
+msgid "Hot air balloon"
+msgstr "Heißluftballon"
+
+msgid "Lightweight"
+msgstr "Einfaches Modell"
+
+msgid "Detailed 3D"
+msgstr "Detailliertes 3D-Modell"
+
+msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
+msgstr "Gilt ab dem nächsten Flug auf dem Vereinsgelände. Die Automatik verwendet bei den Szenendetails Hoch und Extrem das detaillierte 3D-Modell und bei niedrigeren Stufen das einfache Modell."

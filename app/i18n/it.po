@@ -15181,3 +15181,15 @@ msgstr "Centra gli stick e rilascia i grilletti prima di continuare."
 
 msgid "Setup recalculates estimated values and inventory for the new size. Measured and manual entries are kept."
 msgstr "La configurazione ricalcola i valori stimati e l’inventario per le nuove dimensioni. Le misurazioni e i dati inseriti manualmente vengono conservati."
+
+msgid "Hot air balloon"
+msgstr "Mongolfiera"
+
+msgid "Lightweight"
+msgstr "Modello leggero"
+
+msgid "Detailed 3D"
+msgstr "3D dettagliato"
+
+msgid "Applies to the next Club flight. Automatic uses the detailed 3D model at High or Extreme scene detail and the lightweight model at lower levels."
+msgstr "Si applica al prossimo volo sul campo del club. La modalità automatica usa il modello 3D dettagliato con il livello di dettaglio della scena Alto o Estremo e il modello leggero ai livelli inferiori."

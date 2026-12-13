@@ -62,9 +62,11 @@ var _material: ShaderMaterial
 var _skin := -1
 var _lod := 0
 var _detail_limit: int
+var _asset_prefix: String
 
 
-func _init(detail_limit: int = 3) -> void:
+func _init(detail_limit: int = 3, detailed := false) -> void:
+	_asset_prefix = "detailed_" if detailed else ""
 	_detail_limit = clampi(detail_limit, 1, LEVELS.size())
 
 
@@ -78,7 +80,7 @@ func configure(primary_layer: int) -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = shader
 	for level in _detail_limit:
-		var packed := load(ASSET_DIR + LEVELS[level] + ".glb") as PackedScene
+		var packed := load(ASSET_DIR + _asset_prefix + LEVELS[level] + ".glb") as PackedScene
 		if packed == null:
 			_meshes.clear()
 			return
@@ -112,7 +114,7 @@ func publish(pose_xyz: Vector3, swing: Vector2, glow: float, flame: float,
 		hide()
 		return
 	if _skin != skin:
-		var texture := load(ASSET_DIR + SKINS[skin] + ".png") as Texture2D
+		var texture := load(ASSET_DIR + _asset_prefix + SKINS[skin] + ".png") as Texture2D
 		if texture == null:
 			hide()
 			return

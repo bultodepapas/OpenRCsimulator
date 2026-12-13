@@ -4,6 +4,7 @@ extends RefCounted
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 
+static var _balloon_model := "off"
 static var _tree_detail := "full"
 static var _ground_simple := false
 static var _ground_registered := false
@@ -28,6 +29,7 @@ static func ensure_ground_global() -> void:
 
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
+	_balloon_model = str(config.get("balloon_model", "off"))
 	var detail := str(config.get("tree_detail", "full"))
 	if detail != _tree_detail:
 		_tree_detail = detail
@@ -38,6 +40,13 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		_ground_simple = simple
 		ensure_ground_global()
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
+
+
+## Resolved when the Club field is built, using its actual scenery tier.
+static func balloon_model(scenery_quality: String) -> String:
+	if _balloon_model == "auto":
+		return "detailed" if scenery_quality == "high" else "classic"
+	return _balloon_model if _balloon_model in ["classic", "detailed"] else "off"
 
 
 static func tree_half_angle(scene_angle: float) -> float:
