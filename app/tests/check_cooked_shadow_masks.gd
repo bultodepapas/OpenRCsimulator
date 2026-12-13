@@ -1,5 +1,6 @@
 ## Rendered stock-caster comparison. Run on a 1920x1080 display with the checked runner:
 ##   --script res://tests/check_cooked_shadow_masks.gd -- [--out=<fresh-absolute-dir>] [--profile-frames=120]
+## Add --parked for the Home roster against the full collector, using the same image gates.
 ## A non-headless renderer is required. The optional alternating profiles are isolated projector measurements,
 ## not whole-flight performance; GPU timer samples can lag or repeat. No output path is required.
 extends SceneTree
@@ -101,8 +102,12 @@ func _run() -> void:
 	_world.add_child(_camera)
 	_camera.current = true
 	await _draws(3)
-	await _stik()
-	await _quad()
+	var parked := "--parked" in OS.get_cmdline_user_args()
+	if parked:
+		await _parked()
+	else:
+		await _stik()
+		await _quad()
 	var report := {
 		format = "openrc-cooked-shadow-render-check v1", complete = _failures.is_empty(),
 		checks = _checks, failures = _failures, engine = Engine.get_version_info(),
@@ -119,6 +124,10 @@ func _run() -> void:
 		cases = _rows, profiles = _profiles,
 		limits = "Isolated projector and ground receiver, not whole-flight FPS, physical validation or pilot acceptance. GPU timings may lag."
 	}
+	if parked:
+		report.format = "openrc-parked-shadow-render-check v1"
+		report.erase("pack_sha256")
+		report.caster_sha256 = FileAccess.get_sha256("res://ui/home_preview_geometry.gd")
 	if not _out.is_empty():
 		var file := FileAccess.open(_out.path_join("report.json"), FileAccess.WRITE)
 		if file == null:
@@ -227,6 +236,41 @@ func _bind(model: Node3D, id: String) -> Array:
 	for part: Dictionary in cooked_parts: cooked_paths.append(part.path)
 	_check(not paths.is_empty() and paths == cooked_paths, id + " retains bound articulated paths",
 		"full=%s cooked=%s" % [str(paths), str(cooked_paths)])
+	return _projectors(model, full, reduced)
+
+
+func _parked() -> void:
+	const Home := preload("res://ui/home_scene.gd")
+	var home := Home.new(Home.Catalog.DEFAULT_ID, Home.FieldLoader.DEFAULT_PATH, {}, {}, {}, Home.Landscapes.DEFAULT_ID, "", true)
+	var shared := 0
+	for id: String in Home.VehiclePreview.Roster.ids():
+		var built := Home._build_model(id, "")
+		_check(not built.is_empty(), id + " built a parked model")
+		if built.is_empty(): continue
+		if not built.has("vehicle"): Home.Presentation.extend_gear(built)
+		home._parked_pose(id, built, {})
+		var model: Node3D = built.root
+		var candidate := Home.PreviewGeometry.parked_shadow(model)
+		var full := Projected.collect(model)
+		_check(not full.is_empty() and not candidate.is_empty(), id + " has both shadow shapes")
+		if full.is_empty() or candidate.is_empty():
+			model.free()
+			continue
+		_check(candidate.triangles == full.triangles and candidate.bounds.is_equal_approx(full.bounds),
+			id + " keeps all caster triangles and the mask frame")
+		if candidate.get("representation") == "parked": shared += 1
+		_world.add_child(model)
+		var projectors := _projectors(model, full, candidate)
+		await _case(id, "vertical", model, projectors, 0.1, Vector3.UP, true)
+		await _case(id, "sun", model, projectors, 0.1, SUN.normalized(), true)
+		await _case(id, "low", model, projectors, 0.1, LOW_SUN.normalized(), true)
+		await _retire(model, projectors)
+	home.free()
+	print("Parked models sharing caster buffers: ", shared)
+	_check(shared > 0, "roster exercises imported buffer sharing")
+
+
+func _projectors(model: Node3D, full: Dictionary, reduced: Dictionary) -> Array:
 	var projectors := []
 	for shape: Dictionary in [full, reduced]:
 		var projector := Projected.new()

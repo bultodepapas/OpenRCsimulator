@@ -34,6 +34,8 @@ func _run() -> void:
 	var captured := _test_snapshot_and_layout()
 	_test_invalid_span()
 	_test_shadow_bounds()
+	_test_parked_shadow()
+	_test_parked_extent()
 	if not captured.is_empty():
 		await _test_broker(captured)
 	print("home preview geometry: %d checks, %d failed" % [checks, failures])
@@ -386,6 +388,64 @@ func _test_shadow_bounds() -> void:
 		narrow.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, narrow_triangles[i])
 		_check_shadow_oracle("thin axis %d" % i, Projected.collect(narrow))
 		narrow.free()
+
+
+func _test_parked_shadow() -> void:
+	var model := MeshInstance3D.new()
+	model.mesh = BoxMesh.new()
+	var outer := Projected.collect(model)
+	var mesh := _mesh(Mesh.PRIMITIVE_TRIANGLES, PackedVector3Array([Vector3.ZERO, Vector3.UP * 0.2, Vector3.RIGHT * 0.2]))
+	var inside := MeshInstance3D.new()
+	inside.mesh = mesh
+	model.add_child(inside)
+	_check("generated buffers use full collection", not Broker.parked_shadow(model).has("representation"))
+	mesh.take_over_path("res://tests/parked_shadow_fixture.glb::ArrayMesh_1")
+	var hinge := MeshInstance3D.new()
+	hinge.mesh = mesh
+	hinge.name = "aileron_hinge"
+	model.add_child(hinge)
+	var shape := Broker.parked_shadow(model)
+	var full := Projected.collect(model)
+	_check("static interior shares its buffer, rotating copy keeps its own mesh",
+		shape.get("representation") == "parked" and shape.parts.size() == 2 and shape.parts[0].mesh == mesh
+		and shape.parts[0].path == model.get_path_to(inside) and shape.parts[1].mesh != mesh
+		and shape.parts[1].path == model.get_path_to(hinge))
+	_check("sharing preserves the complete frame and triangle count", shape.bounds == full.bounds
+		and shape.bounds == outer.bounds and shape.triangles == full.triangles)
+	inside.position.x = 1.0
+	_check("outermost mesh is measured exactly", not Broker.parked_shadow(model).has("representation"))
+	inside.position.x = 0.0
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	inside.material_override = glass
+	_check("a transparent override cannot share the opaque caster", Broker.parked_shadow(model).triangles == full.triangles - 1)
+	inside.material_override = null
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
+	inside.set_surface_override_material(1, glass)
+	var mixed := Broker.parked_shadow(model)
+	_check("one transparent surface requires filtering even on a shared mesh",
+		not mixed.has("representation") and mixed.triangles == outer.triangles + 3)
+	model.free()
+
+
+func _test_parked_extent() -> void:
+	# The local box has a corner at (2, 2) that the triangle never reaches.
+	# After rotation the inner instance extends past the actual triangle.
+	var model := MeshInstance3D.new()
+	model.mesh = BoxMesh.new()
+	var corner := MeshInstance3D.new()
+	corner.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, PackedVector3Array([Vector3.ZERO, Vector3.UP * 2.0, Vector3.RIGHT * 2.0]))
+	corner.rotation.z = -PI / 4
+	model.add_child(corner)
+	var tip := MeshInstance3D.new()
+	tip.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, PackedVector3Array([Vector3.ZERO, Vector3.UP * 0.2, Vector3.RIGHT * 0.2]))
+	tip.mesh.take_over_path("res://tests/parked_shadow_fixture.glb::ArrayMesh_2")
+	tip.position.x = 1.8
+	model.add_child(tip)
+	var shape := Broker.parked_shadow(model)
+	_check("rotated envelope cannot hide a real extremum", not shape.has("representation")
+		and shape.bounds == Projected.collect(model).bounds and is_equal_approx(shape.bounds.end.x, 2.0))
+	model.free()
 
 
 func _await_idle(broker: Node) -> bool:
