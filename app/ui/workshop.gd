@@ -20,6 +20,7 @@ const PresentationRebind := preload("res://workshop/presentation_rebind.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
 const CustomizationPanel := preload("res://ui/workshop_customization.gd")
 const LightingPanel := preload("res://ui/workshop_lighting.gd")
+const ParachutePanel := preload("res://ui/workshop_parachutes.gd")
 ## UI-40j: task order — how it looks, how it flies, then lights, smoke, sound and the comparison.
 const PAGE_IDS := ["appearance", "setup", "lighting", "smoke", "audio", "compare"]
 const PAGE_TITLES := {"appearance": "Appearance", "setup": "Flight setup", "lighting": "Lighting", "smoke": "Smoke",
@@ -103,6 +104,7 @@ var trial_conditions := "":
 			_trial_conditions_label.text = value
 			_trial_conditions_label.visible = not value.is_empty()
 var trial_start_choice := "airborne"
+var _parachutes: ParachutePanel
 var _baseline: Dictionary = {}
 var _library_dialog: AcceptDialog
 var _library_note: Label
@@ -542,6 +544,9 @@ func _build_ui() -> void:
 	setup.add_child(_label("Flight setup", "CardTitle", true))
 	setup.add_child(_label("Adjust the airframe, then review the changes before a trial.", "SecondaryLabel", true))
 	_build_presets_panel(setup)
+	_parachutes = ParachutePanel.new()
+	_parachutes.preview_changed.connect(_preview.set_toy_parachutes)
+	_section(setup, "ToyParachutes", "Toy parachutes").add_child(_parachutes)
 	_build_recipe_panel(setup)
 	var trial_settings: VBoxContainer = _section(setup, "TrialSettings", "Trial conditions")
 	_trial_conditions_label = _label(trial_conditions, "SecondaryLabel", true)
@@ -1107,7 +1112,7 @@ func _load_catalog_aircraft(id: String, preserve_recipe: bool, commit_replacemen
 		_base_bytes = PackedByteArray()
 		_compiled = {"ok": false, "errors": ["This catalog entry has no flight data."]}
 		if is_instance_valid(_preview):
-			_preview.set_aircraft(_base_id, 1.0)
+			_sync_preview_aircraft(true)
 		set_note("This aircraft is a visual preview and has no flight data.")
 		_update_aircraft_description(entry)
 		return true
@@ -1126,7 +1131,7 @@ func _load_catalog_aircraft(id: String, preserve_recipe: bool, commit_replacemen
 	_update_capabilities()
 	_update_undo_button()
 	if is_instance_valid(_preview):
-		_preview.set_aircraft(_base_id, _preview_scale())
+		_sync_preview_aircraft(true)
 	_compile_recipe()
 	if rejected_rotorcraft:
 		set_note("The fixed-wing Workshop cannot load a rotorcraft.")
@@ -1442,7 +1447,7 @@ func _load_variant_snapshot(selected_id: String) -> void:
 	_update_aircraft_description(_entry(_base_id))
 	_update_capabilities()
 	_sync_controls()
-	_preview.set_aircraft(_base_id, _preview_scale())
+	_sync_preview_aircraft(true)
 	_compile_recipe()
 	if variant.get("recovered_from_manifest_backup", false):
 		set_note(tr("Recovered revision %d from backup. Review it before saving.") % _saved_variant_revision)
@@ -1598,7 +1603,7 @@ func _apply_scale(requested_scale: float) -> void:
 	_recipe["scale"] = accepted_scale
 	_recipe["size_model"] = Parameters.VIRTUAL_SIZE_MODEL
 	_sync_scale_controls()
-	_preview.set_aircraft(_base_id, _preview_scale())
+	_sync_preview_aircraft()
 	_compile_recipe()
 
 
@@ -1874,8 +1879,14 @@ func _set_recipe(next_recipe: Dictionary, remember_current: bool) -> void:
 	_pending_numbers.clear()
 	_sync_controls()
 	if is_instance_valid(_preview):
-		_preview.set_aircraft(_base_id, _preview_scale())
+		_sync_preview_aircraft()
 	_compile_recipe()
+
+
+func _sync_preview_aircraft(new_build := false) -> void:
+	var model_scale := _preview_scale()
+	_parachutes.configure(_base_id, model_scale, new_build)
+	_preview.set_aircraft(_base_id, model_scale)
 
 
 func _preview_scale() -> float:
@@ -2184,7 +2195,7 @@ func _request_trial() -> void:
 	if recovery_enabled: _autosave_draft()
 	_trial_button.disabled = true
 	_trial_pending = true
-	trial_requested.emit({
+	var payload := {
 		"base_id": _base_id,
 		"recipe": _recipe.duplicate(true),
 		"base": _base.duplicate(true),
@@ -2202,7 +2213,11 @@ func _request_trial() -> void:
 			"baseline": _baseline.duplicate(true) if not _saved_variant_id.is_empty() else {},
 			"requires_copy": _recovery_requires_copy},
 		"start_choice": trial_start_choice,
-	})
+	}
+	var parachutes := _parachutes.trial_config()
+	if not parachutes.is_empty():
+		payload["toy_parachutes"] = parachutes
+	trial_requested.emit(payload)
 
 
 func _request_close() -> void:
@@ -2711,6 +2726,8 @@ func _set_page(page: String) -> void:
 			pending.grab_focus()
 			_body_scroll.ensure_control_visible(pending)
 		return
+	if page != "setup":
+		_parachutes.close_preview()
 	_active_page = page
 	_reset_button.visible = page != "compare"
 	_sync_page_selection()
@@ -3492,7 +3509,7 @@ func _restore_history(snapshot: Dictionary) -> void:
 	_pending_numbers.clear()
 	_resolve_presentation()
 	_sync_controls()
-	_preview.set_aircraft(_base_id, _preview_scale())
+	_sync_preview_aircraft()
 	_compile_recipe()
 
 
@@ -3731,7 +3748,7 @@ func _apply_recovered_draft() -> void:
 	_select_base(_base_id)
 	_update_aircraft_description(_entry(_base_id))
 	_sync_controls()
-	_preview.set_aircraft(_base_id, _preview_scale())
+	_sync_preview_aircraft(true)
 	_set_page(state.page)
 	if state.has("camera"): _preview.restore_view_state(state.camera)
 	for key: String in state.numeric_buffers:

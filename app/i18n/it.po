@@ -15253,3 +15253,36 @@ msgstr "Inizia un volo in solitaria sopra il campo del club. Premi I per sgancia
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Disattiva il circuito RC per usare i paracadute giocattolo."
+
+msgid "Toy parachutes"
+msgstr "Paracadute giocattolo"
+
+msgid "Fit cargo bay for trials"
+msgstr "Monta la stiva per i voli di prova"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "Nessuna stiva è compatibile con questo velivolo."
+
+msgid "Number of parachutes"
+msgstr "Numero di paracadute"
+
+msgid "Release all in sequence"
+msgstr "Sgancia tutti in sequenza"
+
+msgid "Open hatch in preview"
+msgstr "Apri il portello nell’anteprima"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "Al campo del club, premi I in volo per sganciare un paracadute."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "Al campo del club, premi I in volo per sganciare tutti i paracadute in sequenza."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "I giocattoli a bordo non influiscono sulla manovrabilità dell’aereo."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Per usare i paracadute giocattolo, scegli un aereo compatibile e il campo del club."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Aumenta le dimensioni dell’aereo per montare la stiva."

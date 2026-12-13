@@ -4265,6 +4265,10 @@ func _start_workshop_trial(payload: Dictionary) -> void:
 	var installed: Dictionary = _installed_flight_context()
 	var trial_field_path: String = str(installed.get("field_path", field_path))
 	var trial_landscape_id: String = str(installed.get("landscape_id", landscape_id))
+	if trial.has("toy_parachutes") and trial_landscape_id != Landscapes.DEFAULT_ID:
+		editor.set_note(tr("Toy parachutes need a supported airplane at Club field."))
+		_menu_feedback(&"reject")
+		return
 	var selected_field: Dictionary = FieldLoader.load_from(trial_field_path)
 	if not selected_field.get("ok", false):
 		editor.set_note("; ".join(PackedStringArray(selected_field.get("errors", []))))

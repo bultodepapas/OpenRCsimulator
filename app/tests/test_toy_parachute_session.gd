@@ -199,7 +199,7 @@ func _rotating_outlet() -> void:
 	# Body rates (1, 2, 3) add (0.49, -0.8, 0.37) m/s before 90-degree yaw.
 	var h := sqrt(0.5)
 	var body := PackedFloat64Array([10, 4, -90, 12, -2, 1, h, 0, 0, h, 1, 2, 3])
-	var outlet := Drop.outlet(body, PackedFloat64Array([0.141, 0.03, 0.047248]))
+	var outlet := Drop.outlet(body, PackedFloat64Array([0.141, 0.03, 0.047248]), Drop.Mount.resolve(Drop.STIK), 0, 1)
 	for axis: int in 3:
 		_check("rotated outlet position and velocity axis %d" % axis,
 			absf(outlet.position[axis] - [10.03, 3.8, -89.8][axis]) < 1e-12 \

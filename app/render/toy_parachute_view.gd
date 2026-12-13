@@ -1,6 +1,8 @@
 extends RefCounted
 ## Presentation only. Carrier and independent world nodes receive detached
 ## render-space samples. No camera, render delta or wall clock drives the pose.
+const Mount := preload("res://accessories/parachute/toy_parachute_mount.gd")
+const Pod := preload("res://render/toy_parachute_pod.gd")
 const Art := preload("res://render/toy_parachute_mesh.gd")
 const Lamp := preload("res://render/lighting/rgb_lamp.gdshader")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
@@ -34,34 +36,54 @@ var _opening := 0.0
 var _toys: Array[Toy] = []
 var _shader: Shader
 var _ball: SphereMesh
-var _box: BoxMesh
 var _quad: QuadMesh
 var _ink: StandardMaterial3D
 var _ivory: StandardMaterial3D
 var _meshes := {}
 
 
-func setup(carrier: Node3D, world_parent: Node3D, mount_local: Vector3, slots: Array) -> void:
-	dispose()
-	if slots.is_empty():
+func setup(carrier: Node3D, world_parent: Node3D, mount_local: Vector3, slots: Array,
+		pod_scale: float = 1.0) -> void:
+	setup_preview(carrier, mount_local, slots, pod_scale)
+	if not _pod:
 		return
 	_shader = Shader.new()
 	_shader.code = Art.FABRIC
-	_ink = _paint(Color("21354c"))
-	_ivory = _paint(Color("eff3ed"))
+	_ink = _paint(Pod.INK)
+	_ivory = _paint(Pod.IVORY)
 	_ball = SphereMesh.new()
 	_ball.height = 1.0
 	_ball.radius = 0.5
 	_ball.radial_segments = 12
 	_ball.rings = 6
-	_box = BoxMesh.new()
-	_pod = _node(carrier, "ToyPod", mount_local)
 	_world = _node(world_parent, "ToyDrops")
 	_world.top_level = true
 	_world.transform = Transform3D.IDENTITY
-	_build_pod()
 	for i in slots.size():
-		_add_toy(slots[i], i, slots.size())
+		_add_toy(slots[i], i)
+
+
+func setup_preview(carrier: Node3D, mount_local: Vector3, slots: Array, pod_scale: float = 1.0) -> void:
+	dispose()
+	if slots.is_empty():
+		return
+	_pod = _node(carrier, "ToyPod", mount_local)
+	_pod.scale = Vector3.ONE * pod_scale
+	var finish := _paint(Color.WHITE)
+	finish.vertex_color_use_as_albedo = true
+	finish.vertex_color_is_srgb = true
+	_build_pod(finish)
+	for i in slots.size():
+		var toy := Toy.new()
+		_toys.append(toy)
+		var station := Mount.station(i, slots.size())
+		toy.band = _node(_pod, "Pack%d" % i, Vector3(0, -0.002, station))
+		_part(toy.band, "Roll", Pod.roll(slots[i].primary, slots[i].secondary), finish)
+
+
+func preview_opening(value: float) -> void:
+	if is_instance_valid(_pod) and not is_instance_valid(_world):
+		_slide(clampf(value, 0.0, 1.0))
 
 
 func dispose() -> void:
@@ -78,7 +100,6 @@ func dispose() -> void:
 	_ink = null
 	_ivory = null
 	_ball = null
-	_box = null
 	_quad = null
 
 
@@ -110,19 +131,18 @@ static func _part(parent: Node3D, label: String, mesh: Mesh, paint: Material,
 	return piece
 
 
-func _build_pod() -> void:
-	_part(_pod, "Roof", _box, _ink, Vector3(0, 0.031, 0), Vector3(0.105, 0.008, 0.2))
+func _build_pod(finish: Material) -> void:
+	_part(_pod, "Shell", Pod.shell(), finish)
+	var center_leaf := Pod.shutter(true)
+	var outer_leaf := Pod.shutter(false)
 	for side in [-1.0, 1.0]:
-		_part(_pod, "Fairing", _ball, _ivory, Vector3(0, 0, side * 0.1), Vector3(0.105, 0.069, 0.015))
-		_part(_pod, "Rail", _box, _ivory, Vector3(side * 0.049, 0, 0), Vector3(0.007, 0.062, 0.196))
-		_part(_pod, "Rim", _box, _ink, Vector3(side * 0.051, -0.033, 0), Vector3(0.003, 0.004, 0.196))
 		var track := _node(_pod, "Left" if side < 0 else "Right")
 		if side < 0:
 			track.rotation.y = PI
 		for i in LEAVES:
 			var center := Vector3(FIRST_X + PITCH * i, -0.034625 + i * 0.0009, 0)
-			var finish := _ink if i == 0 else _ivory
-			_doors.append(_part(track, "Leaf%d" % i, _box, finish, center, Vector3(0.0124, 0.00075, 0.184)))
+			var leaf := center_leaf if i == 0 else outer_leaf
+			_doors.append(_part(track, "Leaf%d" % i, leaf, finish, center))
 
 
 func _slide(opening: float) -> void:
@@ -136,18 +156,10 @@ func _slide(opening: float) -> void:
 		_doors[i + LEAVES].position.x = x
 
 
-func _add_toy(spec: Dictionary, index: int, count: int) -> void:
-	var toy := Toy.new()
-	_toys.append(toy)
+func _add_toy(spec: Dictionary, index: int) -> void:
+	var toy := _toys[index]
 	var primary := _paint(spec.primary)
 	var secondary := _paint(spec.secondary)
-	var station := (index - (count - 1) * 0.5) * 0.046
-	toy.band = _node(_pod, "Pack%d" % index, Vector3(0, -0.002, station))
-	_part(toy.band, "Roll", _ball, primary, Vector3.ZERO, Vector3(0.070, 0.055, 0.044))
-	_part(toy.band, "Stripe", _ball, secondary, Vector3.ZERO, Vector3(0.035, 0.057, 0.045))
-	for side in [-1.0, 1.0]:
-		_part(toy.band, "Tab", _box, primary, Vector3(0.053 * side, 0, 0), Vector3(0.002, 0.012, 0.032))
-
 	toy.body = _node(_world, "Toy%d" % index)
 	toy.body.hide()
 	_part(toy.body, "Suit", _ball, primary, Vector3(0, -0.011, 0), Vector3(0.037, 0.039, 0.03))

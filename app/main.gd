@@ -689,13 +689,16 @@ func _mark_sound_preparation(boundary: StringName) -> void:
 func _new_flight_setup(args: Dictionary) -> Dictionary:
 	var equipped := args.has("toy-parachutes")
 	if equipped or args.has("toy-batch") or args.has("toy-lights"):
-		if not equipped or aircraft_id != AirplaneBuilder.STIK_ID or _scripted or companion_config.enabled \
-				or not workshop_trial.is_empty() or not donor_visual.is_empty() or not _rc_track.is_empty() \
+		var mounts: Script = load("res://accessories/parachute/toy_parachute_mount.gd")
+		var fit: Dictionary = mounts.resolve(aircraft_id, float(workshop_trial.get("scale", 1.0)))
+		if not equipped or fit.is_empty() or _scripted or companion_config.enabled or _creator_trial() \
+				or not donor_visual.is_empty() or not _rc_track.is_empty() \
 				or not _electric_demo.is_empty() or not _experimental_aircraft_path.is_empty() \
 				or args.has("capture") or args.has("trace") or args.has("visual_pose") or args.has("flight-log") \
 				or landscape_id != Landscapes.DEFAULT_ID or args.get("physics-backend", "gdscript_reference") != "gdscript_reference":
 			startup_error = tr("Toy parachutes require the RC track to be off.") if not _rc_track.is_empty() else \
-				"Use --toy-parachutes in a solo stock Ugly Stik club flight with reference physics, RC track and recording off."
+				tr("Toy parachutes need a supported airplane at Club field.") if interactive_start else \
+				"Use --toy-parachutes with a supported solo airplane at Club field, reference physics, RC track and recording off."
 			set_process(false)
 			set_process_unhandled_input(false)
 			if not interactive_start:
@@ -784,6 +787,10 @@ func _prepare_flight() -> void:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	companion_config = companion_options.config
+	# A trial opened from a command-line flight must not inherit the previous load or bundle.
+	if interactive_start and not workshop_trial.is_empty():
+		for key in ["aircraft-variant", "toy-parachutes", "toy-lights", "toy-batch"]:
+			args.erase(key)
 	var variant_launch: Dictionary = preload("res://workshop/launch.gd").from_args(args)
 	if not variant_launch.ok:
 		startup_error = "; ".join(PackedStringArray(variant_launch.errors))
@@ -795,6 +802,19 @@ func _prepare_flight() -> void:
 	if variant_launch.requested:
 		workshop_trial = variant_launch.trial.duplicate(true)
 		aircraft_id = variant_launch.base_id
+	if workshop_trial.has("toy_parachutes"):
+		var loadout: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+		var selection: Variant = workshop_trial.toy_parachutes
+		if not loadout.valid(selection):
+			startup_error = tr("Toy parachutes need a supported airplane at Club field.")
+			set_process(false)
+			set_process_unhandled_input(false)
+			return
+		# Editor choices belong to this trial only. Never modify the host's launch arguments.
+		args["toy-parachutes"] = loadout.size_list(selection.count)
+		args.erase("toy-batch")
+		if selection.batch:
+			args["toy-batch"] = true
 	if not interactive_start:
 		if args.has("start"):
 			start_choice = str(args.start)
@@ -1534,7 +1554,7 @@ func _prepare_flight() -> void:
 	_companions_initialized = true
 	if args.has("toy-parachutes"):
 		_toy_drop = load("res://render/toy_parachute_drop.gd").new()
-		startup_error = _toy_drop.setup(self, _airplane.root, session, args)
+		startup_error = _toy_drop.setup(self, _airplane.root, session, args, float(workshop_trial.get("scale", 1.0)))
 		if not startup_error.is_empty():
 			_toy_drop.dispose()
 			_toy_drop = null
@@ -2111,7 +2131,7 @@ func _status() -> String:
 		line += "\nREC %.1f s  [T] stop and save" % recorder.seconds()
 	elif recorder.note != "":
 		line += "\n" + recorder.note
-	else:
+	elif _toy_drop == null:
 		line += "\n[T] record trace"
 	line += "\n[Z] auto-zoom %s  [V] shadow: %s  [F5] reload aircraft data" % ["on" if _rig.auto_zoom else "off", _shadow_mode]
 	line += "\n[L] " + _aircraft_lights_text()
@@ -3457,7 +3477,8 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 func _exit_tree() -> void:
 	QuitTrace.mark("main", "exit_tree begin")
-	if _toy_drop != null:
+	# The host can reattach this exact flight on trial refusal or Return to Workshop.
+	if _toy_drop != null and not _tentative_detach:
 		_toy_drop.dispose()
 		_toy_drop = null
 	_release_stock_navigation()
@@ -3736,7 +3757,7 @@ func _cycle_shadow_mode() -> void:
 ## with --scripted and an explicit --autozoom), --frametimes=<file.json>, --shadow=sun|vertical|off, --engine_shadows,
 ## --aircraft=<catalog id> (default the Ugly Stik; a preview aircraft only with --scripted),
 ## --approach=east|west (manual Stik approach at the default runway, 12 m/s and 6 m high),
-## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] (stock Stik, I to release)
+## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] (supported airplanes, I to release)
 ## --quick-flight (runway default; every airplane trimmed for 50 % throttle like Home, D6e-R4),
 ## --start=runway|airborne|airborne_half_power|hand_launch (explicit launch override; without --quick-flight the reference trim;
 ## hand_launch only for airplanes without landing gear, X8-07),

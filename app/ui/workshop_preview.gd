@@ -47,6 +47,11 @@ var _grid_fit_scale := -1.0
 var _airplane_root: Node3D
 var _model_bounds := AABB()
 var _airplane: Dictionary = {}
+var _toy_view: RefCounted
+var _toy_count := 0
+var _toy_recipe := ""
+var _toy_open := false
+var _toy_inspect := false
 var _profile: Dictionary = {}
 var _lighting_profile: Dictionary = {}
 var _preview_night := false
@@ -176,6 +181,7 @@ func set_aircraft(id: String, scale: float = 1.0) -> void:
 		if not is_equal_approx(previous_scale, _requested_scale): reset_playback()
 		_refresh_model_presentation(false)
 		return
+	_clear_toy_preview()
 	_dispose_smoke()
 	reset_playback()
 	_dispose_lighting_rig()
@@ -211,12 +217,61 @@ func set_aircraft(id: String, scale: float = 1.0) -> void:
 	_refresh_model_presentation()
 
 
+## A preview owns only the removable shell, shutters and rolls. The flight
+## controller, independent world objects and accessory clock do not exist here.
+func set_toy_parachutes(config: Dictionary, hatch_open: bool = false) -> void:
+	var count := 0
+	if not config.is_empty():
+		var loadout: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+		if loadout.valid(config):
+			count = config.count
+	if count == _toy_count and hatch_open == _toy_open:
+		return
+	if count != _toy_count:
+		_clear_toy_preview()
+		_toy_count = count
+	if hatch_open != _toy_open or count == 0:
+		_toy_open = hatch_open and count > 0
+		_toy_inspect = _toy_open
+	_sync_toy_preview()
+	_refresh_camera()
+
+
+func _clear_toy_preview() -> void:
+	if _toy_view != null:
+		_toy_view.dispose()
+		_toy_view = null
+	_toy_recipe = ""
+
+
+func _sync_toy_preview() -> void:
+	if not _toy_count or not is_instance_valid(_airplane_root):
+		return
+	if _view_mode == "compare" and _comparison_original:
+		_clear_toy_preview()
+		return
+	var mounts: Script = load("res://accessories/parachute/toy_parachute_mount.gd")
+	var fit: Dictionary = mounts.resolve(_base_aircraft_id(), _requested_scale)
+	if fit.is_empty():
+		_clear_toy_preview()
+		return
+	if _toy_recipe != fit.recipe:
+		_clear_toy_preview()
+		var loadout: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+		_toy_view = load("res://render/toy_parachute_view.gd").new()
+		_toy_view.setup_preview(_airplane_root, Vector3(0, fit.mount_up, fit.mount_aft) / _requested_scale,
+			loadout.slots(loadout.size_list(_toy_count)), fit.pod_scale / _requested_scale)
+		_toy_recipe = fit.recipe
+	_toy_view.preview_opening(float(_toy_open))
+
+
 ## Change only the presentation mode. This never writes to the Workshop recipe or its history.
 func set_view_mode(mode: String) -> void:
 	if mode != "inspect" and mode != "compare":
 		return
 	if _view_mode == mode:
 		return
+	_toy_inspect = false
 	_view_mode = mode
 	_refresh_model_presentation()
 
@@ -231,6 +286,7 @@ func set_comparison_original(show_original: bool) -> void:
 
 ## Restore the default inspection angle and fit while keeping the selected mode and comparison side.
 func reset_view() -> void:
+	_toy_inspect = false
 	_yaw_deg = DEFAULT_YAW_DEG
 	_pitch_deg = DEFAULT_PITCH_DEG
 	_zoom = 1.0
@@ -253,6 +309,7 @@ func set_standard_view(view: String) -> void:
 		_:
 			return
 	_zoom = 1.0
+	_toy_inspect = false
 	_standard_view = view.to_lower()
 	_refresh_camera()
 
@@ -269,6 +326,7 @@ func zoom_by(factor: float) -> void:
 func orbit_by(yaw_delta: float, pitch_delta: float) -> void:
 	if not is_finite(yaw_delta) or not is_finite(pitch_delta):
 		return
+	_toy_inspect = false
 	_yaw_deg = fposmod(_yaw_deg + yaw_delta, 360.0)
 	_pitch_deg = clampf(_pitch_deg + pitch_delta, -PITCH_LIMIT_DEG, PITCH_LIMIT_DEG)
 	_standard_view = "custom"
@@ -343,6 +401,7 @@ func _refresh_model_presentation(apply_customization: bool = true) -> void:
 	if is_instance_valid(_preview_ground) and is_instance_valid(_grid):
 		_preview_ground.position.y = _grid.position.y - 0.012
 	if is_instance_valid(_smoke): _smoke.visible = not (_view_mode == "compare" and _comparison_original)
+	_sync_toy_preview()
 	var original_lighting_view := _view_mode == "compare" and _comparison_original
 	if refit_lamps or not is_instance_valid(_lighting_rig) or _lighting_is_original_view != original_lighting_view:
 		_lighting_is_original_view = original_lighting_view
@@ -463,6 +522,22 @@ func _refresh_camera() -> void:
 	var aspect := maxf(size.x / size.y, 0.1)
 	var vertical_tangent := tan(deg_to_rad(_camera.fov * 0.5))
 	var horizontal_tangent := vertical_tangent * aspect
+	# Briefly frame the open hatch from below, without rewriting the saved orbit.
+	# Closing it or choosing another camera returns to normal whole-model framing.
+	var close_up := _toy_inspect and _toy_view != null and not _playing and not _pass_visible() \
+		and is_instance_valid(_airplane_root) and _airplane_root.is_inside_tree()
+	if is_instance_valid(_grid):
+		_grid.visible = not _preview_night and not close_up
+	_preview_ground.visible = not close_up
+	if close_up:
+		var pod: Node3D = _airplane_root.get_node("ToyPod")
+		var target := pod.global_position
+		var radius := 0.17 * pod.global_basis.x.length()
+		var pod_distance := radius / minf(horizontal_tangent, vertical_tangent) * clampf(1.0 / _zoom, 0.7, 1.5)
+		_camera.position = target + Vector3(0.52, -1.0, 0.36).normalized() * pod_distance
+		_camera.basis = Basis.looking_at(target - _camera.position, Vector3.UP)
+		_request_redraw()
+		return
 	var yaw := deg_to_rad(_yaw_deg)
 	var pitch := deg_to_rad(_pitch_deg)
 	var direction := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)).normalized()
@@ -715,7 +790,7 @@ func _apply_preview_environment() -> void:
 	_preview_environment.sky = null if _preview_night else _preview_day_sky
 	_preview_environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG if _preview_night else Environment.REFLECTION_SOURCE_SKY
 	if is_instance_valid(_grid):
-		_grid.visible = not _preview_night
+		_grid.visible = not _preview_night and _preview_ground.visible
 	if is_instance_valid(_preview_key_light):
 		_preview_key_light.light_energy = 0.025 if _preview_night else 1.25
 	if is_instance_valid(_preview_fill_light):
@@ -1386,6 +1461,8 @@ func toggle_playback() -> void:
 	if not _playing and _pass_visible() and _playhead_tick >= _pass_tail_end_tick():
 		reset_playback()
 	_playing = not _playing
+	if _toy_inspect:
+		_refresh_camera()
 	set_process(_playing)
 	if _playing:
 		if is_instance_valid(_smoke):
@@ -1407,6 +1484,8 @@ func toggle_playback() -> void:
 
 func reset_playback() -> void:
 	_playing = false
+	if _toy_inspect:
+		_refresh_camera()
 	set_process(false)
 	_emission_stopped = false
 	_emission_stop_tick = -1

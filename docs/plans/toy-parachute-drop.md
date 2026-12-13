@@ -1,12 +1,28 @@
 # Universal toy parachute drop — implementation and qualification plan
 
-**First playable build on `feature/toy-parachute-drop` · December 13, 2026.** The [audit and numerical experiments](../research/toy-parachute-2026-12-12.md) cover the [reviewed branch](https://github.com/bultodepapas/OpenRCsimulator/commit/8842685bf1d26f4434dbc4eb59993e92d48eb83c) and relevant changes since its [base](https://github.com/bultodepapas/OpenRCsimulator/commit/21457b0754e059bc97b0b4c630202715439fbedf). The [playable reference flight](#playable-reference-flight--december-13-2026) covers one installation. The remaining sections describe the broader target. TPD and TPD-N are provisional [track IDs](../TRACKS.md). [ROADMAP](../../ROADMAP.md) owns priority.
+**Workshop and Practice build on `feature/toy-parachute-drop` · December 13, 2026.** The [audit and numerical experiments](../research/toy-parachute-2026-12-12.md) cover the [reviewed branch](https://github.com/bultodepapas/OpenRCsimulator/commit/8842685bf1d26f4434dbc4eb59993e92d48eb83c) and relevant changes since its [base](https://github.com/bultodepapas/OpenRCsimulator/commit/21457b0754e059bc97b0b4c630202715439fbedf). The [playable reference flight](#playable-reference-flight--december-13-2026) covers seven player-selectable airplanes and three internal configurations. The remaining sections describe the broader target. TPD and TPD-N are provisional [track IDs](../TRACKS.md). [ROADMAP](../../ROADMAP.md) owns priority.
 
 **Start with one daylight flight.** On an Ugly Stik, show one packed toy, open the hatch, release on a banked pass, let the canopy fill and find the same toy in the grass on the next circuit. Save mid-opening and reproduce the flight from that point. Prove the aircraft still flies the same command tape with the same backend. Expand to four slots, imports and night lighting after this works.
 
 [Player stories](#player-stories) · [Tick contract](#51-state-and-release-lifecycle) · [Integration order](#integration-order) · [Test matrix](#9-test-and-evidence-matrix) · [Night lighting](#12-night-flight-autonomous-toy-lighting-and-optional-show-effects-tpd-n) · [45 new sources and three experiments](../research/toy-parachute-studies-2026-12-12.md)
 
 ## Playable reference flight · December 13, 2026
+
+**Aircraft Workshop → Flight setup → Toy parachutes** lets you fit the bay for a trial. Start at Club field with the RC track off. Select one to four toys. The numbered swatches match the windows and the release order. **Open hatch in preview** shows the underside. Close it to restore the usual view. **Test fly** starts with the shutters closed even if you inspected an open bay. Choose **Airborne**, press **I** once per toy or enable **Release all in sequence** before takeoff for one press and quarter-second spacing. Return to Workshop to change the load. Changing builds or shrinking below the fit limit removes the bay. The choice stays out of saves, recovery and ordinary Fly.
+
+![Underside of the four-roll bay with the shutters closed on the left and open on the right](../research/toy-parachute-bay.jpg)
+
+*Geometry inspection, TPD-04.* Both poses use the project's [procedural bay](../../app/render/toy_parachute_pod.gd) and [preview assembly](../../app/render/toy_parachute_view.gd). Sample `setup_preview` at unit scale with the four [stock colors](../../app/accessories/parachute/toy_parachute_loadout.gd) and `preview_opening` at 0 and 1. Each pose has 13 mesh instances and 1,438 triangles. This original Blender 4.3.2 Cycles render uses those transformed vertices and colors with diagnostic lighting. In-game lighting still needs a rendered check.
+
+| Selectable airplane | Bay size at stock scale | Minimum airframe scale for geometry |
+| --- | ---: | ---: |
+| Ugly Stick and Ugly Stick Electric 6S | 1.00× | 80% |
+| Extra 300S and Turbo Lumber | 1.00× | 95% |
+| F4U Corsair | 1.40× | 60% |
+| P-51D Mustang | 1.20× | 90% |
+| Vantage Jet | 1.25× | 80% |
+
+The [mounts](../../app/accessories/parachute/toy_parachute_mount.gd) define geometric limits. Workshop compilation and start checks still decide which scales can fly. For example, use the Corsair at stock size. Three internal glow Stik configurations share the Stik seat. Extra 300 EP and Twin Porter lack clearance for this bay. The MoonRunner belly lands. There is no generic fallback for unknown aircraft, imports or other vehicle families.
 
 **Home → Practice → Toy parachutes · Ugly Stik** starts a solo airborne pass over the Club. Leave the RC car circuit off. The flight uses your weather and time of day, keeps your usual aircraft and launch selections, and starts with three rolls. Press **I** once per toy. Hold the plane level for the first pass and turn back to find the folded cloth. **R** reloads the pod on restart. The aircraft lights switch remains independent.
 
@@ -19,32 +35,35 @@ godot --path app -- --start=airborne --toy-parachutes=small,medium,large,medium 
 | Control or event | Current behavior |
 | --- | --- |
 | Bare `--toy-parachutes` | Small coral, medium indigo and large turquoise with cream stripes. A fourth slot adds gold. Choose 1–4 sizes from `small`, `medium`, `large`. |
-| Release accepted at tick k | The two sliding shutters uncover a 73.9 mm aperture for a 70 mm roll. The first toy separates at k + 48. A batch spaces departures by 60 ticks. The hatch takes 48 ticks to close. |
+| Release accepted at tick k | The two sliding shutters uncover a 73.9 mm aperture for a 70 mm roll at unit scale. The first toy separates at k + 48. A batch spaces departures by 60 ticks. The hatch takes 48 ticks to close. |
 | Ground contact, pause or lost focus | A ground request cannot reserve a toy. A pause freezes flight, clears a pending press and schedules cancellation of any remaining batch on the next accepted tick. Toys already outside continue on resume. |
 | Descent and landing | Packed for 36 ticks, then 144 ticks to inflate. Wind and density come from the installed flight field. First surface contact arrests inflation, followed by 96 ticks of collapse. A landed toy stays at that contact point until restart. Water has no subsequent drift. |
 | `--toy-lights=auto`, `on` or `off` | Auto uses the aircraft night threshold. The steady locator, lantern and twin lenses use the existing aircraft lamp shader, local exposure and scene-light detail. The lantern illuminates its own cloth at supported detail. No additional scene lights or shadow slots are allocated. |
 
-### How the first build fits the game
+### Integration with the game
 
+- The [Workshop controls](../../app/ui/workshop_parachutes.gd) and [preview](../../app/ui/workshop_preview.gd) share load and seat data with flight. [Trial preparation](../../app/workshop/trial.gd) validates and copies the selection separately from the aircraft identity. The original comparison model remains clean.
 - [Practice entry](../../app/ui/home.gd) and [flight launch](../../app/app_root.gd) select the preset for this flight. [Main](../../app/main.gd) loads the accessory only on request. The physical I key uses the flight-only `toy_release` action. The regular Fly button leaves the pod off.
 - [Reference session](../../app/accessories/parachute/toy_parachute_session.gd) prepares a detached replacement immediately before the inherited commit. A failed sample rejects both candidates before either public signal. Keep the narrow setup and commit overrides in sync with FlightSession and Simulation until a shared participant interface qualifies. The extension selects `gdscript_reference` explicitly. The production kernel, source pins and native receipts remain unchanged.
-- [Outlet and batch binding](../../app/accessories/parachute/toy_parachute_flight.gd) uses the fixed Stik datum, accepted attitude and body rates. [Descent](../../app/accessories/parachute/toy_parachute.gd) integrates gravity and quadratic drag in float64 at 240 Hz. The [field adapter](../../app/accessories/parachute/toy_parachute_field.gd) reads the same turbulence interval and sweeps the payload probe over dry terrain, lake and bank.
+- [Outlet and batch binding](../../app/accessories/parachute/toy_parachute_flight.gd) uses the installed datum, the station of the next roll, accepted attitude and body rates. Each endpoint uses its own gear state during retraction. [Descent](../../app/accessories/parachute/toy_parachute.gd) integrates gravity and quadratic drag in float64 at 240 Hz. The [field adapter](../../app/accessories/parachute/toy_parachute_field.gd) reads the same turbulence interval and sweeps the payload probe over dry terrain, lake and bank.
 - [Presentation](../../app/render/toy_parachute_drop.gd) interpolates accepted poses, resets interpolation on seek and keeps the counter off the flight controls. [Pod and toys](../../app/render/toy_parachute_view.gd) use [five geometry poses](../../app/render/toy_parachute_mesh.gd) with eight attached suspension lines, a helmeted figure, stitched gores and folded landing shapes. Mesh data is shared by diameter.
-- The enabled session wraps its physics record in `openrc-toy-flight v1` and uses the existing [visual checkpoint](../../app/app_state/visual_checkpoint.gd) digest. A matching recipe, light setting, schedule and tick are required. The ordinary checkpoint format is unchanged. Flight recording shortcuts are unavailable in this preset.
+- The enabled session wraps its physics record in `openrc-toy-flight v1` and uses the existing [visual checkpoint](../../app/app_state/visual_checkpoint.gd) digest. A matching installation, scale, light setting, schedule and tick are required. Old center-outlet toy checkpoints cannot resume with the new per-roll recipe. The ordinary checkpoint format is unchanged. Flight recording shortcuts are unavailable in this preset.
 
 ### Verification and next gates
 
-Linux headless checks used Godot 4.8-beta2 (`cafc17a19`) with the Club scenery merged through [85bba204](https://github.com/bultodepapas/OpenRCsimulator/commit/85bba2049f02943973a3b0300488a709632b2d65). Run the [checked runner](../../tools/godot/run_checked.py) on each script after importing the project.
+Linux headless checks used Godot 4.8-beta2 (`cafc17a19`) with the Club scenery merged through [85bba204](https://github.com/bultodepapas/OpenRCsimulator/commit/85bba2049f02943973a3b0300488a709632b2d65). The Workshop extension was tested headless on Linux from `3fd0939f` with the same engine, Club field, dummy audio and `OPENRC_SCENERY=off`. Run the [checked runner](../../tools/godot/run_checked.py) on each script after importing the project.
 
 | Fixture | Evidence |
 | --- | --- |
 | [Law](../../app/tests/test_toy_parachute.gd) and [field](../../app/tests/test_toy_parachute_field.gd) | 88 + 38 checks of the schedule, numerical limits, rollback, air sampling, terrain and water sweeps. |
 | [Session](../../app/tests/test_toy_parachute_session.gd) | 26 checks including a rotating outlet, runway denial, cancellation, failed second separation with no tick publication and a 5 m pass through full inflation, touchdown and stable rest. |
-| [Flight](../../app/tests/test_toy_parachute_flight.gd) | 34 checks. With seeded turbulence the aircraft kernel checkpoint matched an unequipped flight byte for byte through tick 110. A seek from tick 109 reproduced the second separation. A mismatched tick was refused. |
-| [Geometry and light state](../../app/tests/test_toy_parachute_view.gd) | 164 checks. The shutter sweep sampled 21 positions. The mounted pod leaves approximately 15 mm above the level wheel plane at full compression. Sloped and dynamic clearance remain open. |
+| [Flight](../../app/tests/test_toy_parachute_flight.gd) | 35 checks including a temporary detach and reattach. With seeded turbulence the aircraft kernel checkpoint matched an unequipped flight byte for byte through tick 110. A seek from tick 109 reproduced the second separation. A mismatched tick was refused. |
+| [Geometry and light state](../../app/tests/test_toy_parachute_view.gd) | 178 checks including the shutter sweep, packed rolls, preview reuse and independent world poses. |
 | [Practice launch](../../app/tests/test_toy_parachute_home.gd) and [Home](../../app/tests/test_ui_home.gd) | Eight checks from menu selection through one open canopy and its light state, plus keyboard and controller focus and 1080p Practice fit in nine languages. |
+| [Mounts](../../app/tests/test_toy_parachute_mount.gd) and [fleet](../../app/tests/test_toy_parachute_fleet.gd) | 400 geometry checks including model datums and nominal unloaded wheel planes. All seven selectable builds accept a four-toy Workshop trial. Ten stock configurations exercise two releases each in seeded weather, at ticks 49 and 109. |
+| [Workshop](../../app/tests/test_toy_parachute_workshop.gd) and [trial](../../app/tests/test_toy_parachute_trial.gd) | 25 Workshop checks and 30 trial checks. A stock Corsair and a 125% Ugly Stick each release three toys with one I press. Each separation matches the visible roll outlet within 0.1 mm. Both return to the same editor with their load selected. |
 
-**Still open.** Capture real day and night pixels, measure frame cost on the target GPUs and inspect aircraft clearance on slopes and banked releases. Qualify a shared native participant before enabling the standard backend. The Workshop editor, additional installations, transmitter assignment, complete flight-log replay and optional lighting effects below remain planned. This build uses a fixed cosmetic mount and has no mass or drag feedback into the carrier.
+**Still open.** Capture real day and night pixels, measure frame cost on the target GPUs and inspect aircraft clearance on slopes and banked releases. Qualify a shared native participant before enabling the standard backend. Saved loadouts, additional installations, transmitter assignment, complete flight-log replay and optional lighting effects below remain planned. This build uses a fixed cosmetic mount and has no mass or drag feedback into the carrier.
 
 ## 1. Product goal and scope
 

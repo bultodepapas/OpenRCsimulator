@@ -15398,3 +15398,36 @@ msgstr "Commencez un vol en solo au-dessus du terrain du club. Appuyez sur I pou
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Désactivez le circuit RC pour utiliser les parachutes jouets."
+
+msgid "Toy parachutes"
+msgstr "Parachutes jouets"
+
+msgid "Fit cargo bay for trials"
+msgstr "Installer une soute pour les vols d’essai"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "Aucune soute ne convient à cet appareil."
+
+msgid "Number of parachutes"
+msgstr "Nombre de parachutes"
+
+msgid "Release all in sequence"
+msgstr "Tout larguer en séquence"
+
+msgid "Open hatch in preview"
+msgstr "Ouvrir la trappe dans l’aperçu"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "Sur le terrain du club, appuyez sur I en vol pour larguer un parachute."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "Sur le terrain du club, appuyez sur I en vol pour larguer tous les parachutes à la suite."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "Les jouets embarqués ne modifient pas la maniabilité de l’avion."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Pour utiliser les parachutes jouets, choisissez un avion compatible et le terrain du club."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Augmentez la taille de l’avion pour installer la soute."

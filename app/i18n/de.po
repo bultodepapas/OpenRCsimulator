@@ -15371,3 +15371,36 @@ msgstr "Starte einen Soloflug über dem Vereinsflugplatz. Drücke für jeden Abw
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Schalte die RC-Strecke aus, um Spielzeugfallschirme zu verwenden."
+
+msgid "Toy parachutes"
+msgstr "Spielzeugfallschirme"
+
+msgid "Fit cargo bay for trials"
+msgstr "Frachtfach für Probeflüge montieren"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "Für dieses Fluggerät ist kein passendes Frachtfach verfügbar."
+
+msgid "Number of parachutes"
+msgstr "Anzahl der Fallschirme"
+
+msgid "Release all in sequence"
+msgstr "Alle nacheinander abwerfen"
+
+msgid "Open hatch in preview"
+msgstr "Klappe in der Vorschau öffnen"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "Drücke am Vereinsflugplatz im Flug die Taste I, um einen Fallschirm abzuwerfen."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "Drücke am Vereinsflugplatz im Flug die Taste I, um alle Fallschirme nacheinander abzuwerfen."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "Das mitgeführte Spielzeug beeinflusst das Flugverhalten nicht."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Für Spielzeugfallschirme brauchst du ein unterstütztes Flugzeug auf dem Vereinsflugplatz."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Vergrößere das Flugzeug, damit das Frachtfach passt."

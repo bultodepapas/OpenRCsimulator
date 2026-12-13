@@ -71,6 +71,65 @@ func _clearance(view: Presenter, frame: Dictionary, pod: Node3D) -> void:
 	_check("open outlet spans a packed toy", previous >= width + 0.003)
 
 
+# Check each fixed triangle against the full swept envelopes in pod space.
+# A vertex-only test would miss an end plate or roof spanning an opening.
+func _shell(pod: Node3D) -> void:
+	var shell := pod.get_node("Shell") as MeshInstance3D
+	var points := shell.transform * shell.mesh.get_faces()
+	var shutter := AABB(Vector3(-0.0495, -0.0351, -0.0921), Vector3(0.099, 0.0046, 0.1842))
+	var rolls := AABB(Vector3(-0.0351, -0.035, -0.0915), Vector3(0.0702, 0.060, 0.183))
+	var windows := AABB(Vector3(-0.055, -0.012, -0.080), Vector3(0.110, 0.024, 0.160))
+	var clear := not points.is_empty()
+	for i in range(0, points.size(), 3):
+		var bounds := AABB(points[i], Vector3.ZERO).expand(points[i + 1]).expand(points[i + 2])
+		clear = clear and not (bounds.intersects(shutter) or bounds.intersects(rolls) or bounds.intersects(windows))
+	var envelope := shell.mesh.get_aabb()
+	_check("shell clears the shutter, exit path and both windows", clear)
+	_check("shell fits the mount and compressed gear envelope",
+			envelope.position.is_equal_approx(Vector3(-0.054, -0.035, -0.1075))
+			and envelope.end.is_equal_approx(Vector3(0.054, 0.035, 0.1075)))
+	var last_end := -0.092
+	for i in 4:
+		var pack := pod.get_node("Pack%d" % i) as Node3D
+		var roll := pack.get_node("Roll") as MeshInstance3D
+		var box := (pack.transform * roll.transform) * roll.mesh.get_aabb()
+		_check("roll %d clears its neighbours and the doors" % i,
+				box.position.z > last_end and box.end.z < 0.092 and box.position.y > -0.0305
+				and box.end.y < 0.025 and box.position.x >= -0.0351 and box.end.x <= 0.0351)
+		last_end = box.end.z
+
+
+func _preview(view: Presenter, carrier: Node3D, field: Node3D, mount: Vector3, specs: Array) -> void:
+	var scale_factor := 1.4
+	view.setup(carrier, field, mount, specs, scale_factor)
+	var pod := carrier.get_node("ToyPod") as Node3D
+	var live := pod.get_node("Right/Leaf0") as Node3D
+	var closed := live.position
+	view.preview_opening(1.0)
+	_check("Workshop controls cannot open the live hatch", live.position == closed)
+	_check("scale affects the mounted kit alone", pod.scale.is_equal_approx(Vector3.ONE * scale_factor)
+			and field.get_node("ToyDrops/Toy0").global_basis.is_equal_approx(Basis.IDENTITY))
+	var mounted: Transform3D = pod.get_node("Pack0/Roll").global_transform
+	var colors := [{primary = Color.RED, secondary = Color.WHITE}]
+	view.setup_preview(carrier, mount, colors, scale_factor)
+	pod = carrier.get_node("ToyPod")
+	var roll := pod.get_node("Pack0/Roll") as MeshInstance3D
+	var fabric: PackedColorArray = roll.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	_check("packed colours and straps", fabric.has(Color.RED) and fabric.has(Color.WHITE))
+	_check("mounted preview only", field.get_child_count() == 0 and carrier.get_child_count() == 1
+			and pod.find_children("*", "MeshInstance3D", true, false).size() == 10)
+	var leaf := pod.get_node("Right/Leaf0") as MeshInstance3D
+	view.preview_opening(2.0)
+	_check("preview fully opens", is_equal_approx(leaf.position.x, 0.04315))
+	view.preview_opening(-1.0)
+	_check("preview fully closes", leaf.position == closed)
+	view.setup_preview(carrier, mount, specs, scale_factor)
+	_check("preview and flight share packed pose",
+			carrier.get_node("ToyPod/Pack0/Roll").global_transform.is_equal_approx(mounted))
+	view.setup_preview(carrier, mount, [])
+	_check("empty preview clears the kit", carrier.get_child_count() == 0)
+
+
 func _run() -> void:
 	var carrier := Node3D.new()
 	var field := Node3D.new()
@@ -106,6 +165,7 @@ func _run() -> void:
 		var toy := field.get_node("ToyDrops/Toy%d" % i)
 		_shapes(toy.get_node("Canopy").mesh, toy.get_node("Lines").mesh, specs[i].diameter)
 
+	_shell(pod)
 	_clearance(view, frame, pod)
 	var first: Dictionary = frame.slots[0]
 	frame.door = 1.0
@@ -149,6 +209,7 @@ func _run() -> void:
 
 	view.setup(carrier, field, mount, [])
 	_check("empty kit removes owned nodes", carrier.get_child_count() == 0 and field.get_child_count() == 0)
+	_preview(view, carrier, field, mount, specs)
 	view.dispose()
 	carrier.free()
 	field.free()

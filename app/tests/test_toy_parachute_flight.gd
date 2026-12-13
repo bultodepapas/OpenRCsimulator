@@ -154,6 +154,16 @@ func _equipped(flight: Node) -> void:
 	_check("restored departure repeats bit for bit", var_to_bytes(flight._toy_drop.model.checkpoint()) == var_to_bytes(second))
 	flight._toy_drop.present(0.5, 1.0, 1.0, true)
 	_check("both toys visible before restart", flight._toy_drop._view._toys[1].body.visible)
+	# Pause / Workshop temporarily detaches a flight even if the next trial is refused.
+	var owner: RefCounted = flight._toy_drop
+	var before_detach: Dictionary = owner.model.checkpoint()
+	flight.set_tentative_detach(true)
+	root.remove_child(flight)
+	flight.set_tentative_detach(false)
+	root.add_child(flight)
+	_check("reattach preserves the same pod and deployed toys", flight._toy_drop == owner \
+		and flight._airplane.root.has_node("ToyPod") and flight.has_node("ToyDrops/Toy1") \
+		and owner.model.checkpoint() == before_detach)
 	_key(flight, KEY_R)
 	_check("R restarts with a closed door and all toys stowed", flight.session.sim.tick == 0 \
 		and flight._toy_drop.failure.is_empty() and flight._toy_drop.model.checkpoint() == initial)

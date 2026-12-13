@@ -1,18 +1,13 @@
-## TPD-03. One-way stock Stik attachment. All distances in m, body FRD to world NED.
+## TPD-03. One-way fixed-wing attachment. All distances in m, body FRD to world NED.
 ## The session owns this binding. No stages, RNG draws or aircraft control channels.
 extends RefCounted
 
 const Law := preload("res://accessories/parachute/toy_parachute.gd")
 const Field := preload("res://accessories/parachute/toy_parachute_field.gd")
 const M := preload("res://physics/math3d.gd")
-const STIK := "jensen-das-ugly-stik-60"
-# Stock model datum, pod center and outlet. The payload center clears the sill by its radius.
-const LE := -0.115
-const THRUST := -0.005
-const MOUNT_AFT := 0.226
-const MOUNT_UP := -0.087752
-const EXIT_UP := MOUNT_UP - 0.035 - Law.PROBE_M
-const RECIPE := "stik-sliding-pod-1"
+const Mount := preload("res://accessories/parachute/toy_parachute_mount.gd")
+const Ground := preload("res://physics/ground_contact.gd")
+const STIK := Mount.STIK
 
 class Boundary:
 	var current: RefCounted
@@ -20,6 +15,7 @@ class Boundary:
 	var denied := -1
 
 var _session: Node
+var _mount: Dictionary
 var _diameters := PackedFloat64Array()
 var _batch := false
 var _lights := "auto"
@@ -32,11 +28,22 @@ var model: RefCounted:
 	get: return accepted.current
 
 
-func install(session: Node, sizes: PackedFloat64Array, batch: bool, lights: String) -> bool:
-	if session.expected_aircraft_id != STIK or session.sim.tick != 0 or session.sim.dt() != Law.H \
-			or session.gear_is_retractable() or session.sim.attachment != null \
+func install(session: Node, sizes: PackedFloat64Array, batch: bool, lights: String,
+		aircraft_scale: float = 1.0) -> bool:
+	var identity: Dictionary = session.workshop_identity
+	var base_id: String = session.expected_aircraft_id
+	if not identity.is_empty():
+		if identity.get("trial_id") != base_id or identity.get("format") != "openrc-aircraft-trial v1":
+			return false
+		base_id = identity.base_id
+	elif aircraft_scale != 1.0:
+		return false
+	var fit := Mount.resolve(base_id, aircraft_scale)
+	if fit.is_empty() or session.sim.tick != 0 or session.sim.dt() != Law.H \
+			or session.sim.attachment != null \
 			or lights not in ["auto", "off", "on"] or not _field.configure(session.environment):
 		return false
+	_mount = fit
 	_session = session
 	_diameters = sizes.duplicate()
 	_batch = batch
@@ -47,6 +54,14 @@ func install(session: Node, sizes: PackedFloat64Array, batch: bool, lights: Stri
 	session.toy_drop = self
 	adopt(fresh)
 	return true
+
+
+func installed_mount() -> Dictionary:
+	return _mount.duplicate()
+
+
+func needs_clearance(endpoint: int) -> bool:
+	return _cancel != endpoint and (_edge == endpoint or model.next_due >= 0)
 
 
 func fresh_boundary() -> Boundary:
@@ -77,16 +92,21 @@ func cancel() -> void:
 		_cancel = model.tick + 1
 
 
-static func outlet(s: PackedFloat64Array, cg: PackedFloat64Array) -> Dictionary:
-	var arm := M.v3(LE + cg[0] - MOUNT_AFT, -cg[1], THRUST + cg[2] - EXIT_UP)
+static func outlet(s: PackedFloat64Array, cg: PackedFloat64Array, fit: Dictionary,
+		index: int, count: int) -> Dictionary:
+	# Aft is negative forward. The velocity includes the carrier's rotation at this exact roll.
+	var aft: float = fit.mount_aft + Mount.station(index, count) * fit.pod_scale
+	var arm := M.v3(fit.le + cg[0] - aft, -cg[1], fit.thrust + cg[2] - fit.exit_up)
 	var q := s.slice(6, 10)
 	return {position = M.add(s.slice(0, 3), M.q_rotate(q, arm)),
 		velocity = M.q_rotate(q, M.add(s.slice(3, 6), M.cross(s.slice(10, 13), arm)))}
 
 
-func _clear(s: PackedFloat64Array, position: PackedFloat64Array, tick: int) -> int:
-	# This installation has fixed wheels. Treat even exact tangency as contact.
-	var wheels: PackedFloat64Array = _session.gear_compressions(s)
+func _clear(s: PackedFloat64Array, position: PackedFloat64Array, tick: int, aux: PackedFloat64Array) -> int:
+	# Sample each end with its own gear extension, including mid-retraction.
+	# Use only this flight's validated surfaces. Exact tangency counts as contact.
+	var gear: Dictionary = _session.current_landing_gear(aux)
+	var wheels := Ground.compressions(s, gear, _session.ground_surfaces, _session.environment.lake)
 	if wheels.is_empty():
 		return -1
 	for compression: float in wheels:
@@ -100,7 +120,7 @@ func _clear(s: PackedFloat64Array, position: PackedFloat64Array, tick: int) -> i
 	return -1 if not hit.ok else int(not hit.hit)
 
 
-func prepare(endpoint: int, body: PackedFloat64Array) -> Boundary:
+func prepare(endpoint: int, body: PackedFloat64Array, next_aux: PackedFloat64Array) -> Boundary:
 	var old := accepted
 	if old.current.tick + 1 != endpoint:
 		return null
@@ -108,7 +128,7 @@ func prepare(endpoint: int, body: PackedFloat64Array) -> Boundary:
 	var airborne := false
 	var position := PackedFloat64Array()
 	var velocity := PackedFloat64Array()
-	if (intent == "release" or old.current.next_due >= 0) and intent != "cancel":
+	if needs_clearance(endpoint):
 		var marker: int = _session._native_clear_marker
 		if marker >= 0 and (marker >> 2) != endpoint:
 			return null
@@ -117,11 +137,14 @@ func prepare(endpoint: int, body: PackedFloat64Array) -> Boundary:
 		if _session.crash.is_empty() and not crash_pending:
 			var cg: PackedFloat64Array = _session.aircraft.model.cg_le
 			var before: PackedFloat64Array = _session.sim.state
-			var exit := outlet(body, cg)
+			var count := _diameters.size()
+			var index: int = count - old.current.remaining
+			var exit := outlet(body, cg, _mount, index, count)
 			position = exit.position
 			velocity = exit.velocity
-			var a := _clear(before, outlet(before, cg).position, endpoint - 1)
-			var b := _clear(body, position, endpoint)
+			var initial := outlet(before, cg, _mount, index, count)
+			var a := _clear(before, initial.position, endpoint - 1, _session.sim.aux)
+			var b := _clear(body, position, endpoint, next_aux)
 			if mini(a, b) < 0:
 				return null
 			airborne = a == 1 and b == 1
@@ -143,12 +166,12 @@ func checkpoint() -> Dictionary:
 	if model.tick != _session.sim.tick:
 		return {}
 	# Unconsumed live presses never survive a seek. Accepted batch interruption does.
-	return {recipe = RECIPE, lights = _lights, model = model.checkpoint(), cancelled = _cancel == model.tick + 1}
+	return {recipe = _mount.recipe, lights = _lights, model = model.checkpoint(), cancelled = _cancel == model.tick + 1}
 
 
 func stage_restore(record: Variant, tick: Variant) -> Boundary:
 	if not record is Dictionary or record.size() != 4 or not record.get("recipe") is String \
-			or record.recipe != RECIPE or not record.get("lights") is String or record.lights != _lights \
+			or record.recipe != _mount.recipe or not record.get("lights") is String or record.lights != _lights \
 			or not record.get("model") is Dictionary or not record.get("cancelled") is bool or not tick is int:
 		return null
 	var next := fresh_boundary()

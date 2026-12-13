@@ -184,6 +184,13 @@ static func freeze(payload: Dictionary) -> Dictionary:
 			dependencies = dependencies.duplicate(true), dependencies_sha256 = dependency_sha,
 			ancestor_variant_id = ancestor_id, ancestor_revision = ancestor_revision,
 			compiler = compiler_version, experimental = true}}
+	if payload.has("toy_parachutes"):
+		var loadout: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+		var mount: Script = load("res://accessories/parachute/toy_parachute_mount.gd")
+		if airship or not loadout.valid(payload.toy_parachutes) or mount.resolve(base_id, frozen.scale).is_empty():
+			return {ok = false, errors = PackedStringArray([TranslationServer.translate("Toy parachutes need a supported airplane at Club field.")])}
+		# No aircraft recipe, save format or physical identity changes for a one-way accessory.
+		frozen.toy_parachutes = payload.toy_parachutes.duplicate(true)
 	if not display_result.context.is_empty():
 		# UI-only context must not participate in the physical or trace identity.
 		frozen["display_context"] = display_result.context.duplicate(true)

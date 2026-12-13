@@ -14426,3 +14426,36 @@ msgstr "在俱乐部机场上空开始单人飞行。每按一次 I 键即可投
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "请先关闭 RC 赛道，再使用玩具降落伞。"
+
+msgid "Toy parachutes"
+msgstr "玩具降落伞"
+
+msgid "Fit cargo bay for trials"
+msgstr "试飞时加装货舱"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "没有适合此机型的货舱。"
+
+msgid "Number of parachutes"
+msgstr "降落伞数量"
+
+msgid "Release all in sequence"
+msgstr "依次投放全部降落伞"
+
+msgid "Open hatch in preview"
+msgstr "在预览中打开舱门"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "在俱乐部机场上空飞行时，按 I 键投放一个降落伞。"
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "在俱乐部机场上空飞行时，按 I 键依次投放全部降落伞。"
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "携带玩具不影响飞机的操控性。"
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "要使用玩具降落伞，请选择支持此功能的飞机和俱乐部机场。"
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "请增大飞机尺寸以安装货舱。"

@@ -5,9 +5,7 @@ const Drop := preload("res://accessories/parachute/toy_parachute_flight.gd")
 const View := preload("res://render/toy_parachute_view.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Detail := preload("res://render/lighting/scene_light_policy.gd")
-const SIZES := {"small": 0.35, "medium": 0.55, "large": 0.80}
-const COLORS := ["f65a49", "4244a5", "00af9b", "f7b329"]
-const KITS := ["firefly", "lantern", "twin", "lantern"]
+const Loadout := preload("res://accessories/parachute/toy_parachute_loadout.gd")
 
 var _flight := Drop.new()
 var _view := View.new()
@@ -26,29 +24,26 @@ var failure: String:
 	get: return _flight._session.sim.fault_reason
 
 
-func setup(owner: Node3D, carrier: Node3D, session: Node, args: Dictionary) -> String:
+func setup(owner: Node3D, carrier: Node3D, session: Node, args: Dictionary, aircraft_scale: float = 1.0) -> String:
 	var value: Variant = args["toy-parachutes"]
-	var names := "small,medium,large" if is_same(value, true) else str(value)
-	var sizes := names.split(",", true)
-	_capacity = sizes.size()
-	if _capacity < 1 or _capacity > 4:
-		return "Choose one to four parachutes."
+	var names := Loadout.size_list(3) if is_same(value, true) else str(value)
 	_lights = str(args.get("toy-lights", "auto"))
 	if _lights not in ["auto", "on", "off"] or not is_same(args.get("toy-batch", true), true):
 		return "Use --toy-lights=auto|on|off and a bare --toy-batch switch."
 	_batch = args.has("toy-batch")
+	var recipes := Loadout.slots(names, _lights)
+	_capacity = recipes.size()
+	if recipes.is_empty():
+		return "Choose one to four parachutes, for example --toy-parachutes=medium,large."
 	var diameters := PackedFloat64Array()
-	var recipes: Array[Dictionary] = []
-	for i: int in _capacity:
-		if not SIZES.has(sizes[i]):
-			return "Use --toy-parachutes or a list such as --toy-parachutes=medium,large."
-		diameters.append(SIZES[sizes[i]])
-		recipes.append({diameter = diameters[i], primary = Color(COLORS[i]), secondary = Color("fff0cc"),
-			light = KITS[i] if _lights != "off" else "off"})
-	if not _flight.install(session, diameters, _batch, _lights):
-		return "Toy parachutes require a fresh stock Ugly Stik flight on the club field with the RC track off."
+	for spec in recipes:
+		diameters.append(spec.diameter)
+	if not _flight.install(session, diameters, _batch, _lights, aircraft_scale):
+		return tr("Toy parachutes need a supported airplane at Club field.")
 	session.resetting.connect(_forget_pose)
-	_view.setup(carrier, owner, Vector3(0, Drop.MOUNT_UP, Drop.MOUNT_AFT), recipes)
+	var fit := _flight.installed_mount()
+	_view.setup(carrier, owner, Vector3(0, fit.mount_up, fit.mount_aft) / aircraft_scale, recipes,
+		fit.pod_scale / aircraft_scale)
 	_layer = CanvasLayer.new()
 	_layer.name = "ToyParachuteStatus"
 	_layer.layer = 24

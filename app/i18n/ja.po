@@ -14477,3 +14477,36 @@ msgstr "クラブ飛行場の上空で単独飛行を開始してください。
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "おもちゃのパラシュートを使うには、RCサーキットをオフにしてください。"
+
+msgid "Toy parachutes"
+msgstr "おもちゃのパラシュート"
+
+msgid "Fit cargo bay for trials"
+msgstr "試験飛行用の貨物室を取り付ける"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "この機体に合う貨物室はありません。"
+
+msgid "Number of parachutes"
+msgstr "パラシュートの数"
+
+msgid "Release all in sequence"
+msgstr "すべて順番に投下"
+
+msgid "Open hatch in preview"
+msgstr "プレビューでハッチを開く"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "クラブ飛行場の上空で I キーを押すと、パラシュートを1個投下します。"
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "クラブ飛行場の上空で I キーを押すと、すべてのパラシュートを順番に投下します。"
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "おもちゃを積んでも飛行機の操縦性は変わりません。"
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "おもちゃのパラシュートを使うには、対応する飛行機とクラブ飛行場を選択してください。"
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "貨物室を取り付けるには、機体を大きくしてください。"

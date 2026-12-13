@@ -15265,3 +15265,36 @@ msgstr "Inicie um voo solo sobre o campo do clube. Pressione I para soltar cada 
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Desative o Circuito RC para usar os paraquedas de brinquedo."
+
+msgid "Toy parachutes"
+msgstr "Paraquedas de brinquedo"
+
+msgid "Fit cargo bay for trials"
+msgstr "Instalar compartimento de carga para voos de teste"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "Nenhum compartimento de carga é compatível com esta aeronave."
+
+msgid "Number of parachutes"
+msgstr "Número de paraquedas"
+
+msgid "Release all in sequence"
+msgstr "Soltar todos em sequência"
+
+msgid "Open hatch in preview"
+msgstr "Abrir a escotilha na prévia"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "No campo do clube, pressione I durante o voo para soltar um paraquedas."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "No campo do clube, pressione I durante o voo para soltar todos os paraquedas em sequência."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "Os brinquedos a bordo não afetam a pilotagem do avião."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Para usar os paraquedas de brinquedo, escolha um avião compatível e o campo do clube."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Aumente o tamanho do avião para instalar o compartimento de carga."

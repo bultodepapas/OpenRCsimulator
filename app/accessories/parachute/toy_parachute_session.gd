@@ -18,7 +18,12 @@ class PairedSimulation extends "res://sim/simulation.gd":
 			located: Array[Dictionary], started: int) -> void:
 		if attachment != null:
 			var guard := _capture_endpoint_guard()
-			var next: Variant = _call_endpoint_read_only(attachment.prepare, [tick + 1, body.duplicate()])
+			# Only an opening or pending release needs the proposed aircraft and gear state.
+			# Keep the detached copies out of normal flying, descent and rest.
+			var check_clearance: bool = attachment.needs_clearance(tick + 1)
+			var next: Variant = _call_endpoint_read_only(attachment.prepare, [tick + 1,
+				body.duplicate() if check_clearance else PackedFloat64Array(),
+				sampled.duplicate() if check_clearance else PackedFloat64Array()])
 			if not _endpoint_guard_unchanged(guard) or next == null:
 				_fail_safe("step rejected: toy parachute preparation failed")
 				return

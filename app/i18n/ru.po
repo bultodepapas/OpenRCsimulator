@@ -15227,3 +15227,36 @@ msgstr "Начните одиночный полёт над полем клуб�
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Чтобы использовать игрушечные парашюты, отключите трассу RC."
+
+msgid "Toy parachutes"
+msgstr "Игрушечные парашюты"
+
+msgid "Fit cargo bay for trials"
+msgstr "Установить грузовой отсек для пробных полётов"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "Для этой модели нет подходящего грузового отсека."
+
+msgid "Number of parachutes"
+msgstr "Количество парашютов"
+
+msgid "Release all in sequence"
+msgstr "Сбросить все по очереди"
+
+msgid "Open hatch in preview"
+msgstr "Открыть люк в окне просмотра"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "Во время полёта над полем клуба нажмите I, чтобы сбросить один парашют."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "Во время полёта над полем клуба нажмите I, чтобы сбросить все парашюты по очереди."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "Игрушки на борту не влияют на управляемость самолёта."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Для запуска игрушечных парашютов выберите совместимый самолёт и поле клуба."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Увеличьте размер самолёта, чтобы установить грузовой отсек."

@@ -14016,3 +14016,36 @@ msgstr "Inicia un vuelo en solitario sobre el campo del club. Pulsa I para solta
 
 msgid "Toy parachutes require the RC track to be off."
 msgstr "Desactiva el Circuito RC para usar los paracaídas de juguete."
+
+msgid "Toy parachutes"
+msgstr "Paracaídas de juguete"
+
+msgid "Fit cargo bay for trials"
+msgstr "Instalar bodega para vuelos de prueba"
+
+msgid "No cargo bay fits this aircraft."
+msgstr "No hay una bodega compatible con esta aeronave."
+
+msgid "Number of parachutes"
+msgstr "Número de paracaídas"
+
+msgid "Release all in sequence"
+msgstr "Soltar todos en secuencia"
+
+msgid "Open hatch in preview"
+msgstr "Abrir la compuerta en la vista previa"
+
+msgid "At Club field, press I in flight to release one parachute."
+msgstr "En el campo del club, pulsa I en vuelo para soltar un paracaídas."
+
+msgid "At Club field, press I in flight to release all parachutes in sequence."
+msgstr "En el campo del club, pulsa I en vuelo para soltar todos los paracaídas en secuencia."
+
+msgid "Carried toys do not affect airplane handling."
+msgstr "Los juguetes a bordo no afectan al manejo del avión."
+
+msgid "Toy parachutes need a supported airplane at Club field."
+msgstr "Para usar los paracaídas de juguete, elige un avión compatible y el campo del club."
+
+msgid "Increase the aircraft size to fit the cargo bay."
+msgstr "Aumenta el tamaño del avión para instalar la bodega."
