@@ -1,0 +1,194 @@
+{
+  "host": "Uranio CT 603",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "renderer": "Linux Vulkan Forward+",
+  "output_pixels": [
+    1920,
+    1080
+  ],
+  "series": "0018 plus the same H0 research patch",
+  "engine_pin": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "source_sha256": {
+    "realism/h0-surface-table.patch": "d2c2eb7045bc5d84a326f65aa3d357bca1e60076b832cb89423f62e5ca4a86b5",
+    "realism/h0_surface_table_probe.gd": "41b2e90a2172065953aa320b5dfaac4b5aa97e178c1f6ea6a005d4d6ad19d314",
+    "f2_known_answer/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
+    "r0b_hit_color_probe.gd": "296a7fa7ed087471360621c7c05176c6bbbb566cb239560e8299cc30887bdb0c"
+  },
+  "layer": "VK_LAYER_KHRONOS_validation inserted at device creation",
+  "layer_enables_requested": "VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT",
+  "controls": {
+    "h0-h0": {
+      "started_utc": "2026-12-13T14:16:23Z",
+      "engine_exit": 0,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 43,
+      "validation_or_engine_errors": [],
+      "checks": 54,
+      "failed": 0
+    },
+    "h0-nogate": {
+      "started_utc": "2026-12-13T14:16:34Z",
+      "engine_exit": 0,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 43,
+      "validation_or_engine_errors": [],
+      "checks": 54,
+      "failed": 0
+    },
+    "h0-f2": {
+      "started_utc": "2026-12-13T14:16:44Z",
+      "engine_exit": 0,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 43,
+      "validation_or_engine_errors": [],
+      "passed": 91,
+      "failed": 0,
+      "uv_mismatches": 0
+    },
+    "h0-charts": {
+      "started_utc": "2026-12-13T14:16:48Z",
+      "engine_exit": 1,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 43,
+      "validation_or_engine_errors": [],
+      "passed": 90,
+      "failed": 1,
+      "uv_mismatches": 225
+    },
+    "h0-blocker": {
+      "started_utc": "2026-12-13T14:16:51Z",
+      "engine_exit": 0,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 44,
+      "validation_or_engine_errors": [],
+      "checks": 14,
+      "failed": 0
+    },
+    "h0-miss": {
+      "started_utc": "2026-12-13T14:16:57Z",
+      "engine_exit": 1,
+      "engine_sha256": "1ff915f2df034767ffcdd3413369f3ffddd729a5ef0b3e374f10766f86323ab8",
+      "gpu_temp_peak_c": 44,
+      "validation_or_engine_errors": [],
+      "checks": 8,
+      "failed": 6
+    }
+  },
+  "storage_descriptor_limits": {
+    "per_set": 1048576,
+    "per_stage": 1048576
+  },
+  "captures": {
+    "off": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "png_sha256": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127",
+      "matches_windows_png": true
+    },
+    "occlusion": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "png_sha256": "7ac811fca17637620a38c83ac46feb69ddbe1ccafe20ba24d0c59eb99c98fc47",
+      "matches_windows_png": true
+    },
+    "hit_default": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "png_sha256": "1a32a178924127cb1aad5139532269bedca0c4496ea37659fed97f6e8d4fad95",
+      "matches_windows_png": true
+    },
+    "hit_color": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "png_sha256": "87c85a5607be4db473b61c1b4d408fb89cbf636302980cd5c6ca1bf02288780e",
+      "matches_windows_png": true
+    },
+    "table": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 2,
+      "surface_table_count": 2,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "png_sha256": "3f53e527f35d2845e5d237142bf9559066b88508438f9f413d933639a890bad5",
+      "matches_windows_png": true
+    },
+    "recolored": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 2,
+      "surface_table_count": 2,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "png_sha256": "f6f2384e741278d9eb439786ad391b64f391536427e570ba10371a14b363043b",
+      "matches_windows_png": true
+    },
+    "right_only": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 1,
+      "surface_table_count": 1,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "png_sha256": "9c5407a0ac16ccffdba06e53c549960800bf3901864f4d997700c34ef978fa18",
+      "matches_windows_png": true
+    },
+    "empty": {
+      "surface_table_reason": "empty",
+      "tlas_instances": 0,
+      "surface_table_count": 0,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 0,
+      "png_sha256": "fe4a03753a3c75b026db270fefa34b8f04abf75476d10861437af1002b94e446",
+      "matches_windows_png": true
+    },
+    "batch": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 3,
+      "surface_table_count": 3,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 2,
+      "png_sha256": "dc99fe8f09d98d5921827f4d1354e1b4bba78c82ec9e0508adc9cedfe3edc8fe",
+      "matches_windows_png": true
+    },
+    "overflow": {
+      "surface_table_reason": "capacity_exceeded",
+      "tlas_instances": 4097,
+      "surface_table_count": 0,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 4096,
+      "png_sha256": "250753ff7c42a32afd3befbaef30a050990fe7f73aec82a108c0426aea6f8dfd",
+      "matches_windows_png": true
+    },
+    "recovered": {
+      "surface_table_reason": "ready",
+      "tlas_instances": 3,
+      "surface_table_count": 3,
+      "surface_table_bytes": 16384,
+      "multimesh_items": 2,
+      "png_sha256": "dc99fe8f09d98d5921827f4d1354e1b4bba78c82ec9e0508adc9cedfe3edc8fe",
+      "matches_windows_png": true
+    },
+    "restored": {
+      "surface_table_reason": "debug_off",
+      "tlas_instances": 2,
+      "surface_table_count": 0,
+      "surface_table_bytes": 0,
+      "multimesh_items": 0,
+      "png_sha256": "87c85a5607be4db473b61c1b4d408fb89cbf636302980cd5c6ca1bf02288780e",
+      "matches_windows_png": true
+    }
+  },
+  "control_source_tree": "cb7572f26fcaa955cab158afaf26e457b6bcc9ec",
+  "candidate_source_tree": "6954f27ccde3c8e1bf074fe00647ef71704146e4"
+}
