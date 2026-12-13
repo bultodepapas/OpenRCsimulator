@@ -1,0 +1,291 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 4ec0c46..11386a4 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5671,7 +5671,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	}
+ 	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
+ 	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+-		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD);
++		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD | OPENRC_RT_DEBUG_EDGES);
+ 	}
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE)) {
+ 		_openrc_rt_clear_surface_table();
+@@ -5679,6 +5679,13 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) && !(flags & OPENRC_RT_DEBUG_MATERIAL_TABLE)) {
+ 		_openrc_rt_clear_material_table();
+ 	}
++	if ((flags ^ openrc_rt.ubo.debug_flags) & OPENRC_RT_DEBUG_EDGES) {
++		if ((flags & OPENRC_RT_DEBUG_EDGES) && openrc_rt_engine.enabled) {
++			_openrc_rt_init_edge_pipeline();
++		} else {
++			_openrc_rt_clear_edges();
++		}
++	}
+ 	openrc_rt.ubo.debug_flags = flags;
+ 	openrc_rt.ubo_dirty = true;
+ }
+@@ -5830,6 +5837,136 @@ void RenderForwardClustered::_openrc_rt_clear_material_table() {
+ 	}
+ }
+ 
++void RenderForwardClustered::_openrc_rt_clear_edges() {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	RenderingDevice *rd = RD::get_singleton();
++	for (const auto &entry : engine.edge_streams) {
++		if (entry.value.buffer.is_valid()) {
++			rd->free_rid(entry.value.buffer);
++		}
++	}
++	engine.edge_streams.clear();
++	engine.edge_bytes = 0;
++	if (engine.edge_pipeline.is_valid()) {
++		rd->free_rid(engine.edge_pipeline);
++		engine.edge_pipeline = RID();
++	}
++	if (engine.edge_shader.is_valid()) {
++		rd->free_rid(engine.edge_shader);
++		engine.edge_shader = RID();
++	}
++}
++
++void RenderForwardClustered::_openrc_rt_init_edge_pipeline() {
++	// Called on admission. Never compile a shader from the per-frame caster loop.
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	if (engine.edge_pipeline.is_valid()) {
++		return;
++	}
++	static const char *source = R"(#version 450
++layout(local_size_x = 64) in;
++layout(set=0, binding=0, std430) readonly buffer Source { uint words[]; };
++struct Face { vec4 a; vec4 b; };
++layout(set=0, binding=1, std430) writeonly buffer Output { Face faces[]; };
++layout(push_constant, std430) uniform Layout { uint count; uint format; uint first_index_word; uint index_bytes; } pc;
++uint vertex_id(uint corner) {
++	if (pc.index_bytes == 0u) { return corner; }
++	if (pc.index_bytes == 4u) { return words[pc.first_index_word + corner]; }
++	uint pair = words[pc.first_index_word + corner / 2u];
++	return (pair >> (16u * (corner % 2u))) & 65535u;
++}
++vec3 position(uint corner) {
++	uint v = vertex_id(corner);
++	if (pc.format == 2u) {
++		return vec3(unpackUnorm2x16(words[v * 2u]), unpackUnorm2x16(words[v * 2u + 1u]).x);
++	}
++	uint stride = pc.format == 1u ? 2u : 3u;
++	uint i = v * stride;
++	return vec3(uintBitsToFloat(words[i]), uintBitsToFloat(words[i + 1u]),
++			stride == 2u ? 0.0 : uintBitsToFloat(words[i + 2u]));
++}
++void main() {
++	uint i = gl_GlobalInvocationID.x;
++	if (i >= pc.count) { return; }
++	vec3 p = position(3u * i);
++	faces[i].a = vec4(position(3u * i + 1u) - p, 0.0);
++	faces[i].b = vec4(position(3u * i + 2u) - p, 0.0);
++}
++)";
++	RenderingDevice *rd = RD::get_singleton();
++	String error;
++	RD::ShaderStageSPIRVData stage;
++	stage.shader_stage = RD::SHADER_STAGE_COMPUTE;
++	stage.spirv = rd->shader_compile_spirv_from_source(stage.shader_stage, source, RD::SHADER_LANGUAGE_GLSL, &error);
++	ERR_FAIL_COND_MSG(stage.spirv.is_empty(), "OpenRC primitive edges: " + error);
++	Vector<RD::ShaderStageSPIRVData> stages;
++	stages.push_back(stage);
++	engine.edge_shader = rd->shader_create_from_spirv(stages, "OpenRC primitive edges");
++	if (engine.edge_shader.is_valid()) {
++		engine.edge_pipeline = rd->compute_pipeline_create(engine.edge_shader);
++	}
++}
++
++void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left) {
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	r_stream.retry_at = UINT64_MAX; // Invalid input stays unavailable until the owning mesh changes.
++	RendererRD::MeshStorage::OpenRCRTSurfaceGeometry g;
++	if (!RendererRD::MeshStorage::get_singleton()->openrc_rt_mesh_surface_get_geometry(p_mesh, p_surface, g)) {
++		return;
++	}
++	// The BLAS builder has validated the LOD-0 index span and max index for this mesh generation.
++	const bool is_2d = g.format & RSE::ARRAY_FLAG_USE_2D_VERTICES;
++	const bool compressed = !is_2d && (g.format & RSE::ARRAY_FLAG_COMPRESS_ATTRIBUTES);
++	const uint32_t index_stride = g.index_buffer.is_valid() && g.index_count > 0 ? (g.vertex_count <= 65536 ? 2 : 4) : 0;
++	const uint64_t positions = uint64_t(g.vertex_count) * (compressed || is_2d ? 8 : 12);
++	const uint64_t indices = uint64_t(g.index_count) * index_stride;
++	const uint64_t output_bytes = uint64_t(p_primitives) * 32;
++	if (p_primitives == 0 || output_bytes > OPENRC_RT_EDGE_BUDGET ||
++			positions + indices > OPENRC_RT_EDGE_BUDGET || positions > g.vertex_buffer_size || indices > g.index_buffer_size) {
++		return;
++	}
++	RenderingDevice *rd = RD::get_singleton();
++	// Existing BLAS inputs need transfer-source usage only. Pad the high half of a final odd 16-bit index word.
++	const uint32_t scratch_bytes = (uint32_t(positions + indices) + 3u) & ~3u;
++	if (scratch_bytes > r_scratch_left) {
++		r_stream.retry_at = engine.update_serial + 1;
++		return;
++	}
++	r_scratch_left -= scratch_bytes;
++	r_stream.retry_at = engine.update_serial + 120; // Give transient allocation failures time to recover.
++	RID source = rd->storage_buffer_create(scratch_bytes);
++	if (source.is_null()) {
++		return;
++	}
++	RID edges;
++	if (rd->buffer_copy(g.vertex_buffer, source, 0, 0, positions) == OK &&
++			(indices == 0 || rd->buffer_copy(g.index_buffer, source, 0, positions, indices) == OK)) {
++		edges = rd->storage_buffer_create(output_bytes);
++	}
++	if (edges.is_valid()) {
++		Vector<RD::Uniform> uniforms;
++		uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_STORAGE_BUFFER, 0, source));
++		uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_STORAGE_BUFFER, 1, edges));
++		RID set = rd->uniform_set_create(uniforms, engine.edge_shader, 0);
++		if (set.is_valid()) {
++			const uint32_t layout[] = { p_primitives, compressed ? 2u : (is_2d ? 1u : 0u), uint32_t(positions / 4), index_stride };
++			RD::ComputeListID list = rd->compute_list_begin();
++			rd->compute_list_bind_compute_pipeline(list, engine.edge_pipeline);
++			rd->compute_list_bind_uniform_set(list, set, 0);
++			rd->compute_list_set_push_constant(list, layout, sizeof(layout));
++			rd->compute_list_dispatch(list, (p_primitives + 63) / 64, 1, 1);
++			rd->compute_list_end();
++			engine.edge_bytes += output_bytes;
++			rd->free_rid(set);
++		} else {
++			rd->free_rid(edges);
++			edges = RID();
++		}
++	}
++	rd->free_rid(source);
++	r_stream.buffer = edges;
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+ 	RenderingDevice *rd = RD::get_singleton();
+@@ -5853,6 +5990,7 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	}
+ 	_openrc_rt_clear_surface_table();
+ 	_openrc_rt_clear_material_table();
++	_openrc_rt_clear_edges();
+ 	engine.tlas_capacity = 0;
+ 	engine.tlas_valid = false;
+ 	engine.sphere_count = 0;
+@@ -6048,6 +6186,14 @@ void RenderForwardClustered::_openrc_rt_engine_free_mesh(RID p_mesh) {
+ 	bool freed = false;
+ 	for (const OpenRCRTSurfaceBLAS &surface : mesh_blas->surfaces) {
+ 		if (surface.blas.is_valid()) {
++			const auto *edges = engine.edge_streams.getptr(surface.blas);
++			if (edges) {
++				if (edges->buffer.is_valid()) {
++					rd->free_rid(edges->buffer);
++					engine.edge_bytes -= uint64_t(surface.primitive_count) * 32;
++				}
++				engine.edge_streams.erase(surface.blas);
++			}
+ 			rd->free_rid(surface.blas);
+ 			engine.blas_count--;
+ 			engine.blas_input_bytes -= surface.input_bytes;
+@@ -6105,6 +6251,16 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 			// Bind and record the query in this render-thread callback. RD orders later slot reuse.
+ 			r_status["material_probe_tlas"] = pair.tlas;
+ 			r_status["material_probe_table"] = engine.material_table;
++			if ((ubo.debug_flags & OPENRC_RT_DEBUG_EDGES) && pair.generation == engine.update_serial) {
++				Array edges;
++				edges.resize(pair.rows);
++				for (uint32_t i = 0; i < pair.rows; i++) {
++					const auto *stream = engine.edge_streams.getptr(engine.instances[i].blas);
++					edges[i] = stream ? stream->buffer : RID();
++				}
++				r_status["material_probe_edges"] = edges;
++				r_status["material_probe_edge_bytes"] = (int64_t)engine.edge_bytes;
++			}
+ 		}
+ 	}
+ 	r_status["surface_table_requested"] = openrc_rt.surface_table_requested;
+@@ -6274,6 +6430,9 @@ bool RenderForwardClustered::openrc_rt_set_engine_scene_enabled(bool p_enabled)
+ 			return false;
+ 		}
+ 		engine.enabled = true;
++		if (openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_EDGES) {
++			_openrc_rt_init_edge_pipeline();
++		}
+ 		engine.sun_valid = false; // Tracing starts with the next openrc_rt_set_scene().
+ 		engine.tlas_valid = false;
+ 	} else {
+@@ -6352,6 +6511,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		memset(engine.caster_traced.ptr(), 0, p_caster_count);
+ 	}
+ 	const bool material_probe = openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE;
++	uint32_t edge_builds = 0;
++	uint64_t edge_scratch_left = OPENRC_RT_EDGE_BUDGET;
+ 	engine.material_rows.clear();
+ 	engine.instances.clear();
+ 	engine.spheres.clear();
+@@ -6516,6 +6677,14 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				as_instance.hit_sbt_record_offset_bias = emission_slot << 8; // 0016: 0 without emission, as before.
+ 			}
+ 			if (material_probe && first + uint64_t(engine.caster_materials.size()) < OPENRC_RT_SURFACE_CAPACITY) {
++				if (engine.edge_pipeline.is_valid() && edge_builds < OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME &&
++						engine.edge_bytes + uint64_t(surface.primitive_count) * 32 <= OPENRC_RT_EDGE_BUDGET) {
++					auto &stream = engine.edge_streams[surface.blas];
++					if (stream.buffer.is_null() && engine.update_serial >= stream.retry_at) {
++						_openrc_rt_build_edges(mesh, j, surface.primitive_count, stream, edge_scratch_left);
++						edge_builds++;
++					}
++				}
+ 				const auto &overrides = ginstance->data->surface_materials;
+ 				RID material = (!is_multimesh && j < (uint32_t)overrides.size() && overrides[j].is_valid()) ? overrides[j] : mesh_storage->mesh_surface_get_material(mesh, j);
+ 				const auto *resolved = _geometry_instance_resolve_base_material(ginstance, material);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 6a97c21..32dd26e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -873,6 +873,14 @@ private:
+ 		LocalVector<uint32_t> surface_colors;
+ 		RID material_table;
+ 		uint64_t last_material_probe_instance = 0;
++		RID edge_shader;
++		RID edge_pipeline;
++		struct EdgeStream {
++			RID buffer;
++			uint64_t retry_at = 0;
++		};
++		HashMap<RID, EdgeStream> edge_streams; // BLAS -> primitive edges in BLAS coordinates.
++		uint64_t edge_bytes = 0;
+ 		RID staging_material_table;
+ 		RID spare_tlas;
+ 		uint32_t spare_tlas_capacity = 0;
+@@ -964,6 +972,9 @@ private:
+ 	void _openrc_rt_engine_release();
+ 	void _openrc_rt_clear_surface_table();
+ 	void _openrc_rt_clear_material_table();
++	void _openrc_rt_clear_edges();
++	void _openrc_rt_init_edge_pipeline();
++	void _openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left);
+ 	uint32_t _openrc_rt_surface_table_count() const;
+ 	void _openrc_rt_engine_publish();
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+@@ -1033,6 +1044,8 @@ private:
+ 		OPENRC_RT_DEBUG_MATERIAL_TABLE = 8,
+ 		OPENRC_RT_DEBUG_FAIL_UPLOAD = 16, // Research fault injection; no invalid Vulkan operation.
+ 		OPENRC_RT_DEBUG_FAIL_BUILD = 32,
++		OPENRC_RT_DEBUG_EDGES = 64,
++		OPENRC_RT_EDGE_BUDGET = 16 * 1024 * 1024,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_MAX_SPHERES = 16,
+ 		OPENRC_RT_MAX_LIGHTS = 16, // 0016: was 8. Equal to RendererRD::LightStorage::OPENRC_RT_MAX_LIGHTS.
+diff --git a/servers/rendering/rendering_device_graph.cpp b/servers/rendering/rendering_device_graph.cpp
+--- a/servers/rendering/rendering_device_graph.cpp
++++ b/servers/rendering/rendering_device_graph.cpp
+@@ -642,6 +642,11 @@
+ 			// Even if the usage of the resource isn't a write usage explicitly, a different usage implies a transition and it should therefore be considered a write.
+ 			// However, this is not necessary if the driver does not consider different usages as different states (e.g. no image layouts).
+ 			write_usage = write_usage || (driver_textures_require_layout_transitions && bool(resource_tracker->texture_driver_id)) || driver_buffers_require_transitions;
++			// A BLAS build reads its vertex and index buffers as storage. Preserve that
++			// reader's stage in the barrier when a later transfer copies the same input.
++			if (resource_tracker->buffer_driver_id.id != 0 && resource_tracker->usage == RESOURCE_USAGE_STORAGE_BUFFER_READ && new_resource_usage == RESOURCE_USAGE_COPY_FROM) {
++				write_usage = true;
++			}
+ 			resource_tracker->usage = new_resource_usage;
+ 		}
+ 

@@ -1,6 +1,6 @@
 # Ray-traced realism (VQ-RTL)
 
-**Implementation plan · audited 13 December 2026 · phase 0 controls running and H1 hit identity tested on Uranio.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+**Implementation plan · audited 13 December 2026 · phase 0 controls running and H2a geometric normals tested on Uranio.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
 
 [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
@@ -114,7 +114,9 @@ The [H0 surface-table experiment](../research/ray-tracing/VQ-RTL-H0/README.md) a
 
 The [first H1 hardware result](../research/ray-tracing/VQ-RTL-H1/README.md) resolves base material and instance identity from committed GPU hits on an engine-owned TLAS. It covers same-colour overrides, a texture-binding exchange on the same materials, MultiMesh expansion, deletion and ordinal compaction. A nine-surface caster stays out for its partial build and joins with all nine rows on recovery. A script-owned TLAS exposes no engine rows.
 
-**Next H1 gate.** Exercise a failed table upload and a failed TLAS build with consecutive frames in flight. Retain the previous complete pair while its BLAS are live, or invalidate both when a dependency is retired. Record the generation consumed by each presented frame. Invalidate history when geometry or texture pixels change in place and when MultiMesh slots acquire new occupants. Keep the new table opt-in while qualifying these lifetimes before L1.
+The [H1 publication and H2a normal tests](../research/ray-tracing/VQ-RTL-H2a/README.md) exercise an inactive TLAS and table slot, GPU generation tags, retained hits after injected failure and withdrawal on BLAS retirement and world handoff. H2a constructs a portable per-primitive edge stream from the mesh buffers used to build the BLAS. The orientation follows transformed winding, including mirrored, compressed geometry. The new passes run in opt-in research builds.
+
+**Next H2a gate.** Use the geometric normal in a secondary query in the Forward+ reflection pass. Compare near contact and a thin strut across scene scale, camera motion and the pilot view. Measure the optional position-fetch route only on a device and BLAS explicitly enabled for it. For L1, qualify a matched normal, offset, blocker and direct-light term together on one opaque target. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
 
 Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 

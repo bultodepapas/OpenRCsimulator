@@ -1,0 +1,2444 @@
+{
+  "step": "VQ-RTL-H1/H2a",
+  "host": "Uranio CT603",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "output_px": [
+    1920,
+    1080
+  ],
+  "renderer": "Forward+ / Vulkan / Linux x86_64",
+  "lane": "0001–0011, 0013–0018, H0, H1 identity, H1 publication, H2a primitive edges",
+  "runtime": "RenderingDevice compute queries on the actual TLAS. Fixture timing and async downloads are not frame-time measurements.",
+  "engine_trees": [
+    "pin cafc17a192acf67903910a68aeb3c076c0907a4b",
+    "control cb7572f26fcaa955cab158afaf26e457b6bcc9ec",
+    "candidate 3fe32a7211f2fdd853009cb18009b546cd714227"
+  ],
+  "inputs": {
+    "research/performance/raytracing/realism/h0-surface-table.patch": "d2c2eb7045bc5d84a326f65aa3d357bca1e60076b832cb89423f62e5ca4a86b5",
+    "research/performance/raytracing/realism/h1-material-identity.patch": "4df43e48deff6afd7991d2a4e7439d6164ef019a86d24a54700e1591f906ef0f",
+    "research/performance/raytracing/realism/h1-publication.patch": "6cd40389abe0dfeb6c66c8a44a241e416b80de2cb6e6c6314c08b5fc045e72e1",
+    "research/performance/raytracing/realism/h2a-primitive-edges.patch": "1bbfbe1e46d35af65746f1d53ee0d99e4cb9f54acf61a2b5cf7843eadd3a4ad1",
+    "research/performance/raytracing/realism/h0_surface_table_probe.gd": "41b2e90a2172065953aa320b5dfaac4b5aa97e178c1f6ea6a005d4d6ad19d314",
+    "research/performance/raytracing/realism/h1_material_identity_probe.gd": "7ff9463eea96ff16f1b9038dc15e0e0e1063da912d0ddd99fa34f4a766314c62",
+    "research/performance/raytracing/realism/h1_publication_probe.gd": "56e9f1d8011d522a1b0ca781922bf4f2c3a3288aeb7a9be3f3467ac673ef20d6",
+    "research/performance/raytracing/realism/h2a_engine_normal_probe.gd": "6704dc62b11c848fd603ceda909d03d32c6a3976612b6271ed3b4cccf39fa36b",
+    "research/performance/raytracing/realism/h2a_face_normal_probe.gd": "e955fad027c8de1639567387612c6b32e8753ce17bad7e09f882bc3dd6fbfeae",
+    "research/performance/raytracing/n3_emission_probe.gd": "c00c20f1589598fe037ce900917c36178bba8ce48f2b6a2cb6ea85568cfda48a",
+    "research/performance/raytracing/run_gpu_fixture.sh": "0cc0ee68f646679847884222aa7a98ffb3bcbab10bf3e76264a89b9e54718e41",
+    "research/performance/raytracing/f2_known_answer/f2_fixture.gd": "b55539ef11b626c3dfab417b04bf91bf5b65d87b1a415fb56edc26939f8fcc52",
+    "project.godot with both H0 switches": "188e34dad8dd23987ed436d57a0bd862e408bd1ccc57393f040933f7f7ffaa9e",
+    "N3 bit 8 wrapper": "2cbd11575eace96cabdf13daf87a7a5c5efd62e37969783ddb5c290556ca72ad"
+  },
+  "runs": {
+    "trans-graph": {
+      "utc": "2026-12-13T15:08:41Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "2cee74c93749fd41dabeca7f87f37dacabef9d658c402569ae65f418f49bb4c5",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "samples": 21,
+      "peak_pending": 2,
+      "rejected": 0
+    },
+    "trans-bad-graph": {
+      "utc": "2026-12-13T15:08:46Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 1,
+      "result_sha256": "f2ace3df895c4e415c198285ca6e27df5209c69643404f1f9ca7549fe22d7357",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "samples": 21,
+      "peak_pending": 2,
+      "rejected": 18
+    },
+    "enormal-graph": {
+      "utc": "2026-12-13T15:08:51Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "01cc97c15ebbc6ae6068bceef3f8799fca0376099369b02411733c41a88b9cad",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "hits": 20,
+      "misses": 5,
+      "errors": 0
+    },
+    "enormal-bad-graph": {
+      "utc": "2026-12-13T15:08:55Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 1,
+      "result_sha256": "65c2cfba198e6814766212228ec04ee758fdb0aaaaad7d44dc6ad6459f330294",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "hits": 20,
+      "misses": 5,
+      "errors": 20
+    },
+    "norm-graph": {
+      "utc": "2026-12-13T15:09:00Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "ab196018f1fce1f04562d9a30ced5e43c954996395afbf2c7b88a6f00ae2011b",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 35,
+      "failed": 0
+    },
+    "norm-bad-graph": {
+      "utc": "2026-12-13T15:09:03Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 1,
+      "result_sha256": "0ab4b86e714b71981372ebc0a22af25f8cfbc6b371b0afafd6c2cc6c90141764",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 25,
+      "failed": 10
+    },
+    "norm-stock-graph": {
+      "utc": "2026-12-13T15:09:05Z",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "exit": 0,
+      "result_sha256": "dd8719f6bcbc254768ffe85a7d8019349878b65bc5495bfe7607a0a43a5b3378",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 35,
+      "failed": 0
+    },
+    "norm-bad-stock-graph": {
+      "utc": "2026-12-13T15:09:08Z",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "exit": 1,
+      "result_sha256": "b30f857779bb9df63b3bd451e5353dbb8676244b184d621bf7207f04e0f869dc",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 25,
+      "failed": 10
+    },
+    "h1-graph": {
+      "utc": "2026-12-13T15:09:11Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "dd8bf68a8f2ecbc8d69c6d0ceca0bf5ae0103b5f0c99299361f1bf24a827c97f",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "rays": 720
+    },
+    "f2-graph": {
+      "utc": "2026-12-13T15:09:14Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "aac9cd75de4577e6f30c6263708f730ae1d3e42b540ec56f16aee453a26f6929",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 91
+    },
+    "n3-graph": {
+      "utc": "2026-12-13T15:09:18Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "d1bfd1648c8044b42db8a339b6e324fb1638cc5e283e7607af86e1e2d802edf0",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "passed": 33,
+      "matched_h1_control_png_sha256": {
+        "e_marked.png": "c0760d169754586a7ec0fd3b79bf3c7c3149f2c8beb4b5d98e5bb3600edcc1f1",
+        "l_only_ambient.png": "4fbed07c0eb6c7e2c7a30167796f5c31ac4ca59ffb617c903938f45a4851e0bd",
+        "e_cleared.png": "99d21dec9ee1342e487611435561c34bd111a4e856e4a11ae053ec2bc9719915",
+        "l_terms_emissive.png": "5860e96f443999854c8ea0076fbe1c32088850b9b24f1ead1cfeec85a3bb2f8b",
+        "f_discard.png": "dbbb0f3305bbb9b16688865bbcf9364cd131677cbd3007f55f2dcb8bf501eca5",
+        "l_list16.png": "c96fa9c4c3f322f43e4a4acacf9247fceaf34930eab4dd4b117ba17db3d0b39c",
+        "l_terms.png": "5860e96f443999854c8ea0076fbe1c32088850b9b24f1ead1cfeec85a3bb2f8b",
+        "e_only.png": "c0760d169754586a7ec0fd3b79bf3c7c3149f2c8beb4b5d98e5bb3600edcc1f1",
+        "l_list12.png": "0d2c4225ca087bc80e81a1e73da5afcfe3a39c80db81d8cbcfcefa1d9e42a080",
+        "l_only_lamp.png": "b82972c9e131751d6a724f019d917ee8a9ebfbc9cf6fcd4090723ef09eaaeae1",
+        "e_unmarked.png": "99d21dec9ee1342e487611435561c34bd111a4e856e4a11ae053ec2bc9719915",
+        "l_list8.png": "86fd620cc28e37a15a8acd1654796b93e7ca32f337623bd93906d9490c3c43d2",
+        "l_plain.png": "9c014e0f139f17d41c75d73be8cc5272ba19a901064ea165bbad73fe656c56e9"
+      }
+    },
+    "trans-repeat-graph": {
+      "utc": "2026-12-13T15:09:26Z",
+      "engine_sha256": "7b4934d01971196ca7328f5fa4c3df869e86f34ac0c313069bf88f041d4954a5",
+      "exit": 0,
+      "result_sha256": "2cee74c93749fd41dabeca7f87f37dacabef9d658c402569ae65f418f49bb4c5",
+      "khronos_device_layer": true,
+      "validation_errors": 0,
+      "samples": 21,
+      "peak_pending": 2,
+      "rejected": 0
+    }
+  },
+  "validation": "Khronos device layer with VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT",
+  "world_handoff": {
+    "count": 0,
+    "engine_scene": true,
+    "flags": 40,
+    "generation": 0,
+    "has_table": false,
+    "has_tlas": false,
+    "same_world_retained": true
+  },
+  "transaction": [
+    {
+      "label": "initial",
+      "attempt": 6,
+      "generation": 6,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": 2311527,
+          "generation": 6,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0,
+          "ticket": 0
+        },
+        {
+          "custom": 7754802,
+          "generation": 6,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 0
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 0
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 0
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 0
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 2311527,
+        "moving_material": "000004750000000a",
+        "moving_x": 0,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "upload_0",
+      "attempt": 12,
+      "generation": 6,
+      "count": 2,
+      "result": "upload_failed",
+      "samples": [
+        {
+          "custom": 2311527,
+          "generation": 6,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0,
+          "ticket": 1
+        },
+        {
+          "custom": 7754802,
+          "generation": 6,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 1
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 1
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 1
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 1
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 2311527,
+        "moving_material": "000004750000000a",
+        "moving_x": 0,
+        "result": "upload_failed"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "upload_1",
+      "attempt": 13,
+      "generation": 6,
+      "count": 2,
+      "result": "upload_failed",
+      "samples": [
+        {
+          "custom": 2311527,
+          "generation": 6,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0,
+          "ticket": 2
+        },
+        {
+          "custom": 7754802,
+          "generation": 6,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 2
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 2
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 2
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 2
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 2311527,
+        "moving_material": "000004750000000a",
+        "moving_x": 0,
+        "result": "upload_failed"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "upload_2",
+      "attempt": 14,
+      "generation": 6,
+      "count": 2,
+      "result": "upload_failed",
+      "samples": [
+        {
+          "custom": 2311527,
+          "generation": 6,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0,
+          "ticket": 3
+        },
+        {
+          "custom": 7754802,
+          "generation": 6,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 3
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 3
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 3
+        },
+        {
+          "custom": -1,
+          "generation": 6,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 3
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 2311527,
+        "moving_material": "000004750000000a",
+        "moving_x": 0,
+        "result": "upload_failed"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "upload_recovered",
+      "attempt": 21,
+      "generation": 21,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 4
+        },
+        {
+          "custom": 7754802,
+          "generation": 21,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 4
+        },
+        {
+          "custom": 3768795,
+          "generation": 21,
+          "material": "000004f80000000c",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 4
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 4
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 4
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 3768795,
+        "moving_material": "000004f80000000c",
+        "moving_x": 2,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "build_0",
+      "attempt": 27,
+      "generation": 21,
+      "count": 2,
+      "result": "build_failed",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 5
+        },
+        {
+          "custom": 7754802,
+          "generation": 21,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 5
+        },
+        {
+          "custom": 3768795,
+          "generation": 21,
+          "material": "000004f80000000c",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 5
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 5
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 5
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 3768795,
+        "moving_material": "000004f80000000c",
+        "moving_x": 2,
+        "result": "build_failed"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "build_1",
+      "attempt": 28,
+      "generation": 21,
+      "count": 2,
+      "result": "build_failed",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 6
+        },
+        {
+          "custom": 7754802,
+          "generation": 21,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 6
+        },
+        {
+          "custom": 3768795,
+          "generation": 21,
+          "material": "000004f80000000c",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 6
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 6
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 6
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 3768795,
+        "moving_material": "000004f80000000c",
+        "moving_x": 2,
+        "result": "build_failed"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "build_2",
+      "attempt": 29,
+      "generation": 21,
+      "count": 2,
+      "result": "build_failed",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 7
+        },
+        {
+          "custom": 7754802,
+          "generation": 21,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 7
+        },
+        {
+          "custom": 3768795,
+          "generation": 21,
+          "material": "000004f80000000c",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 7
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 7
+        },
+        {
+          "custom": -1,
+          "generation": 21,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 7
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 3768795,
+        "moving_material": "000004f80000000c",
+        "moving_x": 2,
+        "result": "build_failed"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "build_recovered",
+      "attempt": 36,
+      "generation": 36,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 36,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 8
+        },
+        {
+          "custom": 7754802,
+          "generation": 36,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 8
+        },
+        {
+          "custom": -1,
+          "generation": 36,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 8
+        },
+        {
+          "custom": -1,
+          "generation": 36,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 8
+        },
+        {
+          "custom": 14918945,
+          "generation": 36,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 4,
+          "ticket": 8
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 14918945,
+        "moving_material": "000004750000000a",
+        "moving_x": 4,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_0",
+      "attempt": 37,
+      "generation": 37,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 37,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 9
+        },
+        {
+          "custom": 7754802,
+          "generation": 37,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 9
+        },
+        {
+          "custom": 5645056,
+          "generation": 37,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 9
+        },
+        {
+          "custom": -1,
+          "generation": 37,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 9
+        },
+        {
+          "custom": -1,
+          "generation": 37,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 9
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645056,
+        "moving_material": "000004750000000a",
+        "moving_x": 2,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_1",
+      "attempt": 38,
+      "generation": 38,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 38,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 10
+        },
+        {
+          "custom": 7754802,
+          "generation": 38,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 10
+        },
+        {
+          "custom": -1,
+          "generation": 38,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 10
+        },
+        {
+          "custom": -1,
+          "generation": 38,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 10
+        },
+        {
+          "custom": 5645057,
+          "generation": 38,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 4,
+          "ticket": 10
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645057,
+        "moving_material": "000004750000000a",
+        "moving_x": 4,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_2",
+      "attempt": 39,
+      "generation": 39,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 39,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 11
+        },
+        {
+          "custom": 7754802,
+          "generation": 39,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 11
+        },
+        {
+          "custom": 5645058,
+          "generation": 39,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 11
+        },
+        {
+          "custom": -1,
+          "generation": 39,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 11
+        },
+        {
+          "custom": -1,
+          "generation": 39,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 11
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645058,
+        "moving_material": "000004750000000a",
+        "moving_x": 2,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_3",
+      "attempt": 40,
+      "generation": 40,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 40,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 12
+        },
+        {
+          "custom": 7754802,
+          "generation": 40,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 12
+        },
+        {
+          "custom": -1,
+          "generation": 40,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 12
+        },
+        {
+          "custom": -1,
+          "generation": 40,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 12
+        },
+        {
+          "custom": 5645059,
+          "generation": 40,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 4,
+          "ticket": 12
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645059,
+        "moving_material": "000004750000000a",
+        "moving_x": 4,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_4",
+      "attempt": 41,
+      "generation": 41,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 41,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 13
+        },
+        {
+          "custom": 7754802,
+          "generation": 41,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 13
+        },
+        {
+          "custom": 5645060,
+          "generation": 41,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 2,
+          "ticket": 13
+        },
+        {
+          "custom": -1,
+          "generation": 41,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 13
+        },
+        {
+          "custom": -1,
+          "generation": 41,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 13
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645060,
+        "moving_material": "000004750000000a",
+        "moving_x": 2,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 1
+    },
+    {
+      "label": "motion_5",
+      "attempt": 42,
+      "generation": 42,
+      "count": 2,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 42,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 14
+        },
+        {
+          "custom": 7754802,
+          "generation": 42,
+          "material": "0000047a0000000b",
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 14
+        },
+        {
+          "custom": -1,
+          "generation": 42,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 14
+        },
+        {
+          "custom": -1,
+          "generation": 42,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 14
+        },
+        {
+          "custom": 5645061,
+          "generation": 42,
+          "material": "000004750000000a",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 4,
+          "ticket": 14
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 5645061,
+        "moving_material": "000004750000000a",
+        "moving_x": 4,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "retired_0",
+      "attempt": 49,
+      "generation": 0,
+      "count": 0,
+      "result": "build_failed",
+      "samples": [],
+      "has_tlas": false,
+      "has_table": false,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "absent"
+      }
+    },
+    {
+      "label": "retired_1",
+      "attempt": 50,
+      "generation": 0,
+      "count": 0,
+      "result": "build_failed",
+      "samples": [],
+      "has_tlas": false,
+      "has_table": false,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "absent"
+      }
+    },
+    {
+      "label": "retired_2",
+      "attempt": 51,
+      "generation": 0,
+      "count": 0,
+      "result": "build_failed",
+      "samples": [],
+      "has_tlas": false,
+      "has_table": false,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "absent"
+      }
+    },
+    {
+      "label": "anchor_only",
+      "attempt": 58,
+      "generation": 58,
+      "count": 1,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 18
+        },
+        {
+          "custom": 7754802,
+          "generation": 58,
+          "material": "0000047a0000000b",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 18
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 18
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 18
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 18
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "anchor_retained",
+      "attempt": 64,
+      "generation": 58,
+      "count": 1,
+      "result": "build_failed",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 19
+        },
+        {
+          "custom": 7754802,
+          "generation": 58,
+          "material": "0000047a0000000b",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 19
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 19
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 19
+        },
+        {
+          "custom": -1,
+          "generation": 58,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 19
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "build_failed"
+      },
+      "later_dispatches_at_callback": 0
+    },
+    {
+      "label": "world_recovered",
+      "attempt": 70,
+      "generation": 70,
+      "count": 1,
+      "result": "ready",
+      "samples": [
+        {
+          "custom": -1,
+          "generation": 70,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 0,
+          "ticket": 20
+        },
+        {
+          "custom": 7754802,
+          "generation": 70,
+          "material": "0000047a0000000b",
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 1,
+          "ticket": 20
+        },
+        {
+          "custom": -1,
+          "generation": 70,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 2,
+          "ticket": 20
+        },
+        {
+          "custom": -1,
+          "generation": 70,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 3,
+          "ticket": 20
+        },
+        {
+          "custom": -1,
+          "generation": 70,
+          "material": "0000000000000000",
+          "ordinal": -1,
+          "primitive": -1,
+          "ray": 4,
+          "ticket": 20
+        }
+      ],
+      "has_tlas": true,
+      "has_table": true,
+      "expected": {
+        "anchor_material": "0000047a0000000b",
+        "anchor_x": 1,
+        "moving_color": 0,
+        "moving_material": "0000000000000000",
+        "moving_x": -1,
+        "result": "ready"
+      },
+      "later_dispatches_at_callback": 0
+    }
+  ],
+  "engine_normal_readbacks": [
+    {
+      "attempt": 6,
+      "count": 2,
+      "edge_bytes": 64,
+      "edge_handles": 2,
+      "edge_rid": "000004f100000016",
+      "format_bits": 34359738375,
+      "generation": 6,
+      "hits": [
+        {
+          "away": -1.0,
+          "back_distance_m": 9.68575477600098e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 0.0,
+          "expected_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generation": 6,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 9.59687554313859e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 6.14390600617298e-08,
+          "expected_normal": [
+            -0.173116773366928,
+            -0.469888418912888,
+            0.865583896636963
+          ],
+          "generation": 6,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            -0.173116758465767,
+            -0.469888359308243,
+            0.865583896636963
+          ],
+          "ordinal": 0,
+          "primitive": 1,
+          "ray": 1
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 6.51925802230835e-06,
+          "back_id": 1.0,
+          "bias_m": 6.47888055027579e-06,
+          "custom": 7754802,
+          "distance": 0.999999940395355,
+          "error": 1.19209289550781e-07,
+          "expected_normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004284858704
+          ],
+          "generation": 6,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004165649414
+          ],
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 2
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 5.66355402042973e-06,
+          "back_id": 1.0,
+          "bias_m": 5.66447624805733e-06,
+          "custom": 7754802,
+          "distance": 1.0,
+          "error": 2.98023223876953e-08,
+          "expected_normal": [
+            -0.277977913618088,
+            0.229986429214478,
+            -0.932649195194244
+          ],
+          "generation": 6,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.27797794342041,
+            0.229986429214478,
+            -0.932649195194244
+          ],
+          "ordinal": 1,
+          "primitive": 1,
+          "ray": 3
+        }
+      ],
+      "mode": "unindexed_float",
+      "shared": true
+    },
+    {
+      "attempt": 12,
+      "count": 2,
+      "edge_bytes": 64,
+      "edge_handles": 2,
+      "edge_rid": "000004fd00000018",
+      "format_bits": 34359738375,
+      "generation": 12,
+      "hits": [
+        {
+          "away": -1.0,
+          "back_distance_m": 9.68575477600098e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 0.0,
+          "expected_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generation": 12,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 9.95155119198898e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 0.999999940395355,
+          "error": 6.6640019724673e-08,
+          "expected_normal": [
+            -0.258545994758606,
+            -0.701767683029175,
+            0.6638343334198
+          ],
+          "generation": 12,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            -0.258546024560928,
+            -0.70176774263382,
+            0.6638343334198
+          ],
+          "ordinal": 0,
+          "primitive": 1,
+          "ray": 1
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 6.51925802230835e-06,
+          "back_id": 1.0,
+          "bias_m": 6.47888055027579e-06,
+          "custom": 7754802,
+          "distance": 0.999999940395355,
+          "error": 1.19209289550781e-07,
+          "expected_normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004284858704
+          ],
+          "generation": 12,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004165649414
+          ],
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 2
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 5.5946970860532e-06,
+          "back_id": 1.0,
+          "bias_m": 5.67960569242132e-06,
+          "custom": 7754802,
+          "distance": 1.00000023841858,
+          "error": 1.83713851242828e-07,
+          "expected_normal": [
+            -0.339715600013733,
+            0.413370281457901,
+            -0.844818592071533
+          ],
+          "generation": 12,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.339715570211411,
+            0.413370251655579,
+            -0.844818413257599
+          ],
+          "ordinal": 1,
+          "primitive": 1,
+          "ray": 3
+        }
+      ],
+      "mode": "edited_float",
+      "shared": true
+    },
+    {
+      "attempt": 24,
+      "count": 2,
+      "edge_bytes": 64,
+      "edge_handles": 2,
+      "edge_rid": "0000050700000016",
+      "format_bits": 34359738375,
+      "generation": 24,
+      "hits": [
+        {
+          "away": -1.0,
+          "back_distance_m": 9.68575477600098e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 0.0,
+          "expected_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generation": 24,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 9.73632609202468e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 0.999999940395355,
+          "error": 6.14390600617298e-08,
+          "expected_normal": [
+            -0.198310300707817,
+            -0.538270831108093,
+            0.8191077709198
+          ],
+          "generation": 24,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            -0.198310285806656,
+            -0.538270831108093,
+            0.819107830524445
+          ],
+          "ordinal": 0,
+          "primitive": 1,
+          "ray": 1
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 6.51925802230835e-06,
+          "back_id": 1.0,
+          "bias_m": 6.47888055027579e-06,
+          "custom": 7754802,
+          "distance": 0.999999940395355,
+          "error": 1.19209289550781e-07,
+          "expected_normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004284858704
+          ],
+          "generation": 24,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004165649414
+          ],
+          "ordinal": 1,
+          "primitive": 0,
+          "ray": 2
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 5.62105151402648e-06,
+          "back_id": 1.0,
+          "bias_m": 5.66783819522243e-06,
+          "custom": 7754802,
+          "distance": 1.0,
+          "error": 4.21468477895814e-08,
+          "expected_normal": [
+            -0.293771386146545,
+            0.274456262588501,
+            -0.915626645088196
+          ],
+          "generation": 24,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.293771415948868,
+            0.274456232786179,
+            -0.915626645088196
+          ],
+          "ordinal": 1,
+          "primitive": 1,
+          "ray": 3
+        }
+      ],
+      "mode": "delayed_float",
+      "shared": true
+    },
+    {
+      "attempt": 36,
+      "count": 2,
+      "edge_bytes": 96,
+      "edge_handles": 2,
+      "edge_rid": "0000051c00000018",
+      "format_bits": 34896613383,
+      "generation": 36,
+      "hits": [
+        {
+          "away": -1.0,
+          "back_distance_m": 9.67085270531243e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 0.0,
+          "expected_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generation": 36,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ordinal": 0,
+          "primitive": 1,
+          "ray": 0
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 9.21777086659858e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 6.14390600617298e-08,
+          "expected_normal": [
+            -0.231014490127563,
+            -0.627039313316345,
+            0.743944942951202
+          ],
+          "generation": 36,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            -0.231014475226402,
+            -0.6270392537117,
+            0.743944942951202
+          ],
+          "ordinal": 0,
+          "primitive": 2,
+          "ray": 1
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 6.54804716759827e-06,
+          "back_id": 1.0,
+          "bias_m": 6.47888055027579e-06,
+          "custom": 7754802,
+          "distance": 0.999999821186066,
+          "error": 1.19209289550781e-07,
+          "expected_normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004284858704
+          ],
+          "generation": 36,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004165649414
+          ],
+          "ordinal": 1,
+          "primitive": 1,
+          "ray": 2
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 5.66073231311748e-06,
+          "back_id": 1.0,
+          "bias_m": 5.67330152989598e-06,
+          "custom": 7754802,
+          "distance": 0.999999821186066,
+          "error": 8.42936955791629e-08,
+          "expected_normal": [
+            -0.316903710365295,
+            0.342363446950912,
+            -0.88451075553894
+          ],
+          "generation": 36,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.316903710365295,
+            0.342363506555557,
+            -0.884510815143585
+          ],
+          "ordinal": 1,
+          "primitive": 2,
+          "ray": 3
+        }
+      ],
+      "mode": "indexed_unorm16",
+      "shared": true
+    },
+    {
+      "attempt": 48,
+      "count": 2,
+      "edge_bytes": 160,
+      "edge_handles": 2,
+      "edge_rid": "0000053200000016",
+      "format_bits": 34359742471,
+      "generation": 48,
+      "hits": [
+        {
+          "away": -1.0,
+          "back_distance_m": 9.68575477600098e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 0.0,
+          "expected_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generation": 48,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ordinal": 0,
+          "primitive": 0,
+          "ray": 0
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 9.59687554313859e-07,
+          "back_id": 0.0,
+          "bias_m": 9.5367431640625e-07,
+          "custom": 2311527,
+          "distance": 1.0,
+          "error": 6.14390600617298e-08,
+          "expected_normal": [
+            -0.173116773366928,
+            -0.469888418912888,
+            0.865583896636963
+          ],
+          "generation": 48,
+          "geometry": 0,
+          "material": "0000047e0000000a",
+          "normal": [
+            -0.173116758465767,
+            -0.469888359308243,
+            0.865583896636963
+          ],
+          "ordinal": 0,
+          "primitive": 1,
+          "ray": 1
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 6.57975715512293e-06,
+          "back_id": 1.0,
+          "bias_m": 6.47888055027579e-06,
+          "custom": 7754802,
+          "distance": 0.999999821186066,
+          "error": 1.19209289550781e-07,
+          "expected_normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004284858704
+          ],
+          "generation": 48,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.188858896493912,
+            0.0,
+            -0.982004165649414
+          ],
+          "ordinal": 1,
+          "primitive": 1,
+          "ray": 2
+        },
+        {
+          "away": -1.0,
+          "back_distance_m": 5.74229397898307e-06,
+          "back_id": 1.0,
+          "bias_m": 5.68338782613864e-06,
+          "custom": 7754802,
+          "distance": 0.999999701976776,
+          "error": 6.6640019724673e-08,
+          "expected_normal": [
+            -0.35149559378624,
+            0.452060580253601,
+            -0.8198122382164
+          ],
+          "generation": 48,
+          "geometry": 0,
+          "material": "000004800000000b",
+          "normal": [
+            -0.35149559378624,
+            0.452060610055923,
+            -0.819812297821045
+          ],
+          "ordinal": 1,
+          "primitive": 2,
+          "ray": 3
+        }
+      ],
+      "mode": "mixed",
+      "shared": false
+    }
+  ],
+  "retained_edge_status": {
+    "attempt": 54,
+    "edge_handles": 0,
+    "generation": 48,
+    "reason": "upload_failed"
+  },
+  "edges_off": {
+    "handles": 0,
+    "has_tlas": true
+  },
+  "analytic_cases": [
+    {
+      "detail": {
+        "call_usec": 14,
+        "error": 0
+      },
+      "name": "blas_build float32",
+      "ok": true
+    },
+    {
+      "detail": {
+        "call_usec": 9,
+        "error": 0
+      },
+      "name": "blas_build UNORM16",
+      "ok": true
+    },
+    {
+      "detail": {
+        "call_usec": 25,
+        "error": 0,
+        "instances": 10
+      },
+      "name": "tlas_build five receiver and blocker pairs",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 0,
+        "primitive": 0,
+        "t": 1.0
+      },
+      "name": "float primitive 0 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "gpu": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "vector_error": 0.0
+      },
+      "name": "float primitive 0 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 9.98377799987793e-07,
+        "bias_m": 9.5367431640625e-07,
+        "blocker": 1,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00399904632568359,
+        "gap_m": 0.00399899482727051,
+        "self_in": 0,
+        "self_out": -1
+      },
+      "name": "float primitive 0 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 0,
+        "primitive": 1,
+        "t": 0.999999940395355
+      },
+      "name": "float primitive 1 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.470385074615479,
+          -0.470385074615479,
+          0.746643006801605
+        ],
+        "gpu": [
+          -0.470385104417801,
+          -0.470385104417801,
+          0.746643006801605
+        ],
+        "vector_error": 4.21468477895814e-08
+      },
+      "name": "float primitive 1 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 9.5769610197749e-07,
+        "bias_m": 9.5367431640625e-07,
+        "blocker": 1,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00298561835289001,
+        "gap_m": 0.00298560340888798,
+        "self_in": 0,
+        "self_out": -1
+      },
+      "name": "float primitive 1 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 2,
+        "primitive": 0,
+        "t": 1.0
+      },
+      "name": "compressed primitive 0 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "gpu": [
+          0.0,
+          0.0,
+          0.999999940395355
+        ],
+        "vector_error": 5.96046447753906e-08
+      },
+      "name": "compressed primitive 0 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 4.64916274722782e-06,
+        "bias_m": 4.64121467302903e-06,
+        "blocker": 3,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00399535878532697,
+        "gap_m": 0.0039953519590199,
+        "self_in": 2,
+        "self_out": -1
+      },
+      "name": "compressed primitive 0 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 2,
+        "primitive": 1,
+        "t": 1.00000190734863
+      },
+      "name": "compressed primitive 1 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.107135266065598,
+          -0.285694062709808,
+          0.952313423156738
+        ],
+        "gpu": [
+          -0.107132785022259,
+          -0.285687446594238,
+          0.95231568813324
+        ],
+        "vector_error": 7.42015345167601e-06
+      },
+      "name": "compressed primitive 1 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 5.28409145772457e-06,
+        "bias_m": 5.27699785379809e-06,
+        "blocker": 3,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00380397669477315,
+        "gap_m": 0.00380397657863796,
+        "self_in": 2,
+        "self_out": -1
+      },
+      "name": "compressed primitive 1 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 4,
+        "primitive": 0,
+        "t": 0.999999761581421
+      },
+      "name": "mirrored_nonuniform primitive 0 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.179029613733292,
+          0.0,
+          -0.983843743801117
+        ],
+        "gpu": [
+          -0.17902959883213,
+          0.0,
+          -0.983843684196472
+        ],
+        "vector_error": 6.14390600617298e-08
+      },
+      "name": "mirrored_nonuniform primitive 0 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 1.07567757368088e-05,
+        "bias_m": 1.0653049685061e-05,
+        "blocker": 5,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00392472192551941,
+        "gap_m": 0.00392432976514101,
+        "self_in": 4,
+        "self_out": -1
+      },
+      "name": "mirrored_nonuniform primitive 0 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 4,
+        "primitive": 1,
+        "t": 1.00000071525574
+      },
+      "name": "mirrored_nonuniform primitive 1 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.2247574031353,
+          0.0864193961024284,
+          -0.970575034618378
+        ],
+        "gpu": [
+          -0.224756240844727,
+          0.0864172056317329,
+          -0.970575451850891
+        ],
+        "vector_error": 2.5145902782242e-06
+      },
+      "name": "mirrored_nonuniform primitive 1 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 9.87216390058165e-06,
+        "bias_m": 9.84692815109156e-06,
+        "blocker": 5,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00387245321032242,
+        "gap_m": 0.00387218408286572,
+        "self_in": 4,
+        "self_out": -1
+      },
+      "name": "mirrored_nonuniform primitive 1 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 6,
+        "primitive": 0,
+        "t": 1.00000810623169
+      },
+      "name": "distant_mirrored_nonuniform primitive 0 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.179029613733292,
+          0.0,
+          -0.983843743801117
+        ],
+        "gpu": [
+          -0.17902959883213,
+          0.0,
+          -0.983843684196472
+        ],
+        "vector_error": 6.14390600617298e-08
+      },
+      "name": "distant_mirrored_nonuniform primitive 0 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 0.000485284253954887,
+        "bias_m": 0.000488443882204592,
+        "blocker": 7,
+        "distance_tolerance_m": 8e-05,
+        "expected_gap_m": 0.00344693109299988,
+        "gap_m": 0.00345491641201079,
+        "self_in": 6,
+        "self_out": -1
+      },
+      "name": "distant_mirrored_nonuniform primitive 0 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 6,
+        "primitive": 1,
+        "t": 1.00001001358032
+      },
+      "name": "distant_mirrored_nonuniform primitive 1 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.2247574031353,
+          0.0864193961024284,
+          -0.970575034618378
+        ],
+        "gpu": [
+          -0.224756240844727,
+          0.0864172056317329,
+          -0.970575451850891
+        ],
+        "vector_error": 2.5145902782242e-06
+      },
+      "name": "distant_mirrored_nonuniform primitive 1 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 0.000489947386085987,
+        "bias_m": 0.000487637764308602,
+        "blocker": 7,
+        "distance_tolerance_m": 8e-05,
+        "expected_gap_m": 0.00339466237416491,
+        "gap_m": 0.00339537276886404,
+        "self_in": 6,
+        "self_out": -1
+      },
+      "name": "distant_mirrored_nonuniform primitive 1 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 8,
+        "primitive": 0,
+        "t": 0.999999940395355
+      },
+      "name": "six_mm_strut primitive 0 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "gpu": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "vector_error": 0.0
+      },
+      "name": "six_mm_strut primitive 0 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 2.19937319343444e-05,
+        "bias_m": 2.19341291085584e-05,
+        "blocker": 9,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00397806587089144,
+        "gap_m": 0.00397800607606769,
+        "self_in": 8,
+        "self_out": -1
+      },
+      "name": "six_mm_strut primitive 0 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": {
+        "geometry": 0,
+        "instance": 8,
+        "primitive": 1,
+        "t": 0.999999940395355
+      },
+      "name": "six_mm_strut primitive 1 address and distance",
+      "ok": true
+    },
+    {
+      "detail": {
+        "expected": [
+          -0.0112492889165878,
+          -8.99943188414909e-05,
+          0.999936699867249
+        ],
+        "gpu": [
+          -0.0112490030005574,
+          -8.99920196388848e-05,
+          0.999936759471893
+        ],
+        "vector_error": 2.92071860030774e-07
+      },
+      "name": "six_mm_strut primitive 1 geometric normal",
+      "ok": true
+    },
+    {
+      "detail": {
+        "back_to_face_m": 2.20142046600813e-05,
+        "bias_m": 2.19360354094533e-05,
+        "blocker": 9,
+        "distance_tolerance_m": 1.5e-05,
+        "expected_gap_m": 0.00397781076405954,
+        "gap_m": 0.00397773273289204,
+        "self_in": 8,
+        "self_out": -1
+      },
+      "name": "six_mm_strut primitive 1 secondary origin",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "miss preserves empty address and secondary sentinels",
+      "ok": true
+    },
+    {
+      "detail": {
+        "freed": 17
+      },
+      "name": "teardown freed every owned resource without a device error",
+      "ok": true
+    }
+  ],
+  "barrier_regression": {
+    "before_engine_sha256": "4a7e37f2a626062ab434e84a6198041fb4663296a37d73743a2f85058a9dd0a8",
+    "before_validation_ids": [
+      "VUID-vkCmdPipelineBarrier-srcAccessMask-02815",
+      "VUID-vkCmdPipelineBarrier-pBufferMemoryBarriers-02817"
+    ],
+    "before_engine_log_sha256": "30914ab4c3d284b9e3ba1b0a7fc7f2d3cfedbdb6ae27830dda4e4f60caa5d8ed",
+    "after": "enormal-graph"
+  }
+}
