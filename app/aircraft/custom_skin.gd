@@ -161,6 +161,15 @@ static func _storage_families(aircraft_id: String) -> Array[String]:
 	return [visual_family]
 
 
+## A missing install directory proves stock inventory is complete without opening archives.
+static func may_have_installed(aircraft_id: String) -> bool:
+	if supports(aircraft_id):
+		for storage_family in _storage_families(aircraft_id):
+			if DirAccess.dir_exists_absolute(_root + storage_family):
+				return true
+	return false
+
+
 static func _inventory(aircraft_id: String) -> Dictionary:
 	var paths := {}
 	var visited := 0

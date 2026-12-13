@@ -61,6 +61,79 @@ static func label(vehicle_id: String, skin_id: String) -> String:
 	return ""
 
 
+## Immutable resources the stock finish can request at the current detail level. The builder
+## still owns material copies, node matching and all custom archive validation.
+static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringArray:
+	var family := family_for(vehicle_id)
+	if family.is_empty():
+		return PackedStringArray()
+	var skin := _skin(vehicle_id, skin_id)
+	var paths := {}
+	if skin.has("covering"):
+		paths[str(skin.covering)] = true
+	var recipe := _bindings(family, skin, [])
+	var groups: Array = [recipe.materials]
+	for layer: Dictionary in recipe.nodes:
+		groups.append_array(layer.values())
+	var level := SceneDetail.level()
+	for group: Dictionary in groups:
+		for binding: Dictionary in group.values():
+			if binding.has("spatial_shader"):
+				paths[str(binding.spatial_shader)] = true
+				continue
+			var fields := PackedStringArray(["emission_texture", "metallic_texture"])
+			if level != "low":
+				fields.append_array(["normal_texture", "roughness_texture"])
+			if level in ["high", "extreme"] and binding.get("high_albedo_texture") is String:
+				fields.append("high_albedo_texture")
+			else:
+				fields.append("albedo_texture")
+			for field in fields:
+				if binding.get(field) is String:
+					paths[binding[field]] = true
+	return PackedStringArray(paths.keys())
+
+
+## A skin that has not been chosen may still share some immutable maps with
+## factory paint and every other stock finish. Custom paint starts from factory.
+static func common_resource_paths(vehicle_id: String) -> PackedStringArray:
+	var common := resource_paths(vehicle_id, "")
+	for choice: Dictionary in choices(vehicle_id):
+		if common.is_empty():
+			break
+		if str(choice.id).is_empty():
+			continue
+		var alternate := resource_paths(vehicle_id, str(choice.id))
+		for index in range(common.size() - 1, -1, -1):
+			if common[index] not in alternate:
+				common.remove_at(index)
+	return common
+
+
+static func _bindings(family: String, skin: Dictionary, layers: Array) -> Dictionary:
+	var entry: Dictionary = _vehicles()[family]
+	# Families built by the same generator share one definition (the glow and electric Ugly Stik gear).
+	if entry.has("same_as"):
+		entry = _vehicles().get(str(entry.same_as), {})
+	var bindings: Dictionary = (entry.get("base", {}) as Dictionary).duplicate()
+	_merge_materials(bindings, skin.get("materials", {}))
+	var node_layers: Array[Dictionary] = []
+	# Always-on part finishes (TiN shock shafts, powder-coated springs...). They merge over the material and skin
+	# bindings, so they should set finish (metallic, roughness, coating) rather than colours a skin changes.
+	if entry.has("base_nodes"):
+		node_layers.append(entry.base_nodes)
+	# A skin may give individual parts their own colours (for example shock bodies apart from the chassis).
+	var skin_nodes: Dictionary = skin.get("nodes", {}) if not skin.is_empty() else entry.get("default_nodes", {})
+	if not skin_nodes.is_empty():
+		node_layers.append(skin_nodes)
+	for layer_name: Variant in layers:
+		var layer: Dictionary = entry.get("layers", {}).get(str(layer_name), {})
+		_merge_materials(bindings, layer.get("materials", {}))
+		if layer.has("nodes"):
+			node_layers.append(layer.nodes)
+	return {materials = bindings, nodes = node_layers}
+
+
 ## Apply the vehicle's base fixes and then `skin_id` (an unknown id paints the default) to every mesh under
 ## `root`. `layers` names optional overlays from the vehicle's `layers` (for example the HX-700 "inspection"
 ## colour code); a layer may bind by material name and, under `nodes`, by mesh-node glob ("Brazo_Servo_*") with
@@ -75,11 +148,9 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 	var skin := _skin(vehicle_id, resolved)
 	if family == TimberPaint.FAMILY:
 		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")))
-	var entry: Dictionary = _vehicles()[family]
-	# Families built by the same generator share one definition (the glow and electric Ugly Stik gear).
-	if entry.has("same_as"):
-		entry = _vehicles().get(str(entry.same_as), {})
-	var bindings: Dictionary = (entry.get("base", {}) as Dictionary).duplicate()
+	var recipe := _bindings(family, skin, layers)
+	var bindings: Dictionary = recipe.materials
+	var node_layers: Array = recipe.nodes
 	var covering: ShaderMaterial
 	var stock_covering: Shader
 	# Procedural Extra 300S and P-51D finishes: a skin's `covering` ShaderMaterial replaces every stock finish copy.
@@ -88,22 +159,7 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 				else P51Finish.material(P51Finish.WING, P51Geometry.DATA).shader
 		if skin.has("covering"):
 			covering = load(str(skin.covering)) as ShaderMaterial
-	_merge_materials(bindings, skin.get("materials", {}))
 	var node_lod_bias: Dictionary = skin.get("node_lod_bias", {})
-	var node_layers: Array[Dictionary] = []
-	# Always-on part finishes (TiN shock shafts, powder-coated springs...). They merge over the material and skin
-	# bindings, so they should set finish (metallic, roughness, coating) rather than colours a skin changes.
-	if entry.has("base_nodes"):
-		node_layers.append(entry.base_nodes)
-	# A skin may give individual parts their own colours (for example shock bodies apart from the chassis).
-	var skin_nodes: Dictionary = skin.get("nodes", {}) if not resolved.is_empty() else entry.get("default_nodes", {})
-	if not skin_nodes.is_empty():
-		node_layers.append(skin_nodes)
-	for layer_name: Variant in layers:
-		var layer: Dictionary = entry.get("layers", {}).get(str(layer_name), {})
-		_merge_materials(bindings, layer.get("materials", {}))
-		if layer.has("nodes"):
-			node_layers.append(layer.nodes)
 	var copies := {}
 	var textures := {}
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
