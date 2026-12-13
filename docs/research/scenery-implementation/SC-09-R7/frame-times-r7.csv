@@ -1,0 +1,133 @@
+host,verification_commit,gpu,renderer,output_width,output_height,scale_3d,vsync_mode,tier,camera,samples,draw_calls,primitives,median_ms,p95_ms
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_bench,50,76,113988,46.218,47.285
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_mechanism,50,215,382605,74.54,76.423
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,club_trolley,50,153,263731,51.614,52.403
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_close,50,193,427191,87.27,88.173
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_tail,50,209,342765,89.549,90.874
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,detailed,hangar_bench,50,134,336612,56.608,57.561
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_bench,50,52,79051,45.184,45.933
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_mechanism,50,192,344254,72.952,74.459
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_trolley,50,129,227781,50.447,51.614
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_close,50,167,341753,85.756,87.05
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_tail,50,198,268479,88.667,90.171
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,hangar_bench,50,123,246294,54.524,55.873
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_bench,50,60,102828,45.508,46.547
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_mechanism,50,199,362322,73.916,74.971
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,club_trolley,50,137,249780,51.092,52.381
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_close,50,175,364592,86.22,87.968
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_tail,50,206,291323,89.139,90.618
+Primis · UHD 630,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,standard,hangar_bench,50,131,278245,56.0,56.809
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_bench,50,52,79051,44.969,46.343
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_mechanism,50,192,344254,72.795,74.241
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_trolley,50,129,227781,50.248,51.518
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_close,50,167,341956,85.524,87.282
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_tail,50,198,268682,88.299,90.362
+Primis · UHD 630,512bd849b4f00774f38581ace7ae2a532de755ad,Mesa Intel(R) UHD Graphics 630 (CFL GT2),OpenGL Compatibility,1920,1080,1.0,0,lightweight,hangar_bench,50,123,246497,54.261,55.285
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_bench,50,76,113988,1.11,1.156
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_mechanism,50,215,382605,1.683,1.965
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_trolley,50,153,263731,1.457,1.659
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_close,50,193,427191,1.898,5.272
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_tail,50,209,342765,1.667,2.051
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,hangar_bench,50,134,336612,1.261,1.513
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_bench,50,52,79051,0.988,1.139
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_mechanism,50,192,344254,1.633,1.936
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_trolley,50,129,227781,1.259,1.583
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_close,50,167,341753,1.713,2.08
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_tail,50,198,268479,1.755,7.513
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,hangar_bench,50,123,246294,1.297,1.465
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_bench,50,60,102828,1.026,1.06
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_mechanism,50,199,362322,1.439,1.865
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_trolley,50,137,249780,1.261,1.582
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_close,50,175,364592,2.717,3.067
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_tail,50,206,291323,1.607,2.037
+Devil · RTX 3090,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,hangar_bench,50,131,278245,1.315,1.514
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_bench,50,76,113988,1.123,1.17
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_heli_mechanism,50,215,382605,1.654,1.959
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_trolley,50,153,263731,1.399,1.69
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_close,50,193,427191,4.756,4.996
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,club_waiting_tail,50,209,342765,1.595,1.892
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,detailed,hangar_bench,50,134,336612,1.333,1.544
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_bench,50,52,79051,0.993,1.045
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_heli_mechanism,50,192,344254,1.514,1.885
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_trolley,50,129,227781,1.304,1.54
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_close,50,167,341956,1.738,2.064
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,club_waiting_tail,50,198,268682,1.54,1.841
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,lightweight,hangar_bench,50,123,246497,1.272,1.428
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_bench,50,60,102828,1.036,1.076
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_heli_mechanism,50,199,362322,1.817,2.076
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_trolley,50,137,249780,1.327,1.605
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_close,50,175,364592,2.001,5.209
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,club_waiting_tail,50,206,291323,1.633,2.113
+Devil · RTX 3090,512bd849b4f00774f38581ace7ae2a532de755ad,NVIDIA GeForce RTX 3090,OpenGL Compatibility,1920,1080,1.0,0,standard,hangar_bench,50,131,278245,1.347,1.601
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,club_heli_bench,50,84,134828,3.207,4.149
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,club_heli_mechanism,50,232,407067,4.621,4.989
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,club_trolley,50,175,338811,3.658,4.826
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,club_waiting_close,50,224,495689,5.189,6.222
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,club_waiting_tail,50,228,373649,5.402,6.376
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,detailed,hangar_bench,50,152,402950,3.909,4.717
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,club_heli_bench,50,60,99891,3.125,4.297
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,club_heli_mechanism,50,209,368716,4.525,4.893
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,club_trolley,50,151,302861,3.573,4.629
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,club_waiting_close,50,198,410251,5.48,6.0
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,club_waiting_tail,50,217,299363,5.362,7.101
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,lightweight,hangar_bench,50,141,312632,3.786,4.66
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,club_heli_bench,50,68,123668,3.179,3.926
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,club_heli_mechanism,50,216,386784,4.632,4.991
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,club_trolley,50,159,324860,3.618,4.904
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,club_waiting_close,50,206,433090,5.143,6.311
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,club_waiting_tail,50,225,322207,5.364,6.382
+Uranio · RTX 3060 Ti,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,NVIDIA GeForce RTX 3060 Ti,Vulkan Forward+,1920,1080,1.0,0,standard,hangar_bench,50,149,344583,3.857,5.01
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_bench,50,37,116962,14.197,17.396
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_mechanism,50,135,363751,26.025,26.112
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_trolley,50,76,258698,18.613,21.99
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_close,50,99,423420,30.55,33.924
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_tail,50,156,339102,31.03,37.007
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,hangar_bench,50,64,256112,18.067,22.451
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_bench,50,37,79343,13.95,16.793
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_mechanism,50,136,336227,25.712,25.791
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_trolley,50,76,236319,18.286,22.7
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_close,50,99,352371,30.319,35.358
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_tail,50,156,264816,30.72,37.22
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,hangar_bench,50,64,242271,17.539,20.529
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_bench,50,37,104012,14.091,17.41
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_mechanism,50,135,342965,25.933,26.297
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_trolley,50,76,247526,18.565,23.463
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_close,50,99,370698,30.239,35.327
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_tail,50,156,287660,30.824,39.458
+Ángela · Apple M1,7dc926f5f49951c9b8a106d5e6511ac7fed8dc1a,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,hangar_bench,50,64,250235,18.02,21.239
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_bench,50,37,116962,14.225,17.652
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_mechanism,50,135,363751,26.021,26.308
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_trolley,50,76,258698,18.685,23.814
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_close,50,99,423420,30.597,39.81
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_tail,50,156,339102,30.933,36.79
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,hangar_bench,50,64,256112,18.145,21.034
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_bench,50,37,79343,14.028,16.855
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_mechanism,50,136,336227,25.759,25.98
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_trolley,50,76,236319,18.336,23.04
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_close,50,99,352574,30.342,35.257
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_tail,50,156,265019,30.943,36.67
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,hangar_bench,50,64,242271,17.65,20.591
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_bench,50,37,104012,14.134,17.341
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_mechanism,50,135,342965,25.968,26.218
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_trolley,50,76,247526,18.536,23.164
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_close,50,99,370698,30.312,35.112
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_tail,50,156,287660,30.724,36.552
+Ángela · Apple M1,512bd849b4f00774f38581ace7ae2a532de755ad,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,hangar_bench,50,64,250235,18.074,22.525
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_bench,50,37,116962,14.228,17.581
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_heli_mechanism,50,135,363751,26.254,26.456
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_trolley,50,76,258698,18.728,23.679
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_close,50,99,423420,30.663,37.464
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,club_waiting_tail,50,156,339102,31.137,36.973
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,detailed,hangar_bench,50,64,256112,18.146,21.053
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_bench,50,37,79343,14.022,16.83
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_heli_mechanism,50,136,336227,25.98,26.079
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_trolley,50,76,236319,18.4,23.092
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_close,50,99,352574,30.361,35.426
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,club_waiting_tail,50,156,265019,31.111,36.876
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,lightweight,hangar_bench,50,64,242271,17.669,21.718
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_bench,50,37,104012,14.116,17.34
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_heli_mechanism,50,135,342965,26.228,26.325
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_trolley,50,76,247526,18.637,23.41
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_close,50,99,370698,30.299,35.419
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,club_waiting_tail,50,156,287660,30.938,36.82
+Ángela · Apple M1,f2bbf8aedeef71b4cf31fc108aaba21cb8d9c469,Apple M1 (Apple7),Metal Mobile,2560,1600,1.0,0,standard,hangar_bench,50,64,250235,18.075,21.138
