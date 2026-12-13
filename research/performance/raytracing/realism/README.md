@@ -269,3 +269,7 @@ The [geometry guard](v1-geometry-validation.patch) runs before BLAS creation. On
 Apply [N3](n3-strip-emitters.patch) through the series. Use the N1 project with [the strip probe](n3_strip_probe.gd) and its N1 parent. Run both at 1920×1080 with a fresh `--out=<dir>` per script. The sixth argument of `openrc_rt_set_light_sources` optionally supplies a world-space half-axis per ID. Two float32 words encode the sample count, millimetre extent, quarter-millimetre stop and 12-bit octahedral coordinates. Zero axes preserve discs. Earlier callers retain their three- and five-argument forms.
 
 For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on a fitted Neon RGB installation. Explicit `--rt_apertures=off` wins. The line only changes visibility and withdraws the base highlight in proportion to reflected tape coverage. See [measurements and limits](../../../../docs/research/ray-tracing/VQ-RTL-N3/README.md).
+
+## Ground contacts
+
+Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.

@@ -39,6 +39,7 @@ const SKY_PROCESS_MODE := Sky.PROCESS_MODE_INCREMENTAL
 
 ## VQ-RTL A0: optional Forward+ capture controls. Read once so a flight keeps its initial lighting policy.
 static var sky_experiment := OS.get_environment("OPENRC_RT_SKY")
+static var shaft_experiment := OS.get_environment("OPENRC_RT_SHAFTS") == "on"
 
 # L15d: one active flight environment, like ShaderClock. A global offset also reaches duplicated
 # mown/runway materials. Register lazily before any ground material is rendered.
@@ -901,6 +902,9 @@ static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 ## Apply the trial last, after the appearance, time-of-day and High policies have resolved.
 static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> void:
 	HighGraphics.apply_environment(env)
+	if shaft_experiment:
+		var daylight := float(state.sun_elevation_deg) > 0.0 if _uses_flow_state(lighting) else sun_direction(lighting).y > 0.0
+		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
 	if sky_experiment.is_empty() or not HighGraphics.active() or env.sky == null:
 		return
 	if sky_experiment not in ["color-haze", "color-field", "sky-haze", "sky-field"]:

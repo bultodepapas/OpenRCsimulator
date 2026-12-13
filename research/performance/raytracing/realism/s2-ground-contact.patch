@@ -1,0 +1,39 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 7f91b40..333977b 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5694,5 +5694,5 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 		return;
+ 	}
+-	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | 33554432u | 67108864u | 134217728u | 268435456u | 65536u | 131072u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
++	uint32_t flags = (uint32_t)p_flags & (openrc_rt.surface_table_available ? (3u | 33554432u | 67108864u | 134217728u | 268435456u | 65536u | 131072u | 1073741824u | OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_MATERIAL_TABLE) : 3u);
+ 	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+ 		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD | OPENRC_RT_DEBUG_EDGES);
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 3c0e18b..71f6b7c 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -3877,4 +3877,23 @@ void fragment_shader(in SceneData scene_data) {
+ 						float sscs_shadow = textureLod(sampler2DArray(sscs_buffer, SAMPLER_LINEAR_CLAMP), vec3(screen_uv, sscs_layer), 0.0).r;
+ 
++#if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING)
++						if (sc_openrc_rt_active() && (openrc_rt.debug_flags & 1073741824u) != 0u) {
++							// S2. Only the field receives the short screen term. Use the
++							// projected metre's major axis, matching SSCS traversal.
++							float contact = 0.0;
++							if ((instances.data[instance_index].layer_mask & 0x20000u) != 0u && openrc_rt.enabled != 0u) {
++								vec4 a = projection_matrix * vec4(vertex, 1.0);
++								vec4 b = projection_matrix * vec4(vertex + directional_lights.data[i].direction, 1.0);
++								if (a.w > 0.0 && b.w > 0.0) {
++									vec2 travel = abs(b.xy / b.w - a.xy / a.w) * 0.5 * scene_data.viewport_size;
++									vec2 edge = min(screen_uv, vec2(1.0) - screen_uv) * scene_data.viewport_size;
++									// Shortest preset: 63 taps. Allow for filtering and rounding.
++									contact = smoothstep(66.0, 96.0, max(travel.x, travel.y)) *
++											smoothstep(66.0, 98.0, min(edge.x, edge.y));
++								}
++							}
++							sscs_shadow = mix(1.0, sscs_shadow, contact);
++						}
++#endif
+ 						shadow = min(shadow, sscs_shadow);
+ 					}
