@@ -203,3 +203,15 @@ A full 4× MSAA quad with close normals, view depths and roughness divides the c
 ## Solid-marked cutouts
 
 Add 16777216 to H5 for [the cutout-only trial](h5-solid-cutouts.patch). It reserves the map slots for alpha candidates and limits other edge streams to the first quarter of the existing arena. Solid-marked cards keep mask 1. Missing alpha data keeps them opaque. Run [the MultiMesh fixture](h5_solid_probe.gd) and [the population fixture](h5_person_probe.gd). For the latter copy the two shader files listed in its header to the fixture project. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H5/README.md#solid-marks)
+
+## Fixed irradiance volume
+
+The [volume shader](l5a_volume.glslinc) uses the engine TLAS. Run [the room](l5a_volume_probe.gd) and [the pavilion](l5a_pavilion_probe.gd) in the startup-enabled Vulkan fixture project with separate `--out=<file>.json` results. Include the shader source as text under `res://realism/`. After the normal app import, generate the pavilion in the disposable fixture project with [the mesh script](l5a_pavilion_mesh.gd).
+
+```sh
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/performance/raytracing/realism/l5a_pavilion_mesh.gd" \
+  -- "--out=$FIXTURE_PROJECT/pavilion.res"
+```
+
+The output path must be absolute and unused. [Measurements and residual leaks](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md)
