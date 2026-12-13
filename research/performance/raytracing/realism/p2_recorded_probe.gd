@@ -203,4 +203,9 @@ class Recorded extends "res://main.gd":
 
 
 func _initialize() -> void:
+	# Pattern zero is also the live pattern. Reject the trial before any draw.
+	if not OS.get_environment("OPENRC_RT_FIELD_BUDGET").is_empty():
+		printerr("P2 requires full-rate receivers. Unset OPENRC_RT_FIELD_BUDGET.")
+		quit(2)
+		return
 	root.add_child.call_deferred(Recorded.new())

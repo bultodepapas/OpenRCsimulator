@@ -47,7 +47,8 @@ class SequenceTests(unittest.TestCase):
             validate(self.inputs)
 
     def test_switch_and_scene(self):
-        for key, value in (("quad_azimuth_requested", False), ("seed", "another"), ("msaa4", False),
+        for key, value in (("quad_azimuth_requested", False), ("field_budget", "both"), ("hit_data_requested", True),
+                           ("seed", "another"), ("msaa4", False),
                            ("scale_3d", 0.75)):
             with self.subTest(field=key), self.assertRaises(ValueError):
                 inputs = deepcopy(self.inputs)

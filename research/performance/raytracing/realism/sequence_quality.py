@@ -18,7 +18,8 @@ def validate(reports):
     for index, report in enumerate(reports):
         preset = "balanced" if index else "combined"
         rays = [4, 3, 1] if index else [16, 4, 1]
-        if (report["quad_azimuth_requested"] is not (index == 2) or not report["msaa4"]
+        if (report.get("field_budget", "") != "" or report.get("hit_data_requested", False) is not False
+                or report["quad_azimuth_requested"] is not (index == 2) or not report["msaa4"]
                 or report["scale_3d"] != 1 or not report["seed"] or report["seed"] != reference["seed"]):
             raise ValueError("Expected fixed MSAA, scale and seed with rotation requested only in the last arm")
         args = [a for a in report["arguments"] if not a.startswith("--out=")]
