@@ -6,9 +6,11 @@
 
 Open **Settings → Graphics → Details**. **Parked aircraft** toggles the waiting airplane, shelter fleet, display equipment and their contacts on the next field build. **Club pit detail** selects the mesh tier independently. Automatic maps Low, Medium and High/Extreme to Lightweight, Standard and Detailed respectively. Graphics presets preserve the field switch. For a repeatable view pass `--club_pits_seed=1` after the engine's `--`. Use `--parked_aircraft=off` or `--parked_detail=lightweight` for comparisons.
 
-A visit draws from ten stock fixed-wing aircraft, then draws a paint and cart load independently. The jet fuselage replaces the large parked jet on that visit. The MoonRunner rests on two foam supports. All models have factory colours and two original Club palettes. The glow Stik also has its Honeybee livery. The 36 static airplane mesh resources total 4,189,552 bytes and the eight equipment GLBs total 466,284 bytes before export. The earlier 19.27 MiB of fleet assets remain available for legacy layouts and recordings. [Native reducer and reproducible cook](../../tools/scenery/parked/README.md) · [Equipment generator](../../tools/scenery/bake_pit_equipment.py)
+A visit draws from ten stock fixed-wing aircraft, then draws a paint and cart load independently. The jet fuselage replaces the large parked jet on that visit. The MoonRunner rests on two foam supports. All models have factory colours and two original Club palettes. The glow Stik also has its Honeybee livery. The 36 static airplane resources and eight equipment models add about 4.5 MiB before export. The earlier 19.27 MiB of fleet assets remain available for legacy layouts and recordings. [Native reducer and reproducible cook](../../tools/scenery/parked/README.md) · [Equipment generator](../../tools/scenery/bake_pit_equipment.py)
 
 Explicit scenery files keep their authored layout. Apple Silicon installations carrying a native promotion marker use their qualified obstacle inventory by default. A seeded development run can exercise the new layout there. The native domain still checks the actual inventory at flight start. Workshop additions and performance qualification on target GPUs remain open.
+
+The full inventory stays below 29,300 near triangles on Lightweight and 134,600 on Detailed across both cargoes and every stock airplane and paint. See the [field captures, measured budgets and validation scope](../research/scenery-implementation/SC-09-R3/README.md).
 
 ## Where detail pays off
 

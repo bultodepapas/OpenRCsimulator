@@ -286,3 +286,5 @@ The three-companion Club flight reproduced the qualified 28,800-tick report. All
 A fresh Home flight started the native player and three companion pilots with Normal wind. The three-pilot Club circuit cleared 28,800 ticks in both Normal and Calm. Minimum terrain clearance was 34.46 m in Normal and 34.57 m in Calm. The Calm report matched the previous qualification byte for byte. [Admission and wind checks](2026-12-13-normal-wind-renewal.json)
 
 The Club shell with ambient fireflies and quality-dependent balloon detail also admitted the Normal roster through Home and resolved the direct weather option. [Shell admission checks](2026-12-13-ambient-shell-admission.json)
+
+The Club admitted three companions with either pit trolley load. With scenery seed 1 the three aircraft flew 28,800 ticks with 34.57 m minimum terrain clearance. All nine paired tapes matched. [Club admission and circuit](2026-12-13-club-pits-renewal.json) · [Paired solver replays](../AFC-02/rebinds/2026-12-13-48f390ba-to-f0f6b9d2.json)
