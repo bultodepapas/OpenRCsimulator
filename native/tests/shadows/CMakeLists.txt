@@ -107,3 +107,7 @@ endif()
 add_executable(shadow_cascades cascades.cpp)
 target_link_libraries(shadow_cascades PRIVATE shadow_core)
 add_test(NAME shadow_cascades COMMAND shadow_cascades)
+
+add_executable(shadow_sectors sectors.cpp)
+target_link_libraries(shadow_sectors PRIVATE shadow_core)
+add_test(NAME shadow_sectors COMMAND shadow_sectors)

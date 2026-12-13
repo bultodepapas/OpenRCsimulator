@@ -3,7 +3,7 @@
 #include "tape_io.hpp"
 #include "../stik_check.hpp"
 #include "../flight_pipe.hpp"
-#include "../trial.hpp"
+#include "../sector_check.hpp"
 #include <vulkan/vulkan.hpp>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -226,7 +226,7 @@ constexpr size_t tilePixels = tile.width * tile.height;
 constexpr size_t diagnosticCount = 2 * screen.width * screen.height;
 constexpr size_t sampleCount = tilePixels + 3 * diagnosticCount;
 
-void read_stik(CommandBuffer cmd, Image map, Image diagnostics, Image record, Buffer buffer) {
+void read_full(CommandBuffer cmd, Image map, Image diagnostics, Image record, Buffer buffer) {
     transition(cmd, map, depthAspect, ImageLayout::eDepthStencilReadOnlyOptimal, ImageLayout::eTransferSrcOptimal,
                PipelineStageFlagBits::eFragmentShader, AccessFlagBits::eShaderRead,
                PipelineStageFlagBits::eTransfer, AccessFlagBits::eTransferRead);
@@ -252,6 +252,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool dark = mode == "dark", off = mode == "off" || dark;
+    const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
     if (!glfwInit())
@@ -299,7 +300,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         throw Unavailable("requires a Vulkan 1.3 graphics and present queue with dynamic rendering");
     auto props = gpu.getProperties();
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+              << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;
@@ -345,7 +346,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         if (fault == "allocation")
             throw std::runtime_error("injected depth allocation refusal");
         ImageUsageFlags usage = ImageUsageFlagBits::eSampled;
-        if (model) usage |= ImageUsageFlagBits::eTransferSrc;
+        if (model || sectors) usage |= ImageUsageFlagBits::eTransferSrc;
         map.create(gpu, *device, depth, tile, usage);
         sampler = device->createSamplerUnique({});
         if (split)
@@ -380,7 +381,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     UniqueDeviceMemory memory;
     MeshBatch mesh;
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
-    const auto readBytes = model ? sampleCount*sizeof(float) : sizeof(Readback);
+    const auto readBytes = model || sectors ? sampleCount*sizeof(float) : sizeof(Readback);
     auto buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
     memory = allocate(gpu, *device, device->getBufferMemoryRequirements(*buffer),
                       MemoryPropertyFlagBits::eHostVisible | MemoryPropertyFlagBits::eHostCoherent);
@@ -391,7 +392,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto acquired = device->createSemaphoreUnique({});
     auto done = device->createFenceUnique({});
     Drain drain{*device};
-    std::vector<float> samples(model ? sampleCount : 0);
+    std::vector<float> samples(model || sectors ? sampleCount : 0);
+    SectorCheck sector;
     uint32_t stamp = 0;
     const auto frames = model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
@@ -411,13 +413,16 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 std::swap(mesh,fresh);
             }
         }
-        const auto &frame = model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        if (sectors) sector.arrange(tape,i);
+        const auto &frame = sectors ? sector.eye : model ? empty : tape.frames[i];
+        const uint32_t viewsPerPose = sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
             if (model) mesh.upload(*device, model->frames[i]);
-            const bool actorPass = prepare(trial, projection, frame, model, i, view, ++stamp, mode, fault);
+            ++stamp;
+            const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
+            const bool actorPass = !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
             const bool wing = i != 12 && i != 13;
             glfwPollEvents();
             if (glfwWindowShouldClose(window.get()))
@@ -431,7 +436,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (!off) {
                 auto writeDepth = [&](Target &target, Pipeline pipe, Pass pass) {
                     attachment(cmd, *target.image, true);
-                    const auto count = render(cmd, pipe, *layout, frame, trial.draw, *target.view, {}, pass, model ? &mesh : nullptr);
+                    const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, model ? &mesh : nullptr);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
                                ImageLayout::eDepthStencilReadOnlyOptimal,
                                PipelineStageFlagBits::eEarlyFragmentTests | PipelineStageFlagBits::eLateFragmentTests,
@@ -450,14 +455,14 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             attachment(cmd, *record.image, false);
             attachment(cmd, *diagnostics.image, false);
             attachment(cmd, images[id], false);
-            const unsigned required=model ? 1u : off ? 0u : wing ? 4u : 2u;
+            const unsigned required=sectors ? sector.required : model ? 1u : off ? 0u : wing ? 4u : 2u;
             if (actorDraws != (cascade ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != (cascade ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
             render(cmd, split && !actorPass ? *worldOnly : *eye, *layout, frame, trial.draw, *camera.view,
                    {*views[id], *record.view, *diagnostics.view}, Pass::Eye, model ? &mesh : nullptr);
-            if (model) {
-                read_stik(cmd, *map.image, *diagnostics.image, *record.image, *buffer);
+            if (model || sectors) {
+                read_full(cmd, *map.image, *diagnostics.image, *record.image, *buffer);
             } else {
                 copy(cmd, *record.image, *buffer, trial, 0);
                 copy(cmd, *diagnostics.image, *buffer, trial, 16);
@@ -476,12 +481,16 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("present failed");
             if (device->waitForFences(*done, true, timeout) != Result::eSuccess)
                 throw std::runtime_error("submission timeout");
-            if (model) {
+            if (model || sectors) {
                 auto mapped = device->mapMemory(*memory, 0, readBytes);
                 std::memcpy(samples.data(), mapped, readBytes);
                 device->unmapMemory(*memory);
                 std::span<const float> values(samples);
                 std::cout << "submitted=" << stamp << " image=" << id << " view=" << view;
+                if (sectors) {
+                    sector.compare(view,stamp,values.data()+tilePixels,values.data()+tilePixels+diagnosticCount);
+                    continue;
+                }
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(tilePixels), values.subspan(tilePixels, diagnosticCount),
                               values.subspan(tilePixels + diagnosticCount), directory);
@@ -533,12 +542,15 @@ int main(int argc, char **argv) try {
         run({}, mode, fault, &model, directory);
         return 0;
     }
-    if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
+    if (mode == "sectors") {
+        if (argc > 4 || (argc == 4 && fault != "tap" && fault != "behind")) return 2;
+    } else if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
         (argc > 3 && fault != "readback" && fault != "pipeline" &&
          !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
+        std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|stale or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap]\n";

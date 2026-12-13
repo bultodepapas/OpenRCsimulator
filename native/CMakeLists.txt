@@ -13,7 +13,7 @@ if(NOT APPLE)
     target_link_libraries(scene_v1 PRIVATE OpenSSL::Crypto)
 endif()
 
-add_library(shadow_core STATIC render/shadows/core/cascades.cpp)
+add_library(shadow_core STATIC render/shadows/core/cascades.cpp render/shadows/core/sectors.cpp)
 target_include_directories(shadow_core PUBLIC render/shadows/core)
 target_link_libraries(shadow_core PUBLIC scene_v1)
 

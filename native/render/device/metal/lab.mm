@@ -3,7 +3,7 @@
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
-#include "../trial.hpp"
+#include "../sector_check.hpp"
 #include "../display.hpp"
 #include "tape_io.hpp"
 #include "shaders.hpp"
@@ -161,7 +161,7 @@ struct Host {
     static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
     static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
 
-    Host(const stik::Fixture* model, bool off, bool split, std::string_view fault) {
+    Host(const stik::Fixture* model, bool off, bool split, bool sectors, std::string_view fault) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -187,7 +187,7 @@ struct Host {
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
             if (split) inset = texture(device,MTLPixelFormatDepth32Float,512,512,true);
         }
-        const size_t bytes = model ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
+        const size_t bytes = model || sectors ? recordOffset+pixels*4*sizeof(float) : maxProbes*512;
         readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
         require(readback != nil,"missing readback buffer");
         if (model) mesh.install(device,*model,fault == "wire");
@@ -247,7 +247,7 @@ struct Host {
         return draws;
     }
 
-    void copy(id<MTLCommandBuffer> commands, const Trial& trial) {
+    void copy(id<MTLCommandBuffer> commands, const Trial& trial, bool sectors) {
         auto blit = [commands blitCommandEncoder];
         require(blit != nil,"missing blit encoder");
         auto region = [&](id<MTLTexture> src, int x, int y, unsigned w, unsigned h, size_t offset, size_t pitch) {
@@ -255,7 +255,7 @@ struct Host {
                   sourceSize:MTLSizeMake(w,h,1) toBuffer:readback destinationOffset:offset
                   destinationBytesPerRow:pitch destinationBytesPerImage:pitch*h];
         };
-        if (mesh.vertices) {
+        if (mesh.vertices || sectors) {
             region(map,0,0,side,side,0,side*4);
             region(diagnostic,0,0,width,height,diagnosticOffset,width*8);
             region(record,0,0,width,height,recordOffset,width*16);
@@ -273,6 +273,7 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible, const std::filesystem::path& directory) {
     const bool dark = mode == "dark", off = mode == "off" || dark;
+    const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool split = cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool landing = mode == "landing";
@@ -294,15 +295,20 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
-        require(off || split || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
-        require(fault.empty() || (cascade && (fault=="layer" || fault=="overlap")) || fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
-                (mode == "section" && (fault == "flat" || fault == "frozen")) ||
-                (!off && (fault == "allocation" || (!cascade && fault == "flip") || fault == "depth")),"unknown fault");
+        require(off || split || sectors || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
+        if (sectors)
+            require(fault.empty() || fault=="tap" || fault=="behind","unknown sector fault");
+        else
+            require(fault.empty() || (cascade && (fault=="layer" || fault=="overlap")) ||
+                    fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
+                    (mode == "section" && (fault == "flat" || fault == "frozen")) ||
+                    (!off && (fault == "allocation" || (!cascade && fault == "flip") || fault == "depth")),"unknown fault");
         tape = load_tape(path);
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,fault);
+    Host host(model ? &*model : nullptr,off,split,sectors,fault);
+    SectorCheck sector;
     Window window(host.device,visible);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
@@ -316,29 +322,32 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (host.mesh.shadowCount != model->indices.size())
                 host.mesh.install(host.device,*model,false);
         }
-        const auto& frame = model ? empty : tape.frames[i];
-        const unsigned views = model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        if (sectors) sector.arrange(tape,i);
+        const auto& frame = sectors ? sector.eye : model ? empty : tape.frames[i];
+        const unsigned views = sectors ? 2 : model ? (i == 0 && !landing && !feed ? 10 : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
             stik::View projection{};
-            const bool actor = prepare(trial,projection,frame,model ? &*model : nullptr,i,view,++stamp,mode,fault);
+            ++stamp;
+            const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
+            const bool actor = !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault);
             auto drawable = window.acquire();
             auto commands = [host.queue commandBuffer];
             require(commands != nil,"missing command buffer");
             unsigned worldDraws = 0, actorDraws = 0;
             if (!off) {
-                worldDraws = host.draw(commands,frame,trial.draw,host.map,nil);
+                worldDraws = host.draw(commands,casters,trial.draw,host.map,nil);
                 if (actor) actorDraws = host.draw(commands,frame,trial.draw,host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
-            const unsigned required=model ? 1u : off ? 0u : i==12 || i==13 ? 2u : 4u;
+            const unsigned required=sectors ? sector.required : model ? 1u : off ? 0u : i==12 || i==13 ? 2u : 4u;
             require(actorDraws == (cascade ? required : actor ? 2u : 0u) &&
                     worldDraws+actorDraws == (cascade ? 2*required : required),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
             host.draw(commands,frame,trial.draw,host.camera,visible ? drawable.texture : window.offscreen,actor);
-            host.copy(commands,trial);
+            host.copy(commands,trial,sectors);
             std::future<DisplaySample> receipt;
             const auto drawableID = visible ? drawable.drawableID : 0;
             if (visible) {
@@ -352,7 +361,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             const float* bytes = static_cast<const float*>(host.readback.contents);
             std::cout << "submitted=" << stamp << " view=" << view << " world_draws=" << worldDraws
                       << " actor_draws=" << actorDraws;
-            if (model) {
+            if (sectors) {
+                sector.compare(view,stamp,bytes+Host::diagnosticOffset/4,bytes+Host::recordOffset/4);
+            } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
                 stik::compare(*model,i,projection,stamp,8,{bytes,Host::mapPixels},
                     {bytes+Host::diagnosticOffset/4,Host::pixels*2},
