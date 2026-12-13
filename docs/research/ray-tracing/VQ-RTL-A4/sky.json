@@ -1,0 +1,344 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "captures": {
+    "disabled": {
+      "flags": 1738,
+      "generation": 96,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0709899067878723,
+        0.0714791417121887
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0716052204370499,
+        0.0708655118942261
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "a2ecabec436cc428215f463b1c75ee24aee0f5db58004459e103c4e5b3d73d2b",
+      "green_stddev": 13.42693
+    },
+    "down": {
+      "flags": 1736,
+      "generation": 72,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.1424560546875,
+        0.0
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.1424560546875,
+        0.0
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "d581924c525bc7c39fe78c82d44da7405aab80dc65c2e38ed5480b67950f6942",
+      "green_stddev": 0.0
+    },
+    "filtered": {
+      "flags": 1736,
+      "generation": 88,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0712397545576096,
+        0.071237325668335
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0722856894135475,
+        0.0701910629868507
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "23d1320640deae7f627e160ba233cbe977cf880fe682bbc622b642993e482c72",
+      "green_stddev": 6.43568
+    },
+    "raw": {
+      "flags": 712,
+      "generation": 80,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0709899067878723,
+        0.0714791417121887
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0716052204370499,
+        0.0708655118942261
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "a2ecabec436cc428215f463b1c75ee24aee0f5db58004459e103c4e5b3d73d2b",
+      "green_stddev": 13.42693
+    },
+    "rotated": {
+      "flags": 3784,
+      "generation": 112,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0715093389153481,
+        0.070968896150589
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0712968781590462,
+        0.0711824148893356
+      ],
+      "samples": 16,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "db4868fc0e69a584044a1ec4c0b4babf8292e446fa704a5ba168dec65c7846bb",
+      "green_stddev": 1.70793
+    },
+    "sixteen": {
+      "flags": 1736,
+      "generation": 104,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.071511872112751,
+        0.0709672048687935
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0712977200746536,
+        0.0711824148893356
+      ],
+      "samples": 16,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "8b8b909d7effc11887adbb85c87e78e1208ef6109237c031996c1d873f8a5f29",
+      "green_stddev": 1.70798
+    },
+    "smooth_off": {
+      "flags": 1736,
+      "generation": 120,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0715135633945465,
+        0.070965513586998
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0713002607226372,
+        0.0711790323257446
+      ],
+      "samples": 16,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "7d3e834eace26216981d324613f075185348b5b9ca98969e8b4c3673bdf8c175",
+      "green_stddev": 1.70794
+    },
+    "smooth_on": {
+      "flags": 3784,
+      "generation": 128,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0286957640200853,
+        0.0993962809443474
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0289397984743118,
+        0.0994216278195381
+      ],
+      "samples": 16,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "f98a85053b69e72223f6e45e21a3a472c0f9f3d923b0d93d1a34671a09933769",
+      "green_stddev": 2.48182
+    },
+    "uniform": {
+      "flags": 1736,
+      "generation": 24,
+      "height_m": 12.0,
+      "left": [
+        0.1424560546875,
+        0.1424560546875,
+        0.1424560546875
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.1424560546875,
+        0.1424560546875,
+        0.1424560546875
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "b8dda6b4df2054167f147a6c9bca69690c9e4cf0343304e4dacdf22f977ff81e",
+      "green_stddev": 0.0
+    },
+    "up": {
+      "flags": 1736,
+      "generation": 64,
+      "height_m": 12.0,
+      "left": [
+        0.0,
+        0.0,
+        0.1424560546875
+      ],
+      "range_m": 1.5,
+      "right": [
+        0.0,
+        0.0,
+        0.1424560546875
+      ],
+      "samples": 4,
+      "strength": 1.0,
+      "tint_srgb": "cc3300",
+      "sha256": "f5cf81f70956ea64a2fedae467a268d5123a97f341df5298999072deeedf7713",
+      "green_stddev": 0.0
+    }
+  },
+  "checks": {
+    "left_filtered": {
+      "error": 8.23140144348145e-05,
+      "ok": true,
+      "tolerance": 0.04
+    },
+    "left_ground": {
+      "expected": [
+        0.0,
+        0.1424560546875,
+        0.0
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "left_raw": {
+      "error": 0.0017627477645874,
+      "ok": true,
+      "tolerance": 0.04
+    },
+    "left_rotated": {
+      "error": 0.00197470188140869,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "left_shading": {
+      "ok": true
+    },
+    "left_sixteen": {
+      "error": 0.00199252367019653,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "left_sky": {
+      "expected": [
+        0.0,
+        0.0,
+        0.1424560546875
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "left_smooth_off": {
+      "error": 0.00200438499450684,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "left_withdraw": {
+      "expected": [
+        0.0,
+        0.0709899067878723,
+        0.0714791417121887
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "right_filtered": {
+      "error": 0.00742447376251221,
+      "ok": true,
+      "tolerance": 0.04
+    },
+    "right_ground": {
+      "expected": [
+        0.0,
+        0.1424560546875,
+        0.0
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "right_raw": {
+      "error": 0.0026477575302124,
+      "ok": true,
+      "tolerance": 0.04
+    },
+    "right_rotated": {
+      "error": 0.000483334064483643,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "right_shading": {
+      "ok": true
+    },
+    "right_sixteen": {
+      "error": 0.000489234924316406,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "right_sky": {
+      "expected": [
+        0.0,
+        0.0,
+        0.1424560546875
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    },
+    "right_smooth_off": {
+      "error": 0.000507056713104248,
+      "ok": true,
+      "tolerance": 0.02
+    },
+    "right_withdraw": {
+      "expected": [
+        0.0,
+        0.0716052204370499,
+        0.0708655118942261
+      ],
+      "max_error_relative_to_sky": 0.0,
+      "ok": true
+    }
+  },
+  "engine": "4.8-beta (custom_build)",
+  "errors": [],
+  "format": 1,
+  "ok": true,
+  "step": "VQ-RTL-A4 directional sky and spatial resolve",
+  "driver": "621.40",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "editor_sha256": "0b6e67d9ea10dbbb9b7da820a3c3f830979a1cc875384f787c5ac4ec6b4db049",
+  "region_xywh": [
+    200,
+    200,
+    1400,
+    600
+  ]
+}

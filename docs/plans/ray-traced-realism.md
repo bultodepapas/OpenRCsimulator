@@ -122,7 +122,9 @@ The [L1 reflection and A0–A2 sky fixtures](../research/ray-tracing/VQ-RTL-L1/R
 
 [H4a and L2](../research/ray-tracing/VQ-RTL-L2/README.md) now have a parked field comparison, a reflection reach sweep and a calibrated diffuse fixture. Four diffuse samples show grain. Full-scene validation reported buffer copy hazards in both the control and experimental builds.
 
-**Next flight gate.** Resolve the copy hazards and variable scene membership. Check the wing from below, near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
+[A4 and V1](../research/ray-tracing/VQ-RTL-A4/README.md) add a spatial diffuse filter and carry copy dependencies across graph resets. Uranio reported zero synchronization hazards in the repeated controls. Pinning the Club visit reproduced a complete parked image. Only 446 of 560 instances had lit spans.
+
+**Next flight gate.** Check the cost of the copy dependency with RT off and prioritize missing spans by their visible contribution. Check the wing from below, near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
 
 Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 

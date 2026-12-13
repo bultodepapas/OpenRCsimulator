@@ -372,3 +372,5 @@
 /app/aircraft/guaro3d_twin_porter_geometry.gd text eol=lf
 /app/assets/aircraft/guaro3d-twin-porter/*.import text eol=lf
 /app/data/ground/guaro3d_twin_porter/wheel_profiles.json text eol=lf
+/research/performance/raytracing/realism/a4-diffuse-filter.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/v1-buffer-copy.patch text eol=lf -whitespace

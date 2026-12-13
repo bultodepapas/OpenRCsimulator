@@ -1,0 +1,119 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 8b3558c..b42b62e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5679,6 +5679,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
+ 		if (!(flags & OPENRC_RT_DEBUG_DIRECT_ONLY)) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_DIFFUSE;
++			if (flags & OPENRC_RT_DEBUG_DIFFUSE) {
++				flags |= p_flags & (OPENRC_RT_DEBUG_DIFFUSE_SPATIAL | OPENRC_RT_DEBUG_DIFFUSE_NORMAL);
++			}
+ 		}
+ 	}
+ 	if ((openrc_rt.ubo.debug_flags ^ flags) & (OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_LIT_HITS)) {
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 2db791e..c8ff5ac 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -1055,6 +1055,8 @@ private:
+ 		OPENRC_RT_DEBUG_LIT_HITS = 128,
+ 		OPENRC_RT_DEBUG_DIRECT_ONLY = 256,
+ 		OPENRC_RT_DEBUG_DIFFUSE = 512,
++		OPENRC_RT_DEBUG_DIFFUSE_SPATIAL = 1024,
++		OPENRC_RT_DEBUG_DIFFUSE_NORMAL = 2048,
+ 		OPENRC_RT_EDGE_BUDGET = 16 * 1024 * 1024,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_SPAN_BYTES = OPENRC_RT_SURFACE_CAPACITY * 5 * sizeof(uint32_t),
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index f8eaffd..fc4a69f 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1637,24 +1637,58 @@ vec3 openrc_rt_lit_hit(vec3 position, vec3 normal, float travel, vec3 albedo, ve
+ 	return light;
+ }
+ 
++// L2 spatial control. Keep the ray stream identical on either side of
++// the comparison. Only filter incoming radiance, before receiver albedo.
++bool openrc_rt_diffuse_peer(vec4 a, vec4 b, vec2 da, vec2 db) {
++	return a.w >= 0.0 && b.w >= 0.0 && dot(a.xyz, b.xyz) > 0.985 &&
++			abs(a.w - b.w) <= 0.01 * min(a.w, b.w) &&
++			abs(da.x - db.x) <= 0.25 && abs(da.y - db.y) <= 0.1;
++}
++
++vec3 openrc_rt_resolve_diffuse(vec3 incoming, vec3 normal, float view_distance, vec2 guide) {
++	if ((openrc_rt.debug_flags & (1024u | 2u)) != 1024u || !openrc_rt_quad_complete()) {
++		return incoming;
++	}
++	vec4 key = vec4(normal, gl_HelperInvocation ? -1.0 : view_distance);
++	vec4 h = subgroupQuadSwapHorizontal(key);
++	vec4 v = subgroupQuadSwapVertical(key);
++	vec4 d = subgroupQuadSwapDiagonal(key);
++	vec2 gh = subgroupQuadSwapHorizontal(guide);
++	vec2 gv = subgroupQuadSwapVertical(guide);
++	vec2 gd = subgroupQuadSwapDiagonal(guide);
++	uint peers = (openrc_rt_diffuse_peer(key, h, guide, gh) ? 1u : 0u) |
++			(openrc_rt_diffuse_peer(key, v, guide, gv) ? 2u : 0u) |
++			(openrc_rt_diffuse_peer(key, d, guide, gd) ? 4u : 0u);
++	vec4 sum = openrc_rt_quad_sum(peers, vec4(incoming, 1.0));
++	return sum.xyz / sum.w;
++}
++
+ // Include reflection-only surfaces (field and visible emitters) in this query
+ // without admitting them to the visibility, sun or lamp masks.
+ // Cosine sampling cancels the Lambertian cosine and pi. The returned mean is
+ // irradiance / pi, in the same units as ambient_light before receiver albedo.
+-vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 normal, float view_distance) {
++vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, float view_distance) {
++	// Bias along the geometric face even when shading a smoothed surface.
++	vec3 normal = (openrc_rt.debug_flags & 2048u) != 0u && dot(geometric, shading) > 0.0 ? shading : geometric;
+ 	uint count = min(openrc_rt.ambient_samples, 16u);
+ 	float reach = openrc_rt.ambient_range;
+-	vec3 origin = position + normal * min(0.004 + 0.002 * view_distance, 0.05);
++	vec3 origin = position + geometric * min(0.004 + 0.002 * view_distance, 0.05);
+ 	vec3 tangent = normalize(cross(abs(normal.y) < 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), normal));
+ 	vec3 bitangent = cross(normal, tangent);
+ 	uvec2 pixel = uvec2(gl_FragCoord.xy);
+ 	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ 0x85EBCA6Bu));
+ 	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+ 	vec3 sum = vec3(0.0);
++	vec2 guide = vec2(0.0);
+ 	for (uint k = 0u; k < count; k++) {
+ 		float radius_sq = (float(k) + 0.5) / float(count);
+ 		float angle = float(k) * 2.3999632 + rotation;
+ 		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
++		// A direction under the face contributes zero. Keep it in the
++		// denominator so clipped samples do not brighten tilted normals.
++		if (dot(direction, geometric) <= 0.0) {
++			continue;
++		}
+ 		vec3 radiance = openrc_rt_environment(direction, 0.0);
+ 		rayQueryEXT query;
+ 		rayQueryInitializeEXT(query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_AMBIENT, gl_RayFlagsNoneEXT),
+@@ -1666,6 +1700,7 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 normal, float view_distance)
+ 			uint color = uint(rayQueryGetIntersectionInstanceCustomIndexEXT(query, true));
+ 			vec3 face = openrc_rt_hit_normal(ordinal, primitive, color, mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true)));
+ 			float travel = rayQueryGetIntersectionTEXT(query, true);
++			guide += vec2(1.0, 1.0 - travel / reach);
+ 			vec3 emission = vec3(0.0);
+ 			if (sc_openrc_rt_emission()) {
+ 				uint record = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true);
+@@ -1689,7 +1724,7 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 normal, float view_distance)
+ 		}
+ 		sum += radiance;
+ 	}
+-	return sum / float(count);
++	return openrc_rt_resolve_diffuse(sum / float(count), normal, view_distance, guide / float(count));
+ }
+ #endif
+ 
+@@ -3160,7 +3195,8 @@ void fragment_shader(in SceneData scene_data) {
+ #if defined(OPENRC_RT_QUERY) && defined(OPENRC_RT_SURFACE_TABLE) && !defined(USE_VERTEX_LIGHTING)
+ 		// Blend complete alternatives after the old ambient path has applied AO and SSIL.
+ 		if (openrc_replace_diffuse) {
+-			vec3 incoming = openrc_rt_diffuse_radiance(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance);
++			vec3 incoming = openrc_rt_diffuse_radiance(openrc_rt_receiver_position, openrc_rt_receiver_normal,
++					normalize(mat3(inv_view_matrix) * normal), openrc_rt_receiver_distance);
+ 			ambient_light = mix(ambient_light, incoming * albedo.rgb, openrc_rt.ambient_strength);
+ 		}
+ #endif
