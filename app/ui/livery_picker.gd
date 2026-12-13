@@ -6,6 +6,7 @@ const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const UiTheme = preload("res://ui/ui_theme.gd")
 signal selected(id: String)
+signal save_retry_requested
 signal retry_requested
 signal favorite_changed(id: Variant)
 signal close_requested
@@ -32,6 +33,7 @@ var _current := ""
 var _favorite_id: Variant
 var _choice_labels: Dictionary[int, String] = {}
 var _scroll_body: VBoxContainer
+var _save_retry: Button
 var _preview_status: Label
 var _retry_current := false
 
@@ -118,6 +120,13 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 	_preview_status.name = "PaintPreviewStatus"
 	_preview_status.hide()
 	shell.add_child(_preview_status)
+	_save_retry = Widgets.button("", "", "RetryPaintSave")
+	_save_retry.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_save_retry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_retry.accessibility_live = 2
+	_save_retry.hide()
+	_save_retry.pressed.connect(func() -> void: save_retry_requested.emit())
+	shell.add_child(_save_retry)
 	var footer := HBoxContainer.new()
 	shell.add_child(footer)
 	favorite_button = Widgets.button("", "", "FavoritePaint")
@@ -256,6 +265,7 @@ func _resize() -> void:
 
 func _sync_focus() -> void:
 	var footer: Array[Button] = _skin_actions.duplicate()
+	if _save_retry.visible: footer.append(_save_retry)
 	if not favorite_button.disabled:
 		footer.append(favorite_button)
 	footer.append(cancel_button)
@@ -293,6 +303,20 @@ func set_preview_state(state: String) -> void:
 	if _retry_current != failed and not buttons.is_empty():
 		_retry_current = failed
 		_update_card(_selected_index)
+
+
+## A save retry writes the active settings without trying on a paint or toggling its favorite again.
+func set_save_error(error: Error) -> void:
+	var failed := error != OK
+	var was_visible := _save_retry.visible
+	if failed:
+		_save_retry.text = tr("Could not save settings (error %d).") % error + " " + tr("Retry save")
+		_save_retry.accessibility_name = _save_retry.text
+	elif is_inside_tree() and _save_retry.has_focus() and not buttons.is_empty():
+		buttons[_selected_index].grab_focus()
+	_save_retry.visible = failed
+	if was_visible != failed and is_inside_tree():
+		_sync_focus()
 
 
 func set_favorite(id: Variant) -> void:

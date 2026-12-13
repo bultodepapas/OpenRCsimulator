@@ -7,6 +7,24 @@ const UiDriver := preload("res://tests/ui_driver.gd")
 const CORSAIR := "f4u-corsair-250"
 const CAR := "monster-car-2"
 
+class HeldResources:
+	extends "res://ui/home_preview_resources.gd"
+
+	var delivery := Callable()
+
+	func request(_path: String, callback: Callable) -> void:
+		delivery = callback
+
+	func cancel_for(_owner: Object, _release_resources := true) -> void:
+		delivery = Callable()
+
+	func complete(ok: bool) -> void:
+		var callback := delivery
+		delivery = Callable()
+		if callback.is_valid():
+			callback.call(ok)
+
+
 var _checks := 0
 var _failures := 0
 var _prefs := "user://test_home_skin_favorites_%s.cfg" % OS.get_process_id()
@@ -22,6 +40,7 @@ func _run() -> void:
 	var settings := Preferences.DEFAULTS.duplicate(true)
 	settings.aircraft = CORSAIR
 	settings.check_updates = false
+	settings.first_flight_hint_seen = true
 	settings.time_of_day = "day"
 	settings.random_sky_on_start = false
 	_check("create private settings", Preferences.save_to(_prefs, settings) == OK)
@@ -41,12 +60,32 @@ func _run() -> void:
 	var aircraft_choices: Array = app.home.livery_choices()
 	_check("Corsair gallery names its factory paint", aircraft_choices.size() > 1 and aircraft_choices[0].id == "midnight")
 	picker.buttons[0].pressed.emit()
+	var lock := _prefs + Preferences.PreferencesFile.LOCK_SUFFIX
+	var owns_lock := DirAccess.make_dir_absolute(lock) == OK
+	_check("hold the private settings lock", owns_lock)
+	var favorite_generation: int = app.home_scene._preview_generation
 	picker.favorite_button.pressed.emit()
+	_check("a failed favorite save is actionable inside the gallery", picker._save_retry.is_visible_in_tree()
+		and picker._save_retry.text.contains(tr("Retry save")) and app.preferences.paint_favorites[CORSAIR] == "")
+	app.close_livery_picker()
+	picker = _open_gallery(app)
+	await ui.settle()
+	_check("reopening the gallery retains the save error", picker._save_retry.is_visible_in_tree())
+	if owns_lock:
+		DirAccess.remove_absolute(lock)
+	picker._save_retry.grab_focus()
+	await ui.tap(KEY_ENTER)
+	_check("retry writes the favorite without changing the paint or losing focus", not picker._save_retry.visible
+		and app.home_scene._preview_generation == favorite_generation and picker.buttons[0].has_focus()
+		and Preferences.load_from(_prefs).paint_favorites.get(CORSAIR) == "")
 	picker.buttons[1].pressed.emit()
 	var tried: String = aircraft_choices[1].id
 	_check("trying another paint updates the aircraft", app.home.livery_id == tried and app.home_scene.requested_livery == tried)
-	# The gallery stays active while Home's normal loading/error labels are hidden.
-	# Pick an uncached card and fail just this generation before its scheduled resource callback.
+	# Take ownership of one uncached request so only its real delivery can fail or finish the retry.
+	var resources := HeldResources.new()
+	app.add_child(resources)
+	var broker: Node = app.home_scene.preview_resources
+	app.home_scene.preview_resources = resources
 	var missing_index := 2
 	while aircraft_choices[missing_index].id == first_aircraft_paint:
 		missing_index += 1
@@ -55,7 +94,9 @@ func _run() -> void:
 	_check("pending try-on is visible in the open gallery", picker._preview_status.is_visible_in_tree()
 		and picker._preview_status.text == "Loading aircraft preview…")
 	var generation: int = app.home_scene._preview_generation
-	app.home_scene._preview_resource_ready(false, CORSAIR, failed_paint, generation)
+	var dispatched: bool = await ui.wait_until(func() -> bool: return resources.delivery.is_valid())
+	_check("the selected paint reaches its held loader", dispatched)
+	resources.complete(false)
 	_check("failed paint exposes a retry on its selected card", picker._preview_status.is_visible_in_tree()
 		and picker.buttons[missing_index].accessibility_name.contains(tr("Retry")))
 	app.close_livery_picker()
@@ -71,6 +112,13 @@ func _run() -> void:
 	_check("retry keeps the favorite, preferences and try-on history", app.preferences.paint_favorites[CORSAIR] == ""
 		and FileAccess.get_file_as_bytes(_prefs) == before_retry
 		and FileAccess.get_file_as_bytes(_prefs + ".last-paint-" + CORSAIR) == paint_history)
+	var retried: bool = await ui.wait_until(func() -> bool: return resources.delivery.is_valid())
+	_check("retry reaches the loader again", retried)
+	resources.complete(true)
+	var ready: bool = await ui.wait_until(func() -> bool: return not app.home_scene.preview_pending)
+	_check("successful retry clears only the preview error", ready and not picker._retry_current
+		and not picker._preview_status.visible and app.home_scene.airplane.get("livery", "") == failed_paint)
+	app.home_scene.preview_resources = broker
 	picker.buttons[1].pressed.emit() # Immediate Fly must still use the latest accepted paint.
 	app.close_livery_picker()
 	picker = _open_gallery(app)
