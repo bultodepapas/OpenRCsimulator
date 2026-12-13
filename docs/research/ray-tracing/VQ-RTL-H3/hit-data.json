@@ -1,0 +1,417 @@
+{
+  "app": "7a37d45a3",
+  "editor_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "output": [
+    1920,
+    1080
+  ],
+  "synchronization_errors": 0,
+  "runs": {
+    "nd2-on": {
+      "fixture": "h3_data_probe.gd",
+      "started_utc": "2026-12-13T22:45:52Z",
+      "checks": 27,
+      "report_sha256": "c90cc75817964bc10c38a1f09dac03fa637990dff6703dc1cc7c786d9bba8ccb",
+      "data_enabled": true,
+      "results": {
+        "alpha": {
+          "expected": 0.952195198771832,
+          "measured": 0.952195198771832,
+          "normals": 0,
+          "ok": true,
+          "roughness": 1
+        },
+        "blocked_tilt": {
+          "expected": 0.0,
+          "measured": 2.70521664799987e-05,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "blue": {
+          "expected": 0.0396117537074149,
+          "measured": 0.0396117537074149,
+          "normals": 0,
+          "ok": true,
+          "roughness": 1
+        },
+        "disabled": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "flat": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "gray": {
+          "expected": 0.701530246858265,
+          "measured": 0.701530246858265,
+          "normals": 0,
+          "ok": true,
+          "roughness": 1
+        },
+        "green": {
+          "expected": 0.698206211902035,
+          "measured": 0.698206211902035,
+          "normals": 0,
+          "ok": true,
+          "roughness": 1
+        },
+        "half": {
+          "expected": 1.13125753529678,
+          "measured": 1.1338753750167,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "mirror": {
+          "expected": 0.453589852859612,
+          "measured": 0.458963071135846,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "mirror_z": {
+          "expected": 1.62567108309117,
+          "measured": 1.62327165036814,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "red": {
+          "expected": 0.476677862318482,
+          "measured": 0.476677862318482,
+          "normals": 0,
+          "ok": true,
+          "roughness": 1
+        },
+        "restore": {
+          "expected": 1.14641014714039,
+          "measured": 1.15157389263043,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "restore_exact": {
+          "ok": true
+        },
+        "retire": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_alpha": {
+          "expected": 0.952195198771832,
+          "measured": 0.952195198771832,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_blue": {
+          "expected": 0.0396117537074149,
+          "measured": 0.0396117537074149,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_gray": {
+          "expected": 0.701530246858265,
+          "measured": 0.701530246858265,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_green": {
+          "expected": 0.698206211902035,
+          "measured": 0.698206211902035,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_red": {
+          "expected": 0.476677862318482,
+          "measured": 0.476677862318482,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scale": {
+          "expected": 1.14641014714039,
+          "measured": 1.15157389263043,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "separation": {
+          "ok": true
+        },
+        "swap": {
+          "expected": 0.453589852859612,
+          "measured": 0.458988764655572,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "tilt": {
+          "expected": 1.14641014714039,
+          "measured": 1.15157389263043,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "tilt_y": {
+          "expected": 1.62567108309117,
+          "measured": 1.62779383060851,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        },
+        "triplanar": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "withdraw": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "zero_direct": {
+          "expected": 0.0,
+          "measured": 0.0,
+          "normals": 1,
+          "ok": true,
+          "roughness": 0
+        }
+      }
+    },
+    "nd2-off": {
+      "fixture": "h3_data_probe.gd",
+      "started_utc": "2026-12-13T22:46:28Z",
+      "checks": 27,
+      "report_sha256": "8ce1e8f9aed1c15efe76046ec24192c797d77ed37e87e31435783e923f03e462",
+      "data_enabled": false,
+      "results": {
+        "alpha": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "blocked_tilt": {
+          "expected": 0.0,
+          "measured": 2.70521664799987e-05,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "blue": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "disabled": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "flat": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "gray": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "green": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "half": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "mirror": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "mirror_z": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "red": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "restore": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "restore_exact": {
+          "ok": true
+        },
+        "retire": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_alpha": {
+          "expected": 0.952195198771832,
+          "measured": 0.952195198771832,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_blue": {
+          "expected": 0.0396117537074149,
+          "measured": 0.0396117537074149,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_gray": {
+          "expected": 0.701530246858265,
+          "measured": 0.701530246858265,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_green": {
+          "expected": 0.698206211902035,
+          "measured": 0.698206211902035,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scalar_red": {
+          "expected": 0.476677862318482,
+          "measured": 0.476677862318482,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "scale": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "separation": {
+          "ok": true
+        },
+        "swap": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "tilt": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "tilt_y": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "triplanar": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "withdraw": {
+          "expected": 1.0,
+          "measured": 1.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        },
+        "zero_direct": {
+          "expected": 0.0,
+          "measured": 0.0,
+          "normals": 0,
+          "ok": true,
+          "roughness": 0
+        }
+      }
+    },
+    "nd-layer": {
+      "fixture": "h3_layer_probe.gd",
+      "started_utc": "2026-12-13T22:45:26Z",
+      "checks": 16,
+      "report_sha256": "9d83c006eddf3a0f80467c9fb693068242714e4b5c2ab44b86b6aa664a13750b"
+    },
+    "nd-resp": {
+      "fixture": "h3_response_probe.gd",
+      "started_utc": "2026-12-13T22:45:11Z",
+      "checks": 9,
+      "report_sha256": "c8b72ac2752ec4ed633c17c885b6ff2908af67a16575e6da04b76561343445d4"
+    },
+    "nd-smooth": {
+      "fixture": "h3_smooth_probe.gd",
+      "started_utc": "2026-12-13T22:45:19Z",
+      "checks": 6,
+      "report_sha256": "a14a64a0cee22320d65786468e05d057d3d390f7304b501c7ee92f94e9cee7a3"
+    },
+    "nd-diff": {
+      "fixture": "l2_diffuse_probe.gd",
+      "started_utc": "2026-12-13T22:45:43Z",
+      "checks": 27,
+      "report_sha256": "f8cce2e2e7e3987b5b559401377b2d4d0e2ac6e034d49916f30f0e6bab644e46"
+    }
+  }
+}

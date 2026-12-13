@@ -165,6 +165,12 @@ Use the [baked arrays](#baked-arrays) and a series editor including [layered alb
 
 [The application](../../../../app/render/ray_tracing/hero_layers.gd) pins the current stock Stik and carbon payloads. Recheck the source and both encodings after an intentional art change. The [mirror fixture](h3_layer_probe.gd) uses synthetic layers to isolate colour and address modes. Stage it with L1 and R0b in the imported app and run with `OPENRC_RT_BAKED` set to 0 and 1 in separate processes.
 
+## Hit data maps
+
+Apply [H3 data](h3-hit-data.patch) in series order. Follow [flight albedo layers](#flight-albedo-layers) with `OPENRC_RT_HIT_NORMALS=1` and `OPENRC_RT_HIT_DATA=1`. The extra two descriptors are compiled only when baked arrays and the new switch are active. The first valid linear 2D view wins for each role. Unsupported or excess normal maps retain the previous shading normal. Missing roughness maps retain the mapped-material fallback. No data slot displaces a colour slot.
+
+For [the mirror check](h3_data_probe.gd) use the L1 setup and retain [scalar response](h3_response_probe.gd) next to the script. Enable all three environment switches including `OPENRC_RT_BAKED=1`. Repeat with only `OPENRC_RT_HIT_DATA` unset. Require all 27 checks per arm. Inspect `normal_map_instances` and `roughness_map_instances` in the renderer status. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#live-normal-and-roughness-maps)
+
 ## Reflected shading normals
 
 Append [the hit-normal patch](h3-hit-normals.patch) in series order. Start the process with `OPENRC_RT_HIT_NORMALS=1` and the combined arm. Run [the normal check](h3_smooth_probe.gd) beside L1 with the switch both off and on. Mapped opaque records use a spare bit above the material flags. Terrain, cutouts and absent attributes retain the face. Both indirect diffuse hits and reflections interpolate octahedral corner normals with committed barycentrics. The inverse transpose handles nonuniform scale. Degenerate and back-facing results revert to the face, which still owns the horizon test and shadow origin. Inspect `smooth_hit_instances` after publication.
@@ -360,6 +366,14 @@ Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pas
 With [the sampling patch](l6a-quad-azimuth.patch), set `OPENRC_RT_QUAD_AZIMUTH=1` before starting a [balanced flight](#flight-comparisons). Omit the switch for the original 4/3/1 sequence. Only filtered, fixed-frame three-ray diffuse with 4× MSAA and quad sampling allowed uses the new sequence. The four-ray combined path is unchanged.
 
 Capture both passes over the same views. Compare with `python3 pass_flip.py --ppd 60 --balanced-pair HIGH ORIGINAL ROTATED`, using 16/4/1 for HIGH. For the Club cost tape use the same environment on Off and combined with `--rt_samples=4 --rt_ambient=3` and analyse with `viewport_cost.py --reduced --ambient 3`. [Evidence](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths)
+
+## Field sampling
+
+[The field experiment](l6a-field-budget.patch) specializes the consolidated ground shader in a combined High run with 4× MSAA and sample frame zero. Set `OPENRC_RT_FIELD_BUDGET=sun` to test four solar samples, `both` to also test two diffuse directions, or `mask` for a coverage diagnostic. Omit it for the control. All four launches need the same editor. The green interior identifies eligible fragments and the red interior identifies rejected ground. Water, aircraft and the lake bed keep their own shaders. Coverage of a primitive cannot certify every resolved silhouette.
+
+Use the [Club tape settings](#paired-gpu-cost) at noon and 14 m. Run the main scene under the guarded fixture runner with Vulkan validation, naming each image `stik.png` in its own output directory. Compare with `python3 field_quality.py CONTROL MASK SUN BOTH` using NumPy, Pillow and flip-evaluator 1.7. Repeat with `--lake_target=level` at 08:00, still at 1080p. Add `--lake` to the comparison to require byte-identical RGB. Keep the MSAA, exposure and tone curve unchanged. The diagnostic uses exact post-tonemap interior codes at noon and leaves blended edges unclassified.
+
+For timing, launch both arms with the selected budget. Use `viewport_cost.py --club --field-budget sun` or `both` with three alternating pairs. This measures total viewport cost over Off. Confirm coverage in the matching camera and binary before interpreting the cost. Check a separate Full control before attributing a saving to this option.
 
 ## Live flight
 
