@@ -1,0 +1,282 @@
+// VQ-04b-S05 Q03. Opaque, fixed-pose, parallel rays on a flat receiver.
+// The visible primary remains frozen when toggling an individual blocker.
+#include "../../render/device/phase_grid.hpp"
+#include "tape_io.hpp"
+#include <iostream>
+#include <sstream>
+#include <string_view>
+#include <vector>
+
+using namespace shadows::stik;
+using namespace shadows::stik::phases;
+namespace {
+constexpr int width=1920, height=1080;
+constexpr double pixel=3.6/width;
+constexpr unsigned other=16, eye=32;
+struct Sun { double x,y; bool alongZ; };
+// Each camera tracks its part's ground footprint by an integer translation.
+// The crop is always centered in that camera's 1920 x 1080 output.
+struct Crop { int cameraX,cameraY,w,h; };
+struct Trial { int lift,degrees; Sun sun; double dy; std::array<Crop,4> crops; };
+struct Mask {
+    int w,h;
+    std::vector<unsigned char> samples;
+    Mask(int w,int h) : w(w),h(h),samples(w*h) {}
+};
+
+// Ray/triangle intersection in the plane perpendicular to the query.
+// Include back faces only on authored double-sided surfaces. With the whole
+// aircraft on or above the receiver, any upstream hit is sufficient.
+template<class Project>
+Mask trace(const Asset& asset,const std::vector<Vertex>& vertices,const std::array<unsigned,4>& first,
+           int w,int h,bool camera,Project project) {
+    Mask out(w,h);
+    std::vector<Point> points;
+    points.reserve(vertices.size());
+    for (auto p:vertices) points.push_back(project(p));
+    auto edge=[](Point a,Point b,double x,double y) {
+        const double q=(b.u-a.u)*(y-a.v)-(b.v-a.v)*(x-a.u);
+        return q>0 || (q==0 && (a.v>b.v || (a.v==b.v && a.u<b.u)));
+    };
+    const auto idx=asset.indices();
+    for (auto s:asset.surfaces()) for (unsigned k=s.first;k<s.first+s.count;k+=3) {
+        auto a=points[idx[k]],b=points[idx[k+1]],c=points[idx[k+2]];
+        const int left=std::max(0,int(std::floor(std::min({a.u,b.u,c.u}))));
+        const int right=std::min(w-1,int(std::floor(std::max({a.u,b.u,c.u}))));
+        const int top=std::max(0,int(std::floor(std::min({a.v,b.v,c.v}))));
+        const int bottom=std::min(h-1,int(std::floor(std::max({a.v,b.v,c.v}))));
+        if (left>right || top>bottom) continue;
+        const double det=(b.u-a.u)*(c.v-a.v)-(c.u-a.u)*(b.v-a.v);
+        if (det==0 || (det<0 && !s.twoSided)) continue;
+        if (det<0) std::swap(b,c);
+        unsigned bit=camera ? eye : other;
+        if (!camera) for (unsigned r=0;r<first.size();++r)
+            if (k>=first[r] && k<first[r]+features[r].count) bit=1u<<r;
+        for (int y=top;y<=bottom;++y) for (int x=left;x<=right;++x)
+            if (edge(a,b,x+.5,y+.5) && edge(b,c,x+.5,y+.5) && edge(c,a,x+.5,y+.5))
+                out.samples[y*w+x]|=bit;
+    }
+    return out;
+}
+
+struct Scene {
+    Asset asset;
+    std::vector<Vertex> vertices;
+    std::array<unsigned,4> first;
+    std::vector<Trial> cases;
+    explicit Scene(const char* path) : asset(path) {
+        asset.positions({},vertices);
+        double minY=0;
+        for (auto p:vertices) minY=std::min(minY,double(p.y));
+        for (unsigned i=0;i<4;++i) {
+            const auto f=features[i];
+            const auto s=asset.surfaces()[f.surface];
+            require(s.count==f.size && s.count>=f.offset+f.count,"wrong contact roster");
+            first[i]=s.first+f.offset;
+        }
+        constexpr std::pair<int,bool> lights[]{{90,false},{2,false},{5,false},{12,false},{30,false},{5,true}};
+        for (auto [degrees,alongZ]:lights) for (int lift:{0,20,100,500}) {
+            const double a=degrees*std::numbers::pi/180;
+            const Sun sun{degrees==90?0:std::cos(a),std::sin(a),alongZ};
+            Trial trial{lift,degrees,sun,lift*.001-minY,{}};
+            for (unsigned i=0;i<4;++i) {
+                double x0=1e6,x1=-1e6,y0=1e6,y1=-1e6;
+                for (unsigned k=first[i];k<first[i]+features[i].count;++k) {
+                    const auto p=vertices[asset.indices()[k]];
+                    const auto shift=(p.y+trial.dy)*sun.x/sun.y;
+                    const auto x=(p.x-(sun.alongZ?0:shift))/pixel,y=.6*(p.z-(sun.alongZ?shift:0))/pixel;
+                    x0=std::min(x0,x); x1=std::max(x1,x); y0=std::min(y0,y); y1=std::max(y1,y);
+                }
+                // Track by whole pixels. Include the largest nearest-cell radius
+                // at either grid rotation and two extra pixels at each edge.
+                const int w=2*int(std::ceil((x1-x0)*.5+.012/(pixel*sun.y)+3));
+                const int h=2*int(std::ceil((y1-y0)*.5+.012/(pixel*(sun.alongZ?sun.y:1))+3));
+                require(w<=width && h<=height,"clipped contact crop");
+                trial.crops[i]={int(std::round((x0+x1)*.5)),int(std::round((y0+y1)*.5)),w,h};
+            }
+            cases.push_back(trial);
+        }
+    }
+
+    std::string manifest(bool alongZ) const {
+        std::ostringstream text;
+        text<<Asset::digest<<" Q03v1 1920 1080 3.6 eye_0.6_0.8 ground_min_y uniform4_8_12 "<<(alongZ?"+Z":"+X")
+            <<" 3m256 3m512 2m1024 0deg 45deg center\n";
+        for (unsigned i=0;i<4;++i)
+            text<<features[i].name<<" "<<first[i]<<" "<<features[i].count<<"\n";
+        for (const auto& t:cases) if (t.sun.alongZ==alongZ) for (auto c:t.crops)
+            text<<t.degrees<<" "<<t.lift<<" "<<c.cameraX<<" "<<c.cameraY<<" "<<c.w<<" "<<c.h<<"\n";
+        return text.str();
+    }
+};
+
+// Independent 3D ray check on the same ground sample. The mask records
+// every upstream owner, even behind a closer blocker.
+struct Vec { double x,y,z; };
+Vec cross(Vec a,Vec b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
+double dot(Vec a,Vec b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+Vec operator-(Vec a,Vec b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
+unsigned cast(const Scene& scene,Vec origin,Vec direction) {
+    auto point=[&](unsigned k) {
+        const auto p=scene.vertices[scene.asset.indices()[k]];
+        return Vec{p.x,p.y,p.z};
+    };
+    unsigned mask=0;
+    for (auto s:scene.asset.surfaces()) for (unsigned k=s.first;k<s.first+s.count;k+=3) {
+        const auto a=point(k),u=point(k+1)-a,v=point(k+2)-a;
+        const auto h=cross(direction,v);
+        const auto det=dot(u,h);
+        if (det==0 || (det<0 && !s.twoSided)) continue;
+        const auto m=origin-a;
+        const auto x=dot(m,h)/det;
+        if (x<0 || x>1) continue;
+        const auto q=cross(m,u);
+        const auto y=dot(direction,q)/det;
+        if (y<0 || x+y>1 || dot(v,q)/det<=0) continue;
+        unsigned bit=other;
+        for (unsigned r=0;r<4;++r)
+            if (k>=scene.first[r] && k<scene.first[r]+features[r].count) bit=1u<<r;
+        mask|=bit;
+    }
+    return mask;
+}
+
+struct Setup { int size; bool rotated; double pitch; Mask map; };
+Point light(double x,double y,double z,Sun sun,double pitch,bool rotate) {
+    const double u=((sun.alongZ ? z : x)*sun.y-y*sun.x)/pitch;
+    const double v=(sun.alongZ ? -x : z)/pitch;
+    constexpr double q=std::numbers::sqrt2/2;
+    return rotate ? Point{q*(u-v),q*(u+v)} : Point{u,v};
+}
+std::vector<Setup> build(const Scene& scene,const Trial& t) {
+    std::vector<Setup> result;
+    for (int size:{256,512,1024}) for (bool rotate:{false,true}) {
+        const double pitch=(size==1024?2.:3.)/size;
+        auto map=trace(scene.asset,scene.vertices,scene.first,size,size,false,[&](Vertex p){
+            auto q=light(p.x,p.y,p.z,t.sun,pitch,rotate);
+            require(std::max(std::abs(q.u),std::abs(q.v))<size*.5-1,"incomplete contact map");
+            return Point{q.u+size/2,q.v+size/2};
+        });
+        result.push_back({size,rotate,pitch,std::move(map)});
+    }
+    return result;
+}
+
+struct Counts { int reference=0, ambiguous=0, eligible=0, area=0; std::array<int,6> recovered{},extra{},lost{}; };
+Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vector<Setup>& grids) {
+    const auto c=t.crops[feature];
+    const int x0=c.cameraX-c.w/2,y0=c.cameraY-c.h/2;
+    Counts counts;
+    std::vector<int> votes(c.w*c.h);
+    for (int ss:{4,8,12}) {
+        const int w=c.w*ss,h=c.h*ss;
+        auto primary=trace(scene.asset,scene.vertices,scene.first,w,h,true,[&](Vertex p){
+            return Point{(p.x/pixel-x0)*ss,((.6*p.z-.8*(p.y+t.dy))/pixel-y0)*ss};
+        });
+        auto exact=trace(scene.asset,scene.vertices,scene.first,w,h,false,[&](Vertex p){
+            const auto shift=(p.y+t.dy)*t.sun.x/t.sun.y;
+            return Point{((p.x-(t.sun.alongZ?0:shift))/pixel-x0)*ss,
+                         (.6*(p.z-(t.sun.alongZ?shift:0))/pixel-y0)*ss};
+        });
+        if (ss==12) {
+            // Check the centre and, when present, one exclusive sample.
+            auto verify=[&](int k) {
+                const Vec origin{(x0+(k%w+.5)/ss)*pixel,-t.dy,(y0+(k/w+.5)/ss)*pixel/.6};
+                const Vec direction{t.sun.alongZ?0:t.sun.x,t.sun.y,t.sun.alongZ?t.sun.x:0};
+                require(bool(cast(scene,origin,{0,.6,.8}))==bool(primary.samples[k]) &&
+                        cast(scene,origin,direction)==exact.samples[k],"contact ray disagreement");
+            };
+            verify((h/2)*w+w/2);
+            for (int k=0;k<w*h;++k) if (!primary.samples[k] && exact.samples[k]==(1u<<feature)) {
+                verify(k);
+                break;
+            }
+        }
+        for (int y=0;y<c.h;++y) for (int x=0;x<c.w;++x) {
+            int litChange=0,eligible=0;
+            std::array<int,6> coverage{};
+            for (int j=y*ss;j<(y+1)*ss;++j) for (int i=x*ss;i<(x+1)*ss;++i) {
+                if (primary.samples[j*w+i]) continue;
+                ++eligible;
+                // Removing one blocker matters only if no other part occludes.
+                const bool present=exact.samples[j*w+i]==(1u<<feature);
+                litChange+=present;
+                if (ss!=12) continue;
+                const double u=(x0+(i+.5)/ss)*pixel, v=(y0+(j+.5)/ss)*pixel/.6;
+                for (size_t k=0;k<grids.size();++k) {
+                    const auto& g=grids[k];
+                    const auto p=light(u,-t.dy,v,t.sun,g.pitch,g.rotated);
+                    const int a=int(std::floor(p.u+g.size/2)),b=int(std::floor(p.v+g.size/2));
+                    const bool candidate=a>=0 && a<g.size && b>=0 && b<g.size &&
+                        g.map.samples[b*g.size+a]==(1u<<feature);
+                    coverage[k]+=candidate;
+                    counts.extra[k]+=candidate && !present;
+                    counts.lost[k]+=!candidate && present;
+                }
+            }
+            auto& vote=votes[y*c.w+x];
+            vote+=litChange*2>=ss*ss;
+            if (ss!=12) continue;
+            counts.eligible+=eligible;
+            if (vote!=0 && vote!=3) { ++counts.ambiguous; continue; }
+            counts.reference+=vote==3;
+            if (vote==3) counts.area+=litChange;
+            if (vote==3) for (size_t k=0;k<grids.size();++k)
+                counts.recovered[k]+=coverage[k]*4>=ss*ss;
+        }
+    }
+    return counts;
+}
+} // namespace
+
+int main(int argc,char** argv) try {
+    const bool brief=argc==3 && std::string_view(argv[2])=="--screen";
+    const bool listing=argc==3 && std::string_view(argv[2])=="--manifest";
+    require(argc==2 || brief || listing,"expected Stik asset [--manifest|--screen]");
+    Scene scene(argv[1]);
+    for (bool alongZ:{false,true}) {
+        const auto spec=scene.manifest(alongZ);
+        const auto digest=shadows::sha256({reinterpret_cast<const uint8_t*>(spec.data()),spec.size()});
+        std::cout<<"manifest_sha256="<<digest<<'\n';
+        if (listing) { std::cout<<spec; continue; }
+        require(digest==(alongZ ? "75e5ffd9ed3b9e604a72c825cb8cd928c136a8ce6361d7cbb8b8b9dbbf1f02f7" :
+                "d4297725a7eb4823f0509c24a6ef087d54fdf9671299433153e985d04a43f75b"),"changed contact manifest");
+    }
+    if (listing) return 0;
+    std::array<std::array<unsigned,4>,2> positives{};
+    unsigned rejected=0,unresolved=0;
+    for (const auto& t:scene.cases) {
+        if (brief && !(t.degrees==5 && t.lift==(t.sun.alongZ?100:0))) continue;
+        const auto grids=build(scene,t);
+        for (unsigned i=0;i<4;++i) {
+            if (brief && t.sun.alongZ!=(i==1)) continue;
+            const auto c=score(scene,t,i,grids);
+            if (i==0 && t.degrees==5 && t.lift==0 && !t.sun.alongZ)
+                require(c.reference==225 && !c.ambiguous && c.recovered[2]==0 && c.recovered[4]>=203,
+                        "lost wire control or fine-grid recovery");
+            const bool resolvedArea=c.area>=4*144;
+            positives[t.sun.alongZ][i]+=resolvedArea;
+            for (size_t k=0;k<grids.size();++k) {
+                const bool low=resolvedArea && c.recovered[k]*10<c.reference*9;
+                rejected+=low;
+                unresolved+=!resolvedArea || c.ambiguous>0;
+                std::cout<<"toward="<<(t.sun.alongZ?"Z":"X")<<" sun="<<t.degrees<<" lift_mm="<<t.lift<<" part="<<features[i].name
+                         <<" size="<<grids[k].size<<" grid="<<45*grids[k].rotated
+                         <<" ground_samples="<<c.eligible<<" area_samples="<<c.area<<" reference="<<c.reference<<" ambiguous="<<c.ambiguous
+                         <<" recovered="<<c.recovered[k]<<" lost_samples="<<c.lost[k]<<" extra_samples="<<c.extra[k]<<" reject="<<low<<'\n';
+            }
+        }
+    }
+    require(rejected>0,"missing low-resolution rejection");
+    for (unsigned i=0;i<4;++i)
+        require(positives[i==1][i]>0,"missing directional contact witness");
+    std::cout<<"screen rejected="<<rejected<<" unresolved="<<unresolved;
+    for (int axis=0;axis<2;++axis) {
+        std::cout<<(axis ? " positives_Z=" : " positives_X=");
+        for (auto n:positives[axis]) std::cout<<n<<",";
+    }
+    std::cout<<'\n';
+} catch (const std::exception& e) {
+    std::cerr<<"FAIL "<<e.what()<<'\n';
+    return 1;
+}
