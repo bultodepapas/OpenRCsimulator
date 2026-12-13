@@ -3,6 +3,7 @@
 #include "../../render/device/phase_grid.hpp"
 #include "tape_io.hpp"
 #include "../../render/shadows/core/gear.hpp"
+#include "contact_edge.hpp"
 #include <iostream>
 #include <sstream>
 #include <string_view>
@@ -198,12 +199,15 @@ shadows::core::GearWork refine(const Scene& scene,const Trial& t,Crop c,int ss,M
 
 struct Counts { int reference=0, ambiguous=0, eligible=0, area=0; std::array<int,6> recovered{},extra{},lost{};
     shadows::core::GearWork work; };
-Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vector<Setup>& grids,bool local,shadows::core::GearLimit cap) {
+Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vector<Setup>& grids,bool local,
+             shadows::core::GearLimit cap,shadows::edges::Image* edges=nullptr) {
     const auto c=t.crops[feature];
     const int x0=c.cameraX-c.w/2,y0=c.cameraY-c.h/2;
     Counts counts;
     std::vector<int> votes(c.w*c.h);
-    for (int ss:{4,8,12}) {
+    // The odd grid checks near-threshold edges before the final area count.
+    for (int ss:{4,8,13,12}) {
+        if (ss==13 && !edges) continue;
         const int w=c.w*ss,h=c.h*ss;
         auto primary=trace(scene.asset,scene.vertices,scene.first,w,h,true,[&](Vertex p){
             return Point{(p.x/pixel-x0)*ss,((.6*p.z-.8*(p.y+t.dy))/pixel-y0)*ss};
@@ -265,6 +269,8 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
                     counts.lost[k]+=!candidate && present;
                 }
             }
+            if (edges) edges->sample(x,y,ss,litChange,coverage);
+            if (ss==13) continue;
             auto& vote=votes[y*c.w+x];
             vote+=litChange*2>=ss*ss;
             if (ss!=12) continue;
@@ -278,6 +284,80 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
     }
     return counts;
 }
+
+void checkEdges() {
+    using shadows::edges::Scan;
+    auto trial=[](unsigned candidate) {
+        Scan result;
+        // Stable interval [3,9), projection travels toward increasing indices.
+        result.line(10,[&](int i){return (i>=3 && i<9?15:0) | ((candidate>>i)&1)*16;},16);
+        return result;
+    };
+    const auto limit=trial(0b111100000), excess=trial(0b111000000);
+    require(limit.high==2 && !limit.rejected() && excess.high==3 && excess.rejected(),"gap limit");
+    const auto early=trial(0b111111100), ghost=trial(0b111000010);
+    require(early.low==-1 && ghost.detached && ghost.high==3 && ghost.rejected(),"wrong leading edge");
+    require(trial(0b111011000).split && trial(0).missing && trial(0).rejected(),"lost missing or divided edge");
+    Scan invalid;
+    invalid.line(4,[](int){return 0;},16);
+    invalid.line(4,[](int){return 7;},16);
+    require(invalid.empty==1 && invalid.unstable==1 && !invalid.matched && !invalid.missing,"invalid reference edge");
+    invalid.line(4,[](int i){return i==2?16:0;},16);
+    require(invalid.widened==1 && invalid.rejected(),"missed isolated false shadow");
+    for (int shift:{1,2,3}) {
+        Scan single;
+        single.line(4,[&](int i){return i==0?15:i==shift?16:0;},16);
+        require(single.matched==1 && single.high==shift && !single.missing,"displaced single pixel");
+        single.line(4,[&](int i){return i==0?16:i==shift?15:0;},16);
+        require(single.matched==2 && single.low==-shift && !single.detached,"advanced single pixel");
+    }
+    Scan disjoint;
+    disjoint.line(5,[](int i){return i==0?15:i==2 || i==4?16:0;},16);
+    require(disjoint.unpaired && !disjoint.missing && !disjoint.matched,"ambiguous association");
+}
+
+void tireEdges(const Scene& scene,bool local,bool brief) {
+    unsigned matched=0,missing=0,unresolved=0,rejected=0;
+    for (const auto& t:scene.cases) {
+        if (brief && !(t.degrees==5 && t.lift==0)) continue;
+        const auto grids=build(scene,t);
+        const auto crop=t.crops[3];
+        shadows::edges::Image image(crop.w,crop.h);
+        auto counts=score(scene,t,3,grids,local,{},&image);
+        require(counts.work.complete==local,"wrong tire projection");
+        const auto ambiguous=std::count_if(image.pixels.begin(),image.pixels.end(),
+            [](auto mask){return (mask&15)!=0 && (mask&15)!=15;});
+        for (unsigned k=0;k<grids.size();++k) {
+            const auto result=image.measure(k,t.sun.alongZ,t.degrees==90);
+            const bool enough=image.area>=4*144 && result.stable;
+            const bool gap=enough && result.matched && result.high>2;
+            const bool coverage=result.widened || (enough && (result.missing || result.detached || result.split));
+            const bool reject=gap || coverage;
+            rejected+=reject;
+            unresolved+=!enough || ambiguous || result.unpaired;
+            if (enough) {
+                matched+=result.matched;
+                missing+=result.missing;
+                if (local) require(!reject && !result.unpaired && result.low==0 && result.high==0,"refined tire edge regression");
+            }
+            if (t.degrees==5 && t.lift==0 && !local && k==2) {
+                require(enough && result.high>2 && (!t.sun.alongZ || result.high==22),
+                        "lost tire gap control");
+            }
+            std::cout<<"toward="<<(t.sun.alongZ?"Z":"X")<<" sun="<<t.degrees<<" lift_mm="<<t.lift
+                     <<" size="<<grids[k].size<<" grid="<<45*grids[k].rotated<<" area_samples="<<image.area
+                     <<" ambiguous_px="<<ambiguous<<" empty="<<result.empty<<" unstable="<<result.unstable
+                     <<" unpaired="<<result.unpaired<<" missing="<<result.missing
+                     <<" detached="<<result.detached<<" split="<<result.split<<" widened_px="<<result.widened
+                     <<" extra_samples="<<counts.extra[k]<<" lost_samples="<<counts.lost[k]<<" matched="<<result.matched;
+            if (result.matched) std::cout<<" min_px="<<result.low<<" max_px="<<result.high;
+            std::cout<<" gap_reject="<<gap<<" coverage_reject="<<coverage<<" reject="<<reject<<'\n';
+        }
+    }
+    require(matched && unresolved && (local || (rejected && missing)),"missing tire edge control");
+    std::cout<<"edge_screen local="<<local<<" matched="<<matched<<" missing="<<missing
+             <<" rejected="<<rejected<<" unresolved="<<unresolved<<'\n';
+}
 } // namespace
 
 int main(int argc,char** argv) try {
@@ -285,7 +365,9 @@ int main(int argc,char** argv) try {
     const bool brief=focused || (argc==3 && std::string_view(argv[2])=="--screen");
     const bool listing=argc==3 && std::string_view(argv[2])=="--manifest";
     const bool local=focused || (argc==3 && std::string_view(argv[2])=="--refine");
-    require(argc==2 || brief || listing || local,"expected Stik asset [--manifest|--screen|--refine|--refine-screen]");
+    const bool edgeScreen=argc==3 && std::string_view(argv[2])=="--edge-screen";
+    const bool edges=edgeScreen || (argc==3 && (std::string_view(argv[2])=="--edges" || std::string_view(argv[2])=="--refine-edges"));
+    require(argc==2 || brief || listing || local || edges,"expected Stik asset [--manifest|--screen|--refine|--refine-screen|--edges|--refine-edges|--edge-screen]");
     Scene scene(argv[1]);
     for (bool alongZ:{false,true}) {
         const auto spec=scene.manifest(alongZ);
@@ -296,6 +378,12 @@ int main(int argc,char** argv) try {
                 "d4297725a7eb4823f0509c24a6ef087d54fdf9671299433153e985d04a43f75b"),"changed contact manifest");
     }
     if (listing) return 0;
+    if (edges) {
+        checkEdges();
+        if (edgeScreen) tireEdges(scene,false,true);
+        tireEdges(scene,std::string_view(argv[2])!="--edges",edgeScreen);
+        return 0;
+    }
     std::array<std::array<unsigned,4>,2> positives{};
     unsigned rejected=0,unresolved=0,refined=0,refused=0;
     for (const auto& t:scene.cases) {
