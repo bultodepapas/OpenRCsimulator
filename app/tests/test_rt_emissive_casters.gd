@@ -116,6 +116,17 @@ func _emission(fake: FakeEngine, node: GeometryInstance3D) -> Array:
 	return fake.emissions.get(node.get_instance(), [])
 
 
+func _pulse_updates(fake: FakeEngine, start: int, kit: Node) -> bool:
+	# The fin beacon and both wingtip strobes change at these two clock samples.
+	var pending := {}
+	for lamp in ["strobe_left", "strobe_right", "strobe_dorsal"]:
+		pending[(kit.get_node(lamp) as GeometryInstance3D).get_instance()] = true
+	for call: Array in fake.calls.slice(start):
+		if call[0] != Emissive.EMISSION or not pending.erase(call[1][0]):
+			return false
+	return pending.is_empty()
+
+
 func _test_stock_kit() -> void:
 	var built: Dictionary = Airplane.build(Catalog.DEFAULT_ID)
 	if not built.get("root") is Node3D:
@@ -169,7 +180,7 @@ func _test_stock_kit() -> void:
 	ShaderClock.update(FLASH_S)
 	emissive.update(model, true)
 	var pulse: Array = _emission(fake, strobe)
-	check("N2b: in the pulse frame the strobes emit white; only they are updated", fake.calls.size() - calls == 2
+	check("N2b: white wingtip pulse and fin beacon update together", _pulse_updates(fake, calls, kit)
 		and float(pulse[1]) > 0.0 and (pulse[0] as Color).is_equal_approx(Color8(255, 255, 255)), str(pulse))
 	calls = fake.calls.size()
 	emissive.update(model, true)
@@ -177,7 +188,7 @@ func _test_stock_kit() -> void:
 	ShaderClock.update(BETWEEN_S)
 	emissive.update(model, true)
 	check("N2b: after the pulse the strobes are dark again", float(_emission(fake, strobe)[1]) == 0.0
-		and fake.calls.size() - calls == 2)
+		and _pulse_updates(fake, calls, kit))
 	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": true})
 	emissive.update(model, true)
 	check("N2b: reduced flashes keep the strobe steady, as the bulb", float(_emission(fake, strobe)[1]) > 0.0)
