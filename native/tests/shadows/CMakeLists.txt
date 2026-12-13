@@ -42,3 +42,7 @@ if(SHADOW_LANDING_FIXTURE)
         "$<TARGET_FILE:shadow_tests>" "${SHADOW_LANDING_FIXTURE}" landing)
     add_test(NAME landing_positions COMMAND shadow_tests landing "${SHADOW_LANDING_FIXTURE}")
 endif()
+
+add_executable(shadow_handoff handoff.cpp)
+target_link_libraries(shadow_handoff PRIVATE scene_v1)
+add_test(NAME shadow_handoff COMMAND shadow_handoff)
