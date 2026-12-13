@@ -173,3 +173,7 @@ For a still capture add bit 524288 to the L4 flags. The matched shader uses the 
 ## Static caster audit
 
 Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into a disposable app project, enable scene queries and run at 1920×1080 on the admitted Vulkan device. Supply `--out=<file.json>` in a fresh directory. Require identical submitted actions and images with and without the observer, and rejection of an incomplete row and a corrupted answer. Use `--rt=full --rt_gate_audit=on` in developer runs to check the engine scene's `gate_audit` counters. No counters means that no audit was installed. [Windows result](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md)
+
+## Bounded albedo residency
+
+The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)

@@ -384,3 +384,4 @@
 /research/performance/raytracing/realism/m3b-water-interface.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/e2-gates.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/series text eol=lf
+/research/performance/raytracing/realism/h3-resident-albedos.patch text eol=lf -whitespace
