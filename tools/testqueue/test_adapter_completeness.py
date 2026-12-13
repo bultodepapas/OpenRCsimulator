@@ -42,6 +42,24 @@ class CheckedCompletionTests(unittest.TestCase):
         self.assertEqual(save.call_args.args[0], Path("/owned-attempt/verdict.json"))
         return code, save.call_args.args[1], runner.call_args_list
 
+    def test_publication_partition_is_fixed_and_propagates_collector_failure(self):
+        request = {"preset": "suite", "options": {"headless": False, "argv": []},
+                   "manifest": {"commit": "a" * 40}, "environment": {"OPENRC_TEST_PART": "publication-rebind"}}
+        directory = Path("/owned-attempt")
+        with patch.object(Path, "read_text", side_effect=lambda **kwargs: json.dumps(request)), patch.object(adapter, "inherited", return_value=True), \
+                patch.object(adapter, "prepare_history"), patch.object(adapter, "write_json") as save, \
+                patch("tools.godot.collect_publication_rebind.run_admitted_collection") as collect:
+            collect.return_value = {"manifest_sha256": "verified"}
+            self.assertEqual(adapter.main(directory), 0)
+            collect.assert_called_once_with(directory, "a" * 40)
+            self.assertEqual(save.call_args.args[1]["evidence"], collect.return_value)
+            collect.side_effect = ValueError("incomplete publication manifest")
+            self.assertEqual(adapter.main(directory), 2)
+            self.assertFalse(save.call_args.args[1]["ok"])
+            request["options"]["argv"] = ["--script", "other.gd"]
+            self.assertEqual(adapter.main(directory), 2)
+            self.assertEqual(collect.call_count, 2)
+
     def test_failed_or_incomplete_import_is_not_a_completed_check(self):
         reports = (
             {"ok": False, "complete": True, "reason": "engine_error", "log": "/imports/error.log"},

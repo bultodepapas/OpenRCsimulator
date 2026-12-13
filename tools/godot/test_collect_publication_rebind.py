@@ -3,6 +3,8 @@
 import importlib.util
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,6 +20,30 @@ spec.loader.exec_module(collector)
 
 
 class ReconstructionTest(unittest.TestCase):
+    def test_admitted_collection_rejects_foreign_attempt_before_launch(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            with mock.patch("tools.testqueue.common.inherited", return_value=True), \
+                 mock.patch.dict(os.environ, {"OPENRC_TESTQUEUE_CONTEXT": "mine:secret",
+                                              "OPENRC_TESTQUEUE_ATTEMPT_DIR": str(ROOT / "mine")}), \
+                 mock.patch.object(collector.subprocess, "run") as launch:
+                with self.assertRaisesRegex(ValueError, "granted attempt"):
+                    collector.run_admitted_collection(ROOT / "other", "a" * 40)
+                launch.assert_not_called()
+        finally:
+            sys.path.remove(str(ROOT))
+
+    def test_retention_rejects_an_incomplete_manifest_without_publishing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            out = root / "linux"
+            out.mkdir()
+            (out / "manifest.json").write_text(json.dumps({"format": "openrc-publication-rebind-capture-v1",
+                                                           "platform": "Linux", "runs": {}}))
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                collector.retain_collection(out, root / "receipt", "a" * 40, root / "godot")
+            self.assertFalse((root / "receipt").exists())
+
     def test_canonical_prior_is_exactly_the_qualified_fixture(self):
         receipt = json.loads((ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-12-04-v050.json").read_text())
         self.assertEqual(collector.BASELINE, receipt["candidate_commit"])

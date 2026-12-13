@@ -38,6 +38,26 @@ console executable when diagnosing Godot on Windows, except for the optional
 direct-process [RAM/I/O capture](#process-ram-io-and-storage-pt1h-r4). Standard engine flags are
 documented in the [Godot CLI manual](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html).
 
+## Shaft and weather publication evidence
+
+On an enrolled Windows host, submit the fixed `publication-rebind` partition from a clean
+checkout with the accepted publication revision available in Git history:
+
+```powershell
+$previousPart = $env:OPENRC_TEST_PART
+try {
+    $env:OPENRC_TEST_PART = 'publication-rebind'
+    python tools/testqueue/entry.py suite
+} finally { $env:OPENRC_TEST_PART = $previousPart }
+```
+
+The exclusive suite runs the collector with the snapshot's commit and registered engine.
+Its result identifies the retained `publication-rebind/windows/manifest.json` in the owned
+attempt. Collect the containing directory before normal queue cleanup. Pair it with the Linux
+collection for the strict fixture-packer comparison. Private runners can invoke
+`collect_publication_rebind.py --candidate <commit> --godot <editor> --out tmp/<run>/<platform>`
+directly against the same committed sources.
+
 ## Fixed-brake legacy gate (GP-12)
 
 `test_fixed_gear_brake_input.gd` requires the strict reference runner. After
