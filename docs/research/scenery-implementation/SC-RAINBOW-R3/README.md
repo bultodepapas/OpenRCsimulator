@@ -40,7 +40,18 @@ These are unretouched crops from the isolated 1080p Forward+ fixture. In the tal
 
 The UV field uses the storm texture with its own projection. The three existing curtain masks do not describe a common three-dimensional droplet field. Spatially resolved cloud shadows, transparent-layer ordering, pilot/FPV tracking, depth convergence during pans and GPU cost remain open. Uranio did not respond over SSH, the Primis pool coordinator configuration was unavailable and Ángela's graphical login was locked. The scene has no hardware timing or Retina qualification from this review.
 
-## Reproduce
+## Open the pilot view
+
+On a standalone development host with native flight support, the normal scene accepts the same weather, date and pilot aim as the recorded opportunity. Look above the tree belt to the right of the shower.
+
+```bash
+"$(app/get-godot.sh)" --path app --resolution 1920x1080 --rendering-method mobile res://main.tscn -- \
+  --quick-flight --aircraft=jensen-das-ugly-stik-60 --start=runway --physics-backend=native \
+  --ambient-study=rainbow --weather=calm --sky=distant_storm --date=2026-01-21 --time-of-day=06:56 \
+  --look_az=330 --look_el=3 --autozoom=0 --scene_detail=low --lake=off --landscape-upgrade=off
+```
+
+## Reproduce the matched captures
 
 Use a checked-out, imported project with the pinned engine and an installed native kernel suitable for the host. These Bash commands target an unenrolled Linux development host with a Vulkan display. For shared hardware follow [host admission](../../../../tools/testqueue/README.md). Use a fresh scratch directory. The optional old-material comparison expands the previous shader include from the identified Git revision.
 
