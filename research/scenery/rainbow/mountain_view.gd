@@ -14,6 +14,7 @@ const Preferences := preload("res://app_state/preferences.gd")
 const RainModel := preload("res://render/lens/rain_model.gd")
 const Ridges := preload("res://render/landscape_upgrade/ridges.gd")
 const TreeLine := preload("res://render/treeline.gd")
+const ViewportColor := preload("res://render/viewport_color.gd")
 const World := preload("res://render/world/world.gd")
 
 const SOLAR_ARGS := ["--date=2026-02-15", "--time=12:12", "--lat=62", "--lon=0", "--utc_offset=0"]
@@ -154,7 +155,7 @@ func _render(output: String) -> void:
 		resolution=[wet.get_width(), wet.get_height()], vertical_fov=camera.fov,
 		camera=var_to_str(camera.global_transform), renderer=RenderingServer.get_current_rendering_method(),
 		adapter=RenderingServer.get_video_adapter_name(), engine=Engine.get_version_info().string,
-		exposure=env.tonemap_exposure, sun=var_to_str(sun), field=field.id, preset=sky.preset, sky_seed=sky.seed,
+		hdr_2d=root.use_hdr_2d, exposure=env.tonemap_exposure, sun=var_to_str(sun), field=field.id, preset=sky.preset, sky_seed=sky.seed,
 		solar_args=solar_args, wet_seconds=wet_s, dry_seconds=dry_s,
 		pilot_rain_mm_h=RainModel.rate_for_preset(sky.preset), dry_matches_hidden=dry.get_data() == baseline.get_data()
 	}
@@ -226,4 +227,4 @@ func _frame() -> Image:
 	for i in 3:
 		await process_frame
 		await RenderingServer.frame_post_draw
-	return root.get_texture().get_image()
+	return ViewportColor.display_image(root.get_texture().get_image(), root.use_hdr_2d)

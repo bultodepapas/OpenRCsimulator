@@ -10,7 +10,7 @@ Alongside the mountain rainbow, the stock Club flight has two developer studies,
 
 ## A classic rainbow over the mountains
 
-In Home, choose **Club field → Time of day → Northern winter noon**. Leave the sky on **Classic**, choose **Calm** and fly. Look north over the runway with the pilot camera zoomed out. With the factory sky seed, distant drops begin to arrive after 64 seconds of simulation. The shower reaches full strength at 88 seconds and has passed by 191 seconds. Future showers vary in timing and strength on screen as the water and cloud cover move. The northern preset uses solar noon on 15 February at 62° N, 25° E. Other daylight selections can produce a bow when sunlight reaches the drops at a visible angle.
+In Home, choose **Club field → Time of day → Northern winter noon**. Leave the sky on **Classic**, choose **Calm** and fly. Look north over the runway with the pilot camera zoomed out. Fair Cumulus gives the colors a darker background. With the factory sky seed, distant drops begin to arrive after 64 seconds of simulation. The shower reaches full strength at 88 seconds and has passed by 191 seconds. Future showers vary in timing and strength on screen as the water and cloud cover move. The northern preset uses solar noon on 15 February at 62° N, 25° E. Other daylight selections can produce a bow when sunlight reaches the drops at a visible angle.
 
 **Settings → Graphics → Details → Mountain rainbow** controls the next flight. Technical launches can use `--time_of_day=winter_noon` and opt out with `--mountain-rainbow=off`. The native visual binding and the Club ridge geometry must be installed.
 
