@@ -36,13 +36,18 @@ done
 ASAN_OPTIONS=detect_leaks=0 "$out/flyby-check" --json > "$out/flyby-checked.json"
 cmp "$out/flyby.json" "$out/flyby-checked.json"
 python3 - "$lab/flyby/Flyby-Study.html" "$out/flyby.json" <<'PYFLY'
-import base64, json, pathlib, sys
+import base64, json, pathlib, sys, wave
 html = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 expected = json.loads(pathlib.Path(sys.argv[2]).read_text())
 data = json.loads(html.split('id="reference" type="application/json">', 1)[1].split("</script>", 1)[0])
-if data != expected or len(base64.b64decode(data["pcm"], validate=True)) != 3 * data["rate"]:
+samples = base64.b64decode(data["pcm"], validate=True)
+if data != expected or len(samples) != 3 * data["rate"]:
     raise SystemExit("Flyby projection or audio drifted from FlybyLab.cpp --json")
-print("Flyby constants and 36000 PCM samples match")
+with wave.open("app/scenery/ambient/passes_pressure.wav", "rb") as clip:
+    if (clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) != (1, 2, data["rate"]) \
+            or clip.readframes(clip.getnframes()) != samples:
+        raise SystemExit("Installed pressure cue drifted from the flyby study")
+print("Flyby constants and all 36000 installed PCM samples match")
 PYFLY
 "$out/fireflies" --json > "$out/fireflies.json"
 python3 "$lab/fireflies/check.py" "$out/fireflies.json"

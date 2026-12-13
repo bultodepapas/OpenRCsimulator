@@ -194,7 +194,7 @@ func _fail(reason: String) -> bool:
 
 func _on_tick(tick: int, _time: float, _state: PackedFloat64Array, _loads: PackedFloat64Array,
 		_inputs: PackedFloat64Array, _aux: PackedFloat64Array) -> void:
-	if _native == null or tick == _observed:
+	if not is_inside_tree() or _native == null or tick == _observed:
 		return
 	if tick != _observed + 1:
 		_fail("accepted tick gap")

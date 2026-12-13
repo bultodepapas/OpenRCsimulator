@@ -28,6 +28,13 @@ func run() -> void:
 	if owner != null:
 		check(flight.session.stage_backend_identity().get("backend") == "native", "selected native backend")
 		check(owner.submitted_draws == 1, "initial prime submits one triangle")
+		var allowance: int = owner._spare
+		owner._spare = 0
+		flight._present_ambient()
+		check(owner.submitted_draws == 0 and not owner.visible, "zero allowance withdraws the primary witness")
+		owner._spare = allowance
+		flight._present_ambient()
+		check(owner.submitted_draws == 1 and owner.visible, "restoring the allowance redraws the held tick")
 		flight.session.sim.set_process(false)
 		flight.session.sim.set_physics_process(false)
 		flight.session.input_enabled = false
@@ -37,6 +44,13 @@ func run() -> void:
 			flight.session.sim.step()
 		flight._present_ambient()
 		check(owner._committed == tick + 12 and owner.submitted_draws == 1, "accepted batch and live witness")
+		var held_fraction: float = owner._fraction
+		flight.session.hold("ambient_witness")
+		owner.invalidate_view()
+		flight._present_ambient()
+		check(owner._fraction == held_fraction and owner.submitted_draws == 1,
+			"view edit during a hold preserves the accepted picture")
+		flight.session.release("ambient_witness")
 		var stamp: int = owner._generation
 		var rejected: Dictionary = flight.restore_checkpoint({})
 		check(not rejected.ok and stamp == owner._generation, "rejected restore retains epoch")
