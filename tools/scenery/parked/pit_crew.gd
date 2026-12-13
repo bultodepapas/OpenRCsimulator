@@ -53,6 +53,13 @@ func _initialize() -> void:
 				pos.append(a[Mesh.ARRAY_VERTEX][index])
 				nrm.append((xf.basis * a[Mesh.ARRAY_NORMAL][index]).normalized())
 				col.append(colors[index])
+			# A collapse can move a smooth corner past the face horizon. Cell
+			# normals must agree with the clockwise side of each surviving face.
+			for i in range(0, pos.size(), 3):
+				var face := (pos[i + 2] - pos[i]).cross(pos[i + 1] - pos[i])
+				if face.length_squared() < 1e-12: continue
+				for j in range(i, i + 3):
+					if face.dot(nrm[j]) <= 0.0: nrm[j] = face.normalized()
 			crew.poses[key] = {pos = pos, nrm = nrm, col = col}
 			print(key, " ", pos.size()/3, " triangles")
 	if ResourceSaver.save(crew, Crew.PATH, ResourceSaver.FLAG_COMPRESS) != OK:

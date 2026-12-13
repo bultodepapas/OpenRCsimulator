@@ -32,6 +32,7 @@ func _initialize() -> void:
 		return
 	var layout := Pits.selection(true, "clearance")
 	_check_shelter_tiers(field, source, layout)
+	_check_static_crew()
 	var identities := {}
 	for cargo: String in ["blimp", "fuselage"]:
 		layout.cargo = cargo
@@ -101,10 +102,33 @@ func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Diction
 		if tier == "standard": medium_bias = bias
 		if tier == "detailed": check(bias > medium_bias and medium_bias > 0, "High retains finer crew LOD")
 		root.free()
+		check(not ResourceLoader.has_cached(Scenery.PitCrew.PATH), "released static outfit arrays " + tier)
 	var disabled := Pits.apply(source, Pits.selection(false))
 	var empty := Scenery.build(field, disabled, {quality = "balanced", theme = "", parked_detail = "detailed"})
 	_check_loaded_tier(empty, "off")
 	empty.free()
+
+
+func _check_static_crew() -> void:
+	var crew := load(Scenery.PitCrew.PATH) as Scenery.PitCrew
+	check(crew != null and crew.poses.size() == 5, "five baked pit outfits")
+	if not crew: return
+	for key: String in crew.poses:
+		var pose: Dictionary = crew.poses[key]
+		var pos: PackedVector3Array = pose.pos
+		var normals: PackedVector3Array = pose.nrm
+		if pos.size() != normals.size() or pos.size() != pose.col.size() or pos.size() % 3 or pos.is_empty():
+			check(false, "incomplete static cell arrays " + key)
+			continue
+		var bounds := AABB(pos[0], Vector3.ZERO)
+		var reversed := 0
+		for i in range(0, pos.size(), 3):
+			var face := (pos[i + 2] - pos[i]).cross(pos[i + 1] - pos[i])
+			for j in range(i, i + 3):
+				bounds = bounds.expand(pos[j])
+				if face.length_squared() >= 1e-12 and face.dot(normals[j]) <= 0.0: reversed += 1
+		check(reversed == 0, "static crew face normals " + key)
+		check(absf(bounds.position.y) < 0.003 and bounds.end.y > 1.5, "grounded crew silhouette " + key)
 
 
 func _check_loaded_tier(root: Node3D, tier: String) -> void:
@@ -114,6 +138,16 @@ func _check_loaded_tier(root: Node3D, tier: String) -> void:
 	if helicopter:
 		var path := Pits.Equipment.mesh_path("heli", tier)
 		check(helicopter.mesh.resource_path.begins_with(path + "::"), "selected helicopter exterior " + tier)
+		for surface in helicopter.mesh.get_surface_count():
+			var source := helicopter.mesh.surface_get_material(surface) as BaseMaterial3D
+			if not source or not source.albedo_texture: continue
+			var paint := helicopter.get_active_material(surface) as BaseMaterial3D
+			if tier == "lightweight":
+				check(paint == source, "Low reuses the imported helicopter paint")
+			else:
+				check(paint != source and paint.albedo_texture == source.albedo_texture and
+					paint.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
+					"oblique bench print shares the source texture " + tier)
 	# The service Stik is always present in an enabled shelter, regardless of the waiting draw.
 	for candidate: String in LIMITS:
 		var path := Pits.Models.mesh_path(Pits.Catalog.DEFAULT_ID, "service", candidate)
