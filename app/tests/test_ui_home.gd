@@ -250,24 +250,24 @@ func _run() -> void:
 			practice_rail.size.x <= 304.5 and horizontal_fit,
 			"viewport=%s rail=%s body=%s page=%s bar=%s" % [root.size, practice_rail.size, scroll.size,
 			practice_page.size, scroll.get_v_scroll_bar().visible])
-		home.natural_random_button.grab_focus()
+		home._page_buttons[2].grab_focus()
 		await ui.settle()
-		await ui.tap(KEY_UP)
+		await ui.tap(KEY_DOWN)
 		_check("Practice keyboard reaches pilot statistics in " + locale,
 			ui.focus_name() == "Statistics" and scroll.get_global_rect().encloses(home.statistics_button.get_global_rect()), ui.focus_name())
-		for action: Button in [home.natural_random_button, home.failures_button, home.trim_practice_button]:
+		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button]:
 			await ui.tap(KEY_DOWN)
 			_check("Practice keyboard reveals %s in %s" % [action.name, locale],
 				ui.focus_name() == action.name and scroll.get_global_rect().encloses(action.get_global_rect()),
 				"focus=%s body=%s action=%s" % [ui.focus_name(), scroll.get_global_rect(), action.get_global_rect()])
 		# The UI gamepad uses the same focus chain, but only after explicit device selection.
 		preload("res://ui/ui_input.gd").set_gamepad(UiDriver.FAKE_DEVICE)
-		home.natural_random_button.grab_focus()
+		home._page_buttons[2].grab_focus()
 		await ui.settle()
-		await ui.joy_button(JOY_BUTTON_DPAD_UP)
+		await ui.joy_button(JOY_BUTTON_DPAD_DOWN)
 		_check("Practice controller reaches pilot statistics in " + locale,
 			ui.focus_name() == "Statistics" and scroll.get_global_rect().encloses(home.statistics_button.get_global_rect()), ui.focus_name())
-		for action: Button in [home.natural_random_button, home.failures_button, home.trim_practice_button]:
+		for action: Button in [home.landing_practice_button, home.natural_random_button, home.failures_button, home.trim_practice_button]:
 			await ui.joy_button(JOY_BUTTON_DPAD_DOWN)
 			_check("Practice controller reveals %s in %s" % [action.name, locale],
 				ui.focus_name() == action.name and scroll.get_global_rect().encloses(action.get_global_rect()),
@@ -334,6 +334,19 @@ func _run() -> void:
 	for frame in 4: await process_frame
 	_check("enlarged text keeps the vehicle list in the rail", not home.is_hangar_shown()
 		and home._pages[1].is_ancestor_of(home._catalog_list) and home._catalog_list.columns == 1)
+	for locale: String in ["es", "fr", "ru"]:
+		TranslationServer.set_locale(locale)
+		home._select_page(2)
+		for frame in 4: await process_frame
+		home.statistics_button.grab_focus()
+		await ui.tap(KEY_DOWN)
+		var landing: Button = home.landing_practice_button
+		_check("200% Practice reveals the full landing action in " + locale,
+			landing.has_focus() and scroll.get_global_rect().encloses(landing.get_global_rect())
+			and home._pages[2].is_ancestor_of(home._fly_caption) and home._fly_caption.is_visible_in_tree()
+			and landing.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
+			and landing.get_theme_font_size("font_size") == UiTheme._font_size(UiTheme.SIZE.button),
+			"focus=%s body=%s landing=%s" % [ui.focus_name(), scroll.get_global_rect(), landing.get_global_rect()])
 	home._select_page(0)
 	UiTheme.text_scale = 1.0
 	home.theme = normal_theme

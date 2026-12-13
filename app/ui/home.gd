@@ -735,16 +735,14 @@ func _init() -> void:
 	statistics_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	statistics_button.pressed.connect(func() -> void: statistics_requested.emit(statistics_button, ""))
 	practice_page.add_child(statistics_button)
-	var practice_row := VBoxContainer.new()
-	practice_row.name = "PracticeActions"
-	practice_row.add_theme_constant_override("separation", 6)
-	practice_page.add_child(practice_row)
 	landing_practice_button = _button("Landing practice", "HomeChoice")
 	landing_practice_button.name = "LandingPractice"
 	landing_practice_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	landing_practice_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	landing_practice_button.custom_minimum_size.y = 42
 	Widgets.mark_row(landing_practice_button, "open")
 	landing_practice_button.pressed.connect(show_landing_briefing)
-	practice_row.add_child(landing_practice_button)
+	practice_page.add_child(landing_practice_button)
 	natural_random_button = _button("Natural Random", "HomeChoice")
 	natural_random_button.name = "NaturalRandom"
 	natural_random_button.alignment = HORIZONTAL_ALIGNMENT_LEFT # UI-33 (UI-30 HN-6): a row that opens a screen
@@ -753,7 +751,7 @@ func _init() -> void:
 	natural_random_button.custom_minimum_size.y = 42
 	natural_random_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	natural_random_button.pressed.connect(func() -> void: natural_random_requested.emit(natural_random_button))
-	practice_row.add_child(natural_random_button)
+	practice_page.add_child(natural_random_button)
 	failures_button = _button("Failure practice", "HomeChoice")
 	failures_button.name = "Failures"
 	failures_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -762,7 +760,7 @@ func _init() -> void:
 	failures_button.custom_minimum_size.y = 42
 	failures_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	failures_button.pressed.connect(func() -> void: failures_requested.emit(failures_button))
-	practice_row.add_child(failures_button)
+	practice_page.add_child(failures_button)
 	failure_summary_label = _label("", "SecondaryLabel", false)
 	failure_summary_label.name = "FailureSummary"
 	failure_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1270,7 +1268,7 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_apply_responsive_layout()
 	_select_page(0)
-	var page_first_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+	var page_first_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 	for index in _page_buttons.size():
 		var tab := _page_buttons[index]
 		tab.focus_neighbor_top = tab.get_path_to(_page_buttons[posmod(index - 1, _page_buttons.size())])
@@ -1334,7 +1332,7 @@ func _select_page(index: int) -> void:
 		primary_action.focus_neighbor_top = primary_action.get_path_to(action_previous)
 		if selected == 0 and not fly_button.disabled:
 			start_button.focus_neighbor_bottom = start_button.get_path_to(fly_button)
-		var first_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+		var first_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 		_page_buttons[selected].focus_neighbor_bottom = _page_buttons[selected].get_path_to(first_controls[selected])
 		# Only a paint row inside the list comes first; the corner paint is reached from FLY (UI-40c).
 		if selected == 1 and _livery_row.get_parent() == _pages[1] and livery_button.is_visible_in_tree():
@@ -1446,7 +1444,7 @@ func _apply_responsive_layout() -> void:
 		_navigation_in_scroll = navigation_in_scroll
 		if restore_navigation_focus:
 			focused.grab_focus()
-		var first_page_controls: Array[Control] = [previous_button, _catalog_focus_target(), natural_random_button]
+		var first_page_controls: Array[Control] = [previous_button, _catalog_focus_target(), statistics_button]
 		for index in _page_buttons.size():
 			_page_buttons[index].focus_neighbor_bottom = _page_buttons[index].get_path_to(first_page_controls[index])
 	_update_livery_row()
@@ -1544,11 +1542,22 @@ func _apply_responsive_layout() -> void:
 	_practice_title.visible = not practice_compact
 	_practice_intro.visible = not practice_compact
 	_pages[2].add_theme_constant_override("separation", 2 if practice_compact else 6)
+	# At enlarged text on short windows, a translated flight summary can leave less
+	# than one action visible. Keep the summary after the Practice actions, before Fly.
+	var caption_parent: Node = _pages[2] if _pages[2].visible and large_text and compact else _primary_actions
+	if _fly_caption.get_parent() != caption_parent:
+		_fly_caption.reparent(caption_parent, false)
+		if caption_parent == _primary_actions:
+			_primary_actions.move_child(_fly_caption, fly_button.get_index())
 	for action: Button in [start_button, landscape_button, _landscape_import_button, wind_button, weather_button,
 		time_button, _details_button]:
 		_set_compact_action_density(action, compact_action_density)
 	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]:
 		_set_compact_action_density(action, practice_compact)
+		if practice_compact:
+			_set_responsive_font(action, 20)
+		else:
+			action.remove_theme_font_size_override("font_size")
 	for button in _nav_buttons:
 		if button.get_parent() != _navigation:
 			continue # UI-40p: Radio & controls sits in the utility row on compact and enlarged-text layouts
