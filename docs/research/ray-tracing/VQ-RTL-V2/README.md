@@ -53,6 +53,20 @@ Use the same frozen captures as above. Assume 60 pixels per degree. Compute FLIP
 
 All six regions move closer to High. These windows and viewing assumptions were chosen after the first captures. This exploratory comparison cannot qualify a preset against an independent reference or measure temporal quality.
 
+## Maximum at the lake
+
+[Timed launches](maximum-lake.json) · [Maximum switch](../VQ-RTL-D7/README.md)
+
+The RTX 3090 repeated the 08:00 lake tape at 2560×1440 with 4× MSAA, using the full research editor through L6a azimuths. Set `OPENRC_RT_MAXIMUM=1` in both processes. Use Off with High and Full with Maximum in alternating pairs. Inspect the results with `viewport_cost.py --lake`. Each launch retained 3,660 tagged draws over 60.98 s after 11 s of warmup. The renderer reported 16/4/1 rays, 166 lit instances and 38 textured instances in Full. Off reported no TLAS or surface table. All six launches emitted eight `OpVectorExtractDynamic` diagnostics each.
+
+| Round | First arm | Paired GPU p95 increase |
+| --- | --- | ---: |
+| 1 | Off | 7.300 ms |
+| 2 | Maximum | 7.620 ms |
+| 3 | Off | 7.433 ms |
+
+The observed engine memory increase was 119,763,520 bytes. Board peaks ranged from 4,717 to 4,718 MiB in Off and 4,765 to 4,766 MiB in Maximum. **Reject Maximum at 1440p on this configuration.** The viewport alone exceeds the 4 ms allowance for added GPU work in all rounds. The 60 fps cap and warm 1080p pacing do not establish headroom here. Keep the saved quality choice and existing fallback policy intact.
+
 ## Real-time chase
 
 [Six reports](live.json) · [Flight procedure](../../../../research/performance/raytracing/realism/README.md#live-flight)
@@ -62,7 +76,7 @@ The Windows RTX 3090 flew the Ugly Stik under trim for 60 measured seconds per r
 | Launch order | Warmup requested (s) | Frames | p95 / p99 (ms) | Longest (ms) | Over 25 ms | Sim / wall |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Maximum, VSync | 10 | 1755 | 34.211 / 38.215 | 849.069 | 1742 | 0.972583 |
-| Maximum, uncoupled | 30 | 3601 | 17.035 / 17.244 | 19.022 | 0 | 0.999970 |
+| Maximum, VSync off | 30 | 3601 | 17.035 / 17.244 | 19.022 | 0 | 0.999970 |
 | Off | 30 | 3562 | 17.065 / 17.355 | 489.497 | 8 | 0.992309 |
 | Rotated balanced | 30 | 3547 | 17.214 / 17.848 | 935.883 | 1 | 0.985369 |
 | Rotated balanced, repeat | 30 | 3601 | 17.016 / 17.211 | 19.023 | 0 | 1.000038 |
