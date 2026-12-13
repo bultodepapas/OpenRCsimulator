@@ -103,6 +103,14 @@ var last_targets: Dictionary = {}
 signal buses_releasing
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED and is_instance_valid(glow_player):
+		# The producer holds the generator playback while the world processes audio.
+		glow_pump.stop()
+		glow_player.stop()
+		_glow_pending_start = true
+
+
 func _enter_tree() -> void:
 	if voices.is_empty():
 		return # Initial configure creates the voices and buses after attachment.

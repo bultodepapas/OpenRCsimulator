@@ -208,6 +208,13 @@ func _test_glow_pause() -> void:
 		and player.volume_db > -80.0 and float(glow.get("gain")) > 0.99,
 		"player=%s gain=%.4f volume_db=%.2f" % [player != null, float(glow.get("gain")),
 			player.volume_db if player != null else -120.0])
+	glow.process_mode = Node.PROCESS_MODE_DISABLED
+	_check("disabling the soundscape retires its glow producer and playback",
+		not glow.glow_pump.stats().running and not player.has_stream_playback())
+	glow.process_mode = Node.PROCESS_MODE_INHERIT
+	glow.update_sound(active, 0.05)
+	_check("reactivating the soundscape restarts the glow producer",
+		glow.glow_pump.stats().running and player.has_stream_playback())
 	var paused := active.duplicate(true)
 	paused.paused = true
 	for _step: int in 7:

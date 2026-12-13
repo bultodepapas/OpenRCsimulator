@@ -236,6 +236,8 @@ func _check_direct_recording_and_failed_save(initial_auto_accept: bool) -> void:
 		"CSV lines=%d" % trace_csv.get_slice_count("\n"))
 	await _wait_final_quit(app)
 	_check("successful close reaches the final quit seam once", app.quit_requests == 1, str(app.quit_requests))
+	_check("glow flight releases its mixer playbacks before Quit",
+		app.last_quit_audio_retirement.get("complete", false), str(app.last_quit_audio_retirement))
 	if not saved_trace_path.is_empty() and FileAccess.file_exists(saved_trace_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_trace_path))
 	var trace_dir := ProjectSettings.globalize_path(SCRATCH_TRACE_DIR)
@@ -522,6 +524,9 @@ func _check_workshop_suspended_recording() -> void:
 		and app._trace_recovery.pending_count() == 0 and app._trace_recovery.discarded_count() == 1
 		and app.quit_requests == 1,
 		"trial=%d retained=%d" % [trial_recorder.stop_calls, retained_recorder.stop_calls])
+
+	_check("Workshop trial releases its mixer playbacks before Quit",
+		app.last_quit_audio_retirement.get("complete", false), str(app.last_quit_audio_retirement))
 
 	# Final quit is mocked above; allow the separate Return workflow to run on this retained fixture.
 	app._quit_audio_pending = false
