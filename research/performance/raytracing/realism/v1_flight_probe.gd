@@ -53,6 +53,10 @@ class Flight extends "res://main.gd":
 		report.engine_sha256 = FileAccess.get_sha256(OS.get_executable_path())
 		report.device = RenderingServer.get_rendering_device().get_device_name()
 		report.arguments = OS.get_cmdline_user_args()
+		report.quad_azimuth_requested = OS.get_environment("OPENRC_RT_QUAD_AZIMUTH") == "1"
+		report.seed = OS.get_environment("OPENRC_CLUB_PITS_SEED")
+		report.msaa4 = get_viewport().msaa_3d == Viewport.MSAA_4X
+		report.scale_3d = get_viewport().scaling_3d_scale
 		var prop_angle := 0.0
 		for tick in _ticks + 1:
 			if tick > 0:
