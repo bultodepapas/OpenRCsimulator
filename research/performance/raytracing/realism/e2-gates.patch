@@ -1,0 +1,92 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 226be44..527988c 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3104,6 +3104,15 @@
+ 				Returns [code]true[/code] if the Forward+ scene shader was built with inline ray queries for the sun's visibility. This requires [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] at startup and a Vulkan device that supports ray queries.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_plan_gates" qualifiers="static">
++			<return type="PackedInt64Array" />
++			<param index="0" name="rows" type="PackedInt64Array" />
++			<param index="1" name="cues_off" type="bool" />
++			<param index="2" name="whole_field" type="bool" />
++			<description>
++				Predicts static caster actions without submitting them. Each row holds the instance ID, base ID, prior marked base ID (zero if absent) and flags (exclusive 1, auto only 2, whole field 4, previous coverage 8, current coverage 16). Returns ordered pairs of instance ID and action (mark 1, set coverage 2, remove coverage -2, unmark -1). Returns a single -1 for an incomplete row.
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_ambient" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="samples" type="int" />
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 0e50013..bd6bd28 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -2251,7 +2251,67 @@ void RenderingServer::get_argument_options(const StringName &p_function, int p_i
+ }
+ #endif
+ 
++// OpenRC E2a. Replay an ordered, value-only static plan without touching
++// Godot objects, the rendering thread, or the live scene's ownership.
++static PackedInt64Array openrc_rt_plan_gates(const PackedInt64Array &p_rows, bool p_cues_off, bool p_whole_field) {
++	enum {
++		EXCLUSIVE = 1,
++		AUTO_ONLY = 2,
++		WHOLE_FIELD = 4,
++		HAD_COVERAGE = 8,
++		USE_COVERAGE = 16,
++		STRIDE = 4,
++	};
++	struct Mark {
++		int64_t base;
++		bool coverage;
++	};
++	HashMap<int64_t, Mark> marks;
++	PackedInt64Array actions;
++	auto emit = [&](int64_t p_instance, int64_t p_action) {
++		actions.push_back(p_instance);
++		actions.push_back(p_action);
++	};
++	if (p_rows.size() % STRIDE != 0) {
++		actions.push_back(-1);
++		return actions;
++	}
++	for (int64_t i = 0; i < p_rows.size(); i += STRIDE) {
++		const int64_t instance = p_rows[i];
++		const int64_t base = p_rows[i + 1];
++		const int64_t previous = p_rows[i + 2];
++		const int64_t flags = p_rows[i + 3];
++		if (instance == 0 || !(flags & (EXCLUSIVE | AUTO_ONLY))) {
++			continue;
++		}
++		// Several entries can refer to one instance. Respect actions already
++		// emitted for that instance in this batch.
++		const Mark *seen = marks.getptr(instance);
++		const Mark prior = seen ? *seen : Mark{ previous, bool(flags & HAD_COVERAGE) };
++		const bool wanted = p_cues_off ? !(flags & AUTO_ONLY) : p_whole_field && (flags & WHOLE_FIELD);
++		if (wanted) {
++			if (base == 0 || prior.base == base) {
++				continue;
++			}
++			emit(instance, 1);
++			if (flags & USE_COVERAGE) {
++				emit(instance, 2);
++			}
++			marks.insert(instance, Mark{ base, bool(flags & USE_COVERAGE) });
++		} else if (prior.base != 0) {
++			if (prior.coverage) {
++				emit(instance, -2);
++			}
++			emit(instance, -1);
++			marks.insert(instance, Mark{ 0, false });
++		}
++	}
++	return actions;
++}
++
+ void RenderingServer::_bind_methods() {
++	ClassDB::bind_static_method("RenderingServer", D_METHOD("openrc_rt_plan_gates", "rows", "cues_off", "whole_field"), &openrc_rt_plan_gates);
++
+ 	BIND_CONSTANT(RSE::NO_INDEX_ARRAY);
+ 	BIND_CONSTANT(RSE::ARRAY_WEIGHTS_SIZE);
+ 	BIND_CONSTANT(RSE::CANVAS_ITEM_Z_MIN);

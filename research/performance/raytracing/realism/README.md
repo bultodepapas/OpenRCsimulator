@@ -167,3 +167,7 @@ Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. 
 Apply [M3b](m3b-water-interface.patch) after S1. The [linear interface fixture](m3b_fresnel_probe.gd) inherits L4. Use the same admitted GPU runner. Compare the independent dielectric values in preflight.py with the two before-tonemap windows.
 
 For a still capture add bit 524288 to the L4 flags. The matched shader uses the RGB channels of a zero-weight irradiance override to carry preweighted screen colour past the lighting and fog stages. Only the lake layer with both shader overrides participates. Use 307400 and 831688 with the covering experiment for the [lake views](#lake-reflections). Compare 08:00, 17:40 and 20:00, the overhead view, and a repeat at 08:00. Check effective flags and the lake's `split_capture` diagnostic. [Results](../../../../docs/research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission)
+
+## Static caster audit
+
+Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into a disposable app project, enable scene queries and run at 1920×1080 on the admitted Vulkan device. Supply `--out=<file.json>` in a fresh directory. Require identical submitted actions and images with and without the observer, and rejection of an incomplete row and a corrupted answer. Use `--rt=full --rt_gate_audit=on` in developer runs to check the engine scene's `gate_audit` counters. No counters means that no audit was installed. [Windows result](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md)
