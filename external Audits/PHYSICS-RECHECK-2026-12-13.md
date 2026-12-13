@@ -1,24 +1,40 @@
 # OpenRC Simulator physics audit · 13 December 2026
 
-**Fourteen additional findings bring the audit to 68.** The [fourth pass](#fourth-pass) adds three priority regressions, ten narrower defects and one measured optimization opportunity. Keep the earlier X-Cell startup yaw, ION R5 throttle-cut drift and Extra 300 EP power-off pause at the front of the repair queue.
+**Start with the ION R5 climb, Vantage Jet brakes and P-51D runway start.** From an ordinary takeoff at 30% throttle, the quad delivers 407 J of thrust work in one second from 353 J at the pack. The jet moves 7.15 m in five seconds with full brakes. The Mustang refuses a headwind start that its own equations can support. [Replay these cases plus the X-Cell and mast checks](#fifth-pass-replay).
 
-[Tested code @ cf96238a](https://github.com/bultodepapas/OpenRCsimulator/tree/cf96238a9d9afb250fcde4867e59e952ec1f3464) · [Changes since 1a9c2ea3](https://github.com/bultodepapas/OpenRCsimulator/compare/1a9c2ea3ef9470c8c6e069a1cfc4713e1e917453...cf96238a9d9afb250fcde4867e59e952ec1f3464) · 118 commits, 509 changed paths. Three independent reviewers traced aircraft, ground vehicles and rotorcraft through their active code paths. SUR-01 appeared in two chapters and counts once. The fourth pass used the same vehicle code on [the report branch](https://github.com/bultodepapas/OpenRCsimulator/commit/e734815ab5753610a6355efa11ff7b3e252cb459). A [comparison with main at 07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/compare/cf96238a9d9afb250fcde4867e59e952ec1f3464...07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) found six later commits with no changes under `app/physics` or `app/sim`. This check covers the vehicle paths in this report. The newer scenery changes were outside the test build.
+The [fifth pass](#three-perspectives) brings the audit to **77 distinct entries**. It adds four high-priority issues, three narrower defects, one modeling limitation and one solver question. D1 gains a pilot-driven reproduction and keeps its original ID. The earlier X-Cell startup yaw, ION R5 throttle-cut drift and Extra 300 EP power-off pause remain open.
+
+[Tested code @ cf96238a](https://github.com/bultodepapas/OpenRCsimulator/tree/cf96238a9d9afb250fcde4867e59e952ec1f3464) · [Changes since 1a9c2ea3](https://github.com/bultodepapas/OpenRCsimulator/compare/1a9c2ea3ef9470c8c6e069a1cfc4713e1e917453...cf96238a9d9afb250fcde4867e59e952ec1f3464) · 118 commits, 509 changed paths. The audit covers fixed-wing aircraft, rotorcraft, the airship, ground vehicles and shared simulation code. SUR-01 counts once. [Latest comparison with main and scope](#three-perspectives).
 
 | Disposition | IDs | Decision |
 |---|---:|---|
 | Fixed¹ | 1 | Close the original CT3 level approaches. Keep the steep-roll geometry question separate. |
-| P1 | 17 | Reproducible issues affecting control, continuity, collisions or energy. Address in the order below. |
-| P2 | 29 | Reproducible issues with narrower conditions, smaller effects or diagnostic consequences. |
-| Model | 15 | Explicit simplifications, legacy behavior or scope decisions. Agree on the expected behavior before changing physics. |
-| Validate | 5 | Missing physical measurements, ambiguous specification or an unproven failure. Keep the test open. |
+| P1 | 21 | Reproducible issues affecting control, continuity, collisions or energy. Use the work order and keep the control cases. |
+| P2 | 32 | Reproducible issues with narrower conditions, smaller effects or diagnostic consequences. |
+| Model | 16 | Explicit simplifications, legacy behavior or scope decisions. Agree on the expected behavior before changing physics. |
+| Validate | 6 | Missing physical measurements, ambiguous specification or an unproven failure. Keep the test open. |
 | Perf | 1 | Reduce redundant lake queries and measure the result on target hardware. |
-| **Total** | **68** | **46 actionable issues, 20 modeling or validation decisions, one optimization opportunity and one bounded fix.** |
+| **Total** | **77** | **53 actionable issues, 22 modeling or validation decisions, one optimization opportunity and one bounded fix.** |
 
 [Repairs and evidence](#what-changed) · [Work order](#work-order) · [Aircraft](#fixed-wing-aircraft-and-radio-controls) · [Helicopter](#x-cell-60-helicopter) · [Quad](#ion-r5-quad) · [Airship](#airship) · [Trucks](#bisonte-mt8-and-monster-car-2) · [Airfield](#shared-airfield-wheels-and-water) · [Weather and propulsion](#weather-propulsion-and-fuel) · [Verification](#verification)
 
+## Three perspectives
+
+**Fifth pass · 9 new entries, including 4 P1 issues.** The strongest new evidence concerns D1, already counted. An ordinary throttle input reaches the energy imbalance. Reproduce it first, then check the jet brakes and headwind start. Correct the isolated X-Cell rotor before touching the controller. Add the mast case to collision tests because it changes which part hits first.
+
+| Review | What failed | Missing check | What to simplify or keep |
+|---|---|---|---|
+| Theoretical physics | [H7 and H8](#x-cell-60-helicopter) give inconsistent force or wake directions. [FW9](#fixed-wing-aircraft-and-radio-controls) adds lateral drift with no transverse inflow. | Rotate the isolated rotor, reverse tail inflow and align airflow with the propeller shaft. | Resolve the lateral sign convention once. Compute crossflow once per wake source and use it consistently across the pieces. Keep the cyclic and power-off controls. |
+| Mathematics | [CT6 and CT7](#collision-and-event-checks) lose real intersections. EV1 can select the third root. | Compare against known geometry and known roots. Refine the interval without changing the physical path. | Use padding to screen candidates. Spend extra work only on uncertain intervals. Smaller tolerances alone cannot recover an unbracketed event. |
+| Practical RC behavior | [WH4 and GP4](#runway-checks) affect rollout and runway availability. FW10 measures an existing gap in low-speed control authority. | Compare brake levels tick by tick, solve idle with wind and measure control increments with power on and off. | Keep the moving-wheel friction limit and valid launch refusals. Share one start calculation between preview and launch. Measure physical response before tuning airframes. |
+
+**What changed since the previous report.** I compared [the tested code with main at 79b4c082](https://github.com/bultodepapas/OpenRCsimulator/compare/cf96238a9d9afb250fcde4867e59e952ec1f3464...79b4c0820b36fe3e265a958ff529f91ee9814262). The 18 intervening commits leave `app/physics`, `app/sim`, the audited vehicle and field data, the collision world and the relevant native wheel, wake and helicopter headers unchanged. The ambient scenery and UI work was outside the replay. CT3 remains closed for the original level approaches. No additional closure is supported by this comparison.
+
+[Run the five cases](#fifth-pass-replay) · [Power balance](#climb-power) · [Rotor and propeller checks](#rotor-and-propeller-checks) · [Collision and event checks](#collision-and-event-checks) · [Runway checks](#runway-checks)
+
 ## Fourth pass
 
-**Three new issues deserve immediate regression tests.** All three reproduced twice with the same standalone script. They expose faults that survive the usual checks of a saved state, a single landing speed or an impact against one obstacle.
+**Three fourth-pass issues deserve immediate regression tests.** All three reproduced twice with the same standalone script. They expose faults that survive the usual checks of a saved state, a single landing speed or an impact against one obstacle.
 
 | ID | Change only this input | Observed result | A passing correction must show |
 |---|---|---|---|
@@ -26,7 +42,7 @@
 | D3 · ION R5 | Start a level, unpowered 14.99 m/s descent with 62.49858 or 62.50058 mm foot clearance | The first bounces at tick 1. The second crashes at tick 2. A larger 0.2 mm separation around the same boundary reproduces the split. | Resolve impact at the first touch. The decision should agree for equal physical impacts on either side of a tick. |
 | TRK-07 · MONSTER CAR 2 | Rev for 14 ticks with the clutch open during a bumper strike | The same motion produces 4.68% versus 2.43% body damage. Only one run records a scuff. | Identical solid-contact damage and drive reduction for identical body and wall-load histories. |
 
-**Other new IDs** — Fixed wing FW6–8, helicopter H6, quad D4–5, airship BL4–5 and trucks TRK-08–10. Each is integrated into its vehicle table. [Reproduce the three priority cases](#reproduce-the-three-priority-cases) · [Controls and timing](#fourth-pass-controls)
+**Other fourth-pass IDs** — Fixed wing FW6–8, helicopter H6, quad D4–5, airship BL4–5 and trucks TRK-08–10. Each is integrated into its vehicle table. [Reproduce the three priority cases](#reproduce-the-three-priority-cases) · [Controls and timing](#fourth-pass-controls)
 
 ## What changed
 
@@ -53,13 +69,15 @@ The older [pending ledger](CONSOLIDATED-AUDITS.md#helicopters) has a separate ID
 
 ## Work order
 
+[Run the five-case replay](#fifth-pass-replay) before tuning. The rows below group all 21 P1 entries by repair area. The D1 power check can run in parallel with control and ground work.
+
 Each row below can start as a failing test. Keep its control case alongside the fix. Record the first differing tick, command, actual actuator state, rejected stage or event, and backend.
 
 | Order | IDs | Acceptance test |
 |---|---|---|
-| 1 · Control response | FC3, FC1, VD1 | Remove the yaw discontinuities without weakening airborne heading hold or disarm. Make all documented nitro brake keys agree while accelerating. |
-| 2 · Keep sessions running | FW1, WN1, EL1, H4, FL3 | Match trim after a fuel restore. Finish the stopped-propeller roll, reach water before a weather fault, recover both valid Porter trims and handle the low-speed rotor gap explicitly. Retain rollback outside the supported domain. |
-| 3 · Contact order and coverage | H1, H2, GP2, CT1, CT2, D3 | Resolve first-touch speed before damping. Use the correct closing direction and bounded energy. Resolve lock versus touchdown consistently. Catch intersecting mast passes while preserving clear passes. |
+| 1 · Control response | FC3, FC1, VD1, H7, WH4 | Recover rotor symmetry and loaded brake response. Remove the yaw discontinuities without weakening airborne heading hold or disarm. Make all documented nitro brake keys agree while accelerating. |
+| 2 · Keep sessions running | FW1, WN1, EL1, H4, FL3, GP4 | Accept the supported P-51D start. Match trim after a fuel restore. Finish the stopped-propeller roll, reach water before a weather fault, recover both valid Porter trims and handle the low-speed rotor gap explicitly. Retain rollback outside the supported domain. |
+| 3 · Contact order and coverage | H1, H2, GP2, CT1, CT2, D3, CT6 | Identify the first real contact even inside the padding. Resolve first-touch speed before damping. Use the correct closing direction and bounded energy. Resolve lock versus touchdown consistently. Catch intersecting mast passes while preserving clear passes. |
 | 4 · Energy consistency | TRK-01, D1, TRK-07 | Separate free revving from crash damage. Bound the passive landing against refined steps. Close the steady climb power balance before changing gains or vehicle feel. |
 
 ### Repeat the critical cases
@@ -77,17 +95,17 @@ Each row below can start as a failing test. Keep its control case alongside the 
 
 | Home entry | First maneuver to check | Related work |
 |---|---|---|
-| Ugly Stick .61 | Rudder doublet at 11°, then climb into the weather limit | FW5, WN1. The base engine prescribes RPM with lag. |
-| Ugly Stick 6S | Pass a light mast, then apply power near the ground | CT1, WN2, EL2. Check low-speed tail authority. |
-| Great Planes Extra 300S .60 | Powered flare and airborne restart | FW3, FW6–8, FL3, SS1 |
-| Extra 300 EP | Roll after the propeller stops | FW1, EL2 |
+| Ugly Stick .61 | Rudder doublet at 11°, then climb into the weather limit | FW5, FW10, WN1. The base engine prescribes RPM with lag. |
+| Ugly Stick 6S | Pass a light mast, skim the lake and apply power near the ground | CT1, CT6–7, FW10, WN2, EL2. Check low-speed tail authority. |
+| Great Planes Extra 300S .60 | Powered flare and airborne restart | FW3, FW6–9, FL3, SS1 |
+| Extra 300 EP | Roll after the propeller stops | FW1, FW10, EL2, CT6–7 |
 | Guaro3d Twin Porter RC | Hot-and-high start with each supply | EL1, EL2. A single effective source cannot provide motor-out asymmetry. |
-| P-51D Mustang | Pull through stall, then land just before gear lock | AR1, GP2, FW2–3, FW8, FL3, WH1 |
-| F4U Corsair | Compare powered and idle flare, then fold at rest | FW2–3, GP1, SS2, FW8, FL3, WH1 |
-| Vantage Jet (Avanti S) | Flap transition, receiver loss and downlock | AR2, RC1, GP2, FL1, FL3, FW8 |
+| P-51D Mustang | Pull through stall, then land just before gear lock | AR1, GP2, GP4, FW2–3, FW8–9, FL3, WH1, WH4 |
+| F4U Corsair | Compare powered and idle flare, then fold at rest | FW2–3, GP1, GP4, SS2, FW8–9, FL3, WH1 |
+| Vantage Jet (Avanti S) | Brake hold, flap transition, receiver loss and downlock | AR2, RC1, GP2, FL1, FL3, FW8, WH1, WH4 |
 | Turbo Lumber Evolution | Timed takeoff and broadside force | AR3, EL2. Check the current flaps-up installation. |
 | MoonRunner X99 | Diagonal elevons, windy throw and lake entry | FW4, GP3, EL1–2, WN1 |
-| X-Cell .60 Trainer | Spool-up on skids, rotor contact and matched landings | FC3, H1–6, CT3. Keep experimental HX-700 qualification separate. |
+| X-Cell .60 Trainer | Spool-up, sideward flight, contact and matched landings | FC3, H1–8, CT3. Keep experimental HX-700 qualification separate. |
 | ION R5 (FPV5 x1) | Throttle chop, steep recovery and powered climb | FC1–2, D1–5, EL4, CT3 |
 | RC blimp, 5 m | Reverse drift, close approach and depleted restart | BL1–5, CT4, EL3 |
 | Bisonte MT8 | Passive drop, crawl to rest and tabletop departure | TRK-01–04, TRK-06, TRK-08–10, VD2–3 |
@@ -107,6 +125,8 @@ The tables below give each ID one disposition. Follow the links in the first col
 | [FW6](../app/physics/trim.gd#L54-L97) · [reset](../app/sim/flight_session.gd#L4949-L4968) · [shaft](../app/physics/glow/flight.gd#L628-L656) | P2 | **Glow Extra · power-off trim.** Calling `trim_at(15.0, "glide")` gives a six-axis residual near 10⁻¹⁴ with the shaft stopped. The first live evaluation accelerates the shaft at 1,313 RPM/s and roll at −17.78°/s². Bank reaches −1.24° in one second. Both stock Stiks stay level in the control. | Windmilling can be physical. Include shaft equilibrium and breakaway in this scripted trim, or label the launch as a transient. Gate the first live derivatives as well as the solver residual. |
 | [FW7](../app/physics/slipstream.gd#L59-L64) · [cutoff](../app/physics/propulsion.gd#L23) · [glow](../app/physics/glow/flight.gd#L672-L676) · [native](../research/native-kernel/src/nk_wake.hpp#L486) | P2 | **Glow Extra · wake at 1 RPM.** With the 15 m/s glide state held fixed, the jump in roll acceleration across 1 RPM remains −13.748°/s² as the offset shrinks from 0.01 to 10⁻⁸ RPM. Disabling only the wake reduces the jump to under 2 × 10⁻¹¹°/s². The first tick crosses this threshold. | Check the unlagged wake with the same through-flow loads above and below the cutoff. Blend continuously if zero stopped wake is required. Measure sustained response separately before adjusting handling. |
 | [FW8](../app/sim/trace.gd#L25) · [glow](../app/physics/glow/flight.gd#L653-L656) · [liquid fuel](../app/sim/liquid_fuel_flight.gd#L88-L90) | P2 | **Pitch moment in flight logs.** At 25% fuel and trim, the glow Extra reports −0.29244 N·m about the datum. Subtracting the moment of the force about the center of gravity gives zero. The Mustang, Corsair and Vantage Jet already report moments about the live center of gravity under the same column names. | Name the reference point in trace metadata. Verify the conversion with partial fuel and nonzero body rates. Flight derivatives were consistent in the tested cases. |
+| [FW9](../app/physics/slipstream.gd#L143-L153) · [immersion](../app/physics/slipstream.gd#L329-L343) · [native](../research/native-kernel/src/nk_wake.hpp#L230-L244) | P2 | **Tilted propeller shafts · double lateral drift.** With flow parallel to the shaft, the wake center follows the shaft and then receives a second lateral shift from body-frame velocity. At 22 m/s this adds 63.49 mm left at the Corsair fin and 27.27 mm at the Mustang fin. | Advance the wake once in a common frame. Isolate transverse flow relative to the shaft. Keep the straight-shaft result, reflect the inclination and check zero extra drift for axial flow. See [isolation tests](#rotor-and-propeller-checks). |
+| [FW10](../app/physics/dynamics.gd#L108-L134) · [wake](../app/physics/slipstream.gd#L59-L72) | Model | **Powered tail authority · both Stiks and Extra 300 EP.** At zero airspeed with full steady RPM, the three produce 41.25, 36.83 and 13.24 N of thrust respectively. Separate 30% elevator and rudder deflections each add zero pitch or yaw moment. The installed models omit tail wash. | Measure the moment increment for each control at idle and several RPM values on a restrained airframe. If warranted, parameterize the existing wake path. Retain a clean power-off baseline. |
 | [AR1](../app/physics/aero.gd#L324-L340) · [aero](../app/physics/aero.gd#L495-L528) · [L697](../app/physics/aero.gd#L697-L706) | Validate | **P-51D · roll near stall.** At 200 ms after crossing 14.5° incidence, roll rates for right, neutral and left inputs are about +28, +171 and +133°/s. All three roll right. The relative response reverses. | Repeat pulls and recoveries from identical states. Log achieved aileron angles, strip separation and roll acceleration. Compare against flight data. |
 | [AR2](../app/physics/aero.gd#L529-L549) · [session](../app/sim/flight_session.gd#L6897-L6904) · [test](../app/tests/test_flap_mix_ownership.gd#L44-L63) | Validate | **Vantage Jet (Avanti S) · flaps.** At 50° flap, adding the prescribed elevator mix shifts the sampled lift peak from 24.5° to 16.3° incidence. This sweep does not establish trimmed stall speed. | Measure trim, actual surface travel and first local lift loss in clean, takeoff and landing configurations. |
 | [AR3](../app/physics/aero.gd#L681-L694) · [aero](../app/physics/aero.gd#L571-L589) · [test](../app/tests/test_body_side_force.gd#L1-L5) | Model | **Both stock Stiks, Mustang, Vantage Jet and Turbo Lumber · side force.** In a pure broadside flow at zero rates, these installations omit the optional body term and rely on vertical surfaces. | Measure side area, force center and yaw decay in both directions before fitting fuselage coefficients. |
@@ -114,6 +134,7 @@ The tables below give each ID one disposition. Follow the links in the first col
 | [GP1](../app/physics/aircraft_contact_contract.gd#L167-L173) · [prop break](../app/render/crash/prop_break.gd#L1-L4) · [session](../app/sim/flight_session.gd#L3516-L3525) | Model | **Mustang, Corsair and MoonRunner · propeller strike.** Three post-strike traces matched an intact timed engine cut for 50 steps. Broken blades are visual and the shaft keeps its original properties. | Disclose intact coast-down. If modeling damage, compare residual thrust, imbalance, inertia and subsequent contacts. |
 | [GP2](../app/sim/flight_session.gd#L6979-L6985) · [step](../app/sim/simulation.gd#L34-L37) · [retractable gear](../app/physics/retractable_gear.gd#L44-L63) | P1 | **Mustang and Vantage Jet · downlock.** With 1 mm of clearance and 4.167 ms left to lock, both continue at 240 Hz and crash at 480 and 960 Hz. The actuator publishes its end pose for the whole step. | Order first touch and lock within the tick. Test earlier, later and simultaneous arrival across step sizes. |
 | [GP3](../app/sim/flight_session.gd#L5014-L5032) · [test](../app/tests/test_hand_launch.gd#L109-L126) | P2 | **MoonRunner · hand launch.** The uniform-wind launch solve uses ground velocity for initial shaft speed. At 15 m/s wind the finite pack starts about 57 RPM low. Speed differs by just 0.005 m/s after 0.1 s. | Keep the intended 6.5 m/s ground-relative throw. Initialize torque from hub airspeed and test both supplies with reversed wind. |
+| [GP4](../app/sim/flight_session.gd#L5073-L5085) · [preview](../app/sim/flight_session.gd#L3234-L3239) · [pose](../app/physics/ground_start.gd#L184-L205) · [shaft](../app/physics/propulsion.gd#L488-L535) | P1 | **P-51D · false runway refusal.** An eastbound start in 12 m/s wind from 090° fails the idle support solve. The initial RPM uses zero inflow. Solving pose and shaft speed together finds a supported equilibrium at 1,658.787 RPM. This is separate from the hand launch in GP3. | Use one bounded pose and shaft solve for preview and actual start. Require both residuals to converge and verify the first idle tick. Keep rollback on infeasible starts. [Controls](#runway-checks) |
 | [SS1](../app/main.gd#L2409-L2418) · [session](../app/sim/flight_session.gd#L422-L459) · [test](../app/tests/test_glow_lifecycle.gd#L91-L94) | Model | **Glow Extra and experimental Stiks · starter.** The session always supplies an external starter. On the Extra at 48.6 m, a restart request raises RPM from about 1,697 to 2,200. | Declare installed starter hardware. Separate ground cranking, onboard starts and windmill relight. Test both sides of minimum RPM. |
 | [SS2](../app/main.gd#L592-L595) · [main](../app/main.gd#L2244-L2275) · [session](../app/sim/flight_session.gd#L5353-L5362) | Model | **F4U · wing fold.** Folding is a presentation feature with a throttle hold. Comparing that hold with matched idle gives identical dynamics at 0, 5 and 10 m/s. The comparison isolates the hold only. | Label the boundary. Test the actual fold command through relock before deciding whether folded geometry needs separate loads or collision shapes. |
 
@@ -128,6 +149,8 @@ The tables below give each ID one disposition. Follow the links in the first col
 | [H4](../app/physics/rotorcraft/main_rotor.gd#L125-L150) · [rotor](../app/physics/rotorcraft/main_rotor.gd#L216-L224) · [test](../app/tests/test_heli_rotor_refusal.gd#L122) | P1 | **Low rotor speed in wind.** At 20 m/s hub flow, 16.701 and 18.2 rad/s fall outside the regular rotor law while the blend still requests it. The gust test expects refusal after 740 accepted ticks. | Keep the diagnostic and rollback. Cover the gap with a bounded valid law or screen unsupported starts. Sweep speed up and down across both blend edges. |
 | [H5](../app/physics/rotorcraft/main_rotor.gd#L181-L187) · [tail rotor](../app/physics/rotorcraft/tail_rotor.gd#L68-L77) · [native](../research/native-kernel/src/nk_helicopter_main_rotor.hpp#L169-L174) · [L115](../research/native-kernel/src/nk_helicopter_tail_rotor.hpp#L115-L121) | Model | **Sideflow and tail wake.** The main flap term switches sign across pure sideflow. At 5 m/s induced speed, increasing descent from 4.99999999 to 5 m/s removes 7.5 m/s of wake and moves tail thrust from 3.603 to 3.703 N. | Use continuous flow direction and wake overlap. Sweep azimuth and the equality boundary on both implementations. |
 | [H6](../app/sim/helicopter_flight_session.gd#L1040-L1058) · [input](../app/sim/helicopter_flight_session.gd#L798-L831) · [test](../app/tests/test_heli_mode_confirmation.gd#L239-L265) | P2 | **X-Cell · stale collective at arming.** Synthetic TX16S input moves from 0.99° to 1.01° across the 1° limit. Arming before the next physics sample succeeds. Sampling first rejects the identical live input. Full roll reproduces it. Drive hold stays engaged, so no uncommanded rotor start was observed. | Evaluate the arming request against a single current, conditioned radio sample. Avoid integrating rate input twice. Permute the arm and sample events with centered and threshold controls. |
+| [H7](../app/physics/rotorcraft/main_rotor.gd#L159-L190) · [native](../research/native-kernel/src/nk_helicopter_main_rotor.hpp#L147-L175) · [sign test](../app/tests/test_heli_main_rotor.gd#L100-L105) | P1 | **Main rotor · sideward flapback.** At 18 m/s with zero climb and neutral cyclic, the settled rotor opposes forward travel by 0.943 N but assists sideward travel by 0.943 N. Isolated C++ and GDScript agree. H5’s axial term vanishes here. | Reconcile the lateral forcing, disc normal and hub moment in the same axes. Test rotational symmetry of the isolated rotor before retuning the controller. Preserve commanded right cyclic and roll damping. |
+| [H8](../app/physics/rotorcraft/tail_rotor.gd#L124-L143) · [fin](../app/physics/rotorcraft/aerodynamic_stage.gd#L121-L127) · [native](../research/native-kernel/src/nk_helicopter_tail_rotor.hpp#L170-L180) · [test](../app/tests/test_heli_tail_rotor.gd#L69-L84) | P2 | **Tail rotor · wake reverses on the powered branch.** With neutral controls and lateral velocity −6 m/s, reported thrust is +1.745 N and induced speed is −1.054 m/s. The fin receives −0.211 m/s. The main wake is absent. | Bound the linear approximation or solve for thrust and inflow together. Recompute torque and fin wash from the same state. Require consistent signs through zero on this branch and test reverse inputs separately. |
 
 ## ION R5 quad
 
@@ -135,7 +158,7 @@ The tables below give each ID one disposition. Follow the links in the first col
 |---|---|---|---|
 | [FC1](../app/physics/multirotor/flight_controller.gd#L365-L396) · [test](../app/tests/test_mr_controlled_plant.gd#L223-L255) | P1 | **Yaw after throttle cut.** At 5% throttle, stored yaw torque remains applied while its correction freezes. Between one and two seconds after release the quad turns another 28.09°. At 5.0001% the change is −0.042°. | Allow the bias to unwind when armed and authority drops. Preserve disarm handling. Gate both yaw signs and no-pulse controls. |
 | [FC2](../app/physics/multirotor/flight_controller.gd#L450-L453) | Model | **Angle-mode limit.** The configured 55° scales roll and pitch separately. Full diagonals command 70.79° total tilt before transient overshoot. | Choose a total tilt cone or display the per-axis interpretation. Test all four diagonals and log requested and achieved tilt separately. |
-| [D1](../app/physics/multirotor/controlled_plant.gd#L441-L467) · [plant](../app/physics/multirotor/controlled_plant.gd#L383-L388) | P1 | **Climb power.** At 30 m/s steady climb in a component test, thrust times speed is 491 W versus 277 W at the shafts and 381 W at the pack. Healthy propeller coefficients omit inflow dependence. | Fit thrust and torque together over axial inflow and density. Gate steady useful power against shaft power before tuning control gains. |
+| [D1](../app/physics/multirotor/controlled_plant.gd#L441-L467) · [plant](../app/physics/multirotor/controlled_plant.gd#L383-L388) | P1 | **Climb power.** [From the pad at 30% throttle](#climb-power), the third second yields 407 J of thrust work from 353 J at the pack. At 30 m/s steady climb in a component test, thrust times speed is 491 W versus 277 W at the shafts and 381 W at the pack. Healthy propeller coefficients omit inflow dependence. | Fit thrust and torque together over axial inflow and density. Gate steady useful power against shaft power before tuning control gains. |
 | [D2](../app/physics/multirotor/flight_controller.gd#L450-L475) · [test](../app/tests/test_mr_controlled_plant.gd#L193-L207) | P2 | **Steep recovery.** At 90° bank, crossing the 0.2 horizontal nose projection changes the heading estimate by 90°. The rate command jumps even for a tiny pitch step. | Use continuous thrust-direction recovery and define the inverted case. Cross both ways at multiple bank angles and compare requested rates. |
 | [D3](../app/physics/multirotor/controlled_plant.gd#L1377-L1417) · [substeps](../app/physics/multirotor/controlled_plant.gd#L706) · [bounce](../app/physics/multirotor/controlled_plant.gd#L1534-L1547) | P1 | **Graded touchdown · crash or bounce.** A 2 μm change in initial foot clearance changes which tick sees first contact. At 14.99 m/s the first trial rebounds to 483.7 mm and the second ends in a hard-impact crash. At 12 m/s the two rebound speeds are 2.381 and 0.946 m/s. | Estimate incident speed at the first crossing before spring deceleration. Grade the contact once, apply one response and integrate the remainder. Sweep arrival time across a full tick and require continuous rebound and consistent crash classification. |
 | [D4](../app/physics/multirotor/controlled_plant.gd#L1369-L1390) · [damage](../app/physics/multirotor/controlled_plant.gd#L1404-L1407) · [chip](../app/physics/multirotor/controlled_plant.gd#L1611-L1618) | P2 | **Simultaneous feet · arbitrary rotor damage.** With spinning rotors, a level 8 or 12 m/s pad impact reduces rotor 0 to 85% health. Reversing only the contact-point array moves the penalty to rotor 3 with unchanged impact speed and rebound. Neither order damages a rotor at 4 m/s. | Resolve tied contacts from the whole contact patch. A propeller should be penalized at most once per impact. Permute the points and compare event location, health and subsequent thrust. |
@@ -180,10 +203,14 @@ The tables below give each ID one disposition. Follow the links in the first col
 |---|---|---|---|
 | [CT3](../app/physics/multirotor/controlled_plant.gd#L1087-L1105) · [skids](../app/sim/helicopter_flight_session.gd#L703-L713) · [plant](../app/physics/multirotor/controlled_plant.gd#L769-L774) | Fixed¹ | **ION R5 and X-Cell · level lake approaches.** Oriented sweeps removed both original premature stops. The quad now contacts at tick 39 and the helicopter accepts the full 40-tick interval. See the geometry qualification above. | Keep both descents. Check the rolled frame, changing rotor flapping and search exhaustion separately. Preserve refusal on unresolved queries. |
 | [CT1](../app/sim/flight_session.gd#L4331-L4334) · [scenery collision](../app/sim/scenery_collision.gd#L127-L164) | P1 | **6S Stik · light mast.** The scenery path sweeps sparse hull points. A mast can cross the propeller disc or wing between those points. The lake path has different coverage. | Sweep panels, fuselage, landing gear and running propeller against scenery. Verify one earliest event and a clean outboard pass. |
+| [CT6](../app/sim/scenery_collision.gd#L127-L165) · [capsule](../app/sim/scenery_collision.gd#L532-L555) · [box](../app/sim/scenery_collision.gd#L474-L490) · [padding](../app/sim/scenery_collision.gd#L696-L699) | P1 | **Extra 300 EP and 6S Stik · an existing nose probe misses a mast.** Changing start position by 11.1 µm turns the Extra’s 77.11 J terminal nose strike into a 16.40 J nonterminal event on another point. The Stik advances 58.54 mm inside the pole. This is independent of CT1’s missing probes. | Distinguish real initial overlap from overlap only with the inflated shape. Refine a possible entry on the actual swept path. Retain grazing, receding, clear and purely rotating controls. [Geometry](#collision-and-event-checks) |
+| [CT7](../app/sim/flight_session.gd#L4200-L4211) · [point sweep](../app/sim/lake_collision.gd#L186-L207) · [sampling](../app/physics/lake_surface.gd#L245-L267) · [resolution](../app/physics/lake_surface.gd#L536-L550) | P2 | **Fixed-wing tips · crest between samples.** A 15 cm path can be dry at both ends and wet in the middle. A banked 6S Stik and Extra 300 EP miss at 240 Hz and hit at four finer rates. This is a narrow numerical case, separate from CT3. | Exclude safely dry intervals by bounding wave curvature. Split uncertain intervals in time order. Include attitude, shoreline fade and bank boundaries when applying the bound to an actual path. |
+| [EV1](../app/physics/event_step.gd#L44-L67) · [locator](../app/physics/event_step.gd#L93-L110) · [kernel](../app/sim/simulation.gd#L911-L933) · [contract](../app/sim/vehicle_model.gd#L79-L87) | Validate | **Shared zero-event solver · wrong crossing.** A manufactured smooth model freezes a timer at 0.35 of a tick instead of 0.10. Changing only the number of substeps restores the first crossing. No stock vehicle trigger was established. | Declare and verify a single-crossing condition per segment or isolate the earliest crossing before refining it. Search stock stop and depletion traces before assigning player impact. |
 | [SUR-01](../app/physics/ground_surfaces.gd#L64) · [terrain](../app/physics/ground_terrain.gd#L266) · [wheels](../app/physics/ground_wheels.gd#L110) · [course](../app/physics/ground_vehicle/airfield_course.gd#L278) · [L75](../app/physics/ground_terrain.gd#L75) | P2 | **Airfield · surface coefficients.** A rotorpad setting of 0.5 both flattens relief and scales rolling resistance on the aircraft and truck paths. The rough-to-pad ratio of 15 measures a coefficient, not stopping distance. | Use independent relief and resistance fields. The profiled sampler already exists. Compare coast-down and yaw at each boundary and preserve surface precedence. |
 | [WH1](../app/physics/ground_wheels.gd#L147) · [wheels](../app/physics/ground_wheels.gd#L165) · [native](../research/native-kernel/src/nk_wheels.hpp#L212) · [test](../app/tests/test_wheel_coupling.gd#L254) | P2 | **Warbirds and Vantage Jet · wheel brakes.** Unloaded wheels lose brake action in the session even with demand present. A separate coupled test covers free-axle braking. | Confirm any airborne interlock. Otherwise test dissipative spin-down with zero external tire force through liftoff and recontact on both implementations. |
 | [WH2](../app/sim/flight_session.gd#L7041) · [ground effect](../app/physics/ground_effect.gd#L72) · [test](../app/tests/test_ground_effect.gd#L280) | Model | **Ground effect across slopes.** Wing strips account for bank but share one terrain elevation under the aircraft. The handling impact across a track edge is unmeasured. | Compare strip-local heights and roll moments with a flat control and a level wing over an edge. Preserve inactivity at altitude. |
 | [WH3](../app/sim/flight_session.gd#L7394) · [data](../app/data/ground/wheel_profiles.json#L104) · [L138](../app/data/ground/wheel_profiles.json#L138) · [session](../app/sim/flight_session.gd#L7262) | P2 | **Wheel metadata.** Trace text calls retractable taildraggers nose-steered tricycles. A synthetic braked fixed-gear profile can retain a brakes-off description. This affects interpretation of logs. | Generate text from wheel roles and compare against structured fields for the two warbirds, jet and fixed-gear controls. Check frozen hashes. |
+| [WH4](../app/physics/ground_wheels.gd#L165-L187) · [brake data](../app/data/ground/wheel_profiles.json#L111-L126) · [native](../research/native-kernel/src/nk_wheels.hpp#L228-L238) | P1 | **Loaded brakes · Vantage Jet and P-51D.** At 20% throttle the jet travels 7.146 m east in five seconds. Full and 10% braking give identical motion every tick. WH1 concerns wheels off the ground. | Add a bounded static brake reaction within available tire friction and axle torque. Test holding, release, weak braking, lateral demand and rolling stops without adding energy. Keep the unloaded-wheel case separate. |
 
 ## Weather, propulsion and fuel
 
@@ -199,6 +226,8 @@ The tables below give each ID one disposition. Follow the links in the first col
 | [FL3](../app/sim/flight_session.gd#L8034-L8035) · [setter](../app/sim/flight_session.gd#L322-L337) · [refit](../app/sim/flight_session.gd#L1092-L1113) · [contract](../docs/FUEL-SYSTEM.md#L43) | P1 | **Fuel selection after restoring a checkpoint.** Restore a quarter-tank flight into a full-tank session. The immediate kernel snapshots match exactly. On reset the jet loads 10.790438 kg in both cases but retains 4.505° trim instead of 3.756°. The same selection restored through the normal setter removes the error. | Invalidate the [cached trim](../app/sim/flight_session.gd#L4871-L4885) when a changed inventory is committed. Preserve the in-flight state and failed-restore rollback. Extend [the selection test](../app/tests/test_fuel_start_fill.gd#L88-L122) through a second reset and 120 hands-off ticks in both directions. |
 
 ## Verification
+
+[Latest five-case replay](#fifth-pass-replay) · [Climb](#climb-power) · [Rotors](#rotor-and-propeller-checks) · [Contact and events](#collision-and-event-checks) · [Runway](#runway-checks) · [Earlier baseline](#earlier-verification-baseline)
 
 ### Fourth-pass controls
 
@@ -344,6 +373,249 @@ func truck_impact(throttle, history):
 
 </details>
 
+### Climb power
+
+**D1 now reproduces in a pilot-driven session.** Use the stock [ION R5](../app/sim/multirotor/session.gd#L125-L130), flat pad, calm air, graded crash mode and absolute throttle. Send one disarmed tick, one armed tick at zero and 720 ticks at 30% with all other sticks centered. Integrate samples 480–720 after the throttle change using the trapezoidal rule at 240 Hz. No pose, motor speed or duty was injected.
+
+| Quantity over the third second | Result | Independent check |
+|---|---:|---|
+| Upward thrust work | 407.124 J | Sum each rotor’s thrust times upward body-axis velocity over time. |
+| Change in translational and gravitational energy | +184.397 J | Height rises from 28.148 to 54.414 m. Upward body speed rises from 24.409 to 27.520 m/s. |
+| Axial airframe drag loss | 222.727 J | Integrate [the drag law](../app/physics/multirotor/airframe.gd#L8-L14) using the recorded speeds. Added to the body gain, this gives 407.124 J independently of the thrust coefficients. |
+| Aerodynamic shaft work | 255.662 J | Sum torque times angular speed over all four rotors. |
+| Battery terminal output | 352.726 J | Difference of the [integrated terminal energy](../app/physics/multirotor/controlled_plant.gd#L482-L486), including auxiliary demand. Stored rotor energy falls by only 0.040 J. |
+
+The airframe receives **54.40 J more than the entire terminal output** before counting motor losses. Decimating the same trajectory to 120 and 60 samples/s changes the thrust-work estimate by less than 0.002 J. At 24% demand the work already exceeds the modeled shaft supply (206.22 vs 159.14 J), while remaining below pack output (229.00 J). Checking only the battery misses that case.
+
+**Why it begins early.** The [static fits](../app/data/multirotors/openrc-fpv5-x1.json#L825-L837) give thrust and torque proportional to squared speed. Hold each rotor’s share of hover thrust fixed, let climb speed be V in m/s, and balance weight W = 5.344624 N and drag B·V² with B = 0.01225 kg/m. At this instantaneous mechanical equilibrium, total thrust T = W + B·V² and shaft power is 51.7630 × (T/W)^1.5 watts. The first positive solution of T·V = shaft power is **10.931 m/s**. This threshold applies to the fitted law at equilibrium. A transient flight can cross at another speed.
+
+| Steady axial speed | Useful T·V | Model shaft | Ideal disc estimate | Pack terminal |
+|---:|---:|---:|---:|---:|
+| 0 m/s | 0.00 W | 51.76 W | 34.38 W | 92.42 W |
+| 6 m/s | 34.71 W | 58.30 W | 59.79 W | 100.79 W |
+| 10 m/s | 65.70 W | 70.54 W | 90.07 W | 116.41 W |
+| 11 m/s | 75.10 W | 74.73 W | 99.78 W | 121.74 W |
+| 20 m/s | 204.89 W | 137.37 W | 239.63 W | 201.33 W |
+| 30 m/s | 491.09 W | 277.46 W | 552.55 W | 380.97 W |
+
+For the 17-point component sweep, prescribe rotor speeds from the thrust split, solve the motor voltage and common bus at initial charge, then check the stock plant. All frames passed validation, moments were below 10⁻⁹ N·m and shaft accelerations below 10⁻⁸ rad/s². The ideal column uses ½T(V + √(V² + 2T/(ρA))) with ρ = 1.225 kg/m³ and four [129.54 mm discs](../app/data/multirotors/openrc-fpv5-x1.json#L850-L855) totaling 0.052718 m². Uniform, independent axial discs are a screening assumption. The simpler steady useful-power inequality and the pilot replay stand independently.
+
+**Repair and acceptance.** On a calm powered climb, require thrust work to stay within shaft work and account for changes in stored rotor energy when comparing against the battery. Fit thrust and torque together against advance ratio, inflow and density. Constrain the powered climb branch and handle windmilling separately. Retain the static calibration points, verify hover current and replay the four throttle levels 24%, 30%, 40% and 50%. Log voltage, current, RPM and vertical airspeed together before drawing conclusions about flight time. [MIT flight power notes](https://web.mit.edu/16.unified/www/archives%202007-2008/spring%20temps/psets/systems/airpowernotes.pdf) define useful power. [MIT propeller notes](https://web.mit.edu/13.012/www/handouts/propellers_reading.pdf#page=13) give the ideal-disc comparison. The [UIUC wind-tunnel database](https://m-selig.ae.illinois.edu/props/volume-1/propDB-volume-1.html) illustrates the measurement format. Its other propellers cannot establish this installation’s coefficients.
+
+### Rotor and propeller checks
+
+- **H7 · quarter turn.** Use the isolated X-Cell main stage at 167 rad/s, 0.1 rad collective, zero body rates, zero cyclic, no ground and no axial flow. Solve the induced-speed fixed point and settle the two linear flap states. At 18 m/s, inflow is 1.68650 m/s and advance ratio is 0.1391. For azimuths 0°, 45°, 90°, 180° and 270°, the component of rotor power along horizontal travel is −16.98, 0, +16.98, −16.98 and +16.98 W. Thrust stays at 140.954 N and shaft power at 986.31 W. At 10 m/s the sign change persists. At rest it vanishes. The inconsistency is directional. A powered rotor can do positive work.
+- **H7 · what to change.** The [Gavrilets, Mettler and Feron report](https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf#page=12) describes symmetric flapping away from incident flow. Combining the printed signs of equations 17 and 26 produces the positive term that the [current test requires](../app/tests/test_heli_main_rotor.gd#L103-L104). Trace the body axes, flap coordinates and hub spring signs before changing that test. Require the isolated force to rotate with the input. The complete helicopter includes a tail, fin and asymmetric body, so do not impose this symmetry on it.
+- **H8 · signed tail wake.** Use [normal mode and neutral sticks](../app/physics/rotorcraft/flight_dynamics.gd#L154-L186), 167 rad/s main shaft, main induced speed 4 m/s and zero body rates. Moving left at 6 m/s in still air gives the same loads as holding still in rightward air. At −4 m/s, tail thrust and induced speed are both positive. At −6 m/s the linear thrust law still yields +1.745 N but reconstructs −1.054 m/s induced flow. Compact and diagnostic paths agree. With zero in-plane flow on the powered branch, equating the original momentum and blade relations gives 2ηλ(λ−μz) = (aσ/2)(θ/3 + (μz−λ)/2). Here η is wake efficiency, λ is normalized induced speed, μz is signed normal flow ratio, aσ is lift slope times solidity and θ is collective. The positive root gives +0.452 m/s and +0.284 N after blockage. Use that as a consistency comparison only. [Section 4.6](https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf#page=16) explains the local approximation.
+- **FW9 · aligned inflow.** Set air velocity to 22 m/s along the thrust axis, neutral controls, full-power steady RPM, zero rates, zero downwash and ρ = 1.225 kg/m³. Crossflow and modeled sidewash vanish. Sum the unaltered pieces to reproduce the production result, then cancel only the extra lateral shift for each piece. Yaw increments in N·m change from −2.337 to −3.582 on the F4U, −20.861 to −23.272 on the P-51D and −0.241 to −0.738 on the glow Extra. Static results match. These differences quantify sensitivity. Keep the vertical downwash model separate. [NACA TM 696](https://ntrs.nasa.gov/citations/19930094720) relates wake deviation to relative propeller inclination.
+- **FW10 · low-speed control.** Hold body state fixed and subtract neutral moment at the same RPM. At 2 m/s the .61 Stik’s 6° elevator and 7.5° rudder increments are +0.03067 and +0.01540 N·m both stopped and powered. At rest the glow Extra’s modeled wash produces +0.476 and +0.423 N·m at 30% travel versus zero stopped. Its different geometry makes it a control for the presence of wash. Do not copy its gains.
+
+### Collision and event checks
+
+**CT6 · mast.** Start the Extra 300 EP at N −10.186422351657 m, E −0.00846481767971 m, down −4 m with identity attitude, 14 m/s forward, zero rates and roll input +1. Use the stock mast at N −8 E 0, radius 70 mm. At tick 32 the nose is 89.827 µm outside. The [rotational allowance](../app/sim/scenery_collision.gd#L696-L699) grows from 86.128 to 93.526 µm. For a point at radius r with R < r < R + padding, the inflated cylinder’s quadratic has negative constant term. The positive root is an exit. The entry-only filter discards it even though the real surface is still ahead.
+
+| Initial north position | Tick 33 | Consequence |
+|---:|---|---|
+| −10.186422351657 m | Probe 7 at fraction 0.775866, 9.186 m/s normal speed | 16.404 J, nose 37.48 mm inside, eventual crash at tick 43 |
+| −10.1864334475668 m | Probe 2 at fraction 0.000127, 13.966 m/s normal speed | 77.106 J, immediate crash |
+
+The 6S Stik at N −10.3762289758754 E +0.00745886025055 confirms the mechanism with another hull. The alignment is deliberately narrow. A wider padded radius can make this worse. Add analytic shell cases for both poles and boxes alongside the [copied collision reference](../app/tests/fixtures/scenery_collision_reference.gd#L389-L417), which repeats the capsule test.
+
+**CT7 · wave crest.** Center the rightmost hull point’s nominal path at N 108.85964186545735 E 119.3626442461484 down 0.39504 m at t = 1/480 s. Use roll 90°, pitch 0, yaw π + 1 radians, body velocity (36, −0.020426, 0) m/s and zero initial rates. Subtract the rotated point offset and half a tick of forward motion to obtain the initial CG. On the original straight 15 cm chord, the two end gaps are +42.15 µm while the midpoint is 40 µm underwater. Halving the same path finds contact at 0.151125 of the original interval. With live dynamics, the Stik and Extra interpolated midpoints are 31.48 and 38.81 µm underwater.
+
+| Model | 240 Hz | 480 Hz | 960 Hz | 1,920 Hz | 3,840 Hz |
+|---|---|---:|---:|---:|---:|
+| 6S Stik · probe 11 | Miss | 0.830 ms | 0.947 ms | 0.953 ms | 0.956 ms |
+| Extra 300 EP · probe 1 | Miss | 0.789 ms | 0.915 ms | 0.925 ms | 0.929 ms |
+
+Repeat at down coordinates 0.39496 m and 0.39512 m. Both controls classify consistently at all rates, dry and immediately wet respectively. For a linear chord in fully developed waves, the maximum deviation from the endpoint line is bounded by Σ Aᵢ(Δφᵢ)²/8 over the interval, with wave amplitudes Aᵢ and phase changes Δφᵢ. If both gaps exceed that bound plus tolerance, skip refinement. Otherwise split left first. Add separate bounds for nonlinear attitude paths and changing shore fade. The micrometers describe synthetic test inputs, without implying that a real wingtip position is known to that accuracy.
+
+**EV1 · exact solver counterexample.** Let h = 1/240 s and u = t/h. Before a zero event, use x = −(u−0.10)(u−0.15)(u−0.35). Set x and an enable flag to zero on contact, freezing a timer that had advanced at 1/h. The pre-event derivative is quadratic in time, so RK4 integrates it exactly in real arithmetic. The normalized slopes at 0, ½ and 1 are all negative. Between samples the slope changes sign. The actual simulation kernel selects 0.35h with one or two substeps and 0.10h with four, eight or sixteen. The error is 1.042 ms despite a 1 ps localization tolerance. Replacing the last two roots with 2 and 3 gives 0.10h at every resolution.
+
+[The existing refinement fixture](../app/tests/test_sf_event_refinement.gd#L141-L155) remains useful for monotone stops. Add the three-root case. Partition a cubic interpolant at its derivative roots when available and search from the left. For a general smooth law, require bounds or a model-specific policy before claiming first contact. [SciPy’s event documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) describes the multiple-crossing limitation. [Wolfram’s event detection guide](https://reference.wolfram.com/language/tutorial/NDSolveWhenEvents.html) distinguishes finding an event from refining its location.
+
+### Runway checks
+
+**GP4 · repeatable false refusal.** Use the default eastbound threshold, standard trims, idle throttle, uniform headwind and sea-level density. Both warbirds match their own idle calculation in calm air. At 10 m/s the P-51D starts at 1,400 RPM with 9.767 m/s axial inflow. Its own steady law gives 1,558.81 RPM. Holding pose fixed changes computed thrust from 4.87 to 8.44 N. The running session reaches 1,514.56 RPM one second later with untouched controls. The F4U starts at 900 versus 957.81 RPM.
+
+At 12 m/s the P-51D rejects the idle pose. For a diagnostic starting guess only, use 0.972 times wind speed as axial inflow. Alternate the existing support solve and the shaft solve using the rotated wind projected on the shaft at each pose. Four iterations yield 11.72856 m/s, a reported pose residual of 2.37 × 10⁻¹² and successive RPM difference of 6.35 × 10⁻⁹. The same approach recovers 11.6 and 11.8 m/s. The F4U still refuses at 12 m/s. Do not hard-code the initial guess or relax contact feasibility. Verify against measured idle RPM versus axial wind before treating either aircraft’s calibration as established.
+
+**WH4 · loaded brakes.** At the eastbound threshold in calm air, start with gear down, centered sticks and brakes already applied. Hold 20% throttle for 1,200 ticks. Body, auxiliary and continuous states match byte for byte at 10% and full brake. Zero brake travels 7.707 m east instead of 7.146 m. Full brake still leaves 4.3795 m/s forward speed. At idle the displacement is under 3 µm.
+
+At five seconds the jet’s left and right brakes deliver 0.09304 and 0.09305 N·m. Their estimated maximum is 1 N·m each. With 43.38 mm wheels this corresponds to 46.1 N total at the rims. The two main wheels carry 104.80 N, giving roughly 67 N of combined friction capacity at μ = 0.64 before lateral demand. Turbine thrust is 30.14 N. In the implemented relaxation law, the torque slope is limited by wheel inertia divided by radius and time constant. The limit is 0.04269 N·m per m/s of rim speed for both commands. At rest the extra brake torque is zero and the longitudinal anchor is capped by ordinary rolling resistance.
+
+The P-51D also travels the same 17.063 m east at 25% and full brake with 10% throttle. Its brake curves separate at 20% throttle. Test a slow force ramp through breakaway, followed by release and a rolling stop. Compare engine-off pull measurements at several brake settings. Use the estimated torque and grip to test internal consistency until measurements are available.
+
+### Fifth-pass replay
+
+**Scope.** All 13 selected repository scripts passed with the pinned Godot 4.8-beta2 Linux editor in an isolated headless reference project. The [main rotor](../app/tests/test_heli_main_rotor.gd), [main stage](../app/tests/test_heli_main_rotor_stage.gd), [tail rotor](../app/tests/test_heli_tail_rotor.gd), [sidewash](../app/tests/test_slipstream_sidewash.gd), [scalar wake](../app/tests/test_slipstream_scalar.gd), [wheel session](../app/tests/test_wheel_session.gd), [wheel coupling](../app/tests/test_wheel_coupling.gd), [scenery damage](../app/tests/test_scenery_damage_session.gd), [quad plant](../app/tests/test_mr_controlled_plant.gd), [event protocol](../app/tests/test_sf_event_protocol.gd), [refinement](../app/tests/test_sf_event_refinement.gd), [electric localization](../app/tests/test_electric_event_localization.gd) and [lake surface](../app/tests/test_lake_surface.gd) tests overlap earlier runs. Do not add them to the earlier distinct-script total. The prior strict FW5 failure remains open.
+
+I repeated 13 targeted reviewer probes and matched their output after excluding banners and blank lines. A standalone C++17 harness with floating-point contraction disabled reproduced H7 using the native header and the same settled inflow. The other native references identify corresponding source paths. A packaged native session, radio hardware, flight telemetry and real brake forces remain untested.
+
+**Run H7, CT6, GP4, WH4 and D1 together.** From the repository root, use an imported reference build with the pinned editor in `GODOT`. The script uses editor assertions to execute the setup. It prints observations so a developer can compare both sides of a repair. The expected crash message and provisional polar warnings do not indicate runner failure. Each case uses the current internal state layout.
+
+```bash
+probe_dir=$(mktemp -d)
+awk '/^### Fifth-pass replay$/ {ready=1}
+     ready && /^```gdscript$/ {emit=1; next}
+     emit && /^```$/ {exit}
+     emit' 'external Audits/PHYSICS-RECHECK-2026-12-13.md' > "$probe_dir/replay.gd"
+python3 tools/godot/run_checked.py --label physics-five --timeout 410 -- \
+    "$GODOT" --headless --path app --audio-driver Dummy --script "$probe_dir/replay.gd"
+```
+
+<details>
+<summary>Checked GDScript for the five cases</summary>
+
+```gdscript
+extends SceneTree
+const M = preload("res://physics/math3d.gd")
+const Prop = preload("res://physics/propulsion.gd")
+const Wind = preload("res://physics/wind_config.gd")
+const H = preload("res://physics/rotorcraft_data.gd")
+const Rotor = preload("res://physics/rotorcraft/main_rotor.gd")
+const Flight = preload("res://sim/flight_session.gd")
+const World = preload("res://scenery/collision_world.gd")
+const Field = preload("res://data/field_loader.gd")
+const Ground = preload("res://physics/ground_start.gd")
+const Quad = preload("res://sim/multirotor/session.gd")
+const FC = preload("res://physics/multirotor/flight_controller.gd")
+
+func _initialize():
+    Engine.physics_ticks_per_second = 240
+    run.call_deferred()
+
+func run():
+    var model = H.load_file("res://data/aircraft/xcell_60_research.json").context.main_model
+    var zero = PackedFloat64Array([0,0,0])
+    for i in 2:
+        var v = zero.duplicate()
+        v[i] = 18
+        var vi = 1.68650164126988
+        var a = Rotor.evaluate(model,167,vi,v,zero,.1,0,0,0,0)
+        var tau = a.effective_flap_time_constant_s
+        var b = Rotor.evaluate(model,167,vi,v,zero,.1,0,0,
+            tau*a.flap_rate_a1_rad_s,tau*a.flap_rate_b1_rad_s)
+        print("H7 axis ",i," projected N ",b.loads[i])
+    var lamp = JSON.parse_string(FileAccess.get_file_as_string("res://data/fields/lights.json")).installations[0]
+    var proxies: Array[Dictionary] = []
+    World._add_lights(proxies,{installations=[{id=lamp.id,type=lamp.type,
+        north=lamp.north.value,east=lamp.east.value,height=lamp.height.value,
+        collision_radius=lamp.collision_radius.value}]})
+    var world = World._index_proxies(proxies).world
+    var f = airplane("battery/extra_300_electric_pack")
+    assert(f.set_collision_world(world))
+    for n in [-10.186422351657,-10.1864334475668]:
+        f.reset()
+        f.sim.state = PackedFloat64Array([n,-.00846481767971,-4,14,0,0,1,0,0,0,0,0,0])
+        f.sim.inputs[0] = 1
+        f.sim.set_paused(false)
+        for tick in 44:
+            f.sim.step()
+            assert(f.sim.fault_reason.is_empty())
+            var hit = f._last_scenery_event
+            if hit != null:
+                print("CT6 tick ",f.sim.tick," point ",hit.point_index,
+                    " J ",hit.impact_energy_j," terminal ",hit.terminal)
+                break
+    f.free()
+    var field = Field.load_from().field
+    var spot = Ground.threshold(field)
+    var mustang = Flight.new()
+    mustang.setup_stage_backend("gdscript_reference")
+    var wind = Wind.defaults()
+    wind.speed_mps = 12.
+    wind.from_deg = 90.
+    assert(mustang.setup_weather(wind))
+    mustang.setup("res://data/aircraft/p51d_mustang_120.json")
+    root.add_child(mustang)
+    assert(mustang.set_field(field))
+    var m = mustang._trim_model(mustang.aircraft.model)
+    var prop = m.propulsion
+    var rho = mustang.air_density()
+    var charge = mustang.engine_charge_ratio()
+    var rpm = Prop.steady_rpm(0.,0.,prop,rho,charge)
+    var t = mustang.trims
+    var d = mustang._deflections(PackedFloat64Array([rpm,t.roll,t.pitch,t.yaw]))
+    var air = mustang._initial_wind()
+    print("GP4 start ",mustang.try_runway_start(spot.north,spot.east,spot.heading).ok)
+    rpm = Prop.steady_rpm(0.,.972*12.,prop,rho,charge)
+    for k in 4:
+        var pose = Ground.solve(m,mustang.ground_surfaces,spot.north,spot.east,spot.heading,
+            d,t.yaw,rpm,rho,mustang.sim.gravity,air,true)
+        assert(pose.ok)
+        var v = M.scale(M.q_rotate(M.q_conj(pose.state.slice(6,10)),air),-1.)
+        var target = Prop.steady_rpm(0.,M.dot(v,Prop.axis(prop)),prop,rho,charge)
+        print("GP4 RPM ",rpm," delta ",target-rpm," pose ",pose.residual)
+        rpm = target
+    mustang.free()
+    var full = []
+    for brake in [1.,.1,0.]:
+        var s = airplane("sebart_avanti_s_a200")
+        s.input_enabled = true
+        assert(s.set_field(field))
+        assert(s.reset_on_runway(spot.north,spot.east,spot.heading))
+        var sim = s.sim
+        sim.set_paused(false)
+        assert(s.set_wheel_brake(brake))
+        s.commands.throttle = .2
+        sim.inputs = s._inputs()
+        s.input_enabled = false
+        var east = sim.state[1]
+        var same = true
+        for tick in 1200:
+            assert(s._session_after_input())
+            sim.step()
+            assert(sim.fault_reason.is_empty())
+            var sample = var_to_bytes([sim.state,sim.aux,sim.continuous])
+            if brake == 1.: full.append(sample)
+            elif sample != full[tick]: same = false
+        print("WH4 brake ",brake," east m ",sim.state[1]-east," matches full ",same)
+        s.free()
+    var q = Quad.new()
+    root.add_child(q)
+    assert(q.prepare({}, {start="pad",throttle_policy="absolute",crash_model="graded"}))
+    assert(q.resume())
+    var p = FC.neutral_input()
+    assert(q.tick_once(p))
+    p[FC.IN_ARM] = 1
+    assert(q.tick_once(p))
+    p[FC.IN_THROTTLE] = .3
+    var thrust_work = 0.
+    var shaft_work = 0.
+    var drag = 0.
+    var initial = []
+    for n in range(1,721):
+        assert(q.tick_once(p) and q.crash.is_empty() and q.fault_reason.is_empty())
+        if n < 480: continue
+        var x = q.sim.state
+        var y = q.sim.continuous
+        var dt = (.5 if n in [480,720] else 1.)/240.
+        var spin = 0.
+        for j in 4:
+            spin += .5*q.plant._rotor_inertia[j]*y[j]**2
+            thrust_work += dt*q.plant._k_t*y[j]**2*(-x[5])
+            shaft_work += dt*q.plant._k_q*y[j]**3
+        drag += dt*.5*1.225*.02*absf(x[5])**3
+        var body = .545*(.5*(x[3]**2+x[4]**2+x[5]**2)-9.80665*x[2])
+        if n == 480: initial = [y[5],body,spin]
+        if n == 720:
+            print("D1 J thrust ",thrust_work," shaft ",shaft_work," terminal ",y[5]-initial[0],
+                " body gain ",body-initial[1]," axial drag ",drag," spin change ",spin-initial[2])
+    q.free()
+    quit()
+
+func airplane(id):
+    var s = Flight.new()
+    s.setup_stage_backend("gdscript_reference")
+    s.input_enabled = false
+    s.setup("res://data/aircraft/"+id+".json")
+    root.add_child(s)
+    return s
+```
+
+</details>
+
 ### Earlier verification baseline
 
 **100 of 101 distinct repository test scripts passed. The only strict failure was FW5.** In strict mode the [Ugly Stick yaw comparison](../app/tests/test_yaw_damping.gd#L147-L169) reported 19 checks, one failed. With `-- --allow-known-r02-yaw-alpha11` it reported zero failed and one pending. Keep FW5 visible. A passing test can also encode a known refusal, as with [rotor startup](../app/tests/test_heli_rotor_refusal.gd#L122) and [electric coupling](../app/tests/test_electric_session.gd#L57-L68).
@@ -355,7 +627,7 @@ func truck_impact(throttle, history):
 
 ### Run the most useful project checks
 
-From the repository root, after importing the app with the pinned editor, set `GODOT` to that executable. The loop uses the [checked runner](../tools/godot/run_checked.py). It returns failure when a script fails, including the open yaw comparison. The maneuver recipes above specify the additional cases to turn into regressions. The original external kit is separate. The three new priority cases are embedded above.
+From the repository root, after importing the app with the pinned editor, set `GODOT` to that executable. The loop uses the [checked runner](../tools/godot/run_checked.py). It returns failure when a script fails, including the open yaw comparison. The maneuver recipes above specify the additional cases to turn into regressions. The original external kit is separate. Both replay scripts are embedded above.
 
 ```bash
 status=0
