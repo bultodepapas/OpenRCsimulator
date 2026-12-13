@@ -72,6 +72,8 @@ void main() {
             vec3 q = lightPosition(world);
             vec2 size = vec2(textureSize(depthMap, 0));
             vec2 address = q.xy*size;
+            if (draw.vertices[1].z>0.0)
+                address.y=flightRow(gl_FragCoord.y,draw.vertices[1].xy,draw.vertices[0].w,draw.light.z,size.y);
             if (!(all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size)))) {
                 display = vec4(1,0,1,0);
 #ifndef PRESENT_ONLY

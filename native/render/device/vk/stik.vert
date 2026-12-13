@@ -40,6 +40,7 @@ void main() {
     if (draw.vertices[1].z > 0.0) {
         vec2 cs = draw.vertices[2].xy;
         vec2 screen = vec2(p.x * cs.x - p.y * cs.y, p.z);
+        if (role==7u && cs.x<.5) screen.x=p.x; // Full diagnostic runway even at grazing view angles.
         gl_Position = vec4(2.0 * (screen - draw.eye.xy) * draw.eye.zw,
                            role == 7u ? 0.99 : 0.5 - dot(p.xy, cs.yx) / 4.0, 1.0);
     }

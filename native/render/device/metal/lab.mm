@@ -38,12 +38,12 @@ id<MTLTexture> texture(id<MTLDevice> device, MTLPixelFormat format, unsigned w, 
 }
 
 id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library,
-                                    NSString* vertex, NSString* fragment, bool direct=false) {
+                                    NSString* vertex, NSString* fragment, bool direct=false, bool depthOnly=false) {
     MTLRenderPipelineDescriptor* desc = [MTLRenderPipelineDescriptor new];
     desc.vertexFunction = [library newFunctionWithName:vertex];
     desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
-    if (fragment) {
-        desc.fragmentFunction = [library newFunctionWithName:fragment];
+    if (fragment) desc.fragmentFunction = [library newFunctionWithName:fragment];
+    if (fragment && !depthOnly) {
         desc.colorAttachments[0].pixelFormat = colorFormat;
         if (!direct) {
             desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
@@ -256,7 +256,7 @@ struct Host {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     id<MTLCommandQueue> queue = [device newCommandQueue];
     id<MTLDepthStencilState> test;
-    id<MTLRenderPipelineState> eye, shadow = nil;
+    id<MTLRenderPipelineState> eye, shadow = nil, precise = nil;
     id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
     id<MTLBuffer> readback;
     Mesh mesh;
@@ -266,7 +266,7 @@ struct Host {
     static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
-         std::string_view fault, bool direct) {
+         std::string_view fault, bool direct, bool lowSun) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -295,6 +295,7 @@ struct Host {
         if (!off) {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
             shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
+            if (lowSun) precise=pipeline(device,library,@"lightPlane",@"planeDepth",false,true);
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
             if (split) inset = texture(device,MTLPixelFormatDepth32Float,ground ? width : model ? side : 512,
                                        ground ? height : model ? side : 512,true);
@@ -321,7 +322,7 @@ struct Host {
         }
         auto encoder = [commands renderCommandEncoderWithDescriptor:pass];
         require(encoder != nil,"missing render encoder");
-        [encoder setRenderPipelineState:display ? eye : shadow];
+        [encoder setRenderPipelineState:display ? eye : precise && !actor ? precise : shadow];
         [encoder setDepthStencilState:test];
         [encoder setCullMode:MTLCullModeNone];
         if (display && map) {
@@ -330,6 +331,7 @@ struct Host {
         }
         unsigned draws = 0;
         if (mesh.vertices) {
+            if (precise && !display && !actor) params.vertices[1][3]=side;
             if (!display && actor) {
                 if (params.flags[0]) params.light[2] = params.inset[2];
                 else params.flags[3]=10;
@@ -402,7 +404,7 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
          const std::filesystem::path& directory, bool direct, bool overlap) {
-    const bool airborne = mode=="flight" || mode=="flight-north" || mode=="flight-contact" || mode=="flight-contact-north";
+    const bool airborne = flightMode(mode);
     require(!direct || airborne,"direct output requires flight");
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
@@ -451,7 +453,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct);
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,lowSunFlight(mode));
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible);
