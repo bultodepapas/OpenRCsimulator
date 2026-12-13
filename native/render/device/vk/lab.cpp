@@ -510,20 +510,21 @@ int main(int argc, char **argv) try {
         run({}, mode, fault, &model, directory);
         return 0;
     }
-    if (argc < 2 || argc > 4 || (mode != "off" && mode != "hard" && mode != "pcf" &&
+    if (argc < 2 || argc > 4 || (mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
         (argc > 3 && fault != "readback" && fault != "pipeline" &&
          !(mode == "split" && fault == "omit") &&
+         !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik [--fault=wire|wheel|color|stale or --frames=DIR]\n";
-        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark] [--fault=allocation|pipeline|readback|depth|flip|omit]\n";
+        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen]\n";
         return 2;
     }
     const auto tape = shadows::load_tape(argv[1]);
     const auto digest = shadows::sha256(shadows::encode_tape(tape));
     std::cout << "tape_sha256=" << digest << '\n';
-    if (digest != "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4")
+    if (digest != tape_digest(mode))
         throw std::runtime_error("unexpected shelter fixture");
     run(tape, mode, fault);
     return 0;

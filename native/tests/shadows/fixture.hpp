@@ -33,4 +33,15 @@ inline Tape shelter() {
     add(4, 8, true, true, 2, true);
     return tape;
 }
+
+// Keep the base tape immutable. Lift the whole wing vertically on the two
+// crossings, including frames with an unchanged horizontal footprint.
+inline Tape sections() {
+    auto tape=shelter();
+    constexpr double heights[]{4.,4.02,4.10,4.50,4.50,4.50,4.10,4.02,4.};
+    for (unsigned i=0; i<9; ++i)
+        for (auto& t : tape.frames.at(i+2).triangles)
+            if (t.id==3) t.a.y=t.b.y=t.c.y=heights[i];
+    return tape;
+}
 } // namespace shadows

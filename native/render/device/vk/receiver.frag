@@ -58,8 +58,11 @@ void main() {
     float v = 1.0;
     depthVisibility.x = 1.0;
 #ifndef OFF
-    vec3 p = lightPosition(world);
-    if (draw.flags.w != 0u) p.y = 1.0 - p.y;
+    vec3 receiver = world;
+    if (draw.flags.w == 3u) receiver.y = 0.0;
+    if (draw.flags.w == 4u) receiver.y = min(receiver.y, 4.0);
+    vec3 p = lightPosition(receiver);
+    if (draw.flags.w == 1u) p.y = 1.0 - p.y;
     v = visibility(p);
 #ifdef SPLIT
     v *= actorVisibility(p);
@@ -72,5 +75,8 @@ void main() {
 #endif
     vec3 linear = draw.flags.x == 4u ? vec3(1, 0, 0) : vec3(0.125 + direct);
     linearSample = vec4(linear, float(16u * draw.flags.y + draw.flags.x));
+#ifndef OFF
+    if (draw.flags.w >= 2u) linearSample.g = receiver.y;
+#endif
     display = vec4(linear, 1.0);
 }
