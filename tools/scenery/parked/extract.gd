@@ -44,20 +44,21 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 	var mesh: ArrayMesh
 	var shift := Vector3.ZERO
 	var info := Parked.info(id, config)
-	if paint == "honeybee":
-		var airframe := Airplane.build(id, NAN, {}, paint)
-		if airframe.is_empty():
-			return false
-		var model: Node3D = airframe.root
-		Fleet._apply_ground_pitch(model, airframe)
-		mesh = Fleet._collect_mesh(model, true).mesh
-		model.free()
-		var box := mesh.get_aabb()
-		shift = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
-	elif id == Catalog.DEFAULT_ID and config == "assembled":
+	if id == Catalog.DEFAULT_ID and config == "assembled":
 		# The historical factory snapshot lost both tail surfaces before the Low reducer ran.
 		var snapshot := Fleet.snapshot(id, config, true)
 		mesh = snapshot.mesh
+		if paint == "honeybee":
+			var airframe := Airplane.build(id, NAN, {}, paint)
+			if airframe.is_empty():
+				return false
+			var model: Node3D = airframe.root
+			Fleet._deploy_gear(airframe)
+			Airplane.apply_gear(airframe, {}, 0.0)
+			model.rotation.x = deg_to_rad(info.ground_pitch_deg)
+			mesh = Fleet._collect_mesh(model, true).mesh
+			model.free()
+		# Keep both finishes on the same wheel contacts after restoring the trailing edge.
 		var box := mesh.get_aabb()
 		shift = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
 		shift.z += float(info.ground_wheel_contacts[0][2]) - float(snapshot.ground_wheel_contacts[0][2])

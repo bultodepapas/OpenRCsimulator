@@ -1,6 +1,8 @@
 # Static Club aircraft shells (SC-09-R5)
 
-Low uses single-surface exteriors. The assembled factory Stik has 1,496 triangles, with 639- and 238-triangle distance levels. The cook takes it directly from the posed model so the stabilizer, fin and both control surfaces survive. The general C++ reducer targets 14,000 triangles per Medium airframe and 64,000 in High. The P-51 keeps its stock metal finish in Medium and High. The Avanti and Turbo Lumber also reuse stock factory snapshots in High. Club repaints use per-instance colours.
+Low uses single-surface exteriors. The assembled factory Stik has 1,496 triangles, with 639- and 238-triangle distance levels. The factory and Honeybee finishes share the installed wheel positions. For each Low Stik, the packager rejects any distance level that loses projected area on either half of the tailplane or the fin. The wingless service Stik keeps its 1,492-triangle mesh to the visibility limit because every smaller candidate lost part of the stabilizer.
+
+The general C++ reducer targets 14,000 triangles per Medium airframe and 64,000 in High. The P-51 keeps its stock metal finish in Medium and High. The Avanti and Turbo Lumber also reuse stock factory snapshots in High. Club repaints use per-instance colours.
 
 Medium and High Stiks use a separate part-aware cook. It poses each aircraft in its installed configuration, reduces each visible part with Godot’s native meshoptimizer and retains the four authored empennage surfaces. It then compacts the surviving vertices and batches them by finish. The fin, rudder, stabilizer and elevator retain their own screen-space LODs. Both Stiks keep their UV-mapped covering and exposed powerplant. The glow Stik also supports the Honeybee scheme. The inventory check measures the projected tail area at the nearest and coarsest LOD and checks the assembled glow model’s tread at all three installed contacts.
 
