@@ -50,8 +50,11 @@ fragment Pixel noShadow(Varying in [[stage_in]], constant Draw& d [[buffer(0)]])
 fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
                             depth2d<float,access::read> map [[texture(0)]],
                             depth2d<float,access::read> actor [[texture(1)]]) {
-    float3 p = projection(in.world,d);
-    if (d.flags.w) p.y = 1-p.y;
+    float3 receiver = in.world;
+    if (d.flags.w == 3) receiver.y = 0;
+    if (d.flags.w == 4) receiver.y = min(receiver.y,4.0f);
+    float3 p = projection(receiver,d);
+    if (d.flags.w == 1) p.y = 1-p.y;
     float size = float(map.get_width());
     float2 texel = p.xy*size;
     int width = d.flags.z ? 2 : 1;
@@ -74,7 +77,9 @@ fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
             if (ref > actor.read(uint2(t))+0.000002) v = 0;
         }
     }
-    return lit(in.role,d,map.read(uint2(texel)),v,mix(1.0f,v,d.inset.w));
+    Pixel result = lit(in.role,d,map.read(uint2(texel)),v,mix(1.0f,v,d.inset.w));
+    if (d.flags.w >= 2) result.linear.g = receiver.y;
+    return result;
 }
 
 float3 positionOf(float4 vertexData, constant Draw& d) {

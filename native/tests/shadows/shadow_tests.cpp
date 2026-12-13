@@ -1,4 +1,5 @@
 #include "fixture.hpp"
+#include "../../render/device/trial.hpp"
 #include "stik_fixture.hpp"
 #include "oracle.hpp"
 #include "math_cases.hpp"
@@ -46,6 +47,33 @@ void test_hits(const Tape& tape) {
     check(blockers(low, {-41.72,0,4.125}) == IDs{3} && blockers(low, target).empty(), "5 degree footprint");
 }
 
+void test_sections(const Tape& tape) {
+    using namespace shadows::lab;
+    check(sha256(encode_tape(tape))==tape_digest("section"),"section tape drift");
+    unsigned samples = 0;
+    for (unsigned i=0; i<15; ++i) {
+        const auto& frame = tape.frames.at(i);
+        for (unsigned view=0; view<(i<2 ? 2u : 1u); ++view) {
+            Trial trial(frame,i,view);
+            trial.section(i);
+            const auto& eye = trial.draw.eye;
+            for (const auto& p : trial.probes) {
+                check(p.x>=0 && p.y>=0 && p.x<outputWidth && p.y<outputHeight,"invalid section pixel");
+                const double x = eye[0] + ((p.x+.5)/outputWidth-.5)/eye[2];
+                const double z = eye[1] + ((p.y+.5)/outputHeight-.5)/eye[3];
+                const auto primary = oracle::intersections(frame,{x,16,z},{0,-1,0},false);
+                check(!primary.empty() && primary.front().second==unsigned(p.id),"section primary ID");
+                const double y = 16-primary.front().first;
+                check(std::abs(y-p.height)<1e-10,"section geometric height");
+                check(oracle::blockers(frame,{x,y,z}).empty()!=p.blocked,"section visibility");
+                ++samples;
+            }
+        }
+    }
+    check(samples==2176,"incomplete cuts");
+    std::cout << "PASS " << samples << " section rays at " << outputWidth << "x" << outputHeight << '\n';
+}
+
 void test_failures(Tape tape) {
     for (auto& t : tape.frames[0].triangles) {
         if (t.id == 2) t.a.y = t.b.y = t.c.y = 0;
@@ -59,8 +87,8 @@ void test_failures(Tape tape) {
     throw std::runtime_error("missed flattened roof");
 }
 
-void write_fixture(const std::filesystem::path& path) {
-    auto bytes = encode_tape(shelter());
+void write_fixture(const std::filesystem::path& path, const Tape& tape) {
+    auto bytes = encode_tape(tape);
     std::ofstream file(path, std::ios::binary);
     file.exceptions(std::ios::badbit | std::ios::failbit);
     file.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
@@ -85,8 +113,8 @@ int main(int argc, char** argv) try {
                   << " sha256=" << model.digest << '\n';
         return 0;
     }
-    if (command == "write") {
-        write_fixture(argv[2]);
+    if (command == "write" || command == "sections") {
+        write_fixture(argv[2],command == "write" ? shadows::shelter() : shadows::sections());
         return 0;
     }
     const auto tape = shadows::load_tape(argv[2]);
@@ -94,6 +122,8 @@ int main(int argc, char** argv) try {
         auto bytes = shadows::encode_tape(tape);
         check(bytes == shadows::encode_tape(shadows::shelter()), "round trip drift");
         check(shadows::encode_tape(shadows::decode_tape(bytes)) == bytes, "unstable encoding");
+    } else if (command == "section_rays") {
+        test_sections(tape);
     } else if (command == "hits") {
         test_hits(tape);
     } else if (command == "fault") {

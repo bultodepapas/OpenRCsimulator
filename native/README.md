@@ -18,7 +18,7 @@ cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The 27 default cases cover [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The 29 default cases cover [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 
@@ -79,7 +79,7 @@ The optional [passive session comparison](../tools/shadows/README.md#passive-ses
 
 ## What to inspect
 
-Each positive shelter arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The checks compare all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
+Each positive shelter arm submits 19 views across 16 frames. A single slot waits for a fence before reading back pixel samples and reusing the resources. A semaphore per swap image orders presentation. The output identifies the adapter, input digest, epoch, sequence, tick, view, image and triangle draw counts. Each `pX,Y` reports the checked surface ID, red channel, world-map centre depth and final visibility. The base tape checks all linear RGB channels, surface and submission stamp. A successful present call establishes only that presentation was queued.
 
 | Mode | Expected coverage |
 | --- | --- |
@@ -91,6 +91,14 @@ Each positive shelter arm submits 19 views across 16 frames. A single slot waits
 Use `hard --fault=allocation`, `pipeline`, `readback`, `depth` or `flip` as separate fault values. Use `split --fault=omit` to remove the wing contribution after its world draws have been withdrawn. CTest checks the intended failure message and exit status for each.
 
 Light space uses U = (Ly, −Lx, 0), V = +Z, depth = 0.5 − dot(P,L)/128. The world covers ±16 m on both axes and ±64 m along L. Reject geometry outside the padded volume. The normal wing tile covers 3 m centred on the projected vertices with at least two texels of guard on each side. The shader corrects the receiver reference at each tap for **horizontal** surfaces. The comparison margin of 0.000002 is specific to this fixture. The 5° frame extends the runway to x = −48 m and translates the eye. Unit direct light is held fixed to isolate coverage. This does not calibrate sky brightness, bias for real models, frame rate or display latency.
+
+## Receiver cuts
+
+Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-256 `9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6`. CTest writes `section.bin` beside `shelter.bin`. Run `shadow_lab /absolute/path/section.bin section` using the selected backend. The original camera path, roof (2 m), runway (0 m) and hard 1024² map stay fixed. Raise the 4 m wing by 0, 2, 10 and 50 cm during the two crossings.
+
+- At z = 0.125, 1.875, 2.125 and 4.125 m, sample 32 columns starting at x = −1.9375 m with 0.25 m spacing. Seventeen wide submissions yield 2,176 samples. Keep the close and grazing views as separate runway controls.
+- The [CPU oracle](tests/shadows/oracle.hpp) intersects the triangles at exact camera pixel centres. It checks the nearest visible ID, geometric height and blockers against analytic rectangle intersections. The GPU compares these analytic answers with the nearest rasterized ID, receiver height within 0.00001 m, linear red and blue, hard visibility and world-map depth. Only the diagnostic green channel changes to carry height. The displayed color remains intact.
+- Force receiver evaluation at zero height with `--fault=flat` or cap it at 4 m with `--fault=frozen`. Both must fail on height while retaining the camera geometry. The cuts sample horizontal surfaces away from ties. Slopes, water, real field cuts, cascades and motion budgets require their own checks.
 
 ## Ugly Stik comparison
 

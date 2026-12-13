@@ -254,11 +254,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
-        require(off || split || mode == "hard" || mode == "pcf","unknown mode");
+        require(off || split || mode == "section" || mode == "hard" || mode == "pcf","unknown mode");
         require(fault.empty() || fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
+                (mode == "section" && (fault == "flat" || fault == "frozen")) ||
                 (!off && (fault == "allocation" || fault == "flip" || fault == "depth")),"unknown fault");
         tape = load_tape(path);
-        require(sha256(encode_tape(tape)) == "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4",
+        require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
     Host host(model ? &*model : nullptr,off,split,fault);

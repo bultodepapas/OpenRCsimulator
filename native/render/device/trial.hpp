@@ -15,18 +15,48 @@ struct Draw {
     uint32_t flags[4];
     float inset[4];
 };
-constexpr size_t maxProbes = 7;
+inline std::string_view tape_digest(std::string_view mode) {
+    return mode=="section" ? "9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6"
+                           : "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4";
+}
+constexpr size_t maxProbes = 128;
 using Readback = std::array<float, 8 * maxProbes>;
 
 struct Probe {
     int x, y, id;
     bool blocked;
     bool edge = false;
+    double height = 0;
 };
 
 struct Trial {
     Draw draw{};
     std::vector<Probe> probes;
+    // Analytic camera and light intersections on four cuts. Sample well
+    // inside each edge so footprint and hard-map comparisons are unambiguous.
+    void section(unsigned index) {
+        constexpr double centre[]{0,4,0,1.5,2,2.5,4,2.5,2,1.5,0,0,0,0,0};
+        constexpr double lift[]{0,0,0,.02,.10,.50,.50,.50,.10,.02,0,0,0,0,0};
+        if (index>=std::size(centre)) throw std::runtime_error("invalid section frame");
+        const double wing = 4+lift[index];
+        probes.clear();
+        probes.reserve(maxProbes);
+        for (const double z : {.125,1.875,2.125,4.125}) {
+            const bool withinRoof = z < 2;
+            const bool withinWing = index!=13 && std::abs(z-centre[index]) < 1;
+            for (int i=0; i<32; ++i) {
+                const double x = -2+.0625+.25*i;
+                auto roofAt = [&](double a) { return withinRoof && a>1 && a<3; };
+                auto wingAt = [&](double a) { return withinWing && a>3.5 && a<4.5; };
+                const int id = wingAt(x) ? 3 : roofAt(x) ? 2 : 1;
+                const double h = id==3 ? wing : id==2 ? 2. : 0.;
+                const bool blocked = (h<2 && roofAt(x+2-h)) ||
+                                     (h<wing && index!=12 && wingAt(x+wing-h));
+                probes.push_back({int((.5+(x-draw.eye[0])*draw.eye[2])*outputWidth),
+                                  int((.5+(z-draw.eye[1])*draw.eye[3])*outputHeight),id,blocked,false,h});
+            }
+        }
+    }
     Trial() = default;
     Trial(const Frame &frame, uint32_t index, uint32_t view) {
         const bool close = view == 2, low = index == 15;
@@ -41,7 +71,7 @@ struct Trial {
         eye[1] = low || close ? 4 : 0;
         eye[2] = (view == 1 ? -1.f : 1.f) / (close ? 5 : 32);
         eye[3] = eye[2] * outputWidth / outputHeight;
-        probes.reserve(maxProbes);
+        probes.reserve(7);
         auto probe = [this, &eye](double x, double z, int id, bool blocked) {
             probes.push_back({int((0.5 + (x - eye[0]) * eye[2]) * outputWidth),
                               int((0.5 + (z - eye[1]) * eye[3]) * outputHeight), id, blocked});
@@ -103,7 +133,7 @@ struct Trial {
         const double x = draw.eye[0] + ((p.x+.5)/outputWidth-.5)/draw.eye[2];
         const double z = draw.eye[1] + ((p.y+.5)/outputHeight-.5)/draw.eye[3];
         const auto light = frame.light;
-        const double height = p.id == 2 ? 2. : p.id == 4 ? .01 : 0.;
+        const double height = p.id == 2 ? 2. : p.id == 4 ? .01 : p.height;
         auto centre = [](double u) { return (std::floor(u*32)+.5)/32; };
         const double u = centre(x*light.y-height*light.x), v = centre(z);
         double nearest = 1;
@@ -125,16 +155,20 @@ struct Trial {
     }
 
     void check(const Frame& frame, const float *pixels, bool off, bool dark) const {
+        const bool sectionMode = draw.flags[3]>=2;
+        if (sectionMode) std::cout << " cut_samples=" << probes.size();
         for (const auto &p : probes) {
             const float visibility = off || !p.blocked ? 1.f : (p.edge && draw.flags[2] ? 0.5f-1.5f*5*32/outputWidth : 0.f);
             const float gray = .125f + (dark ? 0.f : 1.f - draw.inset[3] * (1.f - visibility));
             const std::array expected = p.id == 4 ? std::array{1.f, 0.f, 0.f} : std::array{gray, gray, gray};
-            std::cout << " p" << p.x << ',' << p.y << "=" << p.id << ',' << pixels[0] << ',' << pixels[4] << ','
+            if (!sectionMode) std::cout << " p" << p.x << ',' << p.y << "=" << p.id << ',' << pixels[0] << ',' << pixels[4] << ','
                       << pixels[5];
             if (pixels[3] != float(16 * draw.flags[1] + p.id))
                 throw std::runtime_error("wrong surface or stale stamp");
+            if (sectionMode && !(std::abs(pixels[1]-p.height) < 1e-5))
+                throw std::runtime_error("receiver height mismatch");
             for (int i = 0; i < 3; ++i)
-                if (!(std::abs(pixels[i] - expected[i]) < 1e-5f))
+                if ((!sectionMode || i!=1) && !(std::abs(pixels[i] - expected[i]) < 1e-5f))
                     throw std::runtime_error("linear light mismatch");
             if (!(pixels[4] >= 0 && pixels[4] <= 1 && std::abs(pixels[5] - visibility) < 1e-5f))
                 throw std::runtime_error("depth or visibility mismatch");
@@ -206,6 +240,12 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     trial.draw.flags[1] = stamp;
     trial.draw.flags[2] = mode == "pcf" || fault == "color";
     trial.draw.flags[3] = fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
+    if (mode=="section") {
+        if (fault=="flip") throw std::runtime_error("flip requires a standard shelter view");
+        // The low-sun and 5 m views retain their runway probes.
+        if (i!=15 && view!=2) trial.section(i);
+        trial.draw.flags[3] = fault=="flat" ? 3u : fault=="frozen" ? 4u : 2u;
+    }
     return actorPass;
 }
 } // namespace shadows::lab
