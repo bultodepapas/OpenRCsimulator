@@ -18,7 +18,7 @@ cmake --build "$work/cpu" --config Release
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The 29 default cases cover [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+The 30 default cases cover [cascade fitting](#cascade-fitting), [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The shader paths refer to this build tree.
 
@@ -99,6 +99,12 @@ Packet 2.1 uses a second [procedural tape](tests/shadows/fixture.hpp) with SHA-2
 - At z = 0.125, 1.875, 2.125 and 4.125 m, sample 32 columns starting at x = −1.9375 m with 0.25 m spacing. Seventeen wide submissions yield 2,176 samples. Keep the close and grazing views as separate runway controls.
 - The [CPU oracle](tests/shadows/oracle.hpp) intersects the triangles at exact camera pixel centres. It checks the nearest visible ID, geometric height and blockers against analytic rectangle intersections. The GPU compares these analytic answers with the nearest rasterized ID, receiver height within 0.00001 m, linear red and blue, hard visibility and world-map depth. Only the diagnostic green channel changes to carry height. The displayed color remains intact.
 - Force receiver evaluation at zero height with `--fault=flat` or cap it at 4 m with `--fault=frozen`. Both must fail on height while retaining the camera geometry. The cuts sample horizontal surfaces away from ties. Slopes, water, real field cuts, cascades and motion budgets require their own checks.
+
+## Cascade fitting
+
+Packet 2.2 starts with a [CPU fitter](render/shadows/core/cascades.hpp) for up to four unjittered perspective or orthographic layers. Supply a rigid camera basis, the actual lens bounds, source direction, finite distance and activity caps, support including the filtering reach and the full swept caster bounds. The result keeps double-precision absolute centres and expanded receiver corners. It reduces layer count if split or overlap endpoints collapse in float. Select by positive axial depth. Pack relative to the current render origin and reject unsafe depth, projection error or border addresses.
+
+The [CPU cases](tests/shadows/cascades.cpp) cover uniform and logarithmic splits, both proposed blends, 5% overlap, half-cell ties, zoom, 257 pan and roll poses, 360 light directions, reflected off-axis views, an upstream caster and large-origin rejection. These tests use corner samples and a scalar float evaluation. A GPU implementation still needs actual fetched addresses, temporal zoom policy, fade, overlap samples and the device tests in [Q02/Q05/Q15](../docs/plans/native-shadows/qualification.md).
 
 ## Ugly Stik comparison
 
