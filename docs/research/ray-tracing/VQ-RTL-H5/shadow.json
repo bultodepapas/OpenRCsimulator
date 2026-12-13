@@ -1,0 +1,222 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "engine": "4.8-beta (custom_build)",
+  "checks": {
+    "blocked_cells": {
+      "ok": true,
+      "visibility": 0.0278318084011582
+    },
+    "blocked_clear": {
+      "ok": true,
+      "visibility": 1.0
+    },
+    "blocked_equal": {
+      "ok": true,
+      "visibility": 0.0
+    },
+    "blocked_high": {
+      "ok": true,
+      "visibility": 1.0
+    },
+    "blocked_low": {
+      "ok": true,
+      "visibility": 0.0
+    },
+    "blocked_mask": {
+      "ok": true,
+      "visibility": 1.0
+    },
+    "blocked_missing": {
+      "ok": true,
+      "visibility": 0.0278318084011582
+    },
+    "blocked_restore": {
+      "ok": true,
+      "visibility": 1.0
+    },
+    "blocked_solid": {
+      "ok": true,
+      "visibility": 0.0
+    },
+    "blocked_tail": {
+      "ok": true,
+      "visibility": 0.0
+    },
+    "blocked_update": {
+      "ok": true,
+      "visibility": 0.0
+    },
+    "blocked_withdraw": {
+      "ok": true,
+      "visibility": 0.0278318084011582
+    },
+    "restore": {
+      "ok": true
+    },
+    "withdraw": {
+      "ok": true
+    }
+  },
+  "resolution": [
+    1920,
+    1080
+  ],
+  "frames": {
+    "direct": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 0,
+      "debug_flags": 458
+    },
+    "blocked_direct": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 0,
+      "debug_flags": 458
+    },
+    "blocked_cells": {
+      "linear_red_target": [
+        0.00207654014229774,
+        2.73612131422851e-05,
+        2.1209354599705e-05
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 12746
+    },
+    "blocked_clear": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_solid": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_equal": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_low": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_high": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_tail": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_update": {
+      "linear_red_target": [
+        3.33786010742188e-06,
+        3.33786010742188e-06,
+        3.66207655133621e-06
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_restore": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_mask": {
+      "linear_red_target": [
+        0.0744937285780907,
+        0.000866446120198816,
+        0.000634371652267873
+      ],
+      "textured_instances": 1,
+      "coverage_rays_active": 0,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_missing": {
+      "linear_red_target": [
+        0.00207654014229774,
+        2.73612131422851e-05,
+        2.1209354599705e-05
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 8401354
+    },
+    "blocked_withdraw": {
+      "linear_red_target": [
+        0.00207654014229774,
+        2.73612131422851e-05,
+        2.1209354599705e-05
+      ],
+      "textured_instances": 0,
+      "coverage_rays_active": 15,
+      "coverage_tlas_instances": 1,
+      "debug_flags": 12746
+    }
+  },
+  "driver": "621.40",
+  "editor_sha256": "ed188464417adc24097a55280c17bd3632717b178cb80138e2e0c4a8bc693ceb"
+}

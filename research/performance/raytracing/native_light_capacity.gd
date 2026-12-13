@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var apertures := OS.get_cmdline_user_args().has("--apertures")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_output = arg.trim_prefix("--out=")
@@ -55,6 +56,7 @@ func _run() -> void:
 	for i in SOURCES:
 		var light := OmniLight3D.new()
 		light.position = Vector3(2, 2, 0) if i == SOURCES - 1 else Vector3(-3, 0.5, -2)
+		light.light_size = 0.05
 		light.omni_range = 7.0 if i == SOURCES - 1 else 1.0
 		light.light_energy = 8.0 if i == SOURCES - 1 else 0.1
 		world.add_child(light)
@@ -72,6 +74,7 @@ func _run() -> void:
 	controller._engine_scene = Controller.EngineScene.new()
 	controller.integrated = true
 	controller._lamp_api = true
+	controller.request_lamp_apertures = apertures
 	controller._read_light_limit()
 	ScenePolicy.level = 5
 	var lamps := controller._select_lamps()
@@ -111,14 +114,14 @@ func _run() -> void:
 			"capacity": status.max_light_sources, "active": status.active, "red_mean": red / 81.0})
 	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
 	controller._unwatch_lamps()
+	var ok: bool = controller._lamp_apertures == apertures
 	controller.free()
-	var ok := true
 	for sample: Dictionary in _samples:
 		ok = ok and sample.active and sample.requested == sample.listed and sample.listed == sample.matched
 	var shadow_delta: float = _samples[0].red_mean - _samples[1].red_mean
 	var repeat_delta: float = absf(_samples[2].red_mean - _samples[0].red_mean)
 	ok = ok and repeat_delta < 0.01 and shadow_delta > maxf(0.03, 2.0 * repeat_delta)
-	var result := {"ok": ok, "adapter": RenderingServer.get_video_adapter_name(), "samples": _samples,
+	var result := {"ok": ok, "apertures": apertures, "adapter": RenderingServer.get_video_adapter_name(), "samples": _samples,
 		"shadow_delta": shadow_delta, "repeat_delta": repeat_delta}
 	print("NATIVE-RT-LIGHTS ", JSON.stringify(result))
 	if not _output.is_empty():

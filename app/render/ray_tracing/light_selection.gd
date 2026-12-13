@@ -359,6 +359,15 @@ static func field_family(role: String, node_name: String) -> String:
 	return ""
 
 
+## VQ-RTL-N1 trial. Keep full disc sampling close to the aircraft or pilot and on landing beams.
+static func aperture_samples(lamp: Dictionary, observer: Variant) -> int:
+	if lamp.radius_m <= 0.0:
+		return 1
+	if lamp.kind == Kind.LANDING or lamp.distance <= 12.0:
+		return 4
+	return 4 if observer is Vector3 and observer.distance_to(lamp.position) <= 12.0 else 1
+
+
 ## The engine's light list: rendered position in xyz, stop distance in w.
 static func pack(selected: Array) -> PackedVector4Array:
 	var lights := PackedVector4Array()

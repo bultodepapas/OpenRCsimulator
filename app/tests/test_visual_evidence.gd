@@ -51,6 +51,21 @@ func _initialize() -> void:
 		bad.visual_azimuth = azimuth
 		check("bad azimuth " + azimuth, Evidence.validate_pose(bad) != "")
 	check("elevation alone needs a pose", Evidence.validate_pose({capture = true, scripted = true, visual_elevation = "1.6", autozoom = "0"}) != "")
+	var lake := {capture = true, scripted = true, lake_target = "level"}
+	check("reflection target", Evidence.validate_pose(lake) == "")
+	for key in ["inspect", "look_az", "view", "visual_pose", "autozoom"]:
+		var conflict := lake.duplicate()
+		conflict[key] = "1"
+		check("reflection conflict " + key, Evidence.validate_pose(conflict) != "")
+	check("no live target", Evidence.validate_pose({capture = true, lake_target = "level"}) != "")
+	check("unknown target", Evidence.validate_pose({capture = true, scripted = true, lake_target = "bad"}) != "")
+	var centre := Vector3(125.0, -0.45, -110.0)
+	var fixture := Evidence.lake_target("level", centre)
+	var crossing: Vector3 = fixture.eye.lerp(fixture.aim, 0.5)
+	check("lake crossing", is_equal_approx(crossing.y, centre.y))
+	var reflected: Vector3 = (fixture.aim - fixture.eye).normalized().bounce(Vector3.UP)
+	check("reflected aircraft", reflected.is_equal_approx(crossing.direction_to(fixture.pose.pos)))
+	check("offscreen direct view", rad_to_deg(fixture.eye.direction_to(fixture.aim).angle_to(fixture.eye.direction_to(fixture.pose.pos))) > 35.0)
 	var up_vectors: Dictionary = {}
 	for pose_name in Evidence.POSES:
 		for distance in [20.0, 50.0, 100.0]:

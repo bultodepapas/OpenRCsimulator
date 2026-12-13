@@ -1,0 +1,323 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index b42b62e..1d0a6fb 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5674,6 +5674,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if (flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) {
+ 		flags |= (uint32_t)p_flags & (OPENRC_RT_DEBUG_FAIL_UPLOAD | OPENRC_RT_DEBUG_FAIL_BUILD | OPENRC_RT_DEBUG_EDGES);
+ 	}
++	if (flags & OPENRC_RT_DEBUG_EDGES) {
++		flags |= p_flags & OPENRC_RT_DEBUG_ATTRIBUTES;
++	}
+ 	// Binding 41 has one layout per scene. Keep the H0 colour control exclusive.
+ 	if ((flags & OPENRC_RT_DEBUG_EDGES) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && (p_flags & OPENRC_RT_DEBUG_LIT_HITS)) {
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
+@@ -5690,7 +5693,14 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) && !(flags & OPENRC_RT_DEBUG_MATERIAL_TABLE)) {
+ 		_openrc_rt_clear_material_table();
+ 	}
+-	if ((flags ^ openrc_rt.ubo.debug_flags) & OPENRC_RT_DEBUG_EDGES) {
++	const bool attributes_changed = (flags ^ openrc_rt.ubo.debug_flags) & OPENRC_RT_DEBUG_ATTRIBUTES;
++	if (attributes_changed) {
++		RendererRD::MeshStorage::get_singleton()->openrc_rt_attributes_changed_callback =
++				(flags & OPENRC_RT_DEBUG_ATTRIBUTES) ? &RenderForwardClustered::_openrc_rt_attributes_changed : nullptr;
++		_openrc_rt_clear_surface_table();
++		_openrc_rt_clear_edges();
++	}
++	if (attributes_changed || ((flags ^ openrc_rt.ubo.debug_flags) & OPENRC_RT_DEBUG_EDGES)) {
+ 		if ((flags & OPENRC_RT_DEBUG_EDGES) && openrc_rt_engine.enabled) {
+ 			_openrc_rt_init_edge_pipeline();
+ 		} else {
+@@ -5744,6 +5754,7 @@ void RenderForwardClustered::_openrc_rt_engine_finish() {
+ 	_openrc_rt_engine_release();
+ 	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
+ 	if (mesh_storage != nullptr) {
++		mesh_storage->openrc_rt_attributes_changed_callback = nullptr;
+ 		mesh_storage->openrc_rt_mesh_changed_callback = nullptr;
+ 		mesh_storage->openrc_rt_as_input = false;
+ 	}
+@@ -5871,7 +5882,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		span[2] = row.packed_color;
+ 		span[3] = uint32_t(engine.update_serial);
+ 		span[4] = engine.lit_layers[i];
+-		if (!stream || stream->buffer.is_null() || stream->bytes != uint64_t(row.primitives) * 32) {
++		if (!stream || stream->buffer.is_null() || stream->bytes != uint64_t(row.primitives) * (stream->attributes ? 80 : 32)) {
+ 			continue;
+ 		}
+ 		if (stream->atlas_word == 0) {
+@@ -5945,9 +5956,12 @@ void RenderForwardClustered::_openrc_rt_init_edge_pipeline() {
+ 	static const char *source = R"(#version 450
+ layout(local_size_x = 64) in;
+ layout(set=0, binding=0, std430) readonly buffer Source { uint words[]; };
+-struct Face { vec4 a; vec4 b; };
+-layout(set=0, binding=1, std430) writeonly buffer Output { Face faces[]; };
+-layout(push_constant, std430) uniform Layout { uint count; uint format; uint first_index_word; uint index_bytes; } pc;
++layout(set=0, binding=1, std430) writeonly buffer Output { uvec4 payload[]; };
++layout(push_constant, std430) uniform Layout {
++	uint count; uint format; uint first_index_word; uint index_bytes;
++	uint normal_word; uint uv_word; uint stride; uint scaled;
++	vec2 uv_scale; uvec2 pad;
++} pc;
+ uint vertex_id(uint corner) {
+ 	if (pc.index_bytes == 0u) { return corner; }
+ 	if (pc.index_bytes == 4u) { return words[pc.first_index_word + corner]; }
+@@ -5964,12 +5978,57 @@ vec3 position(uint corner) {
+ 	return vec3(uintBitsToFloat(words[i]), uintBitsToFloat(words[i + 1u]),
+ 			stride == 2u ? 0.0 : uintBitsToFloat(words[i + 2u]));
+ }
++vec2 oct_fold(vec2 v) {
++	return (vec2(1.0) - abs(v.yx)) * mix(vec2(-1.0), vec2(1.0), greaterThanEqual(v, vec2(0.0)));
++}
++vec2 oct_encode(vec3 v) {
++	v /= dot(abs(v), vec3(1.0));
++	return v.z < 0.0 ? oct_fold(v.xy) : v.xy;
++}
++vec3 oct_decode(vec2 v) {
++	vec3 n = vec3(v, 1.0 - abs(v.x) - abs(v.y));
++	if (n.z < 0.0) { n.xy = oct_fold(n.xy); }
++	return normalize(n);
++}
++uvec4 attributes(uint corner) {
++	uint v = vertex_id(corner);
++	uint uv = pc.uv_word + v * pc.stride;
++	vec2 coord;
++	vec2 n;
++	vec2 t;
++	if (pc.format == 2u) {
++		coord = unpackUnorm2x16(words[uv]);
++		if (pc.scaled != 0u) { coord = (coord - 0.5) * pc.uv_scale; }
++		// Match the raster axis-angle convention, including mirrored tangent frames.
++		vec3 axis = oct_decode(unpackUnorm2x16(words[pc.normal_word + v]) * 2.0 - 1.0);
++		float packed_angle = unpackUnorm2x16(words[2u * v + 1u]).y;
++		float angle = abs(packed_angle * 2.0 - 1.0) * 3.14159265359;
++		float c = cos(angle);
++		vec3 a = (1.0 - c) * axis;
++		vec3 b = sin(angle) * axis;
++		n = oct_encode(a.zzz * axis + vec3(-b.y, b.x, c));
++		t = oct_encode(a.xxx * axis + vec3(c, -b.z, b.y));
++		t.y = max(0.5 + 0.5 * t.y, 1.0 / 32767.0) * (packed_angle > 0.5 ? 1.0 : -1.0);
++	} else {
++		coord = uintBitsToFloat(uvec2(words[uv], words[uv + 1u]));
++		n = unpackUnorm2x16(words[pc.normal_word + 2u * v]) * 2.0 - 1.0;
++		t = unpackUnorm2x16(words[pc.normal_word + 2u * v + 1u]) * 2.0 - 1.0;
++	}
++	// Signed zero cannot preserve handedness after snorm16 quantization.
++	t.y = (t.y < 0.0 ? -1.0 : 1.0) * max(abs(t.y), 1.0 / 32767.0);
++	return uvec4(floatBitsToUint(coord), packSnorm2x16(n), packSnorm2x16(t));
++}
+ void main() {
+ 	uint i = gl_GlobalInvocationID.x;
+ 	if (i >= pc.count) { return; }
+ 	vec3 p = position(3u * i);
+-	faces[i].a = vec4(position(3u * i + 1u) - p, 0.0);
+-	faces[i].b = vec4(position(3u * i + 2u) - p, 0.0);
++	payload[2u * i] = floatBitsToUint(vec4(position(3u * i + 1u) - p, 0.0));
++	payload[2u * i + 1u] = floatBitsToUint(vec4(position(3u * i + 2u) - p, 0.0));
++	if (pc.stride != 0u) {
++		for (uint j = 0u; j < 3u; j++) {
++			payload[2u * pc.count + 3u * i + j] = attributes(3u * i + j);
++		}
++	}
+ }
+ )";
+ 	RenderingDevice *rd = RD::get_singleton();
+@@ -5999,14 +6058,55 @@ void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surfa
+ 	const uint32_t index_stride = g.index_buffer.is_valid() && g.index_count > 0 ? (g.vertex_count <= 65536 ? 2 : 4) : 0;
+ 	const uint64_t positions = uint64_t(g.vertex_count) * (compressed || is_2d ? 8 : 12);
+ 	const uint64_t indices = uint64_t(g.index_count) * index_stride;
+-	const uint64_t output_bytes = uint64_t(p_primitives) * 32;
++	uint64_t output_bytes = uint64_t(p_primitives) * 32;
+ 	if (p_primitives == 0 || output_bytes > OPENRC_RT_EDGE_BUDGET ||
+ 			positions + indices > OPENRC_RT_EDGE_BUDGET || positions > g.vertex_buffer_size || indices > g.index_buffer_size) {
+ 		return;
+ 	}
+ 	RenderingDevice *rd = RD::get_singleton();
+-	// Existing BLAS inputs need transfer-source usage only. Pad the high half of a final odd 16-bit index word.
+-	const uint32_t scratch_bytes = (uint32_t(positions + indices) + 3u) & ~3u;
++	// H2b appends three 16-byte corner records after the geometric faces.
++	// Keep the geometric path if any stream is missing or the extra payload cannot fit.
++	struct Layout {
++		uint32_t count, format, index_word, index_bytes;
++		uint32_t normal_word, uv_word, stride, scaled;
++		float uv_scale[2];
++		uint32_t pad[2];
++	} layout = {};
++	layout.count = p_primitives;
++	layout.format = compressed ? 2u : (is_2d ? 1u : 0u);
++	layout.index_bytes = index_stride;
++	uint32_t vertex_bytes = uint32_t(positions);
++	uint32_t attribute_bytes = 0;
++	RID attributes;
++	const uint64_t required = RSE::ARRAY_FORMAT_TEX_UV | RSE::ARRAY_FORMAT_NORMAL | RSE::ARRAY_FORMAT_TANGENT;
++	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_ATTRIBUTES) && !is_2d && (g.format & required) == required &&
++			engine.edge_bytes + uint64_t(p_primitives) * 80 <= OPENRC_RT_EDGE_BUDGET) {
++		RendererRD::MeshStorage *storage = RendererRD::MeshStorage::get_singleton();
++		attributes = storage->mesh_surface_get_attribute_buffer_rd_rid(p_mesh, p_surface);
++		uint32_t offsets[RSE::ARRAY_MAX] = {};
++		uint32_t vs = 0, ns = 0, stride = 0, skin = 0;
++		RS::get_singleton()->mesh_surface_make_offsets_from_format(g.format, g.vertex_count, g.index_count, offsets, vs, ns, stride, skin);
++		const uint32_t uv_offset = offsets[RSE::ARRAY_TEX_UV];
++		const uint64_t verts = positions + uint64_t(g.vertex_count) * ns;
++		const uint64_t attrs = uint64_t(g.vertex_count) * stride;
++		if (attributes.is_valid() && vs == (compressed ? 8u : 12u) && ns == (compressed ? 4u : 8u) && verts <= g.vertex_buffer_size &&
++				stride >= uv_offset + (compressed ? 4u : 8u) && ((uv_offset | stride) & 3u) == 0 &&
++				verts + attrs + indices <= OPENRC_RT_EDGE_BUDGET) {
++			const Vector4 scale = storage->mesh_surface_get_uv_scale(storage->mesh_get_surface(p_mesh, p_surface));
++			layout.normal_word = positions / 4;
++			layout.uv_word = (verts + uv_offset) / 4;
++			layout.stride = stride / 4;
++			layout.scaled = scale != Vector4();
++			layout.uv_scale[0] = scale.x;
++			layout.uv_scale[1] = scale.y;
++			vertex_bytes = verts;
++			attribute_bytes = attrs;
++			output_bytes = uint64_t(p_primitives) * 80;
++		}
++	}
++	const uint32_t index_offset = vertex_bytes + attribute_bytes;
++	layout.index_word = index_offset / 4;
++	const uint32_t scratch_bytes = (uint32_t(index_offset + indices) + 3u) & ~3u;
+ 	if (scratch_bytes > r_scratch_left) {
+ 		r_stream.retry_at = engine.update_serial + 1;
+ 		return;
+@@ -6018,8 +6118,9 @@ void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surfa
+ 		return;
+ 	}
+ 	RID edges;
+-	if (rd->buffer_copy(g.vertex_buffer, source, 0, 0, positions) == OK &&
+-			(indices == 0 || rd->buffer_copy(g.index_buffer, source, 0, positions, indices) == OK)) {
++	if (rd->buffer_copy(g.vertex_buffer, source, 0, 0, vertex_bytes) == OK &&
++			(!attribute_bytes || rd->buffer_copy(attributes, source, 0, vertex_bytes, attribute_bytes) == OK) &&
++			(indices == 0 || rd->buffer_copy(g.index_buffer, source, 0, index_offset, indices) == OK)) {
+ 		edges = rd->storage_buffer_create(output_bytes);
+ 	}
+ 	if (edges.is_valid()) {
+@@ -6028,14 +6129,14 @@ void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surfa
+ 		uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_STORAGE_BUFFER, 1, edges));
+ 		RID set = rd->uniform_set_create(uniforms, engine.edge_shader, 0);
+ 		if (set.is_valid()) {
+-			const uint32_t layout[] = { p_primitives, compressed ? 2u : (is_2d ? 1u : 0u), uint32_t(positions / 4), index_stride };
+ 			RD::ComputeListID list = rd->compute_list_begin();
+ 			rd->compute_list_bind_compute_pipeline(list, engine.edge_pipeline);
+ 			rd->compute_list_bind_uniform_set(list, set, 0);
+-			rd->compute_list_set_push_constant(list, layout, sizeof(layout));
++			rd->compute_list_set_push_constant(list, &layout, sizeof(layout));
+ 			rd->compute_list_dispatch(list, (p_primitives + 63) / 64, 1, 1);
+ 			rd->compute_list_end();
+ 			r_stream.bytes = uint32_t(output_bytes);
++			r_stream.attributes = attribute_bytes != 0;
+ 			engine.edge_bytes += output_bytes;
+ 			rd->free_rid(set);
+ 		} else {
+@@ -6270,7 +6371,7 @@ void RenderForwardClustered::_openrc_rt_engine_free_mesh(RID p_mesh) {
+ 			if (edges) {
+ 				if (edges->buffer.is_valid()) {
+ 					rd->free_rid(edges->buffer);
+-					engine.edge_bytes -= uint64_t(surface.primitive_count) * 32;
++					engine.edge_bytes -= edges->bytes;
+ 				}
+ 				engine.edge_streams.erase(surface.blas);
+ 			}
+@@ -6298,6 +6399,26 @@ void RenderForwardClustered::_openrc_rt_engine_free_mesh(RID p_mesh) {
+ 	}
+ }
+ 
++// UV edits leave positions and indices intact. Retire just the affected stream.
++// The already submitted atlas is immutable until the next scene update.
++void RenderForwardClustered::_openrc_rt_attributes_changed(RID p_mesh, int p_surface) {
++	if (!singleton || !singleton->openrc_rt_engine.enabled) {
++		return;
++	}
++	OpenRCRTEngineScene &engine = singleton->openrc_rt_engine;
++	const auto *mesh = engine.meshes.getptr(p_mesh);
++	if (!mesh || uint32_t(p_surface) >= mesh->surfaces.size()) {
++		return;
++	}
++	RID blas = mesh->surfaces[p_surface].blas;
++	const auto *stream = engine.edge_streams.getptr(blas);
++	if (stream && stream->attributes && stream->buffer.is_valid()) {
++		RD::get_singleton()->free_rid(stream->buffer);
++		engine.edge_bytes -= stream->bytes;
++		engine.edge_streams.erase(blas);
++	}
++}
++
+ void RenderForwardClustered::_openrc_rt_engine_mesh_changed(RID p_mesh) {
+ 	// Mesh storage, render thread, before the mesh's buffers are freed or rewritten.
+ 	if (singleton != nullptr && singleton->openrc_rt_engine.enabled) {
+@@ -6333,10 +6454,21 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 			r_status["material_probe_table"] = engine.material_table;
+ 			if ((ubo.debug_flags & OPENRC_RT_DEBUG_EDGES) && pair.generation == engine.update_serial) {
+ 				Array edges;
++				Array attributes;
++				const bool expose_attributes = ubo.debug_flags & OPENRC_RT_DEBUG_ATTRIBUTES;
++				if (expose_attributes) {
++					attributes.resize(pair.rows);
++				}
+ 				edges.resize(pair.rows);
+ 				for (uint32_t i = 0; i < pair.rows; i++) {
+ 					const auto *stream = engine.edge_streams.getptr(engine.instances[i].blas);
+ 					edges[i] = stream ? stream->buffer : RID();
++					if (expose_attributes) {
++						attributes[i] = stream && stream->buffer.is_valid() && stream->attributes;
++					}
++				}
++				if (expose_attributes) {
++					r_status["material_probe_attributes"] = attributes;
+ 				}
+ 				r_status["material_probe_edges"] = edges;
+ 				r_status["material_probe_edge_bytes"] = (int64_t)engine.edge_bytes;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index c8ff5ac..f2607b0 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -882,6 +882,7 @@ private:
+ 		struct EdgeStream {
+ 			RID buffer;
+ 			uint32_t atlas_word = 0;
++			bool attributes = false;
+ 			uint32_t bytes = 0;
+ 			uint64_t retry_at = 0;
+ 		};
+@@ -992,6 +993,7 @@ private:
+ 	void _openrc_rt_engine_add_multimesh(GeometryInstanceForwardClustered *p_ginstance, const float *p_items, uint32_t p_stride, uint32_t p_count, uint64_t p_version);
+ 	void _openrc_rt_engine_status(Dictionary &r_status) const;
+ 	static void _openrc_rt_engine_mesh_changed(RID p_mesh);
++	static void _openrc_rt_attributes_changed(RID p_mesh, int p_surface);
+ 
+ 	/* Debug */
+ 	void _debug_draw_cluster(Ref<RenderSceneBuffersRD> p_render_buffers);
+@@ -1057,6 +1059,7 @@ private:
+ 		OPENRC_RT_DEBUG_DIFFUSE = 512,
+ 		OPENRC_RT_DEBUG_DIFFUSE_SPATIAL = 1024,
+ 		OPENRC_RT_DEBUG_DIFFUSE_NORMAL = 2048,
++		OPENRC_RT_DEBUG_ATTRIBUTES = 4096,
+ 		OPENRC_RT_EDGE_BUDGET = 16 * 1024 * 1024,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_SPAN_BYTES = OPENRC_RT_SURFACE_CAPACITY * 5 * sizeof(uint32_t),
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+index a2287aa..6b8cb32 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+@@ -627,6 +627,9 @@ void MeshStorage::mesh_surface_update_attribute_region(RID p_mesh, int p_surface
+ 	uint64_t data_size = p_data.size();
+ 	const uint8_t *r = p_data.ptr();
+ 
++	if (openrc_rt_attributes_changed_callback && mesh->surfaces[p_surface]->openrc_rt_as_input) {
++		openrc_rt_attributes_changed_callback(p_mesh, p_surface);
++	}
+ 	RD::get_singleton()->buffer_update(mesh->surfaces[p_surface]->attribute_buffer, p_offset, data_size, r);
+ }
+ 
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+index a440c18..e19ea55 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+@@ -445,6 +445,7 @@ public:
+ 	// Called on the render thread before the buffers of a mesh's surfaces are freed or rewritten, so that acceleration
+ 	// structures built from them are released first. Set together with openrc_rt_as_input.
+ 	void (*openrc_rt_mesh_changed_callback)(RID p_mesh) = nullptr;
++	void (*openrc_rt_attributes_changed_callback)(RID p_mesh, int p_surface) = nullptr;
+ 
+ 	struct OpenRCRTSurfaceGeometry {
+ 		RSE::PrimitiveType primitive = RSE::PRIMITIVE_MAX;

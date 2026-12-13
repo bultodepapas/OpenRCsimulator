@@ -1,0 +1,290 @@
+{
+  "step": "VQ-RTL-L3a",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "seed": "VQ-RTL",
+  "synchronization_errors": 0,
+  "arms": {
+    "park-l3b": {
+      "started_utc": "2026-12-13T16:26:11Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "1ba4ee1c01e4008f17e58ccf40e047d6ba033f54ded4c7cd9f9c3866a2f39ca6",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      }
+    },
+    "id-off": {
+      "started_utc": "2026-12-13T16:28:51Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "1c98c814285ee0bed4bfa73d1846b87e84da0ab70c0497a40105be1906f4f420",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=off --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 2.5,
+      "tlas_instances": 559,
+      "lit_instances": 468,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 8474,
+      "reflection_only": 0,
+      "coverage": 0
+    },
+    "id-base": {
+      "started_utc": "2026-12-13T16:28:25Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "9ead3abe7f95523e673fd5f125ac4c7bf6bd41ca0c50fa0b6c6d7a1c9187cee8",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 8473,
+      "reflection_only": 14151,
+      "coverage": 0
+    },
+    "id-10": {
+      "started_utc": "2026-12-13T16:29:18Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "0e64e4276940168fe6281ed5c824910fc83cf95e0eed724f901010cfdebd851c",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular_range=10 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 10.0,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 8473,
+      "reflection_only": 14495,
+      "coverage": 0
+    },
+    "id-25": {
+      "started_utc": "2026-12-13T16:29:44Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "f40c5cc1f6d528914fa3738724a1722c4c54b6145744d1c3f7992c3471dc6315",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular_range=25 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 25.0,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 8473,
+      "reflection_only": 14562,
+      "coverage": 0
+    },
+    "id-100": {
+      "started_utc": "2026-12-13T16:30:10Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "0564fb626572c926ac8917cc3418c34af20bbf8003034dc2dd7376c1ac7465ba",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular_range=100 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 100.0,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 8505,
+      "reflection_only": 14590,
+      "coverage": 0
+    },
+    "id-pilot": {
+      "started_utc": "2026-12-13T16:30:36Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "5183cad9fbc78767b1064897917123e15d7069d1563a49352e4300d9d840b7a1",
+      "sha256": "878d2df1a9a7d5fec68a642806be3a8053910722e5b9d86d0eaebe7bf3df9a89",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --view=pilot --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular_range=25 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 25.0,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        580,
+        390,
+        820,
+        425
+      ],
+      "solid": 143,
+      "reflection_only": 699,
+      "coverage": 0
+    },
+    "under-rt": {
+      "started_utc": "2026-12-13T16:37:23Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "8d70cdc4bba0bcf48be5adadfcf30f52c9887091f6d988b030e3061534051a1b",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=16584 --rt_field=on --rt_specular=1 --rt_specular_range=25 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 16586,
+      "specular_range": 25.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "layout": {
+        "aircraft": "stik-electric-6s",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "xywh": [
+        855,
+        440,
+        220,
+        139
+      ],
+      "solid": 3122,
+      "reflection_only": 5516,
+      "coverage": 0
+    }
+  }
+}

@@ -64,3 +64,20 @@ With the startup setting off, a build with patches 0001–0011 gave a byte-ident
 - One patch per seam, numbered, each also offered upstream where it is a general fix.
 - A lane build is a different engine from the official one. Before it ships it needs its own native-kernel, replay and package checks, like the other custom-engine products under [`tools/graphics/`](../README.md).
 - Run GPU checks through [`run_gpu_fixture.sh`](../../../research/performance/raytracing/README.md#guarded-runner).
+
+## Optional realism experiments
+
+Set `RT_REALISM=1` in the build environment to append the [research series](../../../research/performance/raytracing/realism/series) after the regular patches. The default lane excludes the series. Keep a separate disposable work directory for the research build. Both wrappers replace changes in their Godot source directory. Check the build log for the ordered names and hashes. [Runtime switches and fixtures](../../../research/performance/raytracing/realism/README.md)
+
+```sh
+RT_REALISM=1 tools/graphics/raytracing/build_lane.sh /path/to/research-work editor
+```
+
+```powershell
+$env:RT_REALISM = '1'
+try {
+    powershell -ExecutionPolicy Bypass -File tools\graphics\raytracing\build_lane.ps1 -WorkDir F:\openrc-rt-research
+} finally {
+    Remove-Item Env:RT_REALISM
+}
+```

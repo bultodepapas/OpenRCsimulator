@@ -1,0 +1,641 @@
+{
+  "resolution": [
+    1920,
+    1080
+  ],
+  "step": "VQ-RTL-L4",
+  "seed": "VQ-RTL",
+  "synchronization_errors": 0,
+  "arms": {
+    "lake-rt": {
+      "started_utc": "2026-12-13T16:31:53Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "0f4366fe3241a8e97c3fe8d27521d1bd3142f6f2559ee63e8ac820434946ac9d",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ],
+      "delta_max_channel_gt_3": {
+        "base-rt": 13983
+      }
+    },
+    "base-rt": {
+      "started_utc": "2026-12-13T16:34:35Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "f57f69675afb2def0b2b1718fd6fe2e504ae9467d811275dfac8060ce5726eff",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ]
+    },
+    "short-rt": {
+      "started_utc": "2026-12-13T16:36:57Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "e18dfcb5cf2f9eca92025c3e70d3b54d77fd81f9b59c78d40bf560b61d17046b",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=2.5 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 2.5,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ],
+      "delta_max_channel_gt_3": {
+        "lake-rt": 22
+      }
+    },
+    "probe-rt": {
+      "started_utc": "2026-12-13T16:35:02Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "ab56ad98f5eee3478c771d4735c6735459e0bc448cc20cc24058568d2fbdf4a1",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "tlas_instances": 563,
+      "lit_instances": 464,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ]
+    },
+    "plane-rt": {
+      "started_utc": "2026-12-13T16:35:28Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "acc433370677ec0f791052adbde00ca86a026ace3842d334205ed41772641d9d",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "tlas_instances": 563,
+      "lit_instances": 464,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          960,
+          540
+        ],
+        "mode": "planar",
+        "planar_active_at_report": true,
+        "requested": "planar"
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 2,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ]
+    },
+    "mixed-rt": {
+      "started_utc": "2026-12-13T16:36:26Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "9e86292eaf62fe094da4f4110db73f291c81d81d913843577ead056cff4387fc",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          960,
+          540
+        ],
+        "mode": "planar",
+        "planar_active_at_report": true,
+        "requested": "planar"
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 2,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ],
+      "delta_max_channel_gt_3": {
+        "plane-rt": 33
+      }
+    },
+    "class-rt": {
+      "started_utc": "2026-12-13T16:34:08Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "3f548842ec068dfa78d9506023d08b5fbf2b213a5186d5a24dcf2d8ab42629aa",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --look_alt=40 --look_az=51.45 --look_el=-13.0 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=49352 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 49354,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        21.3321075439453,
+        20.0,
+        -93.8369827270508
+      ],
+      "camera": [
+        0.0,
+        40.0,
+        0.0
+      ]
+    },
+    "target-air": {
+      "started_utc": "2026-12-13T16:37:57Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "8b847ca304d2715b6e8bef39c6d3b7d10a8b110493f9f306f28b08cf65a009e2",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ],
+      "delta_max_channel_gt_3": {
+        "short-air": 4468,
+        "target-air2": 0
+      }
+    },
+    "target-air2": {
+      "started_utc": "2026-12-13T16:40:56Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "8b847ca304d2715b6e8bef39c6d3b7d10a8b110493f9f306f28b08cf65a009e2",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    },
+    "knife-air": {
+      "started_utc": "2026-12-13T16:38:46Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "21b04e90c14a6819e92a6179ff0c65a0abff39b2d8a270e16a3d0fdd9e551e24",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=knife_left --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    },
+    "class-air": {
+      "started_utc": "2026-12-13T16:38:22Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "83bd12c16f38ddc8cdf68929cbfe105cc39dc9c305c0cdc90dd8d75f634a0919",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=49352 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 49354,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ],
+      "red_pixels": 4468
+    },
+    "hidden-air": {
+      "started_utc": "2026-12-13T16:39:12Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "7a7d7750d79dc32c378c4e6573085bf9ebd898bbf1b4605d7ef4608a41778212",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=knife_left --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=49352 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 49354,
+      "specular_range": 100.0,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ],
+      "red_pixels": 4732
+    },
+    "short-air": {
+      "started_utc": "2026-12-13T16:39:36Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "a8cc06f91014dfd43f7035e5b2b27f86d3ee1229f8b8c8179bcb46d1a0d1e53c",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=2.5 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 32968,
+      "specular_range": 2.5,
+      "tlas_instances": 564,
+      "lit_instances": 452,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    },
+    "probe-air": {
+      "started_utc": "2026-12-13T16:40:01Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "69a6af769e074ad3dad03cd5a3fcf6fb57c720dc2e00418e833a3c67bfcf89f8",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "tlas_instances": 563,
+      "lit_instances": 464,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          0,
+          0
+        ],
+        "mode": "probe",
+        "planar_active_at_report": false,
+        "requested": ""
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 18,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    },
+    "plane-air": {
+      "started_utc": "2026-12-13T16:40:27Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "db9d54b67329c4665818b6567624e24ec3a5b3bfa10785d0a2ec71a2230618ed",
+      "sha256": "7b1ba0cb1ed7a0042c97b9fd057ace0a3fcb227b835bbe56637dfc8fddda2ea3",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --lake_target=level --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular=0 --rt_specular_range=100 --out=stik.png",
+      "tick": 0,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "tlas_instances": 563,
+      "lit_instances": 464,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0,
+      "lake": {
+        "capture_size_at_report": [
+          960,
+          540
+        ],
+        "mode": "planar",
+        "planar_active_at_report": true,
+        "requested": "planar"
+      },
+      "clock": 1.5,
+      "warmup_and_settle": 2,
+      "pose": [
+        125.0,
+        3.54999995231628,
+        -110.0
+      ],
+      "camera": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    }
+  }
+}

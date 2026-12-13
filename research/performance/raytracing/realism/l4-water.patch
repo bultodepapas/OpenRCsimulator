@@ -1,0 +1,89 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 50592aa..f47e020 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5678,2 +5678,4 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((flags & OPENRC_RT_DEBUG_EDGES) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && (p_flags & OPENRC_RT_DEBUG_LIT_HITS)) {
++		// L4. Layer 2 water uses one independent reflection ray.
++		flags |= p_flags & 32768u;
+ 		// L3a view. Show the first committed reflection ray of this pixel only.
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index a640d4a..eaa62c3 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1743,3 +1743,3 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ // them and divided by the rays they traced together. One sample then spreads inside the cone like four.
+-float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, out vec3 r_blocked_albedo, out vec3 r_blocked_emission) {
++float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, bool lake, out vec3 r_blocked_albedo, out vec3 r_blocked_emission) {
+ 	r_blocked_albedo = vec3(0.0);
+@@ -1750,3 +1750,8 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 	}
+-	uint peers = openrc_rt_quad_peers(world_geometric_normal, view_distance);
++	uint peers = 0u;
++	if (lake) {
++		sample_count = 1u;
++	} else {
++		peers = openrc_rt_quad_peers(world_geometric_normal, view_distance);
++	}
+ 	uint stride = peers != 0u ? 4u : 1u;
+@@ -1862,2 +1867,5 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 					} else {
++						if (lake) {
++							return -1.0; // Keep the probe for an unusable surface.
++						}
+ 						hit_albedo *= openrc_rt_white_hit_radiance(-ray_dir);
+@@ -1872,2 +1880,8 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 
++	if (lake) {
++		r_blocked_albedo = blocked_albedo;
++		r_blocked_emission = blocked_emission;
++		return traced > 0.0 ? 1.0 - blocked : -1.0;
++	}
++
+ 	// Sums over this fragment and its peers; helper invocations add nothing. Dividing by the rays traced together keeps
+@@ -2598,2 +2612,10 @@ void fragment_shader(in SceneData scene_data) {
+ 
++#if defined(OPENRC_RT_QUERY) && defined(OPENRC_RT_SURFACE_TABLE) && defined(CUSTOM_RADIANCE_USED) && !defined(USE_VERTEX_LIGHTING)
++#define OPENRC_RT_LAKE_RECEIVER
++	// LakeTerrain reserves layer 2 for the displaced surface. An active planar
++	// capture supplies its own RADIANCE and excludes the lake from its camera.
++	bool openrc_lake = sc_openrc_rt_active() && (openrc_rt.debug_flags & 32768u) != 0u &&
++			instances.data[instance_index].layer_mask == 2u;
++	vec3 openrc_lake_sky = indirect_specular_light;
++#endif
+ #if defined(CUSTOM_RADIANCE_USED)
+@@ -3102,3 +3124,7 @@ void fragment_shader(in SceneData scene_data) {
+ 		vec3 openrc_rt_hit_light = vec3(0.0);
+-		if (sc_openrc_rt_active() && openrc_rt.specular_samples != 0u && openrc_rt.enabled != 0u && roughness < openrc_rt.specular_max_roughness) {
++		bool openrc_regular_reflection = true;
++#ifdef OPENRC_RT_LAKE_RECEIVER
++		openrc_regular_reflection = !openrc_lake;
++#endif
++		if (openrc_regular_reflection && sc_openrc_rt_active() && openrc_rt.specular_samples != 0u && openrc_rt.enabled != 0u && roughness < openrc_rt.specular_max_roughness) {
+ 			// The direction the sky lookup above samples (the lobe's dominant direction), in world space. It is zero only
+@@ -3113,3 +3139,3 @@ void fragment_shader(in SceneData scene_data) {
+ 				vec3 openrc_rt_blocked_emission;
+-				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, openrc_rt_blocked_albedo, openrc_rt_blocked_emission);
++				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, false, openrc_rt_blocked_albedo, openrc_rt_blocked_emission);
+ 				float openrc_rt_weight = openrc_rt.specular_strength * openrc_rt_fade;
+@@ -3244,2 +3270,20 @@ void fragment_shader(in SceneData scene_data) {
+ 		}
++#ifdef OPENRC_RT_LAKE_RECEIVER
++		// At this point the automatic probe and SSR form the fallback. A valid
++		// result replaces them before the receiver DFG and the direct glint.
++		if (openrc_lake && custom_radiance.a == 0.0 && openrc_rt.enabled != 0u &&
++				openrc_rt.specular_samples > 0u && openrc_rt.specular_strength > 0.0 &&
++				openrc_rt.specular_hit_color == 2u && openrc_rt.surface_table_count > 0u &&
++				bool(scene_data.flags & (SCENE_DATA_FLAGS_USE_REFLECTION_CUBEMAP | SCENE_DATA_FLAGS_USE_REFLECTION_COLOR))) {
++			vec3 direction = normalize(mat3(inv_view_matrix) * reflect(-view, normal));
++			vec3 impact;
++			vec3 emitted;
++			float sky_weight = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal,
++					openrc_rt_receiver_distance, direction, 0.0, true, impact, emitted);
++			if (sky_weight >= 0.0) {
++				vec3 traced = impact + emitted * scene_data.emissive_exposure_normalization + sky_weight * openrc_lake_sky;
++				indirect_specular_light = mix(indirect_specular_light, traced, openrc_rt.specular_strength);
++			}
++		}
++#endif
+ 	}

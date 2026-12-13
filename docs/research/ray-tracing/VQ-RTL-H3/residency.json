@@ -1,0 +1,304 @@
+{
+  "driver": "621.40",
+  "editor_sha256": "f3a510c17198e2665b93a8aa6f6038b0213aa875b01691eb0bbe0c6e9337d643",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "residency": {
+    "step": "VQ-RTL-H3 resident textures",
+    "checks": {
+      "absent": {
+        "max_error": 0.0010980852426371,
+        "ok": true
+      },
+      "clamp": {
+        "max_error": 1.34995715573477e-05,
+        "ok": true
+      },
+      "control": {
+        "max_error": 0.0,
+        "ok": true
+      },
+      "disable": {
+        "max_error": 0.0,
+        "ok": true
+      },
+      "one": {
+        "max_error": 0.00180454671657582,
+        "ok": true
+      },
+      "overflow": {
+        "ok": true
+      },
+      "pair": {
+        "max_error": 0.00180454671657582,
+        "ok": true
+      },
+      "repeat": {
+        "ok": true
+      },
+      "restore": {
+        "max_error": 0.00180454671657582,
+        "ok": true
+      },
+      "shared": {
+        "max_error": 0.00180896092092098,
+        "ok": true
+      },
+      "swap": {
+        "max_error": 0.00180896092092098,
+        "ok": true
+      },
+      "update": {
+        "max_error": 0.00180454671657582,
+        "ok": true
+      }
+    },
+    "overflow": [
+      4,
+      4,
+      1
+    ],
+    "counts": {
+      "control": [
+        0,
+        0,
+        0
+      ],
+      "one": [
+        1,
+        1,
+        1
+      ],
+      "pair": [
+        2,
+        2,
+        0
+      ],
+      "swap": [
+        2,
+        2,
+        0
+      ],
+      "shared": [
+        1,
+        2,
+        0
+      ],
+      "clamp": [
+        1,
+        2,
+        0
+      ],
+      "update": [
+        2,
+        2,
+        0
+      ],
+      "absent": [
+        1,
+        1,
+        0
+      ],
+      "restore": [
+        2,
+        2,
+        0
+      ],
+      "disable": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "regress": {
+    "step": "VQ-RTL-H3 reflected albedo",
+    "checks": {
+      "absent": {
+        "expected_ratio": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": 0.0,
+        "ok": true,
+        "white_stable": true
+      },
+      "bands": {
+        "expected_ratio": [
+          0.445570468902588,
+          0.0372606366872787,
+          0.0106586720794439
+        ],
+        "max_error": 0.000310783122541736,
+        "ok": true,
+        "white_stable": true
+      },
+      "control": {
+        "expected_ratio": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": 0.0,
+        "ok": true,
+        "white_stable": true
+      },
+      "disable": {
+        "expected_ratio": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": 0.0,
+        "ok": true,
+        "white_stable": true
+      },
+      "offset": {
+        "expected_ratio": [
+          0.0690991953015327,
+          0.235059037804604,
+          0.0155416969209909
+        ],
+        "max_error": 0.000121602215145317,
+        "ok": true,
+        "white_stable": true
+      },
+      "replace": {
+        "expected_ratio": [
+          0.0117795197293162,
+          0.300061732530594,
+          0.594919443130493
+        ],
+        "max_error": 0.00107940582711763,
+        "ok": true,
+        "white_stable": true
+      },
+      "restore": {
+        "expected_ratio": [
+          0.0467075519263744,
+          0.0440558940172195,
+          0.436600416898727
+        ],
+        "max_error": 0.0011719051176392,
+        "ok": true,
+        "white_stable": true
+      },
+      "scale": {
+        "expected_ratio": [
+          0.0484389141201973,
+          0.0364530198276043,
+          0.0980449244379997
+        ],
+        "max_error": 6.61655299125166e-05,
+        "ok": true,
+        "white_stable": true
+      },
+      "seam": {
+        "expected_ratio": [
+          0.301913648843765,
+          0.0,
+          0.0664341598749161
+        ],
+        "max_error": 2.21500473637781e-05,
+        "ok": true,
+        "white_stable": true
+      },
+      "swap": {
+        "expected_ratio": [
+          0.0535326674580574,
+          0.192347273230553,
+          0.109322160482407
+        ],
+        "max_error": 0.000560501015297837,
+        "ok": true,
+        "white_stable": true
+      },
+      "tail": {
+        "expected_ratio": [
+          0.0,
+          0.318546831607819,
+          0.0
+        ],
+        "max_error": 4.38303566713816e-05,
+        "ok": true,
+        "white_stable": true
+      },
+      "update": {
+        "expected_ratio": [
+          0.212264999747276,
+          0.0282409582287073,
+          0.0802295207977295
+        ],
+        "max_error": 0.000236120472308032,
+        "ok": true,
+        "white_stable": true
+      }
+    },
+    "counts": {
+      "control": [
+        0,
+        0,
+        0
+      ],
+      "bands": [
+        1,
+        1,
+        0
+      ],
+      "offset": [
+        1,
+        1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0
+      ],
+      "seam": [
+        1,
+        1,
+        0
+      ],
+      "tail": [
+        1,
+        1,
+        0
+      ],
+      "update": [
+        1,
+        1,
+        0
+      ],
+      "swap": [
+        1,
+        1,
+        0
+      ],
+      "replace": [
+        1,
+        1,
+        0
+      ],
+      "absent": [
+        0,
+        0,
+        0
+      ],
+      "restore": [
+        1,
+        1,
+        0
+      ],
+      "disable": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

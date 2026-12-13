@@ -1,0 +1,164 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index f830f49..a46f2b7 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -2289,7 +2289,8 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 	// pre-pass so depth pipelines are not duplicated.
+ 	base_specialization.openrc_rt_active = _openrc_rt_is_active() && openrc_rt_engine.render_traced;
+ 	// 0015: the candidate step and the per-ray-type masks exist only while partially covering casters are traced.
+-	base_specialization.openrc_rt_coverage = base_specialization.openrc_rt_active && openrc_rt_engine.enabled && openrc_rt_engine.coverage_tlas_instances > 0 && openrc_rt.coverage_rays != 0;
++	base_specialization.openrc_rt_coverage = base_specialization.openrc_rt_active && openrc_rt_engine.enabled &&
++			((openrc_rt_engine.coverage_tlas_instances > 0 && openrc_rt.coverage_rays != 0) || (openrc_rt.ubo.debug_flags & 16777216u));
+ 	// 0016: the emission lookup of specular hits exists only while the engine scene traces emissive casters.
+ 	base_specialization.openrc_rt_emission = base_specialization.openrc_rt_active && _openrc_rt_emission_active();
+ 
+@@ -5754,6 +5755,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_TEXTURE;
+ 			if (flags & OPENRC_RT_DEBUG_TEXTURE) {
+ 				flags |= p_flags & (262144u | 2097152u | 8388608u);
++				if (flags & 8388608u) {
++					flags |= p_flags & 16777216u;
++				}
+ 				if (openrc_rt.texture_slots > 1) {
+ 					flags |= p_flags & 1048576u;
+ 				}
+@@ -5775,7 +5779,7 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_MATERIAL_TABLE) && !(flags & OPENRC_RT_DEBUG_MATERIAL_TABLE)) {
+ 		_openrc_rt_clear_material_table();
+ 	}
+-	const bool attributes_changed = (flags ^ openrc_rt.ubo.debug_flags) & OPENRC_RT_DEBUG_ATTRIBUTES;
++	const bool attributes_changed = (flags ^ openrc_rt.ubo.debug_flags) & (OPENRC_RT_DEBUG_ATTRIBUTES | 16777216u);
+ 	if (attributes_changed) {
+ 		RendererRD::MeshStorage::get_singleton()->openrc_rt_attributes_changed_callback =
+ 				(flags & OPENRC_RT_DEBUG_ATTRIBUTES) ? &RenderForwardClustered::_openrc_rt_attributes_changed : nullptr;
+@@ -5993,8 +5997,10 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		}
+ 		span[0] = stream->atlas_word;
+ 		// Keep the first distinct eligible images in publication order. Overflow retains packed albedo.
+-		if (binding && stream->attributes &&
+-				(!engine.lit_textures[i].scissor || ((openrc_rt.ubo.debug_flags & 8388608u) && engine.instances[i].mask == OPENRC_RT_MASK_COVERAGE))) {
++		// H5b reserves all map slots for cutouts, including solid-marked alpha cards.
++		const bool cutouts_only = openrc_rt.ubo.debug_flags & 16777216u;
++		if (binding && stream->attributes && (cutouts_only ? engine.lit_textures[i].scissor != 0 :
++				(!engine.lit_textures[i].scissor || ((openrc_rt.ubo.debug_flags & 8388608u) && engine.instances[i].mask == OPENRC_RT_MASK_COVERAGE)))) {
+ 			const auto &sample = engine.lit_textures[i];
+ 			// Optional aircraft trial. Layer 8 is the static lake-probe set.
+ 			// Restrict new slots to clamped atlases outside that set.
+@@ -7043,14 +7049,6 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				as_instance.hit_sbt_record_offset_bias = emission_slot << 8; // 0016: 0 without emission, as before.
+ 			}
+ 			if (material_probe && first + uint64_t(engine.caster_materials.size()) < OPENRC_RT_SURFACE_CAPACITY) {
+-				if (engine.edge_pipeline.is_valid() && edge_builds < OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME &&
+-						engine.edge_bytes + uint64_t(surface.primitive_count) * 32 <= OPENRC_RT_EDGE_BUDGET) {
+-					auto &stream = engine.edge_streams[surface.blas];
+-					if (stream.buffer.is_null() && engine.update_serial >= stream.retry_at) {
+-						_openrc_rt_build_edges(mesh, j, surface.primitive_count, stream, edge_scratch_left);
+-						edge_builds++;
+-					}
+-				}
+ 				const auto &overrides = ginstance->data->surface_materials;
+ 				RID material = (!is_multimesh && j < (uint32_t)overrides.size() && overrides[j].is_valid()) ? overrides[j] : mesh_storage->mesh_surface_get_material(mesh, j);
+ 				const auto *resolved = _geometry_instance_resolve_base_material(ginstance, material);
+@@ -7062,6 +7060,25 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 				if (resolved) {
+ 					resolved->get_probe_binding(revision, texture, textured ? &engine.caster_textures[engine.caster_textures.size() - 1] : nullptr);
+ 				}
++				// In the cutout-only trial leave room for marked cards even when
++				// opaque scenery is visited first. The global cap stays unchanged.
++				const bool prefer_cards = (openrc_rt.ubo.debug_flags & 16777216u) && !admitted_alpha_tested;
++				const uint64_t limit = prefer_cards ? OPENRC_RT_EDGE_BUDGET / 4 : OPENRC_RT_EDGE_BUDGET;
++				if (engine.edge_pipeline.is_valid() && edge_builds < OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME &&
++						engine.edge_bytes + uint64_t(surface.primitive_count) * (prefer_cards ? 80 : 32) <= limit) {
++					auto &stream = engine.edge_streams[surface.blas];
++					if (stream.buffer.is_null() && engine.update_serial >= stream.retry_at) {
++						_openrc_rt_build_edges(mesh, j, surface.primitive_count, stream, edge_scratch_left);
++						edge_builds++;
++					}
++				}
++				// A solid mark must stay visible even to rays that exclude foliage.
++				// Keep its opaque mask and zero coverage record. On a missing map
++				// or a failed publication the candidate is still fully opaque.
++				if (admitted_alpha_tested && !partial && !emission_only && textured && (openrc_rt.ubo.debug_flags & 16777216u) &&
++						engine.caster_textures[engine.caster_textures.size() - 1].scissor) {
++					as_instance.flags.set_flag(RD::ACCELERATION_STRUCTURE_INSTANCE_FORCE_NO_OPAQUE_BIT);
++				}
+ 				const uint64_t id = material.get_id();
+ 				if (ginstance->openrc_rt_probe_instance == 0) {
+ 					ginstance->openrc_rt_probe_instance = ++engine.last_material_probe_instance;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index a2d7ae8..34e9592 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -607,18 +607,28 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 		MutexLock lock(SceneShaderForwardClustered::singleton_mutex);
+ 		if (singleton->track_probe_materials && (p_uniform_dirty || p_textures_dirty || probe_revision == 0)) {
+ 			probe_revision = ++singleton->last_probe_material_revision;
+-			const Variant *albedo = p_parameters.getptr(SNAME("texture_albedo"));
++			// The population owner uses base_color.a * texture(base_texture, UV).a.
++			// Other custom shaders retain their existing fallback.
++			const bool person = shader_data->path == "res://scenery/population_person.gdshader";
++			const auto &albedo_name = person ? SNAME("base_texture") : SNAME("texture_albedo");
++			const Variant *albedo = p_parameters.getptr(albedo_name);
++			if (person) {
++				const Variant *use_map = p_parameters.getptr(SNAME("has_texture"));
++				if (!use_map || use_map->get_type() != Variant::BOOL || !bool(*use_map)) {
++					albedo = nullptr;
++				}
++			}
+ 			probe_albedo.texture = albedo && albedo->get_type() == Variant::RID ? (RID)*albedo : RID();
+ 			probe_albedo.clamp_uv = false;
+ 			if (probe_albedo.texture.is_valid()) {
+ 				for (const auto &uniform : shader_data->texture_uniforms) {
+-					if (uniform.name == SNAME("texture_albedo")) {
++					if (uniform.name == albedo_name) {
+ 						probe_albedo.clamp_uv = uniform.repeat == ShaderLanguage::REPEAT_DISABLE;
+ 						break;
+ 					}
+ 				}
+ 			}
+-			const Variant *tint = p_parameters.getptr(SNAME("albedo"));
++			const Variant *tint = p_parameters.getptr(person ? SNAME("base_color") : SNAME("albedo"));
+ 			// Constant opaque base layer. A scalar cannot represent an ORM map or a coat.
+ 			probe_albedo.response = 0;
+ 			const Variant *metal = p_parameters.getptr(SNAME("metallic"));
+@@ -639,8 +649,14 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 			const Variant *scale = p_parameters.getptr(SNAME("uv1_scale"));
+ 			const Variant *offset = p_parameters.getptr(SNAME("uv1_offset"));
+ 			probe_albedo.scissor = 0;
+-			const Variant *clip = p_parameters.getptr(SNAME("alpha_scissor_threshold"));
+-			if (shader_data->uses_alpha_clip && !shader_data->uses_discard && shader_data->uniforms.has(SNAME("alpha_scissor_threshold")) &&
++			const auto &clip_name = person ? SNAME("alpha_cut") : SNAME("alpha_scissor_threshold");
++			const Variant *clip = p_parameters.getptr(clip_name);
++			Variant default_clip;
++			if (person && !clip) {
++				default_clip = shader_data->get_default_parameter(clip_name);
++				clip = &default_clip;
++			}
++			if (shader_data->uses_alpha_clip && !shader_data->uses_discard && shader_data->uniforms.has(clip_name) &&
+ 					probe_albedo.texture.is_valid() && tint && tint->get_type() == Variant::COLOR && ((Color)*tint).a == 1.0f &&
+ 					scalar(clip) && float(*clip) >= 0.0f && float(*clip) <= 1.0f) {
+ 				// Cutout and scalar response occupy disjoint variants of the hit binding.
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 217cc3b..845abac 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1154,7 +1154,9 @@ uint openrc_rt_ray_flags(uint ray_type, uint flags) {
+ 	if (!sc_openrc_rt_coverage()) {
+ 		return flags | gl_RayFlagsOpaqueEXT;
+ 	}
+-	return (openrc_rt.coverage_rays & ray_type) != 0u ? flags : (flags | gl_RayFlagsOpaqueEXT);
++	// Solid-marked cutouts keep mask 1 and require candidate traversal
++	// independently of which ray types are allowed to meet foliage.
++	return (openrc_rt.coverage_rays & ray_type) != 0u || (openrc_rt.debug_flags & 16777216u) != 0u ? flags : (flags | gl_RayFlagsOpaqueEXT);
+ }
+ 
+ // Whether a candidate hit on a partially covering caster blocks the ray. Each triangle is divided into K x K equal
+@@ -1189,7 +1191,7 @@ bool openrc_rt_cutout(uint ordinal, uint primitive, uint color, vec2 bc, mat3 to
+ 		if (sc_openrc_rt_coverage()) { \
+ 			uint openrc_rt_packed = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(m_query, false); \
+ 			uint openrc_rt_primitive = uint(rayQueryGetIntersectionPrimitiveIndexEXT(m_query, false)); \
+-			bool cell = openrc_rt_cell_covered(openrc_rt_packed, openrc_rt_primitive, rayQueryGetIntersectionBarycentricsEXT(m_query, false)); \
++			bool cell = (openrc_rt_packed & 0xffu) == 0u || openrc_rt_cell_covered(openrc_rt_packed, openrc_rt_primitive, rayQueryGetIntersectionBarycentricsEXT(m_query, false)); \
+ 			if (OPENRC_RT_CANDIDATE(m_query, openrc_rt_primitive, cell)) { \
+ 				rayQueryConfirmIntersectionEXT(m_query); \
+ 			} \

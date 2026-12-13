@@ -2,6 +2,8 @@
 
 Run from the repository root with Python 3.10+ and the standard library. The [plan](../../../../docs/plans/ray-traced-realism.md) owns acceptance. The [GPU fixtures](../README.md) run separately on an admitted device. The Python tools run offline.
 
+For the complete experimental engine, use the [optional build](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments). The individual patch steps below reproduce earlier subsets. Do not apply them twice.
+
 ## Analytic controls
 
 ```sh
@@ -27,7 +29,15 @@ This is a subtotal. Add alignment, occupancy, frame overlap, rebuild scratch, li
 
 ## Paired GPU cost
 
-[paired_cost.py](paired_cost.py) analyzes a supplied CSV. V2 must produce or adapt **completed** GPU duration records. No exporter is assumed. Do not substitute CPU frame intervals, wall time or the historical summary tables.
+The [viewport probe](v2_viewport_probe.gd) inherits the R0b script. Run it with the minimal project, both research startup switches, 1920×1080, Vulkan and `--disable-vsync`. Keep validation off for timing. Give each admitted invocation a separate runner directory. Use `--round=1` after the separator, adding `--candidate` for the second launch. Repeat with rounds 2 and 3, reversing launch order in round 2. Use `--frames=180` only for pilot sizing. The default series uses 3,660 draws per arm. Keep the parent and fixture unchanged and inspect engine logs separately.
+
+```sh
+python3 research/performance/raytracing/realism/viewport_cost.py control1 trial1 trial2 control2 control3 trial3
+```
+
+[viewport_cost.py](viewport_cost.py) checks the receipts, sequence and duration before pairing each draw. The [first hardware run](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md) compares two enabled modes.
+
+[paired_cost.py](paired_cost.py) analyzes a supplied CSV. Use completed GPU duration records. Do not substitute CPU frame intervals, wall time or the historical summary tables.
 
 ```sh
 python3 research/performance/raytracing/realism/paired_cost.py timings.csv --samples 3600 --rounds 3
@@ -113,3 +123,99 @@ For A0–A2 use [the sky fixture](../../../../app/tests/capture_rt_sky_experimen
 Apply [L2](l2-diffuse.patch) after L1 and rebuild. Copy [the L2 fixture](l2_diffuse_probe.gd) beside the L1 fixture. Run through the same admitted GPU runner with both startup settings and a fresh output directory. Require 16 PNGs, 27 passing checks in probe.json and clean validation. The fixture disables pooling, measures linear regions and forces one unrepresentable span.
 
 For flight captures use `--rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on`. The near consolidated ground uses mask 0x04 without consuming an emission slot. Add 512 (712 total) for diffuse lighting. Specular and L2 see this mask. Sun, lamp and legacy visibility queries ignore it. Use `--rt_specular_range=10` to test reach in metres and `--rt_ambient_range=3` for the diffuse range. Check effective bits, lit_reflection_only and surface_table_reason. A partial table retains packed ambient and emission on diffuse hits missing a normal. L2 uses geometric receiver normals in this build. [Results and limits](../../../../docs/research/ray-tracing/VQ-RTL-L2/README.md)
+
+## Directional sky and copy synchronization
+
+After L2 apply [A4](a4-diffuse-filter.patch) and [the graph dependency](v1-buffer-copy.patch). Copy [the A4 fixture](a4_sky_probe.gd) alongside L2. Run it with the same project, startup settings and Vulkan runner. Check all 18 linear comparisons and compare raw.png with disabled.png byte for byte. Bit 1024 filters incoming diffuse radiance over a 2×2 quad while preserving the four original ray directions per pixel. Bit 2 disables this resolve. Bit 2048 chooses the receiver shading normal for sampling.
+
+For Club comparisons set `OPENRC_CLUB_PITS_SEED=VQ-RTL` before launching each arm. Record the installed layout under `visual_evidence.seed` and check the final RT log after warmup. Use Full 0 without the field and 200, 712, 1736 and 3784 with the field. Repeat 200. Validate the [seeded series](../../../../docs/research/ray-tracing/VQ-RTL-A4/README.md) with the Khronos synchronization layer on Linux. Keep the copy dependency separate when profiling its renderer-wide cost.
+
+## Hit attributes and albedo
+
+Apply [H2b](h2b-attributes.patch) then [H3](h3-albedo.patch) after A4 and the copy dependency. The [attribute fixture](h2b_attribute_probe.gd) inherits H1. Run it again with `--wrong-uv` and require exactly eight rejected hits. The [texture fixture](h3_texture_probe.gd) inherits L1. Both use the same minimal project and Vulkan runner. Check all 12 texture comparisons, including the seam and final mip.
+
+Bit 4096 with bits 8 and 64 appends three four-word records per triangle after all geometric edges, increasing the payload from 32 to 80 bytes per triangle. Each corner holds two UV floats, an octahedral normal and a tangent with handedness. The 16 MiB stream cap still applies. Bit 8192 additionally requires L1 and enables a single sampled 2D image at binding 42. The eight extra words per instance follow all five-word spans. They store a presence bit, linear tint, UV scale and UV offset. Test repeated, linearly filtered opaque albedo only. Read `textured_instances` in the native receipt. [Hardware checks and limits](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md)
+
+## Reflection identity
+
+Apply [L3a](l3a-hit-classes.patch) after A4 and the copy dependency, with or without H2b and H3. Bit 16384 requires L1 and forces bit 2 so the classification belongs to this pixel. Use flags 16584 and check for 16586 in the final receipt. Repeat the seeded parked comparison with and without the field and at 2.5, 10, 25 and 100 m. Use `--capture --scripted --t=1.5 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --time-of-day=08:00` for the underside. The [first-hit records](../../../../docs/research/ray-tracing/VQ-RTL-L3a/README.md) include the remaining switches.
+
+## Lake reflections
+
+Apply [L4](l4-water.patch) after L3a. Copy the [water fixture](l4_water_probe.gd) alongside L1 and use the same GPU runner. Bit 32768 selects one independent ray from the displaced lake fragment along its wave reflection. Explicit planar radiance retains ownership. The fallback is the existing probe path.
+
+For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md) set `OPENRC_CLUB_PITS_SEED=VQ-RTL` and launch the app with the same startup settings and 1920×1080 output.
+
+```text
+--capture --scripted --lake_target=level --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --time-of-day=08:00 --rt=full --rt_quality=high --rt_debug_flags=32968 --rt_field=on --rt_specular=1 --rt_specular_range=100 --out=<file.png>
+```
+
+Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.
+
+## Solar disc
+
+Apply [S1](s1-solar-disc.patch) after L4. Copy [the disc probe](s1_disc_probe.gd) next to L2. Run the admitted Vulkan fixture at 1920×1080 and check all 16 comparisons. Compare 100_disabled.png to 100_raw.png and 100_return.png to 100_spatial.png. Run preflight.py for the independent quadrature and analytic visibility. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md)
+
+Bit 131072 varies radius uniformly in disc area within each Vogel ring. Bit 65536 uses closest hits to bound quad filtering across compatible receiver planes. Bit 2 withdraws the filter. All three can be tested without enabling L1.
+
+## Aircraft covering
+
+Apply [clamped albedo](h3-clamped-atlas.patch) after S1 with H2b and H3. Bit 262144 restricts the single texture slot to the first clamped atlas outside the static lake capture set. All users of that texture keep their own sampler mode. Compare [the lake view](#lake-reflections) with flags 37064 (attributes), 45256 (first image) and 307400 (restricted selection). Repeat the last arm and check the bank and underside with the same selection, omitting the lake bit for the underside. [Receipts](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#aircraft-covering)
+
+## Lamp apertures
+
+On the 0019 lane with the experiments through S1 apply [N1](n1-apertures.patch). The optional covering patch is independent. Run [the emitter probe](n1_aperture_probe.gd) alongside L2 with the same admitted Vulkan runner at 1920×1080. Run `python3 n1_profile.py <capture-directory>` from this directory with Pillow installed. Run [the production selector](../native_light_capacity.gd) against the app scripts both with and without `--apertures` after the engine argument separator. [Windows measurements](../../../../docs/research/ray-tracing/VQ-RTL-N1/README.md)
+
+For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and each listed radius and count. The trial uses the fitted lens diameter or optical sprite size for aircraft lamps and the visible lens diameter for REIL and beacon lights. Other lamps use Light3D size as a trial disc radius. The radius is capped at 10 m. It assigns four rays for landing beams and within 12 m of the camera or aircraft, one elsewhere and one for point lights. Housing stops remain independent. The native slot encodes the count above 20 bits of radius in 10 µm steps, exactly representable in the existing float slot. The legacy three-argument call retains its shared count.
+
+## Moving solar shadow
+
+Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. This is a separate 42-sample series. Require every first-draw offset and width error below 0.5 px, peak previous-pose darkness below 0.01, and identical centre frames within each mode. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md#moving-strip)
+
+## Split lake radiance
+
+Apply [M3b](m3b-water-interface.patch) after S1. The [linear interface fixture](m3b_fresnel_probe.gd) inherits L4. Use the same admitted GPU runner. Compare the independent dielectric values in preflight.py with the two before-tonemap windows.
+
+For a still capture add bit 524288 to the L4 flags. The matched shader uses the RGB channels of a zero-weight irradiance override to carry preweighted screen colour past the lighting and fog stages. Only the lake layer with both shader overrides participates. Use 307400 and 831688 with the covering experiment for the [lake views](#lake-reflections). Compare 08:00, 17:40 and 20:00, the overhead view, and a repeat at 08:00. Check effective flags and the lake's `split_capture` diagnostic. [Results](../../../../docs/research/ray-tracing/VQ-RTL-M3/README.md#m3b-surface-and-transmission)
+
+## Static caster audit
+
+Apply [E2a](e2-gates.patch) after N1. Copy [the fixture](e2_gate_probe.gd) into a disposable app project, enable scene queries and run at 1920×1080 on the admitted Vulkan device. Supply `--out=<file.json>` in a fresh directory. Require identical submitted actions and images with and without the observer, and rejection of an incomplete row and a corrupted answer. Use `--rt=full --rt_gate_audit=on` in developer runs to check the engine scene's `gate_audit` counters. No counters means that no audit was installed. [Windows result](../../../../docs/research/ray-tracing/VQ-RTL-E2a/README.md)
+
+## Bounded albedo residency
+
+The [residency patch](h3-resident-albedos.patch) follows E2a in the series. Bit 1048576 with H3 requests four slots. Check effective flags. The startup-enabled shader uses constant indices and binds white for empty slots. Devices below 256 sampled images per stage or set retain the original single slot when supported. Run [the residency fixture](h3_residency_probe.gd) and re-run [the one-map fixture](h3_texture_probe.gd) alongside L1. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#bounded-residency)
+
+## Scalar hit response
+
+Add bit 2097152 to 12488 with the [surface response patch](h3-surface-response.patch) and run [the GGX probe](h3_response_probe.gd). The shader reads UNORM8 metalness, roughness and specular from the hit binding. Its direct GGX term uses correlated Smith visibility and a 0.08 roughness floor. The reflected environment uses the existing DFG lookup. This targets opaque scalar base layers. Texture overflow keeps packed colour. [Calibration and Club captures](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#scalar-response)
+
+## Diffuse strata
+
+[The L6a patch](l6a-diffuse-strata.patch) adds 4194304 to 1736. [The fixture](l6a_strata_probe.gd) tests a two-colour sky, partial and near blockers, repeated frames and fallback. For the paired viewport run add `--strata` to every fixture launch and to `viewport_cost.py`. This changes the floor to a diffuse dielectric and compares 1736 with 4196040. The existing R0b mirror comparison remains available without that switch.
+
+A full 4× MSAA quad with close normals, view depths and roughness divides the cosine sequence into four radial bands. Each fragment traces one band and exchanges incoming light across eligible edges. The symmetric weights preserve summed radiance. Incomplete coverage, other sample counts and incompatible receivers keep the inline estimator. Bit 2 disables sharing. [Quality and timing](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md)
+
+## Alpha scissor
+
+[H5](h5-alpha-scissor.patch) adds bit 8388608 to 12488. A partially covering instance with a resident scissor map tests alpha before confirming the intersection. Validity, UV transform, addressing and cone mip selection use the same hit data as H3. The threshold uses 16 fractional bits. Without a current binding the existing barycentric coverage decision applies. The [sun blocker](h5_cutout_probe.gd) and [nearest visible hit](h5_through_probe.gd) run separately. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H5/README.md)
+
+## Solid-marked cutouts
+
+Add 16777216 to H5 for [the cutout-only trial](h5-solid-cutouts.patch). It reserves the map slots for alpha candidates and limits other edge streams to the first quarter of the existing arena. Solid-marked cards keep mask 1. Missing alpha data keeps them opaque. Run [the MultiMesh fixture](h5_solid_probe.gd) and [the population fixture](h5_person_probe.gd). For the latter copy the two shader files listed in its header to the fixture project. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H5/README.md#solid-marks)
+
+## Fixed irradiance volume
+
+The [volume shader](l5a_volume.glslinc) uses the engine TLAS. Run [the room](l5a_volume_probe.gd) and [the pavilion](l5a_pavilion_probe.gd) in the startup-enabled Vulkan fixture project with separate `--out=<file>.json` results. Include the shader source as text under `res://realism/`. After the normal app import, generate the pavilion in the disposable fixture project with [the mesh script](l5a_pavilion_mesh.gd).
+
+```sh
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/performance/raytracing/realism/l5a_pavilion_mesh.gd" \
+  -- "--out=$FIXTURE_PROJECT/pavilion.res"
+```
+
+The output path must be absolute and unused. [Measurements and residual leaks](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md)
+
+## Moving irradiance volumes
+
+[The cascade fixture](l5b_cascade_probe.gd) compiles the scrolling variant of the L5a shader. Its [scheduler](l5b_schedule.gd) keys samples by snapped world cell across two levels at both foci. Epoch changes and backward seeks discard the allocation map. Age uses accepted ticks. A negative lookup entry suppresses a stale slot. Run as for the room fixture. [GPU results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades)

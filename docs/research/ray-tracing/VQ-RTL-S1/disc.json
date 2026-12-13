@@ -1,0 +1,152 @@
+{
+  "step": "VQ-RTL-S1 solar visibility",
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "driver": "621.40",
+  "editor_sha256": "fc17d47710ace566bd6ad2885d13425c6ce55238f08a8cbbf9879e1e0f2f0ef2",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "region_xywh": [
+    956,
+    440,
+    8,
+    200
+  ],
+  "reference": 0.7547650991910093,
+  "quadrature": {
+    "256": 0.7421875,
+    "65536": 0.754791259765625,
+    "131072": 0.7546539306640625
+  },
+  "captures": {
+    "100_disabled": {
+      "flags": 196610,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "7ba778f2ff7ba20df61abefad51ee14630733f390143b0c30017e7d165d4151a"
+    },
+    "100_fixed": {
+      "flags": 65536,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.096298495725066,
+      "visibility": 0.732518253363669,
+      "sha256": "a6e4487da9dddcdec0a0e26bedc71898d41d27a68f48541de9f01dbcce0d1a10"
+    },
+    "100_legacy": {
+      "flags": 0,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.19328001995942,
+      "visibility": 0.733870231024921,
+      "sha256": "e29c946d742fb8c7151a3ed784849af9e6d8e4655277184976a0b4c77f9925a4"
+    },
+    "100_many": {
+      "flags": 196608,
+      "height_m": 2.77509331703186,
+      "samples": 32,
+      "stddev": 0.0170550506053672,
+      "visibility": 0.757887503653765,
+      "sha256": "b93c87e45e56046931b42aa3df948959a13fa003df0e42f18c20a137caaf18a8"
+    },
+    "100_raw": {
+      "flags": 131072,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "7ba778f2ff7ba20df61abefad51ee14630733f390143b0c30017e7d165d4151a"
+    },
+    "100_return": {
+      "flags": 196608,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "d78bb1cb553d0af5185c727ac36fe728f1ccfa8d2589e4500dfca82e5172fde0"
+    },
+    "100_spatial": {
+      "flags": 196608,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "d78bb1cb553d0af5185c727ac36fe728f1ccfa8d2589e4500dfca82e5172fde0"
+    },
+    "100_two": {
+      "flags": 196608,
+      "height_m": 2.77509331703186,
+      "samples": 4,
+      "stddev": 0.154377088091546,
+      "visibility": 0.505445127198473,
+      "sha256": "f14b71399bec30ef01b003d155a1ff90d5f172eb3cb04afd6cecb76df398f327"
+    },
+    "2_raw": {
+      "flags": 131072,
+      "height_m": 0.0555018670856953,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "77d09f42f3f8f13a93be0557fc78c5ef95a42d43df9cfb0ddc8694ff411a6d83"
+    },
+    "2_spatial": {
+      "flags": 196608,
+      "height_m": 0.0555018670856953,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "e46a550b2ea6ff8965f347cb9475474cae80adaeb384a93782e5946b611deb2e"
+    },
+    "300_raw": {
+      "flags": 131072,
+      "height_m": 8.32528018951416,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "b99e6cc0e43a9cc6717756b1514fe37c523f066c64c232eab8351b0ccd3d6f8c"
+    },
+    "300_spatial": {
+      "flags": 196608,
+      "height_m": 8.32528018951416,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "c06904479c60c2d94f1c0b5c3d32f63136250c54e79ee59934a7c9d68a92a806"
+    },
+    "30_raw": {
+      "flags": 131072,
+      "height_m": 0.832527995109558,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "5912a3f0881ae33cde3b70991163e74756587e50cfe805c31de672e66e40a130"
+    },
+    "30_spatial": {
+      "flags": 196608,
+      "height_m": 0.832527995109558,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "209c895856732902926ff052ed215730f67f40a89812cbebc7a8ede7d5476bc0"
+    },
+    "50_raw": {
+      "flags": 131072,
+      "height_m": 1.38754665851593,
+      "samples": 4,
+      "stddev": 0.189054603322306,
+      "visibility": 0.75395399171859,
+      "sha256": "76e30d95dd7e205b9e9ed044d446e3b6f7124415f77b8d224279c2d62d7531fc"
+    },
+    "50_spatial": {
+      "flags": 196608,
+      "height_m": 1.38754665851593,
+      "samples": 4,
+      "stddev": 0.0935058400425233,
+      "visibility": 0.752580070197582,
+      "sha256": "01dc7d7219e843c485cf5166b483ffffb0cef346a682dafc2a5971b6642fb70d"
+    }
+  }
+}

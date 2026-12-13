@@ -4185,8 +4185,24 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	# Surfaces as flown: physics captures draw the servos' actual positions (trims included), like live rendering.
 	var surfaces: Dictionary = c if _scripted else session.surfaces()
 	InputPanel.update(_panel, Commands.neutral_raw(), c, _view_name(), _status(), surfaces, session.throws_deg())
+	var target := str(_user_args().get("lake_target", ""))
+	var fixture := {}
+	if not target.is_empty():
+		var water := _field_node.get_node_or_null("Lake/Water") as MeshInstance3D
+		var probe := _field_node.get_node_or_null("Lake/Reflection") as ReflectionProbe
+		if water == null or probe == null:
+			push_error("--lake_target needs the installed lake")
+			get_tree().quit(ERR_INVALID_PARAMETER)
+			return
+		var surface := probe.global_position
+		surface.y = water.global_position.y
+		fixture = VisualEvidence.lake_target(target, surface)
+		_visual_pose = fixture.pose
 	var pose := _current_pose() if _scripted else _pose_of(sim.state)
 	_render_pose(pose, surfaces, TAU * Commands.prop_rev_per_sec(c) * t)
+	if not fixture.is_empty():
+		_camera.fov = 50.0
+		_camera.look_at_from_position(fixture.eye, fixture.aim, Vector3.UP)
 	var clock_s: float = t if _scripted else sim.time()
 	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, not _trace_carried_lights())
 	_update_aircraft_lights(clock_s)
@@ -4215,14 +4231,19 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 				break
 			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
-		print("ray_tracing ", JSON.stringify(_ray_tracing_status()))
-	elif not _ray_tracing_admission.is_empty():
-		print("ray_tracing ", JSON.stringify(_ray_tracing_status())) # VQ-RT-S3: the player route refused it
+	if (int(_user_args().get("rt_debug_flags", 0)) & 524288) != 0:
+		if not is_instance_valid(_ray_tracing) or not LakeReflection.split_capture(_field_node, _ray_tracing.describe().get("engine_status", {})):
+			push_error("M3b requires a live L4 lake and the matched split-radiance engine")
+			get_tree().quit(ERR_INVALID_PARAMETER)
+			return
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		_capture_settle_frames += LakeReflection.capture_warmup(_field_node, _camera)
 	for _frame: int in _capture_settle_frames:
 		await RenderingServer.frame_post_draw
+	# Report the scene used by the final draw, after reconstruction and probe warmup.
+	if is_instance_valid(_ray_tracing) or not _ray_tracing_admission.is_empty():
+		print("ray_tracing ", JSON.stringify(_ray_tracing_status()))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out).get_base_dir())
 	var capture_image := ViewportColor.display_image(get_viewport().get_texture().get_image(), get_viewport().use_hdr_2d)
 	var err := capture_image.save_png(out)
@@ -4555,6 +4576,17 @@ static func _render_progress(report: Dictionary, display: String) -> Dictionary:
 	return result
 
 
+## Read the installed scenery, including scripted views without a collision world.
+func _capture_seed(args: Dictionary) -> Dictionary:
+	var scenery := _field_node.get_node_or_null("Scenery") if is_instance_valid(_field_node) else null
+	var definition: Dictionary = scenery.get_meta("source_definition", {}) if scenery != null else {}
+	var pits: Dictionary = definition.get("club_pits", {})
+	if not pits.get("enabled", false):
+		return {kind = "not-used", note = "No randomized Club pit layout installed"}
+	var requested := str(args.get("club_pits_seed", OS.get_environment("OPENRC_CLUB_PITS_SEED")))
+	return {kind = "club-pits", requested = requested, layout = pits.duplicate(true)}
+
+
 ## Actual rendered state, not just the requested CLI flags. Shared with the UI transition fixture.
 func capture_evidence() -> Dictionary:
 	var args: Dictionary = _user_args()
@@ -4571,6 +4603,7 @@ func capture_evidence() -> Dictionary:
 		case_id = str(args.get("case", "unspecified")), aircraft = aircraft_id,
 		scene_lights = VisualEvidence.scene_lights(self), physics_backend = session.stage_backend_status(),
 		field_data = {id = field.id, path = field_path, sha256 = FileAccess.get_sha256(field_path)},
+		lake_target = str(args.get("lake_target", "")),
 		visual_pose = str(args.get("visual_pose", "")), visual_distance_m = float(args.get("visual_distance", 0.0)),
 		visual_elevation_deg = float(args.get("visual_elevation", VisualEvidence.DEFAULT_ELEVATION_DEG)),
 		visual_azimuth_deg = float(args.get("visual_azimuth", VisualEvidence.DEFAULT_AZIMUTH_DEG)),
@@ -4594,7 +4627,7 @@ func capture_evidence() -> Dictionary:
 		state = {paused = session.sim.paused, aircraft_visible = _airplane.root.visible, treeline_visible = not _treeline_hidden, shadow = _shadow_mode,
 			engine_shadows = Atmosphere.engine_shadows, physics_state = Array(session.sim.state),
 			controls = session.commands, surfaces = session.surfaces(), propeller_angle_rad = _airplane.propeller.rotation.z},
-		seed = {kind = "not-used", note = "procedural shaders use fixed analytic noise; no RNG"},
+		seed = _capture_seed(args),
 		presentation_identity = session.workshop_presentation_identity.duplicate(true),
 		smoke_effects = _smoke_evidence(),
 	}

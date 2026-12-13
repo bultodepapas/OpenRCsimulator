@@ -139,6 +139,8 @@ var world_casters := false
 var trace_whole_field := false
 var world_root: Node3D
 var reflect_field := false
+var request_lamp_apertures := false
+var audit_gates := false
 
 var _model: Node3D
 var _camera: Camera3D
@@ -192,6 +194,7 @@ var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for desc
 ## at the last describe() and the describe() reads that found fewer matched than listed.
 var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
 var _native_light_sources := false
+var _lamp_apertures := false
 var _scanned_maximum := false
 var _lamps_matched := -1
 var _lamps_unmatched_reads := 0
@@ -350,6 +353,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
 		_engine_scene = EngineScene.new()
 		_engine_scene.engine = _engine
+		_engine_scene.audit_gates = audit_gates and _engine_has(EngineScene.PLAN_GATES)
 		RenderingServer.call_on_render_thread(_bind_engine)
 	else:
 		_registry = Registry.new()
@@ -366,7 +370,9 @@ func _read_light_limit() -> void:
 	# the public base RID empty. Those builds can still submit the positional interface.
 	_native_light_sources = _lamp_api and _engine_has(&"openrc_rt_set_light_sources") \
 		and is_instance_valid(_sun) and _sun.get_base().is_valid()
-	_max_lights = Lights.engine_limit(_engine_status(), _native_light_sources) if _lamp_api else 0
+	var status := _engine_status() if _lamp_api else {}
+	_max_lights = Lights.engine_limit(status, _native_light_sources) if _lamp_api else 0
+	_lamp_apertures = request_lamp_apertures and _native_light_sources and bool(status.get("light_apertures", false))
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -1083,7 +1089,14 @@ func _lamp_arguments(lamps: Array, rays: int) -> Array:
 	for lamp: Dictionary in lamps:
 		ids.append(lamp.base_id)
 		stops.append(lamp.stop)
-	return [ids, stops, rays]
+	if not _lamp_apertures:
+		return [ids, stops, rays]
+	var radii := PackedFloat32Array()
+	var counts := PackedInt32Array()
+	for lamp: Dictionary in lamps:
+		radii.append(lamp.radius_m)
+		counts.append(lamp.rays)
+	return [ids, stops, rays, radii, counts]
 
 
 func _lamps_supported() -> bool:
@@ -1225,6 +1238,9 @@ func _select_lamps() -> Array[Dictionary]:
 				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
 				"direction": (-transform.basis.z).normalized() if spot != null else Vector3.ZERO,
 				"cone_deg": spot.spot_angle if spot != null else 0.0})
+			if _lamp_apertures:
+				var diameter := float(entry.get("diameter_m", light.get_meta("lamp_diameter_m", 2.0 * light.light_size)))
+				candidates.back().radius_m = clampf(0.5 * diameter, 0.0, 10.0) if is_finite(diameter) else 0.0
 	# Scored at the observer (the camera) and at the aircraft.
 	var observer: Variant = null
 	if is_instance_valid(_camera) and _camera.is_inside_tree():
@@ -1239,6 +1255,10 @@ func _select_lamps() -> Array[Dictionary]:
 	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
 	chosen.assign(result.list)
+	if _lamp_apertures:
+		for lamp in chosen:
+			lamp.radius_m = candidates[lamp.order].radius_m
+			lamp.rays = Lights.aperture_samples(lamp, observer)
 	return chosen
 
 
@@ -1298,6 +1318,17 @@ func _scan_lamps() -> void:
 			_lamp_role_candidates[kind] += 1
 			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()), "kind": kind, "stop": stop,
 				"dynamic": role == Lights.Kind.WASH})
+			if _lamp_apertures and role in [Lights.Kind.LANDING, Lights.Kind.NAV, Lights.Kind.STROBE]:
+				var lens := light.get_parent() as MeshInstance3D
+				if role == Lights.Kind.LANDING:
+					var label := String(light.name).replace("landing_light", "landing_lamp")
+					lens = kit.get_node_or_null(NodePath(label)) as MeshInstance3D
+				if lens != null and lens.mesh != null:
+					# Fitted hardware owns the physical diameter. Factory sprites expose only their optical size.
+					var material := lens.get_active_material(0) as ShaderMaterial
+					var size_m: Variant = material.get_shader_parameter("size_m") if material != null else null
+					if lens.has_meta("lamp_diameter_m") or size_m is float:
+						_lamp_candidates.back().diameter_m = lens.get_meta("lamp_diameter_m", size_m)
 	var world: Node = _sun.get_parent() if is_instance_valid(_sun) else null
 	if world == null:
 		return
@@ -1393,13 +1424,17 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 			"view_score": snappedf(float(lamp.get("view_score", 0.0)), 0.00001),
 			"fixture_id": lamp.get("fixture_id", lamp.get("id", "")), "binding_revision": lamp.get("binding_revision", 0),
 			"reserved": bool(lamp.get("reserved", false))})
+		if lamp.has("radius_m"):
+			listed.back().radius_m = lamp.radius_m
+			listed.back().rays = lamp.rays
 	var roles := {}
 	for kind in Lights.Kind.size():
 		var candidates := _lamp_role_candidates[kind] if kind < _lamp_role_candidates.size() else 0
 		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
-	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources, "count": _lamps.size(), "dropped": _lamps_dropped,
+	return {"enabled": _lamps_supported(), "max": _max_lights, "native_light_sources": _native_light_sources,
+		"light_apertures": _lamp_apertures, "count": _lamps.size(), "dropped": _lamps_dropped,
 		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,

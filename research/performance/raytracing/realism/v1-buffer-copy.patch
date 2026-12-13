@@ -1,0 +1,18 @@
+diff --git a/servers/rendering/rendering_device_graph.cpp b/servers/rendering/rendering_device_graph.cpp
+index f946c4d..f99e287 100644
+--- a/servers/rendering/rendering_device_graph.cpp
++++ b/servers/rendering/rendering_device_graph.cpp
+@@ -598,7 +598,12 @@ void RenderingDeviceGraph::_add_command_to_graph(ResourceTracker **p_resource_tr
+ 		bool resource_has_parent = resource_tracker->parent != nullptr;
+ 		ResourceTracker *search_tracker = resource_has_parent ? resource_tracker->parent : resource_tracker;
+ 		bool different_usage = resource_tracker->usage != new_resource_usage;
+-		bool write_usage_after_write = (write_usage && search_tracker->write_command_or_list_index >= 0);
++		// reset_if_outdated clears the command list, but a copy in the last
++		// graph may still be writing this buffer. A repeated COPY_TO has no
++		// usage transition, so carry its write dependency across the reset.
++		const bool prior_copy = resource_tracker->buffer_driver_id.id != 0 &&
++				new_resource_usage == RESOURCE_USAGE_COPY_TO && !search_tracker->previous_frame_stages.is_empty();
++		bool write_usage_after_write = write_usage && (search_tracker->write_command_or_list_index >= 0 || prior_copy);
+ 		if (different_usage || write_usage_after_write) {
+ 			// A barrier must be pushed if the usage is different of it's a write usage and there was already a command that wrote to this resource previously.
+ 			if (resource_tracker->texture_driver_id.id != 0) {

@@ -1,0 +1,137 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 153b460..a2fc56b 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -733,6 +733,7 @@ uint32_t RenderForwardClustered::_setup_environment(const RenderDataRD *p_render
+ 		scene_state.ubo.cluster_width = cluster_screen_width;
+ 	}
+ 
++	scene_state.ubo.openrc_rt_msaa4 = rd.is_valid() && rd->get_msaa_3d() == RSE::VIEWPORT_MSAA_4X;
+ 	scene_state.ubo.gi_upscale_for_msaa = false;
+ 	scene_state.ubo.volumetric_fog_enabled = false;
+ 
+@@ -5762,6 +5763,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_DIFFUSE;
+ 			if (flags & OPENRC_RT_DEBUG_DIFFUSE) {
+ 				flags |= p_flags & (OPENRC_RT_DEBUG_DIFFUSE_SPATIAL | OPENRC_RT_DEBUG_DIFFUSE_NORMAL);
++				if (flags & OPENRC_RT_DEBUG_DIFFUSE_SPATIAL) {
++					flags |= p_flags & 4194304u;
++				}
+ 			}
+ 		}
+ 	}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index d828f54..debfd6f 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -330,7 +330,7 @@ private:
+ 			uint32_t volumetric_fog_enabled;
+ 			float volumetric_fog_inv_length;
+ 			float volumetric_fog_detail_spread;
+-			uint32_t volumetric_fog_pad;
++			uint32_t openrc_rt_msaa4;
+ 		};
+ 
+ 		struct PushConstantUbershader {
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index f29f9ed..9662bcb 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1808,7 +1808,7 @@ bool openrc_rt_diffuse_peer(vec4 a, vec4 b, vec2 da, vec2 db) {
+ 			abs(da.x - db.x) <= 0.25 && abs(da.y - db.y) <= 0.1;
+ }
+ 
+-vec3 openrc_rt_resolve_diffuse(vec3 incoming, vec3 normal, float view_distance, vec2 guide) {
++vec3 openrc_rt_resolve_diffuse(vec3 incoming, vec3 normal, float view_distance, vec2 guide, bool split) {
+ 	if ((openrc_rt.debug_flags & (1024u | 2u)) != 1024u || !openrc_rt_quad_complete()) {
+ 		return incoming;
+ 	}
+@@ -1822,15 +1822,44 @@ vec3 openrc_rt_resolve_diffuse(vec3 incoming, vec3 normal, float view_distance,
+ 	uint peers = (openrc_rt_diffuse_peer(key, h, guide, gh) ? 1u : 0u) |
+ 			(openrc_rt_diffuse_peer(key, v, guide, gv) ? 2u : 0u) |
+ 			(openrc_rt_diffuse_peer(key, d, guide, gd) ? 4u : 0u);
++	// Keep split and full-rate estimates separate. Each accepted edge moves
++	// the same energy in both directions even when the peer counts differ.
++	uint rate = split ? 1u : 0u;
++	if ((openrc_rt.debug_flags & 4194304u) != 0u) {
++		peers &= (subgroupQuadSwapHorizontal(rate) == rate ? 1u : 0u) |
++				(subgroupQuadSwapVertical(rate) == rate ? 2u : 0u) |
++				(subgroupQuadSwapDiagonal(rate) == rate ? 4u : 0u);
++	}
+ 	vec4 sum = openrc_rt_quad_sum(peers, vec4(incoming, 1.0));
++	if (split) {
++		return 0.25 * (sum.xyz + (4.0 - sum.w) * incoming);
++	}
+ 	return sum.xyz / sum.w;
+ }
+ 
++// VQ-RTL-L6a. Keep a full inline fallback. Each lane starts in a different
++// radial stratum. Decide the rate from the receiver before tracing so that
++// near misses cannot suppress samples of small blockers or emitters.
++bool openrc_rt_split_diffuse(vec3 normal, float distance_view, float rough, uint count) {
++	if ((openrc_rt.debug_flags & (4194304u | 2u)) != 4194304u || implementation_data.openrc_rt_msaa4 == 0u ||
++			count < 4u || (count & 3u) != 0u || !openrc_rt_quad_complete()) {
++		return false;
++	}
++	vec4 key = vec4(normal, distance_view);
++	vec4 mean = 0.25 * openrc_rt_quad_sum(7u, key);
++	float avg_rough = 0.25 * openrc_rt_quad_sum(7u, vec4(rough)).x;
++	// Restrict this experiment to the four-sample coverage mask.
++	bool eligible = !gl_HelperInvocation && gl_SampleMaskIn[0] == 15 &&
++			dot(normal, mean.xyz) > 0.999 && abs(mean.w - distance_view) < 0.004 * distance_view &&
++			abs(rough - avg_rough) < 0.02;
++	return openrc_rt_quad_sum(7u, vec4(eligible ? 1.0 : 0.0)).x == 4.0;
++}
++
+ // Include reflection-only surfaces (field and visible emitters) in this query
+ // without admitting them to the visibility, sun or lamp masks.
+ // Cosine sampling cancels the Lambertian cosine and pi. The returned mean is
+ // irradiance / pi, in the same units as ambient_light before receiver albedo.
+-vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, float view_distance) {
++vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, float view_distance, float rough) {
+ 	// Bias along the geometric face even when shading a smoothed surface.
+ 	vec3 normal = (openrc_rt.debug_flags & 2048u) != 0u && dot(geometric, shading) > 0.0 ? shading : geometric;
+ 	uint count = min(openrc_rt.ambient_samples, 16u);
+@@ -1843,7 +1872,10 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+ 	vec3 sum = vec3(0.0);
+ 	vec2 guide = vec2(0.0);
+-	for (uint k = 0u; k < count; k++) {
++	bool split = openrc_rt_split_diffuse(normal, view_distance, rough, count);
++	uint rays = split ? count >> 2u : count;
++	uint start = split ? (gl_SubgroupInvocationID & 3u) * rays : 0u;
++	for (uint k = start; k < start + rays; k++) {
+ 		float radius_sq = (float(k) + 0.5) / float(count);
+ 		float angle = float(k) * 2.3999632 + rotation;
+ 		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
+@@ -1893,7 +1925,7 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 		}
+ 		sum += radiance;
+ 	}
+-	return openrc_rt_resolve_diffuse(sum / float(count), normal, view_distance, guide / float(count));
++	return openrc_rt_resolve_diffuse(sum / float(rays), normal, view_distance, guide / float(rays), split);
+ }
+ #endif
+ 
+@@ -3403,7 +3435,7 @@ void fragment_shader(in SceneData scene_data) {
+ 		// Blend complete alternatives after the old ambient path has applied AO and SSIL.
+ 		if (openrc_replace_diffuse) {
+ 			vec3 incoming = openrc_rt_diffuse_radiance(openrc_rt_receiver_position, openrc_rt_receiver_normal,
+-					normalize(mat3(inv_view_matrix) * normal), openrc_rt_receiver_distance);
++					normalize(mat3(inv_view_matrix) * normal), openrc_rt_receiver_distance, roughness);
+ 			ambient_light = mix(ambient_light, incoming * albedo.rgb, openrc_rt.ambient_strength);
+ 		}
+ #endif
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+index 52b7049..0ea5a5e 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl
+@@ -368,7 +368,7 @@ struct ImplementationData {
+ 	bool volumetric_fog_enabled;
+ 	float volumetric_fog_inv_length;
+ 	float volumetric_fog_detail_spread;
+-	uint volumetric_fog_pad;
++	uint openrc_rt_msaa4;
+ };
+ 
+ layout(set = 1, binding = 1, std140) uniform ImplementationDataBlock {

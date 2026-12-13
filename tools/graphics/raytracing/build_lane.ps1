@@ -11,6 +11,8 @@ tools\graphics\native\build.py does); run from any PowerShell, no Developer prom
 Prerequisites: Git, Python 3.11+, Visual Studio 2026 with C++ tools and the Windows SDK, and
 python -m pip install scons==4.10.1
 
+Set RT_REALISM=1 to append the research series to the standard lane.
+
 Owner rule: C: stays free. WorkDir defaults to F:, then U:, then D:, and C: is refused.
 
 .EXAMPLE
@@ -129,6 +131,16 @@ Invoke-Checked -Exe 'git' -Arguments @('-C', $Src, 'clean', '-qfd', '-e', 'bin',
 
 $applied = New-Object -TypeName 'System.Collections.Generic.List[string]'
 $patches = Get-ChildItem -LiteralPath $PatchDir -Filter '*.patch' -File | Sort-Object -Property Name
+if ($env:RT_REALISM -eq '1') {
+    $realism = Join-Path $PSScriptRoot '..\..\..\research\performance\raytracing\realism'
+    $series = @(Get-Content -LiteralPath (Join-Path $realism 'series'))
+    if ($series.Count -eq 0) { throw 'Empty realism series' }
+    $patches = @($patches)
+    foreach ($name in $series) {
+        if ($name -cnotmatch '^[a-z0-9-]+[.]patch$') { throw "Invalid realism entry: $name" }
+        $patches += Get-Item -LiteralPath (Join-Path $realism $name)
+    }
+}
 foreach ($patch in $patches) {
     Invoke-Checked -Exe 'git' -Arguments @('-C', $Src, 'apply', '--check', $patch.FullName)
     Invoke-Checked -Exe 'git' -Arguments @('-C', $Src, 'apply', $patch.FullName)

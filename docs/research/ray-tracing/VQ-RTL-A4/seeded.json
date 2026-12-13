@@ -1,0 +1,159 @@
+{
+  "settings": {
+    "OPENRC_CLUB_PITS_SEED": "VQ-RTL",
+    "app_base": "02908a385 with L2 trial",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "khronos_synchronization_errors": 0
+  },
+  "arms": {
+    "control-seed": {
+      "started_utc": "2026-12-13T16:21:03Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "9568c3ad21a7a485b131b70a6b2d954e7bb38a2f445f78f4bb6744a1a4a7eb6f",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=0 --rt_field=off --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 0,
+      "specular_range": 2.5,
+      "tlas_instances": 559,
+      "lit_instances": 0,
+      "lit_reflection_only": 0,
+      "surface_table_reason": "debug_off",
+      "pending_builds": 0
+    },
+    "park-seed": {
+      "started_utc": "2026-12-13T16:21:30Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "1ba4ee1c01e4008f17e58ccf40e047d6ba033f54ded4c7cd9f9c3866a2f39ca6",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "bounce-seed": {
+      "started_utc": "2026-12-13T16:21:56Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "fa7a078ec70e7fb25bc68560212882fa90b8902d6ae83d488873f511bfe8dc2a",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=712 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 712,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "filter-seed": {
+      "started_utc": "2026-12-13T16:22:22Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "d635ba694cb1337d5a013ab7b7d84949560dbf0f175e2bfaad36e7ac00974922",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=1736 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 1736,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "shade-seed": {
+      "started_utc": "2026-12-13T16:22:48Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "e909bf39a46ace7baf82b42ad88852826f25c01047e8771e9a0630776c3d5ac9",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=3784 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 3784,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    },
+    "park-seed2": {
+      "started_utc": "2026-12-13T16:23:15Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "38c4fef3ad2c00a899e13eea17c25770f3df7142e2833d54e6b2a48b28454de2",
+      "sha256": "1ba4ee1c01e4008f17e58ccf40e047d6ba033f54ded4c7cd9f9c3866a2f39ca6",
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5 --out=stik.png",
+      "tick": 48,
+      "backend": "gdscript_reference",
+      "parked": [
+        "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+      ],
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "tlas_instances": 560,
+      "lit_instances": 446,
+      "lit_reflection_only": 1,
+      "surface_table_reason": "lit_partial",
+      "pending_builds": 0
+    }
+  },
+  "regressions": {
+    "lit-copy": {
+      "started_utc": "2026-12-13T16:19:33Z",
+      "captures": 23,
+      "checks": 42,
+      "errors": 0
+    },
+    "diffuse-copy": {
+      "started_utc": "2026-12-13T16:19:23Z",
+      "captures": 16,
+      "checks": 27,
+      "errors": 0
+    },
+    "n3-copy": {
+      "started_utc": "2026-12-13T16:19:46Z",
+      "captures": 13,
+      "checks": 33,
+      "errors": 0
+    },
+    "trans-copy": {
+      "started_utc": "2026-12-13T16:19:57Z",
+      "captures": 21,
+      "checks": 0,
+      "errors": 0
+    }
+  }
+}

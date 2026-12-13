@@ -1,0 +1,81 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 845876b..6109b5d 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5705,6 +5705,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
+ 		if (openrc_rt.texture_probe_available && (flags & OPENRC_RT_DEBUG_ATTRIBUTES)) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_TEXTURE;
++			if (flags & OPENRC_RT_DEBUG_TEXTURE) {
++				flags |= p_flags & 262144u;
++			}
+ 		}
+ 		if (!(flags & OPENRC_RT_DEBUG_DIRECT_ONLY)) {
+ 			flags |= p_flags & OPENRC_RT_DEBUG_DIFFUSE;
+@@ -5937,7 +5940,10 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 		// One immutable 2D texture binding per publication. Other surfaces retain packed albedo.
+ 		if (binding && stream->attributes) {
+ 			const auto &sample = engine.lit_textures[i];
+-			if (selected.is_null() && sample.texture.is_valid() && storage->owns_texture(sample.texture) &&
++			// Optional aircraft trial. Layer 8 is the static lake-probe set.
++			// Reserve the single binding for a clamped atlas outside that set.
++			const bool eligible = !(openrc_rt.ubo.debug_flags & 262144u) || (sample.clamp_uv && !(engine.lit_layers[i] & 8u));
++			if (eligible && selected.is_null() && sample.texture.is_valid() && storage->owns_texture(sample.texture) &&
+ 					storage->texture_get_type(sample.texture) == RendererRD::TextureStorage::TYPE_2D) {
+ 				const RID texture = storage->texture_get_rd_texture(sample.texture, true);
+ 				if (texture.is_valid() && rd->texture_is_valid(texture)) {
+@@ -5951,7 +5957,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 				}
+ 			}
+ 			if (selected.is_valid() && selected == sample.texture) {
+-				binding[0] = 1;
++				binding[0] = sample.clamp_uv ? 2 : 1;
+ 				const float params[] = { sample.tint.r, sample.tint.g, sample.tint.b, float(sample.scale.x), float(sample.scale.y), float(sample.offset.x), float(sample.offset.y) };
+ 				memcpy(binding + 1, params, sizeof(params));
+ 				engine.textured_instances++;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index 9c44918..aa8bbc0 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -609,6 +609,15 @@ bool SceneShaderForwardClustered::MaterialData::update_parameters(const HashMap<
+ 			probe_revision = ++singleton->last_probe_material_revision;
+ 			const Variant *albedo = p_parameters.getptr(SNAME("texture_albedo"));
+ 			probe_albedo.texture = albedo && albedo->get_type() == Variant::RID ? (RID)*albedo : RID();
++			probe_albedo.clamp_uv = false;
++			if (probe_albedo.texture.is_valid()) {
++				for (const auto &uniform : shader_data->texture_uniforms) {
++					if (uniform.name == SNAME("texture_albedo")) {
++						probe_albedo.clamp_uv = uniform.repeat == ShaderLanguage::REPEAT_DISABLE;
++						break;
++					}
++				}
++			}
+ 			const Variant *tint = p_parameters.getptr(SNAME("albedo"));
+ 			const Variant *scale = p_parameters.getptr(SNAME("uv1_scale"));
+ 			const Variant *offset = p_parameters.getptr(SNAME("uv1_offset"));
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+index 7d28cc4..bb3b779 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.h
+@@ -45,6 +45,7 @@ private:
+ 
+ public:
+ 	struct ProbeTexture {
++		bool clamp_uv = false;
+ 		RID texture;
+ 		Color tint;
+ 		Vector3 scale;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 6628895..985287a 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1686,6 +1686,9 @@ vec3 openrc_rt_hit_texture(uint ordinal, uint primitive, vec2 bc, mat3 to_world,
+ 	float width = max(travel * spread, (openrc_rt_receiver_distance + travel) * scene_data_block.data.screen_pixel_size.y);
+ 	float lod = log2(max(1.0, width * density));
+ 	vec3 tint = vec3(openrc_rt_pair(material + 1u), uintBitsToFloat(openrc_surface_table.colors[material + 3u]));
++	if (openrc_surface_table.colors[material] == 2u) {
++		return tint * textureLod(sampler2D(openrc_rt_albedo, SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), coord, lod).rgb;
++	}
+ 	return tint * textureLod(sampler2D(openrc_rt_albedo, SAMPLER_LINEAR_WITH_MIPMAPS_REPEAT), coord, lod).rgb;
+ }
+ #endif

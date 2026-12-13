@@ -40,6 +40,20 @@ def strip_coverage(distance=100, left=0.10, right=0.30):
     return integral(right) - integral(left)
 
 
+def sampled_strip(rings, sectors, strips=((100.0, 0.1, 0.3),)):
+    """Independent equal-area polar quadrature. Count overlapping occluders once."""
+    if rings < 1 or sectors < 1:
+        raise ValueError("Positive sample dimensions required")
+    radius = math.tan(math.radians(0.53 / 2))
+    directions = [math.cos(math.tau * (s + 0.5) / sectors) for s in range(sectors)]
+    blocked = 0
+    for i in range(rings):
+        r = radius * math.sqrt((i + 0.5) / rings)
+        for x in directions:
+            blocked += any(lo <= z * r * x <= hi for z, lo, hi in strips)
+    return blocked / (rings * sectors)
+
+
 def bc7_bytes(side):
     """One complete square mip chain, tightly packed, 16 bytes per 4x4 block."""
     size = 0
@@ -88,6 +102,10 @@ def main():
             "green_45_degree_cap_rgb": [lambert_cap(45, cap=c) for c in (0, 1, 0)],
         },
         "centre_miss_strip_coverage_100m": strip_coverage(),
+        "independent_strip_coverage": {
+            str(r * a): sampled_strip(r, a)
+            for r, a in ((8, 32), (128, 512), (256, 512))
+        },
         "solar_disc_diameter_m_on_perpendicular_plane": {
             str(z): 2 * z * math.tan(math.radians(0.53 / 2))
             for z in (2, 30, 50, 100, 300)

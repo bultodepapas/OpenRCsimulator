@@ -1,0 +1,276 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index df61043..226be44 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3167,8 +3167,10 @@
+ 			<param index="0" name="base_ids" type="PackedInt64Array" />
+ 			<param index="1" name="stop_distances" type="PackedFloat32Array" />
+ 			<param index="2" name="samples" type="int" />
++			<param index="3" name="radii" type="PackedFloat32Array" default="PackedFloat32Array()" />
++			<param index="4" name="counts" type="PackedInt32Array" default="PackedInt32Array()" />
+ 			<description>
+-				Selects native positional lights by the ID of each light's base RID. Supply one nonnegative ray stop distance per ID. Capacity follows the renderer's native light buffers, reported as [code]max_light_sources[/code] by [method openrc_rt_get_status]. An empty list clears selection.
++				Selects native positional lights by the ID of each light's base RID. Supply one nonnegative ray stop distance per ID. Capacity follows the renderer's native light buffers, reported as [code]max_light_sources[/code] by [method openrc_rt_get_status]. An empty list clears selection. Supply both optional arrays to select a circular emitter radius in metres (0 to 10) and sample count (1 to 8) per source. Omitting both preserves the original shadow settings.
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_set_lights" experimental="OpenRC engine patch.">
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index b1f5c69..4b5af57 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -4081,20 +4081,34 @@ void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_li
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+-void RenderForwardClustered::openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples) {
++void RenderForwardClustered::openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples, const PackedFloat32Array &p_radii, const PackedInt32Array &p_counts) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+ 	RendererRD::LightStorage *storage = RendererRD::LightStorage::get_singleton();
+ 	storage->openrc_rt_light_count = 0; // Retire the previous position-based list.
+ 	storage->openrc_rt_light_stops.clear();
+-	if (p_base_ids.size() == p_stop_distances.size()) {
++	const bool explicit_disc = !p_radii.is_empty() || !p_counts.is_empty();
++	if (p_base_ids.size() == p_stop_distances.size() &&
++			(!explicit_disc || (p_radii.size() == p_base_ids.size() && p_counts.size() == p_base_ids.size()))) {
+ 		const uint32_t capacity = storage->openrc_rt_source_capacity();
+ 		for (int64_t i = 0; i < p_base_ids.size() && storage->openrc_rt_light_stops.size() < capacity; i++) {
+ 			const uint64_t id = (uint64_t)p_base_ids[i];
+ 			const float stop = p_stop_distances[i];
+ 			if (id != 0 && Math::is_finite(stop) && stop >= 0.0f) {
+-				storage->openrc_rt_light_stops.insert(id, stop);
++				RendererRD::LightStorage::OpenRCRTSource source;
++				source.stop = stop;
++				if (explicit_disc) {
++					float radius = p_radii[i];
++					int count = p_counts[i];
++					if (!Math::is_finite(radius) || radius < 0.0f || radius > 10.0f || count < 1 || count > 8) {
++						continue;
++					}
++					// Negative slots identify native lights. Keep -1 for 0019.
++					// The count and radius in 10 um units fit exactly in a 24-bit float significand.
++					source.slot = -float((uint32_t(count) << 20) | uint32_t(radius * 100000.0f + 0.5f));
++				}
++				storage->openrc_rt_light_stops.insert(id, source);
+ 			}
+ 		}
+ 	}
+@@ -4140,6 +4154,7 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["sphere_count"] = (int)openrc_rt.ubo.sphere_count;
+ 	status["light_count"] = (int)openrc_rt.ubo.light_count;
+ 	status["light_samples"] = (int)openrc_rt.ubo.light_samples;
++	status["light_apertures"] = true;
+ 	status["max_light_sources"] = (int64_t)RendererRD::LightStorage::get_singleton()->openrc_rt_source_capacity();
+ 	status["max_lights"] = (int)OPENRC_RT_MAX_LIGHTS; // 0016.
+ 	status["lights_matched"] = (int64_t)RendererRD::LightStorage::get_singleton()->openrc_rt_lights_matched;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index fc19442..64c538c 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -1187,7 +1187,7 @@ public:
+ 	virtual bool openrc_rt_is_available() override;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) override;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) override;
+-	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples) override;
++	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples, const PackedFloat32Array &p_radii, const PackedInt32Array &p_counts) override;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) override;
+ 	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) override;
+ 	virtual Dictionary openrc_rt_get_status() override;
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 2fc6933..091b5a3 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1417,7 +1417,7 @@ float openrc_rt_quad_mean(float value) {
+ 
+ // Fraction of a positional light visible from a receiver, traced against the application's TLAS.
+ // The segment toward the light stops `skip` metres short of it, so the lamp's own housing does not occlude it.
+-float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 light_world_position, float skip) {
++float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 light_world_position, float skip, float aperture, uint samples) {
+ 	// The normal offset is capped so that thin casters still shadow distant receivers.
+ 	vec3 origin = world_position + world_geometric_normal * min(0.004 + 0.002 * view_distance, 0.05);
+ 	vec3 to_light = light_world_position - origin;
+@@ -1425,8 +1425,8 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 	float t_max = to_light_length - 0.002 - skip;
+ 	vec3 light_dir = to_light / to_light_length;
+ 	origin += light_dir * 0.002;
+-	float jitter_radius = min(skip, 0.05);
+-	uint sample_count = jitter_radius > 0.0 ? clamp(openrc_rt.light_samples, 1u, 8u) : 1u;
++	float jitter_radius = samples > 0u ? aperture : min(skip, 0.05);
++	uint sample_count = jitter_radius > 0.0 ? clamp(samples > 0u ? samples : openrc_rt.light_samples, 1u, 8u) : 1u;
+ 
+ 	// Exact early-out: trace only when the segment (widened by the jitter disc) can touch a caster's bounding sphere.
+ 	bool trace = t_max > 0.01;
+@@ -1455,7 +1455,7 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 	uint stratum_seed = quad.x ^ openrc_rt_hash(quad.y ^ 0x165667B1u);
+ 
+ 	float visibility = 1.0;
+-	if (trace && sample_count == 1u) {
++	if (trace && sample_count == 1u && (samples == 0u || jitter_radius == 0.0)) {
+ 		visibility = openrc_rt_light_ray(origin, light_world_position, skip, openrc_rt_shadow_ray_type(OPENRC_RT_RAY_LIGHT, lane, 4u, stratum_seed)) ? 1.0 : 0.0;
+ 	} else if (trace) {
+ 		// OpenRC (VQ-RT-N2): one Vogel spiral of 4 x sample_count targets on a disc around the light, perpendicular to
+@@ -1468,8 +1468,14 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 		vec3 disc_y = cross(light_dir, disc_x);
+ 		float lit = 0.0;
+ 		for (uint k = 0u; k < sample_count; k++) {
+-			float i = float(k * 4u + lane);
+-			float disc_radius = sqrt((i + 0.5) / total) * jitter_radius;
++			// A lone covered lane must still see the entire disc. Permute the
++			// four strata per quad and jitter uniformly in area. Full quads
++			// retain exactly one sample per stratum and a common rotation.
++			uint scramble = openrc_rt_hash(seed ^ 0x8b8b8b8bu);
++			uint stratum = samples > 0u ? (lane + (scramble & 3u)) & 3u : lane;
++			float i = float(k * 4u + stratum);
++			float jitter = samples > 0u ? float(openrc_rt_hash(scramble ^ k) >> 8u) * (1.0 / 16777216.0) : 0.5;
++			float disc_radius = sqrt((i + jitter) / total) * jitter_radius;
+ 			float disc_angle = i * 2.3999632 + rotation;
+ 			vec3 target = light_world_position + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius;
+ 			lit += openrc_rt_light_ray(origin, target, skip, openrc_rt_shadow_ray_type(OPENRC_RT_RAY_LIGHT, k * 4u + lane, sample_count * 4u, stratum_seed)) ? 1.0 : 0.0;
+@@ -1478,7 +1484,7 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ 	}
+ 	// Every pixel of a quad that reaches this point takes part, traced or not: without temporal accumulation this
+ 	// spatial mean is the only filter, and it keeps a wide penumbra from turning into single-pixel grain.
+-	if (sample_count > 1u) {
++	if (sample_count > 1u || (samples > 0u && jitter_radius > 0.0)) {
+ 		visibility = openrc_rt_quad_mean(visibility);
+ 	}
+ 	return visibility;
+@@ -1491,14 +1497,16 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+ float openrc_rt_positional_visibility(float light_slot, float stop_distance, vec3 view_position) {
+ 	if (light_slot < 0.0) {
+ 		vec3 source = vec4(view_position, 1.0) * scene_data_block.data.inv_view_matrix;
+-		return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, source, stop_distance);
++		uint disc = uint(-light_slot);
++		float radius = float(disc & 0xfffffu) * 0.00001;
++		return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, source, stop_distance, radius, disc >> 20u);
+ 	}
+ 	uint slot = uint(light_slot);
+ 	if (openrc_rt.enabled == 0u || slot == 0u || slot > min(openrc_rt.light_count, 16u)) {
+ 		return 1.0;
+ 	}
+ 	vec4 entry = openrc_rt.lights[slot - 1u];
+-	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
++	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w, 0.0, 0u);
+ }
+ 
+ // Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+index 647d58f..b4bfd8b 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.cpp
+@@ -1088,7 +1088,7 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 		if (openrc_rt_light_slots && type != RSE::LIGHT_AREA) {
+ 			// OpenRC (0016): the list slot + 1 of the first listed position within 0.02 m, else 0, read by the Forward+
+ 			// scene shader; the same rule its per-fragment search applied before.
+-			const float *source_stop = openrc_rt_light_stops.getptr(light_instance->light.get_id());
++			const auto *source_stop = openrc_rt_light_stops.getptr(light_instance->light.get_id());
+ 			uint32_t slot = 0;
+ 			for (uint32_t k = 0; k < openrc_rt_light_count; k++) {
+ 				if (openrc_rt_light_positions[k].distance_squared_to(light_transform.origin) <= (real_t)0.0004) {
+@@ -1096,8 +1096,8 @@ void LightStorage::update_light_buffers(RenderDataRD *p_render_data, const Paged
+ 					break;
+ 				}
+ 			}
+-			light_data.pad[0] = source_stop ? -1.0f : (float)slot;
+-			light_data.pad[1] = source_stop ? *source_stop : 0.0f;
++			light_data.pad[0] = source_stop ? source_stop->slot : (float)slot;
++			light_data.pad[1] = source_stop ? source_stop->stop : 0.0f;
+ 			openrc_rt_lights_matched += source_stop || slot != 0 ? 1 : 0;
+ 		}
+ 
+diff --git a/servers/rendering/renderer_rd/storage_rd/light_storage.h b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+index c09b147..1d59752 100644
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+@@ -840,7 +840,11 @@ public:
+ 	// into LightData::pad[0] of every omni and spot light the slot + 1 of the first listed position within 0.02 m of the
+ 	// light's origin (0 = not listed), which the scene shader reads in place of searching the list. Otherwise pad is untouched.
+ 	bool openrc_rt_light_slots = false;
+-	HashMap<uint64_t, float> openrc_rt_light_stops; // Light resource RID to ray stop distance.
++	struct OpenRCRTSource {
++		float stop = 0.0f;
++		float slot = -1.0f;
++	};
++	HashMap<uint64_t, OpenRCRTSource> openrc_rt_light_stops;
+ 	uint32_t openrc_rt_source_capacity() const { return 2 * max_lights; } // Native spot and omni buffers.
+ 	uint32_t openrc_rt_light_count = 0;
+ 	Vector3 openrc_rt_light_positions[OPENRC_RT_MAX_LIGHTS]; // World space, as listed with openrc_rt_set_lights().
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 3f143bb..900543c 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1435,7 +1435,7 @@ public:
+ 	PASS0R(bool, openrc_rt_is_available)
+ 	PASS6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	PASS2(openrc_rt_set_lights, const PackedVector4Array &, int)
+-	PASS3(openrc_rt_set_light_sources, const PackedInt64Array &, const PackedFloat32Array &, int)
++	PASS5(openrc_rt_set_light_sources, const PackedInt64Array &, const PackedFloat32Array &, int, const PackedFloat32Array &, const PackedInt32Array &)
+ 	PASS3(openrc_rt_set_ambient, int, float, float)
+ 	PASS5(openrc_rt_set_specular, int, float, float, float, bool)
+ 	PASS0R(Dictionary, openrc_rt_get_status)
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index a4c6167..885f822 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -390,7 +390,7 @@ public:
+ 	virtual bool openrc_rt_is_available() { return false; }
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {}
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) {}
+-	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples) {}
++	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples, const PackedFloat32Array &p_radii, const PackedInt32Array &p_counts) {}
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) {}
+ 	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) {}
+ 	virtual Dictionary openrc_rt_get_status() {
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 5cdb951..3586249 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -370,7 +370,7 @@ public:
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+-	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples) = 0;
++	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples, const PackedFloat32Array &p_radii, const PackedInt32Array &p_counts) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 70e0680..0e50013 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3600,7 +3600,7 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_is_available"), &RenderingServer::openrc_rt_is_available);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_scene", "tlas", "sun_direction_world", "sun_tan_angular_radius", "samples", "caster_spheres", "frame_index"), &RenderingServer::openrc_rt_set_scene);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_lights", "lights", "samples"), &RenderingServer::openrc_rt_set_lights);
+-	ClassDB::bind_method(D_METHOD("openrc_rt_set_light_sources", "base_ids", "stop_distances", "samples"), &RenderingServer::openrc_rt_set_light_sources);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_light_sources", "base_ids", "stop_distances", "samples", "radii", "counts"), &RenderingServer::openrc_rt_set_light_sources, DEFVAL(PackedFloat32Array()), DEFVAL(PackedInt32Array()));
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_ambient", "samples", "range_m", "strength"), &RenderingServer::openrc_rt_set_ambient);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_specular", "samples", "range_m", "max_roughness", "strength", "hit_color"), &RenderingServer::openrc_rt_set_specular, DEFVAL(true));
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index dfb1d00..5f8389c 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1062,7 +1062,7 @@ public:
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+-	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples) = 0;
++	virtual void openrc_rt_set_light_sources(const PackedInt64Array &p_base_ids, const PackedFloat32Array &p_stop_distances, int p_samples, const PackedFloat32Array &p_radii, const PackedInt32Array &p_counts) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+ 	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color = true) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index d955bbb..0964954 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -916,7 +916,7 @@ public:
+ 	FUNC0R(bool, openrc_rt_is_available)
+ 	FUNC6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	FUNC2(openrc_rt_set_lights, const PackedVector4Array &, int)
+-	FUNC3(openrc_rt_set_light_sources, const PackedInt64Array &, const PackedFloat32Array &, int)
++	FUNC5(openrc_rt_set_light_sources, const PackedInt64Array &, const PackedFloat32Array &, int, const PackedFloat32Array &, const PackedInt32Array &)
+ 	FUNC3(openrc_rt_set_ambient, int, float, float)
+ 	FUNC5(openrc_rt_set_specular, int, float, float, float, bool)
+ 	FUNC0R(Dictionary, openrc_rt_get_status)
