@@ -66,6 +66,14 @@ The first trial used the ground-mark receiver layer. In the noon 14 m Club view,
 
 The water reads the scene behind it for refraction and the basin shares the mark layer. The [revised patch](../../../../research/performance/raytracing/realism/l6a-field-budget.patch) specializes only the consolidated ground material. It checks the field shader uniforms, receiver layer, roughness, primitive coverage, normal and distance agreement in complete 2×2 quads. It keeps one full-resolution specular sample. Two diffuse directions per pixel cover eight azimuths per quad. The mask identifies final visible interiors. It cannot identify every partly occluded sample.
 
-The preliminary Off and combined sizing runs spanned 2.983 s each. The p95 difference was 4.56 ms over 180 draws. This short measurement cannot settle D5 or attribute a saving. Keep both reductions outside the recommended presets.
-
 [Repeating the two views](field-revised.json) with the specialized shader and the full Linux series restored exact agreement with the lake control for both variants. In Club the mask still contained 455,886 eligible pixels. Solar alone changed 132 display pixels, including 122 in that mask. Reducing diffuse as well changed 434,511 pixels, with mean FLIP 0.06820 on eligible interiors. Four excluded pixels moved by one code. These display comparisons detect changes against High. They do not establish a gain against a reference renderer.
+
+[Paired cost](field-budget-cost.json) on the same full-series Linux editor rejects the combined reduction for High. Uranio used the RTX 3060 Ti, 1920×1080, 4× MSAA, the 14 m noon view and `OPENRC_RT_FIELD_BUDGET=both` in both arms. The faster sizing tape covered 2.983 s in 180 draws. All six full tapes covered at least 60.98 s over 3,660 draws after 11 s warmup.
+
+| Round | Off p95 ms | High with ground reduction p95 ms | Paired increase p95 ms |
+| --- | ---: | ---: | ---: |
+| 1 | 6.378 | 10.070 | 4.234 |
+| 2 | 6.375 | 10.117 | 4.280 |
+| 3 | 6.376 | 10.097 | 4.259 |
+
+Every round exceeded 2.5 ms. The engine's peak video allocation rose by 114.2 MiB. The half-second device samples peaked at 1,989 MiB in every process. All six emitted eight `OpVectorExtractDynamic` diagnostics. The viewport intervals exclude work outside the measured draws. The Off control establishes the budget failure. Attributing any saving to the shader change would require a separate matched High control.

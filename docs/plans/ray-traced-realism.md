@@ -205,7 +205,7 @@ Compare the full-resolution inline path with a tile list only after the correspo
 | Lake in view | Schedule visible water tiles with valid displaced-surface data. Keep off-screen reflected geometry eligible. | Test half extent away from shoreline and aircraft edges before reverting to the validated fallback. |
 | Night circuit | Preserve landing and guidance lights, housing stops and lit strip images. | Reduce decorative shadow sample counts within the chosen scene-light policy. |
 
-[Ground sampling](../research/ray-tracing/VQ-RTL-L6a/README.md#ground-sampling) tests smaller solar and diffuse budgets on complete rough quads. The initial layer test also changed the refracted lake bed. Specializing the reduction to the consolidated field shader restored exact agreement in the lake view. Reducing diffuse samples still changes much of the foreground.
+[Ground sampling](../research/ray-tracing/VQ-RTL-L6a/README.md#ground-sampling) tests smaller solar and diffuse budgets on complete rough quads. The initial layer test also changed the refracted lake bed. Specializing the reduction to the consolidated field shader restored exact agreement in the lake view. Reducing diffuse samples still changes much of the foreground. The combined reduction added 4.23–4.28 ms at paired p95 over Off on the RTX 3060 Ti. Reject this High variant at 1080p.
 
 Test each reduction against the fixed-quality control, including transitions through the classification threshold. Never change a saved setting or reduce simulation work to meet a rendering budget.
 
