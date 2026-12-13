@@ -1,0 +1,26 @@
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index fdd1a24..d0896d7 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -2032,6 +2032,12 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 	vec3 bitangent = cross(normal, tangent);
+ 	uvec2 pixel = uvec2(gl_FragCoord.xy);
+ 	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ 0x85EBCA6Bu));
++	// P2. Pattern zero is the deterministic flight and still reference.
++	float radial_offset = 0.5;
++	if (openrc_rt.frame_index != 0u) {
++		seed = openrc_rt_hash(seed ^ openrc_rt_hash(openrc_rt.frame_index));
++		radial_offset = float(openrc_rt_hash(seed ^ 0xda3e39cbu) >> 8u) * (1.0 / 16777216.0);
++	}
+ 	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
+ 	vec3 sum = vec3(0.0);
+ 	vec2 guide = vec2(0.0);
+@@ -2039,7 +2045,7 @@ vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 geometric, vec3 shading, flo
+ 	uint rays = split ? count >> 2u : count;
+ 	uint start = split ? (gl_SubgroupInvocationID & 3u) * rays : 0u;
+ 	for (uint k = start; k < start + rays; k++) {
+-		float radius_sq = (float(k) + 0.5) / float(count);
++		float radius_sq = (float(k) + radial_offset) / float(count);
+ 		float angle = float(k) * 2.3999632 + rotation;
+ 		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
+ 		// A direction under the face contributes zero. Keep it in the

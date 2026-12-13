@@ -292,6 +292,9 @@ var _static_exclusive_taken := false
 static var _world_generation := 0
 var _generation := 0
 var _publication_epoch := 0
+## P2 frozen captures vary the ray sequence without advancing the simulation.
+## Ordinary sessions retain the deterministic first pattern.
+var capture_sample := 0
 ## The once-per-second check of the admitted nodes' transforms and tree state (a few microseconds on the Club field).
 const STATIC_CHECK_MS := 1000
 
@@ -1118,12 +1121,12 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 	_submitted_light = caster
 	if caster != null:
 		_engine(&"openrc_rt_set_scene", [RID(), caster.global_transform.basis.z,
-			tan(deg_to_rad(maxf(caster.light_angular_distance, 0.01) * 0.5)), samples, _no_spheres, 0])
+			tan(deg_to_rad(maxf(caster.light_angular_distance, 0.01) * 0.5)), samples, _no_spheres, capture_sample])
 		_frames_submitted += 1
 	else:
 		# Matches no directional light, so the sun keeps its shadow-map shadow and only the listed lamps trace.
 		_engine(&"openrc_rt_set_scene", [RID(),
-			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, 0])
+			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, capture_sample])
 	if not lamps.is_empty() or _lights_live:
 		_engine(_lamp_method(), _lamp_arguments(lamps, Lights.light_samples(samples)))
 		_lights_live = not lamps.is_empty()
@@ -1175,7 +1178,7 @@ func _stop_tracing() -> void:
 			return
 		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
 		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
-		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, 0])
+		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, capture_sample])
 		if engine_owned:
 			_engine_scene.unmark_all()
 		if _lights_live:

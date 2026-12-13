@@ -250,6 +250,16 @@ python3 p2_compare.py "$OUT/cycles.json" "$OUT/film.json"
 
 [Measured disagreement and limitations](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md)
 
+## Recorded poses
+
+Stage [the scripted capture](p2_recorded_probe.gd) and [its compositor parent](l1_reflection_probe.gd) under `res://realism/` in an imported app with R0b at the project root. Use the research editor including [P2 diffuse sampling](p2-diffuse-sequence.patch), Forward+ Vulkan, 1920×1080, 4× MSAA, and set `OPENRC_RT_POSE_LOG` to the absolute path of `research/aircraft-editor/AE-01-R1/baseline.orfl`. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`. Give the probe a fresh output directory and these user arguments.
+
+```sh
+--capture --scripted --aircraft=jensen-das-ugly-stik-60 --autozoom=1 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined --out=/absolute/new/result.json
+```
+
+From this directory run `blender -b --factory-startup --python-exit-code 1 -P p2_check_film.py -- /absolute/new/result.json /absolute/new/stats.json`. The [checker](p2_check_film.py) requires the selected ticks, finite linear images, distinct batches and exact return to the middle pose. [Measured results](../../../../docs/research/ray-tracing/VQ-RTL-P2/README.md#recorded-poses)
+
 ## Static receiver history
 
 Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)

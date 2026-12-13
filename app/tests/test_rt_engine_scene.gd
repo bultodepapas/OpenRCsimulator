@@ -513,10 +513,17 @@ func _test_stik_marks() -> void:
 	var scene_calls := controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
 	var all_engine_frames := true
 	for call: Array in scene_calls:
-		all_engine_frames = all_engine_frames and not (call[1][0] as RID).is_valid() and (call[1][4] as PackedVector4Array).is_empty()
+		all_engine_frames = all_engine_frames and not (call[1][0] as RID).is_valid() and (call[1][4] as PackedVector4Array).is_empty() and call[1][5] == 0
 	var sun: DirectionalLight3D = harness.sun
 	check("Stik: every frame sends the sun only (no TLAS, no spheres)", all_engine_frames and not scene_calls.is_empty()
 		and (scene_calls[-1][1][1] as Vector3).is_equal_approx(sun.global_transform.basis.z) and int(scene_calls[-1][1][3]) == 16)
+	controller.capture_sample = 31
+	_frames(controller, 1)
+	controller.capture_sample = 0
+	_frames(controller, 1)
+	scene_calls = controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
+	check("Stik: frozen film varies the ray pattern and restores the default",
+		scene_calls[-2][1][5] == 31 and scene_calls[-1][1][5] == 0 and controller.count(EngineScene.MARK) == marks_before)
 	controller.retire()
 	check("Stik: retire removes every mark", controller.marks.is_empty())
 	_teardown(harness, [model])
