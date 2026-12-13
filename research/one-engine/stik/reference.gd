@@ -15,7 +15,7 @@ func _record(flight, output: FileAccess) -> bool:
 
 
 func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answers: int, heading: float) -> bool:
-	if flight.soft_hull_contacts or not flight.ground_surfaces.is_empty() or not flight._lake.is_empty() \
+	if not flight.airframe_surfaces.is_empty() or not flight.ground_surfaces.is_empty() or not flight._lake.is_empty() \
 			or not flight._rc_track.is_empty() or not flight._collision_world.is_empty():
 		return false
 	flight.crash_auto_restart = false
@@ -28,6 +28,8 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 			pilot.pitch = -0.05
 		elif scenario == "dive":
 			pilot = {roll = 0.0, pitch = -0.29, yaw = 0.0, throttle = 0.3}
+		elif scenario == "flare":
+			pilot.pitch = 0.14 if i >= 4580 and i < 4820 else 0.0
 		elif scenario not in ["glide", "east", "west"]:
 			return false
 		if not output.store_buffer(PackedFloat64Array([pilot.roll, pilot.pitch, pilot.yaw, pilot.throttle]).to_byte_array()) \
@@ -46,15 +48,21 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 		var travel: PackedFloat64Array = flight.gear_compressions(flight.sim.state)
 		if travel.size() != 3 or not output.store_buffer(travel.to_byte_array()):
 			return false
-	return scenario in ["glide", "east", "west"]
+		if flight.soft_hull_contacts and not output.store_64(flight.prop_strike.get("tick", 0)):
+			return false
+	return scenario in ["glide", "east", "west", "flare"]
 
 
 func _run(flight, output: FileAccess, scenario: String) -> bool:
 	flight.input_enabled = false
+	var soft := scenario.begins_with("soft-")
+	scenario = scenario.trim_prefix("soft-")
+	flight.soft_hull_contacts = soft
 	if not flight.setup_stage_backend("native"):
 		return false
 	flight.setup()
-	if flight.stage_backend_identity().get("backend") != "native" or not flight.configure_external_driver():
+	if flight.stage_backend_identity().get("backend") != "native" or not flight.configure_external_driver() \
+			or flight.soft_hull_contacts != soft:
 		return false
 	var heading := PI / 2.0 if scenario == "east" else (-PI / 2.0 if scenario == "west" else 0.0)
 	if not flight.external_spawn_airborne(0.0, 0.0, 45.0, heading) or not _record(flight, output):

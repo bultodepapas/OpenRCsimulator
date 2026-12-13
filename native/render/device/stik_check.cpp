@@ -28,7 +28,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         double u = x*double(view.light_y) - y*view.light_x;
         double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
         if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 ||
-            (fixture.landing.empty() && !view.altitude ? y <= 0 : y + view.altitude < -.01))
+            (fixture.landing.empty() && !view.altitude ? y <= 0 :
+             !fixture.soft && y + view.altitude < -.01))
             throw std::runtime_error("incomplete Stik coverage");
         Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
         if (eye) {

@@ -19,6 +19,7 @@ struct Part {
     std::vector<Matrix> track;
     std::vector<V> positions;
     std::vector<std::vector<V>> offsets;
+    bool visible(bool broken) const { return hinge != (broken ? 6u : 7u); }
 };
 
 Matrix readMatrix(Input& in) {
@@ -94,15 +95,19 @@ struct Gear {
 
 struct Asset::Data {
     std::vector<Part> parts;
-    std::vector<std::uint32_t> indices;
-    std::vector<Surface> surfaces;
+    struct Roster {
+        std::vector<std::uint32_t> indices;
+        std::vector<Surface> surfaces;
+        unsigned base = 0;
+    };
+    std::array<Roster,2> roster;
     std::array<V,9> centers;
     std::array<V,5> axes{};
     std::array<float,4> limits;
     Gear gear{};
 
     explicit Data(Input in) {
-        check(in.word() == 89 && in.word() == knots, "wrong Stik installation");
+        check(in.word() == 90 && in.word() == knots, "wrong Stik installation");
         for (auto& limit : limits) limit = in.scalar(90);
         gear.unit = in.scalar();
         gear.leg = in.scalar();
@@ -115,11 +120,12 @@ struct Asset::Data {
             if (i < 4) axes[i] = in.point();
         }
         axes[4] = {0,0,1};
-        unsigned base = 0;
-        for (unsigned i = 0; i < 89; ++i) {
+        unsigned base = 0, surfaceCount = 0, elementCount = 0;
+        for (unsigned i = 0; i < 90; ++i) {
             const auto role = in.word(), hinge = in.word(), linkage = in.word(), count = in.word();
-            check(role <= 7 && hinge <= 5 && linkage <= 5 && (bool(role)+bool(hinge)+bool(linkage) <= 1)
-                  && count && count <= 135-surfaces.size(), "invalid Stik binding");
+            check(role <= 7 && hinge <= 7 && linkage <= 5 && (bool(role)+bool(hinge)+bool(linkage) <= 1)
+                  && count && count <= 137-surfaceCount, "invalid Stik binding");
+            surfaceCount += count;
             auto& part = parts.emplace_back();
             part.role = role;
             part.hinge = hinge;
@@ -129,15 +135,22 @@ struct Asset::Data {
                 for (unsigned k = 0; k < knots; ++k) part.track.push_back(readMatrix(in));
             for (unsigned j = 0; j < count; ++j) {
                 const auto side = in.word(), n = in.word(), elements = in.word(), channels = in.word();
-                check((side == 0 || side == 2) && n && n <= 251158-base && elements && elements%3 == 0 &&
-                      elements <= 529092-indices.size() && channels == (role == 4 ? 6u : role == 5 ? 4u : 0u),
+                check((side == 0 || side == 2) && n && n <= 251488-base && elements && elements%3 == 0 &&
+                      elements <= 529422-elementCount && channels == (role == 4 ? 6u : role == 5 ? 4u : 0u),
                       "invalid Stik surface");
-                surfaces.push_back({std::uint32_t(indices.size()), elements, side == 2});
+                elementCount += elements;
                 for (unsigned v = 0; v < n; ++v) part.positions.push_back(in.point());
-                for (unsigned k = 0; k < elements; ++k) {
-                    const auto index = in.word();
+                std::vector<unsigned> local(elements);
+                for (auto& index : local) {
+                    index = in.word();
                     check(index < n, "invalid Stik index");
-                    indices.push_back(base+index);
+                }
+                for (unsigned state = 0; state < 2; ++state) {
+                    if (!part.visible(state)) continue;
+                    auto& target = roster[state];
+                    target.surfaces.push_back({std::uint32_t(target.indices.size()), elements, side == 2});
+                    for (auto index : local) target.indices.push_back(target.base+index);
+                    target.base += n;
                 }
                 part.offsets.resize(channels);
                 for (auto& channel : part.offsets)
@@ -145,26 +158,28 @@ struct Asset::Data {
                 base += n;
             }
         }
-        check(in.bytes.empty() && surfaces.size() == 135 && indices.size() == 529092 && base == 251158,
+        check(in.bytes.empty() && roster[0].surfaces.size() == 135 && roster[0].indices.size() == 529092 &&
+              roster[0].base == 251158 && roster[1].surfaces.size() == 136 &&
+              roster[1].indices.size() == 528006 && roster[1].base == 250072,
               "incomplete Stik asset");
     }
 };
 
 Asset::Asset(const std::filesystem::path& source) {
     std::ifstream file(source, std::ios::binary | std::ios::ate);
-    constexpr size_t length = 5613772;
+    constexpr size_t length = 5619148;
     check(file.tellg() == std::streampos(length), "invalid Stik asset size");
     Bytes bytes(length);
     check(file.seekg(0).read(reinterpret_cast<char*>(bytes.data()), length) && file.peek() == EOF,
           "cannot read Stik asset");
-    check(std::equal(bytes.begin(), bytes.begin()+8, "ORCASST1") &&
+    check(std::equal(bytes.begin(), bytes.begin()+8, "ORCASST2") &&
           sha256(bytes) == digest,
           "unreviewed Stik asset");
     data = std::make_shared<Data>(Input{View(bytes).subspan(8)});
 }
 
-std::span<const std::uint32_t> Asset::indices() const { return data->indices; }
-std::span<const Surface> Asset::surfaces() const { return data->surfaces; }
+std::span<const std::uint32_t> Asset::indices(bool broken) const { return data->roster[broken].indices; }
+std::span<const Surface> Asset::surfaces(bool broken) const { return data->roster[broken].surfaces; }
 
 void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
     check(std::isfinite(p.propeller) && std::isfinite(p.steering) && p.throttle >= 0 && p.throttle <= 1,
@@ -181,11 +196,12 @@ void Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
     result.clear();
     result.reserve(251158);
     for (const auto& part : data->parts) {
+        if (!part.visible(p.broken)) continue;
         auto m = part.linkage ? sample(part.track, controls[part.linkage-1]) : part.rest;
         std::array<float,6> weights{};
         if (part.role) gear.apply(part.role, p, data->centers, m, weights);
         if (part.hinge) {
-            const auto i = part.hinge-1;
+            const auto i = std::min(part.hinge,5u)-1;
             const float angle = i == 4 ? p.propeller : p.degrees[i]*(i == 3 ? pi : -pi)/180;
             pivot(m, data->centers[i], data->axes[i], angle);
         }

@@ -679,13 +679,35 @@
 		{
 			"channels": [],
 			"cull": 0,
-			"hinge": 5,
+			"hinge": 6,
 			"indices": 1416,
 			"linkage": 0,
 			"path": "propeller/propeller_blades",
 			"role": 0,
 			"surface": 0,
 			"vertices": 1416
+		},
+		{
+			"channels": [],
+			"cull": 0,
+			"hinge": 7,
+			"indices": 180,
+			"linkage": 0,
+			"path": "propeller/propeller_stubs",
+			"role": 0,
+			"surface": 0,
+			"vertices": 180
+		},
+		{
+			"channels": [],
+			"cull": 0,
+			"hinge": 7,
+			"indices": 150,
+			"linkage": 0,
+			"path": "propeller/propeller_stubs",
+			"role": 0,
+			"surface": 1,
+			"vertices": 150
 		},
 		{
 			"channels": [],
@@ -1515,7 +1537,7 @@
 			"vertices": 376
 		}
 	],
-	"sha256": "027f0dd20fee1b251e7f6df8d329fbe38b7e8d4bf0033c1793cd6aef77c449a1",
+	"sha256": "a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73",
 	"sources": {
 		"app/aircraft/livery.svg": "7a10ef421643d5b5876e37cb57c7679b0b3d2919fabf49af69ba113ecb2b3a5a",
 		"app/aircraft/ugly_stik_appearance.gd": "f3b88a0a6824215ea491051e41afdbfa19d77e2ed3d1bb4ecc38cd027ec9f04f",
@@ -1535,9 +1557,10 @@
 		"app/data/ground/wheel_profiles.json": "58a2526829a3e9e529ac16f79a7d135614618c3d70350c2187d804a476e40665",
 		"app/physics/aircraft_data.gd": "40ac986ed4acf3fba84373a61a030dad299a6c1e89783fe42f9689756dd9580c",
 		"app/physics/control_surfaces.gd": "8c0054a2abe900225d0e0fafa7b3df3586e9d1de0e6dca5457be11635a0dd447",
+		"app/render/crash/prop_break.gd": "450ac7929ba611ddd8f6cda5bd60ad88b7de96100e1cd8d646683d50278403da",
 		"assets/aircraft/ugly-stik-60/appearance.json": "6f73f64f6cf0612766841a8a716ce62035966eb0ad0b27e0db6444a84ae68eb8",
 		"assets/aircraft/ugly-stik-60/geometry.json": "800d58b7e94ff3a4c29a008316dda3bd062f1a79d4ea06bfd529463407552631",
-		"tools/shadows/author_stik.gd": "6356754fab2191f3631ec03524364373ba927cb33fe29464ed9f539381528400"
+		"tools/shadows/author_stik.gd": "f2713745f71b01b75d6b2da9a14bb7464471c7ac8876026f6897566356d125d7"
 	},
 	"wheels": {
 		"aircraft_id": "jensen-das-ugly-stik-60",

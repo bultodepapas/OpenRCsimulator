@@ -13,6 +13,7 @@
 #include "nk_stage.hpp"
 #include "nk_pre_step.hpp"
 #include "nk_substeps.hpp"
+#include "soft.hpp"
 
 namespace stik {
 
@@ -32,6 +33,8 @@ struct State {
 	std::array<double, 3> travel{};
 	Step guard = Step::accepted;
 	size_t point = 0;
+	uint64_t strike_tick = 0;
+	bool pending_strike = false;
 	std::array<double, 6> loads{};
 };
 
@@ -42,13 +45,23 @@ struct Installation {
 	double mass_kg{}, aileron{}, elevator{}, rudder{};
 	std::array<double,3> model_cg{};
 	std::array<nk::R,78> hull{};
+	SoftRules rules;
 	State initial;
 
-	explicit Installation(Launch launch) {
+	Installation(Launch launch, bool soft) {
 		auto &a = stage.aero;
 		auto &gear = stage.ground.gear;
 		gear.contacts.resize(3);
 #include "stock.inc"
+		if (soft) {
+			auto &h = stage.hull;
+			if (h.stiffness.size() != hull.size()/3 || h.damping.size() != h.stiffness.size() ||
+					!nk::tick_finite(h.stiffness.data(), 26) || !nk::tick_finite(h.damping.data(), 26) ||
+					!nk::tick_finite(hull.data(), 78) || !(h.reach > 0.))
+				throw std::runtime_error("invalid soft Stik hull");
+			h.points.assign(hull.begin(), hull.end());
+			h.present = stage.soft_hull = true;
+		}
 		initial.previous = initial.body;
 		a.has_strip_alpha_zero = a.ground_effect = true;
 		a.horizontal.present = a.horizontal.free = a.vertical.present = true;
@@ -98,9 +111,9 @@ class Airborne {
 		return !outside;
 	}
 
-	// FlightSession's flat legacy profile accepts the endpoint and guards it
+	// FlightSession's flat profile accepts the endpoint and guards it
 	// before the next input. A hull strike takes priority over collapsed gear.
-	bool contact(State &candidate) {
+	bool contact(State &candidate, const nk::R *previous) {
 		const auto &ground = installation.stage.ground;
 		const auto *s = next.data();
 		if (-s[2] <= ground.gear.reach) {
@@ -114,6 +127,17 @@ class Airborne {
 				}
 			}
 		} else candidate.travel.fill(0);
+		if (installation.stage.soft_hull) {
+			const auto &rules = installation.rules;
+			const int hit = rules.terminal(previous, s, installation.stage, installation.mass_kg);
+			if (hit >= 0) {
+				candidate.guard = Step::hull_contact;
+				candidate.point = size_t(hit);
+			}
+			candidate.pending_strike = candidate.guard == Step::accepted && !candidate.strike_tick &&
+				rules.strike(s, candidate.aux[0]);
+			return true;
+		}
 		const auto r = nk::wheel_rotation(s);
 		const auto &h = installation.hull;
 		for (size_t i = 0; i < h.size(); i += 3) {
@@ -152,7 +176,8 @@ class Airborne {
 		incoming.continuous_size = current.wheels.size();
 		incoming.dt = stage.dt;
 		incoming.time_now = double(current.tick) * stage.dt;
-		incoming.engine_running = incoming.has_deflections = true;
+		incoming.engine_running = !candidate.strike_tick;
+		incoming.has_deflections = true;
 		incoming.deflections = installation.deflections(current.aux);
 		int64_t rng = 0;
 		if (!nk::pre_step(stage, installation.pre, incoming, {std::exp, std::log, std::sin, std::cos},
@@ -177,14 +202,14 @@ class Airborne {
 		candidate.previous = current.body;
 		std::copy_n(next.begin(), 13, candidate.body.begin());
 		std::copy_n(next.begin() + 13, 3, candidate.wheels.begin());
-		if (runway && !contact(candidate)) return false;
+		if (runway && !contact(candidate, start.data())) return false;
 		candidate.tick++;
 		return true;
 	}
 
 public:
-	explicit Airborne(bool flat = false, Launch launch = Launch::north)
-		: installation(launch), runway(flat), next(size), initial(installation.initial) {
+	explicit Airborne(bool flat = false, Launch launch = Launch::north, bool soft = false)
+		: installation(launch, soft), runway(flat || soft), next(size), initial(installation.initial) {
 		rk.size(size);
 		context.ground_anchors.resize(9);
 		context.wheel_speeds.resize(3);
@@ -220,12 +245,20 @@ public:
 		faulted = paused = false;
 		current = initial;
 	}
-	Step step(const Inputs &pilot) {
+	template<class PublishStrike>
+	Step step(const Inputs &pilot, PublishStrike publish) {
 		for (double v : pilot) if (!std::isfinite(v) || std::abs(v) > 1) return Step::invalid_input;
 		if (pilot[3] < 0) return Step::invalid_input;
 		if (faulted) return Step::fault;
 		if (paused) return Step::held;
 		if (current.guard != Step::accepted) return current.guard;
+		// FlightSession commits this incident before the next integration.
+		// Losing a candidate must never restart the engine or regrow the blades.
+		if (current.pending_strike) {
+			current.strike_tick = current.tick;
+			current.pending_strike = false;
+			publish();
+		}
 		auto candidate = current;
 		for (int i = 0; i < 3; ++i)
 			candidate.inputs[i] = std::clamp(pilot[i] + initial.inputs[i], -1.0, 1.0);

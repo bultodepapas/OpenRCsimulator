@@ -26,7 +26,7 @@ if(SHADOW_FLIGHT_STREAM)
         message(FATAL_ERROR "Missing SHADOW_FLIGHT_STREAM")
     endif()
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
-    foreach(scenario flight runway)
+    foreach(scenario flight runway damage)
         add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")

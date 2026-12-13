@@ -10,6 +10,7 @@ const M := preload("res://physics/math3d.gd")
 const RK := preload("res://physics/integrator.gd")
 const Aero := preload("res://physics/aero.gd")
 const Surfaces := preload("res://physics/control_surfaces.gd")
+const Hull := preload("res://physics/hull_contact.gd")
 const SOURCE := "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
 const PROFILE := "82df781b3f8c198bc4c5a9b20941e3579409eb63fef0dc952ea1093e0ef919a4"
 const G := 9.80665
@@ -85,6 +86,22 @@ func _prepare(m: Dictionary) -> void:
 		datum.model_z_le + m.cg_le[0]]))
 	_fields("", m, "mass_kg")
 	_array("hull", m.crash_hull)
+	var hull_data := Hull.prepare(m.crash_hull, m.mass_kg, m.inertia, {}, PackedFloat64Array(),
+		m.get("crash_tolerance", {}))
+	var disc := Hull.prop_disc(m.propulsion)
+	if hull_data.is_empty() or disc.is_empty() or hull_data.points.size() != 78 \
+			or hull_data.stiffness.size() != 26 or hull_data.damping.size() != 26:
+		failed = true
+		return
+	lines.append("if (soft) {")
+	_array("stage.hull.stiffness", hull_data.stiffness)
+	_array("stage.hull.damping", hull_data.damping)
+	_fields("stage.hull.", hull_data, "reach")
+	_array("rules.axis", disc.axis)
+	_array("rules.hub", disc.hub)
+	_fields("rules.", {radius = disc.radius, min_rpm = Hull.STRIKE_MIN_RPM,
+		crush = Hull.crash_depth(hull_data), energy = Hull.terminal_energy(hull_data)}, "radius min_rpm crush energy")
+	lines.append("}")
 	_fields("stage.", {gravity = G, density = Air.RHO_SEA_LEVEL,
 		ground_effect_reach = GroundEffect.reach(m)}, "gravity density ground_effect_reach")
 	_array("stage.inertia", m.inertia)

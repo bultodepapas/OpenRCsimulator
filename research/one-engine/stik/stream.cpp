@@ -34,9 +34,9 @@ bool end(std::istream &row) {
 }
 
 struct Stream {
-	const bool runway;
+	const bool runway, soft;
 	stik::Airborne owner;
-	Stream(bool flat, stik::Launch launch) : runway(flat), owner(flat, launch) {}
+	Stream(bool flat, stik::Launch launch, bool flexible) : runway(flat), soft(flexible), owner(flat, launch, flexible) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
@@ -69,7 +69,8 @@ struct Stream {
 		row << std::setprecision(17);
 		if (view && publish) {
 			const auto state = owner.snapshot();
-			const char *header = !runway ? "STIKA1" : state.guard == stik::Step::accepted ? "STIKG1" : "STIKH1";
+			const char *header = state.guard != stik::Step::accepted ? (soft ? "STIKH2" : "STIKH1") :
+				soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
 			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
 				<< state.tick << ' ' << kind;
 			// A held endpoint has no intact pose. Report FlightSession's CG
@@ -78,7 +79,9 @@ struct Stream {
 				const auto &s = state.body;
 				row << (state.guard == stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
 					<< state.point << ' ' << std::sqrt(s[3]*s[3]+s[4]*s[4]+s[5]*s[5])
-					<< ' ' << (s[2]-state.previous[2])/(1.0/240) << '\n';
+					<< ' ' << (s[2]-state.previous[2])/(1.0/240);
+				if (soft) row << ' ' << state.strike_tick;
+				row << '\n';
 				send(row.str());
 				return;
 			}
@@ -89,6 +92,7 @@ struct Stream {
 			if (runway) {
 				for (double value : spin) row << ' ' << value;
 				for (double value : state.travel) row << ' ' << value;
+				if (soft) row << ' ' << state.strike_tick;
 			}
 			row << '\n';
 			send(row.str());
@@ -98,7 +102,7 @@ struct Stream {
 		if (!accepted) row << ' ' << reason;
 		if (publish) {
 			const auto state = owner.snapshot();
-			row << " pose " << state.tick;
+			row << (std::string_view(kind) == "strike" ? " strike " : " pose ") << state.tick;
 			auto emit = [&row](const auto &values) {
 				for (auto value : values) row << ' ' << value;
 			};
@@ -122,7 +126,10 @@ struct Stream {
 
 	void fly(uint64_t id, const stik::Inputs &axes) {
 		const auto before = owner.snapshot().wheels;
-		switch (owner.step(axes)) {
+		switch (owner.step(axes, [this,id] {
+			++operation;
+			receipt(id, true, true, "", "strike");
+		})) {
 			case stik::Step::accepted: {
 				held = axes;
 				pilot_id = id;
@@ -204,11 +211,12 @@ struct Stream {
 
 int main(int argc, char **argv) {
 	const std::string_view profile = argc > 1 ? argv[1] : "";
-	const auto launch = profile == "--runway-east" ? stik::Launch::east :
-		profile == "--runway-west" ? stik::Launch::west : stik::Launch::north;
-	const bool runway = profile == "--runway" || launch != stik::Launch::north;
+	const bool soft = profile == "--soft" || profile == "--soft-east" || profile == "--soft-west";
+	const auto launch = profile == "--runway-east" || profile == "--soft-east" ? stik::Launch::east :
+		profile == "--runway-west" || profile == "--soft-west" ? stik::Launch::west : stik::Launch::north;
+	const bool runway = soft || profile == "--runway" || launch != stik::Launch::north;
 	if (runway) { --argc; ++argv; }
-	Stream session(runway, launch);
+	Stream session(runway, launch, soft);
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	session.view = mode == "--view" || mode == "--live-view";
