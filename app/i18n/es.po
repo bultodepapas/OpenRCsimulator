@@ -2765,6 +2765,9 @@ msgstr "Compensación de alerones: izquierda / derecha"
 
 
 # FW-78: cloudscape selection
+msgid "Random sky at startup"
+msgstr "Cielo aleatorio al iniciar"
+
 msgid "Sky & clouds"
 msgstr "Cielo y nubes"
 
@@ -5196,6 +5199,9 @@ msgstr "Buscar configuraciones guardadas"
 
 msgid "Favorites only"
 msgstr "Solo favoritos"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Marca esta pintura como favorita para usarla al iniciar el juego. Si no tienes una favorita, el juego elige una al azar."
 
 msgid "Add favorite"
 msgstr "Añadir favorito"

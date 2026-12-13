@@ -15,6 +15,7 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const SHADER := preload("res://scenery/ambient/fireflies.gdshader")
+const Exposure := preload("res://render/world/exposure.gd")
 
 const NATIVE_CLASS := &"OpenRCNativeFireflies"
 const NODE_NAME := "Fireflies"
@@ -57,6 +58,8 @@ var _material: ShaderMaterial
 var _lights: Array[OmniLight3D] = []
 var _capacity := 0
 var _conversion := DEFAULT_CONVERSION
+var _trace := false
+var _traced_second := -1
 
 
 static func supported() -> bool:
@@ -76,6 +79,9 @@ static func install(parent: Node, field: Node3D, field_data: Dictionary, seed: i
 		node.queue_free()
 		return null
 	print("fireflies: %d habitat sites" % node.site_count)
+	if OS.get_cmdline_user_args().has("--fireflies-sites"):
+		# Developer aid: the surveyed sites (x, y, z, radius, kind per site) for choosing evaluation views offline.
+		print("fireflies sites ", JSON.stringify(Array(node.sites)))
 	return node
 
 
@@ -94,6 +100,7 @@ func setup(field: Node3D, field_data: Dictionary, seed: int) -> bool:
 	if site_count == 0:
 		last_failure = "no habitat sites"
 		return false
+	_trace = OS.get_cmdline_user_args().has("--fireflies-sites")
 	_native = ClassDB.instantiate(NATIVE_CLASS)
 	if not _native.configure(seed, sites):
 		last_failure = "native configure refused"
@@ -185,6 +192,8 @@ static func _add(cells: Dictionary, kind: int, at: Vector3) -> void:
 
 
 func _build_draw() -> void:
+	Exposure.register() # the shader reads world_exposure and aircraft_reduced_flashes: register before it compiles
+	LightingPolicy.register()
 	_bugs = MultiMeshInstance3D.new()
 	_bugs.name = "Lanterns"
 	var mm := MultiMesh.new()
@@ -236,6 +245,11 @@ func present(camera: Camera3D, sim_time_s: float, lighting: Dictionary, sky_conf
 	var frame: PackedFloat64Array = _native.evaluate(tick, ticks - tick, eye, elevation, ShaderClock.last_wind, rain,
 		LightingPolicy.reduced_flashes)
 	var count := int(frame[0]) if frame.size() >= 2 else 0
+	if _trace and floori(sim_time_s) != _traced_second:
+		# Developer aid (with --fireflies-sites): once per simulated second, what the population returned.
+		_traced_second = floori(sim_time_s)
+		print("fireflies frame t=%.3f elevation=%.2f wind=%s rain=%.2f count=%d activity=%.3f" % [sim_time_s,
+			elevation, str(ShaderClock.last_wind), rain, count, frame[1] if frame.size() >= 2 else -1.0])
 	if count <= 0 or frame.size() < 2 + count * 6:
 		_hide()
 		return

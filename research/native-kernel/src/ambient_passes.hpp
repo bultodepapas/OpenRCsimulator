@@ -58,6 +58,7 @@ struct State {
 	int credit = 0;
 	Tick dark_ticks = 0, meteor_due = 0, meteor_id = 0, meteor_start = -1;
 	Vec listener{};
+	double sound_speed = 0.;
 };
 
 inline Vec add(Vec a, Vec b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
@@ -319,50 +320,60 @@ inline void meteor(State &s, const Input &in, bool continuous, Frame &f) {
 	f[24] = age;
 	f[25] = ramp(-6., -12., in.sun_deg);
 }
+// Stock Club, metres above datum. The complete body stays inside the flat
+// 800 m field radius even at the ends of its short exposure.
+constexpr double pass_north = 380., pass_height = 115., pass_speed = 410.;
+constexpr double pass_half_time = 1.60;
 inline int arrival(const Input &in, double sign) {
-	const double c = in.sound_speed, v = 1.60 * c;
-	if (!finite(in.listener) || !std::isfinite(c) || c <= 0. || !std::isfinite(v))
+	const double c = in.sound_speed;
+	if (!finite(in.listener) || !std::isfinite(c) || c <= 0. || c >= pass_speed)
 		return -1;
-	const double distance = std::hypot(in.listener[2] + 1000., in.listener[1] - 340.);
-	const double passage = in.listener[0] * sign / v, k = std::sqrt(1.6 * 1.6 - 1.);
-	const double emission = passage - distance / (v * k), due = passage + distance * k / v;
-	if (!std::isfinite(due) || emission < -12. || emission >= 12. || due <= -12. || due >= 12.)
+	const double distance = std::hypot(in.listener[2] + pass_north, in.listener[1] - pass_height);
+	const double passage = in.listener[0] * sign / pass_speed, mach = pass_speed / c;
+	const double k = std::sqrt(mach * mach - 1.);
+	const double emission = passage - distance / (pass_speed * k), due = passage + distance * k / pass_speed;
+	if (!std::isfinite(due) || std::abs(emission) >= pass_half_time || std::abs(due) >= pass_half_time)
 		return -1;
 	return int(std::ceil((12. + due) * hz));
 }
 inline void fast_pass(State &s, const Input &in, bool continuous, Frame &f) {
-	// Preview only. The autonomous route also requires a surveyed corridor,
-	// a reliable airborne phase and durable pre-publication acknowledgement.
 	const double t = (in.tick + in.fraction) / hz - 12.;
-	const double sign = draw(in.seed, 0, 70) < .5 ? -1. : 1.;
-	if (t < -12. || t >= 12. || in.sun_deg <= 3. || !std::isfinite(in.sound_speed) || in.sound_speed <= 0. ||
-	    in.sound_speed > 400.) {
-		s.paid = true;
+	if (std::abs(t) >= pass_half_time)
+		return;
+	if (!in.clear || in.sun_deg <= 3. || in.grants <= 0) {
+		s.paid = s.paid || s.witnessed || s.credit > 0;
+		s.witnessed = false;
 		return;
 	}
-	const Vec p{sign * in.sound_speed * 1.6 * t, 340., -1000.};
-	const bool body = visible(in, p, 19.) && in.grants > 0;
-	if (body) {
+	const double sign = draw(in.seed, 0, 70) < .5 ? -1. : 1.;
+	const Vec p{sign * pass_speed * t, pass_height, -pass_north};
+	if (visible(in, p, 19.)) {
 		f[0] = 2;
 		put(f, 3, p);
 		put(f, 6, {sign, 0., 0.});
-		f[9] = 1. - ramp(10., 12., std::abs(t));
+		f[9] = 1. - ramp(1.40, pass_half_time, std::abs(t));
 	}
-	if (s.last_tick < 0)
+	// The owner surveys the complete witness window from the stationary
+	// pilot. Only credit intervals whose endpoints contain the full body.
+	const bool seen = in.witness && f[0] == 2 && f[9] >= .5 && visible(in, p, -19.);
+	if (s.credit || s.witnessed) {
+		if (!continuous || in.listener != s.listener || in.sound_speed != s.sound_speed)
+			s.paid = true;
+	} else {
 		s.listener = in.listener;
-	if ((s.last_tick >= 0 && !continuous) || in.listener != s.listener)
-		s.paid = true;
+		s.sound_speed = in.sound_speed;
+	}
 	if (!s.paid) {
-		if (s.witnessed && body && in.witness && in.tick > s.last_tick && in.tick - s.last_tick <= 12)
+		if (continuous && s.witnessed && seen && in.tick > s.last_tick && in.tick - s.last_tick <= 12)
 			s.credit = std::min(60, s.credit + int(in.tick - s.last_tick));
 		const int due = arrival(in, sign);
-		if (due < 0 || in.tick >= due) {
-			f[29] = (due >= 0 && s.last_tick >= 0 && s.last_tick < due && s.credit >= 60 && continuous &&
-			         in.tick - s.last_tick <= 12 && in.sound_allowed);
+		if (due >= 0 && in.tick >= due) {
+			f[29] = s.last_tick >= 0 && s.last_tick < due && s.credit >= 60 && continuous &&
+			        in.tick - s.last_tick <= 12 && in.sound_allowed;
 			s.paid = true;
 		}
 	}
-	s.witnessed = body && in.witness;
+	s.witnessed = seen;
 }
 inline void disc(const Input &in, Frame &f) {
 	const double t = (in.tick + in.fraction) / hz;
@@ -405,16 +416,14 @@ inline Frame sample(State &s, const Input &in) {
 	f[27] = in.pixel_height;
 	f[28] = in.reduced_flashes;
 	f[13] = 1.;
-	if (in.clear && in.grants > 0) {
-		if (in.fixture == blackbird)
-			fast_pass(s, in, continuous, f);
-		else if (in.fixture == saucer)
+	if (in.fixture == blackbird) {
+		fast_pass(s, in, continuous, f);
+	} else if (in.clear && in.grants > 0) {
+		if (in.fixture == saucer)
 			disc(in, f);
 		else if (in.fixture == eastbound || in.fixture == westbound || in.fixture == old_ice ||
 		         (in.fixture == natural && in.traffic))
 			jet(s, in, dt, continuous, f);
-	} else if (in.fixture == blackbird) {
-		s.paid = true;
 	}
 	meteor(s, in, continuous, f);
 	s.last_tick = in.tick;

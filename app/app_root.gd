@@ -80,6 +80,7 @@ const OutOfTrim := preload("res://sim/out_of_trim.gd")
 const TrimPracticeMenu := preload("res://ui/trim_practice_menu.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
 const CompanionsDialog := preload("res://ui/companions_dialog.gd")
+const HomePaints := preload("res://app_state/home_paints.gd")
 const LiveryPicker := preload("res://ui/livery_picker.gd")
 const SkinTools := preload("res://ui/skin_tools.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
@@ -243,9 +244,9 @@ var _home_rebuild_source: WeakRef
 var _loading_restore_home_rebuild := false
 var flight: Node
 var ground_vehicle: Node3D
-## The RC car and blimp skin last started; Home's own selection persists in preferences.home_vehicle (UI-39).
+## The last RC car started. Home keeps its vehicle selection in preferences.home_vehicle.
 var selected_ground_vehicle_id := "mt8-bisonte"
-var selected_airship_skin := "tiburon-blanco"
+var _home_paints: HomePaints
 ## Test seam: custom ground activity factory, default remains the packaged scene script.
 var ground_vehicle_factory := Callable()
 var pause_menu: CanvasLayer:
@@ -536,7 +537,8 @@ func _ready() -> void:
 			menu_audio.play(&"back"))
 	_apply_presentation(display_preferences.config)
 	_initialize_controllers()
-	preferences = Preferences.load_from(preferences_path)
+	preferences = Preferences.load_from(preferences_path, true)
+	_home_paints = HomePaints.new(preferences_path, preferences.writable)
 	landscape_id = preferences.landscape
 	if field_path == FieldLoader.DEFAULT_PATH:
 		field_path = Landscapes.entry(landscape_id).field_path
@@ -940,12 +942,11 @@ func _home_setup() -> Dictionary:
 	Conditions.session_preset = world_preset
 	MoonConfig.session_config = _moon_config_from_preferences() # FW-MOON-12: before Home and Fly build their worlds
 	# UI-39: a saved RC vehicle (car, quad, blimp) is Home's selection and backdrop; the aircraft stays remembered.
-	selected_airship_skin = VehicleRoster.resolve_skin("rc-blimp-5m", str(preferences.get("airship_skin", selected_airship_skin)))
 	var activity := str(preferences.get("home_vehicle", ""))
 	if not VehicleRoster.is_activity(activity):
 		activity = ""
 	var vehicle := activity if not activity.is_empty() else aircraft
-	var vehicle_livery := _activity_skin(activity) if not activity.is_empty() else _livery_for(aircraft)
+	var vehicle_livery := _home_paint_for(vehicle)
 	return {aircraft = aircraft, activity = activity, vehicle = vehicle, vehicle_livery = vehicle_livery,
 		home_weather = home_weather, night_options = night_options, lighting_config = lighting_config, world_preset = world_preset}
 
@@ -958,20 +959,18 @@ func _install_home(setup: Dictionary) -> void:
 	var home := Home.new()
 	home.statistics_service = statistics_service
 	home.ground_vehicle_id = selected_ground_vehicle_id
-	home.airship_skin_id = selected_airship_skin
-	home.ground_skins = (preferences.get("vehicle_skins", {}) as Dictionary).duplicate()
 	home.runway_available = Landscapes.has_bundled_runway(landscape_id, home_scene.field.get("id", ""))
 	home.rotorcraft_pad_available = not home_scene.field.get("rotorcraft_pad", {}).is_empty()
 	home.set_landscape(landscape_id)
 	home.set_battery_mode(preferences.get("battery_mode", Preferences.DEFAULTS.battery_mode))
 	home.set_fuel_fill(preferences.get("fuel_fill", Preferences.DEFAULTS.fuel_fill))
-	home.set_livery_preferences(preferences.get("liveries", {}))
 	home.set_aircraft(aircraft)
 	home.set_start_preferences(preferences.get("start_choice", Preferences.DEFAULTS.start_choice),
 		preferences.get("rotorcraft_start_choice", Preferences.DEFAULTS.rotorcraft_start_choice),
 		preferences.get("airship_start_choice", Preferences.DEFAULTS.airship_start_choice))
 	if not str(setup.get("activity", "")).is_empty():
 		home.set_activity(setup.activity)
+	home.set_livery(setup.vehicle_livery)
 	home.set_weather_config(home_weather)
 	home.set_lighting_config(lighting_config)
 	home.set_sky_config(preferences.get("sky_config", SkyConfig.defaults()))
@@ -1154,7 +1153,7 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 		if _has_property(candidate, "vehicle_id"):
 			candidate.vehicle_id = vehicle_id
 		if _has_property(candidate, "vehicle_skin"):
-			candidate.vehicle_skin = _activity_skin(vehicle_id)
+			candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 		if _has_property(candidate, "field_path"):
 			candidate.field_path = field_path
 			candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
@@ -1239,7 +1238,6 @@ func start_airship(skin_id: String = "") -> void:
 				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate
-			selected_airship_skin = skin_id
 			if departing_home != null and preferences.airship_start_choice != departing_home.airship_start_preference:
 				preferences.airship_start_choice = departing_home.airship_start_preference
 				var saved: Error = Preferences.save_to(preferences_path, preferences)
@@ -1277,7 +1275,7 @@ func start_airship(skin_id: String = "") -> void:
 
 
 func _save_activity_airship_skin(skin: String) -> void:
-	selected_airship_skin = skin
+	_home_paints.remember("rc-blimp-5m", skin)
 	preferences.airship_skin = skin
 	var error := Preferences.save_to(preferences_path, preferences)
 	if error != OK:
@@ -1409,6 +1407,7 @@ func set_aircraft(id: String) -> bool:
 	preferences.aircraft = id
 	preferences.home_vehicle = "" # UI-39: an aircraft replaces a selected RC vehicle
 	home.set_aircraft(id) # shows the start remembered for this vehicle class (UI-32, UI-30 AS-7)
+	home.set_livery(_home_paint_for(id, home.livery_choices()))
 	# UI-32 (UI-30 AS-3): show and fly a rotorcraft without turbulence; never remove it from the saved weather.
 	home.set_weather_config(weather_for_aircraft(id, preferences.get("weather_config", WeatherSettings.defaults())))
 	if preferences.start_choice == FlightSession.START_HALF_POWER:
@@ -1432,6 +1431,7 @@ func set_vehicle(id: String) -> bool:
 		_home_activity_revision += 1
 	preferences.home_vehicle = id
 	home.set_activity(id)
+	home.set_livery(_home_paint_for(id, home.livery_choices()))
 	if home_scene != null:
 		home_scene.request_aircraft(id, home.livery_id)
 	_report_selection_save(Preferences.save_to(preferences_path, preferences))
@@ -1451,24 +1451,27 @@ func _home_backdrop_livery() -> String:
 	if home != null:
 		return home.livery_id
 	var vehicle := _home_backdrop_vehicle()
-	return _activity_skin(vehicle) if VehicleRoster.is_activity(vehicle) else _livery_for(vehicle)
+	return _home_paint_for(vehicle)
 
 
-## The saved paint of a Home activity: the blimp skin, or an RC car's stock paint ("" = delivered paint).
-func _activity_skin(vehicle: String) -> String:
-	if VehicleRoster.family(vehicle) == VehicleRoster.GROUND:
-		return VehicleRoster.resolve_skin(vehicle, str(preferences.get("vehicle_skins", {}).get(vehicle, "")))
-	return VehicleRoster.resolve_skin(vehicle, selected_airship_skin)
+## A concrete session paint feeds both preview and launch, including Natural Random's aircraft.
+func _home_paint_for(vehicle: String, choices: Variant = null) -> String:
+	if _home_paints == null:
+		return ""
+	if choices == null:
+		choices = VehicleRoster.skin_choices(vehicle) if VehicleRoster.is_activity(vehicle) else AirplaneBuilder.livery_choices(vehicle)
+	return _home_paints.choose(vehicle, choices, preferences.paint_favorites.get(vehicle))
 
 
-## F4U-16: the paint scheme of Home's aircraft. The default paint keeps no [liveries] entry.
-## UI-39: with the RC blimp selected, the paint is its skin ([flight] airship_skin).
+## Trying a paint changes the active selection. Only the gallery's favorite action pins a startup paint.
 func set_livery(livery: String) -> void:
 	if _loading_active: return
 	if home == null:
 		return
 	var previous: String = home.livery_id
 	var resolved: String = home.set_livery(livery)
+	if home.livery_choices().size() > 1:
+		_home_paints.remember(home.selected_id(), resolved)
 	if previous != resolved:
 		_home_activity_revision += 1
 	if not home.activity_id.is_empty():
@@ -1487,7 +1490,6 @@ func set_livery(livery: String) -> void:
 			return
 		if resolved.is_empty():
 			return
-		selected_airship_skin = resolved
 		preferences.airship_skin = resolved
 		if home_scene != null:
 			home_scene.request_aircraft(vehicle, resolved)
@@ -1511,7 +1513,18 @@ func open_livery_picker(from: Control = null) -> void:
 	var vehicle_id: String = home.selected_id() # UI-39: the RC blimp's skins use the same gallery
 	var custom_skins: bool = home.activity_id.is_empty() and CustomSkin.supports(vehicle_id)
 	if choices.size() < 2 and not custom_skins: return
-	var dialog := LiveryPicker.new(choices, home.livery_id, tr(VehicleRoster.short_name(vehicle_id)), home.livery_preview_cache, home.theme, custom_skins)
+	var dialog := LiveryPicker.new(choices, home.livery_id, tr(VehicleRoster.short_name(vehicle_id)), home.livery_preview_cache, home.theme, custom_skins,
+		preferences.paint_favorites.get(vehicle_id))
+	dialog.favorite_changed.connect(func(id: Variant) -> void:
+		if home == null or home.selected_id() != vehicle_id:
+			return
+		if id == null:
+			preferences.paint_favorites.erase(vehicle_id)
+		else:
+			# The picker emits the current card, whose factory ID can differ from its runtime ID.
+			preferences.paint_favorites[vehicle_id] = home.livery_id
+		dialog.set_favorite(preferences.paint_favorites.get(vehicle_id))
+		_report_selection_save(Preferences.save_to(preferences_path, preferences)))
 	dialog.close_requested.connect(close_livery_picker)
 	dialog.create_skin_requested.connect(open_skin_tools)
 	dialog.load_skin_requested.connect(open_skin_tools.bind(true))
@@ -1552,11 +1565,6 @@ func open_skin_tools(load_file := false) -> void:
 		dialog.free()
 	elif load_file:
 		dialog.choose_skin.call_deferred()
-
-
-## The saved paint scheme that `id` still offers, else "" (its default paint).
-func _livery_for(id: String) -> String:
-	return AirplaneBuilder.resolve_livery(id, str(preferences.get("liveries", {}).get(id, "")))
 
 
 ## UI-32 (UI-30 F8): a selection keeps Home's note (failure debrief, launch rejection) unless saving it failed;
@@ -1809,8 +1817,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			departing_home.refuse_conditions()
 			_menu_feedback(&"reject")
 			return
-	var launch_livery := AirplaneBuilder.resolve_livery(route_aircraft_id,
-		str(launch_preferences.get("liveries", {}).get(route_aircraft_id, ""))) if has_home else ""
+	var launch_livery := _home_paint_for(route_aircraft_id) if has_home else ""
 	var failure_config_for_flight: Dictionary = FailureConfig.defaults()
 	if has_home and not is_random and not lesson and not helicopter_route:
 		var checked_failures: Dictionary = FailureConfig.validate(
@@ -3471,7 +3478,7 @@ func _prepare_random_briefing(scenario: Dictionary) -> void:
 	natural_random_screen.set_scenario(scenario)
 	# UI-34c (UI-30 AS-11): the backdrop shows the airplane the briefing describes, never Home's selection.
 	if home_scene != null:
-		home_scene.request_aircraft(str(scenario.get("aircraft_id", "")), _livery_for(str(scenario.get("aircraft_id", ""))))
+		home_scene.request_aircraft(str(scenario.get("aircraft_id", "")), _home_paint_for(str(scenario.get("aircraft_id", ""))))
 	var sources: Dictionary = ScenarioConfig.validate_sources(scenario, field_path)
 	if not sources.ok:
 		natural_random_screen.show_error(tr("Could not prepare random flight: %s") % "; ".join(sources.errors))
@@ -4850,6 +4857,8 @@ func open_time_of_day(from: Control = null) -> void:
 		bool(flight.get("_field_world_lighting")),
 		flight.sky_config,
 	)
+	if has_home and flight.remember_lighting_selection:
+		time_of_day_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	time_of_day_dialog.applied.connect(_on_time_of_day_applied)
 	time_of_day_dialog.cancelled.connect(close_time_of_day)
 	screens.push("time_of_day", time_of_day_dialog, from)
@@ -4871,6 +4880,7 @@ func _on_time_of_day_applied(raw: Dictionary) -> void:
 		var before := preferences.duplicate(true)
 		preferences.moon_config = time_of_day_dialog.applied_moon_config.duplicate(true)
 		preferences.sky_config = flight.sky_config.duplicate(true)
+		preferences.random_sky_on_start = time_of_day_dialog.sky_controls.random_on_start.button_pressed
 		preferences.night_field_lighting = flight.night_options.field_lighting
 		preferences.night_campfire = flight.night_options.campfire
 		preferences.night_field_activation = flight.night_options.field_activation
@@ -5146,6 +5156,7 @@ func open_weather(from: Control = null) -> void:
 		preferences.get("sky_config", SkyConfig.defaults()),
 		Catalog.is_rotorcraft(home.aircraft_id),
 	)
+	weather_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	weather_dialog.applied.connect(_on_weather_applied)
 	weather_dialog.cancelled.connect(close_weather)
 	screens.push("weather", weather_dialog, from)
@@ -5181,6 +5192,7 @@ func _on_weather_applied(raw: Dictionary) -> void:
 	preferences.moon_config = checked_moon.config.duplicate(true)
 	var sky_changed: bool = preferences.get("sky_config", SkyConfig.defaults()) != checked_sky.config
 	preferences.sky_config = checked_sky.config
+	preferences.random_sky_on_start = weather_dialog.sky_controls.random_on_start.button_pressed
 	var night_changed: bool = _night_options_from_preferences() != checked_night.options
 	preferences.weather_config = saved_weather.duplicate(true)
 	preferences.lighting_config = checked_lighting.config.duplicate(true)

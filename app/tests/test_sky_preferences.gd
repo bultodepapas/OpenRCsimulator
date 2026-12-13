@@ -21,9 +21,14 @@ func _initialize() -> void:
 func _run() -> void:
 	_reset()
 	var initial := Preferences.load_from(PREFS)
-	_check("missing additive sky setting defaults to classic", initial.sky_config == SkyConfig.DEFAULTS)
+	_check("fresh preferences enable a random Home sky", initial.random_sky_on_start)
 	_check("missing setting does not make preferences invalid", initial.writable and initial.note.is_empty())
 
+	var first := Preferences.load_from(PREFS, true)
+	var second := Preferences.load_from(PREFS, true)
+	_check("consecutive startups choose distinct valid profiles", SkyConfig.validate(first.sky_config).ok
+		and SkyConfig.validate(second.sky_config).ok and first.sky_config.preset != second.sky_config.preset)
+	_check("startup only records the draw", not FileAccess.file_exists(PREFS))
 	var sky: Dictionary = SkyConfig.for_preset("distant_storm")
 	sky.seed = 86420
 	sky.motion = "aloft"
@@ -43,6 +48,7 @@ func _run() -> void:
 	_check("independent astronomical lighting fixture is valid", lighting_result.ok)
 	var prefs: Dictionary = initial.duplicate(true)
 	prefs.sky_config = sky
+	prefs.random_sky_on_start = false
 	prefs.lighting_config = lighting_result.config
 	prefs.time_of_day = "day"
 	var weather_result := WeatherSettings.validate(prefs.weather_config)
@@ -54,7 +60,8 @@ func _run() -> void:
 	_check("saved preferences are readable", stored.load(PREFS) == OK)
 	_check("sky config is additive under its own section", stored.get_value("sky", "config", {}) == sky)
 	var loaded := Preferences.load_from(PREFS)
-	_check("saved sky preset and transport round-trip", loaded.sky_config == sky)
+	_check("fixed sky preset and transport survive startup", loaded.sky_config == sky
+		and Preferences.load_from(PREFS, true).sky_config == sky)
 	_check("saved astronomical lighting round-trips independently", loaded.lighting_config == lighting_result.config)
 	_check("saved time-of-day choice stays separate", loaded.time_of_day == "day")
 	_check("saved flight weather remains separate", loaded.weather_config == saved_weather)
@@ -77,19 +84,26 @@ func _run() -> void:
 		and recovered.writable and recovered.lighting_config == lighting_result.config
 		and recovered.weather_config == saved_weather and recovered.time_of_day == "day")
 
-	# Schema-1 preferences predate the additive [sky] section and must still open with classic clouds.
+	# Earlier files have no startup mode and may contain the stock config from an unrelated save.
 	var old := ConfigFile.new()
 	old.set_value("meta", "schema", 1)
 	old.set_value("ui", "language", "en")
 	old.set_value("flight", "time_of_day", "evening")
 	_check("schema-1 file fixture saves", old.save(PREFS) == OK)
 	var old_loaded := Preferences.load_from(PREFS)
-	_check("older preferences without sky field use classic defaults", old_loaded.sky_config == SkyConfig.DEFAULTS)
+	_check("older preferences without a sky use random startup", old_loaded.random_sky_on_start)
 	_check("older preferences remain writable", old_loaded.writable and old_loaded.note.is_empty())
+	old.set_value("sky", "config", SkyConfig.DEFAULTS)
+	_check("older stock config adopts the new default", old.save(PREFS) == OK and Preferences.load_from(PREFS).random_sky_on_start)
+	old.set_value("sky", "config", sky)
+	_check("older customized config stays fixed", old.save(PREFS) == OK and Preferences.load_from(PREFS, true).sky_config == sky)
+	prefs.sky_config = SkyConfig.defaults()
+	_check("explicit Classic stays fixed after migration", Preferences.save_to(PREFS, prefs) == OK
+		and Preferences.load_from(PREFS, true).sky_config == SkyConfig.DEFAULTS)
 
 
 func _reset() -> void:
-	for path: String in [PREFS, PREFS + ".bad"]:
+	for path: String in [PREFS, PREFS + ".bad", PREFS + ".last-sky"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 

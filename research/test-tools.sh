@@ -22,6 +22,8 @@ for test in \
   performance/test_observer_cadence_bench.py \
   performance/test_native_summary.py \
   performance/test_frame_diagnose.py \
+  performance/raytracing/realism/test_paired_cost.py \
+  performance/raytracing/realism/test_preflight.py \
   performance/test_texture_inventory.py \
   validation/weighing/test_reduce.py \
   validation/inertia/test_reduce.py \

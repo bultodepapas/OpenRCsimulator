@@ -1429,6 +1429,8 @@ func _prepare_flight() -> void:
 		_soundscape_audio.name = "FlightAudio"
 		add_child(_soundscape_audio)
 		_soundscape_audio.configure(self)
+		if _ambient_sky != null:
+			_ambient_sky.bind_flight_audio(_soundscape_audio)
 		if session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
 	_mark_sound_preparation(&"lake_ambience")

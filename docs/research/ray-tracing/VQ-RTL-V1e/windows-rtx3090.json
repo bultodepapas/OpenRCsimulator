@@ -1,0 +1,532 @@
+{
+  "device": "NVIDIA GeForce RTX 3090",
+  "os": "Windows",
+  "driver": "621.40",
+  "renderer": "Vulkan Forward+",
+  "window_px": [
+    1920,
+    1080
+  ],
+  "f2_attachment_px": [
+    64,
+    64
+  ],
+  "runs": {
+    "official": {
+      "utc": "2026-12-13T12:36:29.633985+00:00",
+      "engine_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "script_sha256": "a36e40c5145d7e7d26c7c52d81675a62a1c8650d05486569aa0d6bf23c4e39ce",
+      "project_sha256": "1be0771d6a75952219ca76e474cabe60249c1d1f942b8512b29c0166a7e88c5d",
+      "exit": 0,
+      "report_sha256": "a1b1c719567d0f92833f6ed42fd7b0bc60c95a050d6446c9d2ace2039a77d7d2",
+      "engine_log_sha256": "7920b813c65a2c139fe87863cae78884015a2673f1f7e710b41be47d4f8ac19a",
+      "engine": "4.8-beta2 (official)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "passed": 92,
+      "failed": 0,
+      "api": "1.4.357",
+      "v1e": {
+        "V1e geometry, primitive, barycentrics and UV": {
+          "boundary_skipped": 15,
+          "first_mismatch": {},
+          "hits_per_geometry": [
+            45,
+            180
+          ],
+          "invalid_lookups": 0,
+          "mismatches": 0
+        },
+        "V1e fragment miss distance and custom index": {
+          "bad_sentinels": 0,
+          "boundary_skipped": 0,
+          "misses": 3002
+        }
+      }
+    },
+    "lane": {
+      "utc": "2026-12-13T12:36:34.884893+00:00",
+      "engine_sha256": "0e7804b2f8f468fae2332484a9878dbdf73abdc5fd83b0b08ca39391b64c7c75",
+      "script_sha256": "a36e40c5145d7e7d26c7c52d81675a62a1c8650d05486569aa0d6bf23c4e39ce",
+      "project_sha256": "1be0771d6a75952219ca76e474cabe60249c1d1f942b8512b29c0166a7e88c5d",
+      "exit": 0,
+      "report_sha256": "b50bc012612857c8b9c9e1c166db972c599404637adb746cc48cdc53512cf290",
+      "engine_log_sha256": "a590b4326ba3057d14e922b0eecc431b3841a55e5705e2c8375c74b74b3409c5",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "passed": 92,
+      "failed": 0,
+      "api": "1.4.357",
+      "v1e": {
+        "V1e geometry, primitive, barycentrics and UV": {
+          "boundary_skipped": 15,
+          "first_mismatch": {},
+          "hits_per_geometry": [
+            45,
+            180
+          ],
+          "invalid_lookups": 0,
+          "mismatches": 0
+        },
+        "V1e fragment miss distance and custom index": {
+          "bad_sentinels": 0,
+          "boundary_skipped": 0,
+          "misses": 3002
+        }
+      }
+    },
+    "uv-swapped": {
+      "utc": "2026-12-13T12:37:03.649919+00:00",
+      "engine_sha256": "0e7804b2f8f468fae2332484a9878dbdf73abdc5fd83b0b08ca39391b64c7c75",
+      "script_sha256": "707c0d2d58b3ae8c5bbd0f6b88ff7910b93cff408418f37c4008ee85219230d5",
+      "project_sha256": "1be0771d6a75952219ca76e474cabe60249c1d1f942b8512b29c0166a7e88c5d",
+      "exit": 1,
+      "report_sha256": "d686cfc00211f1702a84a282183354273d6dce50cd192152c1bb350b80f45ba3",
+      "engine_log_sha256": "06d455315a44ddcca593ab74720fa67e74001c45162274c9556b64dbe28e52aa",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "passed": 91,
+      "failed": 1,
+      "api": "1.4.357",
+      "v1e": {
+        "V1e geometry, primitive, barycentrics and UV": {
+          "boundary_skipped": 15,
+          "first_mismatch": {
+            "actual": {
+              "bx": 0.0114999804645777,
+              "by": 0.0190000142902136,
+              "custom": 50,
+              "front": 1,
+              "geom": 1,
+              "hit": 1,
+              "inst": 0,
+              "prim": 0,
+              "t": 7.0,
+              "u": 0.0209999866783619,
+              "v": 0.0190000142902136,
+              "valid_uv": 1
+            },
+            "expected_uv": [
+              0.979000012079875,
+              0.980999986330668
+            ],
+            "geometry": 1,
+            "ray": 132
+          },
+          "hits_per_geometry": [
+            45,
+            180
+          ],
+          "invalid_lookups": 0,
+          "mismatches": 225
+        },
+        "V1e fragment miss distance and custom index": {
+          "bad_sentinels": 0,
+          "boundary_skipped": 0,
+          "misses": 3002
+        }
+      }
+    },
+    "lane-final": {
+      "utc": "2026-12-13T12:54:42.970198+00:00",
+      "engine_sha256": "54a2ec8f0d628c3f651b7c453456daf2ead286292b34e3a5119132ba69a5d8e9",
+      "script_sha256": "a36e40c5145d7e7d26c7c52d81675a62a1c8650d05486569aa0d6bf23c4e39ce",
+      "project_sha256": "1be0771d6a75952219ca76e474cabe60249c1d1f942b8512b29c0166a7e88c5d",
+      "exit": 0,
+      "report_sha256": "437972eb970d2dcb7102ac92101d4b13a69492abcc9f7f903f4aea73feaf86d1",
+      "engine_log_sha256": "ab232b8e3458c2e481b6675f919e6e324a31db778b552eec77d50f2dadffb89f",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "passed": 92,
+      "failed": 0,
+      "api": "1.4.357",
+      "v1e": {
+        "V1e geometry, primitive, barycentrics and UV": {
+          "boundary_skipped": 15,
+          "first_mismatch": {},
+          "hits_per_geometry": [
+            45,
+            180
+          ],
+          "invalid_lookups": 0,
+          "mismatches": 0
+        },
+        "V1e fragment miss distance and custom index": {
+          "bad_sentinels": 0,
+          "boundary_skipped": 0,
+          "misses": 3002
+        }
+      }
+    },
+    "uv-final": {
+      "utc": "2026-12-13T12:54:49.066778+00:00",
+      "engine_sha256": "54a2ec8f0d628c3f651b7c453456daf2ead286292b34e3a5119132ba69a5d8e9",
+      "script_sha256": "707c0d2d58b3ae8c5bbd0f6b88ff7910b93cff408418f37c4008ee85219230d5",
+      "project_sha256": "1be0771d6a75952219ca76e474cabe60249c1d1f942b8512b29c0166a7e88c5d",
+      "exit": 1,
+      "report_sha256": "d7a18c9a8ad1c14cfa9fb90a7490f9b5dc066fe11224a1c6c3a5d62dd0b2d6e5",
+      "engine_log_sha256": "2f5213139be493a7b71f2c676c29c2be90977d46176e3a2b8c03d9af0303d7bf",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "passed": 91,
+      "failed": 1,
+      "api": "1.4.357",
+      "v1e": {
+        "V1e geometry, primitive, barycentrics and UV": {
+          "boundary_skipped": 15,
+          "first_mismatch": {
+            "actual": {
+              "bx": 0.0114999804645777,
+              "by": 0.0190000142902136,
+              "custom": 50,
+              "front": 1,
+              "geom": 1,
+              "hit": 1,
+              "inst": 0,
+              "prim": 0,
+              "t": 7.0,
+              "u": 0.0209999866783619,
+              "v": 0.0190000142902136,
+              "valid_uv": 1
+            },
+            "expected_uv": [
+              0.979000012079875,
+              0.980999986330668
+            ],
+            "geometry": 1,
+            "ray": 132
+          },
+          "hits_per_geometry": [
+            45,
+            180
+          ],
+          "invalid_lookups": 0,
+          "mismatches": 225
+        },
+        "V1e fragment miss distance and custom index": {
+          "bad_sentinels": 0,
+          "boundary_skipped": 0,
+          "misses": 3002
+        }
+      }
+    },
+    "legacy": {
+      "utc": "2026-12-13T12:50:17.800480+00:00",
+      "engine_sha256": "54a2ec8f0d628c3f651b7c453456daf2ead286292b34e3a5119132ba69a5d8e9",
+      "script_sha256": "880db65f9c7acf6c57b71eefd3164e5bb4972ac2362f0db638fceb0b1ba2c56d",
+      "project_sha256": "87e8a57a5e073477ca9741fe48a016eee1aac185efcad9e72dc87acad6ea04c5",
+      "exit": 0,
+      "report_sha256": "8d8ea06248fb726a587f8d3c6c37e7be03be18d8b39be975f316642df512e305",
+      "engine_log_sha256": "f3e8ee381e75a988ab05b2b609ae2381fa982bc7031dd934a3f7d641d72d5b43",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "checks": {
+        "floor_aside_unchanged": true,
+        "floor_between_unchanged": true,
+        "red_default_is_neutral": true,
+        "red_hit_is_red": true,
+        "red_occlusion_darkens": true,
+        "white_default_is_neutral": true,
+        "white_hit_is_white": true,
+        "white_occlusion_darkens": true
+      },
+      "scene": {
+        "boxes": {
+          "red": {
+            "albedo": "cc140f",
+            "centre": [
+              -0.75,
+              0.6,
+              0.0
+            ]
+          },
+          "size_m": 0.5,
+          "white": {
+            "albedo": "e6e6e6",
+            "centre": [
+              0.75,
+              0.6,
+              0.0
+            ]
+          }
+        },
+        "eye": [
+          0.0,
+          1.4,
+          4.2
+        ],
+        "fixed_sample_frame": null,
+        "floor": {
+          "albedo": "737378",
+          "metallic": 1.0,
+          "roughness": 0.0599999986588955,
+          "size_m": 8.0
+        },
+        "max_roughness": 0.4,
+        "range_m": 3.0,
+        "samples": 1,
+        "sky": "d1dbf0",
+        "strength": 1.0,
+        "sun_energy": 0.3,
+        "target": [
+          0.0,
+          0.25,
+          0.6
+        ]
+      },
+      "png_sha256": {
+        "hit_color.png": "d406928dae48b5d0888bc5a4842f8201dcac6247ab7d4544619e6550547fb79d",
+        "hit_default.png": "de7ecbb8e247d3100664dca18a56a4293d01f8e9bba0617fdea2f8005f59377a",
+        "occlusion.png": "df5542a9f67727aedc0a4fd726309b8a7a01c059e6db21a22429f2406317fff4",
+        "off.png": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127"
+      }
+    },
+    "blocker": {
+      "utc": "2026-12-13T12:50:06.746511+00:00",
+      "engine_sha256": "54a2ec8f0d628c3f651b7c453456daf2ead286292b34e3a5119132ba69a5d8e9",
+      "script_sha256": "880db65f9c7acf6c57b71eefd3164e5bb4972ac2362f0db638fceb0b1ba2c56d",
+      "project_sha256": "87e8a57a5e073477ca9741fe48a016eee1aac185efcad9e72dc87acad6ea04c5",
+      "exit": 0,
+      "report_sha256": "24bb73b47abb6e61485e363f9db574d8747aa312b1561466f57645f97c05e238",
+      "engine_log_sha256": "d6e5a5099aed26838709502ef1750bc1dbdb7dc1c581fdd45056469ee78db88c",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "checks": {
+        "blocker_in_traced_scene": true,
+        "blocker_shades_red_face": true,
+        "floor_aside_unchanged": true,
+        "floor_between_unchanged": true,
+        "packed_color_stable_red_reflection": true,
+        "packed_color_stable_white_face": true,
+        "packed_color_stable_white_reflection": true,
+        "receiver_stable_without_rt_specular": true,
+        "red_default_is_neutral": true,
+        "red_hit_is_red": true,
+        "red_occlusion_darkens": true,
+        "white_default_is_neutral": true,
+        "white_hit_is_white": true,
+        "white_occlusion_darkens": true
+      },
+      "scene": {
+        "boxes": {
+          "red": {
+            "albedo": "cc140f",
+            "centre": [
+              -0.75,
+              0.6,
+              0.0
+            ]
+          },
+          "size_m": 0.5,
+          "white": {
+            "albedo": "e6e6e6",
+            "centre": [
+              0.75,
+              0.6,
+              0.0
+            ]
+          }
+        },
+        "eye": [
+          0.0,
+          1.4,
+          4.2
+        ],
+        "fixed_sample_frame": 0,
+        "floor": {
+          "albedo": "737378",
+          "metallic": 1.0,
+          "roughness": 0.0599999986588955,
+          "size_m": 8.0
+        },
+        "max_roughness": 0.4,
+        "range_m": 3.0,
+        "samples": 1,
+        "sky": "d1dbf0",
+        "strength": 1.0,
+        "sun_energy": 1.0,
+        "target": [
+          0.0,
+          0.25,
+          0.6
+        ]
+      },
+      "png_sha256": {
+        "blocked_hit_color.png": "5399fe19008e4e52b971e064fff50808673d5717c198ee1eb676e2515ff6ee5e",
+        "blocked_off.png": "fe4a2ff72c5e9169d276dbfa174d8cf2d83391b2e1c3771d92cfddb2b1fddd15",
+        "hit_color.png": "822aa43f42f11b9dbfaf4b3901adc766444814438bc4aed47021dde97434e033",
+        "hit_default.png": "bdc341f65effc63e38699612d2c96f4047417063baef4ab8322b0846db56455e",
+        "occlusion.png": "a7c76ffac63240dd1244dbf9c4b9ac8670cd2835bd828982a785839a2465a026",
+        "off.png": "e680de50099f99bca3276e81407c8703a4e95f5acdfe2ff789ee47a6dc89700a"
+      },
+      "blocker_checks": {
+        "blocker_in_traced_scene": {
+          "after": 3,
+          "before": 2,
+          "ok": true
+        },
+        "blocker_shades_red_face": {
+          "lit": 0.183676742438972,
+          "ok": true,
+          "shaded": 0.0992645623054355
+        },
+        "packed_color_stable_red_reflection": {
+          "after": [
+            0.1259,
+            0.0015,
+            0.0012
+          ],
+          "before": [
+            0.1259,
+            0.0015,
+            0.0012
+          ],
+          "ok": true
+        },
+        "packed_color_stable_white_face": {
+          "after": [
+            0.9734,
+            1.0,
+            1.0
+          ],
+          "before": [
+            0.9734,
+            1.0,
+            1.0
+          ],
+          "ok": true
+        },
+        "packed_color_stable_white_reflection": {
+          "after": [
+            0.1608,
+            0.1733,
+            0.2148
+          ],
+          "before": [
+            0.1608,
+            0.1733,
+            0.2148
+          ],
+          "ok": true
+        },
+        "receiver_stable_without_rt_specular": {
+          "after": [
+            0.1413,
+            0.1574,
+            0.206
+          ],
+          "before": [
+            0.1413,
+            0.1574,
+            0.206
+          ],
+          "ok": true
+        }
+      },
+      "regions_px": {
+        "floor_aside": [
+          1784,
+          931
+        ],
+        "floor_between": [
+          960,
+          742
+        ],
+        "red_face": [
+          682,
+          377
+        ],
+        "red_reflection": [
+          719,
+          742
+        ],
+        "white_face": [
+          1238,
+          377
+        ],
+        "white_reflection": [
+          1201,
+          742
+        ]
+      },
+      "changed_pixels_per_289": {
+        "floor_aside": 0,
+        "floor_between": 0,
+        "red_face": 289,
+        "red_reflection": 0,
+        "white_face": 0,
+        "white_reflection": 0
+      }
+    },
+    "miss": {
+      "utc": "2026-12-13T12:50:12.824590+00:00",
+      "engine_sha256": "54a2ec8f0d628c3f651b7c453456daf2ead286292b34e3a5119132ba69a5d8e9",
+      "script_sha256": "880db65f9c7acf6c57b71eefd3164e5bb4972ac2362f0db638fceb0b1ba2c56d",
+      "project_sha256": "87e8a57a5e073477ca9741fe48a016eee1aac185efcad9e72dc87acad6ea04c5",
+      "exit": 1,
+      "report_sha256": "1dd7e5c4482afcb76f01af988bb679ea32d76aa21e8eed88f34e18a73a7cc96c",
+      "engine_log_sha256": "d3c6ea568fb541177f3007ffc275e85c81e0b7a3ba1b6b740d2fd40b05dee716",
+      "engine": "4.8-beta (custom_build)",
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "checks": {
+        "floor_aside_unchanged": true,
+        "floor_between_unchanged": true,
+        "red_default_is_neutral": false,
+        "red_hit_is_red": false,
+        "red_occlusion_darkens": false,
+        "white_default_is_neutral": false,
+        "white_hit_is_white": false,
+        "white_occlusion_darkens": false
+      },
+      "scene": {
+        "boxes": {
+          "red": {
+            "albedo": "cc140f",
+            "centre": [
+              -0.75,
+              0.6,
+              0.0
+            ]
+          },
+          "size_m": 0.5,
+          "white": {
+            "albedo": "e6e6e6",
+            "centre": [
+              0.75,
+              0.6,
+              0.0
+            ]
+          }
+        },
+        "eye": [
+          0.0,
+          1.4,
+          4.2
+        ],
+        "fixed_sample_frame": null,
+        "floor": {
+          "albedo": "737378",
+          "metallic": 1.0,
+          "roughness": 0.0599999986588955,
+          "size_m": 8.0
+        },
+        "max_roughness": 0.4,
+        "range_m": 0.05,
+        "samples": 1,
+        "sky": "d1dbf0",
+        "strength": 1.0,
+        "sun_energy": 0.3,
+        "target": [
+          0.0,
+          0.25,
+          0.6
+        ]
+      },
+      "png_sha256": {
+        "hit_color.png": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127",
+        "hit_default.png": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127",
+        "occlusion.png": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127",
+        "off.png": "5b5c0e966335ab1be4a13d340dc8e9f3aacfbbbb38eb8885a004e8fb08826127"
+      }
+    }
+  }
+}

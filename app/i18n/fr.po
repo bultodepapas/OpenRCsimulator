@@ -3160,6 +3160,9 @@ msgstr "Trim des ailerons : %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Trim des ailerons : gauche / droite"
 
+msgid "Random sky at startup"
+msgstr "Ciel aléatoire au démarrage"
+
 msgid "Sky & clouds"
 msgstr "Ciel et nuages"
 
@@ -5943,6 +5946,9 @@ msgstr "Rechercher des configurations enregistrées"
 
 msgid "Favorites only"
 msgstr "Favoris uniquement"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Ajoutez cette peinture aux favoris pour l’utiliser au démarrage. Sans favori, le jeu choisit une peinture au hasard."
 
 msgid "Add favorite"
 msgstr "Ajouter aux favoris"

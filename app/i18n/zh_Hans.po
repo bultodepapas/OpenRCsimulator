@@ -2797,6 +2797,9 @@ msgstr "副翼微调：%+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "副翼微调：左 / 右"
 
+msgid "Random sky at startup"
+msgstr "启动时随机选择天空"
+
 msgid "Sky & clouds"
 msgstr "天空与云层"
 
@@ -5301,6 +5304,9 @@ msgstr "搜索已保存的飞机构型"
 
 msgid "Favorites only"
 msgstr "仅显示收藏"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "将此涂装设为最爱即可在启动游戏时使用。未设置最爱时，游戏会随机选择涂装。"
 
 msgid "Add favorite"
 msgstr "添加收藏"

@@ -3029,6 +3029,9 @@ msgstr "Триммирование элеронов: %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Триммирование элеронов: влево / вправо"
 
+msgid "Random sky at startup"
+msgstr "Случайное небо при запуске"
+
 msgid "Sky & clouds"
 msgstr "Небо и облака"
 
@@ -5730,6 +5733,9 @@ msgstr "Поиск сохранённых конфигураций"
 
 msgid "Favorites only"
 msgstr "Только избранное"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Добавьте эту раскраску в избранное, чтобы она использовалась при запуске. Если избранной раскраски нет, игра выберет случайную."
 
 msgid "Add favorite"
 msgstr "Добавить в избранное"

@@ -3150,6 +3150,9 @@ msgstr "Querrudertrimmung: %+.1f%%"
 msgid "Aileron trim: left / right"
 msgstr "Querrudertrimmung: links / rechts"
 
+msgid "Random sky at startup"
+msgstr "Zufälliger Himmel beim Start"
+
 msgid "Sky & clouds"
 msgstr "Himmel und Wolken"
 
@@ -5916,6 +5919,9 @@ msgstr "Gespeicherte Modellkonfigurationen suchen"
 
 msgid "Favorites only"
 msgstr "Nur Favoriten"
+
+msgid "Set a favorite to use this paint at startup. Without a favorite, the game picks a random paint."
+msgstr "Lege einen Favoriten fest, um diese Lackierung beim Start zu verwenden. Ohne Favoriten wählt das Spiel eine zufällige Lackierung."
 
 msgid "Add favorite"
 msgstr "Favorit hinzufügen"
