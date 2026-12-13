@@ -204,6 +204,16 @@ Limit each crop to 9,000 triangles, 32,768 grid tiles, 524,288 links, 250 millio
 
 The 5° +X wire control recovers all 225 stable pixels after refinement at 512². A denied refinement reproduces the original loss. The coarse non-gear term can still suppress the nose tire under +Z light. Retain the ambiguity and gap gates. This CPU result carries no speed, GPU or pilot qualification.
 
+### Nose tire edge check
+
+Run `shadow_stik_contact native/assets/stik.asset --edges` and repeat with `--refine-edges`. CTest runs `--edge-screen` on the two 5° controls at zero lift. Use the same contribution crops. Add a 13² reference pattern to challenge the even patterns near 50% coverage. At each lift keep the eye mask fixed. Scan along the projected beam toward −X or −Z. For the overhead control scan toward increasing image Y. This tests the **change** in separation against the true-lift image. It does not measure absolute wheel clearance.
+
+1. Compare the first visible band where removing the nose tire alone changes at least half the pixel. Require all four reference patterns to agree on the first pixel. Stop the stable band at the first disagreement or uncovered pixel. Count empty and unstable lines separately. Require at least four pixel equivalents across the stable mask, weighted at 12².
+2. Find the first overlapping candidate band at the same 50% contour, using the 12² samples. Follow it back to its start. Report detached earlier bands and splits within the reference interval. Pair disjoint bands only when both are unique on that line and the reference ends unambiguously. Otherwise mark them unpaired. A missing line has no candidate band at all.
+3. Report signed offsets in whole output pixels. Positive means more separation. `gap_reject` tests the maximum against 2 px. `coverage_reject` flags missing, detached or split bands and new pixels where every reference pattern fell below half coverage. Count these new pixels even on empty lines. Report extra and lost samples independently. The [scan tests](tests/shadows/stik_contact.cpp) include isolated false positives, disjoint one-pixel bands shifted in both directions and the 2/3 px boundary.
+
+Across 144 grid, lift and light combinations the hard maps exceeded the gap limit in 77 and failed coverage in 120. At 5° and zero lift the unrotated 512² map added up to 3 px under +X and 22 px under +Z. CPU refinement matched all 1,104 stable leading edges. It still lost some subpixel samples. In both arms all 144 combinations lacked sufficient evidence or contained ambiguous pixels or unpaired lines. Overhead lighting gave no qualifying tire edge in this view. Counts of failures and unresolved combinations can overlap. This screen leaves flight sequences and displayed gaps open.
+
 ## Runway projection
 
 Run `shadow_lab native/assets/stik.asset contact` for the 19 [self-shadow views](#stik-self-shadow). For a [runway session](#runway-view) use `flight-contact` or `flight-contact-north` with the corresponding stream. Both accept [direct presentation](#direct-presentation). For example, from the installation root run the following and enter numbered commands.
