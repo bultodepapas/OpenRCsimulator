@@ -1,0 +1,151 @@
+{
+  "setup": {
+    "engine": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "backend": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f"
+    },
+    "adapter": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "arguments": [
+      "--warmup=30",
+      "--t=60",
+      "--frame-diagnostics",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--physics-backend=native",
+      "--start=airborne",
+      "--alt=60",
+      "--view=chase",
+      "--weather=calm",
+      "--engine_shadows",
+      "--time-of-day=12:00",
+      "--rt_quality=high"
+    ]
+  },
+  "runs": [
+    {
+      "run": "flightoff",
+      "full": false,
+      "actual_warmup_s": 59.482225,
+      "shader_diagnostics": 8,
+      "frames_sha256": "a4fd331bf29f34d05ed756c5a03124e2b88040201165abed5ab865d703ad435f",
+      "frames": 3552,
+      "frame_ms": {
+        "max": 400.517,
+        "p50": 16.669,
+        "p95": 16.828,
+        "p99": 17.056
+      },
+      "sim_wall": 0.9885132588598798,
+      "start_tick": 35,
+      "end_tick": 14243,
+      "over_25_ms": 3,
+      "actual_sample_s": 60.0166250000002,
+      "engine_video_peak_bytes": 1501555392.0,
+      "lit": 0,
+      "pacing_in_limits": false,
+      "monitors_p95": {
+        "frame_setup_cpu_ms": 0.169,
+        "render_cpu_ms": 0.85699999332428,
+        "render_gpu_ms": 5.99399995803833
+      },
+      "scheduled_ms_per_frame": 4.3114373691917764,
+      "off_cpu_ms_per_frame": 12.553630499014362
+    },
+    {
+      "run": "flightquad",
+      "full": true,
+      "actual_warmup_s": 30.001662,
+      "shader_diagnostics": 8,
+      "frames_sha256": "8bb6a54386980ec68dcde763cb16d04e6f611632c36ce96ebdbe48a6f6d7fb58",
+      "frames": 3601,
+      "frame_ms": {
+        "max": 19.782,
+        "p50": 16.677,
+        "p95": 16.926,
+        "p99": 17.147
+      },
+      "sim_wall": 0.9999657710167914,
+      "start_tick": 7083,
+      "end_tick": 21482,
+      "over_25_ms": 0,
+      "actual_sample_s": 60.0146800000001,
+      "engine_video_peak_bytes": 1621056768.0,
+      "lit": 166,
+      "pacing_in_limits": true,
+      "monitors_p95": {
+        "frame_setup_cpu_ms": 0.186,
+        "render_cpu_ms": 1.2849999666214,
+        "render_gpu_ms": 6.5460000038147
+      },
+      "scheduled_ms_per_frame": 6.504905421388889,
+      "off_cpu_ms_per_frame": 10.161165689722223
+    },
+    {
+      "run": "flightquad2",
+      "full": true,
+      "actual_warmup_s": 30.009752,
+      "shader_diagnostics": 8,
+      "frames_sha256": "89c34408cb3690dfc2252c566a80675977ffc897b184e2fa2e3d2571174be2b1",
+      "frames": 3601,
+      "frame_ms": {
+        "max": 17.586,
+        "p50": 16.665,
+        "p95": 16.815,
+        "p99": 17.075
+      },
+      "sim_wall": 0.999968271025511,
+      "start_tick": 7087,
+      "end_tick": 21486,
+      "over_25_ms": 0,
+      "actual_sample_s": 60.0144000000001,
+      "engine_video_peak_bytes": 1620532480.0,
+      "lit": 166,
+      "pacing_in_limits": true,
+      "monitors_p95": {
+        "frame_setup_cpu_ms": 0.132,
+        "render_cpu_ms": 0.930000007152557,
+        "render_gpu_ms": 6.35200023651123
+      },
+      "scheduled_ms_per_frame": 4.389225555277777,
+      "off_cpu_ms_per_frame": 12.276810278055555
+    },
+    {
+      "run": "flightoff2",
+      "full": false,
+      "actual_warmup_s": 30.011746,
+      "shader_diagnostics": 8,
+      "frames_sha256": "60e4d35cf29da9c19b66df17c3960b268a9962eac5ac1bbc125df6a5c3d7f9bb",
+      "frames": 3601,
+      "frame_ms": {
+        "max": 17.29,
+        "p50": 16.667,
+        "p95": 16.804,
+        "p99": 17.034
+      },
+      "sim_wall": 0.9999709710489687,
+      "start_tick": 7119,
+      "end_tick": 21518,
+      "over_25_ms": 0,
+      "actual_sample_s": 60.0142490000001,
+      "engine_video_peak_bytes": 1501555392.0,
+      "lit": 0,
+      "pacing_in_limits": true,
+      "monitors_p95": {
+        "frame_setup_cpu_ms": 0.13,
+        "render_cpu_ms": 0.532000005245209,
+        "render_gpu_ms": 6.07299995422363
+      },
+      "scheduled_ms_per_frame": 3.8552027541666667,
+      "off_cpu_ms_per_frame": 12.810785579166668
+    }
+  ],
+  "scheduled_delta_ms_per_frame": [
+    2.1934680521971126,
+    0.5340228011111106
+  ]
+}
