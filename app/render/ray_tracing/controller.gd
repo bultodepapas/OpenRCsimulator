@@ -138,6 +138,7 @@ var world_casters := false
 ## it draws traced. False, or without that ownership, the static world is exactly as before. Set before `configure`.
 var trace_whole_field := false
 var world_root: Node3D
+var reflect_field := false
 
 var _model: Node3D
 var _camera: Camera3D
@@ -603,6 +604,17 @@ func _bind_engine() -> void:
 	_bound = true
 
 
+func _enable_engine_scene() -> void:
+	_engine_scene.enable(_model.get_world_3d())
+	if not reflect_field or not _engine_scene.colors or not _engine_has(Emissive.EMISSION):
+		return
+	# Older lanes mask unsupported diagnostic bits. L2 can run with specular disabled.
+	var flags := int(_engine_status().get("debug_flags", 0))
+	var lit_reflection := (flags & 128) != 0 and specular_samples > 0 and specular_hit_color
+	if lit_reflection or ((flags & 512) != 0 and ambient_samples > 0):
+		_engine_scene.set_reflection_field(world_root)
+
+
 ## VQ-RT-E4, main thread, when binding ends: enables the engine scene for the aircraft's world and takes the
 ## aircraft's caster set. The marks are applied with the first traced frame. False with `_bind_error` set on failure.
 func _begin_engine_scene() -> bool:
@@ -614,7 +626,7 @@ func _begin_engine_scene() -> bool:
 	_engine_scene.shell_casters = _engine_ownership # the flight shell's silhouettes need the engine's ownership
 	if _engine_ownership:
 		_restore_stale_priors() # nothing may stay Off from an earlier owner: the engine now chooses per frame
-	_engine_scene.enable(_model.get_world_3d())
+	_enable_engine_scene()
 	if _engine_ownership:
 		_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
@@ -1613,7 +1625,7 @@ func _restart_engine_scene(why: String) -> bool:
 	_stop_tracing()
 	_engine(EngineScene.OWNERSHIP, [false])
 	_engine_scene.disable()
-	_engine_scene.enable(_model.get_world_3d())
+	_enable_engine_scene()
 	_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
 	_take_aircraft_sample()

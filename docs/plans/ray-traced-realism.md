@@ -1,6 +1,6 @@
 # Ray-traced realism (VQ-RTL)
 
-**Implementation plan · audited 13 December 2026 · first lit reflection tested on Uranio and sky inputs tested on Windows.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
+**Implementation plan · audited 13 December 2026 · field reflection and diffuse bounce tested on Uranio, sky inputs on Windows.** The first deliverable is a matched flight and lighting baseline. The first rendering milestone is the Ugly Stik reflecting the field, with a shaded wing and a readable silhouette at speed. Keep the existing Full mode as the control throughout.
 
 [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
@@ -118,7 +118,9 @@ The [H1 publication and H2a normal tests](../research/ray-tracing/VQ-RTL-H2a/REA
 
 The [L1 reflection and A0–A2 sky fixtures](../research/ray-tracing/VQ-RTL-L1/README.md) now measure the shadow of an unseen blocker in the actual Forward+ reflection pass and isolate sky versus field lighting on Windows. The direct component matched a calibrated diffuse face. Sky ambient with a lit field produced a dark underside.
 
-**Next flight gate.** Add H4a bounded field coverage and check the parked Stik, near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
+[H4a and L2](../research/ray-tracing/VQ-RTL-L2/README.md) now have a parked field comparison, a reflection reach sweep and a calibrated diffuse fixture. Four diffuse samples show grain. Full-scene validation reported buffer copy hazards in both the control and experimental builds.
+
+**Next flight gate.** Resolve the copy hazards and variable scene membership. Check the wing from below, near contact and thin struts in motion. Compare the sky inputs at fixed exposure, including a pilot pass. Verify the optional position-fetch device and BLAS features before comparing that route. Before temporal reuse, invalidate history for changed texture pixels, rebuilt geometry and reassigned MultiMesh slots. Verify generations at presentation and qualify failures on the production binding path.
 
 Build 512² hero and 256² scenery arrays offline first. Decode colour once. Treat masks, normals and roughness as data. Verify BC7 sampling, layer limits, mip tails, fallback format and residency. Avoid a runtime dependency on writable compressed images. Test the hit stream and retirement with GPU validation and multiple frames in flight.
 

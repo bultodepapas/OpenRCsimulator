@@ -1764,7 +1764,7 @@ func _check_whole_field_census(technique: String, field: Node3D, observer: Vecto
 	joined.sort()
 	check("census %s whole field: the policy's eight people batches join for the cues-shown state" % technique, joined == [
 		"pilot_pilot_polo_0", "pilot_veteran_cap_0", "sitting_veteran_cap_0", "sitting_woman_tee_0",
-		"standing_casual_jacket_0", "standing_casual_shirt_0", "standing_mechanic_overalls_0", "standing_woman_tee_0"],
+		"standing_casual_jacket_detailed_0", "standing_casual_shirt_0", "standing_mechanic_overalls_detailed_0", "standing_woman_tee_0"],
 		str(joined))
 	check("census %s whole field: the in-field trees keep their hull and shadow-map shadow" % technique,
 		kept_trees > 0 and not others_changed, str(kept_trees))

@@ -215,6 +215,7 @@ func _initialize() -> void:
 func _run() -> void:
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	_test_fallback()
+	_test_reflection_field()
 	await _test_stik_marks()
 	await _test_static_marks()
 	await _test_confirmation()
@@ -275,6 +276,50 @@ func _marked(controller: FakeEngineController) -> Array:
 	var rids: Array = controller.marks.keys()
 	rids.sort()
 	return rids
+
+
+func _test_reflection_field() -> void:
+	var field := Node3D.new()
+	root.add_child(field)
+	var ground := _box("NearField")
+	var material := ShaderMaterial.new()
+	material.shader = load("res://render/ground.gdshader")
+	ground.material_override = material
+	field.add_child(ground)
+	var sector := _box("FarSector")
+	sector.material_override = material
+	ground.add_child(sector)
+	field.add_child(_box("Other"))
+	var controller := FakeEngineController.new()
+	var emission := &"instance_set_openrc_rt_caster_emission"
+	controller.methods[emission] = true
+	controller.methods[EngineScene.COLOR] = true
+	var scene := EngineScene.new()
+	scene.engine = controller._engine
+	scene.colors = true
+	scene.enable(field.get_world_3d())
+	scene.set_reflection_field(field)
+	scene.mark_all([], false)
+	check("H4a skips unqualified field geometry", controller.marks.is_empty())
+	scene.unmark_all()
+	field.set_meta("surfaces_consolidated", true)
+	scene.set_reflection_field(field)
+	scene.mark_all([], false)
+	check("H4a only the near ground participates", scene.marked_nodes() == [ground])
+	check("H4a reflected terrain takes no sun ownership", controller.index_of(emission, 3, true) >= 0)
+	var calls := controller.calls.size()
+	scene.refresh([])
+	check("H4a unchanged field skips uploads", calls == controller.calls.size())
+	scene.unmark_all()
+	check("H4a yield removes the reflection mask", controller.marks.is_empty() and controller.index_of(emission, 3, false) >= 0)
+	scene.mark_all([], false)
+	ground.mesh = PlaneMesh.new()
+	scene.refresh([])
+	check("H4a replacement reapplies the mask", controller.count(emission) == 4)
+	scene.disable()
+	check("H4a retirement withdraws terrain", controller.marks.is_empty())
+	field.free()
+	controller.free()
 
 
 func _test_fallback() -> void:

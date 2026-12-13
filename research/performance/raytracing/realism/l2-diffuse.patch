@@ -1,0 +1,192 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index a1355b1..8b3558c 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5677,6 +5677,9 @@ void RenderForwardClustered::openrc_rt_set_debug_flags(int p_flags) {
+ 	// Binding 41 has one layout per scene. Keep the H0 colour control exclusive.
+ 	if ((flags & OPENRC_RT_DEBUG_EDGES) && !(flags & OPENRC_RT_DEBUG_SURFACE_TABLE) && (p_flags & OPENRC_RT_DEBUG_LIT_HITS)) {
+ 		flags |= OPENRC_RT_DEBUG_LIT_HITS | (p_flags & OPENRC_RT_DEBUG_DIRECT_ONLY);
++		if (!(flags & OPENRC_RT_DEBUG_DIRECT_ONLY)) {
++			flags |= p_flags & OPENRC_RT_DEBUG_DIFFUSE;
++		}
+ 	}
+ 	if ((openrc_rt.ubo.debug_flags ^ flags) & (OPENRC_RT_DEBUG_SURFACE_TABLE | OPENRC_RT_DEBUG_LIT_HITS)) {
+ 		_openrc_rt_clear_surface_table();
+@@ -5816,6 +5819,7 @@ void RenderForwardClustered::_openrc_rt_clear_surface_table() {
+ 	engine.surface_table_result = "pending";
+ 	engine.surface_colors.reset();
+ 	engine.lit_instances = 0;
++	engine.lit_reflection_only = 0;
+ 	engine.lit_layers.reset();
+ 	engine.edge_cursor = 0;
+ 	for (auto &entry : engine.edge_streams) {
+@@ -5876,6 +5880,7 @@ void RenderForwardClustered::_openrc_rt_upload_lit_surfaces() {
+ 			engine.edge_cursor += stream->bytes;
+ 		}
+ 		span[0] = stream->atlas_word;
++		engine.lit_reflection_only += engine.instances[i].mask == OPENRC_RT_MASK_EMISSION_ONLY ? 1 : 0;
+ 		valid++;
+ 	}
+ 	if (rd->buffer_update(engine.surface_table, 0, engine.surface_colors.size() * sizeof(uint32_t), engine.surface_colors.ptr()) != OK) {
+@@ -6357,6 +6362,7 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	}
+ 	r_status["surface_table_reason"] = reason;
+ 	r_status["surface_table_count"] = (int64_t)_openrc_rt_surface_table_count();
++	r_status["lit_reflection_only"] = _openrc_rt_surface_table_count() ? engine.lit_reflection_only : 0;
+ 	r_status["lit_instances"] = _openrc_rt_surface_table_count() ? engine.lit_instances : 0;
+ 	const int64_t table_size = (ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) ? int64_t(OPENRC_RT_ATLAS_BYTES) : int64_t(OPENRC_RT_SURFACE_CAPACITY * sizeof(uint32_t));
+ 	r_status["surface_table_bytes"] = engine.surface_table.is_valid() ? table_size : 0;
+@@ -6835,6 +6841,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.last_blas_builds = builds;
+ 	engine.tlas_instances = engine.instances.size();
+ 	engine.lit_instances = 0;
++	engine.lit_reflection_only = 0;
+ 	if (openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_LIT_HITS) {
+ 		engine.surface_table_result = "unpublished";
+ 	}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index dafcc6b..2db791e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -872,6 +872,7 @@ private:
+ 		RID surface_table; // H0 colours or L1 instance spans followed by shared BLAS edges.
+ 		uint32_t edge_cursor = 0;
+ 		uint32_t lit_instances = 0;
++		uint32_t lit_reflection_only = 0;
+ 		LocalVector<uint32_t> lit_layers;
+ 		LocalVector<uint32_t> surface_colors;
+ 		RID material_table;
+@@ -1053,6 +1054,7 @@ private:
+ 		OPENRC_RT_DEBUG_EDGES = 64,
+ 		OPENRC_RT_DEBUG_LIT_HITS = 128,
+ 		OPENRC_RT_DEBUG_DIRECT_ONLY = 256,
++		OPENRC_RT_DEBUG_DIFFUSE = 512,
+ 		OPENRC_RT_EDGE_BUDGET = 16 * 1024 * 1024,
+ 		OPENRC_RT_SURFACE_CAPACITY = 4096,
+ 		OPENRC_RT_SPAN_BYTES = OPENRC_RT_SURFACE_CAPACITY * 5 * sizeof(uint32_t),
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 72a79b3..f8eaffd 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1526,7 +1526,7 @@ vec3 openrc_rt_caster_albedo(uint custom_index) {
+ // length, back along the ray) within 90 degrees: the sky is read in that direction (one texture read, at an explicit
+ // level, as this runs in non-uniform control flow), and the sun's Lambert factor is the mean of max(0, n.L) over
+ // normals spread evenly over that hemisphere, 0.25 * (1 + facing.L): 0.5 lit from behind the viewer, 0 from behind.
+-vec3 openrc_rt_hit_ambient(vec3 world_facing) {
++vec3 openrc_rt_environment(vec3 world_facing, float sky_level) {
+ 	vec3 radiance = vec3(0.0);
+ 	if (bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_USE_AMBIENT_LIGHT)) {
+ 		radiance = scene_data_block.data.ambient_light_color_energy.rgb;
+@@ -1535,9 +1535,9 @@ vec3 openrc_rt_hit_ambient(vec3 world_facing) {
+ 			vec3 sky_direction = scene_data_block.data.radiance_inverse_xform * (vec4(world_facing, 0.0) * scene_data_block.data.view_matrix);
+ 			vec2 sky_uv = vec3_to_oct_with_border(sky_direction, vec2(scene_data_block.data.radiance_border_size, 1.0 - scene_data_block.data.radiance_border_size * 2.0));
+ #ifdef USE_RADIANCE_OCTMAP_ARRAY
+-			vec3 sky = textureLod(sampler2DArray(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), vec3(sky_uv, MAX_ROUGHNESS_LOD), 0.0).rgb;
++			vec3 sky = textureLod(sampler2DArray(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), vec3(sky_uv, sky_level), 0.0).rgb;
+ #else
+-			vec3 sky = textureLod(sampler2D(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), sky_uv, MAX_ROUGHNESS_LOD).rgb;
++			vec3 sky = textureLod(sampler2D(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), sky_uv, sky_level).rgb;
+ #endif
+ 			radiance = mix(radiance, sky * scene_data_block.data.IBL_exposure_normalization * scene_data_block.data.ambient_light_color_energy.a, scene_data_block.data.ambient_color_sky_mix);
+ 		}
+@@ -1546,6 +1546,10 @@ vec3 openrc_rt_hit_ambient(vec3 world_facing) {
+ 	return radiance;
+ }
+ 
++vec3 openrc_rt_hit_ambient(vec3 world_facing) {
++	return openrc_rt_environment(world_facing, MAX_ROUGHNESS_LOD);
++}
++
+ vec3 openrc_rt_white_hit_radiance(vec3 world_facing) {
+ 	vec3 radiance = openrc_rt_hit_ambient(world_facing);
+ 	for (uint i = 0u; i < 8u; i++) {
+@@ -1632,6 +1636,61 @@ vec3 openrc_rt_lit_hit(vec3 position, vec3 normal, float travel, vec3 albedo, ve
+ #endif
+ 	return light;
+ }
++
++// Include reflection-only surfaces (field and visible emitters) in this query
++// without admitting them to the visibility, sun or lamp masks.
++// Cosine sampling cancels the Lambertian cosine and pi. The returned mean is
++// irradiance / pi, in the same units as ambient_light before receiver albedo.
++vec3 openrc_rt_diffuse_radiance(vec3 position, vec3 normal, float view_distance) {
++	uint count = min(openrc_rt.ambient_samples, 16u);
++	float reach = openrc_rt.ambient_range;
++	vec3 origin = position + normal * min(0.004 + 0.002 * view_distance, 0.05);
++	vec3 tangent = normalize(cross(abs(normal.y) < 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), normal));
++	vec3 bitangent = cross(normal, tangent);
++	uvec2 pixel = uvec2(gl_FragCoord.xy);
++	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ 0x85EBCA6Bu));
++	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++	vec3 sum = vec3(0.0);
++	for (uint k = 0u; k < count; k++) {
++		float radius_sq = (float(k) + 0.5) / float(count);
++		float angle = float(k) * 2.3999632 + rotation;
++		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
++		vec3 radiance = openrc_rt_environment(direction, 0.0);
++		rayQueryEXT query;
++		rayQueryInitializeEXT(query, openrc_rt_tlas, openrc_rt_ray_flags(OPENRC_RT_RAY_AMBIENT, gl_RayFlagsNoneEXT),
++				openrc_rt_cull_mask(OPENRC_RT_RAY_AMBIENT) | 0x04u, origin, 0.0, direction, reach);
++		OPENRC_RT_TRAVERSE(query)
++		if (rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionTriangleEXT) {
++			uint ordinal = uint(rayQueryGetIntersectionInstanceIdEXT(query, true));
++			uint primitive = uint(rayQueryGetIntersectionPrimitiveIndexEXT(query, true));
++			uint color = uint(rayQueryGetIntersectionInstanceCustomIndexEXT(query, true));
++			vec3 face = openrc_rt_hit_normal(ordinal, primitive, color, mat3(rayQueryGetIntersectionObjectToWorldEXT(query, true)));
++			float travel = rayQueryGetIntersectionTEXT(query, true);
++			vec3 emission = vec3(0.0);
++			if (sc_openrc_rt_emission()) {
++				uint record = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true);
++				uint slot = (record & 0xFFu) == 0u ? (record >> 8u) & 0xFFu : 0u;
++				if (slot > 0u && slot <= min(openrc_rt.emission_count, 32u)) {
++					emission = openrc_rt.emissions[slot - 1u].rgb;
++				}
++			}
++			vec3 albedo = openrc_rt_caster_albedo(color);
++			vec3 bounce;
++			if (rayQueryGetIntersectionGeometryIndexEXT(query, true) == 0 && dot(face, face) > 0.5) {
++				vec3 outward = dot(face, direction) > 0.0 ? -face : face;
++				bounce = openrc_rt_lit_hit(origin + travel * direction, outward, travel, albedo,
++						emission, openrc_surface_table.colors[5u * ordinal + 4u]);
++			} else {
++				// A known blocker without an edge span still occludes the sky.
++				// Retain its packed diffuse colour and emission, omit uncertain direct light.
++				bounce = albedo * openrc_rt_hit_ambient(-direction) + emission * scene_data_block.data.emissive_exposure_normalization;
++			}
++			radiance = mix(radiance, bounce, clamp(2.0 - 2.0 * travel / reach, 0.0, 1.0));
++		}
++		sum += radiance;
++	}
++	return sum / float(count);
++}
+ #endif
+ 
+ // Fraction of the sky and reflection-probe reflection reaching a receiver along `world_reflection` (unit length).
+@@ -2859,6 +2918,12 @@ void fragment_shader(in SceneData scene_data) {
+ 	}
+ 
+ #ifdef OPENRC_RT_QUERY
++	bool openrc_replace_diffuse = false;
++#if defined(OPENRC_RT_SURFACE_TABLE) && !defined(USE_VERTEX_LIGHTING) && !defined(USE_LIGHTMAP) && !defined(CUSTOM_IRRADIANCE_USED)
++	openrc_replace_diffuse = sc_openrc_rt_active() && openrc_rt.enabled != 0u && openrc_rt.ambient_samples != 0u &&
++			(openrc_rt.debug_flags & 512u) != 0u && openrc_rt.surface_table_count > 0u && openrc_rt.ambient_strength > 0.0 &&
++			alpha >= 1.0 && metallic < 1.0;
++#endif
+ 	// OpenRC: ray-traced ambient visibility joins SSAO by min in `ao`, so it scales exactly what SSAO scales.
+ 	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u && openrc_rt.ambient_samples != 0u) {
+ 		ao = min(ao, openrc_rt_ambient_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance));
+@@ -3092,6 +3157,14 @@ void fragment_shader(in SceneData scene_data) {
+ 			ambient_light += ssil.rgb * albedo.rgb;
+ 		}
+ 
++#if defined(OPENRC_RT_QUERY) && defined(OPENRC_RT_SURFACE_TABLE) && !defined(USE_VERTEX_LIGHTING)
++		// Blend complete alternatives after the old ambient path has applied AO and SSIL.
++		if (openrc_replace_diffuse) {
++			vec3 incoming = openrc_rt_diffuse_radiance(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance);
++			ambient_light = mix(ambient_light, incoming * albedo.rgb, openrc_rt.ambient_strength);
++		}
++#endif
++
+ 		//process ssr
+ 		if (bool(implementation_data.ss_effects_flags & SCREEN_SPACE_EFFECTS_FLAGS_USE_SSR)) {
+ 			bool resolve_ssr = bool(implementation_data.ss_effects_flags & SCREEN_SPACE_EFFECTS_FLAGS_RESOLVE_SSR);

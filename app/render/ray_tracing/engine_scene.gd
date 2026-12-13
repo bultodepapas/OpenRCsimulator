@@ -29,6 +29,7 @@
 ## cast setting of the shell is written. A silhouette the shell freed takes its mark with it.
 extends RefCounted
 
+const Spec := preload("res://spec.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
@@ -37,9 +38,9 @@ const Shell := preload("res://render/aircraft_flight_shell.gd")
 const MotionProxies := preload("res://render/ray_tracing/motion_proxies.gd")
 
 enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE, STATIC_TRACED_ONLY,
-	MULTIMESH_TRACED_ONLY, AIRCRAFT_SHELL }
+	MULTIMESH_TRACED_ONLY, AIRCRAFT_SHELL, REFLECTION_FIELD }
 const KIND_NAMES: Array[String] = ["aircraft", "static_shared", "static_exclusive", "multimesh_shared",
-	"multimesh_exclusive", "static_traced_only", "multimesh_traced_only", "aircraft_shell"]
+	"multimesh_exclusive", "static_traced_only", "multimesh_traced_only", "aircraft_shell", "reflection_field"]
 ## The flight shell's read-only accessor for its casting silhouettes: [{instance: RID, mesh: ArrayMesh,
 ## carrier: Node3D, members: Array[MeshInstance3D]}], `members` being every separate mesh the carrier's batches replace.
 const SHELL_ACCESSOR := &"casting_batches"
@@ -62,7 +63,8 @@ const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "e
 	"multimesh_batches", "multimesh_items", "multimesh_items_dropped", "last_multimesh_rebuilds",
 	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps",
 	"coverage_instances", "coverage_tlas_instances", "alpha_tested_traced_solid", "alpha_tested_traced_coverage",
-	"coverage_rays", "coverage_rays_active"]
+	"coverage_rays", "coverage_rays_active", "debug_flags", "specular_range", "lit_instances", "lit_reflection_only",
+	"surface_table_count", "surface_table_reason", "material_probe_generation", "material_probe_edge_bytes"]
 ## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
 const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
 	"skipped_multimesh", "last_multimesh_rebuilds"]
@@ -80,6 +82,7 @@ var colors := false
 ## The engine has lane patch 0015 (StaticCasters.coverage_supported, read by `enable`): coverage marks are set.
 var coverage := false
 var _world: World3D
+var _reflection_field: Array[WeakRef] = []
 var _aircraft: Array[WeakRef] = []
 ## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
 var multimesh := false
@@ -214,6 +217,28 @@ static func deformed(node: MeshInstance3D) -> bool:
 	return node.get_blend_shape_count() > 0 or node.get_skin_reference() != null
 
 
+## H4a uses the field builder's near mesh. The far sectors are separate children.
+## Mask 0x04 admits it to L1 and L2, outside visibility rays. Zero emission takes no light slot.
+func set_reflection_field(field: Node3D) -> void:
+	_reflection_field.clear()
+	if not is_instance_valid(field) or not field.get_meta("surfaces_consolidated", false):
+		return
+	for child in field.get_children():
+		var ground := child as MeshInstance3D
+		if ground == null or ground.mesh == null:
+			continue
+		var material := ground.material_override as ShaderMaterial
+		if material != null and material.shader != null and material.shader.resource_path == "res://render/ground.gdshader":
+			_reflection_field.append(weakref(ground))
+
+
+func _mark_reflection_field() -> void:
+	for reference in _reflection_field:
+		var ground := reference.get_ref() as MeshInstance3D
+		if ground != null and ground.is_inside_tree() and _stale(ground):
+			_mark(ground, Kind.REFLECTION_FIELD)
+
+
 ## Hands the caster scene of `world` to the engine. The scenario stays alive with the held World3D until `disable`.
 func enable(world: World3D) -> void:
 	_world = world
@@ -229,6 +254,7 @@ func disable() -> void:
 		engine.call(ENABLE, [_world.scenario, false])
 	enabled = false
 	_world = null
+	_reflection_field.clear()
 	_aircraft.clear()
 	_shell_covered.clear()
 	_model = null
@@ -327,6 +353,7 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 			if node != null:
 				_mark(node, Kind.AIRCRAFT)
 		_sync_shell()
+		_mark_reflection_field()
 		for entry: Dictionary in static_nodes + batches:
 			var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 			if node != null and not gated(entry):
@@ -424,6 +451,7 @@ func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -
 		elif node != null and node.is_inside_tree():
 			_refresh_color(node)
 	remarks += _sync_shell()
+	_mark_reflection_field()
 	for entry: Dictionary in static_nodes + batches:
 		var node := (entry.node as WeakRef).get_ref() as GeometryInstance3D
 		if node == null or not node.is_inside_tree() \
@@ -495,7 +523,7 @@ func unmark_all() -> void:
 
 func unmark_static() -> void:
 	for id: int in _marks.keys():
-		if int(_marks[id].kind) != Kind.AIRCRAFT:
+		if int(_marks[id].kind) not in [Kind.AIRCRAFT, Kind.REFLECTION_FIELD]:
 			_unmark(id)
 	_exclusive_marked = false
 	_whole_marked = false
@@ -642,6 +670,12 @@ func _mark(node: GeometryInstance3D, kind: Kind) -> void:
 		node.tree_exiting.connect(exiting)
 	var record := {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
 	_marks[id] = record
+	if kind == Kind.REFLECTION_FIELD:
+		record.color = Spec.GRASS
+		record.fallback = false
+		engine.call(COLOR, [node.get_instance(), record.color])
+		engine.call(&"instance_set_openrc_rt_caster_emission", [node.get_instance(), Color.BLACK, 0.0, true])
+		return
 	_apply_coverage(node, record)
 	_apply_color(node, record)
 
@@ -669,6 +703,8 @@ func _unmark(id: int) -> void:
 	if (known as Dictionary).has("coverage"):
 		engine.call(COVERAGE, [node.get_instance(), -1.0, 1]) # the engine keeps a coverage apart from the mark
 	engine.call(MARK, [node.get_instance(), false])
+	if int(known.kind) == Kind.REFLECTION_FIELD:
+		engine.call(&"instance_set_openrc_rt_caster_emission", [node.get_instance(), Color.BLACK, 0.0, false])
 	if node.tree_exiting.is_connected(known.exiting):
 		node.tree_exiting.disconnect(known.exiting)
 

@@ -1,0 +1,276 @@
+{
+  "app_base": "02908a385",
+  "configuration": "Godot 4.8-beta2, 0018 and research chain through L2, Forward+ Vulkan, 1920x1080",
+  "region_xywh": [
+    580,
+    390,
+    820,
+    425
+  ],
+  "runs": {
+    "no_field": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=off --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "103963290af06947dabe46c10938ac4e96f8d1142fbe36989abf77a5a891a642",
+      "started_utc": "2026-12-13T15:52:50Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "lit_instances": 468,
+      "lit_reflection_only": 0,
+      "tlas_instances": 559,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "6e5a5393d71f6c9d10f539f8a81850500abf4653b766ddceaee0ddc683c4c042",
+      "roi_pixels_delta_gt_3_vs_2_5m": 14209
+    },
+    "field": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "fc1dfabe02474716df9676d07aa07b124747a88017542fdb347ce61aeef8ff71",
+      "started_utc": "2026-12-13T15:50:44Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "lit_instances": 307,
+      "lit_reflection_only": 1,
+      "tlas_instances": 549,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "22b184124679289b0310938dd7474ac53bf8d9ff90300592b4bcbdea81e7f01b",
+      "roi_pixels_delta_gt_3_vs_2_5m": 0
+    },
+    "field_repeat": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "90a5127def0a06b3e09bbd058db8efc08b1078d27b1af27f33fabdd52f57730a",
+      "started_utc": "2026-12-13T15:53:57Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "lit_instances": 473,
+      "lit_reflection_only": 1,
+      "tlas_instances": 584,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "22b184124679289b0310938dd7474ac53bf8d9ff90300592b4bcbdea81e7f01b",
+      "roi_pixels_delta_gt_3_vs_2_5m": 0
+    },
+    "diffuse": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=712 --rt_field=on --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "0f9ef77cc21770422388747d84959719e8111c3fb2f2cd9a86131d9df33accfa",
+      "started_utc": "2026-12-13T15:53:18Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 712,
+      "specular_range": 2.5,
+      "lit_instances": 439,
+      "lit_reflection_only": 1,
+      "tlas_instances": 525,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "538c061afda68dffcf489d6b52673055b9d7063f383f76d8094647c4736c4288",
+      "roi_pixels_delta_gt_3_vs_2_5m": 253444
+    },
+    "reach_10": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=10",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "ecae81a2227ff87be225b1d7ab1dbd3ee021e39e426b6ab20ecca9f9ac9925f4",
+      "started_utc": "2026-12-13T15:54:24Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 10.0,
+      "lit_instances": 367,
+      "lit_reflection_only": 1,
+      "tlas_instances": 571,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "fbeb62440060cffb40420a1e2c1998167741d4108589a76b8dc31e6aa3c72ada",
+      "roi_pixels_delta_gt_3_vs_2_5m": 754
+    },
+    "reach_25": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=25",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "ec5c4f248359aaf8ffbdf1f84123d349d76ffadd45b20e70dee9f90afe529a80",
+      "started_utc": "2026-12-13T15:54:50Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 25.0,
+      "lit_instances": 323,
+      "lit_reflection_only": 1,
+      "tlas_instances": 571,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "cde5dc3ef887853ee1b6c8d72f2236f5a8ebf69484796fa92f2877d86305f1a2",
+      "roi_pixels_delta_gt_3_vs_2_5m": 861
+    },
+    "reach_100": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --inspect --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=100",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "a85ec4b67792d68b9aec01aa6a7d3c5e8c6fa5dfecfd000e9577556d2fe238e0",
+      "started_utc": "2026-12-13T15:55:17Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 100.0,
+      "lit_instances": 473,
+      "lit_reflection_only": 1,
+      "tlas_instances": 584,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0,
+      "roi_sha256_rgb8": "1afdb63672c0baac6801e39b13352ea1c8c356a0a78a930b9a226c4349250cc3",
+      "roi_pixels_delta_gt_3_vs_2_5m": 1014
+    },
+    "pilot_full": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --view=pilot --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=0 --rt_field=off --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "bd5da60ec685aa9268c89c3f6c90d5616e1c0138228625cd407586b70432c36c",
+      "started_utc": "2026-12-13T15:55:44Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 0,
+      "specular_range": 2.5,
+      "lit_instances": 0,
+      "lit_reflection_only": 0,
+      "tlas_instances": 594,
+      "surface_table_reason": "debug_off",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0
+    },
+    "pilot_field": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --view=pilot --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=200 --rt_field=on --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "1645dbf9895b25038ccde2a43639794b43e8652f3a6b5f3e634acbf26e8d8375",
+      "started_utc": "2026-12-13T15:56:09Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 200,
+      "specular_range": 2.5,
+      "lit_instances": 306,
+      "lit_reflection_only": 1,
+      "tlas_instances": 525,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0
+    },
+    "pilot_diffuse": {
+      "args": "--capture --start=runway --t=0.2 --physics-backend=native --aircraft=jensen-das-ugly-stik-60 --view=pilot --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_debug_flags=712 --rt_field=on --rt_specular_range=2.5",
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+        "requested": "native"
+      },
+      "validation_copy_WAW": 10,
+      "sha256": "b792ef11076f40b8d5cd9078ae6e1cc1510135d8490c1f8bbf7aac35d40d922c",
+      "started_utc": "2026-12-13T15:56:32Z",
+      "gpu": "NVIDIA GeForce RTX 3060 Ti",
+      "driver": "620.70.10",
+      "engine_sha256": "87563c4ec11a61c85eeb8a57dfa90bc2d5620f6ad95ec933dec60eab03f3a3bc",
+      "debug_flags": 712,
+      "specular_range": 2.5,
+      "lit_instances": 367,
+      "lit_reflection_only": 1,
+      "tlas_instances": 571,
+      "surface_table_reason": "lit_partial",
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "pending_builds": 0
+    }
+  }
+}

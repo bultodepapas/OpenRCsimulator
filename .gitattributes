@@ -345,6 +345,7 @@
 /research/performance/raytracing/realism/h1-publication.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h2a-primitive-edges.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/l1-lit-reflections.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/l2-diffuse.patch text eol=lf -whitespace
 /app/render/frame_generation*.gd text eol=lf
 /app/render/frame_generation*.gd.uid text eol=lf
 /app/tests/test_frame_generation*.gd text eol=lf
