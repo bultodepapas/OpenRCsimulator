@@ -193,6 +193,9 @@ var reflect_field := false
 var request_lamp_apertures := false
 var request_lamp_strips := false
 var audit_gates := false
+var native_flag := false
+
+
 ## World claims include script-only flights. Pair the native sequence with each
 ## engine enable instead of assuming the two counters start at the same number.
 class WorldAudit:
@@ -2079,6 +2082,8 @@ func _build_motion_proxies() -> void:
 	_motion_proxies = MotionProxies.new()
 	if audit_gates and _engine_has(MotionProxies.PLAN_CLOTH):
 		_motion_proxies.audit = _engine
+	elif native_flag and _engine_has(MotionProxies.PLAN_CLOTH):
+		_motion_proxies.native_flag = _engine
 	if _motion_proxies.build(world_root, self, traced_socks) == 0:
 		_free_motion_proxies()
 		return

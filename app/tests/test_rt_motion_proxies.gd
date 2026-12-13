@@ -272,6 +272,7 @@ func _test_module() -> void:
 	var filtered := MotionProxies.new()
 	check("module: a windsock outside the filter gets no pieces", filtered.build(built.field, owner, []) == flag_pieces
 		and filtered.windsocks.is_empty())
+	_test_flag_batches(filtered, built)
 	filtered.free_all()
 	proxies.free_all()
 	await process_frame
@@ -279,6 +280,54 @@ func _test_module() -> void:
 		and proxies.nodes().is_empty() and proxies.holder == null)
 	owner.free()
 	await _leave(built)
+
+
+func _test_flag_batches(proxies: RefCounted, built: Dictionary) -> void:
+	var pieces: Array[MeshInstance3D] = proxies.nodes()
+	var first := pieces[0].global_transform
+	var incomplete := [Transform3D.IDENTITY]
+	var invalid := []
+	invalid.resize(pieces.size())
+	invalid.fill(Transform3D.IDENTITY)
+	invalid[-1] = Transform3D(Basis.IDENTITY, Vector3(NAN, 0, 0))
+	check("flag: malformed final transform changes no piece",
+		not MotionProxies._apply_flag_batch(invalid, pieces) and pieces[0].global_transform == first)
+	proxies.native_flag = func(_method: StringName, _args: Array) -> Variant: return incomplete
+	var material := built.material as ShaderMaterial
+	material.set_shader_parameter(&"cloth_points", _grid(1.5, 0.9, -0.2))
+	proxies.update()
+	var current := pieces[0].global_transform
+	check("flag: partial upload falls back on the new grid", current != first
+		and proxies.describe().flag_provider == {"batches": 0, "fallbacks": 1})
+	proxies.native_flag = Callable()
+	proxies.update(true)
+	check("flag: current pose survives handback", pieces[0].global_transform == current)
+	if not RenderingServer.has_method(MotionProxies.PLAN_CLOTH):
+		return
+	var mismatch := 0
+	var start := 0
+	var usec := [0, 0]
+	for step in 256:
+		var phase := float(step) * 0.05
+		material.set_shader_parameter(&"cloth_points", _grid(1.5, 0.9, sin(phase) * 0.5))
+		built.flag.rotation.y = phase
+		var poses: Array[Transform3D] = []
+		for arm in 2:
+			var native := (step + arm) % 2
+			proxies.native_flag = RenderingServer.callv if native else Callable()
+			start = Time.get_ticks_usec()
+			proxies.update(true)
+			usec[native] += Time.get_ticks_usec() - start
+			for i in pieces.size():
+				if arm == 0:
+					poses.append(pieces[i].global_transform)
+				elif pieces[i].global_transform != poses[i]:
+					mismatch += 1
+	proxies.native_flag = RenderingServer.callv
+	check("flag: every world transform matches exactly", mismatch == 0, str(mismatch))
+	check("flag: no repeated upload for an unchanged grid", not proxies.update()
+		and proxies.describe().flag_provider == {"batches": 256, "fallbacks": 1})
+	print("E2b flag ", proxies.describe().flag_provider, " differing=", mismatch, " script/native usec=", usec)
 
 
 func _harness(built: Dictionary, whole: bool, scene := "engine") -> Dictionary:

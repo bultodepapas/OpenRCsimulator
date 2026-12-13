@@ -124,6 +124,8 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **E2b.** Compare inputs, receipts and deterministic capture bytes against the GDScript control on the same device. Force incomplete batches, node replacement, load failure, return Home and a night scene with no sun. Restore native ownership on failure in that frame. Switch one family at a time. Retire the old lane path only after parity and the CPU gate. Preserve the official composite. Use one native scene service per world and measure clean registration, updates and retirement independently.
 
+[E2b flag trial](../research/ray-tracing/VQ-RTL-E2b/README.md) moves one family of transforms behind an explicit switch. All 2,048 transforms and the Club night image matched. An incomplete batch used the script on the same frame.
+
 ### 2b. Make a hit addressable
 
 | Step | Native change | Proof before proceeding |
