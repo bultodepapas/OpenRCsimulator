@@ -130,9 +130,11 @@ struct Window {
 struct Mesh {
     id<MTLBuffer> vertices = nil, indices = nil;
     unsigned count = 0, shadowCount = 0;
+    std::vector<stik::Surface> ranges;
     const std::vector<stik::Vertex>* last = nullptr;
 
     void install(id<MTLDevice> device, const stik::Fixture& model, bool omitWire) {
+        ranges = batches(model);
         const unsigned n = unsigned(model.frames.front().size());
         auto ids = mesh_indices(model,omitWire,shadowCount);
         count = unsigned(ids.size());
@@ -225,9 +227,21 @@ struct Host {
             [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:1];
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
-            [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:(display ? mesh.count : mesh.shadowCount)
-                     indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:0];
-            ++draws;
+            [encoder setFrontFacingWinding:MTLWindingClockwise];
+            for (auto range : mesh.ranges) {
+                [encoder setCullMode:range.twoSided ? MTLCullModeNone :
+                    params.flags[3]==(display ? 3u : 4u) ? MTLCullModeFront : MTLCullModeBack];
+                [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:range.count
+                         indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:range.first*4];
+                ++draws;
+            }
+            if (mesh.ranges.empty() || display) {
+                const unsigned first = mesh.ranges.empty() ? 0 : mesh.count-6;
+                [encoder setCullMode:MTLCullModeNone];
+                [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:(display ? mesh.count : mesh.shadowCount)-first
+                         indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:first*4];
+                ++draws;
+            }
         } else {
             unsigned local = actor;
             if (!display) [encoder setVertexBytes:&local length:sizeof(local) atIndex:2];
@@ -290,10 +304,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         feed->next(model.emplace());
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-    } else if (mode == "stik" || mode == "asset" || landing) {
-        require(fault.empty() || (landing ? fault == "strut" :
+    } else if (mode == "stik" || mode == "asset" || mode=="sided" || landing) {
+        require(fault.empty() || (mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
-        model = mode == "asset" ? stik::articulate(path) : stik::read(path,landing);
+        model = mode == "asset" || mode=="sided" ? stik::articulate(path,mode=="sided") : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
         std::cout << "stik_sha256=" << model->digest << '\n';
@@ -349,7 +363,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (actor) actorDraws = host.draw(commands,frame,trial.draw,host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
-            const unsigned required=sectors ? sector.required : model ? 1u : off ? 0u : i==12 || i==13 ? 2u : 4u;
+            const unsigned required=sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
             require(actorDraws == (cascade ? required : actor ? 2u : 0u) &&
                     worldDraws+actorDraws == (cascade ? 2*required : required),
                     "missing or duplicate caster draw");

@@ -1,6 +1,7 @@
 """Check the opaque asset inventory, optional source pins and fail-closed native reader."""
 import argparse
 from hashlib import sha256
+import itertools
 import json
 from pathlib import Path
 import struct
@@ -13,6 +14,18 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
+def orientation(blob, offset, tracks):
+    # The determinant is trilinear in the columns. A positive determinant
+    # for every endpoint-column combination bounds every interpolated pose.
+    previous = None
+    for i in range(tracks+1):
+        matrix = [struct.unpack_from("<3f", blob, offset+48*i+12*j) for j in range(3)]
+        choices = zip(previous, matrix) if previous else ((column,) for column in matrix)
+        for (a,b,c), (d,e,f), (g,h,k) in itertools.product(*choices):
+            require(a*(e*k-f*h)+b*(f*g-d*k)+c*(d*h-e*g) > 0.5, "unreviewed Stik winding")
+        previous = matrix if i else None  # The rest frame is independent of the first sample.
+
+
 def inspect(blob, manifest):
     require(sha256(blob).hexdigest() == manifest["sha256"], "stale asset manifest")
     require(manifest["wheels"]["contact_order"] == ["main_left", "main_right", "nose"], "wheel order")
@@ -22,6 +35,7 @@ def inspect(blob, manifest):
     seen = set()
     for _ in range(parts):
         role, hinge, linkage, count = struct.unpack_from("<4I", blob, offset)
+        orientation(blob, offset+16, knots if linkage else 0)
         offset += 16 + 48 + (knots * 48 if linkage else 0)
         for index in range(count):
             cull, vertices, indices, channels = struct.unpack_from("<4I", blob, offset)

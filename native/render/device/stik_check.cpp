@@ -81,10 +81,17 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         }
     }
     const auto& idx = fixture.indices;
+    auto range = fixture.surfaces.begin();
     for (size_t i = 0; i < idx.size(); i += 3) {
         auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
         const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
         const double det = bx*cy - by*cx;
+        if (!fixture.surfaces.empty()) {
+            while (range!=fixture.surfaces.end() && range->first+range->count<=i) ++range;
+            if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
+            // Both projections have +Y down in framebuffer coordinates.
+            if (!range->twoSided && det<=0) continue;
+        }
         if (std::abs(det) < 1e-12) continue;
         const auto& vertices = fixture.frames[pose];
         const float cosine = eye && !snap && std::abs(det)>=64 && vertices[idx[i]].role==0 ?
@@ -135,10 +142,11 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
 } // namespace
 
 // Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
-Fixture articulate(const std::filesystem::path& path) {
+Fixture articulate(const std::filesystem::path& path, bool sided) {
     Asset asset(path);
     Fixture model;
     model.digest = Asset::digest;
+    if (sided) model.surfaces.assign(asset.surfaces().begin(),asset.surfaces().end());
     model.indices.assign(asset.indices().begin(), asset.indices().end());
     for (unsigned i = 0; i < 10; ++i) {
         const float t = float(i)/9;

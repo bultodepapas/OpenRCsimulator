@@ -104,7 +104,9 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
     PipelineInputAssemblyStateCreateInfo assembly({}, PrimitiveTopology::eTriangleList);
     PipelineViewportStateCreateInfo view({}, 1, &viewport, 1, &scissor);
     PipelineRasterizationStateCreateInfo raster({}, false, false, PolygonMode::eFill, CullModeFlagBits::eNone,
-                                                FrontFace::eCounterClockwise, false, 0, 0, 0, 1);
+                                                FrontFace::eClockwise, false, 0, 0, 0, 1);
+    const DynamicState cull = DynamicState::eCullMode;
+    const PipelineDynamicStateCreateInfo dynamic({}, 1, &cull);
     PipelineMultisampleStateCreateInfo samples;
     PipelineDepthStencilStateCreateInfo test({}, true, true, CompareOp::eLess);
     std::array colours{display, linear, info};
@@ -118,6 +120,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
     GraphicsPipelineCreateInfo desc({}, uint32_t(modules.size()), modules.data(), &vertex, &assembly, nullptr,
                                     &view, &raster, &samples, &test, &blend, nullptr, layout);
     desc.pNext = &formats;
+    if (indexed) desc.pDynamicState = &dynamic;
     return device.createGraphicsPipelineUnique({}, desc).value;
 }
 
@@ -144,9 +147,11 @@ struct MeshBatch {
     UniqueBuffer buffer;
     DeviceSize offset{};
     uint32_t indices{}, shadowIndices{};
+    std::vector<stik::Surface> ranges;
     const std::vector<stik::Vertex> *uploaded = nullptr;
 
     void create(PhysicalDevice gpu, Device device, const stik::Fixture &model, bool omitWire) {
+        ranges = batches(model);
         auto ids = mesh_indices(model, omitWire, shadowIndices);
         indices = uint32_t(model.indices.size());
         const auto n = uint32_t(model.frames.front().size());
@@ -189,9 +194,18 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
-        cmd.drawIndexed(lightPass ? batch->shadowIndices : batch->indices + 6, 1, 0, 0, 0);
+        for (auto range : batch->ranges) {
+            cmd.setCullMode(range.twoSided ? CullModeFlagBits::eNone :
+                draw.flags[3]==(lightPass ? 4u : 3u) ? CullModeFlagBits::eFront : CullModeFlagBits::eBack);
+            cmd.drawIndexed(range.count,1,range.first,0,0);
+        }
+        if (batch->ranges.empty() || !lightPass) {
+            const uint32_t first = batch->ranges.empty() ? 0 : batch->indices;
+            cmd.setCullMode(CullModeFlagBits::eNone);
+            cmd.drawIndexed((lightPass ? batch->shadowIndices : batch->indices + 6)-first,1,first,0,0);
+        }
         cmd.endRendering();
-        return 1;
+        return batch->ranges.empty() ? 1 : uint32_t(batch->ranges.size())+!lightPass;
     }
     uint32_t draws = 0;
     for (const auto &tri : frame.triangles) {
@@ -459,7 +473,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             attachment(cmd, *record.image, false);
             attachment(cmd, *diagnostics.image, false);
             attachment(cmd, images[id], false);
-            const unsigned required=sectors ? sector.required : model ? 1u : off ? 0u : wing ? 4u : 2u;
+            const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (actorDraws != (cascade ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != (cascade ? 2*required : required))
                 throw std::runtime_error("missing or duplicate caster draw");
@@ -490,7 +504,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 std::memcpy(samples.data(), mapped, readBytes);
                 device->unmapMemory(*memory);
                 std::span<const float> values(samples);
-                std::cout << "submitted=" << stamp << " image=" << id << " view=" << view;
+                std::cout << "submitted=" << stamp << " image=" << id << " view=" << view << " world_draws=" << worldDraws;
                 if (sectors) {
                     sector.compare(view,stamp,values.data()+tilePixels,values.data()+tilePixels+diagnosticCount);
                     continue;
@@ -536,10 +550,11 @@ int main(int argc, char **argv) try {
         run({}, mode, "", &model, directory, &feed);
         return 0;
     }
-    const bool modelFault = landing ? fault == "strut" :
+    const bool modelFault = mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
-    if ((mode == "stik" || mode == "asset" || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
-        auto model = mode == "asset" ? shadows::stik::articulate(argv[1]) : shadows::stik::read(argv[1], landing);
+    const bool authored = mode == "asset" || mode == "sided";
+    if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
+        auto model = authored ? shadows::stik::articulate(argv[1],mode=="sided") : shadows::stik::read(argv[1], landing);
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
@@ -558,6 +573,7 @@ int main(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|backlight|stale or --frames=DIR]\n";
