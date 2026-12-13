@@ -144,7 +144,8 @@ func show_assessment(report: Dictionary, terminal: bool = true, animate: bool = 
 	_terminal = terminal
 	_archived = false
 	_settled_report = preserve_view and was_settled
-	_auto_settled = false
+	# A quote refresh preserves automatic dismissal. Only an explicit reopen pins the card.
+	_auto_settled = _settled_report and _auto_settled
 	_reopen_only = _settled_report
 	_expanded = was_expanded if preserve_view else terminal and _is_timber_report()
 	_minimized = preserve_view and was_minimized

@@ -16,12 +16,17 @@ var failures := 0
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	_test_catalog_cache()
 	_test_contact_mapping()
 	_test_stale_reason()
 	_test_quote_parity()
 	_test_compact_archive()
 	_test_terminal_headline()
+	_test_settled_price_refresh()
 	_test_physical_signature()
 	_test_fleet_contact_bindings()
 	_test_timber_propeller_parts_report()
@@ -137,6 +142,28 @@ func _test_terminal_headline() -> void:
 	check("provisional loss headline is translated", state.status == "PÉRDIDA ESTIMADA · PROVISIONAL" and state.caption.begins_with("Límite superior"), str(state))
 	TranslationServer.set_locale("en")
 	report.free()
+
+
+func _test_settled_price_refresh() -> void:
+	var ledger := Incident.new()
+	ledger.begin("jensen-das-ugly-stik-60", "")
+	ledger._mark_propeller()
+	ledger._queue_assessment(1)
+	ledger.evaluate_pending()
+	var view := AccidentReport.new()
+	root.add_child(view)
+	view.show_settled(ledger.report)
+	check("automatic card is visible", view._report_panel.visible)
+	check("Shop mode accepted", ledger.set_costing_mode("paid").get("ok", false))
+	view.show_assessment(ledger.report, false)
+	view.dismiss_settled()
+	check("motion dismisses a refreshed automatic card", not view._report_panel.visible and view._restore_button.visible)
+	view._reopen_report()
+	check("DIY mode accepted", ledger.set_costing_mode("diy").get("ok", false))
+	view.show_assessment(ledger.report, false)
+	view.dismiss_settled()
+	check("motion preserves a manually reopened card after a refresh", view._report_panel.visible)
+	view.free()
 
 
 func _test_physical_signature() -> void:
