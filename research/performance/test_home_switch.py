@@ -44,6 +44,19 @@ class HomeSwitchTests(unittest.TestCase):
             "tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon"])
         self.assertEqual(self.stock["openrc-fpv5-x1"], [""])
 
+    def test_repeated_gallery_try_on(self):
+        rows = home.schedule(self.stock, "paint")
+        self.assertEqual([row["action"] for row in rows],
+                         ["setup", "paint", "paint", "paint"] + ["row", "paint", "paint", "paint"] * 2)
+        for start in (0, 4, 8):
+            initial, alternate, restored, repeated = rows[start:start + 4]
+            vehicle = initial["vehicle"]
+            self.assertEqual({row["vehicle"] for row in rows[start:start + 4]}, {vehicle})
+            self.assertEqual(initial["skin"], self.stock[vehicle][0])
+            self.assertEqual(restored["skin"], initial["skin"])
+            self.assertIn(alternate["skin"], self.stock[vehicle][1:])
+            self.assertEqual(repeated["skin"], alternate["skin"])
+
     def test_wrap_and_reversal(self):
         ids = list(self.stock)
         for suite in ("forward", "reverse", "turn"):
@@ -61,7 +74,7 @@ class HomeSwitchTests(unittest.TestCase):
         for suite, hits, guesses, useful in [
                 ("pair", 3, 0, 0), ("four", 0, 0, 0), ("forward", 0, 29, 29),
                 ("reverse", 0, 29, 29), ("turn", 2, 29, 27), ("jump", 7, 0, 0),
-                ("stock", 0, 0, 0)]:
+                ("stock", 0, 0, 0), ("paint", 6, 0, 0)]:
             with self.subTest(suite=suite):
                 rows = home.schedule(self.stock, suite)
                 stats = home.replay(rows, 3, self.stock)
@@ -87,7 +100,7 @@ class HomeSwitchTests(unittest.TestCase):
             self.assertNotEqual(a["vehicle"], b["vehicle"])
             self.assertEqual(b["action"], "row")
 
-    def test_duplicate_paint_is_rejected(self):
+    def test_catalog_drift_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp)
             for folder in ("aircraft_models", "aircraft_model_overlays"):
@@ -101,6 +114,14 @@ class HomeSwitchTests(unittest.TestCase):
             skins.append(skins[0])
             (app / path).write_text(json.dumps(data), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Ambiguous"):
+                home.catalog(app)
+
+            shutil.copyfile(home.APP / path, app / path)
+            manifest = app / "data" / "aircraft_models" / "f4u-corsair-250.json"
+            model = json.loads(manifest.read_text(encoding="utf-8"))
+            del model["liveries"][0]["label"]
+            manifest.write_text(json.dumps(model), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "malformed livery card"):
                 home.catalog(app)
 
     def test_bad_inputs(self):

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 APP = Path(__file__).resolve().parents[2] / "app"
-SUITES = ("stock", "pair", "four", "forward", "reverse", "turn", "jump")
+SUITES = ("stock", "paint", "pair", "four", "forward", "reverse", "turn", "jump")
 
 
 def extract(text, pattern):
@@ -54,7 +54,10 @@ def catalog(app=APP):
             if len(found) != 1:
                 raise ValueError(f"Check manifest ownership for {family}")
             model = json.loads(found[0].read_text(encoding="utf-8"))
-            liveries = [entry["id"] for entry in model.get("liveries", [])]
+            for entry in model.get("liveries", []):
+                if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not isinstance(entry.get("label"), str):
+                    raise ValueError(f"Review malformed livery card for {family}")
+                liveries.append(entry["id"])
         # Airplane.resolve_livery_choice collapses the first livery to the empty ID.
         add(vehicle, [""] + liveries[1:] + painted(family))
 
@@ -81,6 +84,16 @@ def schedule(stock, suite):
         raise ValueError("Check roster size and suite")
     if suite == "stock":
         keys = [(v, s) for v in ids for s in stock[v]]
+    elif suite == "paint":
+        # A procedural airplane, a separate livery GLB, and a shared truck scene.
+        keys = []
+        for vehicle, alternate in (("jensen-das-ugly-stik-60", "silver_ace"),
+                                   ("f4u-corsair-250", "three_tone"),
+                                   ("mt8-bisonte", "azul_glaciar")):
+            skins = stock.get(vehicle, [])
+            if not skins or skins[0] != "" or alternate not in skins:
+                raise ValueError(f"Review the paint comparison for {vehicle}")
+            keys.extend((vehicle, skin) for skin in ("", alternate, "", alternate))
     else:
         if suite in ("forward", "reverse", "turn"):
             direction = -1 if suite == "reverse" else 1
