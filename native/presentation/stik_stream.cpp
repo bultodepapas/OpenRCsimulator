@@ -32,16 +32,26 @@ T field(std::istream& row) {
 }
 } // namespace
 
-bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notices) {
-    // A terminal notice advances the session cursor without submitting a frame.
-    while (read(input, model, notices)) if (!held) return true;
-    return false;
+bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered) {
+    unsigned replaced = 0;
+    for (;;) {
+        switch (read(input,model,notices,replaced<127 ? buffered : Buffered{})) {
+        case Record::end: return false;
+        case Record::held: continue; // Advance the session cursor without submitting a frame.
+        case Record::replaced: ++replaced; continue;
+        case Record::pose:
+            if (replaced) notices << "coalesced=" << replaced << " input=" << request
+                                  << " operation=" << operation << " tick=" << tick << '\n';
+            return true;
+        }
+    }
 }
 
-bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notices) {
+FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::ostream& notices,
+                                      const Buffered& buffered) {
     char buffer[1024];
     if (!input.getline(buffer, sizeof(buffer))) {
-        if (input.eof() && input.gcount() == 0 && operation) return false;
+        if (input.eof() && input.gcount() == 0 && operation) return Record::end;
         throw std::runtime_error("missing or oversized Stik transaction");
     }
     require(!input.eof() && std::char_traits<char>::length(buffer)+1 == size_t(input.gcount()));
@@ -56,7 +66,7 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         request = id;
         redraw = true;
         continuous = false;
-        return true;
+        return Record::pose;
     }
     const bool terminal = header == "STIKH1" || header == "STIKH2";
     const bool flexible = header == "STIKS1" || header == "STIKH2";
@@ -123,7 +133,7 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
                 << " speed_mps=" << speed << " sink_mps=" << sink;
         if (flexible) notices << " strike=" << damage;
         notices << " action=reset_or_restore" << std::endl;
-        return true;
+        return Record::held;
     }
     const double north = real(), east = real(), altitude = -real();
     require(std::abs(north) < 1e6 && std::abs(east) < 1e6 &&
@@ -167,6 +177,23 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
         {-2*(x*y-w*z), 2*(x*z+w*y), 1-2*(y*y+z*z)}
     };
     pose.up = {float(matrix[1][0]),float(matrix[1][1]),float(matrix[1][2])};
+    // Consume only consecutive steps of one held command. Each record still
+    // passes admission. Only the last builds vertices and commits its cursor.
+    if (buffered && same && kind=="step" && strikeTick==strike) {
+        const auto bytes = buffered();
+        const auto newline = bytes.find('\n');
+        if (newline<1023 && op<UINT64_MAX) {
+            std::istringstream next{std::string(bytes.substr(0,newline))};
+            std::string profile, action;
+            uint64_t nextId, nr, nb, nextOp, nextTick;
+            if ((next >> profile >> nextId >> nr >> nb >> nextOp >> nextTick >> action) &&
+                profile==header && action=="step" && nextId==id && nr==r && nb==b &&
+                nextOp==op+1 && nextTick==t+1) {
+                asset.validate(pose);
+                return Record::replaced;
+            }
+        }
+    }
     std::vector<Vertex> initial;
     auto& points = operation ? model.frames.at(0) : initial;
     auto current = asset.positions(pose, points);
@@ -199,7 +226,7 @@ bool FlightInput::read(std::istream& input, Fixture& model, std::ostream& notice
     strike = strikeTick;
     model.altitude = float(altitude);
     accept();
-    return true;
+    return Record::pose;
 }
 
 void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) const {

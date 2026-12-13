@@ -68,8 +68,6 @@ struct Gear {
 
     void solve(const Pose& p) {
         const V up{p.up[0], p.up[1], p.up[2]};
-        check(std::abs(up.x*up.x + up.y*up.y + up.z*up.z - 1) < 1e-5f, "invalid model up");
-        for (float x : p.compression) check(x >= 0 && x <= .12f, "invalid compression");
         main[0] = up * p.compression[0];
         main[1] = up * p.compression[1];
         nose = rotate(up, 1, -p.steering) * p.compression[2];
@@ -197,15 +195,22 @@ Asset::Asset(const std::filesystem::path& source) {
 std::span<const std::uint32_t> Asset::indices(bool broken) const { return data->roster[broken].indices; }
 std::span<const Surface> Asset::surfaces(bool broken) const { return data->roster[broken].surfaces; }
 
-PoseBounds Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
+void Asset::validate(const Pose& p) const {
     check(std::isfinite(p.propeller) && std::isfinite(p.steering) && p.throttle >= 0 && p.throttle <= 1,
           "invalid Stik command");
     for (float x : p.wheelAngle) check(std::isfinite(x), "invalid wheel angle");
-    std::array<float,5> controls{};
-    for (unsigned i = 0; i < 4; ++i) {
+    const auto& u = p.up;
+    check(std::abs(u[0]*u[0] + u[1]*u[1] + u[2]*u[2] - 1) < 1e-5f, "invalid model up");
+    for (float x : p.compression) check(x >= 0 && x <= .12f, "invalid compression");
+    for (unsigned i = 0; i < 4; ++i)
         check(std::abs(p.degrees[i]) <= data->limits[i], "surface beyond throw");
+}
+
+PoseBounds Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
+    validate(p);
+    std::array<float,5> controls{};
+    for (unsigned i = 0; i < 4; ++i)
         controls[i] = p.degrees[i] / data->limits[i];
-    }
     controls[4] = 2*p.throttle-1;
     auto gear = data->gear;
     gear.solve(p);

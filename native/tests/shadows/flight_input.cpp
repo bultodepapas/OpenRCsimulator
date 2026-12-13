@@ -43,10 +43,104 @@ void reject(FlightInput& feed, Fixture& model, const std::string& text) {
             original == model.frames && indices == model.indices &&
             altitude == model.altitude && before.str() == after.str());
 }
+
+void backlog(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    const auto start = "STIKA1 0 1 1 1 0 initialize" + identity;
+    require(deliver(feed,model,start));
+    const auto first = model.frames;
+    auto step = [](int tick, int id=1) {
+        return "STIKA1 "+std::to_string(id)+" 1 1 "+std::to_string(tick+1)+" "+
+               std::to_string(tick)+" step"+identity;
+    };
+    std::ostringstream log;
+    auto read = [&](std::istream& input,const std::string& bytes) {
+        return feed.next(input,model,log,[&]() {
+            return std::string_view(bytes).substr(size_t(input.tellg()));
+        });
+    };
+    for (const int bad : {1,2,3}) {
+        std::string rows;
+        for (int t=1; t<=3; ++t) {
+            auto line = step(t);
+            if (t==bad) line.replace(line.find(" step")+5,identity.size()," 0 0 -45 1 0 0 0 22 0 0 0 .5 0 0 0 0 0\n");
+            rows+=line;
+        }
+        std::istringstream input(rows);
+        bool rejected=false;
+        try { read(input,rows); }
+        catch (const std::runtime_error&) { rejected=true; }
+        require(rejected && model.frames==first && log.str().empty());
+    }
+    std::string rows;
+    for (int t=1; t<=130; ++t) rows+=step(t);
+    rows+=step(131,2)+step(133,2)+step(134,2)+"STIKR1 3 1 1 135 134\n"+
+          "STIKA1 4 2 1 136 0 reset"+identity+"STIKA1 5 2 2 137 134 restore"+identity;
+    std::istringstream input(rows);
+    for (int t : {128,130,131,134,134,0,134}) {
+        require(read(input,rows));
+        std::ostringstream receipt;
+        feed.report(receipt,1,false);
+        require(receipt.str().ends_with(" tick="+std::to_string(t)+"\n"));
+    }
+    require(!read(input,rows));
+    require(log.str()=="coalesced=127 input=1 operation=129 tick=128\n"
+                       "coalesced=1 input=1 operation=131 tick=130\n"
+                       "coalesced=1 input=2 operation=135 tick=134\n");
+    const auto line = "STIKA1 6 2 2 138 135 step"+identity+"STIKA1 6 2 2 139 136 step";
+    std::istringstream partial(line);
+    require(read(partial,line) && partial.peek()=='S');
+}
+
+void damageBacklog(const char* path) {
+    const std::string body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
+    for (bool gap : {false,true}) {
+        FlightInput feed(path);
+        Fixture model;
+        std::string rows;
+        auto add = [&](const char* header, unsigned damage) {
+            rows+=header+body+std::to_string(damage)+"\n";
+        };
+        add("STIKS1 0 1 1 1 0 initialize",0);
+        add("STIKS1 1 1 1 2 1 step",0);
+        add("STIKS1 1 1 1 3 2 step",0);
+        if (!gap) add("STIKS1 1 1 1 4 2 strike",2);
+        add("STIKS1 1 1 1 5 3 step",2);
+        add("STIKS1 1 1 1 6 4 step",2);
+        add("STIKS1 1 1 1 7 5 step",2);
+        rows+="STIKH2 1 1 1 8 6 step gear_limit 2 18 1 2\n";
+        add("STIKS1 2 2 1 9 0 reset",0);
+        add("STIKS1 3 2 2 10 5 restore",2);
+        std::istringstream input(rows);
+        std::ostringstream notices;
+        auto next = [&](unsigned op,bool broken) {
+            require(feed.next(input,model,notices,[&]() {
+                return std::string_view(rows).substr(size_t(input.tellg()));
+            }));
+            std::ostringstream receipt;
+            feed.report(receipt,1,false);
+            require(receipt.str().find(" operation="+std::to_string(op)+" ")!=std::string::npos);
+            require(model.surfaces.size()==(broken ? 136 : 135));
+        };
+        next(1,false);
+        next(3,false);
+        // Even across a lost strike record, keep the first changed roster.
+        if (gap) next(5,true);
+        else next(4,true);
+        next(7,true);
+        next(9,false);
+        next(10,true);
+        require(notices.str().find("held=gear_limit input=1 run=1 branch=1 operation=8 tick=6 ")!=std::string::npos);
+        require(input.peek()==std::char_traits<char>::eof());
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) try {
     require(argc == 2);
+    backlog(argv[1]);
+    damageBacklog(argv[1]);
     FlightInput feed(argv[1]);
     Fixture model;
     reject(feed, model, "STIKR1 1 1 1 1 0\n");
