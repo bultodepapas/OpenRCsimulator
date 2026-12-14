@@ -1,0 +1,233 @@
+[
+  {
+    "started_utc": "2026-12-14T00:03:23Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "lamps": {
+      "count": 14,
+      "matched": 13,
+      "frames": 258,
+      "candidates": 50,
+      "roles": {
+        "field": {
+          "candidates": 44,
+          "chosen": 10,
+          "dropped": 28,
+          "lit": 38
+        },
+        "landing": {
+          "candidates": 1,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "nav": {
+          "candidates": 2,
+          "chosen": 2,
+          "dropped": 0,
+          "lit": 2
+        },
+        "strip": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        },
+        "strobe": {
+          "candidates": 3,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "wash": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        }
+      },
+      "list_sha256": "2002f847fc68f370018aa3d6b786d2a3d49a14530d9099db840b80409608b06b"
+    },
+    "cpu": {
+      "max": 1096,
+      "p50": 536,
+      "p95": 761
+    }
+  },
+  {
+    "started_utc": "2026-12-14T00:07:23Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --rt_slots=native --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "lamps": {
+      "slot_route": "native",
+      "native_slots": {
+        "batches": 258,
+        "fallbacks": 0,
+        "selected": 3612
+      },
+      "count": 14,
+      "matched": 13,
+      "frames": 258,
+      "candidates": 50,
+      "roles": {
+        "field": {
+          "candidates": 44,
+          "chosen": 10,
+          "dropped": 28,
+          "lit": 38
+        },
+        "landing": {
+          "candidates": 1,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "nav": {
+          "candidates": 2,
+          "chosen": 2,
+          "dropped": 0,
+          "lit": 2
+        },
+        "strip": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        },
+        "strobe": {
+          "candidates": 3,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "wash": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        }
+      },
+      "list_sha256": "2002f847fc68f370018aa3d6b786d2a3d49a14530d9099db840b80409608b06b"
+    },
+    "cpu": {
+      "max": 1119,
+      "p50": 465,
+      "p95": 688
+    }
+  },
+  {
+    "started_utc": "2026-12-14T00:07:53Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --rt_slots=native --rt_gate_audit=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "lamps": {
+      "slot_route": "audit",
+      "slot_audit": {
+        "comparisons": 258,
+        "errors": 0,
+        "selected": 3612
+      },
+      "count": 14,
+      "matched": 13,
+      "frames": 258,
+      "candidates": 50,
+      "roles": {
+        "field": {
+          "candidates": 44,
+          "chosen": 10,
+          "dropped": 28,
+          "lit": 38
+        },
+        "landing": {
+          "candidates": 1,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "nav": {
+          "candidates": 2,
+          "chosen": 2,
+          "dropped": 0,
+          "lit": 2
+        },
+        "strip": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        },
+        "strobe": {
+          "candidates": 3,
+          "chosen": 1,
+          "dropped": 0,
+          "lit": 1
+        },
+        "wash": {
+          "candidates": 0,
+          "chosen": 0,
+          "dropped": 0,
+          "lit": 0
+        }
+      },
+      "list_sha256": "2002f847fc68f370018aa3d6b786d2a3d49a14530d9099db840b80409608b06b"
+    },
+    "cpu": {
+      "max": 1072,
+      "p50": 526,
+      "p95": 751
+    }
+  }
+]
