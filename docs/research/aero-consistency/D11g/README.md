@@ -445,3 +445,7 @@ The strict updater checked all 154 source entries against the [v0.6.0 report](20
 ### 2026-12-14 release v0.6.2
 
 The strict updater checked all 154 source entries against the [v0.6.1 report](2026-12-14-release-v061/candidate-report.json). Only the project version changed in the qualified inventory. On pinned Linux Godot the numerical and provenance fields matched exactly. Both guards rejected separate changes to a physics source and the project version. Restoring the inputs reproduced the [candidate report](2026-12-14-release-v062/candidate-report.json) byte for byte. See the [qualification receipt](2026-12-14-release-v062/qualification.json) for the checks and limits.
+
+### 2026-12-14 release v0.6.3
+
+The strict updater checked all 154 source entries against the [v0.6.2 report](2026-12-14-release-v062/candidate-report.json). Only the project version changed in the qualified inventory. On pinned Linux Godot the numerical and provenance fields matched exactly. Both guards rejected separate changes to a physics source and the project version. Restoring the inputs reproduced the [candidate report](2026-12-14-release-v063/candidate-report.json) byte for byte. See the [qualification receipt](2026-12-14-release-v063/qualification.json) for the checks and limits.
