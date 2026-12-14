@@ -21,8 +21,8 @@ DIGEST = "d57e670cebcf8ba3930b66b4e7fd4907421db05d63a1d20c9f9b5ee480b15e7f"
 
 
 def check(producer, host, source, device, direction):
-    def get(mode):
-        run = subprocess.run([producer, "--final-"+direction, mode], input=COMMANDS, capture_output=True,
+    def get(mode, commands=COMMANDS):
+        run = subprocess.run([producer, "--final-"+direction, mode], input=commands, capture_output=True,
                              text=True, check=True, timeout=10)
         require(" refused " not in run.stderr, "refused clocked command")
         return run.stdout
@@ -67,6 +67,30 @@ def check(producer, host, source, device, direction):
                 float(receipt["weather_s"]) == int(identity[-1])*(1./240) and
                 tuple(float(receipt[k]) for k in ("north_m", "east_m", "down_m", "cg_wind_n", "mast_wind_n")) == sites,
                 "wrong frame weather")
+
+    # Drop every pose after launch, including the strike. Restore a
+    # terminal checkpoint over a fresh launch, then recover once more.
+    commands = "".join(f"{i} step 0 -0.29 0 0.2\n" for i in range(1,420))
+    dive = get("--view", commands + "420 save\n421 reset\n422 restore\n423 reset\n").splitlines(True)
+    require(dive[-4].startswith("STIKH3 419 1 1 421 419 step hull_contact 24 ") and
+            dive[-4].endswith(" 415\n") and dive[-2].split()[7:] == dive[-4].split()[7:],
+            "unexpected Club incident")
+    for options in ([], [option]):
+        run = subprocess.run([host, source, "flight-low-north", *options], env=env, text=True,
+                             input=dive[0]+"".join(dive[-4:]), stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, timeout=40)
+        print(run.stdout)
+        require(run.returncode == 0 and "PASS 5 submissions" in run.stdout and
+                run.stdout.count("tick=419 strike=415 roster=withdrawn\n") == 2 and
+                run.stdout.count("weather_v3="+DIGEST) == 3 and not re.search(
+                    "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", run.stdout),
+                "invalid Club withdrawal")
+        if device == "metal":
+            require("Metal API Validation Enabled" in run.stdout, "missing Metal validation")
+        if options:
+            direct_draws(run.stdout.splitlines(), [False]*5, ground=True, withdrawn=(2,4))
+        else:
+            require(run.stdout.count(" eye_px=0 shadow_px=0 runway_px=") == 2, "stale terminal pixels")
 
 
 if __name__ == "__main__":

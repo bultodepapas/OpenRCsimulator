@@ -148,6 +148,7 @@ struct MeshBatch {
     DeviceSize offset{};
     uint32_t indices{}, shadowIndices{};
     std::vector<stik::Surface> ranges;
+    bool withdrawn = false;
     const std::vector<stik::Vertex> *uploaded = nullptr;
 
     void create(PhysicalDevice gpu, Device device, const stik::Fixture &model, bool omitWire) {
@@ -198,6 +199,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
         unsigned issued = 0;
         for (auto range : batch->ranges) {
+            if (batch->withdrawn) break;
             if (lightPass && !selected(range,draw,pass==Pass::Actor)) continue;
             ++issued;
             cmd.setCullMode(range.twoSided ? CullModeFlagBits::eNone :
@@ -449,7 +451,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
                 })) break;
             if (!feed->reusesPose()) mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
-            if (mesh.indices != model->indices.size()) {
+            mesh.withdrawn = model->withdrawn;
+            if (!mesh.withdrawn && mesh.indices != model->indices.size()) {
                 // Both reviewed rosters have distinct counts. Replace vertex
                 // and index storage together after the prior submission retires.
                 MeshBatch fresh;
@@ -463,7 +466,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             Trial trial;
             stik::View projection{};
-            if (model) mesh.upload(*device, model->frames[i]);
+            if (model && !mesh.withdrawn) mesh.upload(*device, model->frames[i]);
             ++stamp;
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
@@ -504,7 +507,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 attachment(cmd, *diagnostics.image, false);
             }
             attachment(cmd, images[id], false);
-            const unsigned required=sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
+            const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (!direct && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != ((cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");

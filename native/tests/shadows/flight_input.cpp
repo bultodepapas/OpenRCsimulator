@@ -19,6 +19,12 @@ bool deliver(FlightInput& feed, Fixture& model, const std::string& text) {
     if (!feed.next(row, model, std::cout)) return false;
     require(feed.reusesPose() ? model.current==previous : model.previous==previous);
     const auto& frame = model.frames.at(0);
+    if (model.withdrawn) {
+        require(feed.withdrawn() && !feed.reusesPose() && model.current==PoseBounds{} &&
+                frame.empty() && model.indices.empty() && model.surfaces.empty());
+        return true;
+    }
+    require(!feed.withdrawn());
     require(fitsFlightMap(model.current,frame,.70710678f,.70710678f));
     for (const auto& s : model.current)
         for (size_t i=0; i<s.count; ++i) {
@@ -112,7 +118,11 @@ void crosswind(const char* path) {
     std::ostringstream receipt;
     feed.report(receipt,3);
     require(receipt.str().find("weather_s=1 north_m=0 east_m=0 down_m=-45 cg_wind_n=-2 mast_wind_n=-3")!=std::string::npos);
-    require(!deliver(feed,model,"STIKH3 3 1 1 242 241 step gear_limit 1 1 1 0\n"));
+    require(deliver(feed,model,"STIKH3 3 1 1 242 241 step gear_limit 1 1 1 0\n"));
+    std::ostringstream retired;
+    feed.report(retired,4);
+    require(retired.str().ends_with("tick=241 strike=0 roster=withdrawn\n"));
+    reject(feed,model,"STIKR1 4 1 1 242 241\n");
     require(deliver(feed,model,"STIKW1 4 1 2 243 0 restore"+body+"-1 -3 0\n"));
     std::ostringstream restored;
     feed.report(restored,4);
@@ -124,7 +134,7 @@ void crosswind(const char* path) {
     reject(feed,model,"STIKW1 6 1 2 245 2 step"+climb+"-2 -3 0\n");
     require(deliver(feed,model,"STIKW1 6 1 2 245 1 strike"+body+"-2 -3 1\n"));
     require(model.surfaces.size()==136);
-    require(!deliver(feed,model,"STIKH3 6 1 2 246 2 step gear_limit 1 1 1 1\n"));
+    require(deliver(feed,model,"STIKH3 6 1 2 246 2 step gear_limit 1 1 1 1\n"));
     require(deliver(feed,model,"STIKW1 7 2 1 247 0 reset"+body+"-1 -3 0\n"));
     require(model.surfaces.size()==135);
     // Recover ownership from the first pose following an omitted strike.
@@ -160,7 +170,7 @@ void damageBacklog(const char* path) {
             std::ostringstream receipt;
             feed.report(receipt,1,false);
             require(receipt.str().find(" operation="+std::to_string(op)+" ")!=std::string::npos);
-            require(model.surfaces.size()==(broken ? 136 : 135));
+            require(model.surfaces.size()==(op==8 ? 0 : broken ? 136 : 135));
         };
         next(1,false);
         next(3,false);
@@ -168,6 +178,7 @@ void damageBacklog(const char* path) {
         if (gap) next(5,true);
         else next(4,true);
         next(7,true);
+        next(8,true);
         next(9,false);
         next(10,true);
         require(notices.str().find("held=gear_limit input=1 run=1 branch=1 operation=8 tick=6 ")!=std::string::npos);
@@ -255,12 +266,12 @@ int main(int argc, char** argv) try {
         reject(runway, flat, hold + tail);
     std::ostringstream alerts;
     std::istringstream stopped(hold + "gear_limit 2 18 1\n");
-    require(!runway.next(stopped, flat, alerts) && flat.frames.front() == neutral);
+    require(runway.next(stopped, flat, alerts) && flat.withdrawn && flat.frames.front().empty());
     require(alerts.str().find("held=gear_limit input=3 run=2 branch=1 operation=4 tick=1 point=2 ") == 0);
     bool blocked = false;
     try { deliver(runway, flat, "STIKG1 4 2 1 5 2 step" + clear + wheels); }
     catch (const std::runtime_error&) { blocked = true; }
-    require(blocked && flat.frames.front() == neutral);
+    require(blocked && flat.withdrawn && flat.frames.front().empty());
     require(deliver(runway, flat, "STIKG1 4 2 2 5 0 restore" + clear + wheels));
     FlightInput soft(argv[1]);
     Fixture plane;
@@ -304,9 +315,18 @@ int main(int argc, char** argv) try {
     reject(soft, plane, "STIKS1 3 1 1 5 3 step" + payload + "1\n");
     reject(soft, plane, "STIKH1 3 1 1 5 3 step gear_limit 2 18 1\n");
     reject(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 0\n");
-    require(!deliver(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 2\n"));
+    require(deliver(soft, plane, "STIKH2 3 1 1 5 3 step gear_limit 2 18 1 2\n"));
     require(deliver(soft, plane, "STIKS1 4 2 1 6 0 reset" + payload + "0\n"));
     require(plane.indices == intact && plane.frames.front() == neutral && plane.current==intactBoxes);
+    ranges(135);
+    // A lost strike and all intervening poses leave no aircraft.
+    require(deliver(soft,plane,"STIKH2 5 2 1 10 3 step gear_limit 2 18 1 2\n"));
+    require(plane.withdrawn && plane.previous==intactBoxes);
+    reject(soft,plane,"STIKS1 6 2 1 11 4 step"+payload+"2\n");
+    require(deliver(soft,plane,"STIKS1 6 2 2 11 3 restore"+payload+"2\n"));
+    ranges(136);
+    require(deliver(soft,plane,"STIKH2 7 2 3 12 3 restore gear_limit 2 18 1 2\n"));
+    require(deliver(soft,plane,"STIKS1 8 2 4 13 0 restore"+payload+"0\n"));
     ranges(135);
     std::cout << "PASS airborne and runway identity, heading, refusal, restore and reset\n";
     return 0;

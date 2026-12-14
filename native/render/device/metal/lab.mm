@@ -231,6 +231,7 @@ struct Mesh {
     id<MTLBuffer> vertices = nil, indices = nil;
     unsigned count = 0, shadowCount = 0;
     std::vector<stik::Surface> ranges;
+    bool withdrawn = false;
     const std::vector<stik::Vertex>* last = nullptr;
 
     void install(id<MTLDevice> device, const stik::Fixture& model, bool omitWire) {
@@ -341,6 +342,7 @@ struct Host {
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
             [encoder setFrontFacingWinding:MTLWindingClockwise];
             for (auto range : mesh.ranges) {
+                if (mesh.withdrawn) break;
                 if (!display && !selected(range,params,actor)) continue;
                 [encoder setCullMode:range.twoSided ? MTLCullModeNone :
                     params.flags[3]==(display ? 3u : 4u) ? MTLCullModeFront : MTLCullModeBack];
@@ -480,13 +482,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         if (feed && pass) {
             if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); window.finish(false); } })) break;
             if (!feed->reusesPose()) host.mesh.last = nullptr; // Prior command buffer has completed.
-            if (host.mesh.shadowCount != model->indices.size())
+            host.mesh.withdrawn = model->withdrawn;
+            if (!host.mesh.withdrawn && host.mesh.shadowCount != model->indices.size())
                 host.mesh.install(host.device,*model,false);
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
         const unsigned views = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
-        if (model) host.mesh.upload(model->frames[i]);
+        if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;
             stik::View projection{};
@@ -503,7 +506,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
-            const unsigned required=sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
+            const unsigned required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
             require(direct || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
                     worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
                     "missing or duplicate caster draw");

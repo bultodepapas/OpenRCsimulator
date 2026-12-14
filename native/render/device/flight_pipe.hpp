@@ -62,8 +62,9 @@ public:
     void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
                   unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
         const auto writes = retainsDepth() ? 0u : ranges;
-        if (!ranges || eyeDraws!=ranges+1 || casterDraws!=writes || groundDraws!=(ground ? writes : 0u))
+        if ((ranges==0)!=feed.withdrawn() || eyeDraws!=ranges+1 || casterDraws!=writes || groundDraws!=(ground ? writes : 0u))
             throw std::runtime_error("incomplete direct Stik draw");
+        if (feed.withdrawn()) depthSource = 0;
         if (writes) depthSource = stamp;
         out << "submitted=" << stamp << " depth_source=" << depthSource;
         if (ground) out << " ground_draws=" << groundDraws;
