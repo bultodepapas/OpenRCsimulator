@@ -29,3 +29,11 @@ Uranio ran four native Stik flights on the RTX 3060 Ti at 1920×1080, 4× MSAA, 
 The first night run recorded 461.704 ms at tick 15,522. Frame setup reported 453.674 ms. The renderer monitors reported 0.912 ms CPU and 5.761 ms GPU, with uncertain freshness. Pipeline counters did not increase in the sample. This cannot exclude background specialization or identify the cause. Shutdown and startup are outside the measured minute. The first night process lasted 339 s.
 
 The original standalone recorder lacks the AppRoot activity the pipeline cache gate reads. The last run provided that interface and verified deferral at both measured endpoints. It also enabled verbose exit diagnostics. The preceding native flag run had already cleared the stall on repeat with a single native batch in calm air. Different cache states and instrumentation preclude attributing a speedup to either change. Light selection dominates the night controller. These profiles do not settle the [main-thread gate](../VQ-RTL-V2/README.md#native-linux-chase).
+
+## Dynamic vector reads
+
+Eight Club shader specializations reported unsupported dynamic vector reads. The [compiler trial](../../../../research/performance/raytracing/realism/README.md#shader-specialization) accepts the instruction and tracks the vector and index definitions during pruning. The stock local test exited 2. The trial preserved the read only in the enabled variant and both modules passed SPIR-V validation. Omitting the index dependency in a disposable copy left an undefined ID and failed validation.
+
+On Uranio, rebuild the Linux editor from the qualified 57 patches plus this one change. The [paired receipts](specialization.json) record both binaries. The trial passed strict F2 (105 checks, 15 expected errors matching the control). Both editors passed 42 lighting checks and produced identical bytes for 23 PNGs. At noon the combined 5 m Club Stik capture also matched exactly at 1080p 4×, with 166 lit instances and zero specialization notices on the trial. Vulkan validation reported no synchronization or API errors. Scripted tick zero used the reference backend.
+
+Keep this patch separate from the pinned build. These checks establish output agreement for the sampled shaders. They leave first-use latency and native flight qualification open.

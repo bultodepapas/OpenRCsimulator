@@ -405,3 +405,4 @@
 /research/performance/raytracing/realism/l6a-quad-azimuth.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/l6a-field-budget.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/h3-hit-data.patch text eol=lf -whitespace
+/research/performance/raytracing/realism/specialization/e1-vector-extract.patch text eol=lf -whitespace

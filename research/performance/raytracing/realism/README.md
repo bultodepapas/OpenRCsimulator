@@ -438,6 +438,19 @@ Stage [the E1 probe](e1_live_probe.gd) beside the [live recorder](v2_live_probe.
 
 The `E1 counters` records contain process-frame number, timestamp and interval in microseconds, then cumulative pipeline counts in canvas, mesh, surface, draw and specialization order. Capture the first observation, changes and gaps over 25 ms. Subtract the last value before the measured start from the last one up to its end. Match long frame intervals to observations within 20 ms on either side. Counts track requests and cannot rule out ongoing worker activity. Inspect the controller ring in the final `V2 live` record.
 
+### Shader specialization
+
+The [E1 compiler trial](specialization/e1-vector-extract.patch) adds support for dynamic vector reads to the lane's existing re-spirv integration. It is separate from the frozen series used to qualify the native Linux editor. In a disposable source tree with the full series applied, use the same compiler options as [the Linux editor](../../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#native-flight-editor). Run the control before applying this additional patch.
+
+```sh
+trial="$PWD/research/performance/raytracing/realism/specialization"
+git -C "$engine_source" apply --check "$trial/e1-vector-extract.patch"
+git -C "$engine_source" apply "$trial/e1-vector-extract.patch"
+bash "$trial/verify.sh" "$engine_source"
+```
+
+The [small shader](specialization/extract.comp) and [test driver](specialization/specialize.cpp) require a C++17 compiler, glslangValidator 15.1.0 and SPIRV-Tools 2025.1. The test validates both specialized modules and checks whether the dynamic read and its two inputs survive only where needed. Repeat strict F2, L1, and the 5 m noon Club capture with Vulkan validation. Use a project without the optional physics kernel for the scripted comparisons. Preserve the qualified editor separately.
+
 ## Sequence quality
 
 Use [the continuous flight recipe](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#continuous-frames-and-camera-cut) with a single accepted Off input log. Keep the editor, project and seed fixed. Replay combined High, balanced and rotated balanced in separate processes and output directories. Use `OPENRC_RT_QUAD_AZIMUTH=1` only on the third launch. The recorder saves the requested switch, seed, scale and MSAA state. Verify compiled support and keep the launch receipt with the data.
