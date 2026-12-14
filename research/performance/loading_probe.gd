@@ -486,6 +486,14 @@ func _fail(message: String) -> void:
 
 
 func _finish_failure() -> void:
+	# A timed-out return may still own a detached Home scene. Allow the staged
+	# builder to attach or release it before deleting the host. The failed
+	# measurement stays failed and this drain is outside all timing intervals.
+	var start := Time.get_ticks_usec()
+	while is_instance_valid(_app) and _app.get("home_build_pending") == true and Time.get_ticks_usec() - start < 5_000_000:
+		await process_frame
+	var home_pending: bool = is_instance_valid(_app) and _app.get("home_build_pending") == true
 	var shutdown := await _cleanup()
+	shutdown["home_pending_at_cleanup"] = home_pending
 	print("loading probe failure cleanup: ", JSON.stringify(shutdown))
 	quit(1)
