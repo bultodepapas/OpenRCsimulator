@@ -1,5 +1,5 @@
 {
   "git.useEditorAsCommitInput": false,
   "git.ignoreLimitWarning": true,
-  "cmake.sourceDirectory": "/home/bulto/OpenRCsimulator/native"
+  "cmake.sourceDirectory": "${workspaceFolder}/native"
 }
