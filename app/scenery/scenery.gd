@@ -78,7 +78,7 @@ static func options() -> Dictionary:
 	if scenery_enabled and not file_explicit:
 		var pit_enabled: bool = on.call(get.call("parked_aircraft", "OPENRC_PARKED_AIRCRAFT", "on" if PitDetail.parked_enabled() else "off"))
 		var seed_text := str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", ""))
-		layout = ClubPits.selection(pit_enabled, seed_text)
+		layout = ClubPits.selection(pit_enabled, seed_text, args)
 	return {
 		parked_detail = get.call("parked_detail", "OPENRC_PARKED_DETAIL", "auto"),
 		club_pits = layout,

@@ -12,20 +12,16 @@ static var _visit_seed := -1
 static var _installation_checked := false
 static var _installation_complete := false
 
-## Diagnostic processes must reconstruct the same stock obstacles as standalone scripts.
-static func start_launch(args: PackedStringArray) -> void:
-	for arg in args:
-		if arg.get_slice("=", 0) in ["--trace", "--native-qualification", "--flight-log-cli"]:
-			_visit_seed = -1
-			return
-	next_visit()
-
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
 
-static func selection(enabled: bool, seed_text: String = "") -> Dictionary:
+static func selection(enabled: bool, seed_text: String = "", launch: Dictionary = {}) -> Dictionary:
 	if not enabled:
 		return {version = 1, enabled = false}
+	# Packaged diagnostics pass through Home startup. Ignore the visit clock
+	# so separate processes use the same stock obstacles as standalone probes.
+	if seed_text.is_empty() and (launch.has("trace") or launch.has("native-qualification") or launch.has("flight-log-cli")):
+		return {}
 	# Apple Silicon's native admission is tied to an exact stock obstacle inventory.
 	if seed_text.is_empty() and _uses_pinned_mac_layout():
 		return {}

@@ -38,12 +38,13 @@ func _initialize() -> void:
 	check(Pits.selection(true).is_empty(), "no implicit randomized visit in standalone sessions")
 	var layout := Pits.selection(true, "clearance")
 	check(not layout.is_empty(), "explicit seed works without Home")
-	for option in ["--native-qualification=session", "--native-qualification=stage", "--trace=test.csv", "--flight-log-cli=replay"]:
-		Pits.next_visit()
-		Pits.start_launch(PackedStringArray(["--quick-flight", option]))
-		check(Pits.selection(true).is_empty(), "stock obstacles for " + option)
-		check(Pits.selection(true, "clearance") == layout, "explicit layout preserved for " + option)
-	Pits.start_launch(PackedStringArray())
+	Pits.next_visit()
+	for option in ["native-qualification", "trace", "flight-log-cli"]:
+		var launch := {}
+		launch[option] = "on"
+		check(Pits.selection(true, "", launch).is_empty(), "stock obstacles for " + option)
+		check(Pits.selection(true, "clearance", launch) == layout, "explicit layout preserved for " + option)
+		check(not Pits.selection(false, "", launch).enabled, "disabled layout preserved for " + option)
 	var visit := Pits.selection(true)
 	check(visit == Pits.selection(true), "one consistent inventory per visit")
 	if not Pits._uses_pinned_mac_layout():

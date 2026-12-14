@@ -376,7 +376,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	preload("res://scenery/club_pits.gd").start_launch(user_args)
+	preload("res://scenery/club_pits.gd").next_visit()
 	# Global graphics switches also apply to direct vehicle routes and never select a flight.
 	if user_args.has("--managed-scene-lights"):
 		SceneLightPolicy.apply({"scene_lights": "auto", "aircraft_lighting_quality_source": "inherited"})
