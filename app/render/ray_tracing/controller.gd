@@ -293,6 +293,7 @@ var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for desc
 var _max_lights := Lights.LEGACY_POSITION_ABI_CAPACITY
 var _native_light_sources := false
 var _lamp_apertures := false
+var _disc_transition := false
 var _lamp_strips := false
 var _scanned_maximum := false
 var _lamps_matched := -1
@@ -481,6 +482,7 @@ func _read_light_limit() -> void:
 	var status := _engine_status() if _lamp_api else {}
 	_max_lights = Lights.engine_limit(status, _native_light_sources) if _lamp_api else 0
 	_lamp_apertures = request_lamp_apertures and _native_light_sources and bool(status.get("light_apertures", false))
+	_disc_transition = _lamp_apertures and bool(status.get("light_disc_transition", false)) and OS.get_environment("OPENRC_RT_DISC_TRANSITION") == "1"
 	_lamp_strips = request_lamp_strips and _lamp_apertures and bool(status.get("light_strips", false))
 
 
@@ -1275,7 +1277,10 @@ func _lamp_arguments(lamps: Array, rays: int) -> Array:
 	var counts := PackedInt32Array()
 	for lamp: Dictionary in lamps:
 		radii.append(lamp.radius_m)
-		counts.append(lamp.rays)
+		if _disc_transition and lamp.has("disc_step"):
+			counts.append(Lights.DISC_TRANSITION_TOKEN + int(lamp.disc_step))
+		else:
+			counts.append(lamp.rays)
 	if _lamp_strips:
 		var axes := PackedVector3Array()
 		for lamp: Dictionary in lamps:
@@ -1451,6 +1456,11 @@ func _select_lamps() -> Array[Dictionary]:
 			if candidates[lamp.order].has("strip_half_axis"):
 				lamp.strip_half_axis = candidates[lamp.order].strip_half_axis
 			lamp.rays = Lights.aperture_samples(lamp, observer)
+			if _disc_transition:
+				var step := Lights.disc_transition(lamp, observer)
+				if step:
+					lamp.disc_step = step
+					lamp.rays = 5
 	return chosen
 
 
@@ -1667,6 +1677,8 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		if lamp.has("radius_m"):
 			listed.back().radius_m = lamp.radius_m
 			listed.back().rays = lamp.rays
+			if lamp.has("disc_step"):
+				listed.back().disc_far_weight = lamp.disc_step * 0.125
 			if lamp.has("strip_half_axis"):
 				listed.back().strip_length_m = 2.0 * lamp.strip_half_axis.length()
 	var roles := {}

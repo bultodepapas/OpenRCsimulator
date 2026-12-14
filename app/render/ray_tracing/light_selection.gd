@@ -475,6 +475,23 @@ static func aperture_samples(lamp: Dictionary, observer: Variant) -> int:
 	return 4 if observer is Vector3 and observer.distance_to(lamp.position) <= 12.0 else 1
 
 
+## Optional N1 disc trial. Five rays in the transition band evaluate the
+## existing four-ray and one-ray estimators at the same receiver.
+const DISC_TRANSITION_TOKEN := 0x4e3100
+
+
+static func disc_transition(lamp: Dictionary, observer: Variant) -> int:
+	if lamp.radius_m < 0.00001 or lamp.has("strip_half_axis") or lamp.kind == Kind.LANDING:
+		return 0
+	var distance: float = lamp.distance
+	if observer is Vector3:
+		distance = minf(distance, observer.distance_to(lamp.position))
+	if not is_finite(distance) or distance <= 11.0 or distance >= 13.0:
+		return 0
+	var step := roundi((distance - 11.0) * 4.0)
+	return step if step > 0 and step < 8 else 0
+
+
 ## The engine's light list: rendered position in xyz, stop distance in w.
 static func pack(selected: Array) -> PackedVector4Array:
 	var lights := PackedVector4Array()

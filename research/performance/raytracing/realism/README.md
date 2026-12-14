@@ -236,6 +236,14 @@ On the 0019 lane with the experiments through S1 apply [N1](n1-apertures.patch).
 
 For developer Full use `--rt_apertures=on`. Check `lights.light_apertures` and each listed radius and count. The trial uses the fitted lens diameter or optical sprite size for aircraft lamps and the visible lens diameter for REIL and beacon lights. Other lamps use Light3D size as a trial disc radius. The radius is capped at 10 m. It assigns four rays for landing beams and within 12 m of the camera or aircraft, one elsewhere and one for point lights. Housing stops remain independent. The native slot encodes the count above 20 bits of radius in 10 µm steps, exactly representable in the existing float slot. The legacy three-argument call retains its shared count.
 
+### Disc transition
+
+Run the [12 m fixture](n1_range_probe.gd) alongside the aperture probe in the imported Club app. Use 1080p 4× with the complete Linux lane. Preserve the editor and apply [this separate trial](transitions/n1-disc-transition.patch) to the same engine sources after the frozen series. Rebuild and compare all five PNGs. Run strict F2, the line fixture and the [disc fixture](n1_transition_probe.gd) on the additional build with Vulkan synchronization validation.
+
+For the opt-in flight route set `OPENRC_RT_DISC_TRANSITION=1` with `--rt=full --rt_quality=high --rt_realism=combined`. Run the [Club crossing](n1_club_probe.gd) as a guarded script with the arguments for [the night pose](../../../../docs/research/ray-tracing/VQ-RTL-E2b/README.md#night-in-the-club) except the output path, which the guard sets. Keep the same fixed pits seed. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-N1/README.md#range-crossings)
+
+The controller requires native disc support and the additional capability. The counts array carries `0x4e3100 + step` for transition steps 1 through 7. Only the CPU translates this into upper slot bits 9 through 15. Normal counts remain 1 through 8. The shader interpolates the four-ray and one-ray visibility results in eighths before the shared spatial mean. Affected light records show five rays and `disc_far_weight`. Zero-sized lights, strips and landing beams retain the existing policy.
+
 ## Moving solar shadow
 
 Run [S1](s1_disc_probe.gd) with `--motion` after the engine argument separator. This is a separate 42-sample series. Require every first-draw offset and width error below 0.5 px, peak previous-pose darkness below 0.01, and identical centre frames within each mode. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md#moving-strip)

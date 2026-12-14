@@ -1,0 +1,668 @@
+{
+  "n1-range": {
+    "started_utc": "2026-12-14T00:08:40Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "log_sha256": "def723d64ef50ee3311a21565468fc14d55cbec6ec338d2b82b952005801f96a",
+    "sha256": "1d9fe7410e1354394b8a4f118bf28b21c69d474fb02495b3332cc6145d857d13",
+    "checks": {
+      "aircraft0": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "aircraft1": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft2": {
+        "beam": 4,
+        "distance": 11.99,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft3": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft4": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "aircraft5": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft6": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "near_far": {
+        "above_tenth": 11027,
+        "ok": true,
+        "peak": 0.505500752067869,
+        "rms": 0.116459242033205
+      },
+      "near_three": {
+        "above_tenth": 2350,
+        "ok": true,
+        "peak": 0.213119213990311,
+        "rms": 0.0505560212979909
+      },
+      "near_two": {
+        "above_tenth": 4083,
+        "ok": true,
+        "peak": 0.255858813012919,
+        "rms": 0.0617604497850912
+      },
+      "pilot0": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "pilot1": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot2": {
+        "beam": 4,
+        "distance": 11.99,
+        "field": 4,
+        "ok": true
+      },
+      "pilot3": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot4": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "pilot5": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot6": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "three_two": {
+        "above_tenth": 4778,
+        "ok": true,
+        "peak": 0.333178867359169,
+        "rms": 0.0681093719056362
+      },
+      "two_far": {
+        "above_tenth": 15465,
+        "ok": true,
+        "peak": 0.633285654044711,
+        "rms": 0.124377085371994
+      }
+    },
+    "images": {
+      "three.png": "7c57cc7da6ff8d0242ad498d8790daf5f8d249f8aad982be6b1f7eca1d1314fa",
+      "clear.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "far.png": "d69b04656e4f16b4f337ae21792367e7cf90e96812ce06cfafaae9d9b0add1fa",
+      "near.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+      "two.png": "8e35cd48baf1f907a36ab669a5ad73676f2924286eb34be151b773770e1b7aa0"
+    }
+  },
+  "compact-base": {
+    "started_utc": "2026-12-14T00:27:27Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "log_sha256": "7ad9ddb9317ce557eeaf2f494c088985a88c3a6403d7126205da25b21a7129c0",
+    "sha256": "1d9fe7410e1354394b8a4f118bf28b21c69d474fb02495b3332cc6145d857d13",
+    "checks": {
+      "aircraft0": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "aircraft1": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft2": {
+        "beam": 4,
+        "distance": 11.99,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft3": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft4": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "aircraft5": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "aircraft6": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "near_far": {
+        "above_tenth": 11027,
+        "ok": true,
+        "peak": 0.505500752067869,
+        "rms": 0.116459242033205
+      },
+      "near_three": {
+        "above_tenth": 2350,
+        "ok": true,
+        "peak": 0.213119213990311,
+        "rms": 0.0505560212979909
+      },
+      "near_two": {
+        "above_tenth": 4083,
+        "ok": true,
+        "peak": 0.255858813012919,
+        "rms": 0.0617604497850912
+      },
+      "pilot0": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "pilot1": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot2": {
+        "beam": 4,
+        "distance": 11.99,
+        "field": 4,
+        "ok": true
+      },
+      "pilot3": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot4": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "pilot5": {
+        "beam": 4,
+        "distance": 12.0,
+        "field": 4,
+        "ok": true
+      },
+      "pilot6": {
+        "beam": 4,
+        "distance": 12.01,
+        "field": 1,
+        "ok": true
+      },
+      "three_two": {
+        "above_tenth": 4778,
+        "ok": true,
+        "peak": 0.333178867359169,
+        "rms": 0.0681093719056362
+      },
+      "two_far": {
+        "above_tenth": 15465,
+        "ok": true,
+        "peak": 0.633285654044711,
+        "rms": 0.124377085371994
+      }
+    },
+    "images": {
+      "three.png": "7c57cc7da6ff8d0242ad498d8790daf5f8d249f8aad982be6b1f7eca1d1314fa",
+      "clear.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "far.png": "d69b04656e4f16b4f337ae21792367e7cf90e96812ce06cfafaae9d9b0add1fa",
+      "near.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+      "two.png": "8e35cd48baf1f907a36ab669a5ad73676f2924286eb34be151b773770e1b7aa0"
+    }
+  },
+  "compact-line": {
+    "started_utc": "2026-12-14T00:27:33Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "log_sha256": "cace71fbca80a43af2190e59cffc4a6d543c2996492c4bb2a332f4e3bc723127",
+    "sha256": "32dc1078fa3584c1ece436b6ff1031909a67feb1a47864c3804fca8d106737ee",
+    "checks": {
+      "across0": {
+        "edge": [
+          0.744579814076159,
+          0.240021986777924
+        ],
+        "ok": true
+      },
+      "across1": {
+        "edge": [
+          1.0,
+          0.0
+        ],
+        "ok": true
+      },
+      "along0": {
+        "edge": [
+          1.0,
+          0.0
+        ],
+        "ok": true
+      },
+      "along1": {
+        "edge": [
+          0.744625676578075,
+          0.237808507763617
+        ],
+        "ok": true
+      },
+      "back0": {
+        "edge": [
+          0.743649497696479,
+          0.238138023857943
+        ],
+        "ok": true
+      },
+      "back1": {
+        "edge": [
+          1.0,
+          0.0
+        ],
+        "ok": true
+      },
+      "coat": {
+        "ok": true
+      },
+      "dark": {
+        "ok": true
+      },
+      "disc": {
+        "ok": true
+      },
+      "invalid0": {
+        "edge": [
+          1.0,
+          1.0
+        ],
+        "ok": true
+      },
+      "invalid1": {
+        "edge": [
+          1.0,
+          0.0
+        ],
+        "ok": true
+      },
+      "invalid_stop0": {
+        "edge": [
+          0.744579814076159,
+          0.240021986777924
+        ],
+        "ok": true
+      },
+      "invalid_stop1": {
+        "edge": [
+          1.0,
+          1.0
+        ],
+        "ok": true
+      },
+      "range_fallback": {
+        "ok": true
+      },
+      "rgb0": {
+        "blocked": 0.0,
+        "grass": "110000",
+        "mirror": "5a0000",
+        "ok": true
+      },
+      "rgb1": {
+        "blocked": 0.0,
+        "grass": "002700",
+        "mirror": "005a00",
+        "ok": true
+      },
+      "rgb2": {
+        "blocked": 0.0,
+        "grass": "00000a",
+        "mirror": "00005a",
+        "ok": true
+      },
+      "rough": {
+        "ok": true
+      },
+      "single_image": {
+        "ok": true
+      },
+      "wrong_size0": {
+        "edge": [
+          1.0,
+          1.0
+        ],
+        "ok": true
+      },
+      "wrong_size1": {
+        "edge": [
+          1.0,
+          1.0
+        ],
+        "ok": true
+      }
+    },
+    "images": {
+      "short.png": "f28949d3ef970f208ed12d7d81db2e26187cc9441bfe3f6163ef50fe9d4a648f",
+      "disc_control.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+      "no_proxy.png": "5067539ae488b596cb7b93e6d1eaba5b438a86b97a4de60248e6dbb59555fcae",
+      "rough_no_proxy.png": "a5f40ade8dce7c9c3d88c144d7b0ef210b8df451d3db583c4501788df8459aaa",
+      "wrong_size.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "back.png": "4de1245211233139460712c8e1340f5966b642b4f3c0989a167538b2c9725e60",
+      "invalid_stop.png": "2a00a77dc9d3df6f72fe2557250afb43a4399ba7f07c1408e75ac4ec29a172ca",
+      "clear.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "rough.png": "cd3a05c792c820225f5e8a6d0613294a9a5a3c3ae9b197f1bd478fc2d755c64b",
+      "coat.png": "4ee2cb730e6a9596e880db06c33d4502a0f764d10bd52f5479df29471db9b45e",
+      "disc.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+      "along.png": "42e4734979a4322b7274a957803f8d06f22fe49eeed5b0c70cdb2e18a021dca6",
+      "short_no_proxy.png": "a5f40ade8dce7c9c3d88c144d7b0ef210b8df451d3db583c4501788df8459aaa",
+      "pulse0.png": "c07e67c05e63bf49318be6427355880a5ae5c78505191747f896f97213e7f008",
+      "coat_no_proxy.png": "5b4ca20e59382935d16e0c8ac5ad6fa310f1e9e2d5c8cad62224605e79d5cf68",
+      "invalid.png": "5bb4ad117562c75f9905b3af520217c084597955b7079fb8ce02d2edd7345672",
+      "across.png": "d095d5029de00a845fa4791eba0ea8fcdbebf123f016b89b20063c50097b1041",
+      "pulse2.png": "d9af2a6695508ddf8cb62266abd98f4a155f491e34e2596f2988b4a580f9fd30",
+      "dark.png": "c08784f727c19b08a2a6b4d2d2f3f4cc07203d9f8132c4634205034103999b84",
+      "pulse1.png": "e786480248f785accdf1f7f75614e994460b18d6798ac65c6a350bd16617f6cc"
+    }
+  },
+  "compact-step": {
+    "started_utc": "2026-12-14T00:27:09Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "log_sha256": "2dd32225f14369e8ab2355a80e20e35e0ccbd2eda269d3d55e0bd71e321233d5",
+    "sha256": "b545780d7d3498f3838dd35f8bb6e8a35022076117605e55a4d732d8a1e8214f",
+    "checks": {
+      "cross0": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross1": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross2": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross3": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross4": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross5": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross6": {
+        "matches": 4,
+        "ok": true
+      },
+      "cross7": {
+        "matches": 4,
+        "ok": true
+      },
+      "default": {
+        "ok": true
+      },
+      "enabled": {
+        "ok": true
+      },
+      "step0": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.0,
+        "ok": true,
+        "peak": 0.0,
+        "rms": 0.0
+      },
+      "step1": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00286166596733095,
+        "ok": true,
+        "peak": 0.0675489733296931,
+        "rms": 0.0149627263559127
+      },
+      "step2": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00261412330126721,
+        "ok": true,
+        "peak": 0.0665844783907867,
+        "rms": 0.0147855882981247
+      },
+      "step3": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00255061470379359,
+        "ok": true,
+        "peak": 0.0705910833064006,
+        "rms": 0.0150232824049177
+      },
+      "step4": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00259007131599267,
+        "ok": true,
+        "peak": 0.0710098395334212,
+        "rms": 0.0147008305064125
+      },
+      "step5": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00230793659225424,
+        "ok": true,
+        "peak": 0.0666279908283496,
+        "rms": 0.0148981050886462
+      },
+      "step6": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00275296780805619,
+        "ok": true,
+        "peak": 0.0705910833064006,
+        "rms": 0.014790386808899
+      },
+      "step7": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.00288585673991912,
+        "ok": true,
+        "peak": 0.0653519933655932,
+        "rms": 0.0148359502227194
+      },
+      "step8": {
+        "above_tenth": 0,
+        "interpolation_rmse": 0.0,
+        "ok": true,
+        "peak": 0.0684842954223644,
+        "rms": 0.015048539998844
+      }
+    },
+    "images": {
+      "illegal.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "clear.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725",
+      "far.png": "d69b04656e4f16b4f337ae21792367e7cf90e96812ce06cfafaae9d9b0add1fa",
+      "near.png": "b2e90b0b8364556538b98eab7a64a6fee94a820657b505b306149a660f00863f",
+      "empty.png": "948e7561b141f7c1f608db77fa4f7055008fedeeca9ec302d506a63eb9a01725"
+    }
+  },
+  "strict": {
+    "log": "5fe9cba060f2152764f6b1035855d191b5ee14cc4915c1dad7896312b05d0544",
+    "profile": "full",
+    "passed": 105,
+    "engine": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2"
+  },
+  "club": {
+    "started_utc": "2026-12-14T00:27:59Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=21:00 --rt=full --rt_quality=high --rt_realism=combined --rt_profile=on --out=stik.png",
+    "tick": 0,
+    "backend": "gdscript_reference",
+    "parked": [
+      "stik-electric-6s_assembled_ready_stik-electric-6s_assembled_high"
+    ],
+    "debug_flags": 3389128,
+    "specular_range": 100.0,
+    "tlas_instances": 576,
+    "lit_instances": 166,
+    "textured_instances": 38,
+    "resident_albedos": 4,
+    "albedo_overflow_instances": 6,
+    "lit_reflection_only": 1,
+    "surface_table_reason": "lit_partial",
+    "pending_builds": 0,
+    "lights": 14,
+    "matched": 13,
+    "weights": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "fade-club": {
+    "started_utc": "2026-12-14T00:14:01Z",
+    "duration_s": 554,
+    "engine_sha256": "98acd46f1a0ce70fee82ae990bce4754e9af9fbb69b78efd3aa747120592748f",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "log": "fa943199ccf0564565e136a8ad967b2bb9124f00b54608c9d88d33f482d6308d"
+  },
+  "compact-club": {
+    "started_utc": "2026-12-14T00:27:59Z",
+    "duration_s": 400,
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "sha256": "e1dd9f4f66423f7046b865f3bd1f27393814a4f6e0a428891c0668e10a1f5862",
+    "log": "22f33b964015ff314547f52c7d97c6dd22527a3d9467756f88109616a19c02c9"
+  },
+  "crossing": {
+    "started_utc": "2026-12-14T00:34:40Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "a216252357896243cf7ee828e943c656fa8e20eb506b47da1447a886213642e2",
+    "log_sha256": "8085233f6b829c20971d878742a6d50701f1dc8b28bf17afdaae1bf5b26cf182",
+    "result": "25c64b1e249de0a54b250bf9a281979c1bcc6ef2c9c1c546837d83c22b87f98f",
+    "frames": [
+      {
+        "beacons": 2,
+        "distance": 11.0,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 11.25,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 11.5,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 11.75,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 12.0,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 12.25,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 12.5,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 12.75,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      },
+      {
+        "beacons": 2,
+        "distance": 13.0,
+        "landing": 1,
+        "matched": 14,
+        "selected": 16
+      }
+    ]
+  }
+}

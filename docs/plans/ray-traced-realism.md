@@ -235,7 +235,7 @@ Test each reduction against the fixed-quality control, including transitions thr
 
 **N1.** [Patch 0019](../../tools/graphics/raytracing/patches/0019-openrc-rt-native-light-sources.patch) accepts omni/spot IDs, separate stop distances and one shared sample count. It skips area lights. Extend the native record with aperture geometry and a per-light count before testing 4 near and 1 far rays by role. Keep a distinct housing stop distance and the [landing-light test](../research/ray-tracing/VQ-RT-N1/README.md). Keep independent light masks. Compare edge width, bias and noise with a converged reference starting at 64 samples. Keep sun and lamp shadows spatial. Use a dedicated fixture with independent samples or offline integration for both references. The live sun override tops out at 32, patch 0019 caps lamps at 8 and repeating a frozen frame repeats the same samples.
 
-[N1 on Windows](../research/ray-tracing/VQ-RTL-N1/README.md) now tests independent disc radii, masks, stops and counts. Four rays gave a shadow width within one pixel of the analytic reference on both receivers. Both controller modes matched 32 native sources. Check range transitions and landing lights in flight.
+[N1 on Windows](../research/ray-tracing/VQ-RTL-N1/README.md) now tests independent disc radii, masks, stops and counts. Four rays gave a shadow width within one pixel of the analytic reference on both receivers. Both controller modes matched 32 native sources. The [disc transition](../research/ray-tracing/VQ-RTL-N1/README.md#range-crossings) reduced the largest tested adjacent shadow change in the edge fixture. Both beacon lights followed the scripted Stik range sweep. Check landing beams and the five-ray cost in live flight.
 
 ### 4c. Compare providers independently
 

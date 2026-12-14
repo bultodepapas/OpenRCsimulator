@@ -557,6 +557,25 @@ func _test_managed_bindings() -> void:
 		and is_equal_approx(packed[1][near_id], Lights.BARE_LAMP_STOP_M))
 	check("a distant lamp near the camera gets four samples", Lights.aperture_samples(discs[far_id], distant.global_position) == 4)
 	check("a zero radius needs one ray even nearby", Lights.aperture_samples({"radius_m": 0.0}, null) == 1)
+	var edge := {"kind": Lights.Kind.FIELD, "position": Vector3.ZERO, "radius_m": 0.1, "distance": 20.0,
+		"base_id": 5, "stop": 0.02, "rays": 1}
+	for index in 9:
+		var expected := index if index < 8 else 0
+		check("N1 disc pilot step %d" % index, Lights.disc_transition(edge, Vector3.RIGHT * (11.0 + index * 0.25)) == expected)
+	edge.distance = 12.0
+	check("N1 disc uses the nearer aircraft", Lights.disc_transition(edge, Vector3.RIGHT * 20.0) == 4)
+	edge.disc_step = 4
+	check("N1 disabled disc trial sends ordinary samples", controller._lamp_arguments([edge], 2)[4][0] == 1)
+	controller._disc_transition = true
+	check("N1 disc token is separate from the ray count", controller._lamp_arguments([edge], 2)[4][0] == 0x4e3104)
+	controller._disc_transition = false
+	edge.kind = Lights.Kind.LANDING
+	check("N1 landing stays at four", Lights.disc_transition(edge, null) == 0 and Lights.aperture_samples(edge, null) == 4)
+	edge.kind = Lights.Kind.FIELD
+	edge.radius_m = 0.0
+	check("N1 point excluded", Lights.disc_transition(edge, null) == 0)
+	edge.strip_half_axis = Vector3.LEFT
+	check("N1 strip excluded", Lights.disc_transition(edge, null) == 0)
 	controller._lamp_apertures = false
 	distant.hide()
 	check("an unpowered source leaves the native selection immediately", controller._select_lamps().size() == 2)
