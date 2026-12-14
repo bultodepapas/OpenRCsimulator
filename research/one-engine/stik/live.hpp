@@ -113,52 +113,58 @@ inline Input read_live(std::string &pending) {
 	return Input::ready;
 }
 
-inline bool write_live(std::string &line, bool view, long limit) {
+// A byte pipe can accept a prefix. Once visible, the rest of that record
+// must precede even a strike or reset. Only untouched records may be dropped.
+inline bool finish_write(std::string &line, size_t count, bool view, std::string &tail) {
+	if (count > line.size()) return false;
+	if (!count) {
+		if (!view && &line != &tail) line.clear();
+		return true;
+	}
+	line.erase(0, count);
+	if (!line.empty() && &line != &tail) tail.swap(line);
+	return true;
+}
+
+inline bool write_live(std::string &line, bool view, long limit, std::string &tail) {
 	if (line.size() > static_cast<size_t>(limit)) return false;
 #ifdef _WIN32
 	DWORD count = 0;
 	if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line.data(),static_cast<DWORD>(line.size()),&count,nullptr))
 		return false;
-	const bool full = count==0;
+	return finish_write(line, count, view, tail);
 #else
 	ssize_t count;
 	do {
 		count = write(STDOUT_FILENO, line.data(), line.size());
 	} while (count < 0 && errno == EINTR);
-	const bool full = count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
+	if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) count = 0;
+	return count >= 0 && finish_write(line, static_cast<size_t>(count), view, tail);
 #endif
-	if (full) {
-		if (!view) line.clear();
-		return true;
-	}
-	// POSIX bounds the write by PIPE_BUF. Never append to a partial Win32 record.
-	if (static_cast<size_t>(count)!=line.size()) return false;
-	line.clear();
-	return true;
 }
 
-inline bool drain_live(std::string &line, bool view, long limit) {
+inline bool drain_live(std::string &line, long limit) {
 #ifdef _WIN32
 	const auto end = std::chrono::steady_clock::now()+std::chrono::seconds(5);
 	do {
-		if (!write_live(line,view,limit)) return false;
+		if (!write_live(line,true,limit,line)) return false;
 		if (line.empty()) return true;
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 	} while (std::chrono::steady_clock::now()<end);
 	return false;
 #else
 	pollfd output{STDOUT_FILENO, POLLOUT, 0};
-	return poll(&output,1,5000)>0 && write_live(line,view,limit) && line.empty();
+	return poll(&output,1,5000)>0 && write_live(line,true,limit,line) && line.empty();
 #endif
 }
 
 template<class Session>
 void flush_live(Session &session) {
-	for (auto *record : {&session.pending_strike, &session.deferred}) {
+	for (auto *record : {&session.partial, &session.pending_strike, &session.deferred}) {
 		if (!session.telemetry_ok) break;
 		if (record->empty()) continue;
-		session.telemetry_ok = write_live(*record, session.view, session.line_limit());
-		if (!record->empty()) break;
+		session.telemetry_ok = write_live(*record, session.view, session.line_limit(), session.partial);
+		if (!record->empty() || !session.partial.empty()) break;
 	}
 }
 
@@ -192,9 +198,9 @@ int live_loop(Session &session) {
 			if (input==Input::failed) return 1;
 			if (input==Input::closed) {
 				if (!pending.empty()) return 2;
-				for (auto *record : {&session.pending_strike, &session.deferred}) {
+				for (auto *record : {&session.partial, &session.pending_strike, &session.deferred}) {
 					if (record->empty()) continue;
-					if (!session.telemetry_ok || !drain_live(*record,session.view,session.line_limit())) return 1;
+					if (!session.telemetry_ok || !drain_live(*record,session.line_limit())) return 1;
 				}
 				return session.telemetry_ok ? 0 : 1;
 			}

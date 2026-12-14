@@ -101,6 +101,13 @@ Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../..
 
 In either view mode, `redraw` sends an STIKR1 reference to the last accepted pose. It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
 
+Windows byte pipes may accept only a prefix. The writer retains one unfinished record and completes it before a strike, a replacement pose or a reset. A zero-byte write can still drop an untouched telemetry record. Exercise the short-write transitions on either platform with a C++20 compiler.
+
+```sh
+g++ -std=c++20 -Wall -Wextra "$src/verify_pipe.cpp" -o "$work/verify_pipe"
+"$work/verify_pipe"
+```
+
 The [pseudo-terminal check](verify_live.py) matched 240 consecutive states from one held command including a partial input, then changed roll after a paused refusal and reset the session. With a 4096-byte pipe and a reader stalled for 0.2 seconds, one run skipped 44 telemetry records and resumed at the current tick. The regular and sanitizer builds passed. These are scripted terminal tests. Physical controller input, display feedback, sustained scheduling performance, full checkpoint and log compatibility and vehicle validation remain open.
 
 The default binding declines every RK stage and endpoint at or below the installation's ground-effect reach.

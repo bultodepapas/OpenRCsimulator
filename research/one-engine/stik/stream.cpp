@@ -61,7 +61,7 @@ struct Stream {
 	}
 	double phase = 0;
 	std::array<double,3> spin{};
-	std::string pending_strike, deferred;
+	std::string partial, pending_strike, deferred;
 	// In clocked view mode even stderr can be a stalled pipe. Retain only the
 	// last four refusals and report them after the session clock stops.
 	std::array<std::string,4> refusals;
@@ -235,7 +235,7 @@ struct Stream {
 			} else if (kind == "redraw" && view && end(row)) {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
-				if (owner.can_redraw() && deferred.empty() && pending_strike.empty() && telemetry_ok) {
+				if (owner.can_redraw() && partial.empty() && deferred.empty() && pending_strike.empty() && telemetry_ok) {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
