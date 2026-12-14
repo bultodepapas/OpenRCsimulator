@@ -45,14 +45,26 @@ static var _daylight: Daylight
 static var _daylight_key := Vector2i(-1, -1)
 
 
+## Follow the physical sun across dawn and dusk even when the directional
+## source switches to the moon or is clamped above the apparent horizon.
+static func _column_weight(lighting: Dictionary) -> float:
+	if _uses_flow_state(lighting):
+		# frame_state interpolates the active light. The ephemeris elevation
+		# stored in sun_elevation_deg only advances at 30 s boundaries.
+		if state.light_source != "sun":
+			return 0.0
+		return smoothstep(2.0, 6.0, float(state.light_elevation_deg))
+	return smoothstep(2.0, 6.0, float(parameters(lighting).sun_elevation_deg))
+
+
 ## S3 daylight probe. Quantize the column only. The solar disc and shadows
 ## retain the displayed direction. Night and Compatibility keep their owners.
 static func _column(lighting: Dictionary) -> Daylight:
 	if sky_experiment != "column" or not HighGraphics.active():
 		return null
-	var mu := sun_direction(lighting).y
-	if mu < 0.035 or (_uses_flow_state(lighting) and float(state.sun_elevation_deg) < 2.0):
+	if _column_weight(lighting) <= 0.0:
 		return null
+	var mu := sun_direction(lighting).y
 	var key := Vector2i(roundi(mu * 512.0), roundi(visual_beta() * 1000000.0))
 	if _daylight == null or key != _daylight_key:
 		_daylight = Daylight.new(key.x / 512.0, key.y / 1000000.0)
@@ -476,14 +488,17 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 ## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
 static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 	var column := _column(lighting)
-	if column != null:
+	if column != null and _column_weight(lighting) >= 1.0:
 		return column.ambient * _column_scale(column, lighting)
 	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
 	if _appearance_enabled:
 		zenith *= _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith))
 	# The 0.77 share was fitted on 2026-12-11 so that a composited shadow matches the shadow map's umbra on the Club
 	# field at the default daytime sky (docs/research/ray-tracing/VQ-RT-S1). Other skies are not yet checked.
-	return (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
+	var base := (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
+	if column == null:
+		return base
+	return base.lerp(column.ambient * _column_scale(column, lighting), _column_weight(lighting))
 
 
 ## The accepted appearance tint in the same linear units as Environment fog.
@@ -494,7 +509,8 @@ static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
 		# Fit the shared achromatic engine fog to the 1 km air colour.
 		var air := column.aerial[4]
 		if air.dot(Daylight.LUMA) > 0.000001:
-			return air * (haze.dot(Daylight.LUMA) / air.dot(Daylight.LUMA))
+			var target := air * (haze.dot(Daylight.LUMA) / air.dot(Daylight.LUMA))
+			return haze.lerp(target, _column_weight(lighting))
 	return haze
 
 
@@ -641,6 +657,7 @@ static func light_color(lighting: Dictionary = {}) -> Color:
 	if column != null:
 		var beam := column.sun_transmission
 		beam *= _linear_color(color).dot(Daylight.LUMA) / maxf(beam.dot(Daylight.LUMA), 0.00001)
+		beam = _linear_color(color).lerp(beam, _column_weight(lighting))
 		color = Color(beam.x, beam.y, beam.z).linear_to_srgb()
 	if not _appearance_enabled:
 		return color
@@ -952,13 +969,23 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		return
 	if sky_experiment == "column":
 		var column := _column(lighting)
+		var weight := _column_weight(lighting)
+		_set_sky_uniform_if_changed(mat, &"column_weight", weight)
 		if column == null:
+			if env.has_meta(&"rt_column_ambient"):
+				env.remove_meta(&"rt_column_ambient")
+			# The ambient source was restored by the owning environment update.
+			env.ambient_light_sky_contribution = 1.0
 			_set_sky_uniform_if_changed(mat, &"column_scale", 0.0)
 			_set_sky_uniform_if_changed(mat, &"field_hemisphere", false)
 			_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", false)
 			return
 		if mat.get_meta("daylight_key", Vector2i(-1, -1)) != _daylight_key:
-			mat.set_shader_parameter("column_view", ImageTexture.create_from_image(column.sky_view))
+			var texture := mat.get_shader_parameter("column_view") as ImageTexture
+			if texture == null:
+				mat.set_shader_parameter("column_view", ImageTexture.create_from_image(column.sky_view))
+			else:
+				texture.update(column.sky_view)
 			mat.set_meta("daylight_key", _daylight_key)
 		_set_sky_uniform_if_changed(mat, &"column_scale", _column_scale(column, lighting))
 		var haze := visual_haze_linear(lighting)
@@ -970,13 +997,20 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 	var sky := sky_ambient_linear(lighting)
 	if sky_experiment.begins_with("sky-") or sky_experiment == "column":
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		env.ambient_light_sky_contribution = 1.0
+		# A profile or a flowing sky starts from an explicit ambient colour.
+		# The default fixed snapshot already uses the sky.
+		env.ambient_light_sky_contribution = _column_weight(lighting) if sky_experiment == "column" and (_uses_flow_state(lighting) or _appearance_enabled) else 1.0
 	else:
 		env.ambient_light_sky_contribution = 0.0
 		if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
 			# Fixed daylight has no existing colour override. Use the same calibrated estimate as RT.
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color(sky.x, sky.y, sky.z).linear_to_srgb()
+	if sky_experiment == "column":
+		# Preserve the displayed sample when World restores its stepped
+		# ephemeris. The shadow compositor reads this after the flow update.
+		var ambient := _linear_color(env.ambient_light_color)
+		env.set_meta(&"rt_column_ambient", ambient.lerp(sky, env.ambient_light_sky_contribution))
 	var field := sky_experiment.ends_with("-field") or sky_experiment == "column"
 	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
 	_set_sky_uniform_if_changed(mat, &"field_hemisphere", field)

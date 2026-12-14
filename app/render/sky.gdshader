@@ -24,6 +24,9 @@ uniform bool classic_cloud_body_cached = false;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D column_view : filter_linear, repeat_disable;
 uniform float column_scale = 0.0;
+uniform float column_weight = 1.0;
+#else
+const float column_weight = 1.0;
 #endif
 uniform vec3 zenith_lin = vec3(0.076, 0.138, 0.287);
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846); // fog_light_color.srgb_to_linear() * fog_light_energy
@@ -207,11 +210,11 @@ vec3 encode_for_engine(vec3 x) {
 void sky() {
 	float elevation_sine = EYEDIR.y;
 	float y = max(elevation_sine, 0.0);
-	bool integrated_sky = false;
+	float integrated_sky = 0.0;
 	vec3 col = mix(haze(EYEDIR), zenith_lin, 1.0 - pow(1.0 - y, gradient_curve));
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (column_scale > 0.0 && y > 0.0) {
-		integrated_sky = true;
+		integrated_sky = column_weight;
 		float v = (y * 47.0 + 0.5) / 48.0;
 		float mu = clamp(dot(EYEDIR, sun_dir), -1.0, 1.0);
 		float phase_r = 0.75 * (1.0 + mu * mu);
@@ -220,7 +223,8 @@ void sky() {
 		vec3 source = textureLod(column_view, vec2(1.0 / 6.0, v), 0.0).rgb * phase_r
 				+ textureLod(column_view, vec2(0.5, v), 0.0).rgb * phase_m
 				+ textureLod(column_view, vec2(5.0 / 6.0, v), 0.0).rgb;
-		col = mix(haze(EYEDIR), source * (column_scale / (4.0 * PI)), smoothstep(0.0, 0.12, y));
+		vec3 daylight = mix(haze(EYEDIR), source * (column_scale / (4.0 * PI)), smoothstep(0.0, 0.12, y));
+		col = mix(col, daylight, integrated_sky);
 	}
 #endif
 	// FW-MOON-01/03b: the disc stays out of the radiance cubemap (a sub-texel highlight in ambient and reflections);
@@ -229,10 +233,10 @@ void sky() {
 		col += moon_aureole(EYEDIR, col); // FW-MOON-08a: over the sky behind it, before the disc
 		col += moon_disc(EYEDIR); // before the clouds, which hide it
 	}
-	if (!AT_CUBEMAP_PASS && !integrated_sky && sun_disc > 0.0) {
+	if (!AT_CUBEMAP_PASS && integrated_sky < 1.0 && sun_disc > 0.0) {
 		// SUN-01, under the clouds. Faded out over the last 2° above the horizon, which must stay the engine's fog colour
 		// (the ground and ridges fog toward haze() without it).
-		col += sun_aureole(EYEDIR, disc_cloud_occlusion ? disc_dir : sun_dir) * smoothstep(0.0, 0.035, EYEDIR.y);
+		col += (1.0 - integrated_sky) * sun_aureole(EYEDIR, disc_cloud_occlusion ? disc_dir : sun_dir) * smoothstep(0.0, 0.035, EYEDIR.y);
 	}
 	float density = 0.0;
 	float cirrus_amount = 0.0;
@@ -352,10 +356,10 @@ void sky() {
 	}
 	// The directional light already supplies the direct solar image in the lighting trial.
 	if (AT_CUBEMAP_PASS && omit_solar_disc_in_ibl) {
-		disc_shape = 0.0;
+		disc_shape *= 1.0 - column_weight;
 	}
 	// Mie scattering in the integrated sky already includes the aureole.
-	float halo = integrated_sky ? 0.0 : exp(-ang * 18.0) * 0.35;
+	float halo = integrated_sky == 1.0 ? 0.0 : exp(-ang * 18.0) * 0.35 * (1.0 - integrated_sky);
 	vec3 solar = (sun_lin / PI) * (halo + 4.0 * disc_shape);
 	if (disc_cloud_occlusion) {
 		// Estimated optical thickness; use the same density as the visible deck.
@@ -364,7 +368,7 @@ void sky() {
 	col += solar * sun_disc;
 	if (AT_CUBEMAP_PASS && field_hemisphere && elevation_sine < 0.0) {
 		// Blend across the first five degrees below the horizon. Forward+ owns the BRDF horizon factor.
-		col = mix(col, field_radiance, smoothstep(0.0, 0.08716, -elevation_sine));
+		col = mix(col, field_radiance, column_weight * smoothstep(0.0, 0.08716, -elevation_sine));
 	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	COLOR = encode_for_engine(col);
