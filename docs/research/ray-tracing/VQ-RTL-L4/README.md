@@ -56,3 +56,11 @@ Uranio ran the 08:00 level Stik at 1920×1080, 4× MSAA on the RTX 3060 Ti. Both
 The planar interval starts with the active 960×540 child and includes the gap before the main viewport. The traced interval covers the main viewport alone. Its planar material was inactive and the static probe remained available. Each paired change subtracts the planar time at the same draw index before computing percentiles. Tracing lowered the median but lost at the paired p95 in all rounds. Keep both fallbacks.
 
 Engine peak video allocation fell by 60.85 MiB. Device samples at 0.5 s peaked at 1,989 MiB for every process. Each log carried eight `OpVectorExtractDynamic` notices. This isolates the viewport change with lighting enabled. Work outside the tagged intervals, total cost over Off, shoreline motion and live switching still need separate evidence.
+
+## Moving target
+
+[Measurements](motion.json) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#moving-lake-target)
+
+On Uranio at 08:00 with 1080p 4× and Vulkan validation, move the off-screen Stik through 13 horizontal positions at scripted wave times 1/60 s apart. The reflected silhouette travelled from x = 342.881 to 921.560 in the crop. Its centre advanced on every step. The matching 2.5 m reach control changed 4,206 to 4,873 pixels relative to 100 m. No change exceeded three code values outside the solid-hit mask. Zero to 68 masked pixels were below the change threshold at each pose.
+
+All 45 first crops matched their third draws exactly. Seeking to the start and midpoint reproduced the PNGs in all arms. Disabling water rays changed 78,741 pixels at 100 m and 79,686 at 2.5 m on the first draw. Restoring rays reproduced the original crop immediately in both arms. No black pixels appeared during the 12 switch draws. The test switches between rays and the static probe, with no planar pass. This checks scripted poses and a fixed camera. It cannot establish shoreline stability or live flight timing.

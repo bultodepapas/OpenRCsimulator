@@ -1,0 +1,380 @@
+{
+  "setup": {
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "arguments": [
+      "--capture",
+      "--scripted",
+      "--t=1.5",
+      "--aircraft=jensen-das-ugly-stik-60",
+      "--lake_target=level",
+      "--engine_shadows",
+      "--time-of-day=08:00",
+      "--rt=full",
+      "--rt_quality=high",
+      "--rt_field=on",
+      "--rt_apertures=on"
+    ]
+  },
+  "arms": [
+    {
+      "flags": 3389128,
+      "reach": 100,
+      "started": "2026-12-14T00:08:56Z",
+      "result_sha256": "57d93f49775280921758ad59f9e08cafdb3d45310dcd5b02c8e10e743f89ffb3"
+    },
+    {
+      "flags": 3405512,
+      "reach": 100,
+      "started": "2026-12-14T00:09:30Z",
+      "result_sha256": "ef2e9d87fd69915ce253ec8efbda8923e5f3b0ed9a6584ee96e50dca62751ab1"
+    },
+    {
+      "flags": 3389128,
+      "reach": 2.5,
+      "started": "2026-12-14T00:09:57Z",
+      "result_sha256": "ea82ff412eab9bcd8e4121e88a858bb7bfa5efa342fef20af6c13ddbab2c86ff"
+    }
+  ],
+  "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    0,
+    6
+  ],
+  "frames": [
+    {
+      "hits": 4879,
+      "centre_x": 342.881,
+      "changed": 4873,
+      "outside": 0,
+      "missed": 6,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4820,
+      "centre_x": 393.083,
+      "changed": 4812,
+      "outside": 0,
+      "missed": 8,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4768,
+      "centre_x": 442.749,
+      "changed": 4718,
+      "outside": 0,
+      "missed": 50,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4721,
+      "centre_x": 491.902,
+      "changed": 4721,
+      "outside": 0,
+      "missed": 0,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4679,
+      "centre_x": 540.869,
+      "changed": 4679,
+      "outside": 0,
+      "missed": 0,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4610,
+      "centre_x": 589.402,
+      "changed": 4562,
+      "outside": 0,
+      "missed": 48,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4560,
+      "centre_x": 637.891,
+      "changed": 4521,
+      "outside": 0,
+      "missed": 39,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4492,
+      "centre_x": 685.844,
+      "changed": 4488,
+      "outside": 0,
+      "missed": 4,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4465,
+      "centre_x": 733.34,
+      "changed": 4418,
+      "outside": 0,
+      "missed": 47,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4406,
+      "centre_x": 780.901,
+      "changed": 4404,
+      "outside": 0,
+      "missed": 2,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4345,
+      "centre_x": 828.061,
+      "changed": 4328,
+      "outside": 0,
+      "missed": 17,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4274,
+      "centre_x": 874.701,
+      "changed": 4206,
+      "outside": 0,
+      "missed": 68,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4232,
+      "centre_x": 921.56,
+      "changed": 4224,
+      "outside": 0,
+      "missed": 8,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4879,
+      "centre_x": 342.881,
+      "changed": 4873,
+      "outside": 0,
+      "missed": 6,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "hits": 4560,
+      "centre_x": 637.891,
+      "changed": 4521,
+      "outside": 0,
+      "missed": 39,
+      "vs_held": [
+        0,
+        0,
+        0
+      ],
+      "exact": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "switches": [
+    [
+      {
+        "vs_lake": 78741,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 78741,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 78741,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 78741,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 78741,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 78741,
+        "black": 0
+      }
+    ],
+    [
+      {
+        "vs_lake": 79686,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 79686,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 79686,
+        "vs_first_probe": 0,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 79686,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 79686,
+        "black": 0
+      },
+      {
+        "vs_lake": 0,
+        "vs_first_probe": 79686,
+        "black": 0
+      }
+    ]
+  ]
+}

@@ -210,6 +210,16 @@ For the [off-screen aircraft](../../../../docs/research/ray-tracing/VQ-RTL-L4/RE
 
 Compare 2.5 m and 100 m, flags 49352 for the hit classes and `--lake_target=knife_left` for a bank. Use flags 200 with zero specular samples for the probe and repeat with `OPENRC_LAKE_REFLECTIONS=planar` on High. Check the active capture size in the manifest. For the overhead view replace the lake target with `--look_alt=40 --look_az=51.45 --look_el=-13.0`.
 
+### Moving lake target
+
+Stage [the L4 sweep](l4_motion_probe.gd) under `res://realism/` in the imported Club app. Use the [active planar timing](#active-planar-timestamps) 1080p **traced** configuration with the guarded fixture runner, Vulkan validation, fixed pits seed and separate output directories. Leave planar disabled throughout.
+
+1. Use 100 m reach and flags 3389128.
+2. Use 100 m and flags 3405512 for the first-hit display. Expect the engine to add bit 2.
+3. Use 2.5 m and flags 3389128.
+
+Run `python3 l4_motion.py LIT CLASSES SHORT` with NumPy and Pillow. Each saved crop covers (320, 280) through (1600, 800) exclusive. Check same-pose hashes and the [still thresholds](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#club-lake). Compare the first and third draws at each step. The Stik moves by 0.5 m per 1/60 s of scripted wave time and then seeks to steps 0 and 6. Check the three probe draws and three restored draws at the final pose independently for black pixels and delayed transitions. This is a scripted motion and withdrawal test with readbacks.
+
 ## Solar disc
 
 Apply [S1](s1-solar-disc.patch) after L4. Copy [the disc probe](s1_disc_probe.gd) next to L2. Run the admitted Vulkan fixture at 1920×1080 and check all 16 comparisons. Compare 100_disabled.png to 100_raw.png and 100_return.png to 100_spatial.png. Run preflight.py for the independent quadrature and analytic visibility. [Results](../../../../docs/research/ray-tracing/VQ-RTL-S1/README.md)
