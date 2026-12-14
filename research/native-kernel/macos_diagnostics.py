@@ -451,7 +451,7 @@ def run(args: argparse.Namespace) -> dict:
                "mode": args.mode, "status": "failed", "scripts": scripts, "runs": {},
                "scope": "Only nk_kernel.cpp and inline code compiled into that translation unit are instrumented; "
                         "the Godot executable and prebuilt godot-cpp archive are uninstrumented.",
-               "archive_scope": "Retained archives are hashed before/after; their bytes are not bound by the candidate receipt."}
+               "archive_scope": "Retained archives and binding objects are hashed before and after the probe. The candidate receipt does not bind their bytes."}
     if domain_guard:
         summary["domain_guard"] = {"requested": True, "covered": False}
     diagnostic_before = None
@@ -532,11 +532,11 @@ def run(args: argparse.Namespace) -> dict:
             extra = sanitizer_compile_flags(args.mode, control=control)
             compile_args, old_obj = helper.compile_command(selected[0], Path(toolchain["compiler"]), work,
                                                             source, copied, obj, HERE / "src", extra)
-            link_args, archives = helper.link_command(built["link_command"], Path(toolchain["compiler"]), work,
+            link_args, retained = helper.link_command(built["link_command"], Path(toolchain["compiler"]), work,
                                                        old_obj, obj, library)
             link_args.extend(sanitizer_flags(args.mode))
             current = {str(path): helper._sha(path) for path in
-                       [source, old_obj, database, root / "build-receipt.json", *archives,
+                       [source, old_obj, database, root / "build-receipt.json", *retained,
                         *([guard_script] if domain_guard else [])]}
             if inputs is None: inputs = current
             if inputs != current:

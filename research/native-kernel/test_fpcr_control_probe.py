@@ -81,13 +81,21 @@ class ControlProbeTests(unittest.TestCase):
                     "-fvisibility=hidden", "-fno-lto", "-isysroot", "/sdk", "-mmacosx-version-min=11.0",
                     "-Wl,-install_name,@rpath/libopenrc_native_kernel.dylib", "-shared", "lib/obj/nk_kernel.o",
                     "dependencies/godot-cpp/bin/libgodot-cpp.a"]
+        bindings = ["lib/obj/nk_ambient_binding.cpp.macos.template_release.arm64.o",
+                    "lib/obj/nk_fireflies_binding.cpp.macos.template_release.arm64.o"]
+        for binding in bindings:
+            (self.work / binding).touch()
+        original[-1:-1] = bindings
         library = self.out / "libopenrc_native_kernel.dylib"
         command, archives = probe.link_command(original, self.compiler, self.work, self.old_obj,
                                                self.out / "control.o", library)
-        self.assertEqual(archives, [self.archive])
+        self.assertEqual(archives, [self.archive, *(self.work / name for name in bindings)])
+        self.assertEqual(command[-3:-1], bindings)
         self.assertIn(str(library), command)
         self.assertIn(str(self.out / "control.o"), command)
-        for bad in (original + ["-Wl,-map,/tmp/map"], original + ["@response"], original + ["-o", "/tmp/x"]):
+        for bad in (original + [bindings[0]], original + ["lib/obj/unknown.o"],
+                    [arg for arg in original if arg != bindings[1]],
+                    original + ["-Wl,-map,/tmp/map"], original + ["@response"], original + ["-o", "/tmp/x"]):
             with self.subTest(bad=bad[-1]), self.assertRaises(ValueError):
                 probe.link_command(bad, self.compiler, self.work, self.old_obj, self.out / "control.o", library)
 

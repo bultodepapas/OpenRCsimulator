@@ -133,6 +133,17 @@ def link_command(original: list[str], compiler: Path, work: Path, old_obj: Path,
     if not archives or any(not path.is_relative_to((work / "dependencies/godot-cpp/bin").resolve())
                            or not path.is_file() or path.is_symlink() for path in archives):
         raise ValueError("Expected retained godot-cpp archive is missing")
+    # Relink only the kernel. Keep both reviewed presentation objects from
+    # the validated candidate and include them in the before/after hashes.
+    bindings = [f"lib/obj/nk_{name}_binding.cpp.macos.template_release.arm64.o"
+                for name in ("ambient", "fireflies")]
+    retained = []
+    for binding in bindings:
+        path = work / binding
+        if (args.count(binding) != 1 or not path.is_file() or path.is_symlink()
+                or path.resolve().parent != (work / "lib/obj").resolve()):
+            raise ValueError(f"Expected one retained binding object: {binding}")
+        retained.append(path)
     # Only the observed linker shape is admitted; no response files, map files,
     # or alternate output-producing linker options can escape the new directory.
     value_options = {"-o", "-arch", "-isysroot"}
@@ -142,12 +153,12 @@ def link_command(original: list[str], compiler: Path, work: Path, old_obj: Path,
     while i < len(args):
         if args[i] in value_options:
             i += 2
-        elif args[i] in flags or i == objects[0] or args[i].endswith(".a"):
+        elif args[i] in flags or i == objects[0] or args[i] in bindings or args[i].endswith(".a"):
             i += 1
         else:
             raise ValueError(f"Unreviewed link argument: {args[i]}")
     args[output_index], args[objects[0]] = str(library), str(obj)
-    return args, archives
+    return args, [*archives, *retained]
 
 
 def control_result(result: dict, checked: dict, log: str) -> dict:
@@ -229,9 +240,9 @@ def run(args: argparse.Namespace) -> dict:
         output.write(mutated_source(source.read_text(encoding="utf-8")))
     compile_args, old_obj = compile_command(selected[0], Path(toolchain["compiler"]), work, source,
                                             copied, obj, HERE / "src")
-    link_args, archives = link_command(built["link_command"], Path(toolchain["compiler"]), work,
+    link_args, retained = link_command(built["link_command"], Path(toolchain["compiler"]), work,
                                       old_obj, obj, library)
-    inputs = {str(path): _sha(path) for path in [source, old_obj, database_path, root / "build-receipt.json", *archives]}
+    inputs = {str(path): _sha(path) for path in [source, old_obj, database_path, root / "build-receipt.json", *retained]}
     env = mac.clean_build_environment(Path(toolchain["compiler"]), Path(toolchain["sdk_path"]))
     env["CC"] = toolchain["c_compiler"]
     _run_to_log(compile_args, work, env, out / "compile.log", args.timeout)
@@ -273,7 +284,7 @@ def run(args: argparse.Namespace) -> dict:
                "candidate_build_receipt_sha256": inputs[str(root / "build-receipt.json")],
                "candidate_binary_sha256": built["binary_sha256"], "engine_sha256": engine["sha256"],
                "project": str(project), "project_inventory": project_proof, "input_sha256": inputs,
-               "archive_scope": "Retained archives were hashed before/after; the candidate receipt does not bind their bytes.",
+               "archive_scope": "Retained archives and binding objects were hashed before and after the probe. The candidate receipt does not bind their bytes.",
                "mutated_source_sha256": _sha(copied), "object_sha256": _sha(obj),
                "diagnostic_binary_sha256": _sha(library), "descriptor_sha256": _sha(descriptor),
                "oracle_sha256": _sha(HERE / "oracle.gd"), "script_sha256": _sha(Path(__file__)),
