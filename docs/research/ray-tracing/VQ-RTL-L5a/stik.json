@@ -1,0 +1,1185 @@
+{
+  "app": "a8b088cba",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "physics": "native",
+  "regressions": {
+    "vr-room2": {
+      "checks": 10,
+      "sha256": "87188bea496b3090b3880f312bd13b7ea543ac498f2e0a35dffcfd945a80ff30",
+      "started": "2026-12-14T01:06:54Z"
+    },
+    "vr-pavilion2": {
+      "checks": 8,
+      "sha256": "b5e82d17f312b63323bb30dc817f6ff91dc8bfe49192b44c2380c9bd0a5e7f07",
+      "started": "2026-12-14T01:07:02Z"
+    },
+    "vr-scroll2": {
+      "checks": 9,
+      "sha256": "df35c43e7df3973f77d08b479d34328e74d8e6c5d98521a04d910c2b0420f5b6",
+      "started": "2026-12-14T01:06:58Z"
+    },
+    "vr-bounce2": {
+      "checks": 6,
+      "sha256": "2f85c02032767419ae8df568b66863aa66453e37a9715ae5c69e37473cfea63f",
+      "started": "2026-12-14T01:07:05Z"
+    }
+  },
+  "airborne": {
+    "setup": {
+      "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+      "device": "NVIDIA GeForce RTX 3060 Ti",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "source_sha256": "0b037e69d89ab91cd9f1cda09ba957f586b9d9623f62ffe8e0dbaf430f7e5d79",
+      "start": "airborne",
+      "liftoff_tick": -1,
+      "driver": "620.70.10",
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--weather=calm",
+        "--alt=12",
+        "--view=chase",
+        "--engine_shadows",
+        "--time-of-day=12:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined"
+      ]
+    },
+    "control": {
+      "started": "2026-12-14T00:51:12Z",
+      "report": "038168ef3a7c4fd1616fb55ac8e10749b1197b59181bb6aee6e779f1cc6602d4",
+      "log": "45393217316eab0a080403db8c698a7d4527257b9040e6368761b6b235a10c47"
+    },
+    "images": [
+      "6fc87ce710c584fd269ee684288465a3f9fda31f6fea1273ee4d18d56282542d",
+      "b9631c7ac78ae47dd52a1d5ad0df27700d7070e32c6eb31fab014e2f001f9fc9",
+      "934b006923917f72d848d45083bf1846fa35e61f2d769321f3f0d7d0b69f2cd7",
+      "1c8c10b8fc9c2ef7c21a74538666f96a8908c132a9a130e90d1fd6f6f2795d71",
+      "947d1674e2bc68f222a576f4db366b9bc6eb5e906e87dd2002dca40e26fce057"
+    ],
+    "holds": [],
+    "reuse": {
+      "started": "2026-12-14T00:53:26Z",
+      "report": "936f27c33a7216c971957f5cdd11bac56685fc78701ad6eb56bf09bbbd50d6ec",
+      "log": "e783cafd5830b39a91a7938c125b5b3b25952e799da90f9118eb5319f220ca09",
+      "changed_images": {},
+      "draws": 121,
+      "oldest_s": 0.483333333,
+      "updates": 15872,
+      "invalidated": 0,
+      "peak_resident": 4060,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000496245,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000214716,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.943133012,
+          "current_fraction": 0.976424677,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.002717018,
+          "current_rms": 0.001771986,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.005039888
+        },
+        "pilot_up_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.002741552,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000422078,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.956609666,
+          "current_fraction": 0.980281079,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.005252717,
+          "current_rms": 0.004967953,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.006822263
+        },
+        "aircraft_up_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.019599742,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.247645663,
+          "current_fraction": 0.247645663,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 1.089e-06,
+          "current_rms": 1.089e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 6.93e-07
+        },
+        "aircraft_down_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.023285217,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.121026418,
+          "current_fraction": 0.125846675,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.001954026,
+          "current_rms": 0.001941004,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.001831127
+        },
+        "aircraft_up_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.019331379,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.247645663,
+          "current_fraction": 0.247645663,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 1.078e-06,
+          "current_rms": 1.078e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 6.86e-07
+        },
+        "aircraft_down_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.022574537,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.128754237,
+          "current_fraction": 0.133750721,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.001933018,
+          "current_rms": 0.001922288,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.001807079
+        }
+      }
+    },
+    "swept": {
+      "started": "2026-12-14T01:01:11Z",
+      "report": "48c3e3d94bd6ea7faad30deec08df53b7a865ee90fcfa0eb2fb21cc63c2c031e",
+      "log": "63686b67c72fbf53f439424f0b7de832c75cd2bb651ee58ef29de3f2a488ed16",
+      "changed_images": {},
+      "draws": 121,
+      "oldest_s": 0.483333333,
+      "updates": 15872,
+      "invalidated": 962,
+      "peak_resident": 3942,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000496245,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000214716,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.942265794,
+          "current_fraction": 0.975571041,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.002719768,
+          "current_rms": 0.001775251,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.005041792
+        },
+        "pilot_up_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.002741552,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000422078,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.95547614,
+          "current_fraction": 0.979236026,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.005256627,
+          "current_rms": 0.004971497,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.006821234
+        },
+        "aircraft_up_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.020542647,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.110704233,
+          "current_fraction": 0.247645663,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 4.24e-07,
+          "current_rms": 1.147e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 1.67e-07
+        },
+        "aircraft_down_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.0201493,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.096186483,
+          "current_fraction": 0.118892249,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.002177369,
+          "current_rms": 0.001785222,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.002128202
+        },
+        "aircraft_up_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.019542097,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.241296455,
+          "current_fraction": 0.247645663,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 1.025e-06,
+          "current_rms": 1.099e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 6.46e-07
+        },
+        "aircraft_down_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.022072095,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.120137846,
+          "current_fraction": 0.125101988,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.001908281,
+          "current_rms": 0.00187504,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.001852664
+        }
+      },
+      "secondary_drift": {}
+    },
+    "ground": {
+      "started": "2026-12-14T01:00:24Z",
+      "report": "806dd9bd4696c82cbe44ec0374f88e44ce82f5ab60d404e3999b8fb5c33c6916",
+      "log": "a8251b601b602d15bd4541fd2278590cd0be8f8a563a90539ecbe1e16b4bcc00",
+      "changed_images": {},
+      "draws": 121,
+      "oldest_s": 0.483333333,
+      "updates": 15872,
+      "invalidated": 962,
+      "peak_resident": 3947,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000496245,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_1m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000214716,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.94203655,
+          "current_fraction": 0.97530524,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.00271965,
+          "current_rms": 0.001774905,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.005043025
+        },
+        "pilot_up_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.002741552,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000503781,
+          "open_hit_rms": 4.7149e-05,
+          "prior_rms": 4.7149e-05,
+          "current_rms": 4.7149e-05,
+          "reference_delta": 2.238e-06,
+          "mean_absolute_ray_error": 4.7149e-05
+        },
+        "pilot_down_2m": {
+          "valid": 121,
+          "direct_fallback": 0,
+          "direct_rms": 0.000422078,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.95540861,
+          "current_fraction": 0.979168497,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.081084303,
+          "open_hit_rms": 0.010546298,
+          "prior_rms": 0.005256799,
+          "current_rms": 0.004971673,
+          "reference_delta": 6.929e-05,
+          "mean_absolute_ray_error": 0.006821556
+        },
+        "aircraft_up_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.020542647,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.110704233,
+          "current_fraction": 0.247645663,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 4.24e-07,
+          "current_rms": 1.147e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 1.67e-07
+        },
+        "aircraft_down_1m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.0201528,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.139899127,
+          "current_fraction": 0.160297448,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.002185265,
+          "current_rms": 0.001790606,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.002117486
+        },
+        "aircraft_up_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.019542065,
+          "hit_weight": 0.0026645,
+          "unresolved_weight": 0.00053977,
+          "unresolved_hit_fraction": 0.202578406,
+          "prior_fraction": 0.241900319,
+          "current_fraction": 0.248249526,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000525397,
+          "open_hit_rms": 6.4e-08,
+          "prior_rms": 1.025e-06,
+          "current_rms": 1.099e-06,
+          "reference_delta": 4.5e-08,
+          "mean_absolute_ray_error": 6.46e-07
+        },
+        "aircraft_down_2m": {
+          "valid": 117,
+          "direct_fallback": 0,
+          "direct_rms": 0.022072215,
+          "hit_weight": 0.817321446,
+          "unresolved_weight": 0.020915964,
+          "unresolved_hit_fraction": 0.025590867,
+          "prior_fraction": 0.578911916,
+          "current_fraction": 0.587836408,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.090181024,
+          "open_hit_rms": 0.002498309,
+          "prior_rms": 0.001880355,
+          "current_rms": 0.001846485,
+          "reference_delta": 5.8447e-05,
+          "mean_absolute_ray_error": 0.001865387
+        }
+      },
+      "secondary_drift": {}
+    },
+    "display_identical": true,
+    "comparison_valid": true
+  },
+  "runway": {
+    "setup": {
+      "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+      "device": "NVIDIA GeForce RTX 3060 Ti",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "source_sha256": "affce6a8b33c192994ea1707a34e0546efe9e8fe0cea32f78a4d8ff9da835968",
+      "start": "runway",
+      "liftoff_tick": 687,
+      "driver": "620.70.10",
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--start=runway",
+        "--view=chase",
+        "--weather=calm",
+        "--engine_shadows",
+        "--time-of-day=08:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined"
+      ]
+    },
+    "control": {
+      "started": "2026-12-14T00:59:16Z",
+      "report": "0e41db287f17e30b910b6cb1c98823247f3e2cf659fd21ecec5c1f0e4fab71fb",
+      "log": "9cf65f01da3065ba7bfea12924e7015981218d755ca9d9461343ff701e64067a"
+    },
+    "images": [
+      "2dbffdcf3c629aabcca8ef1ba04a67b791bcbad379ed9ba08298f9af453347d7",
+      "e7893c5542f323e4b44e5d0e20c96608021b68226fa4c200233516fadd3355e8",
+      "8947353da140c436b2ddd2c2a15894577cc417fe9afd28af5934698e7a5ca882",
+      "f6314914dfe27f897bf318c3b106216ea77715d75b45b7d2b9c78c7731e269a5",
+      "5d61d06b41a71e09c5f8ce2878c83308214507786ee525dd491e125e29d642ca",
+      "6c60d3ca2e95a5dbc00135c4065f5ad49cdc15f9095701f8e19bf4a0708cd434",
+      "5f899cbd8433175ef2a213118217253d0a3e5f1f715f3ced7f19489c1382c85a",
+      "d16d6ea9e36dfb6f72b2f0a7988c6047d5ab7c38839b1fe626993cea51fff245",
+      "ef88c5003f2be029514d6d115c2370abd703e5d08500a7eedcd83fafa3598dbe"
+    ],
+    "holds": [
+      {
+        "identical": false,
+        "sha256": "e7adf91634b38355e2fd2892b893582cbd84987ea2ea64dd11383badb544d2cb",
+        "tick": 240
+      },
+      {
+        "identical": false,
+        "sha256": "171c1edaff2858ed39e7afd087d235f88808ec4a2af6ff2c2f2086267ef5efb6",
+        "tick": 960
+      }
+    ],
+    "reuse": {
+      "started": "2026-12-14T01:05:41Z",
+      "report": "1594b97c60ed51474fcbd42473356673def359946f31a13bf32454c28e5701f8",
+      "log": "0afe8f981726cdcb3b7e3e84bf137c6610e48921932039750615198908029812",
+      "changed_images": {
+        "240.png": {
+          "pixels": 2,
+          "peak": 1,
+          "sha256": "2cc2cd3837c59baa18b206d0488c1a9481627a7f7180564dc25137fdc602e020"
+        },
+        "360.png": {
+          "pixels": 14,
+          "peak": 1,
+          "sha256": "22149ef3b02e848e96a01d385d27ef308815596db89a7743e19d1c055e93921b"
+        },
+        "480.png": {
+          "pixels": 45,
+          "peak": 56,
+          "sha256": "1937a21adbfa765843d63c0dc95687dcbaed1a51b4e8237a6fd513259676b42d"
+        },
+        "600.png": {
+          "pixels": 42,
+          "peak": 20,
+          "sha256": "f0f32772f08af4c3fa4e2f07abefa5ab2030c646477d62cf9e0dea78f45ce317"
+        },
+        "held_240.png": {
+          "pixels": 62,
+          "peak": 74,
+          "sha256": "e3fbe92e70f3368e27e501f71c372fb43edae30355aa6f82ecfb0e73accb44ac"
+        }
+      },
+      "draws": 241,
+      "oldest_s": 0.483333333,
+      "updates": 31232,
+      "invalidated": 0,
+      "peak_resident": 4224,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.00233095,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000315366,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.951987913,
+          "current_fraction": 0.977540668,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.001909817,
+          "current_rms": 0.000475981,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.004749956
+        },
+        "pilot_up_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000618524,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.001500659,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.970151478,
+          "current_fraction": 0.981935537,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.00376042,
+          "current_rms": 0.003452768,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.005089764
+        },
+        "aircraft_up_1m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026421885,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.304518004,
+          "current_fraction": 0.30549719,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 6.312e-06,
+          "current_rms": 6.312e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 3.478e-06
+        },
+        "aircraft_down_1m": {
+          "valid": 241,
+          "direct_fallback": 72,
+          "direct_rms": 0.148237669,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017798611,
+          "unresolved_hit_fraction": 0.01795185,
+          "prior_fraction": 0.970185943,
+          "current_fraction": 0.979673435,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.05341332,
+          "open_hit_rms": 0.030301715,
+          "prior_rms": 0.028909783,
+          "current_rms": 0.028547354,
+          "reference_delta": 0.000156406,
+          "mean_absolute_ray_error": 0.026593703
+        },
+        "aircraft_up_2m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026593921,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.444416338,
+          "current_fraction": 0.445395523,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 6.465e-06,
+          "current_rms": 6.465e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 3.508e-06
+        },
+        "aircraft_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.003465326,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017798611,
+          "unresolved_hit_fraction": 0.01795185,
+          "prior_fraction": 0.972859943,
+          "current_fraction": 0.982282097,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.05341332,
+          "open_hit_rms": 0.030301715,
+          "prior_rms": 0.029627757,
+          "current_rms": 0.029575464,
+          "reference_delta": 0.000156406,
+          "mean_absolute_ray_error": 0.027301332
+        }
+      }
+    },
+    "swept": {
+      "started": "2026-12-14T01:07:10Z",
+      "report": "51901d10f34f2fab55ec459a4ff4f6038a9e7f38b5a17c3ae3f1c7496c79f09b",
+      "log": "0278b5f90871816da6569d8bce8ba822df871fe9582585cf76b1a6510c2c2b8f",
+      "changed_images": {
+        "120.png": {
+          "pixels": 5,
+          "peak": 1,
+          "sha256": "bac4a3cdfdd5362813ec84b03335a6b06b67292c45a0c0e273d92d672fa3fbd7"
+        },
+        "240.png": {
+          "pixels": 3,
+          "peak": 2,
+          "sha256": "8280633f7ba0b783f2d2f510addccce9c12957c76f66cd0aa0d666217be33bc9"
+        },
+        "360.png": {
+          "pixels": 44,
+          "peak": 7,
+          "sha256": "5a1a1556eac7082a554e84fed330cd5d3ba6eeaed13007cde7c33bc8499f9afd"
+        },
+        "480.png": {
+          "pixels": 52,
+          "peak": 56,
+          "sha256": "20dd2c9a2a5368d69b3e1580cab147934b034be6da0564f58631ee245f02655e"
+        },
+        "600.png": {
+          "pixels": 2,
+          "peak": 18,
+          "sha256": "3d4699189b46af14dd0d41f956fd03ea366e4d9a24ccaf58b9836dcc37d89142"
+        },
+        "held_240.png": {
+          "pixels": 27,
+          "peak": 4,
+          "sha256": "4cb78ce0eb89ed0f6b8841abd2563ce3eaef086f7cf35aed89b8e670aa30ebc3"
+        }
+      },
+      "draws": 241,
+      "oldest_s": 0.483333333,
+      "updates": 31232,
+      "invalidated": 1238,
+      "peak_resident": 4108,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.00233095,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000315366,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.951541926,
+          "current_fraction": 0.977143499,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.001910484,
+          "current_rms": 0.00047766,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.004750193
+        },
+        "pilot_up_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000618524,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.001500659,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.969643735,
+          "current_fraction": 0.981452777,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.00375899,
+          "current_rms": 0.003451194,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.005092562
+        },
+        "aircraft_up_1m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026097926,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.26609384,
+          "current_fraction": 0.304748992,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 5.448e-06,
+          "current_rms": 6.155e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 2.567e-06
+        },
+        "aircraft_down_1m": {
+          "valid": 241,
+          "direct_fallback": 58,
+          "direct_rms": 0.133129663,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017864706,
+          "unresolved_hit_fraction": 0.018018514,
+          "prior_fraction": 0.460191008,
+          "current_fraction": 0.978938952,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.053413259,
+          "open_hit_rms": 0.030299794,
+          "prior_rms": 0.030302931,
+          "current_rms": 0.022597992,
+          "reference_delta": 0.000156069,
+          "mean_absolute_ray_error": 0.028486866
+        },
+        "aircraft_up_2m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026289879,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.425655229,
+          "current_fraction": 0.425655229,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 6.13e-06,
+          "current_rms": 6.117e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 3.499e-06
+        },
+        "aircraft_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.003363033,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017864706,
+          "unresolved_hit_fraction": 0.018018514,
+          "prior_fraction": 0.959664128,
+          "current_fraction": 0.981591283,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.053413259,
+          "open_hit_rms": 0.030299794,
+          "prior_rms": 0.030178262,
+          "current_rms": 0.029406491,
+          "reference_delta": 0.000156069,
+          "mean_absolute_ray_error": 0.027813837
+        }
+      },
+      "secondary_drift": {
+        "open": {
+          "count": 326,
+          "peak": 0.000453331
+        },
+        "reference": {
+          "count": 324,
+          "peak": 2.3321e-05
+        },
+        "coarse": {
+          "count": 328,
+          "peak": 2.1963e-05
+        },
+        "faces": {
+          "count": 54,
+          "peak": 0.008947714
+        }
+      }
+    },
+    "ground": {
+      "started": "2026-12-14T01:03:03Z",
+      "report": "242bb59e4e514d1b21ad821502d6b4c6d0ee0249579d9aa3b664f40dc88733f7",
+      "log": "2da6ff238d167bae4a304bfb80ba696acb2e23f56f95c69bea64c32b6564931e",
+      "changed_images": {
+        "120.png": {
+          "pixels": 6,
+          "peak": 1,
+          "sha256": "d369ad85163bad4b9ab9706afba2b0723dd3a3a34dfc3d1c3bf0995465695de7"
+        },
+        "240.png": {
+          "pixels": 17,
+          "peak": 74,
+          "sha256": "3c0a2f9930f009ff6124a6b9a39183704901103085071b393a6f057c40e698c8"
+        },
+        "360.png": {
+          "pixels": 28,
+          "peak": 2,
+          "sha256": "4d6448c489b14a1a267311866689e8db9482083ead8f990d4fd3a740b26fde56"
+        },
+        "480.png": {
+          "pixels": 57,
+          "peak": 56,
+          "sha256": "db6ba7f813aaa6a6c29b0105c084032c8e9db3798c667cc061499597c76157ab"
+        },
+        "600.png": {
+          "pixels": 3,
+          "peak": 1,
+          "sha256": "246c0ca976abbca3aabd85d1610a703729c83d42c219f66eb219d55836fd3f1f"
+        },
+        "held_240.png": {
+          "pixels": 57,
+          "peak": 59,
+          "sha256": "0d8cd2d5ee1a2b0f0e11819306f31b603ab0b91970a21cf2969bfad985255eb3"
+        }
+      },
+      "draws": 241,
+      "oldest_s": 0.483333333,
+      "updates": 31232,
+      "invalidated": 1238,
+      "peak_resident": 4108,
+      "reflection_only": [
+        1
+      ],
+      "cards": {
+        "pilot_up_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.00233095,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_1m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000315366,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.951541926,
+          "current_fraction": 0.977143499,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.001910484,
+          "current_rms": 0.00047766,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.004750193
+        },
+        "pilot_up_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.000618524,
+          "hit_weight": 0.000854492,
+          "unresolved_weight": 0.0,
+          "unresolved_hit_fraction": 0.0,
+          "prior_fraction": 0.0,
+          "current_fraction": 0.0,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.00036817,
+          "open_hit_rms": 4.8881e-05,
+          "prior_rms": 4.8881e-05,
+          "current_rms": 4.8881e-05,
+          "reference_delta": 2.188e-06,
+          "mean_absolute_ray_error": 4.8881e-05
+        },
+        "pilot_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.001500659,
+          "hit_weight": 0.998092651,
+          "unresolved_weight": 0.004623413,
+          "unresolved_hit_fraction": 0.004632248,
+          "prior_fraction": 0.969643735,
+          "current_fraction": 0.981452777,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.057661819,
+          "open_hit_rms": 0.009785816,
+          "prior_rms": 0.00375899,
+          "current_rms": 0.003451194,
+          "reference_delta": 3.7394e-05,
+          "mean_absolute_ray_error": 0.005092562
+        },
+        "aircraft_up_1m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026097926,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.26609384,
+          "current_fraction": 0.304748992,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 5.448e-06,
+          "current_rms": 6.155e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 2.567e-06
+        },
+        "aircraft_down_1m": {
+          "valid": 241,
+          "direct_fallback": 58,
+          "direct_rms": 0.133129663,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017912036,
+          "unresolved_hit_fraction": 0.018066252,
+          "prior_fraction": 0.461519727,
+          "current_fraction": 0.980264099,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.053413442,
+          "open_hit_rms": 0.030301945,
+          "prior_rms": 0.030305001,
+          "current_rms": 0.022601192,
+          "reference_delta": 0.000156109,
+          "mean_absolute_ray_error": 0.028489268
+        },
+        "aircraft_up_2m": {
+          "valid": 240,
+          "direct_fallback": 0,
+          "direct_rms": 0.026289879,
+          "hit_weight": 0.003226705,
+          "unresolved_weight": 0.000751768,
+          "unresolved_hit_fraction": 0.232983103,
+          "prior_fraction": 0.42476978,
+          "current_fraction": 0.42476978,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.000326777,
+          "open_hit_rms": 4.353e-06,
+          "prior_rms": 6.128e-06,
+          "current_rms": 6.115e-06,
+          "reference_delta": 6.09e-07,
+          "mean_absolute_ray_error": 3.498e-06
+        },
+        "aircraft_down_2m": {
+          "valid": 241,
+          "direct_fallback": 0,
+          "direct_rms": 0.003363033,
+          "hit_weight": 0.99146389,
+          "unresolved_weight": 0.017912036,
+          "unresolved_hit_fraction": 0.018066252,
+          "prior_fraction": 0.962115501,
+          "current_fraction": 0.984121978,
+          "default_grey_weight": 0.0,
+          "black_hit_rms": 0.053413442,
+          "open_hit_rms": 0.030301945,
+          "prior_rms": 0.030180942,
+          "current_rms": 0.029409224,
+          "reference_delta": 0.000156109,
+          "mean_absolute_ray_error": 0.027817452
+        }
+      },
+      "secondary_drift": {
+        "open": {
+          "count": 324,
+          "peak": 0.00030528
+        },
+        "reference": {
+          "count": 328,
+          "peak": 0.000140431
+        },
+        "coarse": {
+          "count": 322,
+          "peak": 0.000132371
+        },
+        "faces": {
+          "count": 74,
+          "peak": 0.00931953
+        }
+      }
+    },
+    "display_identical": false,
+    "comparison_valid": false
+  }
+}
