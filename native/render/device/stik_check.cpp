@@ -72,13 +72,16 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double x = p.role>7 ? p.x : double(p.x)*view.heading;
         const double zWorld = p.role>7 ? p.z : double(p.z)*view.heading + view.travel;
         const double y = p.role>7 ? p.y : double(p.y) + view.lift;
-        double u = x*double(view.light_y) - y*view.light_x;
-        double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
-        if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1 ||
-            (fixture.landing.empty() && !view.altitude ? y <= 0 :
-             !fixture.soft && y + view.altitude < -.01))
+        if (fixture.landing.empty() && !view.altitude ? y <= 0 : !fixture.soft && y + view.altitude < -.01)
             throw std::runtime_error("incomplete Stik coverage");
-        Point q{(1+u)*side/2, (1+zWorld)*side/2, z};
+        Point q{};
+        if (fixture.shadows) {
+            const double u = x*double(view.light_y) - y*view.light_x;
+            const double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
+            if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1)
+                throw std::runtime_error("incomplete Stik coverage");
+            q = {(1+u)*side/2, (1+zWorld)*side/2, z};
+        }
         if (runway) {
             const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
             const double screen=(ground+view.slope*view.altitude)/std::hypot(1.,view.slope);
@@ -331,7 +334,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
             return {x,y,center,6.f,0,1,0,h,slope};
         }
         constexpr float light = .70710678f;
-        if (!fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
+        if (fixture.shadows && !fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
             throw std::runtime_error("incomplete Stik flight map");
         // Ease away from the beam during final approach so the aircraft
         // does not hide its own shadow. Keep both centred during a bounce.
@@ -412,7 +415,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
              std::span<const float> color, const std::filesystem::path& directory,
              std::span<const float> actorDepth) {
     const bool paired = !actorDepth.empty();
-    if ((paired && actorDepth.size()!=side*side) || fieldDepth.size() != side*side || diagnostics.size() != 2*width*height || color.size() != 4*width*height)
+    if (!fixture.shadows && (view.ground || paired || fixture.receive || view.altitude<=0))
+        throw std::runtime_error("invalid unshadowed Stik comparison");
+    if ((paired && actorDepth.size()!=side*side) || fieldDepth.size() != (fixture.shadows ? side*side : 0) || diagnostics.size() != 2*width*height || color.size() != 4*width*height)
         throw std::runtime_error("wrong Stik readback size");
     if (fixture.withdrawn) {
         if (paired || !fixture.indices.empty() || !fixture.surfaces.empty() || !fixture.frames.at(pose).empty() ||
@@ -429,11 +434,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
         return;
     }
-    auto reference = raster(fixture, pose, view, false);
+    auto reference = fixture.shadows ? raster(fixture, pose, view, false) : std::vector<Hit>{};
     const double grid = std::ldexp(1., int(std::min(24u, subpixelBits)));
     const auto camera = raster(fixture, pose, view, true);
     const auto snappedEye = raster(fixture, pose, view, true, grid);
-    const auto snapped = raster(fixture, pose, view, false, grid);
+    const auto snapped = fixture.shadows ? raster(fixture, pose, view, false, grid) : std::vector<Hit>{};
     std::vector<Hit> ground,gridGround;
     unsigned originalErrors=0;
     if (view.ground) {
@@ -593,6 +598,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             for (size_t k = 0; k < 3; ++k)
                 if (std::abs(rgb[k]-albedo[k]*(.22f + .78f*sample[1])) > 1e-5f)
                     throw std::runtime_error("wrong Stik ground color");
+            if (!fixture.shadows) {
+                if (sample[1]!=1) throw std::runtime_error("unexpected runway shadow");
+                continue;
+            }
             const double worldX = view.center + (x+.5-width/2)*view.width/width;
             const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
             const int u = int(std::floor((1+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
@@ -653,7 +662,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     for (size_t r = 0; r < roles; ++r) std::cout << lost[r] << "/" << hits[r] << ",";
     std::cout << '\n';
     // Account for subpixel snapping and ties independently of total silhouette area.
-    if (!hits[5]) throw std::runtime_error("no observable nose strut");
+    if (fixture.shadows && !hits[5]) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
     if (paired && (extraSelf+missingSelf>5+tested/1000 || wrongGround>500 || actorOnly<1000 || fieldOnly<1000 || both<1000))
         throw std::runtime_error("Stik split visibility mismatch");
@@ -677,7 +686,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         throw std::runtime_error("Stik runway projection mismatch");
     if (snappedDiff > 8 || snappedGround > 80)
         throw std::runtime_error("Stik raster mismatch");
-    if (visible < 1000 || blocked < 1000 || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)
+    if (visible < 1000 || (fixture.shadows && blocked < 1000) || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)
         throw std::runtime_error("Stik coverage mismatch");
     if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
 }

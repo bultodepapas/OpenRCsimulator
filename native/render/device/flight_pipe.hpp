@@ -15,7 +15,7 @@ namespace shadows::stik {
 class FlightPipe : private std::streambuf {
     FlightInput feed;
     std::function<void()> pump;
-    const bool direct;
+    const bool direct, shadows;
     unsigned depthSource = 0;
     char chunk[65536];
     std::istream input{this};
@@ -40,8 +40,8 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present)
-        : feed(path, northLight), direct(present) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present, bool enabled)
+        : feed(path, northLight, enabled), direct(present), shadows(enabled) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
@@ -61,7 +61,7 @@ public:
     bool retainsDepth() const { return direct && depthSource && feed.reusesPose(); }
     void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
                   unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
-        const auto writes = retainsDepth() ? 0u : ranges;
+        const auto writes = !shadows || retainsDepth() ? 0u : ranges;
         if ((ranges==0)!=feed.withdrawn() || eyeDraws!=ranges+1 || casterDraws!=writes || groundDraws!=(ground ? writes : 0u))
             throw std::runtime_error("incomplete direct Stik draw");
         if (feed.withdrawn()) depthSource = 0;

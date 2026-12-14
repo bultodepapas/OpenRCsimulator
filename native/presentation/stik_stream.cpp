@@ -138,6 +138,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = kind == "step" || kind == "strike";
         runway = flat;
         held = terminal;
+        model.shadows = shadows;
         model.withdrawn = terminal;
         request = id;
         run = r;
@@ -248,7 +249,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     }
     std::vector<Vertex> initial;
     auto& points = operation ? model.frames.at(0) : initial;
-    auto current = asset.positions(pose, points);
+    auto current = asset.evaluate(pose,points);
+    require(current.has_value()==shadows);
     auto transform = [&](Coord p) {
         const double a = p[0]-cx, h = p[1]-cy, d = p[2]-cz;
         auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
@@ -257,7 +259,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         // approaches. +X points north and +Z east in this diagnostic.
         return northLight ? Coord{-q[2],q[1],q[0]} : q;
     };
-    for (auto& extent : current) extent.box = extent.box.transformed(transform);
+    if (current)
+        for (auto& extent : *current) extent.box = extent.box.transformed(transform);
     for (auto& p : points) {
         const auto q = transform({p.x,p.y,p.z});
         p = {q[0],q[1],q[2],p.role};
@@ -272,8 +275,10 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         model.digest = Asset::digest;
         model.frames.push_back(std::move(initial));
     }
-    model.previous = model.current;
-    model.current = current;
+    if (current) {
+        model.previous = model.current;
+        model.current = *current;
+    }
     model.soft = soft = flexible;
     crosswind = band;
     sites = observed;

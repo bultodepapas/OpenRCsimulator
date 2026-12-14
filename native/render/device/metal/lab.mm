@@ -278,6 +278,7 @@ struct Host {
         if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
         eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",
+                       model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
                        direct ? @"stikPresent" : model ? @"stikLight" : horizon ? @"horizonLight" :
                        off ? @"noShadow" : @"shelterLight",direct);
         auto depth = [MTLDepthStencilDescriptor new];
@@ -289,7 +290,7 @@ struct Host {
         if (!direct) {
             record = texture(device,MTLPixelFormatRGBA32Float,width,height);
             diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
-            const size_t bytes = model || sectors ? actorOffset+(model && split && !ground ? mapPixels*sizeof(float) : 0) : maxProbes*512;
+            const size_t bytes = model || sectors ? actorOffset-(off ? diagnosticOffset : 0)+(model && split && !ground ? mapPixels*sizeof(float) : 0) : maxProbes*512;
             readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
             require(readback != nil,"missing readback buffer");
         }
@@ -388,10 +389,10 @@ struct Host {
                   destinationBytesPerRow:pitch destinationBytesPerImage:pitch*h];
         };
         if (mesh.vertices || sectors) {
-            region(map,0,0,side,side,0,side*4);
+            if (map) region(map,0,0,side,side,0,side*4);
             if (mesh.vertices && inset && trial.draw.flags[0]) region(inset,0,0,side,side,actorOffset,side*4);
-            region(diagnostic,0,0,width,height,diagnosticOffset,width*8);
-            region(record,0,0,width,height,recordOffset,width*16);
+            region(diagnostic,0,0,width,height,map ? diagnosticOffset : 0,width*8);
+            region(record,0,0,width,height,map ? recordOffset : recordOffset-diagnosticOffset,width*16);
         } else {
             size_t offset = 0;
             for (auto probe : trial.probes) {
@@ -410,7 +411,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
     const bool horizon = mode == "horizon";
-    const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
+    const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool paired = mode=="apron-split";
@@ -427,9 +428,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         atlas.emplace(path,mode,model.emplace());
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
-        feed.emplace(path,mode.ends_with("-north"),direct);
+        feed.emplace(path,mode.ends_with("-north"),direct,!off);
         feed->next(model.emplace());
-        model->receive = true;
+        model->receive = model->shadows;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
     } else if (ground || apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
@@ -461,6 +462,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     HorizonCheck lighting;
     Window window(host.device,visible);
     // Test-only copy of the same BGRA output on both sides of the comparison.
+    if (model && off) {
+        require(!host.map && !host.inset && !host.shadow && !host.precise,"unexpected flight shadow resources");
+        std::cout << "shadow_maps=0 shadow_bytes=0 camera_depth=D32F\n";
+    }
     constexpr size_t colorBytes = width*height*4;
     id<MTLBuffer> pixels = nil;
     if (audit) {
@@ -507,12 +512,13 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (fault == "omit") trial.draw.inset[2] = 0;
             }
             const unsigned required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-            require(direct || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
+            require(direct || (model && off) || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
                     worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
                     "missing or duplicate caster draw");
             if (dark) trial.draw.flags[2] = 1;
             const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
                                            visible ? drawable.texture : window.offscreen,actor);
+            if (model && off) require(!worldDraws && !actorDraws && eyeDraws==required+1,"wrong unshadowed Stik draw");
             if (!direct) host.copy(commands,trial,sectors);
             if (audit) {
                 auto blit = [commands blitCommandEncoder];
@@ -555,9 +561,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
                 if (paired) fallback.check(view,{bytes+Host::recordOffset/4,Host::pixels*4});
-                stik::compare(*model,i,projection,stamp,8,{bytes,Host::mapPixels},
-                    {bytes+Host::diagnosticOffset/4,Host::pixels*2},
-                    {bytes+Host::recordOffset/4,Host::pixels*4},directory,
+                const size_t mapPixels = off ? 0 : Host::mapPixels;
+                stik::compare(*model,i,projection,stamp,8,{bytes,mapPixels},
+                    {bytes+mapPixels,Host::pixels*2},
+                    {bytes+mapPixels+Host::pixels*2,Host::pixels*4},directory,
                     paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{});
                 if (feed) feed->report(std::cout,stamp);
             } else {

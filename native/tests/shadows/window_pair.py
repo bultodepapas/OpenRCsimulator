@@ -65,7 +65,8 @@ def render(directory, host, source, mode, frames, options):
     require("PASS 15 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
     if options:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode!="flight", withdrawn=(12,))
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode in ("flight-contact", "flight-low"),
+                     withdrawn=(12,), shadows=mode!="flight-off")
     return hashes
 
 
@@ -85,7 +86,8 @@ def metal(host, source, mode, frames, direct):
     require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,18)],
             "missing color evidence")
     if direct:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode!="flight", count, withdrawn=(12,))
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode in ("flight-contact", "flight-low"),
+                     count, withdrawn=(12,), shadows=mode!="flight-off")
     return [digest for _, _, digest in samples]
 
 
@@ -106,14 +108,14 @@ def main():
         _, request, run, branch, op, tick, kind, *_ = frames[-1].split()
         require(kind == "reset", "expected reset")
         frames.extend(f"STIKR1 {int(request)+i} {run} {branch} {op} {tick}\n" for i in (1, 2))
-        for mode in ("flight", "flight-contact", "flight-low"):
+        for mode in ("flight", "flight-contact", "flight-low", "flight-off"):
             checked = metal(host, source, mode, frames, False)
             direct = metal(host, source, mode, frames, True)
             compare(checked, direct)
             require(direct[14] == direct[15] == direct[16], "lost reset depth")
             print("PASS 17 paired Metal images", mode, *direct)
         return
-    require(modes in ([], ["flight-contact"], ["flight-low"]), "unexpected viewer")
+    require(modes in ([], ["flight-contact"], ["flight-low"], ["flight-off"]), "unexpected viewer")
     mode = modes[0] if modes else "flight"
     with TemporaryDirectory() as scratch:
         root = Path(scratch)

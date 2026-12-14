@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -54,11 +55,15 @@ class Asset {
     struct Data;
     std::shared_ptr<const Data> data;
 public:
-    explicit Asset(const std::filesystem::path& source);
+    // A camera-only installation skips the rest and blend bounds.
+    explicit Asset(const std::filesystem::path& source, bool bounds = true);
     static constexpr char digest[] = "a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73";
     std::span<const std::uint32_t> indices(bool broken = false) const;
     std::span<const Surface> surfaces(bool broken = false) const;
     void validate(const Pose& pose) const;
-    PoseBounds positions(const Pose& pose, std::vector<Vertex>& result) const;
+    std::optional<PoseBounds> evaluate(const Pose&, std::vector<Vertex>&) const;
+    PoseBounds positions(const Pose& pose, std::vector<Vertex>& result) const {
+        return evaluate(pose,result).value();
+    }
 };
 } // namespace shadows::stik

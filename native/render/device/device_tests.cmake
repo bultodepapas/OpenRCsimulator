@@ -58,6 +58,10 @@ if(SHADOW_FLIGHT_STREAM)
     else()
         set(direct_option --present)
     endif()
+    add_test(NAME shadow_${SHADOW_DEVICE}_flight_off COMMAND Python3::Interpreter -B
+        "${PROJECT_SOURCE_DIR}/tests/shadows/flight_off.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+    set_tests_properties(shadow_${SHADOW_DEVICE}_flight_off PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     add_test(NAME shadow_${SHADOW_DEVICE}_contact_session COMMAND Python3::Interpreter -B
         "${PROJECT_SOURCE_DIR}/tests/shadows/contact.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
@@ -93,7 +97,10 @@ if(SHADOW_FLIGHT_STREAM)
             add_test(NAME shadow_vk_low_pair COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
                 "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-low)
-            set_tests_properties(shadow_vk_window_pair shadow_vk_contact_pair shadow_vk_low_pair
+            add_test(NAME shadow_vk_off_pair COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-off)
+            set_tests_properties(shadow_vk_off_pair shadow_vk_window_pair shadow_vk_contact_pair shadow_vk_low_pair
                 PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
         endif()
     endif()

@@ -258,8 +258,8 @@ void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Ima
                    PipelineStageFlagBits::eColorAttachmentOutput, AccessFlagBits::eColorAttachmentWrite,
                    PipelineStageFlagBits::eTransfer, AccessFlagBits::eTransferRead);
     BufferImageCopy depthRegion(0, 0, 0, {depthAspect, 0, 0, 1}, {}, {tile.width, tile.height, 1});
-    BufferImageCopy eyeRegion(tilePixels*sizeof(float), 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
-    cmd.copyImageToBuffer(map, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
+    BufferImageCopy eyeRegion(map ? tilePixels*sizeof(float) : 0, 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
+    if (map) cmd.copyImageToBuffer(map, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
     if (actor) {
         depthRegion.bufferOffset = sampleCount*sizeof(float);
         cmd.copyImageToBuffer(actor, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
@@ -280,7 +280,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool horizon = mode == "horizon";
-    const bool dark = mode == "dark", off = horizon || mode == "off" || dark;
+    const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
     const bool paired = mode=="apron-split";
@@ -333,7 +333,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;
@@ -405,6 +405,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
+                        model && off ? (direct ? "stik_off_present" : "stik_off") :
                         ground ? (direct ? "stik_ground_present" : "stik_ground") :
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit", model != nullptr, direct);
@@ -418,7 +419,13 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     UniqueDeviceMemory memory;
     MeshBatch mesh;
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
-    const auto readBytes = model || sectors ? (sampleCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
+    const size_t mapPixels = off ? 0 : tilePixels;
+    const auto readBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
+    if (model && off) {
+        if (map.image || actor.image || sampler || descriptors || shadow || inset || setLayout)
+            throw std::runtime_error("unexpected flight shadow resources");
+        std::cout << "shadow_maps=0 shadow_bytes=0 camera_depth=D32F\n";
+    }
     UniqueBuffer buffer;
     if (!direct) {
         buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
@@ -508,13 +515,15 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             attachment(cmd, images[id], false);
             const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
-            if (!direct && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
+            if (!direct && !(model && off) && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != ((cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
             const auto eyeDraws = render(cmd, split && !actorPass ? *worldOnly : *eye, *layout,
                 frame, trial.draw, *camera.view, targets, Pass::Eye, model ? &mesh : nullptr);
+            if (model && off && (worldDraws || actorDraws || eyeDraws!=required+1))
+                throw std::runtime_error("wrong unshadowed Stik draw");
             if (!direct) {
                 if (model || sectors) {
                     read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer);
@@ -560,8 +569,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 }
                 if (paired) fallback.check(view,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
-                              values.first(tilePixels), values.subspan(tilePixels, diagnosticCount),
-                              values.subspan(tilePixels + diagnosticCount, 2*diagnosticCount), directory, values.subspan(sampleCount));
+                              values.first(mapPixels), values.subspan(mapPixels, diagnosticCount),
+                              values.subspan(mapPixels + diagnosticCount, 2*diagnosticCount), directory,
+                              values.subspan(mapPixels + 3*diagnosticCount));
                 if (feed) feed->report(std::cout, stamp);
                 continue;
             }
@@ -599,10 +609,10 @@ int main(int argc, char **argv) try {
     const bool landing = mode == "landing";
     const bool direct = option=="--present";
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
-        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct);
+        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode));
         shadows::stik::Fixture model;
         feed.next(model);
-        model.receive = true;
+        model.receive = model.shadows;
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
             throw std::runtime_error("expected fresh absolute frames directory");
@@ -635,7 +645,7 @@ int main(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north [--present or --frames=DIR]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north [--present or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";

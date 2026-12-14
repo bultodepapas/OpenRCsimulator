@@ -261,8 +261,11 @@ inline bool lowSunFlight(std::string_view mode) {
 inline bool groundPass(std::string_view mode) {
     return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" || lowSunFlight(mode);
 }
+inline bool unshadowedFlight(std::string_view mode) {
+    return mode=="flight-off" || mode=="flight-off-north";
+}
 inline bool flightMode(std::string_view mode) {
-    return mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
+    return unshadowedFlight(mode) || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 inline bool splitFault(std::string_view fault) {
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";

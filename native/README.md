@@ -306,6 +306,12 @@ For Metal, `--audit` and `--audit-direct` copy the offscreen BGRA8 target into a
 
 On 13 December 2026, all 36 Linux Vulkan pairs and 42 Metal pairs per output matched with the retained depth. The installed 2560×1600 M1 viewer also delivered 145 moving callbacks and a separate held redraw with overlap. Estimated endpoint age was 36.95 ms at p95 during motion. Zero repeated caster draws on pause makes no claim about moving performance.
 
+### Flight with shadows off
+
+Select `flight-off` or `flight-off-north` at launch. These use the same camera, directional light, depth test, clipping, materials and ambient contribution as `flight` or `flight-north`. The two fragment variants have no shadow textures. The camera still needs its own depth attachment. Off skips shadow maps, depth pipelines for casters, map fitting, rest and blend bounds, caster draws and shadow readback. Expect `shadow_maps=0`, `shadow_bytes=0` and, on the direct path, `depth_source=0` even on a redraw.
+
+The [comparison](tests/shadows/flight_off.py) checks the accepted IDs and aircraft pixel counts with both settings, including both Club headings. Checked Off compares the visible geometry and lighting against the CPU camera projection and requires fully lit runway pixels. [Window pairs](tests/shadows/window_pair.py) exercise the direct output through damage, terminal withdrawal and recovery. This setting is fixed for the lab process. Persistent preferences, a live change and rollback remain open under [5.2](../docs/plans/native-shadows/work-packages.md).
+
 ### Overlapping Metal feedback
 
 On a visible M1 desktop run the [window motion check](tests/shadows/window_motion.py) once per option. Keep the window unobstructed.
