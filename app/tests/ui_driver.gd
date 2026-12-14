@@ -24,6 +24,20 @@ func tap(code: Key) -> void:
 	await settle()
 
 
+## Follow real down-arrow navigation through a menu, stopping on a focus cycle.
+func down_to(target: String, limit := 12) -> bool:
+	var seen := {}
+	for _step in limit:
+		var current := focus_name()
+		if current == target:
+			return true
+		if seen.has(current):
+			return false
+		seen[current] = true
+		await tap(KEY_DOWN)
+	return focus_name() == target
+
+
 func joy_axis(axis: JoyAxis, value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.device = FAKE_DEVICE

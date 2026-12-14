@@ -120,9 +120,8 @@ func _run() -> void:
 	await ui.settle()
 	_check("Home failure summary fits the 1280×720 viewport", _fits_viewport(app.home.failure_summary_label),
 		_bounds_detail(app.home.failure_summary_label))
-	await ui.tap(KEY_DOWN) # Natural Random
-	await ui.tap(KEY_DOWN) # Failure practice
-	_check("Home keyboard path reaches Failure practice", ui.focus_name() == "Failures", ui.focus_name())
+	var reached: bool = await ui.down_to("Failures")
+	_check("Home keyboard path reaches Failure practice", reached, ui.focus_name())
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
 	var menu: CanvasLayer = app.failure_menu

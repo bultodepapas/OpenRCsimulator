@@ -43,10 +43,8 @@ func _run() -> void:
 	_check("Home Practice tab is keyboard reachable", practice, ui.focus_name())
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
-	await ui.tap(KEY_DOWN) # Natural Random
-	await ui.tap(KEY_DOWN) # Failure practice
-	await ui.tap(KEY_DOWN) # Trim practice
-	_check("Home keyboard path reaches Trim practice", ui.focus_name() == "TrimPractice", ui.focus_name())
+	var reached: bool = await ui.down_to("TrimPractice")
+	_check("Home keyboard path reaches Trim practice", reached, ui.focus_name())
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
 	var menu: CanvasLayer = app.trim_practice_menu
