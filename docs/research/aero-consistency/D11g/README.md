@@ -437,3 +437,7 @@ The generator and strict updater admitted the historical Stik derivatives on the
 ### 2026-12-14 release v0.6.0
 
 The strict updater verified all 154 entries of the [audit baseline](2026-12-13-audit-derivatives.json) against the reconstructed audit inputs. Only project settings changed before renewal, adding the Home preview export plugin and setting version 0.6.0. The pinned Linux engine reproduced the trim, full and rounded derivatives, sensitivity rows and generated provenance exactly. Both guards rejected a separate physics edit and version change. Restoration reproduced the [candidate report](2026-12-14-release-v060/candidate-report.json). The [qualification receipt](2026-12-14-release-v060/qualification.json) covers sampled model consistency on Linux only.
+
+### 2026-12-14 release v0.6.1
+
+The strict updater checked all 154 source entries against the [v0.6.0 report](2026-12-14-release-v060/candidate-report.json). Only the project version changed in the qualified inventory. On pinned Linux Godot the numerical and provenance fields matched exactly. Both guards rejected separate changes to a physics source and the project version. Restoring the inputs reproduced the [candidate report](2026-12-14-release-v061/candidate-report.json) byte for byte. See the [qualification receipt](2026-12-14-release-v061/qualification.json) for the checks and limits.

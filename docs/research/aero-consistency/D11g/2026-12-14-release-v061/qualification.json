@@ -1,0 +1,291 @@
+{
+  "format": "openrc-d11g-release-qualification-v1",
+  "date_utc": "2026-12-14",
+  "baseline_commit": "b79ebaab880c8f3f9b527828ea2a9cfb13ef48b5",
+  "candidate": "v0.6.1 version only since v0.6.0",
+  "host": "Linux x86_64, vscode-megatron",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "qualified_inventory_count": 153,
+  "inventory_changes": [
+    "app/project.godot"
+  ],
+  "prior_aggregate": "9934449237c95fcb63f26dccd0c9db4a0281eed7e563846453232dd858cfe79b",
+  "renewed_aggregate": "d86864b681d00803aee1f891a6c6ef734b8ca6a812f461b7b78846d5757ab323",
+  "all_numerical_and_provenance_fields_equal": true,
+  "aircraft_bytes_unchanged": true,
+  "negative_controls": [
+    "physics-source comment",
+    "project version 0.6.2"
+  ],
+  "reports": {
+    "baseline-report.json": {
+      "sha256": "e3710c887296c96ae25614e3fa2a976edfdba151a31f258afb030dc44940813c",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "candidate-unrenewed.json": {
+      "sha256": "5e56d91cb54b795c747468c984b94526c5f6573e8d26a2a19fbb352013c802f7",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-renewed.json": {
+      "sha256": "6356c4304197c2e305d2ac011409de91757f517de59a598e3ca845245d628ee6",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "negative-source.json": {
+      "sha256": "e155034cb4b09a36cb2808e8682a6cb64cfe0391c135cbe635b5e35db25db8a3",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "negative-version.json": {
+      "sha256": "ab52ab72070cc10e25239defdb62f8d5d3d5dec29fc1aef3f8a2e3c455eab40c",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-restored.json": {
+      "sha256": "6356c4304197c2e305d2ac011409de91757f517de59a598e3ca845245d628ee6",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    }
+  },
+  "checks": [
+    {
+      "label": "candidate-unrenewed",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v061/candidate-unrenewed-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v061/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v061/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v061/candidate-unrenewed.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "83adaa09503b8172f8158ba0600646b36f08f428d95d661f580ffd12db08dc06"
+    },
+    {
+      "label": "candidate-unrenewed-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v061/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v061/candidate-unrenewed.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "candidate-renewed",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v061/candidate-renewed-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v061/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v061/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v061/candidate-renewed.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    {
+      "label": "candidate-renewed-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v061/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v061/candidate-renewed.json",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    },
+    {
+      "label": "negative-source",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v061/negative-source-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v061/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v061/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v061/negative-source.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "2c3165ca795446e7e076cf2292762504fc07e751274a1fd8f2746e33099d017e"
+    },
+    {
+      "label": "negative-source-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v061/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v061/negative-source.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "negative-version",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v061/negative-version-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v061/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v061/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v061/negative-version.json"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "ab06659a78836209f81eb32aba196845a8e798986f07fbb35f2c5eb36e5a5a2a"
+    },
+    {
+      "label": "negative-version-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v061/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v061/negative-version.json",
+        "--check"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "console_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    {
+      "label": "candidate-restored",
+      "command": [
+        "/usr/bin/python3",
+        "tools/godot/run_checked.py",
+        "--out-dir",
+        "tmp/release-v061/candidate-restored-checked",
+        "--timeout",
+        "120",
+        "--",
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "tmp/release-v061/candidate/app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tmp/release-v061/candidate/research/aero/d11g/derive_rate_derivatives.gd",
+        "--",
+        "--json",
+        "--check",
+        "--report-file",
+        "tmp/release-v061/candidate-restored.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    {
+      "label": "candidate-restored-updater",
+      "command": [
+        "/usr/bin/python3",
+        "tmp/release-v061/candidate/research/aero/d11g/apply_rate_derivatives.py",
+        "--report",
+        "tmp/release-v061/candidate-restored.json",
+        "--check"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "console_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    }
+  ],
+  "limits": "Sampled model consistency on Linux only; not physical validation, Windows or native-package qualification. Full publication gates remain separate.",
+  "baseline_evidence_reuse": "2026-12-14-release-v060/candidate-report.json checked by strict updater on reconstructed v0.6.0 inputs"
+}
