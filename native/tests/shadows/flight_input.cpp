@@ -185,11 +185,28 @@ void damageBacklog(const char* path) {
         require(input.peek()==std::char_traits<char>::eof());
     }
 }
+
+void cameraOnly(const char* path) {
+    FlightInput lit(path), off(path,false,false);
+    Fixture normal, clear;
+    const auto body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
+    for (const auto& row : {"STIKS1 0 1 1 1 0 initialize"+body+"0\n",
+                            "STIKS1 1 1 1 2 1 step"+body+"0\n",
+                            "STIKS1 2 1 1 3 1 strike"+body+"1\n",
+                            std::string("STIKR1 3 1 1 3 1\n"),
+                            "STIKS1 4 2 1 4 0 reset"+body+"0\n"}) {
+        std::istringstream input(row);
+        require(deliver(lit,normal,row) && off.next(input,clear,std::cout));
+        require(!clear.shadows && clear.current==PoseBounds{} && clear.previous==PoseBounds{} &&
+                clear.frames==normal.frames && clear.indices==normal.indices);
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) try {
     require(argc == 2);
     backlog(argv[1]);
+    cameraOnly(argv[1]);
     crosswind(argv[1]);
     damageBacklog(argv[1]);
     FlightInput feed(argv[1]);

@@ -109,8 +109,9 @@ struct Asset::Data {
     std::array<V,5> axes{};
     std::array<float,4> limits;
     Gear gear{};
+    const bool withBounds;
 
-    explicit Data(Input in) {
+    explicit Data(Input in, bool bounds) : withBounds(bounds) {
         check(in.word() == 90 && in.word() == knots, "wrong Stik installation");
         for (auto& limit : limits) limit = in.scalar(90);
         gear.unit = in.scalar();
@@ -143,18 +144,20 @@ struct Asset::Data {
                       elements <= 529422-elementCount && channels == (role == 4 ? 6u : role == 5 ? 4u : 0u),
                       "invalid Stik surface");
                 elementCount += elements;
-                auto& prim = part.primitives.emplace_back();
-                prim.slot = surfaceCount-count+j;
-                prim.first = unsigned(part.positions.size());
-                prim.count = n;
-                auto capture = [&](std::vector<V>& stream, Box& box) {
+                auto* prim = bounds ? &part.primitives.emplace_back() : nullptr;
+                if (prim) {
+                    prim->slot = surfaceCount-count+j;
+                    prim->first = unsigned(part.positions.size());
+                    prim->count = n;
+                }
+                auto capture = [&](std::vector<V>& stream, Box* box) {
                     for (unsigned v = 0; v < n; ++v) {
                         const V p = in.point();
                         stream.push_back(p);
-                        box.include({p.x,p.y,p.z});
+                        if (box) box->include({p.x,p.y,p.z});
                     }
                 };
-                capture(part.positions,prim.rest);
+                capture(part.positions,prim ? &prim->rest : nullptr);
                 std::vector<unsigned> local(elements);
                 for (auto& index : local) {
                     index = in.word();
@@ -168,7 +171,7 @@ struct Asset::Data {
                     target.base += n;
                 }
                 part.offsets.resize(channels);
-                for (auto& channel : part.offsets) capture(channel,prim.channels.emplace_back());
+                for (auto& channel : part.offsets) capture(channel,prim ? &prim->channels.emplace_back() : nullptr);
                 base += n;
             }
         }
@@ -179,7 +182,7 @@ struct Asset::Data {
     }
 };
 
-Asset::Asset(const std::filesystem::path& source) {
+Asset::Asset(const std::filesystem::path& source, bool bounds) {
     std::ifstream file(source, std::ios::binary | std::ios::ate);
     constexpr size_t length = 5619148;
     check(file.tellg() == std::streampos(length), "invalid Stik asset size");
@@ -189,7 +192,7 @@ Asset::Asset(const std::filesystem::path& source) {
     check(std::equal(bytes.begin(), bytes.begin()+8, "ORCASST2") &&
           sha256(bytes) == digest,
           "unreviewed Stik asset");
-    data = std::make_shared<Data>(Input{View(bytes).subspan(8)});
+    data = std::make_shared<Data>(Input{View(bytes).subspan(8)},bounds);
 }
 
 std::span<const std::uint32_t> Asset::indices(bool broken) const { return data->roster[broken].indices; }
@@ -206,15 +209,16 @@ void Asset::validate(const Pose& p) const {
         check(std::abs(p.degrees[i]) <= data->limits[i], "surface beyond throw");
 }
 
-PoseBounds Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
+std::optional<PoseBounds> Asset::evaluate(const Pose& p, std::vector<Vertex>& result) const {
     validate(p);
+    std::optional<PoseBounds> bounds;
+    if (data->withBounds) bounds.emplace();
     std::array<float,5> controls{};
     for (unsigned i = 0; i < 4; ++i)
         controls[i] = p.degrees[i] / data->limits[i];
     controls[4] = 2*p.throttle-1;
     auto gear = data->gear;
     gear.solve(p);
-    PoseBounds bounds{};
     result.clear();
     result.reserve(251158);
     for (const auto& part : data->parts) {
@@ -231,7 +235,7 @@ PoseBounds Asset::positions(const Pose& p, std::vector<Vertex>& result) const {
         for (const auto& prim : part.primitives) {
             auto local = prim.rest;
             for (size_t k=0; k<prim.channels.size(); ++k) local.add(prim.channels[k],weights[k]);
-            auto& surface = bounds[prim.slot];
+            auto& surface = (*bounds)[prim.slot];
             surface.first = unsigned(result.size())+prim.first;
             surface.count = prim.count;
             surface.box = local.transformed([&](Coord a) {

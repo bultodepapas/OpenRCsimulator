@@ -173,11 +173,34 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     return {clip,p,uint(vertices[i].w)};
 }
 
+float3 stikNormal(Varying in, constant Draw& d) {
+    float3 edges = cross(dfdx(in.world),dfdy(in.world));
+    float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
+    float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
+    return dot(n,eye)<0 ? -n : n;
+}
+
+Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
+    float3 color;
+    if (in.role == 7) {
+        color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
+    } else {
+        if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
+        float3 base = in.role > 7 ? float3(0.25,0.46,0.54) :
+                      in.role == 0 ? float3(0.86,0.15,0.035) :
+                      in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
+        color = base*(0.25+0.75*v*reflectedCosine(incident,incident));
+    }
+    float code = float(16*d.flags.y+in.role);
+    return {float4(color,1),float4(color,code),float2(in.role!=7 && v<1 ? -code-v : code,in.role == 7 ? v : in.clip.z)};
+}
+
 Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 depth2d<float,access::read> aircraft) {
-    float3 color;
     float v = 1;
-    float3 edges = cross(dfdx(in.world),dfdy(in.world));
+    float3 n = stikNormal(in,d);
+    float incident = dot(n.xy,d.light.xy);
+    if (d.flags.z == 2) incident = abs(incident);
     if (in.role == 7) {
         if (d.flags.w==9) {
             v=aircraft.read(uint2(in.clip.xy))<1 ? 0 : 1;
@@ -201,17 +224,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 }
             }
         }
-        color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
     } else {
-        if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
-        float3 base = in.role > 7 ? float3(0.25,0.46,0.54) :
-                      in.role == 0 ? float3(0.86,0.15,0.035) :
-                      in.role <= 3 ? float3(0.055) : float3(0.85,0.72,0.34);
-        float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
-        float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
-        if (dot(n,eye)<0) n = -n;
-        float incident = dot(n.xy,d.light.xy);
-        if (d.flags.z == 2) incident = abs(incident);
         if (d.flags.z>=3 && incident>0) {
             float3 q = projection(in.world,d);
             float size = float(map.get_width());
@@ -230,10 +243,16 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             }
             if (d.flags.z==4) v=1.0f;
         }
-        color = base*(0.25+0.75*v*reflectedCosine(incident,incident));
     }
-    float code = float(16*d.flags.y+in.role);
-    return {float4(color,1),float4(color,code),float2(in.role!=7 && v<1 ? -code-v : code,in.role == 7 ? v : in.clip.z)};
+    return stikColor(in,d,incident,v);
+}
+
+fragment Pixel stikOff(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    return stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1);
+}
+
+fragment float4 stikOffPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    return stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1).display;
 }
 
 fragment Pixel stikLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],

@@ -37,15 +37,15 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def direct_draws(lines, redraws, ground=False, audit_bytes=0, withdrawn=()):
+def direct_draws(lines, redraws, ground=False, audit_bytes=0, withdrawn=(), shadows=True):
     actual = [line for line in lines if line.startswith("submitted=")]
     expected = []
     source = 0
     for index, redraw in enumerate(redraws, 1):
         retired = index in withdrawn
         if not redraw:
-            source = 0 if retired else index
-        writes = 0 if redraw or retired else 5
+            source = 0 if retired or not shadows else index
+        writes = 0 if redraw or retired or not shadows else 5
         plane = f" ground_draws={writes}" if ground else ""
         expected.append(f"submitted={index} depth_source={source}{plane} caster_draws={writes} "
                         f"eye_draws={1 if retired else 6} color_targets=1 readback_bytes={audit_bytes}")

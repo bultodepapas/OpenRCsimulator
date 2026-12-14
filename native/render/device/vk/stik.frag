@@ -5,9 +5,11 @@
 #define H4 vec4
 #include "../horizon.inc"
 
+#ifndef STIK_OFF
 layout(binding = 0) uniform sampler2D depthMap;
 #if defined(STIK_SPLIT) || defined(RUNWAY)
 layout(binding = 1) uniform sampler2D aircraftMap;
+#endif
 #endif
 layout(location = 0) in vec3 world;
 layout(location = 1) flat in uint role;
@@ -22,6 +24,7 @@ void main() {
     float v = 1.0;
     vec3 color;
     if (role == 7u) {
+#ifndef STIK_OFF
         // Reconstruct the horizontal receiver at the pixel centre. Interpolating
         // across the two huge runway triangles can round an exact texel boundary
         // to opposite sides on adjacent pixels, especially at grazing incidence.
@@ -56,6 +59,7 @@ void main() {
 #endif
             }
         }
+#endif
         color = vec3(0.42, 0.46, 0.49) * (0.22 + 0.78 * v);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
@@ -68,6 +72,7 @@ void main() {
                     role <= 3u ? vec3(0.055) : vec3(0.85, 0.72, 0.34);
         float incident = dot(n.xy,draw.light.xy);
         if (draw.flags.z == 2u) incident = abs(incident);
+#ifndef STIK_OFF
         if (draw.flags.z>=3u && incident>0.0) {
             vec3 q = lightPosition(world);
             vec2 size = vec2(textureSize(depthMap, 0));
@@ -93,6 +98,7 @@ void main() {
 #endif
             if (draw.flags.z==4u) v=1.0;
         }
+#endif
         color = base * (0.25 + 0.75 * v * reflectedCosine(incident,incident));
     }
 #ifndef PRESENT_ONLY

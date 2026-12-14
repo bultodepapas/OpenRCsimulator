@@ -12,7 +12,7 @@ namespace shadows::stik {
 class FlightInput {
     using Buffered = std::function<std::string_view()>;
     Asset asset;
-    const bool northLight;
+    const bool northLight, shadows;
     bool runway = false, held = false;
     bool soft = false;
     bool crosswind = false;
@@ -26,7 +26,8 @@ class FlightInput {
     enum class Record { end, replaced, pose };
     Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
-    explicit FlightInput(const std::filesystem::path& path, bool north = false) : asset(path), northLight(north) {}
+    explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true)
+        : asset(path,enabled), northLight(north), shadows(enabled) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
