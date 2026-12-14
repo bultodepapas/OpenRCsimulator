@@ -49,6 +49,7 @@ struct Installation {
 	SoftRules rules;
 	State initial;
 	std::string_view weather_digest;
+	nk::Vec3 mast_ned{};
 
 	Installation(Launch launch, bool soft, bool band = false) {
 		auto &a = stage.aero;
@@ -240,6 +241,15 @@ public:
 	Airborne(const Airborne &) = delete;
 	State snapshot() const { return current; }
 	std::string_view weather_digest() const { return installation.weather_digest; }
+	// The admitted v3 field is purely northward. Sample the accepted CG and
+	// a fixed reference site, never a transient RK stage or the render clock.
+	std::array<double,2> north_wind() const {
+		auto at = [&](const nk::Vec3 &site) {
+			const auto &stage = installation.stage;
+			return nk::spatial_weather_wind(stage.spatial, site.data(), double(current.tick)*stage.dt)[0].v;
+		};
+		return {at({current.body[0],current.body[1],current.body[2]}), at(installation.mast_ned)};
+	}
 	Angles angles() const { return installation.surface_angles(current.aux); }
 	auto model_cg() const { return installation.model_cg; }
 	double radius(size_t index) const { return installation.stage.ground.gear.contacts[index].wheel_radius.v; }

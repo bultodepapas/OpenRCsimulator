@@ -3,6 +3,7 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <iomanip>
 #include <numbers>
 #include <sstream>
 #include <stdexcept>
@@ -10,6 +11,8 @@
 
 namespace shadows::stik {
 namespace {
+constexpr std::string_view bandDigest = "d57e670cebcf8ba3930b66b4e7fd4907421db05d63a1d20c9f9b5ee480b15e7f";
+
 void require(bool valid) {
     if (!valid) throw std::runtime_error("invalid airborne Stik transaction");
 }
@@ -69,9 +72,12 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool terminal = header == "STIKH1" || header == "STIKH2";
-    const bool flexible = header == "STIKS1" || header == "STIKH2";
-    require(header == "STIKA1" || header == "STIKG1" || header == "STIKS1" || terminal);
+    const bool band = header == "STIKW1" || header == "STIKH3";
+    const bool terminal = header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2";
+    require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
+    require(!operation || band == crosswind);
+    require(!band || t <= 86400*240);
     const bool flat = header != "STIKA1";
     require(!operation || flat == runway);
     require(!operation || soft == flexible);
@@ -84,7 +90,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         require(id && (id > request || (continuous && id == request)) &&
                 r >= run && (r != run || b >= branch));
         if (kind == "strike") {
-            require(header == "STIKS1" && t && (!same || (!held && !strike && t >= tick)));
+            require(flexible && !terminal && t && (!same || (!held && !strike && t >= tick)));
             if (!same) require(op-operation >= 2 && id > request);
         } else if (kind == "step") {
             require(!held || !same);
@@ -97,11 +103,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             require(kind == "reset" && r > run && b == 1 && !t && id > request);
         }
     }
-    // The live runway producer can pack all 23 binary64 scalars in one
+    // The live runway producer can pack all binary64 scalars in one
     // token to keep the whole transaction within the POSIX atomic limit.
     std::string payload;
     if (flat && !terminal && (row >> std::ws).peek()=='@') {
-        require(bool(row >> payload) && payload.size()==1+23*16);
+        require(bool(row >> payload) && payload.size()==1+(band ? 25 : 23)*16);
         require(!flexible || row.peek()==' ');
     }
     size_t cursor = 1;
@@ -156,8 +162,9 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         return Record::held;
     }
     const double north = real(), east = real(), altitude = -real();
-    require(std::abs(north) < 1e6 && std::abs(east) < 1e6 &&
-            altitude > (flat ? 0 : 3.8135974743364063) && altitude <= 80);
+    Sites observed{north,east,-altitude};
+    if (altitude > 80) throw std::runtime_error("Stik diagnostic view limited to 80 m altitude");
+    require(std::abs(north) < 1e6 && std::abs(east) < 1e6 && altitude > (flat ? 0 : 3.8135974743364063));
     const double w = real(), x = real(), y = real(), z = real();
     require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
     Pose pose;
@@ -185,12 +192,23 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         }
         for (auto& distance : pose.compression) {
             const double travel = real();
-            require(travel >= 0 && travel <= .12 && (altitude <= .351 || travel == 0));
+            // Club adds at most 7 mm of relief to the stock gear reach.
+            require(travel >= 0 && travel <= .12 && (altitude <= (band ? .358 : .351) || travel == 0));
             distance = float(travel);
         }
-        if (header == "STIKS1") {
+        if (band) {
+            require(std::abs(north)<=10000 && std::abs(east)<=10000);
+            observed.aircraft = real();
+            observed.mast = real();
+            require(std::abs(observed.aircraft)<=5 && std::abs(observed.mast)<=5);
+        }
+        if (flexible) {
             strikeTick = readStrike();
             pose.broken = strikeTick != 0;
+        }
+        if (band && !operation) {
+            std::string digest;
+            require((row >> digest) && digest==bandDigest && field<unsigned>(row)==0 && field<unsigned>(row)==240);
         }
     }
     require((payload.empty() || cursor==payload.size()) && (row >> std::ws).eof());
@@ -249,6 +267,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     model.previous = model.current;
     model.current = current;
     model.soft = soft = flexible;
+    crosswind = band;
+    sites = observed;
     strike = strikeTick;
     model.altitude = float(altitude);
     accept();
@@ -260,6 +280,13 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
     output << (compared ? "verified=" : "rendered=") << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick;
     if (soft) output << " strike=" << strike;
+    if (crosswind) {
+        std::ostringstream sample;
+        sample << std::setprecision(17) << " weather_v3=" << bandDigest << " epoch_s=0 hz=240 weather_s="
+               << double(tick)*(1./240) << " north_m=" << sites.north << " east_m=" << sites.east
+               << " down_m=" << sites.down << " cg_wind_n=" << sites.aircraft << " mast_wind_n=" << sites.mast;
+        output << sample.str();
+    }
     output << std::endl;
 }
 } // namespace shadows::stik
