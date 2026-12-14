@@ -2,8 +2,10 @@
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
 #define H2 vec2
+#define H3 vec3
 #define H4 vec4
 #include "../horizon.inc"
+#include "../club.inc"
 
 #ifndef STIK_OFF
 layout(binding = 0) uniform sampler2D depthMap;
@@ -60,7 +62,8 @@ void main() {
             }
         }
 #endif
-        color = vec3(0.42, 0.46, 0.49) * (0.22 + 0.78 * v);
+        color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
+                           draw.inset.xy,draw.cascade.zw) * (0.22 + 0.78 * v);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
         vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);

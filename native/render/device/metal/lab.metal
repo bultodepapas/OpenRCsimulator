@@ -1,8 +1,10 @@
 #include <metal_stdlib>
 using namespace metal;
 #define H2 float2
+#define H3 float3
 #define H4 float4
 #include "../horizon.inc"
+#include "../club.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
 struct Draw {
@@ -183,7 +185,8 @@ float3 stikNormal(Varying in, constant Draw& d) {
 Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
     float3 color;
     if (in.role == 7) {
-        color = float3(0.42,0.46,0.49)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
+        color = clubGround(in.clip.xy,d.eye,d.vertices[1],d.vertices[2].xy,
+                           d.inset.xy,d.cascade.zw)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
     } else {
         if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
         float3 base = in.role > 7 ? float3(0.25,0.46,0.54) :

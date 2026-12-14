@@ -410,6 +410,68 @@ void FadePair::check(unsigned sample, std::span<const float> color) {
     rgb.clear();
 }
 
+// Check Club registration from a double precision ground ray. Check the
+// channel envelope everywhere and the independent material on a sparse grid.
+static void checkGround(const Fixture::Club& club, View view, int x, int y,
+                        std::span<const float> rgb, float visibility) {
+    const float light = .22f+.78f*visibility;
+    if (club.x==Fixture::Club::None) {
+        constexpr std::array albedo{.42f,.46f,.49f};
+        for (int k=0; k<3; ++k)
+            if (!(std::abs(rgb[k]-albedo[k]*light)<=1e-5f))
+                throw std::runtime_error("wrong Stik ground color");
+        return;
+    }
+    if (!(rgb[2]>.05f*light && rgb[2]<rgb[0] && rgb[0]<rgb[1] &&
+          rgb[1]>.18f*light && rgb[1]<.56f*light))
+        throw std::runtime_error("invalid Club turf");
+    if ((x+3*y)%32) return;
+    const double pitch = double(view.width)/width;
+    const double stretch = std::hypot(1.,view.slope);
+    const double along = (view.center+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude;
+    const double across = (y+.5-height/2)*pitch;
+    const bool north = club.x==Fixture::Club::North;
+    const double e = club.east+(north ? across : along);
+    const double s = -club.north+(north ? -along : across);
+    auto cubic = [](double t) {
+        t=std::clamp(t,0.,1.);
+        return t*t*(3-2*t);
+    };
+    auto noise = [&](double u,double v) {
+        auto seed = [](int i,int j) {
+            unsigned h=unsigned(i)*0x8da6b343u ^ unsigned(j)*0xd8163841u;
+            return double(((h^(h>>16))*0x7feb352du)>>16)/65536;
+        };
+        const int i=int(std::floor(u)), j=int(std::floor(v));
+        const double a=cubic(u-i), b=cubic(v-j);
+        return std::lerp(std::lerp(seed(i,j),seed(i,j+1),b),std::lerp(seed(i+1,j),seed(i+1,j+1),b),a);
+    };
+    const double tone=.77+.22*noise(e*.65,s*.65)+.24*noise(e*5,s*5)+
+        (1-cubic((pitch*stretch-.008)/.027))*.30*(noise(e*23,s*23)-.5);
+    const double dist=50-std::abs(e), sideDist=std::abs(s+15);
+    const double edge=.12+.33*noise(e/3.5+41,s/3.5+41)+.15*noise(e/1.1+7,s/1.1+7);
+    const double coverage=std::clamp(5*(dist-edge),0.,1.)*std::clamp(5*(6-sideDist-edge),0.,1.);
+    // Integrate the square wave by clipping the footprint to a mower pass.
+    double mowing=1;
+    if (!north && view.slope!=0) {
+        const double d=s+15;
+        const double start=std::floor((d+.5*pitch)/1.5)*1.5;
+        double stripe=2*std::min(1.,(d+.5*pitch-start)/pitch)-1;
+        if (std::fmod(std::abs(start),3.)>0) stripe=-stripe;
+        mowing+=std::copysign(.026,view.slope)*stripe;
+    }
+    const double wear=.45*cubic((dist-6)/6)*(1-cubic((dist-26)/8))*(1-cubic((sideDist-.72)/1.98))*
+        (.3+.7*noise(e/2.2+5,s/2.2+5));
+    constexpr std::array ground{.19,.32,.095}, delta{.01,-.015,-.09};
+    constexpr double grey=.2126*.19+.7152*.32+.0722*.095;
+    for (int k=0; k<3; ++k) {
+        const double cut=std::lerp(ground[k],grey,.075)*1.155*mowing*(1+wear*delta[k]);
+        const double expected=light*tone*std::lerp(ground[k],cut,coverage);
+        if (std::abs(rgb[k]-expected)>.001)
+            throw std::runtime_error("misregistered Club surface");
+    }
+}
+
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> fieldDepth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
@@ -425,10 +487,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             throw std::runtime_error("stale terminal caster");
         const float code = 16*stamp+7;
         for (int k=0; k<width*height; ++k) {
-            if (diagnostics[2*k]!=code || diagnostics[2*k+1]!=1 || color[4*k+3]!=code ||
-                !(std::abs(color[4*k]-.42f)<1e-5f && std::abs(color[4*k+1]-.46f)<1e-5f &&
-                  std::abs(color[4*k+2]-.49f)<1e-5f))
+            if (diagnostics[2*k]!=code || diagnostics[2*k+1]!=1 || color[4*k+3]!=code)
                 throw std::runtime_error("stale terminal aircraft or shadow");
+            checkGround(fixture.club,view,k%width,k/width,color.subspan(4*k,3),1);
         }
         std::cout << " eye_px=0 shadow_px=0 runway_px=" << width*height << '\n';
         if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
@@ -594,10 +655,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 continue;
             }
             if (shaded || (sample[1] != 0 && sample[1] != 1 && !(paired && sample[1]==.5f))) throw std::runtime_error("invalid visibility");
-            constexpr std::array albedo{.42f, .46f, .49f};
-            for (size_t k = 0; k < 3; ++k)
-                if (std::abs(rgb[k]-albedo[k]*(.22f + .78f*sample[1])) > 1e-5f)
-                    throw std::runtime_error("wrong Stik ground color");
+            checkGround(fixture.club,view,x,y,rgb,sample[1]);
             if (!fixture.shadows) {
                 if (sample[1]!=1) throw std::runtime_error("unexpected runway shadow");
                 continue;
