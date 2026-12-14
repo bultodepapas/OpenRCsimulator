@@ -301,6 +301,12 @@ A full 4× MSAA quad with close normals, view depths and roughness divides the c
 
 Add 16777216 to H5 for [the cutout-only trial](h5-solid-cutouts.patch). It reserves the map slots for alpha candidates and limits other edge streams to the first quarter of the existing arena. Solid-marked cards keep mask 1. Missing alpha data keeps them opaque. Run [the MultiMesh fixture](h5_solid_probe.gd) and [the population fixture](h5_person_probe.gd). For the latter copy the two shader files listed in its header to the fixture project. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-H5/README.md#solid-marks)
 
+## Daylight transition
+
+Run [the S3 probe](s3_handoff_probe.gd) in the imported app on Forward+ at 1920×1080 with Vulkan synchronization validation and a fresh `--out=<absolute-file>.json` after the argument separator. Keep the probe and engine fixed. For the original arm use the atmosphere, controller and sky shader from b963213b6. Set `OPENRC_RT_SKY=column` for original and revised, then leave it unset for both defaults. Run [the comparison](s3_handoff.py) with the four result directories in that order. It checks the default frames, solar weights, texture count and each PNG digest. Each region lists mean, p95, peak and pixels above three display codes.
+
+[Results](../../../../docs/research/ray-tracing/VQ-RTL-S3/README.md#dawn-and-dusk) use the midpoint of a 0.1° sky step in each direction. The camera faces north under a clear sky with the moon below the horizon. The probe applies the interpolated frame to the same environment, restores the stepped ephemeris and computes the shadow ratio. It waits eight draws per sample after a 24-draw initial warmup.
+
 ## Fixed irradiance volume
 
 The [volume shader](l5a_volume.glslinc) uses the engine TLAS. Run [the room](l5a_volume_probe.gd) and [the pavilion](l5a_pavilion_probe.gd) in the startup-enabled Vulkan fixture project with separate `--out=<file>.json` results. Include the shader source as text under `res://realism/`. After the normal app import, generate the pavilion in the disposable fixture project with [the mesh script](l5a_pavilion_mesh.gd).

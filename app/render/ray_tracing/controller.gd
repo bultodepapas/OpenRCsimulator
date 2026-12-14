@@ -603,7 +603,7 @@ func describe() -> Dictionary:
 		"motion_proxies": _motion_proxies.describe() if _motion_proxies != null else {},
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
 		"sun_to_ambient": [_effect.sun_to_ambient.x, _effect.sun_to_ambient.y, _effect.sun_to_ambient.z] if _effect != null else [],
-		"sky_ambient": sky_ambient.call() if sky_ambient.is_valid() else Vector3.ZERO,
+		"sky_ambient": _rendered_sky_ambient() if sky_ambient.is_valid() else Vector3.ZERO,
 		"light": {"energy": _sun.light_energy, "shadow_opacity": _sun.shadow_opacity,
 			"color": _sun.light_color.to_html(false), "angular_distance": _sun.light_angular_distance,
 			"ambient_source": _environment.ambient_light_source if _environment != null else -1,
@@ -1719,6 +1719,14 @@ func _attach_effect() -> void:
 	_camera.compositor.compositor_effects = effects
 
 
+## S3 publishes a per-environment sample for the current interpolated sky.
+## Other routes keep their existing estimate.
+func _rendered_sky_ambient() -> Vector3:
+	if _environment != null and _environment.has_meta(&"rt_column_ambient"):
+		return _environment.get_meta(&"rt_column_ambient")
+	return sky_ambient.call()
+
+
 ## Direction, disc size and the share of sunlight on a diffuse surface, from the nodes the renderer uses.
 func _update_light() -> void:
 	_effect.light_direction = _sun.global_transform.basis.z
@@ -1731,7 +1739,7 @@ func _update_light() -> void:
 		var ambient := Vector3(ambient_color.r, ambient_color.g, ambient_color.b) * _environment.ambient_light_energy
 		ratio = Vector3(direct.x / maxf(ambient.x, 1e-4), direct.y / maxf(ambient.y, 1e-4), direct.z / maxf(ambient.z, 1e-4))
 	elif sky_ambient.is_valid():
-		var sky: Vector3 = sky_ambient.call()
+		var sky := _rendered_sky_ambient()
 		var scale := _environment.ambient_light_energy if _environment != null else 1.0
 		ratio = Vector3(direct.x / maxf(sky.x * scale, 1e-4), direct.y / maxf(sky.y * scale, 1e-4), direct.z / maxf(sky.z * scale, 1e-4))
 	if sun_to_ambient_override != Vector3.ZERO:

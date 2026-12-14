@@ -122,7 +122,7 @@ Keep a coverage matrix of renderer × graphics profile × fixed or flowing time 
 
 **S3.** Under the sky owner, compare a physically based atmosphere using transmittance, multiple scattering, sky view and aerial perspective tables. Share sun colour, sky and haze, including reflected paths. Keep limb darkening under SUN-D2. Recalibrate A1/A2 and revisit units only after this works. S3 is a later sky milestone. It does not block the first L1 test.
 
-[Daylight column](../research/ray-tracing/VQ-RTL-S3/README.md) reduced near-white coverage in the sunrise view and preserved the night control. Keep it experimental.
+[Daylight column](../research/ray-tracing/VQ-RTL-S3/README.md) reduced near-white coverage in the sunrise view and preserved the night control. The [2–6° transition](../research/ray-tracing/VQ-RTL-S3/README.md#dawn-and-dusk) reduced the maximum reversal difference from 220 to two display levels. Keep it experimental.
 
 ## 6. Phase 2: native foundation
 
