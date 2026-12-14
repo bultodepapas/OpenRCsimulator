@@ -25,6 +25,25 @@ using Body = std::array<double, 13>;
 using Aux = std::array<double, 14>;
 using Angles = std::array<double, 4>;
 
+// Match Commands.step_commands and FlightSession.flown_commands for
+// the stock sport profile. Keep virtual sticks separate from the servos.
+struct Keyboard {
+	double rate{}, throttle_rate{}, elevator{}, rudder{}, aileron_expo{}, elevator_expo{}, rudder_expo{};
+
+	Inputs sample(unsigned keys, Inputs &sticks) const {
+		constexpr double dt = 1.0 / 240.0;
+		auto axis = [keys](int shift) {
+			return double((keys >> (shift+1)) & 1) - double((keys >> shift) & 1);
+		};
+		for (int i = 0; i < 3; ++i)
+			sticks[i] += std::clamp(axis(2*i)-sticks[i], -rate*dt, rate*dt);
+		sticks[3] = std::clamp(sticks[3] + axis(6)*throttle_rate*dt, 0., 1.);
+		auto expo = [](double x, double e) { return (1.-e)*x + e*x*x*x; };
+		return {expo(sticks[0], aileron_expo), expo(sticks[1], elevator_expo)*elevator,
+			expo(sticks[2], rudder_expo)*rudder, sticks[3]};
+	}
+};
+
 struct State {
 	uint64_t tick = 0;
 	Body previous{}, body{};
@@ -40,6 +59,7 @@ struct State {
 };
 
 struct Installation {
+	Keyboard keyboard;
 	nk::StageModel stage;
 	nk::PreStepModel pre;
 	nk::SubstepPlan plan;
@@ -240,6 +260,7 @@ public:
 	}
 	Airborne(const Airborne &) = delete;
 	State snapshot() const { return current; }
+	const Keyboard &keyboard() const { return installation.keyboard; }
 	std::string_view weather_digest() const { return installation.weather_digest; }
 	// The admitted v3 field is purely northward. Sample the accepted CG and
 	// a fixed reference site, never a transient RK stage or the render clock.

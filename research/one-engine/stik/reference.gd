@@ -116,9 +116,67 @@ func _final(flight, output: FileAccess, east: bool) -> bool:
 	return first > 0
 
 
+func _keyboard(flight, output: FileAccess, east: bool) -> bool:
+	var field: Dictionary = Field.load_from().field
+	if not flight.set_field(field) or not Approach.configure(flight, field, east).is_empty():
+		return false
+	flight.input_enabled = true
+	flight.rate_profile = "sport"
+	flight.crash_auto_restart = false
+	flight.reset()
+	if not flight.is_flyable() or flight.external_driver_enabled or flight.radio.connected \
+			or flight.effective_rate_profile() != "sport" or not _record(flight, output):
+		return false
+	var kernel: Object = flight._native_stage._native
+	var answers: int = kernel.tick_stats().answers
+	var codes := [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_D, KEY_S, KEY_W]
+	var previous := 0
+	var checkpoint := {}
+	for ordinal in 1420:
+		var i := ordinal if ordinal < 720 else ordinal - 700
+		if ordinal == 20:
+			checkpoint = flight.checkpoint()
+		if ordinal == 720:
+			flight.reset()
+			if not flight.restore_checkpoint(checkpoint) or not flight.sim.paused \
+					or not flight.hand_control_to_pilot() or not _record(flight, output):
+				return false
+			flight.resume()
+			if flight.sim.paused:
+				return false
+			if flight.stage_backend_identity().get("backend") != "native":
+				return false
+			kernel = flight._native_stage._native
+			answers = kernel.tick_stats().answers - 20
+		# Short reversals, simultaneous opposites, throttle release and both limits.
+		var mask := 64 if i < 96 else (128 if i < 600 else 0)
+		if i < 240:
+			mask |= [0, 2, 1, 3, 8, 4, 12, 32, 16, 48][(i / 12) % 10]
+		if i == 602:
+			mask = 255
+		for j in 8:
+			if (mask ^ previous) & (1 << j):
+				var key := InputEventKey.new()
+				key.keycode = codes[j]
+				key.physical_keycode = codes[j]
+				key.pressed = bool(mask & (1 << j))
+				Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		previous = mask
+		flight._physics_process(flight.sim.dt())
+		flight.sim.step()
+		output.store_8(mask)
+		if flight.sim.tick != i+1 or kernel.tick_stats().answers != answers+i+1 or not _record(flight, output):
+			printerr("manual flight stopped at ", i, " ", flight.sim.fault_reason, " current=", flight.sim.tick, " answers=", kernel.tick_stats().answers, " base=", answers)
+			return false
+	print("native keyboard sport east=", east, " tick=", flight.sim.tick, " including 700 after handback")
+	return true
+
+
 func _run(flight, output: FileAccess, scenario: String) -> bool:
 	flight.input_enabled = false
-	var approach := scenario in ["final-east", "final-west"]
+	var keyboard := scenario in ["keyboard-east", "keyboard-west"]
+	var approach := keyboard or scenario in ["final-east", "final-west"]
 	if approach and not flight.setup_weather(JSON.parse_string(FileAccess.get_file_as_string(EXERCISE))):
 		return false
 	var soft := approach or scenario.begins_with("soft-")
@@ -127,8 +185,11 @@ func _run(flight, output: FileAccess, scenario: String) -> bool:
 	if not flight.setup_stage_backend("native"):
 		return false
 	flight.setup()
-	if flight.stage_backend_identity().get("backend") != "native" or not flight.configure_external_driver() \
-			or flight.soft_hull_contacts != soft:
+	if flight.stage_backend_identity().get("backend") != "native" or flight.soft_hull_contacts != soft:
+		return false
+	if keyboard:
+		return _keyboard(flight, output, scenario == "keyboard-east")
+	if not flight.configure_external_driver():
 		return false
 	if approach:
 		return _final(flight, output, scenario == "final-east")

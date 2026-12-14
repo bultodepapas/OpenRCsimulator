@@ -2,6 +2,7 @@ extends SceneTree
 
 ## Authoring only. Compile the validated stock installation without starting a session.
 const Aircraft := preload("res://physics/aircraft_data.gd")
+const Spec := preload("res://spec.gd")
 const Scenarios := preload("res://sim/scenarios.gd")
 const Air := preload("res://physics/air_data.gd")
 const GroundEffect := preload("res://physics/ground_effect.gd")
@@ -79,6 +80,12 @@ func _initial(m: Dictionary) -> bool:
 
 
 func _prepare(m: Dictionary) -> void:
+	# Mode 2 keyboard at the manual flight default (sport).
+	if not m.controls.get("keyboard", {}).is_empty():
+		failed = true # A separate pitch response requires its own binding.
+		return
+	_fields("keyboard.", Spec.CONTROLS, "rate throttle_rate")
+	_fields("keyboard.", m.controls.rates.normal, "elevator rudder aileron_expo elevator_expo rudder_expo")
 	var visual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 		"res://data/aircraft_models/jensen-das-ugly-stik-60.json"))
 	var datum: Dictionary = visual.datum
