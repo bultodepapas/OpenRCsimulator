@@ -34,12 +34,18 @@ layout(push_constant,std430) uniform Params {
 // PROBE_KERNEL_BEGIN
 const vec3 AXES[6] = vec3[](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
 const float RANGE = 24.0;
+#ifdef PREVIOUS_BOUNCE
+// Include the Club reflection field in diffuse transport, as in L2.
+const uint LIGHT_MASK = 0x05u;
+#else
+const uint LIGHT_MASK = 1u;
+#endif
 shared vec4 hits[64];
 shared vec4 placement;
 
 float trace(vec3 origin, vec3 direction, float reach) {
 	rayQueryEXT q;
-	rayQueryInitializeEXT(q, scene, gl_RayFlagsOpaqueEXT, 1u, origin, 0.001, direction, reach);
+	rayQueryInitializeEXT(q, scene, gl_RayFlagsOpaqueEXT, LIGHT_MASK, origin, 0.001, direction, reach);
 	while (rayQueryProceedEXT(q)) {}
 	return rayQueryGetIntersectionTypeEXT(q, true) == gl_RayQueryCommittedIntersectionTriangleEXT ?
 			rayQueryGetIntersectionTEXT(q, true) : reach;
@@ -109,11 +115,16 @@ void update_volume(uint index, uint lane) {
 		light += vec4(hits[k].rgb,1.0) * cosine;
 		dist += vec3(r,r*r,1.0) * power;
 	}
+#ifdef PREVIOUS_BOUNCE
+	// Positive draw IDs fit exactly in float32 for the recorded flight.
+	probes[index].irradiance[lane] = vec4(light.rgb / light.w,float(pc.gather.z));
+#else
 	probes[index].irradiance[lane] = vec4(light.rgb / light.w,1.0);
+#endif
 	probes[index].moments[lane] = vec4(dist.xy / dist.z,0,0);
 }
 
-vec4 gather_light(vec3 p, vec3 normal) {
+vec4 gather_generation(vec3 p, vec3 normal, bool previous_only) {
 	vec3 local = (p - pc.first_spacing.xyz) / pc.first_spacing.w;
 	if (any(lessThan(local,vec3(0))) || any(greaterThan(local,vec3(pc.shape_epoch.xyz)-1.0))) {
 		return vec4(0);
@@ -132,6 +143,11 @@ vec4 gather_light(vec3 p, vec3 normal) {
 #endif
 		vec4 probe = probes[id].position_epoch;
 		if (probe.w == 0.0 || probe.w != float(pc.gather.y)) { continue; }
+#ifdef PREVIOUS_BOUNCE
+		// Scroll, expiry and epoch changes already invalidate the lookup.
+		// Reject new slots even if they reuse a retired physical address.
+		if (previous_only && probes[id].irradiance[0].w >= float(pc.gather.z)) { continue; }
+#endif
 		vec3 a = mix(1.0-f, f, vec3(bits));
 		float w = a.x * a.y * a.z;
 		if (w <= 0.0) { continue; }
@@ -156,6 +172,10 @@ vec4 gather_light(vec3 p, vec3 normal) {
 		light += vec4(energy,1.0)*w;
 	}
 	return light.w > 1e-5 ? vec4(light.rgb / light.w,light.w) : vec4(0);
+}
+
+vec4 gather_light(vec3 p, vec3 normal) {
+	return gather_generation(p,normal,false);
 }
 
 // PROBE_KERNEL_END

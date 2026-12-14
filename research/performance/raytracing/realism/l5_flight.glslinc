@@ -1,0 +1,132 @@
+// Append to the L5a kernel with SCROLL_VOLUME. A group integrates one matte
+// test card. Keep the current renderer and its flight image untouched.
+struct Crossing {
+	float distance;
+	uvec3 address;
+	uint color;
+};
+
+Crossing first_hit(vec3 origin, vec3 direction, float limit, uint mask) {
+	rayQueryEXT q;
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT,mask,origin,0.001,direction,limit);
+	while (rayQueryProceedEXT(q)) {}
+	if (rayQueryGetIntersectionTypeEXT(q,true) == gl_RayQueryCommittedIntersectionNoneEXT) {
+		return Crossing(limit,uvec3(0xffffffffu),0u);
+	}
+	return Crossing(rayQueryGetIntersectionTEXT(q,true),
+			uvec3(rayQueryGetIntersectionInstanceIdEXT(q,true),
+				rayQueryGetIntersectionGeometryIndexEXT(q,true),
+				rayQueryGetIntersectionPrimitiveIndexEXT(q,true)),
+			uint(rayQueryGetIntersectionInstanceCustomIndexEXT(q,true)));
+}
+
+// Estimate the geometric plane only inside a single triangle. Refuse
+// discontinuities instead of manufacturing a normal from another primitive.
+vec3 face_at_offset(vec3 o, vec3 d, Crossing hit, uint mask, float radius) {
+	vec3 u = normalize(cross(abs(d.y)<0.95 ? vec3(0,1,0) : vec3(1,0,0),d))*radius;
+	vec3 v = cross(d,u);
+	Crossing a = first_hit(o+u,d,RANGE,mask);
+	Crossing b = first_hit(o+v,d,RANGE,mask);
+	if (a.address != hit.address || b.address != hit.address) { return vec3(0); }
+	vec3 n = normalize(cross(u+d*(a.distance-hit.distance),v+d*(b.distance-hit.distance)));
+	return dot(d,n) > 0.0 ? -n : n;
+}
+
+vec3 face_at(vec3 o, vec3 d, Crossing hit, uint mask) {
+	vec3 normal = face_at_offset(o,d,hit,mask,0.002);
+	if (normal == vec3(0)) { normal = face_at_offset(o,d,hit,mask,-0.0005); }
+	return normal;
+}
+
+vec3 diffuse_color(uint packed_color) {
+	if (packed_color == 0u) { return vec3(0.35); }
+	vec3 rgb = vec3((uvec3(packed_color) >> uvec3(16u,8u,0u)) & 255u)/255.0;
+	return mix(rgb/12.92,pow((rgb+0.055)/1.055,vec3(2.4)),greaterThanEqual(rgb,vec3(0.04045)));
+}
+
+const vec3 LUMA = vec3(0.2126,0.7152,0.0722);
+
+void main() {
+	uint lane = gl_LocalInvocationID.x;
+	if (pc.gather.x == 0u) {
+		update_volume(gl_WorkGroupID.x,lane);
+		return;
+	}
+	uint index = (pc.gather.x-1u)*2u+gl_WorkGroupID.x;
+	vec3 p = points[index].position.xyz;
+	vec3 n = points[index].normal.xyz;
+	uint out_index = 8u+64u*index+lane;
+	if (index >= 4u) {
+		// Follow a vertical pair of rays through the rendered model origin.
+		// Do not call a card suspended in space an aircraft receiver.
+		Crossing primary = first_hit(p,-n,0.9,1u);
+		vec3 face = primary.distance < 0.9 ? face_at(p,-n,primary,1u) : vec3(0);
+		if (face == vec3(0)) {
+			points[out_index] = Receiver(vec4(0),vec4(0),vec4(0),vec4(0));
+			return;
+		}
+		p -= primary.distance*n;
+		n = face;
+		if (lane == 0u) {
+			points[index].estimate = vec4(p,primary.distance);
+			points[index].inline_reference = vec4(n,float(primary.address.x));
+		}
+		p += 0.004*n;
+	}
+	vec4 energy = vec4(0);
+	vec4 counts = vec4(0);
+	vec4 bounce = vec4(0);
+	vec4 diagnostics = vec4(0);
+	for (uint i=lane;i<512u;i+=64u) {
+		vec3 d = direction_at(i,512u);
+		float w = max(dot(n,d),0.0);
+		if (w == 0.0) { continue; }
+		energy.w += w;
+		energy.x += w*dot(sky(d),LUMA);
+		Crossing hit = first_hit(p,d,RANGE,LIGHT_MASK);
+		if (hit.distance == RANGE) {
+			energy.y += w*dot(sky(d),LUMA);
+			continue;
+		}
+		counts.x += w;
+		vec3 normal = face_at(p,d,hit,LIGHT_MASK);
+		if (normal == vec3(0)) { continue; }
+		counts.y += w;
+		vec3 surface = p+hit.distance*d+normal*0.012;
+		vec4 cached = gather_generation(surface,normal,true);
+		vec4 fresh = gather_light(surface,normal);
+		vec3 alb = diffuse_color(hit.color);
+		if (hit.color == 0u) { counts.w += w; }
+		vec4 available = vec4(0), visible = vec4(0), coarse = vec4(0);
+		for (uint j=0u;j<256u;j++) {
+			vec3 s = direction_at(j,256u);
+			float weight = max(dot(s,normal),0.0);
+			if (weight > 0.0) {
+				vec3 incoming = sky(s);
+				available += vec4(incoming,1.0)*weight;
+				visible += vec4(trace(surface,s,RANGE) == RANGE ? incoming : vec3(0),1.0)*weight;
+			}
+			if (j < 128u) {
+				s = direction_at(j,128u);
+				weight = max(dot(s,normal),0.0);
+				if (weight > 0.0) {
+					coarse += vec4(trace(surface,s,RANGE) == RANGE ? sky(s) : vec3(0),1.0)*weight;
+				}
+			}
+		}
+		vec3 clear = available.xyz/available.w;
+		vec3 value = cached.w > 0.0 ? cached.xyz : clear;
+		if (cached.w > 0.0) { counts.z += w; }
+		if (fresh.w > 0.0) { diagnostics.w += w; }
+		energy.z += w*dot((fresh.w > 0.0 ? fresh.xyz : clear)*alb,LUMA);
+		bounce += w*vec4(dot(clear*alb,LUMA),dot(value*alb,LUMA),
+				dot((visible.xyz/visible.w)*alb,LUMA),dot((coarse.xyz/coarse.w)*alb,LUMA));
+		diagnostics.x += w*abs(dot((value-visible.xyz/visible.w)*alb,LUMA));
+	}
+	if (lane == 0u) {
+		vec4 direct = gather_light(p,n);
+		diagnostics.yz = vec2(dot(direct.xyz,LUMA),direct.w);
+	}
+	// Records 0..7 hold input cards. Give each lane its own output record.
+	points[out_index] = Receiver(energy,counts,bounce,diagnostics);
+}

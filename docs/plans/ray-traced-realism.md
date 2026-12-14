@@ -253,7 +253,7 @@ Test each reduction against the fixed-quality control, including transitions thr
 | N3 | Use analytic strip geometry tied to an N1 omni/spot ID, or extend the area-light loop explicitly. Let the emissive surface supply its visible image. Exclude duplicate specular contributions. | Check a pulsing RGB strip over grass, a blocked lamp and its reflection separately. Keep the [night lighting](night-flight-lighting.md) owner's intensity and stops. |
 | S2 | Re-test the pinned engine's contact shadows first. Trial a ≤1 m screen ray for missing grass only. Keep off-screen tree and aircraft ownership. | Compare a minimum visibility merge with the unmodified path. Reject dark fringes, grazing-angle loss and screen-edge popping. |
 
-[The fixed volume](../research/ray-tracing/VQ-RTL-L5a/README.md) passed 18 room and pavilion checks. Distance moments alone leaked through a wall. Short visibility segments fixed the sealed case, with interpolation error near the open door. [Snapped volumes](../research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades) passed overlap, teleport, light invalidation and seek checks on Uranio. Keep L2 as the receiver control.
+[The fixed volume](../research/ray-tracing/VQ-RTL-L5a/README.md) passed 18 room and pavilion checks. Distance moments alone leaked through a wall. Short visibility segments fixed the sealed case, with interpolation error near the open door. [Snapped volumes](../research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades) passed overlap, teleport, light invalidation and seek checks on Uranio. The [Stik replay](../research/ray-tracing/VQ-RTL-L5a/README.md#stik-replay) increased prior coverage below the aircraft, with inconclusive accuracy gain and a failed runway comparison. Keep L2 as the receiver control.
 
 [H5 cutout trials](../research/ray-tracing/VQ-RTL-H5/README.md) passed secondary shadow tests on Windows and nearest-visible-hit tests on Uranio. [Solid-marked cards](../research/ray-tracing/VQ-RTL-H5/README.md#solid-marks) now include the population shader. Club residency improved at the expense of opaque hit coverage.
 
@@ -269,7 +269,7 @@ Test each reduction against the fixed-quality control, including transitions thr
 - **P2.** Accumulate linear samples at one frozen state. Reset on camera, lighting, material, weather, tick or geometry changes. For replay, accumulate one selected pose at a time. Compare independent batches with Cycles. Never use the same estimator as its sole reference.
 - **S4.** Try shadow-mapped volumetric shafts at low density. Test a traced alternative only for a documented range failure. Protect aircraft contrast against haze. Each step must beat its phase 5 control independently.
 
-[L7 on Uranio](../research/ray-tracing/VQ-RTL-L7/README.md) recovered the changing second bounce using L5 and L6. The ordinary circuit comparison remains open.
+[L7 on Uranio](../research/ray-tracing/VQ-RTL-L7/README.md) recovered the changing second bounce using L5 and L6. The [moving receiver test](../research/ray-tracing/VQ-RTL-L7/README.md#moving-receivers) covers a short chase. The ordinary circuit comparison remains open.
 
 [P2 on Windows](../research/ray-tracing/VQ-RTL-P2/README.md) exported a 256-sample HDR frame. Independent P2 and Cycles batch averages differed by 0.00114 RMSE over the measured patches. [Recorded Stik poses](../research/ray-tracing/VQ-RTL-P2/README.md#recorded-poses) now produce linear HDR batches on Uranio. Returning to tick 120 repeated both EXRs exactly. Full-scene calibration remains open.
 

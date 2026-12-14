@@ -13,6 +13,10 @@ class Flight extends "res://main.gd":
 		printerr("V1 flight: ", message)
 		get_tree().quit(2)
 
+	# Additional diagnostics consume an already drawn pose on the fixed tape.
+	func _observe_draw(_tick: int, _report: Dictionary) -> String:
+		return ""
+
 	func _capture(_time: float, _commands: Dictionary, out: String) -> void:
 		var sim: Node = session.sim
 		var runway: bool = _user_args().get("start", "") == "runway"
@@ -105,6 +109,10 @@ class Flight extends "res://main.gd":
 					if draw > 60 and (not full or (_ray_tracing.owns_aircraft() and not _ray_tracing.engine_builds_pending())):
 						break
 			await RenderingServer.frame_post_draw
+			var observation := _observe_draw(tick,report)
+			if not observation.is_empty():
+				_fail_probe(observation)
+				return
 			report.frames += 1
 			if every_frame or tick % 120 == 0:
 				var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")

@@ -30,3 +30,7 @@ L6a and L6b passed 57 regression checks with Vulkan validation. The
 [fixture](../../../../research/performance/raytracing/realism/l7_bounce_probe.gd)
 does not establish mixed-edge quality, arbitrary normals, general materials,
 flight cost or benefit on the ordinary Club circuit. Keep it outside presets.
+
+## Moving receivers
+
+The [Stik trial](../VQ-RTL-L5a/README.md#stik-replay) samples the preceding volume generation for the extra bounce. At noon it improved on black and open hits below the aircraft. Ground priority increased coverage with little additional accuracy. Runway references diverged. Keep L7 outside flight. This short chase tests individual receivers, with no screen reconstruction or full circuit.

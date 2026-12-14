@@ -323,6 +323,14 @@ The output path must be absolute and unused. [Measurements and residual leaks](.
 
 [The cascade fixture](l5b_cascade_probe.gd) compiles the scrolling variant of the L5a shader. Its [scheduler](l5b_schedule.gd) keys samples by snapped world cell across two levels at both foci. Epoch changes and backward seeks discard the allocation map. Age uses accepted ticks. A negative lookup entry suppresses a stale slot. Run as for the room fixture. [GPU results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#snapped-cascades)
 
+### Flight irradiance
+
+Use the [flight comparison](#flight-comparisons) with native physics and the published surface table. Record Off, then replay that tape in combined High using `v1_flight_probe.gd` as control. Repeat Full with [the observer](l5_flight_probe.gd), [flight shader](l5_flight.glslinc), volume shader and scheduler under `res://realism/`. Set only `OPENRC_RT_REUSE_MOVED=1` for reuse, neither variable for swept bounds, and only `OPENRC_RT_FOCUS_GROUND=1` for ground priority. Use Vulkan synchronization validation for every replay.
+
+Run `python3 l5_flight.py TAPE CONTROL REUSE SWEPT GROUND` with the original Off tape and four output directories. [The checker](l5_flight.py) requires matching camera, settings, images, surfaces and inline integrals. `--diagnose` reports failed image and secondary comparisons with `comparison_valid=false`. Image diagnostics require NumPy and Pillow. Use noon airborne at 12 m or 08:00 from the runway, chase camera, calm weather and no camera cut. [Results](../../../../docs/research/ray-tracing/VQ-RTL-L5a/README.md#stik-replay)
+
+Each group integrates 512 cosine-weighted directions. Offset rays must agree on instance, geometry and triangle to supply a normal. A hit with a known face uses packed diffuse colour, a 256-direction sky visibility reference and a separate 128-direction estimate. Invalid cache samples use open light. The previous estimate excludes slots written in this draw. A second estimate includes new slots only for diagnosis. RMS compares integrated linear luminance per valid receiver. The reference shares the material, sky function and geometry with the approximation.
+
 ## Clustered night lights
 
 Run [N2](n2_overlap_probe.gd) like L2 with `--profile-only` after the argument separator, then repeat without it in a fresh output directory. The experimental shader recognises only N1 point emitters with zero radius, one sample and the exact fixture layer mask 0x80001. Other omnis and spots retain exhaustive evaluation. Flag 33554432 displays eligible, selected and other omni counts divided by 32. Flags 67108864, 134217728 and 268435456 select one, two and four candidates respectively. A hashed per-pixel phase selects K of N eligible lights without replacement. Each selected light receives N/K once. [Measured moments](../../../../docs/research/ray-tracing/VQ-RTL-N2/README.md)
