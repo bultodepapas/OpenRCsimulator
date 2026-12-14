@@ -20,7 +20,8 @@ class TimeOfDayCLI(unittest.TestCase):
         self.work = tempfile.TemporaryDirectory(prefix='openrc-tod-')
         self.addCleanup(self.work.cleanup)
         self.directory = Path(self.work.name)
-        self.environment = dict(os.environ, XDG_DATA_HOME=str(self.directory / 'data'))
+        self.environment = dict(os.environ, XDG_DATA_HOME=str(self.directory / 'data'),
+                                OPENRC_CLUB_PITS_SEED='TOD-05')
 
     def run_flight(self, name, options, fps=60, success=True):
         trace = self.directory / (name + '.csv')

@@ -35,7 +35,14 @@ func _initialize() -> void:
 	if catalog.is_empty():
 		quit(1)
 		return
+	check(Pits.selection(true).is_empty(), "no implicit randomized visit in standalone sessions")
 	var layout := Pits.selection(true, "clearance")
+	check(not layout.is_empty(), "explicit seed works without Home")
+	Pits.next_visit()
+	var visit := Pits.selection(true)
+	check(visit == Pits.selection(true), "one consistent inventory per visit")
+	if not Pits._uses_pinned_mac_layout():
+		check(visit.get("enabled", false), "Home starts a populated visit")
 	_check_shelter_tiers(field, source, layout)
 	_check_static_crew()
 	var identities := {}

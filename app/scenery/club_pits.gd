@@ -21,8 +21,10 @@ static func selection(enabled: bool, seed_text: String = "") -> Dictionary:
 	# Apple Silicon's native admission is tied to an exact stock obstacle inventory.
 	if seed_text.is_empty() and _uses_pinned_mac_layout():
 		return {}
+	# Only AppRoot starts a visit. Standalone solver and replay tools have
+	# no visit clock and must reconstruct the qualified stock inventory.
 	if seed_text.is_empty() and _visit_seed < 0:
-		next_visit()
+		return {}
 	var seed_value := str(_visit_seed) if seed_text.is_empty() else seed_text
 	var roster := Catalog.player_entries().filter(func(item: Dictionary) -> bool:
 		return not Catalog.is_rotorcraft(item.id) and Models.supports(item.id))
