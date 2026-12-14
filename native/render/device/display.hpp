@@ -64,6 +64,17 @@ public:
         lastStamp = stamp;
         last = sample;
     }
+    // An idle surface can discard several drawables before it resumes.
+    // Retire only the drawable. Keep the pending stamp and last display time.
+    void discard(std::ostream& out, std::uint64_t stamp, std::uint64_t expected, DisplaySample sample) {
+        if (!last.hostSeconds || stamp!=lastStamp+1 || !stamp || sample.drawable!=expected ||
+            sample.drawable<=last.drawable || sample.hostSeconds!=0)
+            throw std::runtime_error("invalid discarded drawable");
+        if (!(out << "unpresented=" << stamp << " drawable=" << sample.drawable
+                  << " host_seconds=0" << std::endl))
+            throw std::runtime_error("display report failure");
+        last.drawable=sample.drawable;
+    }
 };
 
 } // namespace shadows::lab

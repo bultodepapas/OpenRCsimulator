@@ -111,8 +111,13 @@ struct Window {
                                            NSMidY(screen.frame)-window.frame.size.height/2)];
         if (pilot) {
             window.title = @"OpenRC Stik | P start | Esc pause | R reset | Q quit";
+            window.contentMinSize = rect.size;
+            window.contentMaxSize = rect.size;
+            window.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
+                                        NSWindowCollectionBehaviorFullScreenAuxiliary;
             [window makeKeyAndOrderFront:nil];
             [NSApp activate];
+            [window orderFrontRegardless];
         } else [window orderFront:nil];
         // There is no NSApplication.run loop to commit the initial layer tree.
         [window displayIfNeeded];
@@ -140,19 +145,48 @@ struct Window {
                     continue;
                 }
             }
+            // AppKit can take over the event loop while the title bar moves.
+            if (pilot && e.window==window && e.type==NSEventTypeLeftMouseDown &&
+                e.locationInWindow.y>=NSHeight(window.contentView.frame))
+                pilot->key(Pilot::Pause,true);
             [NSApp sendEvent:e];
             if (pilot && (!window.isKeyWindow || !NSApp.isActive)) pilot->key(Pilot::Pause,true);
         }
         if (pilot && (!window.isKeyWindow || !NSApp.isActive)) pilot->key(Pilot::Pause,true);
-        if (pilot) pilot->pollWindow();
+        if (pilot) {
+            // The manual event pump has no NSApplication.run to finish
+            // activation, focus and backing-layer changes after input.
+            [NSApp updateWindows];
+            [CATransaction flush];
+            require(window.contentView.layer==layer && layer.drawableSize.width==width &&
+                    layer.drawableSize.height==height,"changed pilot layer");
+            pilot->pollWindow();
+        }
         require(window.visible && !window.miniaturized,"suspended window");
         require([window.screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]==output &&
                 !CGDisplayIsAsleep(output),"changed or sleeping display");
         auto view = window.contentView;
         const auto content = [view convertRectToBacking:view.bounds].size;
-        require(content.width==width && content.height==height &&
-                NSContainsRect(window.screen.frame,[window convertRectToScreen:view.frame]),
-                "clipped or rescaled output");
+        auto region=[window convertRectToScreen:view.frame];
+        if (pilot && !NSContainsRect(window.screen.frame,region)) {
+            pilot->key(Pilot::Pause,true);
+            const auto displayRect=window.screen.frame;
+            auto frame=window.frame;
+            if (NSWidth(frame)<=NSWidth(displayRect) && NSHeight(frame)<=NSHeight(displayRect)) {
+                frame.origin.x=std::clamp(NSMinX(frame),NSMinX(displayRect),NSMaxX(displayRect)-NSWidth(frame));
+                frame.origin.y=std::clamp(NSMinY(frame),NSMinY(displayRect),NSMaxY(displayRect)-NSHeight(frame));
+                [window setFrameOrigin:frame.origin];
+                [CATransaction flush];
+                region=[window convertRectToScreen:view.frame];
+                std::cout << "pilot_hold=window_moved" << std::endl;
+            }
+        }
+        if (content.width!=width || content.height!=height || !NSContainsRect(window.screen.frame,region)) {
+            std::cerr << "backing=" << content.width << 'x' << content.height
+                      << " view=" << NSStringFromRect(region).UTF8String
+                      << " screen=" << NSStringFromRect(window.screen.frame).UTF8String << '\n';
+            throw std::runtime_error("clipped or rescaled output");
+        }
     }
     id<CAMetalDrawable> acquire() {
         if (!window) return nil;
@@ -176,7 +210,8 @@ struct Window {
     DisplaySample feedback(Receipt& receipt) {
         using namespace std::chrono;
         while (!receipt.available(Clock::now())) {
-            receipt.ready.wait_for(milliseconds(2));
+            if (pilot) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.002]];
+            else receipt.ready.wait_for(milliseconds(2));
             pollEvents();
         }
         const auto sample=receipt.take();
@@ -200,6 +235,17 @@ struct Window {
     }
     void prepareSurface(id<MTLCommandQueue> queue) {
         // Establish presentation before assigning any flight frame to this layer.
+        if (pilot) {
+            // AppKit can report a fully occluded window during activation.
+            // Allow the active Space and layer tree to settle before acquiring.
+            const auto limit = Clock::now()+std::chrono::seconds(4);
+            while (!(window.occlusionState & NSWindowOcclusionStateVisible)) {
+                require(Clock::now()<limit,"pilot window did not become visible");
+                [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.016]];
+                pollEvents();
+                [CATransaction flush];
+            }
+        }
         for (unsigned i=0; i<3; ++i) @autoreleasepool {
             auto drawable = acquire();
             auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -435,7 +481,7 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
-         const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot) {
+         const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot, bool recover) {
     const bool airborne = flightMode(mode);
     require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
@@ -532,45 +578,51 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
             const bool actor = !horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault);
-            auto drawable = window.acquire();
-            auto commands = [host.queue commandBuffer];
-            require(commands != nil,"missing command buffer");
-            unsigned worldDraws = 0, actorDraws = 0;
-            if (!off && (!feed || !feed->retainsDepth())) {
-                worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil);
-                if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
-                if (fault == "omit") trial.draw.inset[2] = 0;
-            }
-            const unsigned required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-            require(direct || (model && off) || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
-                    worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
-                    "missing or duplicate caster draw");
-            if (dark) trial.draw.flags[2] = 1;
-            const auto eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
-                                           visible ? drawable.texture : window.offscreen,actor);
-            if (model && off) require(!worldDraws && !actorDraws && eyeDraws==required+1,"wrong unshadowed Stik draw");
-            if (!direct) host.copy(commands,trial,sectors);
-            if (audit) {
-                auto blit = [commands blitCommandEncoder];
-                require(blit != nil,"missing color audit encoder");
-                [blit copyFromTexture:window.offscreen sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0)
-                      sourceSize:MTLSizeMake(width,height,1) toBuffer:pixels destinationOffset:0
-                      destinationBytesPerRow:width*4 destinationBytesPerImage:colorBytes];
-                [blit endEncoding];
-            }
+            if (window.pilot) window.pilot->beginFrame();
             Window::Receipt receipt;
-            const auto drawableID = visible ? drawable.drawableID : 0;
-            if (visible) {
-                window.finish(false);
-                receipt = window.observe(drawable);
-                [commands presentDrawable:drawable];
-            }
-            if (visible) window.submit(commands);
-            else {
-                [commands commit];
-                [commands waitUntilCompleted];
-                if (commands.status != MTLCommandBufferStatusCompleted)
-                    throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+            NSUInteger drawableID = 0;
+            unsigned worldDraws = 0, actorDraws = 0, eyeDraws = 0, required = 0;
+            // Drop all acquired drawable and command references before
+            // waiting. Otherwise an idle layer can withhold a discard callback.
+            @autoreleasepool {
+                auto drawable = window.acquire();
+                auto commands = [host.queue commandBuffer];
+                require(commands != nil,"missing command buffer");
+                if (!off && (!feed || !feed->retainsDepth())) {
+                    worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil);
+                    if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
+                    if (fault == "omit") trial.draw.inset[2] = 0;
+                }
+                required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
+                require(direct || (model && off) || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
+                        worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
+                        "missing or duplicate caster draw");
+                if (dark) trial.draw.flags[2] = 1;
+                eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
+                                               visible ? drawable.texture : window.offscreen,actor);
+                if (model && off) require(!worldDraws && !actorDraws && eyeDraws==required+1,"wrong unshadowed Stik draw");
+                if (!direct) host.copy(commands,trial,sectors);
+                if (audit) {
+                    auto blit = [commands blitCommandEncoder];
+                    require(blit != nil,"missing color audit encoder");
+                    [blit copyFromTexture:window.offscreen sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0)
+                          sourceSize:MTLSizeMake(width,height,1) toBuffer:pixels destinationOffset:0
+                          destinationBytesPerRow:width*4 destinationBytesPerImage:colorBytes];
+                    [blit endEncoding];
+                }
+                drawableID = visible ? drawable.drawableID : 0;
+                if (visible) {
+                    window.finish(false);
+                    receipt = window.observe(drawable);
+                    [commands presentDrawable:drawable];
+                }
+                if (visible) window.submit(commands);
+                else {
+                    [commands commit];
+                    [commands waitUntilCompleted];
+                    if (commands.status != MTLCommandBufferStatusCompleted)
+                        throw std::runtime_error(commands.error.localizedDescription.UTF8String);
+                }
             }
             if (audit)
                 std::cout << "audit=" << stamp << " bytes=" << colorBytes << " bgra_sha256="
@@ -578,7 +630,31 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (direct) {
                 require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
                 feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0);
-                if (visible) window.confirm(stamp,drawableID,receipt,overlap);
+                if (visible && recover) {
+                    for (unsigned retry=0; ; ++retry) {
+                        const auto shown=window.feedback(receipt);
+                        if (shown.hostSeconds!=0) {
+                            window.display.confirm(std::cout,stamp,drawableID,shown);
+                            if (window.pilot) window.pilot->arm();
+                            break;
+                        }
+                        window.display.discard(std::cout,stamp,drawableID,shown);
+                        require(retry<6,"pilot surface did not resume");
+                        // Repeat only the eye pass. Keep the accepted operation,
+                        // transforms, camera, maps and stamp until confirmation.
+                        @autoreleasepool {
+                            auto target=window.acquire();
+                            auto command=[host.queue commandBuffer];
+                            require(command!=nil,"missing retry command buffer");
+                            require(host.draw(command,frame,trial.draw,host.camera,target.texture,actor)==eyeDraws,
+                                    "changed retry geometry");
+                            drawableID=target.drawableID;
+                            receipt=window.observe(target);
+                            [command presentDrawable:target];
+                            window.submit(command);
+                        }
+                    }
+                } else if (visible) window.confirm(stamp,drawableID,receipt,overlap);
                 continue;
             }
             const float* bytes = static_cast<const float*>(host.readback.contents);
@@ -626,11 +702,12 @@ int main(int argc, char** argv) {
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
             const auto pilot = option.starts_with("--pilot") ? option : ""sv;
-            const bool overlap = option=="--overlap" || !pilot.empty();
+            const bool overlap = option=="--overlap";
+            const bool recover = !pilot.empty() || option=="--resume-window";
             const bool audit = option=="--audit" || option=="--audit-direct";
-            const bool direct = overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
+            const bool direct = recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap,audit,pilot);
+            run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",output,direct,overlap,audit,pilot,recover);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

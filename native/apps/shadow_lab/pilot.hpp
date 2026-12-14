@@ -30,12 +30,13 @@ public:
     Pilot& operator=(const Pilot&) = delete;
 private:
     unsigned mask = 0;
-    bool flying = false, failed = false;
+    bool flying = false, failed = false, readyForKeys = false;
     std::uint64_t sequence = 0;
     int output = -1, poses = 0;
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point frameLimit = Clock::time_point::max();
 #if defined(__unix__) || defined(__APPLE__)
     pid_t child = -1;
-    using Clock = std::chrono::steady_clock;
     Clock::time_point deadline = Clock::time_point::max(), heartbeat{};
     bool muted = false;
     struct Pipe {
@@ -144,6 +145,11 @@ public:
         if (child<0) return;
         if (started && output>=0) deadline = Clock::time_point::max();
         if (failed || Clock::now()>deadline) throw std::runtime_error("pilot channel stalled");
+        if (readyForKeys && Clock::now()>=frameLimit) {
+            key(Pause,true);
+            readyForKeys=false;
+            std::cout << "pilot_hold=display_wait" << std::endl;
+        }
         if (flying && Clock::now()>=heartbeat) send("poll");
         checkLog();
     }
@@ -158,7 +164,7 @@ public:
         if (muted) std::cerr << "incomplete pilot telemetry\n";
     }
     void key(Key key, bool down) {
-        if (output<0) return;
+        if (output<0 || (!readyForKeys && key!=Quit)) return;
         if (key<=W) {
             const unsigned bit = 1u<<key;
             if (!flying || bool(mask & bit)==down) return;
@@ -186,6 +192,10 @@ public:
     void key(Key, bool) {}
 #endif
     bool enabled() const { return poses!=0; }
+    // A responsive event pump alone cannot prove that the image is moving.
+    // A retry belongs to the pending frame and cannot extend this limit.
+    void beginFrame() { frameLimit=Clock::now()+std::chrono::milliseconds(350); }
+    void arm() { frameLimit=Clock::time_point::max(); readyForKeys=true; }
     int input() const { return poses; }
 };
 } // namespace shadows::lab
