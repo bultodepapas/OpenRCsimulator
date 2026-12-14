@@ -67,6 +67,20 @@ The RTX 3090 repeated the 08:00 lake tape at 2560×1440 with 4× MSAA, using the
 
 The observed engine memory increase was 119,763,520 bytes. Board peaks ranged from 4,717 to 4,718 MiB in Off and 4,765 to 4,766 MiB in Maximum. **Reject Maximum at 1440p on this configuration.** The viewport alone exceeds the 4 ms allowance for added GPU work in all rounds. The 60 fps cap and warm 1080p pacing do not establish headroom here. Keep the saved quality choice and existing fallback policy intact.
 
+## Balanced at the lake
+
+[Timed launches](balanced-lake.json) · [Three-ray pattern](../VQ-RTL-L6a/README.md#three-ray-azimuths)
+
+The same Windows editor and 1440p lake tape used `OPENRC_RT_QUAD_AZIMUTH=1` with High and explicit 4/3/1 counts in Full balanced. Use `viewport_cost.py --lake --reduced --ambient 3`. Each of six processes recorded 3,660 draws over 60.98 s after 11 s warmup. The 166 lit and 38 textured instances in Full were stable. All processes emitted eight `OpVectorExtractDynamic` notices. The second balanced exit reported four unidentified leaked objects.
+
+| Round | First arm | Paired GPU p95 increase |
+| --- | --- | ---: |
+| 1 | Off | 5.400 ms |
+| 2 | Balanced | 4.537 ms |
+| 3 | Off | 4.554 ms |
+
+The allocation increase stayed at 119,763,520 bytes. Board peaks were 2,900 MiB Off and 2,902–2,913 MiB balanced. Board occupancy differed between series. **Reject this 1440p preset.** Every pair exceeded 4 ms inside the viewport alone. These measurements omit live simulation and presentation.
+
 ## Real-time chase
 
 [Six reports](live.json) · [Flight procedure](../../../../research/performance/raytracing/realism/README.md#live-flight)

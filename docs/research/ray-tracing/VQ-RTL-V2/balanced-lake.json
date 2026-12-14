@@ -1,0 +1,262 @@
+{
+  "inputs": {
+    "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "driver": "621.40",
+    "extra_arguments": "--disable-vsync",
+    "scene": {
+      "camera": "[X: (1.0, 0.0, 0.0), Y: (0.0, 0.747409, -0.664364), Z: (0.0, 0.664364, 0.747409), O: (125.0, 3.55, -101.0)]",
+      "fixed_sample_frame": 0,
+      "fov": 50.0,
+      "model": "[X: (-0.0, 0.0, 1.0), Y: (0.0, 1.0, 0.0), Z: (-1.0, 0.0, -0.0), O: (124.9944, 3.554792, -110.0)]",
+      "msaa": 4,
+      "output": [
+        2560,
+        1440
+      ],
+      "scale": 1.0,
+      "seed": "VQ-RTL",
+      "time": 1.5
+    },
+    "routes": {
+      "control": {
+        "active": false,
+        "ambient_samples": 0,
+        "controller": false,
+        "debug_flags": 0,
+        "field_budget": "",
+        "frame_index": 0,
+        "lit_instances": 0,
+        "pending_builds": 0,
+        "samples": 0,
+        "specular_range": 0.0,
+        "specular_samples": 0,
+        "surface_table_bytes": 0,
+        "textured_instances": 0,
+        "tlas_instances": 0
+      },
+      "candidate": {
+        "active": true,
+        "ambient_samples": 3,
+        "controller": true,
+        "debug_flags": 3389128,
+        "field_budget": "",
+        "frame_index": 0,
+        "lit_instances": 166,
+        "pending_builds": 0,
+        "samples": 4,
+        "specular_range": 100.0,
+        "specular_samples": 1,
+        "surface_table_bytes": 16990208,
+        "textured_instances": 38,
+        "tlas_instances": 564
+      }
+    },
+    "OPENRC_RT_QUAD_AZIMUTH": "1",
+    "shared_samples": [
+      "--rt_samples=4",
+      "--rt_ambient=3"
+    ],
+    "quality_arguments": {
+      "control": [
+        "--rt=off",
+        "--rt_quality=high"
+      ],
+      "candidate": [
+        "--rt=full",
+        "--rt_quality=high",
+        "--rt_realism=balanced"
+      ]
+    }
+  },
+  "runs": [
+    {
+      "round": 1,
+      "arm": "control",
+      "started_utc": "2026-12-14T01:07:44Z",
+      "warmup_us": 11016317,
+      "submission_span_us": 60980805,
+      "gpu_temp_peak_c": 32.19,
+      "csv_sha256": "e76e3320d38e889f87a51c1a4cbbefedcc580c47a797a77a1e488b242a066a0c",
+      "device_peak_mib": 2900,
+      "device_initial_mib": 642,
+      "memory_samples": 181,
+      "memory_sha256": "a0918cfc9e4f03ccc92d4cfaf14666ef8646f9426c750dc6d0e1cf8e1fe9f1fe",
+      "engine_peak_bytes": 1677980352
+    },
+    {
+      "round": 1,
+      "arm": "candidate",
+      "started_utc": "2026-12-14T01:09:16Z",
+      "warmup_us": 11016303,
+      "submission_span_us": 60980841,
+      "gpu_temp_peak_c": 53.94,
+      "csv_sha256": "045385399e2fc3e369f56845f0f448647bd04982a7229dee2005e218933a7c5a",
+      "device_peak_mib": 2902,
+      "device_initial_mib": 772,
+      "memory_samples": 182,
+      "memory_sha256": "344f003e49b5b27236f87f611c13c94f98b6363b850ee7ed7cd8c859d87ad7eb",
+      "engine_peak_bytes": 1797743872
+    },
+    {
+      "round": 2,
+      "arm": "candidate",
+      "started_utc": "2026-12-14T01:10:51Z",
+      "warmup_us": 11016305,
+      "submission_span_us": 60980802,
+      "gpu_temp_peak_c": 63,
+      "csv_sha256": "5874ed90b02b6d8a7aa17a1102d1a3997751564746a0d292a614d33237f2723d",
+      "device_peak_mib": 2902,
+      "device_initial_mib": 772,
+      "memory_samples": 181,
+      "memory_sha256": "8a2a03adf54bf72cda54d0c745ce0cd474457b394a25003f1b1cd2bd2e16f11c",
+      "engine_peak_bytes": 1797743872
+    },
+    {
+      "round": 2,
+      "arm": "control",
+      "started_utc": "2026-12-14T01:12:26Z",
+      "warmup_us": 11016312,
+      "submission_span_us": 60980796,
+      "gpu_temp_peak_c": 57.59,
+      "csv_sha256": "0af86f3afeef2fc12f013a3e6ddf649eb6e560737ec9efbeff2951b687b24877",
+      "device_peak_mib": 2900,
+      "device_initial_mib": 772,
+      "memory_samples": 176,
+      "memory_sha256": "0ed8153cdf2a2ba08d4d63f1d40af925d072746bf093c268ed8b4514644adce4",
+      "engine_peak_bytes": 1677980352
+    },
+    {
+      "round": 3,
+      "arm": "control",
+      "started_utc": "2026-12-14T01:13:57Z",
+      "warmup_us": 11016314,
+      "submission_span_us": 60980806,
+      "gpu_temp_peak_c": 51.5,
+      "csv_sha256": "ea18a569974b75f5309ca485912e85af35c055d02bb0201a2c28887bf82037fc",
+      "device_peak_mib": 2900,
+      "device_initial_mib": 772,
+      "memory_samples": 176,
+      "memory_sha256": "6baf407541e6df18fb9e0a500764ed12657f0d576b11fbe225389e9afbdb6fbf",
+      "engine_peak_bytes": 1677980352
+    },
+    {
+      "round": 3,
+      "arm": "candidate",
+      "started_utc": "2026-12-14T01:15:29Z",
+      "warmup_us": 11016294,
+      "submission_span_us": 60980842,
+      "gpu_temp_peak_c": 65.22,
+      "csv_sha256": "ae5b98de94db4132a240f17ed5d17141c393807c9f388d4d5f125ba79e09f07f",
+      "device_peak_mib": 2913,
+      "device_initial_mib": 772,
+      "memory_samples": 178,
+      "memory_sha256": "f52382d60ceca48fa4c9355f88cbbe9d739ba0e431b2385b8f6973be532bc6a1",
+      "engine_peak_bytes": 1797743872
+    }
+  ],
+  "workload": "club-stik-lake-1440-vulkan-4x-reduced-ambient3",
+  "variants": {
+    "control": "0",
+    "candidate": "3389128"
+  },
+  "pairs_per_round": 3660,
+  "percentile_method": "nearest rank",
+  "rounds": [
+    {
+      "round": 1,
+      "control_ms": {
+        "p50": 6.244032,
+        "p95": 6.336032,
+        "p99": 6.71904,
+        "min": 5.971488,
+        "max": 7.313024,
+        "max_sample": 54
+      },
+      "candidate_ms": {
+        "p50": 10.475936,
+        "p95": 11.649728,
+        "p99": 11.848416,
+        "min": 10.173216,
+        "max": 12.063424,
+        "max_sample": 848
+      },
+      "candidate_minus_control_ms": {
+        "p50": 4.222816,
+        "p95": 5.39968,
+        "p99": 5.624032,
+        "min": 3.122336,
+        "max": 5.865536,
+        "max_sample": 848
+      }
+    },
+    {
+      "round": 2,
+      "control_ms": {
+        "p50": 6.241056,
+        "p95": 6.26512,
+        "p99": 6.729408,
+        "min": 6.126176,
+        "max": 6.837888,
+        "max_sample": 1794
+      },
+      "candidate_ms": {
+        "p50": 10.593856,
+        "p95": 10.765248,
+        "p99": 11.018016,
+        "min": 10.275648,
+        "max": 12.133376,
+        "max_sample": 471
+      },
+      "candidate_minus_control_ms": {
+        "p50": 4.357472,
+        "p95": 4.536576,
+        "p99": 4.781696,
+        "min": 3.469088,
+        "max": 5.936512,
+        "max_sample": 471
+      }
+    },
+    {
+      "round": 3,
+      "control_ms": {
+        "p50": 6.236832,
+        "p95": 6.321344,
+        "p99": 6.334272,
+        "min": 6.1104,
+        "max": 6.874528,
+        "max_sample": 3371
+      },
+      "candidate_ms": {
+        "p50": 10.624192,
+        "p95": 10.80432,
+        "p99": 11.021568,
+        "min": 10.319104,
+        "max": 11.939392,
+        "max_sample": 1558
+      },
+      "candidate_minus_control_ms": {
+        "p50": 4.379136,
+        "p95": 4.553504,
+        "p99": 4.746016,
+        "min": 3.619904,
+        "max": 5.802112,
+        "max_sample": 1558
+      }
+    }
+  ],
+  "p95_range_across_rounds": {
+    "control_ms": [
+      6.26512,
+      6.336032
+    ],
+    "candidate_ms": [
+      10.765248,
+      11.649728
+    ],
+    "candidate_minus_control_ms": [
+      4.536576,
+      5.39968
+    ]
+  }
+}
