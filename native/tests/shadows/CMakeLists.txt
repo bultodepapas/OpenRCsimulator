@@ -29,6 +29,11 @@ foreach(test hits round_trip fault)
 endforeach()
 
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+if(SHADOW_BUILD_STIK_STREAM)
+    add_test(NAME stik_incidents COMMAND Python3::Interpreter -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/incidents.py" "${SHADOW_FLIGHT_STREAM}")
+    set_tests_properties(stik_incidents PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
+endif()
 add_test(NAME shelter_admission COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/admission.py"
     "$<TARGET_FILE:shadow_tests>" "${tape}")
 set_tests_properties(shelter_admission PROPERTIES FIXTURES_REQUIRED shelter_tape)

@@ -1,4 +1,6 @@
 #include "airborne.hpp"
+#include "incidents.hpp"
+#include <memory>
 
 #include <bit>
 #include <charconv>
@@ -37,6 +39,7 @@ bool end(std::istream &row) {
 struct Stream {
 	const bool runway, soft;
 	stik::Airborne owner;
+	std::unique_ptr<stik::Incidents> incidents;
 	Stream(bool flat, stik::Launch launch, bool flexible, bool band)
 		: runway(flat), soft(flexible), owner(flat, launch, flexible, band) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
@@ -96,6 +99,7 @@ struct Stream {
 			if (std::string_view(kind) == "reset" || std::string_view(kind) == "restore")
 				pending_strike.clear();
 			const auto state = owner.snapshot();
+			if (incidents) incidents->observe(id,run,branch,operation,kind,state);
 			const bool band = !owner.weather_digest().empty();
 			const char *header = state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
@@ -286,6 +290,12 @@ int main(int argc, char **argv) {
 		session.keyboard = true;
 		session.center();
 	}
+	if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
+		if (!runway || argc!=3 || (std::string_view(argv[2])!="--view" && std::string_view(argv[2])!="--live-view")) return 2;
+		--argc;
+		++argv;
+		session.incidents = std::make_unique<stik::Incidents>();
+	}
 	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
@@ -304,6 +314,7 @@ int main(int argc, char **argv) {
 			for (size_t i = 0; i < session.refusals.size(); ++i)
 				std::cerr << session.refusals[(session.cursor+i) % session.refusals.size()];
 			if (session.timing.enabled && !session.timing.report(std::cerr)) return 1;
+			if (!status && session.incidents && !session.incidents->report(std::cerr,profile)) return 1;
 			return status;
 		}
 #endif
@@ -314,5 +325,6 @@ int main(int argc, char **argv) {
 		session.consume(line);
 		if (!std::cout) return 1;
 	}
-	return std::cin.bad() ? 1 : 0;
+	if (std::cin.bad() || !std::cout) return 1;
+	return session.incidents && !session.incidents->report(std::cerr,profile) ? 1 : 0;
 }

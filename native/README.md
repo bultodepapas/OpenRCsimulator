@@ -91,7 +91,7 @@ These are window callbacks on a scaled desktop. Full-screen pixel mapping, physi
 
 ## Relocatable diagnostic
 
-Configure either device build with `-DSHADOW_FLIGHT_STREAM="$work/stream"` after [building the independent producer](../research/one-engine/stik/README.md#build-and-compare). Install to a fresh prefix. Replace `vk` with `metal` for the Apple build.
+Configure either device in a fresh tree with `-DSHADOW_BUILD_STIK_STREAM=ON` to build the separate `stik_stream` executable from the adjacent research sources and portable handoff. It needs no engine or graphics library. To supply a [prebuilt producer](../research/one-engine/stik/README.md#build-and-compare), use only `-DSHADOW_FLIGHT_STREAM="$work/stream"`. Install to a fresh prefix. Replace `vk` with `metal` for the Apple build.
 
 ```bash
 cmake --install "$work/vk" --config Release --component lab --prefix "$work/stage"
@@ -110,7 +110,7 @@ The [single-owner C++ handoff](presentation/include/handoff.hpp) and [Q17/Q29 co
 
 Use `present` after final pose, view and light selection. Only the owner leases immutable snapshots via `acquire`. Two outstanding leases can span a restore. Release each stamp once after the final read. Process the returned retry immediately, including during pause. Check `update` before submission and acknowledge the actual queued write with `queued`. A skipped sequence or fresh epoch requires a full rebuild. Contiguity alone gives no guarantee of compatible assets or light projections.
 
-These are synthetic controls for the publication contract. They carry pose and view identities, a census and a diagnostic phase. The live session, complete scene data, ordered persistent recording, worker synchronization and device submission are separate integration work.
+These synthetic controls carry pose and view identities, a census and a diagnostic phase. The [Stik incident recorder](../research/one-engine/stik/README.md#ordered-incident-history) also exercises the journal with live owner decisions and a blocked pose reader. Persistent recording, complete scene leases, worker synchronization and device submission remain separate integration work.
 
 The optional [passive session comparison](../tools/shadows/README.md#passive-session-comparison) feeds 15 observed decisions from the Stik and MT8 to the C++ consumer. Ten operations publish, including reset, rewind, a same-tick recovery and a committed aircraft fault. A truck kernel step followed by telemetry rollback never replaces the prior accepted pose. The fixture contains hashes and receipt order only. Its pose IDs are equality classes within each trace. It supplies no geometry, camera or clock for rendering.
 
