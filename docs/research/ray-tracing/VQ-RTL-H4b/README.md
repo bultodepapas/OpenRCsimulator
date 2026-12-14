@@ -37,3 +37,16 @@ Windows Forward+ Vulkan, 1920×1080, 4× MSAA. A level-of-detail split at 800 m 
 At noon the Stik banked 35° across the eastern seam. At x = 795, 799, 800, 801 and 805 m the control missed 32,768 of 65,536 vertical terrain queries. Two more TLAS instances closed all those gaps. Both paths repeated their own 800 m image on return. Back at the origin both dropped to 564 instances and the images agreed. The very first control differed by one display level at 30 pixels. The first attempt at night lacked directional ownership and yielded no usable samples.
 
 These are held poses. The test covers membership after builds settle. It does not establish first-draw continuity, far materials beyond the clipmap or cost under continuous movement. Both runs printed the existing OpVectorExtractDynamic notices.
+
+## Moving across the seam
+
+[Paired scans](crossing.json) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#horizon-crossing)
+
+Uranio, RTX 3060 Ti, 57-patch editor, 1080p 4× MSAA with Vulkan synchronization validation. After settling at x = 500 m the Stik advanced one metre per draw to 810 m and back, banked 35° at frozen noon. All 221 scans from 700 m through the turn and back to 700 m had consecutive TLAS generations. No pending builds were reported. Both arms exactly repeated all six paired PNGs on return.
+
+| Sectors | Instances | Misses per 65,536 rays | Hits lacking an edge buffer |
+| --- | ---: | ---: | ---: |
+| Off | 403 | 32,768 | 0 |
+| On | 405 | 0 | 32,768 |
+
+The two sectors closed the gap but lacked the triangle data needed for lit hits. The source buffers occupied 16,777,184 bytes, leaving 32 bytes. Only one reflection-only instance qualified for lighting. Keep the packed colour fallback. The scan checks source handles against the same generation, before verifying atlas upload or material bindings. It starts after sector admission. These readbacks do not measure cost.

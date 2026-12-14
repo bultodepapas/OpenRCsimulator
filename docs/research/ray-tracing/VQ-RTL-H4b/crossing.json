@@ -1,0 +1,112 @@
+{
+  "stream-on": {
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "driver": "620.70.10",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "started_utc": "2026-12-14T01:13:48Z",
+    "log_sha256": "729107443a8dcbbae28995ee2d5c5295a07fcaafc1bc0cf6eb0c6fe49c8409ad",
+    "result_sha256": "7bdd864154feeebde1c4d06d9017f5d0c984e00965fecb9411b9e011a9ea6080",
+    "frames": 621,
+    "queries_per_frame": 65536,
+    "scans": 221,
+    "first_generation": 245,
+    "last_generation": 465,
+    "pending": [],
+    "initial_instances": 403,
+    "ranges": {
+      "missing": [
+        0,
+        0
+      ],
+      "instances": [
+        405,
+        405
+      ],
+      "lit_reflection_only": [
+        1,
+        1
+      ],
+      "unbacked": [
+        32768,
+        32768
+      ],
+      "edge_bytes": [
+        16777184,
+        16777184
+      ]
+    },
+    "images": {
+      "0": "8c1994291c12e16df063baf5eccf65ddaa1605691759ca81eb550e25b67b5a72",
+      "200": "17ebe2cf4706eddb5f3fb1f958940f7337b36acfebea2d8c4d9b7677a763aa4e",
+      "295": "e176bd311bcea98dc4a4c4be00d433f5c972fc912747ce9756b2fb85f3fac34f",
+      "299": "abd03c28a3210b13988dc27cb9f350f81c85f555455d59b0795e976e7102db4c",
+      "300": "23d4d42688d4eb85d728f28690d39204e3a0a2ab9cbb065d1481d0604c6b4c70",
+      "301": "1446f5ef46397fd80fbc42faa5d877ac4b44909279f9c5469cef8c0e00432343",
+      "305": "c48f051965505b84816e37b200e16a8a0761aff2a50b3ea4df26f2084a397247",
+      "310": "84042bea78a003821df24d10838de49eed6fbd312860e0eefca4189046c12570",
+      "315": "c48f051965505b84816e37b200e16a8a0761aff2a50b3ea4df26f2084a397247",
+      "319": "1446f5ef46397fd80fbc42faa5d877ac4b44909279f9c5469cef8c0e00432343",
+      "320": "23d4d42688d4eb85d728f28690d39204e3a0a2ab9cbb065d1481d0604c6b4c70",
+      "321": "abd03c28a3210b13988dc27cb9f350f81c85f555455d59b0795e976e7102db4c",
+      "325": "e176bd311bcea98dc4a4c4be00d433f5c972fc912747ce9756b2fb85f3fac34f",
+      "420": "17ebe2cf4706eddb5f3fb1f958940f7337b36acfebea2d8c4d9b7677a763aa4e"
+    },
+    "return_matches": 6,
+    "shutdown_leaks": []
+  },
+  "stream-off": {
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "driver": "620.70.10",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "started_utc": "2026-12-14T01:15:03Z",
+    "log_sha256": "0b551d2319b1eb07e0a05197088ea24f40c801599e6106a07d34fef921a231a7",
+    "result_sha256": "58ba6a8993a29af2ceb5336f0cd652f33cadafb64eb88ce77874bc3435ce97f0",
+    "frames": 621,
+    "queries_per_frame": 65536,
+    "scans": 221,
+    "first_generation": 245,
+    "last_generation": 465,
+    "pending": [],
+    "initial_instances": 403,
+    "ranges": {
+      "missing": [
+        32768,
+        32768
+      ],
+      "instances": [
+        403,
+        403
+      ],
+      "lit_reflection_only": [
+        1,
+        1
+      ],
+      "unbacked": [
+        0,
+        0
+      ],
+      "edge_bytes": [
+        16777184,
+        16777184
+      ]
+    },
+    "images": {
+      "0": "8c1994291c12e16df063baf5eccf65ddaa1605691759ca81eb550e25b67b5a72",
+      "200": "6e490bda95ce1c06ee2997d5bf6bb98d562a44a5a801869c55403028fd89778e",
+      "295": "7d5c742983011f074962cf4290d78c206a2ab0f54be43727f88e2223674903c5",
+      "299": "35b28108fc03fd14b850e421619991c4152c678e4eb3480c632917e1db9486bc",
+      "300": "37290ed3bc15e4eacc3029fc347b02181d2b39975da702d8b695320a0e61c132",
+      "301": "0a999b544d4c5532c87f02f617ebfed3027fb8030405e2721f39df50657a2e4f",
+      "305": "77b625f2ceee469b79d4d405803a1a041609eaa7c905ddce5f1f5ad062861d0c",
+      "310": "e2a9a1c4bf0e0d08f828684d0f1cb16c9474318d08b4f9d43cf8f8503d3aac2c",
+      "315": "77b625f2ceee469b79d4d405803a1a041609eaa7c905ddce5f1f5ad062861d0c",
+      "319": "0a999b544d4c5532c87f02f617ebfed3027fb8030405e2721f39df50657a2e4f",
+      "320": "37290ed3bc15e4eacc3029fc347b02181d2b39975da702d8b695320a0e61c132",
+      "321": "35b28108fc03fd14b850e421619991c4152c678e4eb3480c632917e1db9486bc",
+      "325": "7d5c742983011f074962cf4290d78c206a2ab0f54be43727f88e2223674903c5",
+      "420": "6e490bda95ce1c06ee2997d5bf6bb98d562a44a5a801869c55403028fd89778e"
+    },
+    "return_matches": 6,
+    "shutdown_leaks": []
+  }
+}
