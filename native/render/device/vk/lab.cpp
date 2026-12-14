@@ -81,17 +81,18 @@ UniqueShaderModule shader(Device device, const char *name) {
     return device.createShaderModuleUnique({{}, words.size_bytes(), words.data()});
 }
 
-enum class Pass { Eye, World, Actor, Ground };
+enum class Pass { Eye, World, LightPlane, Actor, Ground };
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
                         const char *fragment = nullptr, bool indexed = false, bool direct = false) {
     const bool lightPass = pass != Pass::Eye;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
-    auto vert = shader(device, indexed ? (lightPass ? "stik_depth" : "stik_eye") : name);
+    const bool plane = pass == Pass::LightPlane;
+    auto vert = shader(device, plane ? "stik_plane" : indexed ? (lightPass ? "stik_depth" : "stik_eye") : name);
     UniqueShaderModule frag;
     std::vector<PipelineShaderStageCreateInfo> modules{{{}, ShaderStageFlagBits::eVertex, *vert, "main"}};
-    if (!lightPass) {
-        frag = shader(device, fragment);
+    if (!lightPass || plane) {
+        frag = shader(device, plane ? "plane_depth" : fragment);
         modules.emplace_back(PipelineShaderStageCreateFlags{}, ShaderStageFlagBits::eFragment, *frag, "main");
     }
     const auto extent = pass == Pass::Ground ? screen : pass == Pass::Actor && !indexed ? actorTile : lightPass ? tile : screen;
@@ -192,6 +193,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     cmd.beginRendering({{}, {{}, pass == Pass::Ground ? screen : pass == Pass::Actor && !batch ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
     cmd.bindPipeline(PipelineBindPoint::eGraphics, pipelineHandle);
     if (batch) {
+        if (pass==Pass::LightPlane) draw.vertices[1][3]=float(tile.width);
         if (pass==Pass::Ground) draw.flags[3]=10;
         if (pass==Pass::Actor) draw.light[2] = draw.inset[2];
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
@@ -425,8 +427,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit", model != nullptr, direct);
     UniquePipeline shadow, inset, worldOnly;
+    const auto worldPass = lowSunFlight(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
-        shadow = pipeline(*device, *layout, format.format, Pass::World, nullptr, model != nullptr);
+        shadow = pipeline(*device, *layout, format.format, worldPass, nullptr, model != nullptr);
     if (split) {
         inset = pipeline(*device, *layout, format.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
         if (!paired && !ground) worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
@@ -529,7 +532,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     return count;
                 };
                 if (!feed || !feed->retainsDepth()) {
-                    worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, Pass::World);
+                    worldDraws = writeDepth(fault=="swap" ? actor : map, *shadow, worldPass);
                     if (actorPass) {
                         actorDraws = writeDepth(fault=="swap" ? map : actor, *inset, ground ? Pass::Ground : Pass::Actor);
                         if (fault == "omit") trial.draw.inset[2] = 0;

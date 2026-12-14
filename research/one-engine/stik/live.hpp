@@ -1,18 +1,26 @@
-// POSIX terminal/pipe adapter for the ONE binding. Output never paces the fixed-step clock.
+// Clocked input adapter for the ONE binding. Output never paces the fixed-step clock.
 #pragma once
 
+#include <algorithm>
 #include <cerrno>
 #include <charconv>
 #include <chrono>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
 #include <csignal>
 #include <fcntl.h>
-#include <iostream>
 #include <poll.h>
-#include <string>
 #include <sys/stat.h>
-#include <thread>
 #include <time.h>
 #include <unistd.h>
+#endif
+#include <iostream>
+#include <string>
+#include <thread>
 #include <vector>
 
 namespace stik {
@@ -33,9 +41,14 @@ struct Timeline {
 		enabled = true;
 	}
 	uint64_t now_ns() {
+#ifdef _WIN32
+		using namespace std::chrono;
+		return duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+#else
 		timespec now{};
 		if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) failed = true;
 		return uint64_t(now.tv_sec)*1000000000+now.tv_nsec;
+#endif
 	}
 	void mark(uint64_t id, uint64_t run, uint64_t branch, uint64_t operation, uint64_t tick,
 			bool input, bool step = false) {
@@ -58,21 +71,85 @@ struct Timeline {
 	}
 };
 
-// Live telemetry is droppable. A single write smaller than PIPE_BUF is all or nothing.
-// Require a dedicated stdout pipe so its nonblocking flag never affects a shared terminal.
+// The clock owns a single command reader and a dedicated pose writer.
+inline bool prepare_pipe(long limit) {
+#ifdef _WIN32
+	const auto input = GetStdHandle(STD_INPUT_HANDLE), output = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD mode = PIPE_NOWAIT, capacity = 0;
+	return GetFileType(input)==FILE_TYPE_PIPE && GetFileType(output)==FILE_TYPE_PIPE &&
+		GetNamedPipeInfo(output,nullptr,&capacity,nullptr,nullptr) && capacity>=static_cast<DWORD>(limit) &&
+		SetNamedPipeHandleState(output,&mode,nullptr,nullptr);
+#else
+	struct stat info{};
+	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
+	const long atomic_limit = fpathconf(STDOUT_FILENO, _PC_PIPE_BUF);
+	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < limit ||
+			flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) != 0) return false;
+	std::signal(SIGPIPE, SIG_IGN);
+	return true;
+#endif
+}
+
+enum class Input { ready, closed, failed };
+inline Input read_live(std::string &pending) {
+	char chunk[256];
+#ifdef _WIN32
+	const auto input = GetStdHandle(STD_INPUT_HANDLE);
+	DWORD bytes = 0, count = 0;
+	if (!PeekNamedPipe(input,nullptr,0,nullptr,&bytes,nullptr))
+		return GetLastError()==ERROR_BROKEN_PIPE ? Input::closed : Input::failed;
+	if (!bytes) return Input::ready;
+	if (!ReadFile(input,chunk,std::min<DWORD>(bytes,sizeof(chunk)),&count,nullptr) || !count)
+		return Input::failed;
+#else
+	pollfd input{STDIN_FILENO, POLLIN, 0};
+	const int ready = poll(&input, 1, 0);
+	if (ready <= 0) return ready==0 || errno==EINTR ? Input::ready : Input::failed;
+	const auto count = read(STDIN_FILENO, chunk, sizeof(chunk));
+	if (count==0) return Input::closed;
+	if (count<0) return errno==EINTR || errno==EAGAIN ? Input::ready : Input::failed;
+#endif
+	pending.append(chunk,static_cast<size_t>(count));
+	return Input::ready;
+}
+
 inline bool write_live(std::string &line, bool view, long limit) {
 	if (line.size() > static_cast<size_t>(limit)) return false;
+#ifdef _WIN32
+	DWORD count = 0;
+	if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line.data(),static_cast<DWORD>(line.size()),&count,nullptr))
+		return false;
+	const bool full = count==0;
+#else
 	ssize_t count;
 	do {
 		count = write(STDOUT_FILENO, line.data(), line.size());
 	} while (count < 0 && errno == EINTR);
-	if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+	const bool full = count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
+#endif
+	if (full) {
 		if (!view) line.clear();
 		return true;
 	}
-	const bool complete = count == static_cast<ssize_t>(line.size());
+	// POSIX bounds the write by PIPE_BUF. Never append to a partial Win32 record.
+	if (static_cast<size_t>(count)!=line.size()) return false;
 	line.clear();
-	return complete;
+	return true;
+}
+
+inline bool drain_live(std::string &line, bool view, long limit) {
+#ifdef _WIN32
+	const auto end = std::chrono::steady_clock::now()+std::chrono::seconds(5);
+	do {
+		if (!write_live(line,view,limit)) return false;
+		if (line.empty()) return true;
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	} while (std::chrono::steady_clock::now()<end);
+	return false;
+#else
+	pollfd output{STDOUT_FILENO, POLLOUT, 0};
+	return poll(&output,1,5000)>0 && write_live(line,view,limit) && line.empty();
+#endif
 }
 
 template<class Session>
@@ -87,15 +164,10 @@ void flush_live(Session &session) {
 
 template<class Session>
 int live_loop(Session &session) {
-	struct stat info{};
-	const int flags = fcntl(STDOUT_FILENO, F_GETFL);
-	const long atomic_limit = fpathconf(STDOUT_FILENO, _PC_PIPE_BUF);
-	if (fstat(STDOUT_FILENO, &info) != 0 || !S_ISFIFO(info.st_mode) || atomic_limit < session.line_limit() ||
-			flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) != 0) {
-		std::cerr << "Live output requires a dedicated stdout pipe with sufficient atomic capacity\n";
+	if (!prepare_pipe(session.line_limit())) {
+		std::cerr << "Live input requires a supported command source and dedicated nonblocking output pipe\n";
 		return 2;
 	}
-	std::signal(SIGPIPE, SIG_IGN);
 	session.receipt(0, true, true);
 	using Clock = std::chrono::steady_clock;
 	using Tick = std::chrono::duration<int64_t, std::ratio<1, 240>>;
@@ -116,24 +188,15 @@ int live_loop(Session &session) {
 		flush_live(session);
 		const auto before = session.operation;
 		if (pending.find('\n') == std::string::npos) {
-			pollfd input{STDIN_FILENO, POLLIN, 0};
-			const int ready = poll(&input, 1, 0);
-			if (ready < 0 && errno != EINTR) return 1;
-			if (ready > 0) {
-				char chunk[256];
-				const auto count = read(STDIN_FILENO, chunk, sizeof(chunk));
-				if (count == 0) {
-					if (!pending.empty()) return 2;
-					for (auto *record : {&session.pending_strike, &session.deferred}) {
-						if (record->empty()) continue;
-						pollfd output{STDOUT_FILENO, POLLOUT, 0};
-						if (!session.telemetry_ok || poll(&output, 1, 5000) <= 0 ||
-								!write_live(*record, session.view, session.line_limit()) || !record->empty()) return 1;
-					}
-					return session.telemetry_ok ? 0 : 1;
+			const auto input = read_live(pending);
+			if (input==Input::failed) return 1;
+			if (input==Input::closed) {
+				if (!pending.empty()) return 2;
+				for (auto *record : {&session.pending_strike, &session.deferred}) {
+					if (record->empty()) continue;
+					if (!session.telemetry_ok || !drain_live(*record,session.view,session.line_limit())) return 1;
 				}
-				if (count < 0 && errno != EINTR && errno != EAGAIN) return 1;
-				if (count > 0) pending.append(chunk, static_cast<size_t>(count));
+				return session.telemetry_ok ? 0 : 1;
 			}
 		}
 		const auto end = pending.find('\n');

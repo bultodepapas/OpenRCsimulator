@@ -11,7 +11,7 @@
 #include <string_view>
 #include <type_traits>
 
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 #include "live.hpp"
 #endif
 
@@ -45,7 +45,7 @@ struct Stream {
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false;
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 	stik::Timeline timing;
 #endif
 	uint64_t pilot_id = 0;
@@ -70,7 +70,7 @@ struct Stream {
 	long line_limit() const { return view ? 512 : 1600; }
 
 	void send(const std::string &line, bool strike = false) {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (live) {
 			if (strike) {
 				// The last intact pose is obsolete. Keep this full replacement
@@ -89,7 +89,7 @@ struct Stream {
 
 	void receipt(uint64_t id, bool accepted, bool publish, const char *reason = "invalid",
 			const char *kind = "initialize") {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled && publish)
 			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, std::string_view(kind) == "step");
 #endif
@@ -173,7 +173,7 @@ struct Stream {
 		auto candidate = sticks;
 		const auto axes = keyboard ? owner.keyboard().sample(keys,candidate) : command;
 		const auto before = owner.snapshot().wheels;
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled) timing.before_step = timing.now_ns();
 #endif
 		switch (owner.step(axes, [this,id] {
@@ -215,12 +215,12 @@ struct Stream {
 		bool publish = false;
 		const char *reason = "invalid";
 		if (number(row, id) && id == sequence + 1 && id > 0 && row >> kind) {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 			if (timing.enabled) timing.mark(id, run, branch, operation, owner.snapshot().tick, true);
 #endif
 			sequence = id;
 			if (keyboard && kind == "keys") {
-				unsigned keys;
+				unsigned keys = 0;
 				if (number(row, keys) && keys <= 255 && end(row)) {
 					fly(id, {}, keys);
 					return;
@@ -301,8 +301,10 @@ int main(int argc, char **argv) {
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	session.view = mode == "--view" || mode == "--live-view";
 	if (argc == 2 && mode != "--view") {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
+#ifndef _WIN32
 		session.window_input = session.keyboard && mode == "--pilot-view";
+#endif
 		if (session.window_input) session.view = true;
 		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
 			if (mode == "--timed-view") {

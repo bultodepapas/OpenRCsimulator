@@ -3,7 +3,9 @@
 #include "frame.glsl"
 
 layout(location = 0) in vec4 vertex;
-#ifndef LIGHT_PASS
+#ifdef LIGHT_PLANE
+layout(location = 0) out vec3 point;
+#elif !defined(LIGHT_PASS)
 layout(location = 0) out vec3 world;
 layout(location = 1) flat out uint role;
 #endif
@@ -17,6 +19,9 @@ void main() {
     }
 #ifdef LIGHT_PASS
     vec3 uvz = lightPosition(p);
+#ifdef LIGHT_PLANE
+    point = vec3(uvz.xy * draw.vertices[1].w, uvz.z);
+#endif
     gl_Position = vec4(2.0 * uvz.xy - 1.0, uvz.z, 1.0);
     if (draw.flags.w == 5u && vertex.w == 8.0) gl_Position = vec4(2, 2, 2, 1);
     if (draw.flags.w == 10u) {
