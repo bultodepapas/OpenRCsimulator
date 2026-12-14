@@ -15,6 +15,10 @@ struct Endpoint {
 };
 struct Fixture {
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
+    struct Club {
+        double north{}, east{};
+        enum Axis { None, North, East } x = None;
+    } club; // Ground origin of the tracking camera, retained through terminal withdrawal.
     bool shadows = true; // Session setting, independent of the accepted flight.
     bool receive = false; // Score the aircraft as an opaque receiver.
     std::uint32_t fieldStart = 0; // First static index in the combined trial, zero for aircraft only.

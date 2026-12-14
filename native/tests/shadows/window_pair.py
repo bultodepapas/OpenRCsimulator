@@ -13,6 +13,10 @@ from damage import approach
 from flight import direct_draws, require
 
 
+def retired(frames):
+    return tuple(i for i, row in enumerate(frames, 1) if row.startswith("STIKH"))
+
+
 def snapshot(file):
     # XWD header is big endian even with a little-endian TrueColor image.
     data = file.read_bytes()
@@ -62,11 +66,11 @@ def render(directory, host, source, mode, frames, options):
                 viewer.stdin.close()
             print("".join(transcript))
     report = "".join(transcript)
-    require("PASS 15 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
+    require(f"PASS {len(frames)} submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
     if options:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode in ("flight-contact", "flight-low"),
-                     withdrawn=(12,), shadows=mode!="flight-off")
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode.startswith(("flight-contact", "flight-low")),
+                     withdrawn=retired(frames), shadows=not mode.startswith("flight-off"))
     return hashes
 
 
@@ -77,17 +81,17 @@ def metal(host, source, mode, frames, direct):
     report = result.stdout
     print(report)
     require(result.returncode == 0 and "Metal API Validation Enabled" in report and
-            "PASS 17 submissions" in report and not re.search("Metal Validation|MTLDebug", report),
+            f"PASS {len(frames)} submissions" in report and not re.search("Metal Validation|MTLDebug", report),
             "invalid Metal audit")
     size = re.search(r"target=(\d+)x(\d+) window=0", report)
     require(size and size.groups() in (("1920", "1080"), ("2560", "1600")), "unexpected target")
     count = int(size[1])*int(size[2])*4
     samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
-    require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,18)],
+    require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,len(frames)+1)],
             "missing color evidence")
     if direct:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode in ("flight-contact", "flight-low"),
-                     count, withdrawn=(12,), shadows=mode!="flight-off")
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode.startswith(("flight-contact", "flight-low")),
+                     count, withdrawn=retired(frames), shadows=not mode.startswith("flight-off"))
     return [digest for _, _, digest in samples]
 
 
@@ -100,8 +104,33 @@ def compare(checked, direct):
             "missing strike, unstable hold or stale reset")
 
 
+def club(producer, host, source, apple):
+    # Material-only control. Translate an identical pose over the runway
+    # edges and the rough. These synthetic sites are not flight evidence.
+    initial = subprocess.check_output([producer, "--final-east", "--view"], input="", text=True,
+                                      timeout=10).split()
+    require(initial[0] == "STIKW1" and len(initial) == 36, "missing Club initialization")
+    frames = [" ".join(initial)+"\n"]
+    for i, (north,east) in enumerate(((15,50),(9,12),(15,-30),(9999.714,-9999.973)),1):
+        fields = ["STIKW1",str(i),"1","1",str(i+1),str(i),"step",str(north),str(east),*initial[9:33]]
+        frames.append(" ".join(fields)+"\n")
+    frames += ["STIKR1 5 1 1 5 4\n", "STIKW1 6 2 1 6 0 reset "+" ".join(initial[7:33])+"\n"]
+    for mode in ("flight", "flight-off", "flight-low-north"):
+        def draw(fast):
+            if apple:
+                return metal(host,source,mode,frames,fast)
+            with TemporaryDirectory() as scratch:
+                return render(Path(scratch),host,source,mode,frames,["--present"] if fast else [])
+        checked, direct = draw(False), draw(True)
+        require(checked == direct and len(set(direct)) == 5 and direct[0]==direct[-1] and direct[4]==direct[5],
+                "Club surface moved on hold, failed to move with the field or differed across paths")
+        print("PASS paired Club images", mode, *direct)
+
+
 def main():
     producer, host, source, *modes = sys.argv[1:]
+    if modes in (["club"], ["club","metal"]):
+        return club(producer, host, source, len(modes)==2)
     frames = approach(producer)
     if modes == ["metal"]:
         # Two consecutive references to the same reset depth.

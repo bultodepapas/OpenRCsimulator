@@ -337,6 +337,18 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             draw.vertices[2][3] = lowSunFlight(mode) ?
                 (projection.light_x-projection.slope*projection.light_y)*projection.altitude :
                 (1-projection.slope)*projection.altitude*projection.light_y;
+            // Club flight has neither an inset nor cascade overlap. Pass
+            // the accepted ground origin and the horizontal camera basis.
+            if (model->club.x != stik::Fixture::Club::None) {
+                // Keep fractional metres local even at the 10 km boundary.
+                // The 20 m cells contain whole periods of each turf octave.
+                const double n = std::round(model->club.north/20), e = std::round(model->club.east/20);
+                draw.inset[0] = float(model->club.north-n*20);
+                draw.inset[1] = float(model->club.east-e*20);
+                draw.vertices[1][3] = float(e); // Camera only. Metal depth uses its own copy.
+                draw.cascade[3] = float(-n);
+                draw.cascade[2] = model->club.x == stik::Fixture::Club::North ? 1.f : -1.f;
+            }
         }
         draw.eye[0] = projection.center;
         draw.eye[2] = 1 / projection.width;

@@ -406,6 +406,14 @@ The pose extends the 23 runway values with the north wind at the CG and at the i
 
 On 14 December 2026 Linux matched both GDScript wind observations at every endpoint of both finals. The 26 checked submissions and 12 clocked direct submissions passed on Vulkan lavapipe at 1920×1080 and M1 Metal offscreen at 1920×1080 and 2560×1600. The M1 comparison used Linux commands only.
 
+### Club ground registration
+
+Each STIKW1 pose anchors the [flat turf control](render/device/club.inc) to the accepted CG. A terminal withdrawal retains the last camera and ground origin. Invert the orthographic ray at each pixel centre, including the camera slope and altitude. Convert XZ to north/east for both camera bases. The 20 m origin cells contain exactly 13, 100 and 460 lattice periods. Add the integer cell offset after computing the local fractions. At 10 km, rounding absolute coordinates to binary32 before the finest octave displaced the pattern.
+
+Use the [Club rectangle](../app/data/fields/default.json) at 15 m north and 0 m east, 100 m by 12 m. The [ground shader](../app/render/ground.gdshader) supplies the border filter, mowing response, 1.5 m stripes and wear distances. The lab substitutes deterministic value noise and a fixed grass palette. It omits taxi paths, rotor pad, relief geometry and vegetation. The plane and the flight owner's contact tables are unchanged. Keep these images separate from terrain and production material qualification.
+
+The [comparison](render/device/stik_check.cpp) checks every ground pixel against the lit or occluded colour range. One pixel in 32 also uses an independent binary64 intersection and material calculation with a linear RGB tolerance of 0.001 per channel. The [paired test](tests/shadows/window_pair.py) translates a fixed pose over both runway edges, the touchdown zone and a fractional location near the coordinate limit. It compares complete images in `flight`, `flight-off` and `flight-low-north`, including held redraw and reset. The translated sites test registration only. Use the [reciprocal finals](../research/one-engine/stik/README.md#club-crosswind-finals) for physical motion.
+
 ## Neutral Stik asset
 
 The lab builds and runs this mode without an engine, import cache or reference capture. After the device build run one of the following commands.

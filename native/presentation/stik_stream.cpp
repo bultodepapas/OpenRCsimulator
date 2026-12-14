@@ -282,6 +282,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     model.soft = soft = flexible;
     crosswind = band;
     sites = observed;
+    if (band) model.club = {north,east,northLight ? Fixture::Club::North : Fixture::Club::East};
     strike = strikeTick;
     model.altitude = float(altitude);
     accept();

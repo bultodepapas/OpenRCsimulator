@@ -24,12 +24,13 @@ def spirv(paths):
 
 def main():
     output, *sources = map(Path, sys.argv[1:])
-    if len(sources) == 2 and sources[0].suffix == ".metal" and sources[1].name == "horizon.inc":
+    if sources and sources[0].suffix == ".metal" and [p.name for p in sources[1:]] == ["horizon.inc", "club.inc"]:
         text = sources[0].read_text(encoding="utf-8")
-        marker = '#include "../horizon.inc"'
-        if text.count(marker) != 1:
-            raise ValueError("expected shared lighting source")
-        text = text.replace(marker, sources[1].read_text(encoding="utf-8"))
+        for source in sources[1:]:
+            marker = f'#include "../{source.name}"'
+            if text.count(marker) != 1:
+                raise ValueError(f"expected shared source {source.name}")
+            text = text.replace(marker, source.read_text(encoding="utf-8"))
         if not text or ')openrc"' in text or '\0' in text:
             raise ValueError("invalid Metal source")
         header = f'static constexpr char metalSource[] = R"openrc({text})openrc";'
