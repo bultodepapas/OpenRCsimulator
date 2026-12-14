@@ -74,7 +74,7 @@ if(SHADOW_FLIGHT_STREAM)
         add_test(NAME shadow_${SHADOW_DEVICE}_motion_clock COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/motion_test.py" "${SHADOW_FLIGHT_STREAM}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_motion_clock PROPERTIES TIMEOUT 20)
-        foreach(scenario backlog runway_pipe)
+        foreach(scenario backlog runway_pipe weather)
             add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/${scenario}.py" "${SHADOW_FLIGHT_STREAM}"
                 "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")

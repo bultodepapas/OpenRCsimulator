@@ -93,6 +93,45 @@ void backlog(const char* path) {
     require(read(partial,line) && partial.peek()=='S');
 }
 
+void crosswind(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    const auto body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
+    const auto start = "STIKW1 0 1 1 1 0 initialize"+body+"-1 -3 0 ";
+    const std::string digest = "d57e670cebcf8ba3930b66b4e7fd4907421db05d63a1d20c9f9b5ee480b15e7f";
+    reject(feed,model,start+"0"+digest.substr(1)+" 0 240\n");
+    reject(feed,model,start+digest+" 1 240\n");
+    reject(feed,model,start+digest+" 0 60\n");
+    require(deliver(feed,model,start+digest+" 0 240\n"));
+    reject(feed,model,"STIKS1 1 1 1 2 1 step"+body+"0\n");
+    reject(feed,model,"STIKH2 1 1 1 2 1 step gear_limit 1 1 1 0\n");
+    reject(feed,model,"STIKW1 1 1 1 2 1 step"+body+"-2 99 0\n");
+    reject(feed,model,"STIKW1 1 1 1 20736002 20736001 step"+body+"-2 -3 0\n");
+    require(deliver(feed,model,"STIKW1 1 1 1 241 240 step"+body+"-2 -3 0\n"));
+    require(deliver(feed,model,"STIKR1 2 1 1 241 240\n"));
+    std::ostringstream receipt;
+    feed.report(receipt,3);
+    require(receipt.str().find("weather_s=1 north_m=0 east_m=0 down_m=-45 cg_wind_n=-2 mast_wind_n=-3")!=std::string::npos);
+    require(!deliver(feed,model,"STIKH3 3 1 1 242 241 step gear_limit 1 1 1 0\n"));
+    require(deliver(feed,model,"STIKW1 4 1 2 243 0 restore"+body+"-1 -3 0\n"));
+    std::ostringstream restored;
+    feed.report(restored,4);
+    require(restored.str().find("weather_s=0 north_m=0 east_m=0 down_m=-45 cg_wind_n=-1 mast_wind_n=-3")!=std::string::npos);
+    auto climb = body;
+    climb.replace(climb.find("-45"),3,"-80");
+    require(deliver(feed,model,"STIKW1 5 1 2 244 1 step"+climb+"-2 -3 0\n"));
+    climb.replace(climb.find("-80"),3,"-81");
+    reject(feed,model,"STIKW1 6 1 2 245 2 step"+climb+"-2 -3 0\n");
+    require(deliver(feed,model,"STIKW1 6 1 2 245 1 strike"+body+"-2 -3 1\n"));
+    require(model.surfaces.size()==136);
+    require(!deliver(feed,model,"STIKH3 6 1 2 246 2 step gear_limit 1 1 1 1\n"));
+    require(deliver(feed,model,"STIKW1 7 2 1 247 0 reset"+body+"-1 -3 0\n"));
+    require(model.surfaces.size()==135);
+    // Recover ownership from the first pose following an omitted strike.
+    require(deliver(feed,model,"STIKW1 8 2 1 250 2 step"+body+"-2 -3 1\n"));
+    require(model.surfaces.size()==136);
+}
+
 void damageBacklog(const char* path) {
     const std::string body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
     for (bool gap : {false,true}) {
@@ -140,6 +179,7 @@ void damageBacklog(const char* path) {
 int main(int argc, char** argv) try {
     require(argc == 2);
     backlog(argv[1]);
+    crosswind(argv[1]);
     damageBacklog(argv[1]);
     FlightInput feed(argv[1]);
     Fixture model;

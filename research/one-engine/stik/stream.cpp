@@ -87,8 +87,9 @@ struct Stream {
 			if (std::string_view(kind) == "reset" || std::string_view(kind) == "restore")
 				pending_strike.clear();
 			const auto state = owner.snapshot();
-			const char *header = state.guard != stik::Step::accepted ? (soft ? "STIKH2" : "STIKH1") :
-				soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
+			const bool band = !owner.weather_digest().empty();
+			const char *header = state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
+				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
 			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
 				<< state.tick << ' ' << kind;
 			// A held endpoint has no intact pose. Report FlightSession's CG
@@ -104,7 +105,7 @@ struct Stream {
 				return;
 			}
 			// A single atomic POSIX write must fit even a 512-byte pipe.
-			// Keep the identity readable and encode the 23 runway scalars
+			// Keep the identity readable and encode the 23 or 25 runway scalars
 			// as fixed-width, most-significant-digit-first binary64 words.
 			const bool packed = live && runway;
 			if (packed) row << " @" << std::hex << std::setfill('0');
@@ -121,7 +122,9 @@ struct Stream {
 			if (runway) {
 				for (double value : spin) scalar(value);
 				for (double value : state.travel) scalar(value);
+				if (band) for (double value : owner.north_wind()) scalar(value);
 				if (soft) row << std::dec << ' ' << state.strike_tick;
+				if (band && !id) row << ' ' << owner.weather_digest() << " 0 240";
 			}
 			row << '\n';
 			send(row.str(), std::string_view(kind) == "strike");

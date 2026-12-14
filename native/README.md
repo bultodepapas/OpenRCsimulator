@@ -373,6 +373,16 @@ On 13 December 2026 Linux passed 75/75 tests on Vulkan lavapipe at 1920×1080 wi
 
 Use `--runway-east` and `--runway-west` with host mode `flight-north` for the reciprocal control. The shared camera and beam use north as horizontal +X and east as +Z for both passes. The original `flight` mode lights from the east. With that light the westbound launch has zero first-hit nose strut texels. The test retains that failure as an occlusion control and requires measurable strut depth under the north light. Neither basis changes the input attitude or physics.
 
+### Club weather receipts
+
+Use the [crosswind producer](../research/one-engine/stik/README.md#club-crosswind-finals) with `flight-low-north`. STIKW1 fixes the v3 field, epoch zero and 240 Hz rate on initialization. Reject an unknown digest, epoch, rate or later switch of profile. STIKH3 carries terminal status. Preserve the strike and recovery rules of STIKS1. The diagnostic view covers positive heights through 80 m. A higher pose ends the viewer with an explicit altitude diagnostic, even if the weather field still permits flight.
+
+The pose extends the 23 runway values with the north wind at the CG and at the installed windsock pole head, then the existing strike tick. The first line also carries the field SHA-256, epoch and rate. The [clocked check](tests/shadows/weather.py) compares each 25-word binary64 payload with decimal playback and exercises reset, restore, redraw and resume through the direct path. The packed initial line takes 503 bytes including the newline. The existing 512-byte write limit still applies. A redraw uses the same two observations and accepted time. No weather query is performed by the renderer.
+
+`weather_s` is the accepted tick multiplied by the simulation step. The reported coordinates locate the CG in NED metres. `cg_wind_n` and `mast_wind_n` are signed m/s. This specific field has zero east and vertical velocity. The samples characterize two locations only. No windsock geometry, cloud opacity or wind-driven shadows are inferred from these receipts.
+
+On 14 December 2026 Linux matched both GDScript wind observations at every endpoint of both finals. The 26 checked submissions and 12 clocked direct submissions passed on Vulkan lavapipe at 1920×1080 and M1 Metal offscreen at 1920×1080 and 2560×1600. The M1 comparison used Linux commands only.
+
 ## Neutral Stik asset
 
 The lab builds and runs this mode without an engine, import cache or reference capture. After the device build run one of the following commands.

@@ -7,6 +7,9 @@ const Approach := preload("res://scenarios/runway_approach.gd")
 const Pilot := preload("res://sim/landing_maneuver.gd")
 const Card := preload("res://tests/crosswind_landing_card.gd")
 const EXERCISE := "res://data/scenarios/traveling_crosswind_final_v1.json"
+const FieldView := preload("res://render/field.gd")
+const Windsock := preload("res://render/windsock.gd")
+var mast := PackedFloat64Array()
 
 
 func _record(flight, output: FileAccess) -> bool:
@@ -58,8 +61,27 @@ func _runway(flight, output: FileAccess, scenario: String, kernel: Object, answe
 	return scenario in ["glide", "east", "west", "flare"]
 
 
+func _final_samples(flight, output: FileAccess) -> bool:
+	var sites := [flight.sim.state.slice(0, 3), mast]
+	for site: PackedFloat64Array in sites:
+		var wind: PackedFloat64Array = flight._weather.sample_world(site, flight.sim.time())
+		if wind.size() != 3 or not is_finite(wind[0]) or wind[1] != 0 or wind[2] != 0 or not output.store_double(wind[0]):
+			return false
+	return true
+
+
 func _final(flight, output: FileAccess, east: bool) -> bool:
 	var field: Dictionary = Field.load_from().field
+	for cue: Dictionary in field.flight_cues:
+		if cue.type == "windsock" and cue.id == "windsock":
+			var sock := Windsock.build(cue)
+			var observe := func(site: PackedFloat64Array, time_s: float) -> PackedFloat64Array:
+				mast = site.duplicate()
+				return flight._weather.sample_world(site, time_s)
+			FieldView._cue_wind(sock, 0.0, [], observe, {})
+			sock.free()
+	if mast.size() != 3:
+		return false
 	if not flight.set_field(field) or not Approach.configure(flight, field, east).is_empty():
 		return false
 	var card := Card.new(east)
@@ -68,7 +90,7 @@ func _final(flight, output: FileAccess, east: bool) -> bool:
 	flight.crash_auto_restart = false
 	flight.reset()
 	if flight.stage_backend_identity().backend != "native" or not flight.is_flyable() \
-			or flight.sim.tick != 0 or not _record(flight, output):
+			or flight.sim.tick != 0 or not _record(flight, output) or not _final_samples(flight, output):
 		return false
 	var kernel: Object = flight._native_stage._native
 	var answers: int = kernel.tick_stats().answers
@@ -87,7 +109,8 @@ func _final(flight, output: FileAccess, east: bool) -> bool:
 				or not flight.prop_strike.is_empty() or not flight.sim.fault_reason.is_empty() or not _record(flight, output):
 			printerr("failed final tick ", i, " ", flight.sim.fault_reason)
 			return false
-		if not output.store_buffer(flight.gear_compressions(flight.sim.state).to_byte_array()):
+		if not output.store_buffer(flight.gear_compressions(flight.sim.state).to_byte_array()) \
+				or not _final_samples(flight, output):
 			return false
 	print("native final east=", east, " first compression=", first, " tick=", flight.sim.tick)
 	return first > 0
