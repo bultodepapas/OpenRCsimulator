@@ -1,0 +1,256 @@
+{
+  "engine_sha256": "6b18b6a4ced38d997cecb63c6ad59a0a3eebb18f400138a886e4205e095a42ec",
+  "driver": "621.40",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "resolution": [
+    2560,
+    1440
+  ],
+  "msaa": 4,
+  "OPENRC_RT_QUAD_AZIMUTH": "1",
+  "ppd": 60,
+  "metric": "LDR-FLIP 1.7",
+  "runs": {
+    "qlake1": {
+      "image": "1beef7f6392da51aa53d1950d9a6073c861dd190cc5a637017b3ce9f436a033b",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=1",
+      "display_rgb": [
+        24.6166,
+        35.2953,
+        48.5671
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 4,
+      "ambient_samples": 1,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0,
+      "display_flip": {
+        "frame": {
+          "mean": 0.022640663682404395,
+          "p95": 0.046461434848606584
+        },
+        "centre": {
+          "mean": 0.020919877346368593,
+          "p95": 0.04013154190033674
+        },
+        "bottom_half": {
+          "mean": 0.026858762179690403,
+          "p95": 0.05257295127958056
+        }
+      }
+    },
+    "qlake2": {
+      "image": "1ea6b1771137b799c8aed6e314670aab07f48115f7940e866ac85717321570cf",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=2",
+      "display_rgb": [
+        24.9468,
+        35.8226,
+        49.0904
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 4,
+      "ambient_samples": 2,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0,
+      "display_flip": {
+        "frame": {
+          "mean": 0.020672943371258756,
+          "p95": 0.04528949502855539
+        },
+        "centre": {
+          "mean": 0.01986439908275854,
+          "p95": 0.03824700247496367
+        },
+        "bottom_half": {
+          "mean": 0.02554269916333299,
+          "p95": 0.051551491394639014
+        }
+      }
+    },
+    "qlake2repeat": {
+      "image": "1ea6b1771137b799c8aed6e314670aab07f48115f7940e866ac85717321570cf",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=2",
+      "display_rgb": [
+        24.9468,
+        35.8226,
+        49.0904
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 4,
+      "ambient_samples": 2,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0
+    },
+    "qlake3": {
+      "image": "3e419fe423b1ff509410fc3ad3a2e9d4265c8aeaab9305521e39bbc1701934ce",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined --rt_samples=4 --rt_ambient=3",
+      "display_rgb": [
+        24.8274,
+        35.7222,
+        49.0351
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 4,
+      "ambient_samples": 3,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0,
+      "display_flip": {
+        "frame": {
+          "mean": 0.016764237040612227,
+          "p95": 0.036983230896294114
+        },
+        "centre": {
+          "mean": 0.014343187937880362,
+          "p95": 0.02792825670912862
+        },
+        "bottom_half": {
+          "mean": 0.021091904856838633,
+          "p95": 0.04196507222950458
+        }
+      }
+    },
+    "qlake4": {
+      "image": "78a3d42576c5c3ea3b314ba8fbcfc985b4217c4dc70abdf8694033845814f240",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined",
+      "display_rgb": [
+        24.6041,
+        35.4567,
+        48.8415
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 16,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0
+    },
+    "qlake4repeat": {
+      "image": "78a3d42576c5c3ea3b314ba8fbcfc985b4217c4dc70abdf8694033845814f240",
+      "args": "--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --engine_shadows --rt_quality=high --out=stik.png --lake_target=level --time-of-day=08:00 --rt=full --rt_realism=combined",
+      "display_rgb": [
+        24.6041,
+        35.4567,
+        48.8415
+      ],
+      "black_pixels": 0,
+      "white_pixels": 4,
+      "active": true,
+      "samples": 16,
+      "ambient_samples": 4,
+      "specular_samples": 1,
+      "debug_flags": 3389128,
+      "lit_instances": 166,
+      "textured_instances": 38,
+      "tlas_instances": 564,
+      "pending_builds": 0,
+      "matched": 0
+    }
+  },
+  "camera": {
+    "autozoom": true,
+    "far_m": 21000.0,
+    "fov_deg": 50.0,
+    "keep_aspect": 1,
+    "mode": "fixed inspection",
+    "near_m": 0.5,
+    "projection": 0,
+    "transform": {
+      "basis_columns": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.747409284114838,
+          -0.664363861083984
+        ],
+        [
+          0.0,
+          0.664363861083984,
+          0.747409284114838
+        ]
+      ],
+      "position": [
+        125.0,
+        3.54999995231628,
+        -101.0
+      ]
+    },
+    "viewport": [
+      2560.0,
+      1440.0
+    ]
+  },
+  "pose": {
+    "basis_columns": [
+      [
+        6.12303176911189e-17,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        6.12303176911189e-17
+      ]
+    ],
+    "position": [
+      125.0,
+      3.54999995231628,
+      -110.0
+    ]
+  },
+  "exposure": 0.600000023841858,
+  "light": {
+    "color": "(1.0, 0.9137, 0.8431, 1.0)",
+    "direction": [
+      0.881947100162506,
+      0.471344500780106,
+      0.00191760598681867
+    ],
+    "energy": 0.796599948282412
+  },
+  "tonemapper": 3,
+  "simulation_tick": 0
+}

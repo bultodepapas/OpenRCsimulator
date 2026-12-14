@@ -95,6 +95,22 @@ Windows RTX 3090. Repeat the balanced 1440p test with `--rt_ambient=2` on both a
 
 All six exits emitted the eight existing vector notices. The engine peak increased by 119,763,520 bytes. Initial board occupancy moved from 1,038 to 1,310 MiB and the Off median shifted between series. The observed cost fails the 4 ms gate even in the last pair, whose Off p95 was 5.758 ms. These trials do not isolate a cost difference between the two- and three-ray patterns. Keep the override experimental.
 
+## Lake sampling quality
+
+[Images by hash and display scores](lake-sampling.json)
+
+Windows RTX 3090, same editor and 08:00 lake view at 2560×1440. Run the Club app directly with the recorded arguments, `OPENRC_CLUB_PITS_SEED=VQ-RTL` and `OPENRC_RT_QUAD_AZIMUTH=1`. The two-ray and 16/4/1 repeats matched byte for byte. The 4× MSAA captures shared camera, pose, illumination, exposure and 166 lit instances. All six runs emitted eight vector notices each.
+
+Compute LDR-FLIP 1.7 on the entire image at an assumed 60 pixels per degree against the 16/4/1 still. Then select the central 360×240 window and the bottom 720 rows. Entries are mean / p95.
+
+| Sun / ambient / reflection | Full frame | Centre | Lower half |
+| --- | ---: | ---: | ---: |
+| 4 / 1 / 1 | 0.02264 / 0.04646 | 0.02092 / 0.04013 | 0.02686 / 0.05257 |
+| 4 / 2 / 1 | 0.02067 / 0.04529 | 0.01986 / 0.03825 | 0.02554 / 0.05155 |
+| 4 / 3 / 1 | 0.01676 / 0.03698 | 0.01434 / 0.02793 | 0.02109 / 0.04197 |
+
+Three ambient rays gave the closest match across the measured windows. These scores compare sampling within the same renderer. The higher count is not an independent lighting reference. The [timing result](#balanced-at-the-lake) rules out recommending this profile at 1440p.
+
 ## Real-time chase
 
 [Six reports](live.json) · [Flight procedure](../../../../research/performance/raytracing/realism/README.md#live-flight)
