@@ -37,10 +37,6 @@ def render(directory, host, source, mode, frames, options):
             for frame in frames:
                 viewer.stdin.write(frame)
                 viewer.stdin.flush()
-                # Terminal holds have no new frame. The following reset
-                # acknowledges the hold and replaces the pose.
-                if frame.startswith("STIKH2 "):
-                    continue
                 while True:
                     line = viewer.stdout.readline()
                     require(line, "window lost before frame receipt")
@@ -66,11 +62,10 @@ def render(directory, host, source, mode, frames, options):
                 viewer.stdin.close()
             print("".join(transcript))
     report = "".join(transcript)
-    require("PASS 12 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
+    require("PASS 15 submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
     if options:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames
-                                           if not row.startswith("STIKH")], ground=mode!="flight")
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode!="flight", withdrawn=(12,))
     return hashes
 
 
@@ -81,24 +76,25 @@ def metal(host, source, mode, frames, direct):
     report = result.stdout
     print(report)
     require(result.returncode == 0 and "Metal API Validation Enabled" in report and
-            "PASS 14 submissions" in report and not re.search("Metal Validation|MTLDebug", report),
+            "PASS 17 submissions" in report and not re.search("Metal Validation|MTLDebug", report),
             "invalid Metal audit")
     size = re.search(r"target=(\d+)x(\d+) window=0", report)
     require(size and size.groups() in (("1920", "1080"), ("2560", "1600")), "unexpected target")
     count = int(size[1])*int(size[2])*4
     samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
-    require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,15)],
+    require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,18)],
             "missing color evidence")
     if direct:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames
-                                           if not row.startswith("STIKH")], mode!="flight", count)
+        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode!="flight", count, withdrawn=(12,))
     return [digest for _, _, digest in samples]
 
 
 def compare(checked, direct):
-    require(checked == direct and len(checked) >= 12, "direct output differs from checked output")
+    require(checked == direct and len(checked) >= 15, "direct output differs from checked output")
     require(len(set(direct)) >= 5 and direct[1] != direct[2] and direct[4] == direct[5] and
-            direct[7] == direct[8] and direct[0] == direct[6] == direct[9] == direct[11],
+            direct[7] == direct[8] == direct[12] == direct[13] and
+            direct[0] == direct[6] == direct[9] == direct[14] and
+            direct[11] not in direct[:11],
             "missing strike, unstable hold or stale reset")
 
 
@@ -114,8 +110,8 @@ def main():
             checked = metal(host, source, mode, frames, False)
             direct = metal(host, source, mode, frames, True)
             compare(checked, direct)
-            require(direct[11] == direct[12] == direct[13], "lost reset depth")
-            print("PASS 14 paired Metal images", mode, *direct)
+            require(direct[14] == direct[15] == direct[16], "lost reset depth")
+            print("PASS 17 paired Metal images", mode, *direct)
         return
     require(modes in ([], ["flight-contact"], ["flight-low"]), "unexpected viewer")
     mode = modes[0] if modes else "flight"
@@ -127,7 +123,7 @@ def main():
         checked = render(left, host, source, mode, frames, [])
         direct = render(right, host, source, mode, frames, ["--present"])
     compare(checked, direct)
-    print("PASS 12 paired Xvfb images", *direct)
+    print("PASS 15 paired Xvfb images", *direct)
 
 
 if __name__ == "__main__":

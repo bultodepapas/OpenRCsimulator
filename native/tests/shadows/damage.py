@@ -9,7 +9,7 @@ from flight import require
 
 def approach(producer):
     with subprocess.Popen([producer, "--soft", "--view"], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, text=True) as owner:
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as owner:
         try:
             frames = [owner.stdout.readline()]
             serial = 0
@@ -26,6 +26,8 @@ def approach(producer):
                 require(fields[1] == str(serial) and fields[6] == kind, f"bad {kind} at {serial}")
                 return row
 
+            send("restore")
+            require(owner.stderr.readline() == "1 refused 1 1 1 invalid\n", "accepted absent checkpoint")
             # Steer using only the last published quaternion. Deliberately
             # leave out the second strike and all the intervening poses.
             for pitch, limit, event in ((0, 4800, 4708), (-.05, 2417, 2411)):
@@ -54,10 +56,20 @@ def approach(producer):
                     frames.append(owner.stdout.readline())
                 else:
                     require(row.startswith("STIKH2 ") and row.endswith(" 2411\n"), "lost strike at impact")
+                    send("step 0 0 0 0")
+                    stopped = serial
+                    send("restore")
+                    frames.append(read("restore"))
+                    send("redraw")
+                    frames.append(owner.stdout.readline())
+                    require(frames[-2].split()[5:] == frames[7].split()[5:], "changed damaged checkpoint")
                 send("reset")
                 frames.append(read("reset"))
             owner.stdin.close()
             require(owner.wait(timeout=5) == 0, "soft session failed")
+            refusals = [line.split() for line in owner.stderr if " refused " in line]
+            require(len(refusals) == 1 and refusals[0][:2] == [str(stopped), "refused"] and
+                    refusals[0][-1] == "gear_limit", "missing stopped refusal")
             return frames
         finally:
             if owner.poll() is None:
@@ -84,16 +96,17 @@ def main():
         return result
 
     result = render(frames)
-    require("PASS 12 submissions" in result and result.count("held=") == 1 and
+    require("PASS 15 submissions" in result and result.count("held=") == 1 and
             re.search(r"held=gear_limit .* tick=2417 point=2 .* strike=2411 action=", result),
             "missing terminal or stale propeller")
-    expected = [0, 0, 4708, 4708, 4708, 4708, 0, 4708, 4708, 0, 0, 0]
+    expected = [0, 0, 4708, 4708, 4708, 4708, 0, 4708, 4708, 0, 0, 2411, 4708, 4708, 0]
     require([int(v) for v in re.findall(r"verified=.* strike=(\d+)", result)] == expected,
             "wrong visible damage history")
     counts = re.findall(r"eye_px=(\d+) shadow_px=(\d+)", result)
     require(len(counts) == len(expected) and
             all(int(a) > int(b) for a, b in zip(counts[1], counts[2])) and
-            counts[4] == counts[5] and counts[7] == counts[8] and
+            counts[4] == counts[5] and counts[7] == counts[8] == counts[12] == counts[13] and
+            counts[11] == ("0", "0") and "tick=2417 strike=2411 roster=withdrawn" in result and
             counts[0] == counts[6] == counts[9] == counts[-1], "stale eye or light pass")
 
     # Synthetic camera clipping control. Lower an accepted endpoint by

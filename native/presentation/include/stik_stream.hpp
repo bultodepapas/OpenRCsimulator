@@ -23,13 +23,14 @@ class FlightInput {
     std::uint64_t strike = 0;
     bool redraw = false, continuous = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
-    enum class Record { end, held, replaced, pose };
+    enum class Record { end, replaced, pose };
     Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
     explicit FlightInput(const std::filesystem::path& path, bool north = false) : asset(path), northLight(north) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
+    bool withdrawn() const { return held; }
     void report(std::ostream& output, unsigned stamp, bool compared = true) const;
 };
 

@@ -321,7 +321,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
     if (fixture.altitude > 0) {
         if (lowSun) {
             constexpr float x=.9961947f,y=.08715574f;
-            if (!fitsFlightMap(fixture.current,fixture.frames.at(pose),x,y))
+            if (!fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),x,y))
                 throw std::runtime_error("incomplete Stik low-sun map");
             // Rotate away from the beam by atan(k/h). The apparent horizontal
             // separation h*k/(y*hypot(h,k)) stays bounded even at altitude.
@@ -331,7 +331,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
             return {x,y,center,6.f,0,1,0,h,slope};
         }
         constexpr float light = .70710678f;
-        if (!fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
+        if (!fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
             throw std::runtime_error("incomplete Stik flight map");
         // Ease away from the beam during final approach so the aircraft
         // does not hide its own shadow. Keep both centred during a bounce.
@@ -414,6 +414,21 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const bool paired = !actorDepth.empty();
     if ((paired && actorDepth.size()!=side*side) || fieldDepth.size() != side*side || diagnostics.size() != 2*width*height || color.size() != 4*width*height)
         throw std::runtime_error("wrong Stik readback size");
+    if (fixture.withdrawn) {
+        if (paired || !fixture.indices.empty() || !fixture.surfaces.empty() || !fixture.frames.at(pose).empty() ||
+            !std::all_of(fieldDepth.begin(),fieldDepth.end(),[](float d){ return d==1; }))
+            throw std::runtime_error("stale terminal caster");
+        const float code = 16*stamp+7;
+        for (int k=0; k<width*height; ++k) {
+            if (diagnostics[2*k]!=code || diagnostics[2*k+1]!=1 || color[4*k+3]!=code ||
+                !(std::abs(color[4*k]-.42f)<1e-5f && std::abs(color[4*k+1]-.46f)<1e-5f &&
+                  std::abs(color[4*k+2]-.49f)<1e-5f))
+                throw std::runtime_error("stale terminal aircraft or shadow");
+        }
+        std::cout << " eye_px=0 shadow_px=0 runway_px=" << width*height << '\n';
+        if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
+        return;
+    }
     auto reference = raster(fixture, pose, view, false);
     const double grid = std::ldexp(1., int(std::min(24u, subpixelBits)));
     const auto camera = raster(fixture, pose, view, true);

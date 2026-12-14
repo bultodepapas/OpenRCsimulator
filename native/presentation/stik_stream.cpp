@@ -41,7 +41,6 @@ bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notice
     for (;;) {
         switch (read(input,model,notices,replaced<127 ? buffered : Buffered{})) {
         case Record::end: return false;
-        case Record::held: continue; // Advance the session cursor without submitting a frame.
         case Record::replaced: ++replaced; continue;
         case Record::pose:
             if (replaced) notices << "coalesced=" << replaced << " input=" << request
@@ -139,6 +138,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = kind == "step" || kind == "strike";
         runway = flat;
         held = terminal;
+        model.withdrawn = terminal;
         request = id;
         run = r;
         branch = b;
@@ -153,13 +153,21 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         const auto damage = flexible ? readStrike() : 0;
         require((cause == "hull_contact" && point < 26) || (cause == "gear_limit" && point < 3));
         require(speed >= 0 && (row >> std::ws).eof());
+        // There is no wreck pose in a hold. Invalidate the entire old
+        // roster, even when a strike and every damaged pose were lost.
+        model.previous = model.current;
+        model.current = {};
+        model.frames.at(0).clear();
+        model.indices.clear();
+        model.surfaces.clear();
+        strike = damage;
         accept();
         notices << "held=" << cause << " input=" << id << " run=" << r << " branch=" << b
                 << " operation=" << op << " tick=" << t << " point=" << point
                 << " speed_mps=" << speed << " sink_mps=" << sink;
         if (flexible) notices << " strike=" << damage;
         notices << " action=reset_or_restore" << std::endl;
-        return Record::held;
+        return Record::pose;
     }
     const double north = real(), east = real(), altitude = -real();
     Sites observed{north,east,-altitude};
@@ -254,7 +262,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         const auto q = transform({p.x,p.y,p.z});
         p = {q[0],q[1],q[2],p.role};
     }
-    if (!operation || pose.broken != bool(strike)) {
+    if (!operation || held || pose.broken != bool(strike)) {
         auto indices = asset.indices(pose.broken);
         model.indices.assign(indices.begin(), indices.end());
         auto ranges = asset.surfaces(pose.broken);
@@ -276,11 +284,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
 }
 
 void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) const {
-    require(!held);
     output << (compared ? "verified=" : "rendered=") << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick;
     if (soft) output << " strike=" << strike;
-    if (crosswind) {
+    if (held) output << " roster=withdrawn";
+    else if (crosswind) {
         std::ostringstream sample;
         sample << std::setprecision(17) << " weather_v3=" << bandDigest << " epoch_s=0 hz=240 weather_s="
                << double(tick)*(1./240) << " north_m=" << sites.north << " east_m=" << sites.east
