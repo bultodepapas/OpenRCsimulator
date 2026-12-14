@@ -451,6 +451,12 @@ bash "$trial/verify.sh" "$engine_source"
 
 The [small shader](specialization/extract.comp) and [test driver](specialization/specialize.cpp) require a C++17 compiler, glslangValidator 15.1.0 and SPIRV-Tools 2025.1. The test validates both specialized modules and checks whether the dynamic read and its two inputs survive only where needed. Repeat strict F2, L1, and the 5 m noon Club capture with Vulkan validation. Use a project without the optional physics kernel for the scripted comparisons. Preserve the qualified editor separately.
 
+## Native lifecycle
+
+Stage [the Home probe](../../loading_probe.gd) and [its RT subclass](v2_lifecycle_probe.gd) under `res://realism/` in the isolated Linux project. Use the same native editor, resolution, 60 fps cap and azimuth switch as the live flights. Set `OPENRC_RT_ARGS="--rt=full --rt_quality=high --rt_realism=balanced"` and the same Club seed. Use the guarded main-scene invocation with `--script res://realism/v2_lifecycle_probe.gd` before the user argument separator so no automatic `--out` is added.
+
+Pass `--output=/absolute/path/to/cycles.json --cycles=21 --input=keyboard --start=airborne --dwell-ms=200`. Use a fresh path under the guarded receipt directory. Run [lifecycle.py](lifecycle.py) on that directory. It requires clean exit and cleanup, an explicit RT success record, first use and at least 20 more transitions. The inherited first-draw field includes settling. Calculate the first post-draw from the handoff time and the subclass offset. The tick in the inherited record is sampled after settling.
+
 ## Sequence quality
 
 Use [the continuous flight recipe](../../../../docs/research/ray-tracing/VQ-RTL-V1d/README.md#continuous-frames-and-camera-cut) with a single accepted Off input log. Keep the editor, project and seed fixed. Replay combined High, balanced and rotated balanced in separate processes and output directories. Use `OPENRC_RT_QUAD_AZIMUTH=1` only on the third launch. The recorder saves the requested switch, seed, scale and MSAA state. Verify compiled support and keep the launch receipt with the data.

@@ -104,3 +104,16 @@ The Stik flew at noon on Uranio with the same source project as the native repla
 The first Off measurement began at tick 35 after 59.48 s warmup. It included 400.5 and 393.4 ms stalls and missed the simulation ratio. Its comparison with the first balanced run covers different portions of the flight. Both repeat flights met the pacing limits. Their main-thread increase of **0.534 ms per frame exceeds the 0.25 ms allowance**. Peak engine video allocation grew by 113.5 MiB on repeat. Keep this configuration experimental.
 
 CPU time comes from Linux main-thread scheduler counters at the ends of the first and last sampled frames. It includes engine, script and simulation work. The remaining time includes frame limiting and descheduling. Renderer monitors have unverified freshness. Use the tagged tape for GPU cost. This live comparison cannot isolate individual passes or qualify presentation.
+
+## Home transitions
+
+[21 cycles](lifecycle.json) through Home on Uranio used the [native lifecycle probe](../../../../research/performance/raytracing/realism/README.md#native-lifecycle), keyboard airborne Stik and rotated 4/3/1 at 1080p 4×. The first cycle was a fresh process with populated caches. Times start at Fly or End Flight.
+
+| Sample | Flight ready | First post-draw | Settled | Home draw |
+| --- | ---: | ---: | ---: | ---: |
+| First, ms | 6179.623 | 6198.452 | 7240.038 | 1002.142 |
+| Next 20 p95, ms | 2823.823 | 2840.569 | 3867.687 | 975.211 |
+
+All 21 flights owned their aircraft with 166 lit instances. After four Home draws each old flight was gone, RT disabled, and instance, table byte, pending build and orphan counts zero. Home video memory increased 16 KiB between the first and last returns and static memory grew 1.69 MiB. These are sampled engine counters. They cannot exclude retained allocations or establish peak VRAM. The optional ambient sky route was refused on each flight.
+
+An earlier pilot exceeded the 60 s return deadline and leaked resources during abort. A single stack sample found GPU compiler workers busy during the wait. The cause remains unresolved. Failure cleanup now allows a staged Home builder up to five additional seconds to finish outside the measurement. A forced zero deadline still failed and exited 1 with no pending Home, settings or audio and no leak diagnostic. Keep the original timeout and first-use gate.
