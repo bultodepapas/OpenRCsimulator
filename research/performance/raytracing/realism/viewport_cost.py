@@ -70,7 +70,7 @@ def club_memory(path, duration):
 
 
 def pair(directories, samples, strata=False, club=False, reduced=False, lake=False, ambient=1, field_budget="", water_owner=False):
-    if ambient not in (1, 3) or (ambient != 1 and not reduced):
+    if ambient not in (1, 2, 3) or (ambient != 1 and not reduced):
         raise ValueError("Ambient trials require reduced mode")
     if field_budget not in ("", "sun", "both") or (field_budget and reduced):
         raise ValueError("Field budget requires a combined High trial")
@@ -168,7 +168,7 @@ def main():
     parser.add_argument("--strata", action="store_true", help="Compare A4 with reduced diffuse sampling on a matte floor")
     parser.add_argument("--club", action="store_true", help="Check frozen Club Off and combined renders")
     parser.add_argument("--reduced", action="store_true", help="Check Club with four sun and one ambient ray")
-    parser.add_argument("--ambient", type=int, default=1, help="Select one or three ambient rays in reduced mode")
+    parser.add_argument("--ambient", type=int, default=1, help="Select one, two or three ambient rays in reduced mode")
     parser.add_argument("--lake", action="store_true", help="Check 1440p lake Off and combined renders")
     parser.add_argument("--field-budget", choices=("sun", "both"), default="",
                         help="Check field sampling on combined High in both processes")
