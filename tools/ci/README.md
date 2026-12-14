@@ -26,7 +26,7 @@ The `CI required` job independently recomputes the selection from the event and 
 
 The UID preflight checks tracked presence and nonempty regular files. It does not validate UID contents or uniqueness; fresh import and source-drift validation remain required.
 
-Linux dependency-install steps have 15-minute deadlines and bounded APT transport timeouts/retries. These cover setup separately from the longer app suites; a stalled package mirror cannot consume an app job's entire six-hour allowance. Test failures are not retried.
+[Ubuntu package setup](ubuntu-apt.sh) uses the runner’s Ubuntu source list for both index updates and installation. It leaves third-party feeds and global APT settings untouched. Linux dependency-install steps have 15-minute deadlines and bounded APT transport timeouts/retries. These cover setup separately from the longer app suites; a stalled package mirror cannot consume an app job's entire six-hour allowance. Test failures are not retried.
 
 ### Installed RC native checks
 
