@@ -59,6 +59,13 @@ class TimeOfDayCLI(unittest.TestCase):
                     self.assertEqual(context['moon'], 'not-modelled')
                     self.assertEqual(len(context['config_sha256']), 64)
 
+    def test_unseeded_trace_repeats_the_stock_world(self):
+        self.environment.pop('OPENRC_CLUB_PITS_SEED')
+        baseline, _ = self.run_flight('stock', [])
+        repeat, _ = self.run_flight('repeat', [])
+        self.assertIn('# collision_world_identity:', baseline)
+        self.assertEqual(repeat, baseline)
+
     def test_fleet_physics_is_independent(self):
         for aircraft in ("gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx"):
             flags = ["--aircraft=" + aircraft]

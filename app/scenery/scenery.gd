@@ -77,7 +77,11 @@ static func options() -> Dictionary:
 	var layout := {}
 	if scenery_enabled and not file_explicit:
 		var pit_enabled: bool = on.call(get.call("parked_aircraft", "OPENRC_PARKED_AIRCRAFT", "on" if PitDetail.parked_enabled() else "off"))
-		layout = ClubPits.selection(pit_enabled, str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", "")))
+		var seed_text := str(get.call("club_pits_seed", "OPENRC_CLUB_PITS_SEED", ""))
+		# Trace launches pass through AppRoot, but a new process must not
+		# add a random obstacle input to a repeated flight.
+		if not args.has("trace") or not seed_text.is_empty() or not pit_enabled:
+			layout = ClubPits.selection(pit_enabled, seed_text)
 	return {
 		parked_detail = get.call("parked_detail", "OPENRC_PARKED_DETAIL", "auto"),
 		club_pits = layout,
