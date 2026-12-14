@@ -183,20 +183,37 @@ class ViewportCostTest(unittest.TestCase):
             pair(self.runs, 2, reduced=True)
         with self.assertRaisesRegex(ValueError, "require reduced"):
             pair(self.runs, 2, club=True, ambient=3)
-        for root in self.runs:
-            path = root / "result.json"
-            trial = json.loads(path.read_text())
-            if trial["flags"]:
-                for stage in ("before", "after"):
-                    trial[stage].update(samples=4, ambient_samples=3)
-                path.write_text(json.dumps(trial))
-            tape = root / "timings.csv"
-            tape.write_text(tape.read_text().replace("vulkan-4x,", "vulkan-4x-reduced-ambient3,"))
-        result = pair(self.runs, 2, reduced=True, ambient=3)
-        self.assertEqual(result["inputs"]["routes"]["candidate"]["ambient_samples"], 3)
         path = self.runs[0] / "result.json"
         trial = json.loads(path.read_text())
         trial["after"]["tlas_instances"] = 1
         path.write_text(json.dumps(trial))
         with self.assertRaisesRegex(ValueError, "Off retained"):
             pair(self.runs, 2, club=True)
+
+    def check_reduced_club(self, ambient, other):
+        self.club_inputs()
+        for root in self.runs:
+            path = root / "result.json"
+            trial = json.loads(path.read_text())
+            if trial["flags"]:
+                for stage in ("before", "after"):
+                    trial[stage].update(samples=4, ambient_samples=ambient)
+                path.write_text(json.dumps(trial))
+            tape = root / "timings.csv"
+            tape.write_text(tape.read_text().replace("vulkan-4x,", f"vulkan-4x-reduced-ambient{ambient},"))
+        result = pair(self.runs, 2, reduced=True, ambient=ambient)
+        self.assertEqual(result["inputs"]["routes"]["candidate"]["ambient_samples"], ambient)
+        with self.assertRaisesRegex(ValueError, "unexpected frame"):
+            pair(self.runs, 2, reduced=True, ambient=other)
+        path = self.runs[1] / "result.json"
+        trial = json.loads(path.read_text())
+        trial["after"]["ambient_samples"] = other
+        path.write_text(json.dumps(trial))
+        with self.assertRaisesRegex(ValueError, "Unexpected Club lighting"):
+            pair(self.runs, 2, reduced=True, ambient=ambient)
+
+    def test_two_ambient_rays(self):
+        self.check_reduced_club(2, 3)
+
+    def test_three_ambient_rays(self):
+        self.check_reduced_club(3, 2)

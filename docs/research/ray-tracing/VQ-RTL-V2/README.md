@@ -81,6 +81,20 @@ The same Windows editor and 1440p lake tape used `OPENRC_RT_QUAD_AZIMUTH=1` with
 
 The allocation increase stayed at 119,763,520 bytes. Board peaks were 2,900 MiB Off and 2,902–2,913 MiB balanced. Board occupancy differed between series. **Reject this 1440p preset.** Every pair exceeded 4 ms inside the viewport alone. These measurements omit live simulation and presentation.
 
+## Two ambient rays at the lake
+
+[Timing and residency](two-lake.json) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#paired-gpu-cost)
+
+Windows RTX 3090. Repeat the balanced 1440p test with `--rt_ambient=2` on both arms. The engine reported 4/2/1, 166 lit and 38 textured instances with no pending builds. The azimuth switch only rotates a three-ray sequence. The same editor, camera, seed and six 3,660-draw tapes gave these GPU intervals after 11 s of warmup.
+
+| Round | First arm | Off p95 ms | Trial p95 ms | Paired increase p95 ms |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Off | 5.785 | 11.905 | 6.182 |
+| 2 | Trial | 6.921 | 11.559 | 5.884 |
+| 3 | Off | 5.758 | 11.013 | 5.285 |
+
+All six exits emitted the eight existing vector notices. The engine peak increased by 119,763,520 bytes. Initial board occupancy moved from 1,038 to 1,310 MiB and the Off median shifted between series. The observed cost fails the 4 ms gate even in the last pair, whose Off p95 was 5.758 ms. These trials do not isolate a cost difference between the two- and three-ray patterns. Keep the override experimental.
+
 ## Real-time chase
 
 [Six reports](live.json) · [Flight procedure](../../../../research/performance/raytracing/realism/README.md#live-flight)

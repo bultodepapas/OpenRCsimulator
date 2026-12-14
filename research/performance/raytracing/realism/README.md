@@ -54,6 +54,8 @@ For [Club and lake](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#cl
 
 Sample `nvidia-smi --query-gpu=timestamp,memory.used,temperature.gpu,utilization.gpu --format=csv,noheader,nounits -lms 500` into each run's `memory.csv`. Pass the six directories in launch order to `viewport_cost.py` with `--club` or `--lake`, adding `--reduced` for the smaller ray counts. For the [three-ray Club trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#three-ambient-rays), use `--rt_samples=4 --rt_ambient=3` on both arms, `--rt_realism=combined` only with Full and `--reduced --ambient 3` on the reader.
 
+For the [two-ray lake trial](../../../../docs/research/ray-tracing/VQ-RTL-V2/README.md#two-ambient-rays-at-the-lake) keep `OPENRC_RT_QUAD_AZIMUTH=1` in both processes. Use `--rt_quality=high --rt_samples=4 --rt_ambient=2` alongside `--rt=off` or `--rt=full --rt_realism=balanced`. Read the alternating sequence with `viewport_cost.py --lake --reduced --ambient 2`. The explicit count overrides the arm default and bypasses the three-ray pattern.
+
 ### Active planar timestamps
 
 Stage [the water comparison](v2_lake_probe.gd) beside the Club probe. Use the lake pose above at **1920×1080**, High and Full for both arms. Replace `--rt_realism=combined` with `--rt_field=on --rt_specular_range=100 --rt_apertures=on`. Keep the sample frame fixed and leave `OPENRC_RT_FIELD_BUDGET` unset.
