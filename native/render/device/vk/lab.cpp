@@ -498,6 +498,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
         const uint32_t viewsPerPose = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
+            if (keyboard) feed->controller().beginFrame();
             Trial trial;
             stik::View projection{};
             if (model && !mesh.withdrawn) mesh.upload(*device, model->frames[i]);
@@ -578,6 +579,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
                     throw std::runtime_error("unexpected direct readback");
                 feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws);
+                if (keyboard) {
+                    feed->controller().pollWindow();
+                    feed->controller().arm();
+                }
                 continue;
             }
             if (model || sectors) {

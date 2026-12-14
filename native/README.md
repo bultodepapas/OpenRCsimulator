@@ -315,11 +315,27 @@ bin="$prefix/bin"
 "$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-low-north --pilot-east="$bin/stik_stream"
 ```
 
-Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal uses overlapping display feedback.
+Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal waits for a verified presentation before accepting another pose. Vulkan waits for the first queued presentation and completed GPU work before arming the keyboard. It has no display timestamp.
 
-Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
+Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Moving the title bar on Metal also pauses. The viewer brings an out-of-bounds window back onto the same screen. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
 
 Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It covers blocked telemetry and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
+
+A pending frame that takes 350 ms without completing the display check pauses the pilot, even if the window continues to service events. Each retry belongs to the original frame. Once the picture returns, press P to resume. The [stall test](tests/shadows/pilot_hold.cpp) checks that a real producer stops sampling the held keys, rejects early starts and waits for a new key after recovery.
+
+### Restoring the Metal window
+
+The keyboard window and `--resume-window` drain drawable and command references before waiting for display feedback. A held layer can otherwise withhold the callback for a discarded drawable. A callback with time zero retires that drawable as `unpresented` and retries the eye pass up to six times. The frozen stamp, camera, mesh and depth sources remain unchanged. Only a new drawable with a strictly increasing positive time confirms presentation. An expired callback, identity mismatch or exhausted retry budget fails. The strict `--window`, `--present` and `--overlap` comparisons still reject any discarded flight frame.
+
+On an unlocked desktop run the [idle test](tests/shadows/window_resume.py). It holds for six seconds before a step and again after a redraw before reset. A run without a discard covers only the normal path.
+
+```bash
+python3 -B native/tests/shadows/window_resume.py "$bin/stik_stream" "$bin/shadow_lab" "$prefix/share/openrc/stik.asset"
+```
+
+On 14 December 2026 the M1 idle check observed four discarded drawables and five confirmed poses per window at 1920×1080 and 2560×1600. Both holds recovered the original stamp, with two discards before the step and two before reset.
+
+The physical keyboard trial used a second M1, a 1920×1080 drawable and a 2880×1800 scaled desktop. Of 34 commands, two resume commands had no pose of their own. All 32 other IDs reached confirmed frames. Input 3 (Up) reached operation 570 at tick 569, submission 50 and drawable 54. After reset, strike tick 1153 reached submission 270. Gear failure at tick 1160 withdrew the aircraft on submission 273. Reset input 34 reached submission 274 and drawable 280. Five discarded attempts received no display credit. These 274 ordered observations are a partial trace. Moving the view 32 points beyond the left screen edge ended that run. A separate instrumented window reproduced that position after the correction, paused, reset, resumed and exited with 35 confirmed submissions. The physical run predates that correction and the 350 ms pause guard. No physical latency or full-screen result follows.
 
 ### Flight with shadows off
 

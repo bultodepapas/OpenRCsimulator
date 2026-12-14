@@ -58,6 +58,20 @@ int main() try {
     reject(1,1,{1,11.});
     reject(1,2,{2,10.});
     screen.confirm(output,1,2,{2,11.});
+    output.str("");
+    fails([&]{ screen.discard(output,2,2,{2,0}); });
+    fails([&]{ screen.discard(output,2,3,{4,0}); });
+    fails([&]{ screen.discard(output,3,3,{3,0}); });
+    fails([&]{ screen.discard(output,2,3,{3,11.}); });
+    screen.discard(output,2,3,{3,0});
+    reject(2,3,{3,12.});
+    reject(2,4,{4,10.});
+    reject(3,4,{4,12.});
+    screen.discard(output,2,4,{4,0.});
+    reject(2,5,{5,11.});
+    screen.confirm(output,2,5,{5,13.});
+    if (output.str()!="unpresented=2 drawable=3 host_seconds=0\nunpresented=2 drawable=4 host_seconds=0\npresented=2 drawable=5 host_seconds=13\n")
+        throw std::runtime_error("discard reported as display");
     std::cout << "PASS synthetic display identity, gaps and host ordering\n";
     return 0;
 } catch (const std::exception& e) {
