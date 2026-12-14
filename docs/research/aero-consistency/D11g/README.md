@@ -433,3 +433,7 @@ Linux model consistency, not physical or native-platform qualification.
 ### 2026-12-13 audit inventory renewal
 
 The generator and strict updater admitted the historical Stik derivatives on the pinned Linux engine after all 153 baseline source entries were matched to the qualified v0.5.3 revision. The new 154-entry inventory includes changes to the lake, quad, ground vehicle, wind and project configuration. The aircraft bytes, trim, unrounded and rounded derivatives, four sensitivity rows and generated provenance match the baseline exactly. A separate physics-source edit and a project-version change each caused both guards to refuse historical provenance. Restoring the files reproduced the same report byte for byte. [Source inventory and checks](2026-12-13-audit-inventory.json)
+
+### 2026-12-14 release v0.6.0
+
+The strict updater verified all 154 entries of the [audit baseline](2026-12-13-audit-derivatives.json) against the reconstructed audit inputs. Only project settings changed before renewal, adding the Home preview export plugin and setting version 0.6.0. The pinned Linux engine reproduced the trim, full and rounded derivatives, sensitivity rows and generated provenance exactly. Both guards rejected a separate physics edit and version change. Restoration reproduced the [candidate report](2026-12-14-release-v060/candidate-report.json). The [qualification receipt](2026-12-14-release-v060/qualification.json) covers sampled model consistency on Linux only.
