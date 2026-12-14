@@ -65,6 +65,8 @@ python3 -B "$src/verify_keyboard.py" "$work/stream" "$work"
 
 On 14 December 2026 Linux matched all 57 binary64 values on each Club heading for 720 steps plus 700 after handing back a checkpoint saved with a partially deflected stick. The clocked check compares packed poses against the same accepted key intervals in single-step playback. Scripted keys do not establish human input latency or radio support.
 
+The [keyboard flight window](../../../native/README.md#keyboard-flight-window) uses `--keyboard --pilot-view`. Every command starts with the dispatch time in local CLOCK_MONOTONIC nanoseconds, then a space and the ordinary command. A line of the form `STAMP_NS poll` refreshes the connection without changing the input ID or advancing the operation sequence. While controlling flight the window sends a pulse after 100 ms without another command. The owner checks liveness before each active tick. It exits on a stale channel after 750 ms or on a zero, decreasing, future or expired timestamp. A full command pipe terminates the session. Neither the terminal nor the comparison protocols require pulses.
+
 ## Clocked terminal input
 
 The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.
