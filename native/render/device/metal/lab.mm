@@ -16,6 +16,13 @@
 #include <fstream>
 #include <optional>
 
+// Borderless Retina windows need an explicit opt-in to receive keys.
+@interface StikPilotWindow : NSWindow
+@end
+@implementation StikPilotWindow
+- (BOOL)canBecomeKeyWindow { return YES; }
+@end
+
 namespace {
 using namespace shadows;
 using namespace shadows::lab;
@@ -72,7 +79,8 @@ struct Window {
     CAMetalLayer* layer = nil;
     id<MTLTexture> offscreen = nil;
 
-    Window(id<MTLDevice> device, bool visible) {
+    Pilot* pilot;
+    Window(id<MTLDevice> device, bool visible, Pilot* controls) : pilot(controls) {
         if (!visible) {
             offscreen = texture(device,colorFormat,width,height);
             return;
@@ -86,7 +94,7 @@ struct Window {
         require(output && CGDisplayIsOnline(output) && !CGDisplayIsAsleep(output),"inactive display");
         const CGFloat scale = screen.backingScaleFactor;
         auto rect = NSMakeRect(0,0,width/scale,height/scale);
-        window = [[NSWindow alloc] initWithContentRect:rect styleMask:(width == 2560 ? NSWindowStyleMaskBorderless : NSWindowStyleMaskTitled)
+        window = [(pilot ? [StikPilotWindow alloc] : [NSWindow alloc]) initWithContentRect:rect styleMask:(width == 2560 ? NSWindowStyleMaskBorderless : NSWindowStyleMaskTitled)
                     backing:NSBackingStoreBuffered defer:NO];
         window.releasedWhenClosed = NO;
         window.title = @"OpenRC shadow lab";
@@ -101,7 +109,11 @@ struct Window {
         layer.drawableSize = CGSizeMake(width,height);
         [window setFrameOrigin:NSMakePoint(NSMidX(screen.frame)-window.frame.size.width/2,
                                            NSMidY(screen.frame)-window.frame.size.height/2)];
-        [window orderFront:nil];
+        if (pilot) {
+            window.title = @"OpenRC Stik | P start | Esc pause | R reset | Q quit";
+            [window makeKeyAndOrderFront:nil];
+            [NSApp activate];
+        } else [window orderFront:nil];
         // There is no NSApplication.run loop to commit the initial layer tree.
         [window displayIfNeeded];
         [CATransaction flush];
@@ -115,7 +127,24 @@ struct Window {
     void pollEvents() {
         if (!window) return;
         while (NSEvent* e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast
-                             inMode:NSDefaultRunLoopMode dequeue:YES]) [NSApp sendEvent:e];
+                             inMode:NSDefaultRunLoopMode dequeue:YES]) {
+            if (pilot && e.window==window && window.isKeyWindow &&
+                (e.type==NSEventTypeKeyDown || e.type==NSEventTypeKeyUp)) {
+                const bool press = e.type==NSEventTypeKeyDown;
+                const auto system = NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption;
+                if (!press || !(e.modifierFlags & system)) {
+                    // macOS virtual key positions, independent of the character layout.
+                    constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12};
+                    for (unsigned k=0; k<std::size(codes); ++k)
+                        if (e.keyCode==codes[k] && !e.isARepeat) pilot->key(Pilot::Key(k),press);
+                    continue;
+                }
+            }
+            [NSApp sendEvent:e];
+            if (pilot && (!window.isKeyWindow || !NSApp.isActive)) pilot->key(Pilot::Pause,true);
+        }
+        if (pilot && (!window.isKeyWindow || !NSApp.isActive)) pilot->key(Pilot::Pause,true);
+        if (pilot) pilot->pollWindow();
         require(window.visible && !window.miniaturized,"suspended window");
         require([window.screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]==output &&
                 !CGDisplayIsAsleep(output),"changed or sleeping display");
@@ -406,7 +435,7 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
-         const std::filesystem::path& directory, bool direct, bool overlap, bool audit) {
+         const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot) {
     const bool airborne = flightMode(mode);
     require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
@@ -429,6 +458,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode.ends_with("-north"),direct,!off);
+        if (!pilot.empty()) feed->controller().start(pilot);
         feed->next(model.emplace());
         model->receive = model->shadows;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
@@ -460,7 +490,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,lowSunFlight(mode));
     SectorCheck sector;
     HorizonCheck lighting;
-    Window window(host.device,visible);
+    Window window(host.device,visible,pilot.empty() ? nullptr : &feed->controller());
     // Test-only copy of the same BGRA output on both sides of the comparison.
     if (model && off) {
         require(!host.map && !host.inset && !host.shadow && !host.precise,"unexpected flight shadow resources");
@@ -582,6 +612,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
     }
     window.finish();
+    if (feed) feed->controller().finish();
     std::cout << "PASS " << stamp << " submissions, "
               << (visible ? "Metal presentation callbacks verified" : "offscreen, display unmeasured") << '\n';
 }
@@ -594,11 +625,12 @@ int main(int argc, char** argv) {
             std::string_view option = argc == 4 ? argv[3] : "";
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
-            const bool overlap = option=="--overlap";
+            const auto pilot = option.starts_with("--pilot") ? option : ""sv;
+            const bool overlap = option=="--overlap" || !pilot.empty();
             const bool audit = option=="--audit" || option=="--audit-direct";
             const bool direct = overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap,audit);
+            run(argv[1],argv[2],fault,overlap || option=="--window" || option=="--present",output,direct,overlap,audit,pilot);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

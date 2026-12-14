@@ -306,6 +306,21 @@ For Metal, `--audit` and `--audit-direct` copy the offscreen BGRA8 target into a
 
 On 13 December 2026, all 36 Linux Vulkan pairs and 42 Metal pairs per output matched with the retained depth. The installed 2560×1600 M1 viewer also delivered 145 moving callbacks and a separate held redraw with overlap. Estimated endpoint age was 36.95 ms at p95 during motion. Zero repeated caster draws on pause makes no claim about moving performance.
 
+### Keyboard flight window
+
+Use the [relocated lab](#relocatable-diagnostic) on Linux Vulkan or macOS Metal with a desktop session. Set `prefix` to its absolute path. The viewer launches one stock Stik flight owner and starts at the initial pose. The ordinary application is unchanged.
+
+```bash
+bin="$prefix/bin"
+"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-low-north --pilot-east="$bin/stik_stream"
+```
+
+Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal uses overlapping display feedback.
+
+Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
+
+Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It covers blocked telemetry and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
+
 ### Flight with shadows off
 
 Select `flight-off` or `flight-off-north` at launch. These use the same camera, directional light, depth test, clipping, materials and ambient contribution as `flight` or `flight-north`. The two fragment variants have no shadow textures. The camera still needs its own depth attachment. Off skips shadow maps, depth pipelines for casters, map fitting, rest and blend bounds, caster draws and shadow readback. Expect `shadow_maps=0`, `shadow_bytes=0` and, on the direct path, `depth_source=0` even on a redraw.

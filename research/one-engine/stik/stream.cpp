@@ -48,6 +48,7 @@ struct Stream {
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	bool keyboard = false;
+	bool window_input = false;
 	unsigned held_keys = 0;
 	stik::Inputs sticks{};
 
@@ -291,7 +292,9 @@ int main(int argc, char **argv) {
 	session.view = mode == "--view" || mode == "--live-view";
 	if (argc == 2 && mode != "--view") {
 #if defined(__unix__) || defined(__APPLE__)
-		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view") {
+		session.window_input = session.keyboard && mode == "--pilot-view";
+		if (session.window_input) session.view = true;
+		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
 			if (mode == "--timed-view") {
 				session.view = true;
 				session.timing.start();

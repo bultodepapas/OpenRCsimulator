@@ -75,6 +75,9 @@ if(SHADOW_FLIGHT_STREAM)
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_test(NAME shadow_${SHADOW_DEVICE}_pilot_channel COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/pilot_channel.py" "${SHADOW_FLIGHT_STREAM}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_channel PROPERTIES TIMEOUT 20)
         add_test(NAME shadow_${SHADOW_DEVICE}_motion_clock COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/motion_test.py" "${SHADOW_FLIGHT_STREAM}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_motion_clock PROPERTIES TIMEOUT 20)
@@ -86,6 +89,14 @@ if(SHADOW_FLIGHT_STREAM)
         endforeach()
     endif()
     if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_program(SHADOW_XDOTOOL xdotool)
+        find_program(SHADOW_XVFB Xvfb)
+        if(SHADOW_XDOTOOL AND SHADOW_XVFB)
+            add_test(NAME shadow_vk_pilot COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/pilot.py" "${CMAKE_COMMAND}"
+                "${CMAKE_BINARY_DIR}" "$<CONFIG>" "${SHADOW_XDOTOOL}")
+            set_tests_properties(shadow_vk_pilot PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+        endif()
         find_program(SHADOW_XVFB_RUN xvfb-run)
         if(SHADOW_XVFB_RUN)
             add_test(NAME shadow_vk_window_pair COMMAND Python3::Interpreter -B

@@ -298,6 +298,21 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!window)
         throw Unavailable("no window");
     uint32_t count = 0;
+    if (feed && feed->controller().enabled()) {
+        using lab::Pilot;
+        glfwSetWindowTitle(window.get(),"OpenRC Stik | P start | Esc pause | R reset | Q quit");
+        glfwSetWindowUserPointer(window.get(),&feed->controller());
+        glfwSetWindowFocusCallback(window.get(),[](GLFWwindow* w,int focused) {
+            if (!focused) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Pause,true);
+        });
+        glfwSetKeyCallback(window.get(),[](GLFWwindow* w,int key,int,int action,int mods) {
+            if (action==GLFW_REPEAT || (action==GLFW_PRESS && (mods & (GLFW_MOD_CONTROL|GLFW_MOD_ALT|GLFW_MOD_SUPER)))) return;
+            constexpr int codes[]{GLFW_KEY_LEFT,GLFW_KEY_RIGHT,GLFW_KEY_UP,GLFW_KEY_DOWN,
+                GLFW_KEY_A,GLFW_KEY_D,GLFW_KEY_S,GLFW_KEY_W,GLFW_KEY_P,GLFW_KEY_ESCAPE,GLFW_KEY_R,GLFW_KEY_Q};
+            for (unsigned k=0; k<std::size(codes); ++k)
+                if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Key(k),action==GLFW_PRESS);
+        });
+    }
     const char **extensions = glfwGetRequiredInstanceExtensions(&count);
     if (!extensions || enumerateInstanceVersion() < VK_API_VERSION_1_3)
         throw Unavailable("requires Vulkan 1.3 WSI");
@@ -446,6 +461,21 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     uint32_t stamp = 0;
     const auto frames = atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
+    const bool keyboard = feed && feed->controller().enabled();
+    auto pump = [&] {
+        glfwPollEvents();
+        if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
+        if (keyboard) feed->controller().pollWindow();
+    };
+    // Service releases and focus changes even while waiting for a slot.
+    auto awaitGpu = [&](auto wait) {
+        if (!keyboard) return wait(timeout);
+        const auto end = std::chrono::steady_clock::now()+std::chrono::nanoseconds(timeout);
+        Result status;
+        while ((status=wait(4'000'000))==Result::eTimeout && std::chrono::steady_clock::now()<end)
+            pump();
+        return status;
+    };
     for (uint32_t pass = 0; feed || pass < frames; ++pass) {
         const uint32_t i = feed || atlas ? 0 : pass;
         if (atlas) {
@@ -453,10 +483,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             mesh.uploaded = nullptr;
         }
         if (feed && pass) {
-            if (!feed->next(*model, [&] {
-                    glfwPollEvents();
-                    if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
-                })) break;
+            if (!feed->next(*model,pump)) break;
             if (!feed->reusesPose()) mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
             mesh.withdrawn = model->withdrawn;
             if (!mesh.withdrawn && mesh.indices != model->indices.size()) {
@@ -479,10 +506,11 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
             const bool actorPass = !horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
             const bool wing = i != 12 && i != 13;
-            glfwPollEvents();
-            if (glfwWindowShouldClose(window.get()))
-                throw std::runtime_error("window closed");
-            auto [status, id] = device->acquireNextImageKHR(*chain, timeout, *acquired, {});
+            pump();
+            uint32_t id = 0;
+            const auto status = awaitGpu([&](uint64_t limit) {
+                return device->acquireNextImageKHR(*chain,limit,*acquired,{},&id);
+            });
             if (status != Result::eSuccess)
                 throw std::runtime_error("acquire failed");
             cmd.reset();
@@ -544,7 +572,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             queue.submit(SubmitInfo(1, &*acquired, &stage, 1, &cmd, 1, &*presented[id]), *done);
             if (queue.presentKHR({1, &*presented[id], 1, &*chain, &id}) != Result::eSuccess)
                 throw std::runtime_error("present failed");
-            if (device->waitForFences(*done, true, timeout) != Result::eSuccess)
+            if (awaitGpu([&](uint64_t limit) { return device->waitForFences(*done,true,limit); }) != Result::eSuccess)
                 throw std::runtime_error("submission timeout");
             if (direct) {
                 if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
@@ -590,6 +618,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             else trial.check(frame, data.data(), off, dark);
         }
     }
+    if (feed) feed->controller().finish();
     std::cout << "PASS " << stamp << " submissions, presentation queued, display unmeasured\n";
 }
 } // namespace
@@ -607,10 +636,12 @@ int main(int argc, char **argv) try {
         return 0;
     }
     const bool landing = mode == "landing";
-    const bool direct = option=="--present";
+    const bool pilot = option.starts_with("--pilot");
+    const bool direct = option=="--present" || pilot;
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
         shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode));
         shadows::stik::Fixture model;
+        if (pilot) feed.controller().start(option);
         feed.next(model);
         model.receive = model.shadows;
         std::filesystem::path directory(output);

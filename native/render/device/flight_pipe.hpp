@@ -1,5 +1,6 @@
 #pragma once
 #include "stik_stream.hpp"
+#include "../../apps/shadow_lab/pilot.hpp"
 #include <functional>
 #include <iostream>
 #include <stdexcept>
@@ -14,6 +15,7 @@ namespace shadows::stik {
 // Only the two POSIX lab hosts currently have a clocked producer.
 class FlightPipe : private std::streambuf {
     FlightInput feed;
+    lab::Pilot pilot;
     std::function<void()> pump;
     const bool direct, shadows;
     unsigned depthSource = 0;
@@ -24,11 +26,12 @@ class FlightPipe : private std::streambuf {
 #if defined(__unix__) || defined(__APPLE__)
         for (;;) {
             if (pump) pump();
-            pollfd fd{STDIN_FILENO, POLLIN, 0};
+            pilot.pollWindow(bool(pump));
+            pollfd fd{pilot.input(), POLLIN, 0};
             const int ready = poll(&fd, 1, 16);
             if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
             if (ready < 0) throw std::runtime_error("flight pipe poll failed");
-            auto n = ::read(STDIN_FILENO, chunk, sizeof(chunk));
+            auto n = ::read(pilot.input(), chunk, sizeof(chunk));
             if (n == 0) return traits_type::eof();
             if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
             if (n < 0) throw std::runtime_error("flight pipe read failed");
@@ -55,6 +58,7 @@ public:
         return feed.next(std::cin, model, std::cout);
 #endif
     }
+    lab::Pilot& controller() { return pilot; }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
     // One completed slot, fixed light, pose-relative view and immutable targets.
     // STIKR1 alone preserves every depth input. The checked path always rewrites.

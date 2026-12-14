@@ -1,0 +1,130 @@
+"""Drive only the installed flight window on a private Xvfb display."""
+import fcntl
+import os
+from pathlib import Path
+import queue
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import threading
+import time
+
+from flight import require
+
+
+def exercise(host, model, producer, xdo):
+    # Xvfb chooses a free display. Never send key events to the caller's display.
+    with subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp",
+                           "-screen", "0", "1920x1080x24"], stdout=subprocess.PIPE, text=True) as server:
+        try:
+            number = server.stdout.readline().strip()
+            require(number.isdecimal(), "missing virtual display")
+            env = dict(os.environ, DISPLAY=":"+number, XDG_SESSION_TYPE="x11")
+            env.pop("WAYLAND_DISPLAY", None)
+
+            def keys(*args):
+                return subprocess.check_output([xdo, *args], env=env, text=True, timeout=4).strip()
+
+            events = queue.Queue()
+            log = []
+
+            def observe(pattern):
+                deadline = time.monotonic()+10
+                while time.monotonic() < deadline:
+                    row = events.get(timeout=max(.01, deadline-time.monotonic()))
+                    if re.search(pattern, row):
+                        return row
+                raise TimeoutError(pattern)
+
+            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east="+str(producer)],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, env=env) as viewer:
+                def drain():
+                    for line in viewer.stdout:
+                        log.append(line)
+                        events.put(line)
+                reader = threading.Thread(target=drain, daemon=True)
+                reader.start()
+                try:
+                    observe(r"^rendered=1 input=0 .* tick=0 ")
+                    window = keys("search", "--name", "^OpenRC Stik")
+                    require(window.isdecimal(), "missing or duplicate pilot window")
+                    keys("windowfocus", window, "key", "p")
+                    observe(r"^rendered=\d+ input=2 .* tick=[1-9]")
+                    keys("keydown", "Right")
+                    observe(r"^rendered=\d+ input=3 ")
+                    keys("keydown", "w")
+                    observe(r"^rendered=\d+ input=4 ")
+                    keys("keyup", "Right")
+                    observe(r"^rendered=\d+ input=5 ")
+                    # Remove focus with W down. Its release cannot reach the window.
+                    keys("windowfocus", "0")
+                    observe(r"^pilot_input=6 .* command=pause")
+                    keys("keyup", "w", "windowfocus", window, "key", "p")
+                    observe(r"^rendered=\d+ input=8 ")
+                    keys("key", "Escape")
+                    observe(r"^pilot_input=9 .* command=pause")
+                    keys("key", "r")
+                    observe(r"^rendered=\d+ input=10 run=2 branch=1 .* tick=0 ")
+                    keys("key", "q")
+                    require(viewer.wait(timeout=10)==0, "pilot failed to exit")
+                finally:
+                    if viewer.poll() is None:
+                        viewer.kill()
+                    reader.join(timeout=3)
+                    print("".join(log))
+            text = "".join(log)
+            expected = ["resume", "keys 0", "keys 2", "keys 130", "keys 128", "pause",
+                        "resume", "keys 0", "pause", "reset"]
+            records = re.findall(r"^pilot_input=(\d+) dispatch_ns=(\d+) command=(.+)$", text, re.M)
+            require([int(r[0]) for r in records] == list(range(1,11)) and
+                    [r[2] for r in records] == expected and
+                    all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
+            require("PASS " in text and "readback_bytes=0" in text and not re.search(
+                "FAIL |refused |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
+
+            # Keep stdout full before launch. Neither keyboard polling nor
+            # teardown may wait for a reader, including after an active hold.
+            read_fd, write_fd = os.pipe()
+            with os.fdopen(read_fd, "rb"), os.fdopen(write_fd, "wb", buffering=0) as sink:
+                size = fcntl.fcntl(sink, fcntl.F_SETPIPE_SZ, 4096)
+                require(sink.write(b"x"*size) == size, "cannot fill telemetry pipe")
+                with subprocess.Popen([host, model, "flight-off", "--pilot="+str(producer)],
+                                      stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.PIPE,
+                                      text=True, env=env) as viewer:
+                    try:
+                        window = keys("search", "--sync", "--onlyvisible", "--name", "^OpenRC Stik")
+                        keys("windowfocus", window, "key", "p", "keydown", "w")
+                        time.sleep(1.5)
+                        keys("keyup", "w", "key", "Escape", "key", "q")
+                        error = viewer.communicate(timeout=10)[1]
+                        require(viewer.returncode == 0 and "incomplete pilot telemetry" in error and
+                                not re.search("VUID-|SYNC-HAZARD|Validation Error|FAIL ", error),
+                                "blocked pilot log: "+error)
+                    finally:
+                        if viewer.poll() is None:
+                            viewer.kill()
+        finally:
+            server.terminate()
+            server.wait(timeout=5)
+
+
+def main():
+    cmake, build, config, xdo = sys.argv[1:]
+    with TemporaryDirectory() as root:
+        stage = Path(root)/"installed pilot"
+        subprocess.run([cmake, "--install", build, "--config", config, "--component", "lab",
+                        "--prefix", stage], check=True, timeout=15)
+        exercise(stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", stage/"bin/stik_stream", xdo)
+        # A broken producer can keep stdout open without sending a pose.
+        sleeper = stage/"sleep"
+        sleeper.write_text("#!/bin/sh\nexec sleep 60\n")
+        sleeper.chmod(0o700)
+        result = subprocess.run([stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", "flight",
+                                 "--pilot="+str(sleeper)], timeout=12, capture_output=True, text=True)
+        require(result.returncode==1 and "pilot channel stalled" in result.stderr, "unbounded startup")
+
+
+if __name__ == "__main__":
+    main()

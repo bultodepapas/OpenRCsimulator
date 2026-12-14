@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cerrno>
+#include <charconv>
 #include <chrono>
 #include <csignal>
 #include <fcntl.h>
@@ -101,11 +102,17 @@ int live_loop(Session &session) {
 	auto origin = Clock::now();
 	int64_t slot = 0;
 	std::string pending;
+	uint64_t last_poll = 0;
+	constexpr uint64_t expiry_ns = 750000000;
 	for (;;) {
 		// Use absolute rational deadlines rather than adding a rounded period. Sample
 		// at most one complete command per slot. Partial input must never block a tick.
 		const auto due = origin + std::chrono::ceil<Clock::duration>(Tick(++slot));
 		std::this_thread::sleep_until(due);
+		if (session.window_input && session.pilot_id && session.timing.now_ns()-last_poll > expiry_ns) {
+			std::cerr << "pilot window stopped polling\n";
+			return 1;
+		}
 		flush_live(session);
 		const auto before = session.operation;
 		if (pending.find('\n') == std::string::npos) {
@@ -132,7 +139,21 @@ int live_loop(Session &session) {
 		const auto end = pending.find('\n');
 		if (end != std::string::npos) {
 			if (end > 256) return 2;
-			session.consume(pending.substr(0, end));
+			auto line = pending.substr(0, end);
+			if (session.window_input) {
+				// Window commands and liveness pulses share CLOCK_MONOTONIC
+				// on this host. A backlog must not renew an expired input.
+				const auto space = line.find(' ');
+				if (space == std::string::npos) return 2;
+				uint64_t stamp{};
+				const auto parsed = std::from_chars(line.data(), line.data()+space, stamp);
+				const auto now = session.timing.now_ns();
+				if (parsed.ec != std::errc{} || parsed.ptr != line.data()+space || !stamp ||
+						stamp < last_poll || stamp > now || now-stamp > expiry_ns) return 2;
+				last_poll = stamp;
+				line.erase(0, space+1);
+			}
+			if (!session.window_input || line != "poll") session.consume(line);
 			pending.erase(0, end + 1);
 		} else if (pending.size() > 256) {
 			return 2;
