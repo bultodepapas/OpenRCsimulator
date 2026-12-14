@@ -10,7 +10,8 @@ From the repository root on Linux x86-64, use GCC 13. The first command group bu
 work=$(mktemp -d)
 src=research/one-engine/stik
 g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
-  -Iresearch/native-kernel/src "$src/stream.cpp" -o "$work/stream"
+  -Iresearch/native-kernel/src -Inative/presentation/include \
+  native/presentation/handoff.cpp "$src/stream.cpp" -o "$work/stream"
 printf '1 step 0 0 0 0.3\n2 pause\n3 step 0 0 0 0.4\n' | "$work/stream"
 ```
 
@@ -66,6 +67,29 @@ python3 -B "$src/verify_keyboard.py" "$work/stream" "$work"
 On 14 December 2026 Linux matched all 57 binary64 values on each Club heading for 720 steps plus 700 after handing back a checkpoint saved with a partially deflected stick. The clocked check compares packed poses against the same accepted key intervals in single-step playback. Scripted keys do not establish human input latency or radio support.
 
 The [keyboard flight window](../../../native/README.md#keyboard-flight-window) uses `--keyboard --pilot-view`. Every command starts with the dispatch time in local CLOCK_MONOTONIC nanoseconds, then a space and the ordinary command. A line of the form `STAMP_NS poll` refreshes the connection without changing the input ID or advancing the operation sequence. While controlling flight the window sends a pulse after 100 ms without another command. The owner checks liveness before each active tick. It exits on a stale channel after 750 ms or on a zero, decreasing, future or expired timestamp. A full command pipe terminates the session. Neither the terminal nor the comparison protocols require pulses.
+
+## Ordered incident history
+
+For a runway profile put `--incidents` after the optional `--keyboard` and before `--view` or `--live-view`. For example, hold a dive through the first strike and hull stop, then reset.
+
+```bash
+{ for i in {1..419}; do echo "$i step 0 -0.29 0 0.2"; done; echo '420 reset'; } | \
+  "$work/stream" --final-east --incidents --view > "$work/poses" 2> "$work/history"
+```
+
+The [local recorder](incidents.hpp) consumes the [handoff](../../../native/README.md#bounded-publication) synchronously before pose replacement. It acknowledges each removal after copying it to preallocated memory. The clock does no history I/O. A strike is a separate accepted operation at the same tick. A refusal advances neither operation nor cursor. Reset or restore starts a new epoch at cursor zero and records the installed ownership, including restored damage, without replaying any strike.
+
+Read these space-separated lines from stderr after shutdown alongside the ordinary diagnostics.
+
+```text
+STIKE1 profile installation count
+STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed remaining strike_tick guard point
+STIKE1_END epoch run branch operation tick cursor remaining
+```
+
+The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. A terminal stop withdraws the actor. When both roles leave together, blades then airframe is the adapter's ordinal convention for one atomic withdrawal. Both rows show the same final mask. Guards are `active`, `hull_contact` and `gear_limit`.
+
+Require success, exactly the declared row count and a complete footer. The local buffer holds 256 rows including checkpoints. Overflow fails the run without publishing a partial history. The [test](../../../native/tests/shadows/incidents.py) stalls the pose pipe across strike, terminal stop and reset. This checks local consumption only. Durable storage and independent reader acknowledgement remain unqualified.
 
 ## Clocked terminal input
 
