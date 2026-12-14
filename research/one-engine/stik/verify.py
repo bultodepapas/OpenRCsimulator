@@ -53,7 +53,7 @@ class Session:
             check_pose(self.receive(request, True, True, kind="strike"), strike_pose, self.tick)
         publish = False
         if accepted:
-            if command.startswith("step "):
+            if command.startswith(("step ", "keys ")):
                 self.tick += 1
                 publish = True
             elif command == "save":

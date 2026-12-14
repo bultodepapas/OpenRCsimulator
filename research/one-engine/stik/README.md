@@ -46,6 +46,25 @@ Each receipt carries request ID, acceptance, run, branch and operation for this 
 
 On 13 December 2026, Linux x86-64, GCC 13 and Godot 4.8.beta2.cafc17a19 matched every bit of those 57 values at launch, over 960 steps with trim, varying controls and saturation, at reset and paused restore, and for 480 repeated steps. The same checks passed with AddressSanitizer and UndefinedBehaviorSanitizer. A separate descent with pitch −0.29 and throttle 0.3 retained tick 754 when stage 755 entered the excluded altitude range.
 
+## Keyboard input
+
+Place `--keyboard` after the optional flight profile and before the output mode. Replace `step` with `ID keys MASK`. The decimal byte is the complete pressed set. Increasing bits select Left, Right, Up, Down, A, D, S and W. Send zero on release. Each opposing pair cancels. The command advances one tick under `--view` and holds the raw set at 240 Hz under `--live-view`. A new ID replaces the set. Other session operations keep their existing syntax.
+
+The stock sport profile uses the [virtual sticks](../../../app/input/commands.gd) and [manual rates](../../../app/sim/flight_session.gd) before the installed trims and physical servo response. The [installation](prepare.gd) pins the rates and expo. Throttle starts at the selected launch trim and holds when released. Pause stops sampling as a menu hold would. Resume waits for a fresh key set. Restoring a checkpoint hands control back with centred sticks and the recorded throttle. Reset recentres them and restores launch throttle. A refused command cannot advance a virtual stick.
+
+The [independent session](reference.gd) injects physical key codes into Godot and uses the ordinary keyboard sampler with the native backend. Run the [comparison](verify_keyboard.py) with the executable from the build above.
+
+```bash
+for direction in east west; do
+  python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+    --headless --path app --audio-driver Dummy --script "$PWD/$src/reference.gd" \
+    -- "$work/keyboard-$direction.bin" "keyboard-$direction" || exit 1
+done
+python3 -B "$src/verify_keyboard.py" "$work/stream" "$work"
+```
+
+On 14 December 2026 Linux matched all 57 binary64 values on each Club heading for 720 steps plus 700 after handing back a checkpoint saved with a partially deflected stick. The clocked check compares packed poses against the same accepted key intervals in single-step playback. Scripted keys do not establish human input latency or radio support.
+
 ## Clocked terminal input
 
 The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.

@@ -138,7 +138,7 @@ int live_loop(Session &session) {
 			return 2;
 		}
 		if (session.pilot_id && before == session.operation)
-			session.fly(session.pilot_id, session.held);
+			session.fly(session.pilot_id, session.held, session.held_keys);
 		// Never charge held or idle time to the next pilot.
 		if (!session.pilot_id) {
 			origin = Clock::now();

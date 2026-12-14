@@ -47,6 +47,14 @@ struct Stream {
 #endif
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
+	bool keyboard = false;
+	unsigned held_keys = 0;
+	stik::Inputs sticks{};
+
+	void center() {
+		sticks = {0.,0.,0.,owner.snapshot().inputs[3]};
+		held_keys = 0;
+	}
 	double phase = 0;
 	std::array<double,3> spin{};
 	std::string pending_strike, deferred;
@@ -156,7 +164,9 @@ struct Stream {
 		else send(row.str());
 	}
 
-	void fly(uint64_t id, const stik::Inputs &axes) {
+	void fly(uint64_t id, const stik::Inputs &command, unsigned keys = 0) {
+		auto candidate = sticks;
+		const auto axes = keyboard ? owner.keyboard().sample(keys,candidate) : command;
 		const auto before = owner.snapshot().wheels;
 #if defined(__unix__) || defined(__APPLE__)
 		if (timing.enabled) timing.before_step = timing.now_ns();
@@ -166,6 +176,8 @@ struct Stream {
 			receipt(id, true, true, "", "strike");
 		})) {
 			case stik::Step::accepted: {
+				sticks = candidate;
+				held_keys = keys;
 				held = axes;
 				pilot_id = id;
 				++operation;
@@ -202,7 +214,13 @@ struct Stream {
 			if (timing.enabled) timing.mark(id, run, branch, operation, owner.snapshot().tick, true);
 #endif
 			sequence = id;
-			if (kind == "step") {
+			if (keyboard && kind == "keys") {
+				unsigned keys;
+				if (number(row, keys) && keys <= 255 && end(row)) {
+					fly(id, {}, keys);
+					return;
+				}
+			} else if (!keyboard && kind == "step") {
 				stik::Inputs axes{};
 				if (number(row, axes[0]) && number(row, axes[1]) && number(row, axes[2]) &&
 						number(row, axes[3]) && end(row)) {
@@ -228,9 +246,13 @@ struct Stream {
 				accepted = true;
 			} else if (kind == "restore" && end(row)) {
 				publish = accepted = owner.restore();
-				if (accepted) ++branch;
+				if (accepted) {
+					++branch;
+					center(); // FlightSession.hand_control_to_pilot keeps recorded throttle.
+				}
 			} else if (kind == "reset" && end(row)) {
 				owner.reset();
+				center();
 				++run;
 				branch = 1;
 				publish = accepted = true;
@@ -257,6 +279,12 @@ int main(int argc, char **argv) {
 	const bool runway = soft || profile == "--runway" || launch != stik::Launch::north;
 	if (runway) { --argc; ++argv; }
 	Stream session(runway, launch, soft, band);
+	if (argc > 1 && std::string_view(argv[1]) == "--keyboard") {
+		--argc;
+		++argv;
+		session.keyboard = true;
+		session.center();
+	}
 	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
