@@ -431,6 +431,8 @@ and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-t
 
 Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pass.gd` in the imported Club app. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_TERRAIN=clipmap` and `OPENRC_RT_HORIZON=off`. Use 1920×1080 at 4× MSAA, `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined` and a fresh `--out=<directory>/result.json`. Repeat with `OPENRC_RT_HORIZON=on`. The fixed scan covers 12 × 3 m centred on the 800 m seam. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing)
 
+For the [moving scan](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#moving-across-the-seam), set `OPENRC_RT_FLY_SEAM=1` in both processes. Allow 621 draws after setup. The report pairs terrain IDs with source buffer availability from the same publication. Check missing rays, hits with no stream (`unbacked`), pending builds and repeat hashes separately.
+
 ## Three-ray azimuths
 
 With [the sampling patch](l6a-quad-azimuth.patch), set `OPENRC_RT_QUAD_AZIMUTH=1` before starting a [balanced flight](#flight-comparisons). Omit the switch for the original 4/3/1 sequence. Only filtered, fixed-frame three-ray diffuse with 4× MSAA and quad sampling allowed uses the new sequence. The four-ray combined path is unchanged.
