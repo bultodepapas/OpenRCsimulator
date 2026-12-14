@@ -344,6 +344,12 @@ From this directory run `blender -b --factory-startup --python-exit-code 1 -P p2
 
 Run [L6b](l6b_history_probe.gd) like L6a with [the history include](l6b_history.glslinc) and the spatial files. The effect reads current MSAA velocity after opaque rendering, before the normal velocity resolve. Only diffuse light on static, complete tiles can accumulate. A shifted Sobol sequence rotates the diffuse samples. Rejection uses the current spatial result. [Measurements](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#l6b-post-opaque-motion)
 
+### Subpixel motion
+
+Run the same post-opaque fixture with `OPENRC_RT_DIAGONAL=1` in both arms. Leave `OPENRC_RT_SUBPIXEL` unset for the nearest control, then set it to `1` for four-tap reconstruction. Use separate output directories. Compare the 512-ray estimate and the first 20 motion and reset cases before the diagonal moves. Inspect each of the four new motion reports, the weights on the interior of the strip and the final pair of forced rejections. [Linux results](../../../../docs/research/ray-tracing/VQ-RTL-L6a/README.md#subpixel-motion)
+
+The fixture reuses the current history buffer to retain a fixed spatial result through a second gather. It rotates only the candidate for accumulation. Both arms pay for the extra spatial passes. No history buffers or dispatches enter flight.
+
 ## Flight comparisons
 
 On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.
