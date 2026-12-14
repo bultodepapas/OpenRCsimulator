@@ -77,3 +77,22 @@ The water reads the scene behind it for refraction and the basin shares the mark
 | 3 | 6.376 | 10.097 | 4.259 |
 
 Every round exceeded 2.5 ms. The engine's peak video allocation rose by 114.2 MiB. The half-second device samples peaked at 1,989 MiB in every process. All six emitted eight `OpVectorExtractDynamic` diagnostics. The viewport intervals exclude work outside the measured draws. The Off control establishes the budget failure. Attributing any saving to the shader change would require a separate matched High control.
+
+## Subpixel motion
+
+[Measurements](subpixel.json) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#subpixel-motion)
+
+On Uranio the orthographic camera travelled half a pixel in X and a quarter pixel in Y, then returned. The second pair also moved the raised panel. The nearest policy rejected the fractional coordinates. The trial interpolated four previous diffuse estimates only when every weighted tap passed coverage, height, normal, roughness and signal checks. It capped confidence at eight with the least confident tap limiting the update.
+
+| Draw | Reused / 61,440 | Nearest RMSE | Four-tap RMSE |
+| --- | ---: | ---: | ---: |
+| diagonal | 61,154 | 0.03409 | 0.02441 |
+| reverse | 61,179 | 0.03430 | 0.02261 |
+| shift | 56,606 | 0.03497 | 0.02592 |
+| restore | 56,606 | 0.03430 | 0.02495 |
+
+The reference used 512 directions. On each panel move 2,320 pixels were uncovered in the measured strip. None reused history. CPU reconstruction checked the expected displacement, contributing samples, confidence and interpolation on the interior. Two forced rejections at a held pose returned identical diffuse values despite a different candidate sequence.
+
+This measures static planar receivers, 4× MSAA and scripted camera travel. It does not independently isolate normal rejection, distinguish coplanar instance IDs or validate projection jitter in flight. Keep the extra spatial passes in the fixture.
+
+All 27 original, 38 fractional nearest and 42 four-tap checks passed under Vulkan validation. Across 220,715 interior samples the largest reconstruction difference was 0.0000012. Forcing a confidence of eight in a disposable shader failed 241 sample checks. The held rejection pair changed 61,312 rotating candidates but zero displayed estimates.

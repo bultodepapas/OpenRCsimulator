@@ -1,0 +1,420 @@
+{
+  "steady-nearest": {
+    "started_utc": "2026-12-14T00:23:41Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "checks": {
+      "cut_valid": {
+        "ok": true
+      },
+      "denoise": {
+        "ok": true
+      },
+      "diagonal_motion": {
+        "ok": true
+      },
+      "diagonal_valid": {
+        "ok": true
+      },
+      "disocclusion": {
+        "ok": true
+      },
+      "exposure_valid": {
+        "ok": true
+      },
+      "first": {
+        "ok": true
+      },
+      "first_valid": {
+        "ok": true
+      },
+      "gap_valid": {
+        "ok": true
+      },
+      "history": {
+        "ok": true
+      },
+      "hold2_valid": {
+        "ok": true
+      },
+      "hold_valid": {
+        "ok": true
+      },
+      "instance_valid": {
+        "ok": true
+      },
+      "light_valid": {
+        "ok": true
+      },
+      "mode_valid": {
+        "ok": true
+      },
+      "moving": {
+        "ok": true
+      },
+      "moving_valid": {
+        "ok": true
+      },
+      "pan": {
+        "ok": true
+      },
+      "pan_back_valid": {
+        "ok": true
+      },
+      "pan_valid": {
+        "ok": true
+      },
+      "reject1_valid": {
+        "ok": true
+      },
+      "reject2_valid": {
+        "ok": true
+      },
+      "restart": {
+        "ok": true
+      },
+      "restart_valid": {
+        "ok": true
+      },
+      "restore_motion": {
+        "ok": true
+      },
+      "restore_valid": {
+        "ok": true
+      },
+      "reverse_motion": {
+        "ok": true
+      },
+      "reverse_valid": {
+        "ok": true
+      },
+      "secondary_valid": {
+        "ok": true
+      },
+      "seek_valid": {
+        "ok": true
+      },
+      "settle2_valid": {
+        "ok": true
+      },
+      "settle_valid": {
+        "ok": true
+      },
+      "shift_motion": {
+        "ok": true
+      },
+      "shift_valid": {
+        "ok": true
+      },
+      "size_valid": {
+        "ok": true
+      },
+      "stable_rejection": {
+        "ok": true,
+        "residuals": 0,
+        "rotated_changes": 61312
+      },
+      "uncover_valid": {
+        "ok": true
+      },
+      "world_valid": {
+        "ok": true
+      }
+    },
+    "frames": {
+      "diagonal": {
+        "dx": 0.4998779296875,
+        "dy": 0.249896049499512,
+        "dynamic": 0,
+        "history": 0.0340864129319148,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0336172523338545,
+        "uncovered": 0
+      },
+      "reverse": {
+        "dx": -0.4998779296875,
+        "dy": -0.249896049499512,
+        "dynamic": 0,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0324342989083097,
+        "uncovered": 0
+      },
+      "shift": {
+        "dx": 0.4998779296875,
+        "dy": 0.249896049499512,
+        "dynamic": 2324,
+        "history": 0.0349716868041505,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.034433613661715,
+        "uncovered": 2320
+      },
+      "restore": {
+        "dx": -0.4998779296875,
+        "dy": -0.249896049499512,
+        "dynamic": 2320,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0329929396410677,
+        "uncovered": 2324
+      },
+      "reject1": {
+        "dx": 0.0,
+        "dy": 0.0,
+        "dynamic": 2320,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0348970569197066,
+        "uncovered": 0
+      },
+      "reject2": {
+        "dx": 0.0,
+        "dy": 0.0,
+        "dynamic": 0,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0342431108083953,
+        "uncovered": 0
+      }
+    },
+    "log_sha256": "0420426acf882ed552fb40b01b1165063c88ccc961c2b688297950a3a487ac63",
+    "report_sha256": "8f2210003874fd6f11b1828cac4b53bae3c44a998346ff263f8cb4e62da5d9a3"
+  },
+  "steady-blend": {
+    "started_utc": "2026-12-14T00:23:46Z",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "driver": "620.70.10",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "checks": {
+      "cut_valid": {
+        "ok": true
+      },
+      "denoise": {
+        "ok": true
+      },
+      "diagonal_motion": {
+        "ok": true
+      },
+      "diagonal_valid": {
+        "ok": true
+      },
+      "diagonal_weights": {
+        "checked": 57307,
+        "errors": 0,
+        "max_error": 5.30041318724805e-07,
+        "ok": true
+      },
+      "disocclusion": {
+        "ok": true
+      },
+      "exposure_valid": {
+        "ok": true
+      },
+      "first": {
+        "ok": true
+      },
+      "first_valid": {
+        "ok": true
+      },
+      "gap_valid": {
+        "ok": true
+      },
+      "history": {
+        "ok": true
+      },
+      "hold2_valid": {
+        "ok": true
+      },
+      "hold_valid": {
+        "ok": true
+      },
+      "instance_valid": {
+        "ok": true
+      },
+      "light_valid": {
+        "ok": true
+      },
+      "mode_valid": {
+        "ok": true
+      },
+      "moving": {
+        "ok": true
+      },
+      "moving_valid": {
+        "ok": true
+      },
+      "pan": {
+        "ok": true
+      },
+      "pan_back_valid": {
+        "ok": true
+      },
+      "pan_valid": {
+        "ok": true
+      },
+      "reject1_valid": {
+        "ok": true
+      },
+      "reject2_valid": {
+        "ok": true
+      },
+      "restart": {
+        "ok": true
+      },
+      "restart_valid": {
+        "ok": true
+      },
+      "restore_motion": {
+        "ok": true
+      },
+      "restore_valid": {
+        "ok": true
+      },
+      "restore_weights": {
+        "checked": 53040,
+        "errors": 0,
+        "max_error": 6.04611169630065e-07,
+        "ok": true
+      },
+      "reverse_motion": {
+        "ok": true
+      },
+      "reverse_valid": {
+        "ok": true
+      },
+      "reverse_weights": {
+        "checked": 57328,
+        "errors": 0,
+        "max_error": 7.60858124643216e-07,
+        "ok": true
+      },
+      "secondary_valid": {
+        "ok": true
+      },
+      "seek_valid": {
+        "ok": true
+      },
+      "settle2_valid": {
+        "ok": true
+      },
+      "settle_valid": {
+        "ok": true
+      },
+      "shift_motion": {
+        "ok": true
+      },
+      "shift_valid": {
+        "ok": true
+      },
+      "shift_weights": {
+        "checked": 53040,
+        "errors": 0,
+        "max_error": 1.19967311412728e-06,
+        "ok": true
+      },
+      "size_valid": {
+        "ok": true
+      },
+      "stable_rejection": {
+        "ok": true,
+        "residuals": 0,
+        "rotated_changes": 61312
+      },
+      "uncover_valid": {
+        "ok": true
+      },
+      "world_valid": {
+        "ok": true
+      }
+    },
+    "frames": {
+      "diagonal": {
+        "dx": 0.4998779296875,
+        "dy": 0.249896049499512,
+        "dynamic": 0,
+        "history": 0.0244060439348044,
+        "invalid": 0,
+        "reused": 61154,
+        "spatial": 0.0336172523338545,
+        "uncovered": 0
+      },
+      "reverse": {
+        "dx": -0.4998779296875,
+        "dy": -0.249896049499512,
+        "dynamic": 0,
+        "history": 0.0226091585451883,
+        "invalid": 0,
+        "reused": 61179,
+        "spatial": 0.0324342989083097,
+        "uncovered": 0
+      },
+      "shift": {
+        "dx": 0.4998779296875,
+        "dy": 0.249896049499512,
+        "dynamic": 2324,
+        "history": 0.0259165177264289,
+        "invalid": 0,
+        "reused": 56606,
+        "spatial": 0.034433613661715,
+        "uncovered": 2320
+      },
+      "restore": {
+        "dx": -0.4998779296875,
+        "dy": -0.249896049499512,
+        "dynamic": 2320,
+        "history": 0.0249451195475015,
+        "invalid": 0,
+        "reused": 56606,
+        "spatial": 0.0329929396410677,
+        "uncovered": 2324
+      },
+      "reject1": {
+        "dx": 0.0,
+        "dy": 0.0,
+        "dynamic": 2320,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0348970569197066,
+        "uncovered": 0
+      },
+      "reject2": {
+        "dx": 0.0,
+        "dy": 0.0,
+        "dynamic": 0,
+        "history": 0.0342960042258115,
+        "invalid": 0,
+        "reused": 0,
+        "spatial": 0.0342431108083953,
+        "uncovered": 0
+      }
+    },
+    "log_sha256": "99c0d5504e4c94b29cc02d8b6984f67402c03456ab64bf6854ea040a042f058d",
+    "report_sha256": "ce912ac7ff2394e0703ca9eb258fd410180ac1ee1839abb55ec6786292c6dfb9"
+  },
+  "steady-base": {
+    "exit": 0,
+    "checks": 27,
+    "failures": {},
+    "report_sha256": "7e97e266372d13cc2dcf97aafda7570022ed7f11d55e7ba3be3e7417db89a4c1",
+    "started": "2026-12-14T00:23:30Z"
+  },
+  "steady-count": {
+    "exit": 1,
+    "checks": 42,
+    "failures": {
+      "restore_weights": 72,
+      "reverse_weights": 100,
+      "shift_weights": 69
+    },
+    "report_sha256": "69cd4415a5643c093dbe9cae8029edfd2f0f8cfb4f33d7822b06b81fd470f460",
+    "started": "2026-12-14T00:23:35Z"
+  }
+}

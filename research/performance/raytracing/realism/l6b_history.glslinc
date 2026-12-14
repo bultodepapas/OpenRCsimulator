@@ -8,28 +8,51 @@ struct Sample {
 	uint normal_roughness;
 };
 layout(set=0,binding=7,std430) readonly buffer Previous { Sample previous[]; };
-layout(set=0,binding=8,std430) writeonly buffer Next { Sample current[]; };
+layout(set=0,binding=8,std430) buffer Next { Sample current[]; };
 
-vec4 accumulate_diffuse(ivec2 p, vec4 n, vec4 s, bool edge, float spatial) {
+// Never interpolate guides across silhouettes. A single incompatible tap
+// drops the entire footprint. Limit confidence to the least certain tap.
+bool history_at(vec2 at, ivec2 size, vec4 n, float height, float spatial, out vec2 history) {
+#ifdef SUBPIXEL
+	ivec2 base = ivec2(floor(at));
+	vec2 f = fract(at);
+	history = vec2(0.0,8.0);
+	for (int k=0;k<4;k++) {
+		ivec2 offset = ivec2(k&1,k>>1);
+		vec2 weights = mix(1.0-f,f,vec2(offset));
+		float weight = weights.x*weights.y;
+		if (weight == 0.0) { continue; }
+		ivec2 q = base + offset;
+#else
+		ivec2 q = ivec2(round(at));
+		if (any(greaterThanEqual(abs(at-vec2(q)),vec2(0.1)))) { return false; }
+#endif
+		if (any(lessThan(q,ivec2(0))) || any(greaterThanEqual(q,size))) { return false; }
+		Sample old = previous[q.y*size.x+q.x];
+		vec4 guide = unpackSnorm4x8(old.normal_roughness);
+		if (!(old.count > 0.0 && abs(old.height-height)<0.003 && dot(n.xyz,guide.xyz)>0.985 &&
+				abs(n.w-guide.w)<0.04 && abs(old.linear-spatial)<0.20)) { return false; }
+#ifdef SUBPIXEL
+		history.x += weight * old.linear;
+		history.y = min(history.y,old.count);
+	}
+#else
+	history = vec2(old.linear,old.count);
+#endif
+	return true;
+}
+
+vec4 accumulate_diffuse(ivec2 p, vec4 n, vec4 s, bool edge, float spatial, float fallback) {
 	ivec2 size = textureSize(depths);
 	vec2 delta = texelFetch(motion,p,0).xy * vec2(size);
 	bool eligible = !edge && s.w == 1.0;
 	bool valid = eligible && pc.view.z == 1.0 && all(lessThan(abs(delta),vec2(size)));
 	float count = 1.0;
-	float result = spatial;
-	if (valid) {
-		vec2 at = vec2(p) + delta;
-		ivec2 q = ivec2(round(at));
-		if (all(greaterThanEqual(q,ivec2(0))) && all(lessThan(q,size)) &&
-				all(lessThan(abs(at-vec2(q)),vec2(0.1)))) {
-			Sample old = previous[q.y*size.x+q.x];
-			vec4 guide = unpackSnorm4x8(old.normal_roughness);
-			if (old.count > 0.0 && abs(old.height-s.y)<0.003 && dot(n.xyz,guide.xyz)>0.985 &&
-					abs(n.w-guide.w)<0.04 && abs(old.linear-spatial)<0.20) {
-				count = min(8.0,old.count+1.0);
-				result = mix(old.linear,spatial,1.0/count);
-			}
-		}
+	float result = fallback;
+	vec2 history;
+	if (valid && history_at(vec2(p)+delta,size,n,s.y,spatial,history)) {
+		count = min(8.0,history.y+1.0);
+		result = mix(history.x,spatial,1.0/count);
 	}
 	current[p.y*size.x+p.x] = Sample(result,eligible ? count : 0.0,s.y,packSnorm4x8(n));
 	return vec4(result,count,delta);
