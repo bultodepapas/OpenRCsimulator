@@ -12,6 +12,14 @@ static var _visit_seed := -1
 static var _installation_checked := false
 static var _installation_complete := false
 
+## Diagnostic processes must reconstruct the same stock obstacles as standalone scripts.
+static func start_launch(args: PackedStringArray) -> void:
+	for arg in args:
+		if arg.get_slice("=", 0) in ["--trace", "--native-qualification", "--flight-log-cli"]:
+			_visit_seed = -1
+			return
+	next_visit()
+
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
 
