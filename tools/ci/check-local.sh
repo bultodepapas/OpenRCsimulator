@@ -118,7 +118,7 @@ export XDG_CACHE_HOME="$OUT/profile/cache"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 GODOT="$(app/get-godot.sh)"
 echo "== import before schema probes; checked evidence: $OUT"
-python3 tools/godot/run_checked.py --timeout 600 --out-dir "$OPENRC_CHECK_OUT" --label local-resource-import -- \
+python3 tools/godot/run_checked.py --timeout 1800 --out-dir "$OPENRC_CHECK_OUT" --label local-resource-import -- \
   "$GODOT" --headless --path app --audio-driver Dummy --import
 export OPENRC_TEST_GODOT="$GODOT"
 python3 research/aircraft-data/schema/check.py

@@ -167,7 +167,8 @@ PYCOMPLETION
 }
 
 echo "== import (a fresh clone has no .godot cache)"
-run_checked export-import 600 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy --import > "$LOG" 2>&1 \
+# Match the cold import budget of the hosted native and visual jobs.
+run_checked export-import 1800 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy --import > "$LOG" 2>&1 \
   || { cat "$LOG"; echo "engine error while importing"; exit 1; }
 echo "== capture source, tool and native receipt identities before export"
 python3 "$ROOT/tools/release/manifest.py" capture --root "$ROOT" --editor "$GODOT" \
