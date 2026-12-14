@@ -61,6 +61,10 @@ Both arms first cleared all three wheel contacts at tick 687 (2.8625 s). The RTX
 
 Simulation state stayed fixed through both holds. The images did not repeat exactly. At tick 240, four pixels changed by more than three 8-bit levels in each arm around the aircraft. Three locations coincided. At tick 960 the peak difference was one level in both arms. Do not use the first draw as a repeatability reference. This test freezes a controlled draw loop and does not exercise the pause menu or live pacing.
 
+[Native takeoff on Uranio](native-takeoff.json) used the [qualified Linux editor](../VQ-RTL-H3/README.md#native-chase-replay), 08:00, native physics and combined High at 16/4/1 without baked layers. Off recorded 961 states. Full matched all of them, including the first airborne tick 687. All nine saved camera transforms, fields of view and state byte strings matched. Each Full capture reported 168 lit instances. Both 1080p runs completed with Khronos synchronization validation.
+
+On the eighth held draw at tick 240, four pixels changed by more than three levels in each arm. Off peaked at 71 and Full at 74. At tick 960 both peaked at one level. Treat the first moving frame and a settled capture as separate references.
+
 ## Moving image quality
 
 [Reports](motion-quality.json) · [Run the comparison](../../../../research/performance/raytracing/realism/README.md#sequence-quality)

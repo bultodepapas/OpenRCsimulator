@@ -1,0 +1,159 @@
+{
+  "app": "a8b088cba",
+  "size": [
+    1920,
+    1080
+  ],
+  "step": "VQ-RTL-V1d",
+  "arms": {
+    "roll-off": {
+      "tape_sha256": "affce6a8b33c192994ea1707a34e0546efe9e8fe0cea32f78a4d8ff9da835968",
+      "source_sha256": "",
+      "holds": [
+        {
+          "identical": false,
+          "sha256": "b256990774225d5de589cd3adbc97198c355d8fb022cc713c76ed2e399efdb2c",
+          "tick": 240,
+          "peak": 71,
+          "changed": 7643,
+          "over_three": 4
+        },
+        {
+          "identical": false,
+          "sha256": "6bed7ef0351340de784d92edcbef49f95c3995d887e26a423b229a32238f1f1c",
+          "tick": 960,
+          "peak": 1,
+          "changed": 6905,
+          "over_three": 0
+        }
+      ],
+      "matched": 0,
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--start=runway",
+        "--view=chase",
+        "--weather=calm",
+        "--engine_shadows",
+        "--time-of-day=08:00",
+        "--rt_quality=high",
+        "--rt=off"
+      ],
+      "started": "2026-12-14T00:45:24Z",
+      "result_sha256": "43c60e99187ab19f892d98dd587bd162a6d997e5b6fcf9679b3eb73c43d0fc45",
+      "log_sha256": "95bfe4b8da92830d8376ec7b8ee95c942bf5655dbec608c5ee7998b833e4eb47",
+      "images": [
+        "b2fc4bab08b351cbc841c7838a7be3de84f10cf948845737962bec5328cafc6b",
+        "3742e9a8e1445c91053289e168a85460f25bd7341e94f8e88bbf43d4b41f521c",
+        "b4a80d67403aaab768bed2571d5a3e38e3f266f498c328d5ae3d4be25209fcae",
+        "5dfe3cecb2957689ffd0608e04314996f79827a74204542c6e12eeb9a48e52b2",
+        "4b6819ebc58bbcfd1d99812ddb8ef70c1f370d25de7dd7c6b79109ad42655638",
+        "ecb3c1d4c2d05c86f53e9f9f4efacd16f7e0852b91660920d5978d685ec62654",
+        "342b3c981c6920d284303292f921820da120801a3a6aede09ba98c61955bd5ea",
+        "b3b56b1b4de7aea94996f066915de5a17997be147ab9a9c19bc94b15617c6e01",
+        "a6926f9d0c5f010eec8e1cb38ab399832d641cd66be0f68ada37cdd27845bb24"
+      ],
+      "lit": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "roll-full": {
+      "tape_sha256": "e9f8736870dfd477fac04c774c68cc3995781b115a889a0ef996074158e2ea02",
+      "source_sha256": "affce6a8b33c192994ea1707a34e0546efe9e8fe0cea32f78a4d8ff9da835968",
+      "holds": [
+        {
+          "identical": false,
+          "sha256": "1c65fbc3817001549877c2b3a3444ec493de60df18ce75bd84a5acaf1b23c3b9",
+          "tick": 240,
+          "peak": 74,
+          "changed": 145,
+          "over_three": 4
+        },
+        {
+          "identical": false,
+          "sha256": "47215f463ddc98b5f44067241e9012433ed3a9f3615a5edf9e9feb7acc45a22b",
+          "tick": 960,
+          "peak": 1,
+          "changed": 336,
+          "over_three": 0
+        }
+      ],
+      "matched": 961,
+      "args": [
+        "--capture",
+        "--t=0",
+        "--aircraft=jensen-das-ugly-stik-60",
+        "--physics-backend=native",
+        "--start=runway",
+        "--view=chase",
+        "--weather=calm",
+        "--engine_shadows",
+        "--time-of-day=08:00",
+        "--rt_quality=high",
+        "--rt=full",
+        "--rt_realism=combined"
+      ],
+      "started": "2026-12-14T00:46:56Z",
+      "result_sha256": "2e5003982a0608d8fc2fc5d89a6f8aa87ec44cec4c93ab9c77e58a05648785b5",
+      "log_sha256": "5adf872fccadc2e340af610f6a7a2dc442c6de807c3bcbd6bd4209fca1d2f040",
+      "images": [
+        "39660dc83e01b54091b8c046367e3725465d9fe67bc4998a5888ae9fa3b8e54f",
+        "80ddb96e0b7bf2e1442286b1e3f3c8684b52b2dcb87ce5a569ca43f66c993550",
+        "8c6cb77ceec35f94ff4834e2cd6de36372f8fed8163eeb157346f3fca7e56019",
+        "3bf0abd39a15b7f4c69d529b2925cdfc010344af014b8a7a8fd2072b7089864d",
+        "1888a3465c453bb96917460249fd2dedfaf9f7830305279867b12427a1ed4501",
+        "9cec92213d09b1c1371d7bc028c53b4cf6aa019b8f33257961adf5502d6f416d",
+        "5c7ed7ebbfa51839bf7f6e0cc0f853f011f69c9577d5d9d8fc0ee7fa1ab17874",
+        "204a2d3c7e45e43db25d2ee80c47a83f53382aa4856586f92b63c2e42bfdbbd7",
+        "6120ccd3b707e6c495204821b156c32172ab28094f5899de2f34ac300b6eb9b1"
+      ],
+      "lit": [
+        168,
+        168,
+        168,
+        168,
+        168,
+        168,
+        168,
+        168,
+        168
+      ]
+    }
+  },
+  "common": {
+    "seed": "VQ-RTL",
+    "start": "runway",
+    "engine_sha256": "e33b29e24bba6625a292003879c3b893f5ea6ef2ff9077b99a8a3eb279bfe542",
+    "device": "NVIDIA GeForce RTX 3060 Ti",
+    "backend": {
+      "identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "87325f511b8c1ac92bdf6f7077041db81890caf4d005afa16f5cfd3ea94dc244",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "f09705bb37e875ba5a716893f4f8e1a4bddc49de369aae36d5af4412e378e05f"
+      },
+      "reason": "",
+      "requested": "native"
+    },
+    "liftoff_tick": 687,
+    "msaa4": true,
+    "scale_3d": 1.0,
+    "step_ticks": 4,
+    "frames": 241,
+    "rate": 240,
+    "driver": "620.70.10",
+    "pose_sha256": "8ff0323caf39df41d8b843c04ae618cad5fae83c552f8f310fcc6fe7288f4928"
+  }
+}
