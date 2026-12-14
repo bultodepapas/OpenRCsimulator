@@ -1,0 +1,30 @@
+diff --git a/thirdparty/README.md b/thirdparty/README.md
+--- a/thirdparty/README.md
++++ b/thirdparty/README.md
+@@ -990,6 +990,7 @@
+ 
+ OpenRC lane: `re-spirv.cpp` also accepts the `SPV_KHR_ray_query` instructions, so scene shaders
+ built with inline ray queries are still specialized and pruned (lane patch 0005).
++The optional E1 trial also tracks both ID operands of OpVectorExtractDynamic.
+ 
+ 
+ ## rvo2
+diff --git a/thirdparty/re-spirv/re-spirv.cpp b/thirdparty/re-spirv/re-spirv.cpp
+--- a/thirdparty/re-spirv/re-spirv.cpp
++++ b/thirdparty/re-spirv/re-spirv.cpp
+@@ -70,6 +70,7 @@
+         case SpvOpAccessChain:
+         case SpvOpDecorate:
+         case SpvOpMemberDecorate:
++        case SpvOpVectorExtractDynamic:
+         case SpvOpVectorShuffle:
+         case SpvOpCompositeConstruct:
+         case SpvOpCompositeExtract:
+@@ -424,6 +425,7 @@
+             rOperandWordSkip = UINT32_MAX;
+             rOperandWordSkipString = false;
+             return true;
++        case SpvOpVectorExtractDynamic:
+         case SpvOpVectorShuffle:
+         case SpvOpCompositeInsert:
+         case SpvOpSampledImage:
