@@ -692,6 +692,11 @@
       "sha256": "0f768425c69cd53354831540d50176ce1623333e4f14f093b6b5657b009800ca"
     },
     {
+      "path": "people/club_pit_crew.res",
+      "bytes": 222527,
+      "sha256": "9550cd589447754718f76037f02529b24dc47439c296f9f19bb301334970efe9"
+    },
+    {
       "path": "people/mechanic_overalls_standing.glb",
       "bytes": 276160,
       "sha256": "007ed54fa85cb861aa9f8134915e557de1ca8a75a7e46ce8fe329075b8b470bd"
