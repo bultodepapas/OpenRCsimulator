@@ -37,6 +37,7 @@ class Incidents {
 		Key key;
 		const char *source, *result;
 		size_t size, event_count;
+		bool pending_output;
 		std::array<char,256> request;
 	};
 	std::vector<Outcome> outcomes;
@@ -102,6 +103,7 @@ class Incidents {
 	}
 
 	static void decision_line(std::ostream &out, size_t ordinal, const Outcome &r) {
+		if (r.pending_output) out << "STIKB1 " << ordinal << '\n';
 		out << "STIKC1_ROW " << ordinal << ' ' << r.input << ' ' << r.source << ' ' << r.result
 			<< ' ' << r.epoch << ' ' << r.key.run << ' ' << r.key.branch << ' ' << r.key.operation
 			<< ' ' << r.key.tick << ' ' << r.cursor << ' ' << r.live << ' ';
@@ -127,7 +129,8 @@ public:
 		decision_line(out,i+1,r);
 	}
 
-	void outcome(Id id, const std::string *request, const char *source, const char *result) {
+	void outcome(Id id, const std::string *request, const char *source, const char *result,
+			bool pending_output = false) {
 		if (failed || overflow || !reader) return;
 		if (decisions==limit || (request && request->size()>256)) {
 			overflow = true;
@@ -142,6 +145,7 @@ public:
 		row.key = last;
 		row.source = request ? "command" : source;
 		row.result = result;
+		row.pending_output = pending_output;
 		if (request) {
 			row.size = request->size();
 			std::copy(request->begin(), request->end(), row.request.begin());

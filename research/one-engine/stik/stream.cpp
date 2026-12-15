@@ -89,7 +89,7 @@ struct Stream {
 	}
 
 	void receipt(uint64_t id, bool accepted, bool publish, const char *reason = "invalid",
-			const char *kind = "initialize", const std::string *request = nullptr) {
+			const char *kind = "initialize", const std::string *request = nullptr, bool pending = false) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled && publish)
 			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, std::string_view(kind) == "step");
@@ -98,7 +98,7 @@ struct Stream {
 			if (publish) incidents->observe(id,run,branch,operation,kind,owner.snapshot());
 			const auto action = std::string_view(kind);
 			const char *source = action=="initialize" ? "initialize" : action=="strike" ? "strike" : "held";
-			incidents->outcome(id,request,source,!accepted ? reason : publish ? "commit" : "accepted");
+			incidents->outcome(id,request,source,!accepted ? reason : publish ? "commit" : "accepted",pending);
 		}
 		std::ostringstream row;
 		row << std::setprecision(17);
@@ -213,14 +213,17 @@ struct Stream {
 		pilot_id = 0;
 	}
 
-	void consume(const std::string &line) {
+	bool consume(const std::string &line, bool recorded_pending = false) {
 		std::istringstream row(line);
 		uint64_t id = 0;
 		std::string kind;
 		bool accepted = false;
 		bool publish = false;
 		const char *reason = "invalid";
-		if (number(row, id) && id == sequence + 1 && id > 0 && row >> kind) {
+		const bool valid = number(row,id) && id==sequence+1 && id>0 && row>>kind;
+		if (recorded_pending && (!replay || !valid || kind!="redraw" || !end(row))) return false;
+		bool pending = false;
+		if (valid) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 			if (timing.enabled) timing.mark(id, run, branch, operation, owner.snapshot().tick, true);
 #endif
@@ -229,25 +232,26 @@ struct Stream {
 				unsigned keys = 0;
 				if (number(row, keys) && keys <= 255 && end(row)) {
 					fly(id, {}, keys, &line);
-					return;
+					return true;
 				}
 			} else if (!keyboard && kind == "step") {
 				stik::Inputs axes{};
 				if (number(row, axes[0]) && number(row, axes[1]) && number(row, axes[2]) &&
 						number(row, axes[3]) && end(row)) {
 					fly(id, axes, 0, &line);
-					return;
+					return true;
 				}
 			} else if (kind == "redraw" && view && end(row)) {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
-				if (owner.can_redraw() && partial.empty() && deferred.empty() && pending_strike.empty() && telemetry_ok) {
+				pending = recorded_pending || !partial.empty() || !deferred.empty() || !pending_strike.empty();
+				if (owner.can_redraw() && !pending && telemetry_ok) {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
 					if (incidents) incidents->outcome(id,&line,"command","redraw");
 					send(display.str());
-					return;
+					return true;
 				}
 				reason = "redraw_unavailable";
 			} else if (kind == "save" && end(row)) {
@@ -276,7 +280,8 @@ struct Stream {
 			phase = 0;
 			spin.fill(0);
 		}
-		receipt(id, accepted, publish, reason, kind.c_str(), &line);
+		receipt(id, accepted, publish, reason, kind.c_str(), &line, pending);
+		return true;
 	}
 };
 } // namespace
@@ -357,9 +362,9 @@ int main(int argc, char **argv) {
 		if (!session.replay) session.consume(line);
 		else if (line=="H" && session.pilot_id)
 			session.fly(session.pilot_id, session.held, session.held_keys);
-		else if (line.starts_with("C") && line.size()<=257)
-			session.consume(line.substr(1));
-		else return 2;
+		else if ((line.starts_with("C") || line.starts_with("B")) && line.size()<=257) {
+			if (!session.consume(line.substr(1),line[0]=='B')) return 2;
+		} else return 2;
 		if (!std::cout) return 1;
 	}
 	if (std::cin.bad() || !std::cout) return 1;

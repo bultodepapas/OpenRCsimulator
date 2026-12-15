@@ -58,7 +58,7 @@ For a virtual X display prefix each display command with `xvfb-run -a -s '-scree
 
 ### Regression evidence
 
-15 December 2026 · VQ-04b-S11 (0.3 and 1a) at `ecf9b184f`. The candidate used CMake 3.31.6 Release, the built-in producer, the committed Stik asset (`a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73`) and no optional comparison files. The Linux input digest after the flag audit update was `d1def8f37c4e9ea8afcd14e67a5eae8487e22820c8419a32ca5a849c1e0425eb`. Reproduce it in a clean LF checkout with GNU tools.
+15 December 2026 · VQ-04b-S11 (0.3 and 1a) at `efb901561`. The candidate used CMake 3.31.6 Release, the built-in producer, the committed Stik asset (`a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73`) and no optional comparison files. The Linux input digest after the flag audit update was `d1def8f37c4e9ea8afcd14e67a5eae8487e22820c8419a32ca5a849c1e0425eb`. Reproduce it in a clean LF checkout with GNU tools.
 
 ```bash
 find native research/one-engine/stik research/native-kernel/src research/native-shadows tools/shadows \
@@ -77,7 +77,7 @@ A separate Linux ASan/UBSan build passed all seven selected pipe, pilot, inciden
 
 ### Replay and Metal evidence
 
-15 December 2026 · ONE-4d / 1a.1. Adding [clocked replay](../research/one-engine/stik/README.md#replay-a-clocked-trace) changed the producer. For the replay changes in `709f20745`, the [input digest](#regression-evidence) before the final display checks was `9e81af808dd59c2a61fbde50dbde643bb2792a63c77fe32ee464fe2513fb2a81`. After tightening display checks, the digest became `92b95ec8e92166f123f8cf257f5f4720a2039585f92c36ce398ea2eef2ee9fea`. The affected connected incident case passed again on all three device builds.
+15 December 2026 · ONE-4d / 1a.1. Adding [clocked replay](../research/one-engine/stik/README.md#replay-a-clocked-trace) changed the producer. For the replay changes in `9d1f1d4ec`, the [input digest](#regression-evidence) before the final display checks was `9e81af808dd59c2a61fbde50dbde643bb2792a63c77fe32ee464fe2513fb2a81`. After tightening display checks, the digest became `92b95ec8e92166f123f8cf257f5f4720a2039585f92c36ce398ea2eef2ee9fea`. The affected connected incident case passed again on all three device builds.
 
 | Configuration | Result |
 | --- | --- |
@@ -96,6 +96,8 @@ The subsequent [solver-state check](tests/shadows/replay_test.py) used input dig
 
 - Input digest `1c67b36719d3c660f502f2d64f3f2dabd9313dd222677cf2cd68c3b0571764c0` passed 48/48 CPU cases on Linux and Windows, 121/121 on Linux lavapipe and 117/117 on Ángela offscreen. A separate Linux GCC 14 ThreadSanitizer run through impact, restore and reset reported no race.
 - Input digest `8eb19746943d14fa36183c14a8ec2910c70282d16f634c38b460b75eb867e21a` added pilot expiry and a journal comparison to the connected dive. The expired pilot produced a prefix without a clean completion. The dive required matching shutdown and journal histories. A separate test rejected substitution of an unrelated session. Linux and Windows passed 48/48 CPU tests each. Ángela passed five selected cases including offscreen Metal. Linux passed three Vulkan cases and nine ASan/UBSan controls.
+
+The [blocked redraw control](tests/shadows/incidents.py) used digest `81cb773b06a6a7da9ac353a8056c0d3fb07cf339a754e8f51b6dea72ea838860`. Only launch and reset reached the POSIX reader. The pending reset blocked the paused redraw. Replay without the pending-write marker failed. Linux and Windows passed 48/48 CPU cases each. The actual stalled pipe ran on Linux and Ángela. Windows exercised malformed replay requests and short writes separately.
 
 ## Metal on Apple Silicon
 
@@ -410,7 +412,7 @@ python3 -B native/tests/shadows/incident_session.py "$bin/stik_stream" "$bin/sha
   "$prefix/share/openrc/stik.asset" metal --resume-window
 ```
 
-On 15 December 2026 the installed `709f20745` lab on Ángela (M1, macOS 27.0.1, Metal API validation) reported 2880×1800 screen backing, a 2560×1600 drawable and 2560×1600 internal rendering. The scripted dive confirmed all seven submissions in order. Input 6 reached tick 415 intact on drawable 6 and withdrawal at tick 419 on drawable 7. Restore, redraw and reset reached drawables 8–10. Two attempts for submission 3 were discarded. The idle check confirmed all five submissions after two six-second holds, with two discarded attempts before each recovery. Each window also discarded one startup clear. This verifies presentation callbacks on the scaled desktop. It leaves physical-key latency, visible wreck geometry and sustained delivery open.
+On 15 December 2026 the installed `9d1f1d4ec` lab on Ángela (M1, macOS 27.0.1, Metal API validation) reported 2880×1800 screen backing, a 2560×1600 drawable and 2560×1600 internal rendering. The scripted dive confirmed all seven submissions in order. Input 6 reached tick 415 intact on drawable 6 and withdrawal at tick 419 on drawable 7. Restore, redraw and reset reached drawables 8–10. Two attempts for submission 3 were discarded. The idle check confirmed all five submissions after two six-second holds, with two discarded attempts before each recovery. Each window also discarded one startup clear. This verifies presentation callbacks on the scaled desktop. It leaves physical-key latency, visible wreck geometry and sustained delivery open.
 
 On 14 December 2026 the M1 idle check observed four discarded drawables and five confirmed poses per window at 1920×1080 and 2560×1600. Both holds recovered the original stamp, with two discards before the step and two before reset.
 

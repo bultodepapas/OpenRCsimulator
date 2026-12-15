@@ -38,6 +38,8 @@ def recover(program, digest, data, report=None):
     states = iter(line for line in regenerated if line.startswith("STIKSTATE1 "))
     expected = []
     for line in regenerated:
+        if line.startswith("STIKB1 "):
+            expected.append(line)
         if line.startswith("STIKC1_ROW "):
             row = line.split()
             if row[4]=="commit":
