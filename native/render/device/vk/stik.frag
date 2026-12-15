@@ -91,7 +91,9 @@ void main() {
                 return;
             }
             ivec2 tap = ivec2(floor(address));
-            vec2 shift = (vec2(tap)+0.5-address)*draw.light.z/size;
+            // The screen row selects the texel. Offset its centre from the
+            // interpolated receiver used for q.z, even on an exact row tie.
+            vec2 shift = (vec2(tap)+0.5-q.xy*size)*draw.light.z/size;
             float stored = texelFetch(depthMap,tap,0).r;
             float nu = n.x*draw.light.y-n.y*draw.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
