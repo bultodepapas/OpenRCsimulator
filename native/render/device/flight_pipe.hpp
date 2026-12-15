@@ -17,6 +17,10 @@ class FlightPipe : private std::streambuf {
     lab::Pilot pilot;
     std::function<void()> pump;
     const bool coalesce, shadows;
+    // One draw per accepted pose in this viewer. The submission stamp
+    // never resets at a branch boundary, even for a same-tick redraw.
+    std::uint64_t issued = 0;
+    bool completed = true;
     unsigned depthSource = 0;
     char chunk[65536];
     std::istream input{this};
@@ -47,12 +51,7 @@ class FlightPipe : private std::streambuf {
         return traits_type::eof();
 #endif
     }
-public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled, bool motion = true)
-        : feed(path, northLight, enabled, motion), coalesce(allowCoalescing), shadows(enabled) {
-        input.exceptions(std::ios::badbit);
-    }
-    bool next(Fixture& model, std::function<void()> events = {}) {
+    bool readPose(Fixture& model, std::function<void()> events) {
 #ifdef _WIN32
         // Preserve redirected tape files, but never block on a console.
         if (!pilot.enabled() && GetFileType(pilot.input())==FILE_TYPE_DISK)
@@ -68,25 +67,45 @@ public:
         return feed.next(std::cin, model, std::cout);
 #endif
     }
+public:
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled, bool motion = true)
+        : feed(path, northLight, enabled, motion), coalesce(allowCoalescing), shadows(enabled) {
+        input.exceptions(std::ios::badbit);
+    }
+    bool next(Fixture& model, std::function<void()> events = {}) {
+        if (!readPose(model,std::move(events))) return false;
+        if (++issued>UINT32_MAX) throw std::runtime_error("flight submission stamp exhausted");
+        completed = false;
+        if (!feed.reusesPose()) depthSource = 0;
+        return true;
+    }
     lab::Pilot& controller() { return pilot; }
-    void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
+    void report(std::ostream& out, unsigned stamp) {
+        if (completed || stamp!=issued) throw std::runtime_error("unexpected checked flight stamp");
+        completed = true;
+        feed.report(out,stamp);
+    }
     // One completed slot, fixed light, pose-relative view and immutable targets.
     // Only identical holds preserve every depth input. The checked path always rewrites.
     // Only rendered() can establish a direct depth source. A direct audit
     // keeps this reuse rule even though it must consume every input.
     bool retainsDepth() const { return depthSource && feed.reusesPose(); }
-    void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
-                  unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
+    [[nodiscard]] bool rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
+                                unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
+        // A delayed notification cannot publish a receipt for the new pose
+        // or install its old depth as the source of the next held redraw.
+        if (completed || stamp!=issued) return false;
         const auto writes = !shadows || retainsDepth() ? 0u : ranges;
         if ((ranges==0)!=feed.withdrawn() || eyeDraws!=ranges+1 || casterDraws!=writes || groundDraws!=(ground ? writes : 0u))
             throw std::runtime_error("incomplete direct Stik draw");
-        if (feed.withdrawn()) depthSource = 0;
+        completed = true;
         if (writes) depthSource = stamp;
         out << "submitted=" << stamp << " depth_source=" << depthSource;
         if (ground) out << " ground_draws=" << groundDraws;
         out << " caster_draws=" << casterDraws << " eye_draws=" << eyeDraws
             << " color_targets=1 readback_bytes=" << auditBytes << '\n';
         feed.report(out, stamp, false);
+        return true;
     }
     bool rebuildMesh() const { return feed.rebuildMesh(); }
     bool reusesPose() const { return feed.reusesPose(); }
