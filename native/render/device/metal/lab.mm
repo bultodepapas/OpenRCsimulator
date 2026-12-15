@@ -529,7 +529,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         atlas.emplace(path,mode,model.emplace());
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
-        feed.emplace(path,mode.ends_with("-north"),direct,!off,mode!="flight-launch");
+        feed.emplace(path,mode.ends_with("-north"),direct && !audit,!off,mode!="flight-launch");
         if (!pilot.empty()) feed->controller().start(pilot,recording);
         feed->next(model.emplace());
         model->receive = model->shadows;
@@ -583,6 +583,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(pixels != nil,"missing color audit buffer");
     }
     if (visible) window.prepareSurface(host.queue);
+    if (feed) {
+        const uint64_t registry = host.device.registryID;
+        std::cout << "flight_adapter=" << sha256({reinterpret_cast<const uint8_t*>(&registry),sizeof(registry)}) << '\n';
+    }
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
     if (capture)

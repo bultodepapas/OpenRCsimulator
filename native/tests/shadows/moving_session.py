@@ -12,6 +12,7 @@ from flight import direct_draws, require
 from incidents import outcomes
 from recover_journal import recover
 from replay_trace import identity, replay
+from window_pair import flight_adapter
 from window_resume import presentation_times
 
 
@@ -111,8 +112,9 @@ def verify(text,frames,saved,later,device,option):
         "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug",text),"incomplete validated session")
     if option=="--resume-window":
         presentation_times(text,7)
-    elif device=="metal":
-        require("window=0" in text and "offscreen, display unmeasured" in text,"wrong Metal target")
+    elif option=="--color-only":
+        require("window=0" in text and "offscreen, display unmeasured" in text and
+                "audit=" not in text,"wrong direct offscreen target")
     expected = [(0,1,1,1,0),(4,1,1,802,801),(7,1,1,802,801),(8,2,1,803,0),
                 (9,2,2,804,801),(10,2,2,804,801),(11,3,1,805,0)]
     seen = [dict(word.split("=") for word in line.split()) for line in text.splitlines()
@@ -139,7 +141,7 @@ def verify(text,frames,saved,later,device,option):
 
 def main(producer,host,asset,device,option,reader):
     require((device=="metal" and option in ("--color-only","--resume-window")) or
-            (device=="vk" and option=="--present"), "invalid device or output request")
+            (device=="vk" and option in ("--present","--color-only")), "invalid device or output request")
     inputs = (producer,host,reader,asset,Path(asset).with_name("stik.wreck"))
     frozen = tuple(map(identity,inputs))
     def unchanged():
@@ -153,7 +155,8 @@ def main(producer,host,asset,device,option,reader):
     unchanged()
     # Replay the exact selected wire records under pixel inspection. The
     # separate direct live submissions above contain no audit readbacks.
-    images = check_pair(host,asset,device,option,frames,reuse,batches)
+    adapter = flight_adapter(text,device)
+    images = check_pair(host,asset,device,option,frames,reuse,batches,adapter=adapter)
     unchanged()
     if images is not None:
         require(images[0]==images[3]==images[6] and images[1]==images[4]==images[5] and
@@ -161,7 +164,13 @@ def main(producer,host,asset,device,option,reader):
     if images is None:
         print("Direct pixels unverified")
     else:
-        print("Matching Metal audit hashes" if device=="metal" else "Matching settled Xvfb snapshots")
+        if device=="vk" and option=="--color-only":
+            unlit = check_pair(host,asset,device,option,frames,reuse,batches,"flight-off",adapter)
+            unchanged()
+            require(unlit[0]==unlit[3]==unlit[6] and unlit[1]==unlit[4]==unlit[5] and
+                    len(set(unlit))==3 and all(a!=b for a,b in zip(images,unlit)),
+                    "missing shadow difference or inconsistent Off recovery")
+        print("Matching settled Xvfb snapshots" if option=="--present" else f"Matching {device} audit hashes")
     print("producer viewer reader asset layout",*frozen)
     print(f"PASS lost breakup, paused frame {saved}, resumed frame {later}, restored branch and reset")
 

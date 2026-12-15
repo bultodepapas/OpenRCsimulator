@@ -29,7 +29,7 @@ def snapshot(file):
     return sha256(pixels).hexdigest()
 
 
-def render(directory, host, source, mode, frames, options, redraws=None, batches=None):
+def render(directory, host, source, mode, frames, options, redraws=None, batches=None, adapter=None):
     file = directory / "Xvfb_screen0"
     command = ["xvfb-run", "-a", "-s", f"-screen 0 1920x1080x24 -fbdir {directory}",
                host, source, mode, *options]
@@ -66,6 +66,8 @@ def render(directory, host, source, mode, frames, options, redraws=None, batches
                 viewer.stdin.close()
             print("".join(transcript))
     report = "".join(transcript)
+    if adapter is not None:
+        require(flight_adapter(report,"vk")==adapter,"changed presentation device")
     require(f"PASS {len(frames)} submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
     if options:
@@ -77,16 +79,41 @@ def render(directory, host, source, mode, frames, options, redraws=None, batches
 
 
 def metal(host, source, mode, frames, direct, redraws=None, batches=None):
+    return offscreen(host,source,mode,frames,direct,"metal",redraws,batches)
+
+
+def flight_adapter(report, device):
+    driver = r" driver=[0-9]+" if device=="vk" else ""
+    receipts = re.findall(r"^flight_adapter=[0-9a-f]{64}"+driver+"$",report,re.M)
+    require(len(receipts)==1,"missing or ambiguous flight device")
+    invalid = sha256(bytes(16 if device=="vk" else 8)).hexdigest()
+    require(invalid not in receipts[0],"missing flight device identity")
+    return receipts[0]
+
+
+def offscreen(host, source, mode, frames, direct, device, redraws=None, batches=None, adapter=None):
+    require(device in ("vk","metal"),"unknown graphics API")
+    apple = device=="metal"
     result = subprocess.run([host, source, mode, "--audit-direct" if direct else "--audit"],
-                            input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1"),
+                            input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1") if apple else None,
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
     report = result.stdout
     print(report)
-    require(result.returncode == 0 and "Metal API Validation Enabled" in report and
-            f"PASS {len(frames)} submissions" in report and not re.search("Metal Validation|MTLDebug", report),
-            "invalid Metal audit")
+    if adapter is not None:
+        require(flight_adapter(report,device)==adapter,"changed flight device")
+    marker = "Metal API Validation Enabled" if apple else "Khronos validation active with synchronization"
+    require(result.returncode == 0 and marker in report and
+            f"PASS {len(frames)} submissions, offscreen, display unmeasured" in report and
+            not re.search("Metal Validation|MTLDebug|VUID-|SYNC-HAZARD|Validation Error", report),
+            f"invalid {device} audit")
     size = re.search(r"target=(\d+)x(\d+) window=0", report)
-    require(size and size.groups() in (("1920", "1080"), ("2560", "1600")), "unexpected target")
+    require(size and (size.groups()==("1920","1080") or (apple and size.groups()==("2560","1600"))),
+            "unexpected target")
+    tag = "rendered" if direct else "verified"
+    poses = re.findall(r"^(verified|rendered)=(\d+) input=(\d+) run=(\d+) branch=(\d+) operation=(\d+) tick=(\d+)",
+                       report,re.M)
+    require(poses==[(tag,str(i),*row.split()[1:6]) for i,row in enumerate(frames,1)],
+            "wrong flight audit path or pose")
     count = int(size[1])*int(size[2])*4
     samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
     require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,len(frames)+1)],

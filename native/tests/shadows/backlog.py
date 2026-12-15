@@ -7,6 +7,7 @@ import sys
 from tempfile import TemporaryFile
 
 from flight import direct_draws, require
+from window_pair import flight_adapter, offscreen
 
 
 def held(producer):
@@ -67,6 +68,13 @@ def main():
     require([line for line in output.splitlines() if line.startswith("rendered=")] ==
             [f"rendered={i} input={request} run={run} branch=1 operation={op} tick={tick}"
              for i,(request,run,op,tick) in enumerate(expected,1)],"stale frame or missing redraw")
+    # Replaying the same request for an image audit must preserve every tick,
+    # even though the live direct host collapses that burst to its last pose.
+    burst = rows[:5]
+    adapter = flight_adapter(output,device)
+    checked = offscreen(host,source,"flight",burst,False,device,adapter=adapter)
+    require(checked==offscreen(host,source,"flight",burst,True,device,adapter=adapter),
+            "held-command audit skipped or changed a pose")
     broken = rows[32].split()
     broken[14] = "75"
     rows[32] = " ".join(broken)+"\n"
