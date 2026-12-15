@@ -66,6 +66,42 @@ struct Stream {
 	double phase = 0;
 	std::array<double,3> spin{};
 	std::string partial, pending_strike, deferred;
+	// Visual updates never commit a solver operation. Keep the original
+	// endpoint so a skipped release (even the first) needs no predecessor.
+	struct ReleaseClock {
+		unsigned frame{}, slots{};
+	} saved_release;
+	struct Aftermath {
+		uint64_t input{};
+		ReleaseClock clock;
+		std::string header, key, endpoint;
+	} aftermath;
+
+	bool advancing() const {
+		return aftermath.input && aftermath.clock.frame < shadows::impact::lastReleaseFrame &&
+			!owner.is_paused();
+	}
+
+	void send_visual(uint64_t id) {
+		send(aftermath.header+std::to_string(id)+aftermath.key+
+			std::to_string(aftermath.clock.frame)+aftermath.endpoint);
+	}
+
+	bool visual_slot() {
+		static_assert(240%shadows::impact::visualHz==0);
+		if (!advancing()) return false;
+		const auto id = aftermath.input;
+		const bool due = ++aftermath.clock.slots==240/shadows::impact::visualHz;
+		// Replay also needs the half-frame if a checkpoint intervenes.
+		if (incidents) incidents->outcome(id,nullptr,"visual",due ? "present" : "wait");
+		if (due) {
+			aftermath.clock.slots = 0;
+			++aftermath.clock.frame;
+			send_visual(id);
+		}
+		return true;
+	}
+
 	// In clocked view mode even stderr can be a stalled pipe. Retain only the
 	// last four refusals and report them after the session clock stops.
 	std::array<std::string,4> refusals;
@@ -108,6 +144,7 @@ struct Stream {
 		std::ostringstream row;
 		row << std::setprecision(17);
 		if (view && publish) {
+			aftermath = {};
 			if (std::string_view(kind) == "reset" || std::string_view(kind) == "restore")
 				pending_strike.clear();
 			const auto state = owner.snapshot();
@@ -162,14 +199,30 @@ struct Stream {
 						hit.cursor = cursor;
 						scalar(hit.north);
 						scalar(hit.east);
-						row << ' ' << hit.code() << ' ' << std::hex << state.strike_tick << std::dec;
+						std::ostringstream endpoint;
+						endpoint << ' ' << hit.code() << ' ' << std::hex << state.strike_tick
+							<< " @" << shadows::impact::pack({values.data(),count}) << '\n';
+						if (hit.canPropagate(state.strike_tick!=0)) {
+							std::ostringstream key;
+							key << ' ' << run << ' ' << branch
+								<< ' ' << operation << ' ' << state.tick << ' ' << kind[0];
+							const auto clock = action=="restore" ? saved_release : ReleaseClock{};
+							aftermath = {id,clock,std::string("STIKV")+header[5]+" ",key.str(),endpoint.str()};
+							if (clock.frame) {
+								send_visual(id);
+								return;
+							}
+						}
+						row << endpoint.str();
+						send(row.str());
+						return;
 					} else {
 						row << (state.guard==stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
 							<< state.point << ' ' << fragments << ' ' << cursor;
 					}
 					row << " @" << shadows::impact::pack({values.data(),count});
 				}
-				if (soft && !(transfer && breakup)) row << std::dec << ' ' << state.strike_tick;
+				if (soft) row << std::dec << ' ' << state.strike_tick;
 				if (band && !id) row << ' ' << owner.weather_digest() << " 0 240";
 			}
 			row << '\n';
@@ -277,15 +330,19 @@ struct Stream {
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
 					if (incidents) incidents->outcome(id,&line,"command","redraw");
-					send(display.str());
+					// A replay consumer may have missed the last visual update.
+					if (aftermath.clock.frame) send_visual(id);
+					else send(display.str());
 					return true;
 				}
 				reason = "redraw_unavailable";
 			} else if (kind == "save" && end(row)) {
 				owner.save();
+				saved_release = aftermath.clock;
 				accepted = true;
 			} else if ((kind == "pause" || kind == "resume") && end(row)) {
 				owner.pause(kind == "pause");
+				if (kind=="resume" && aftermath.input) aftermath.input = id;
 				accepted = true;
 			} else if (kind == "restore" && end(row)) {
 				publish = accepted = owner.restore();
@@ -401,7 +458,9 @@ int main(int argc, char **argv) {
 		// Replay only the adapter's decisions. The owner must regenerate
 		// strikes, terminal guards, accepted keys and every resulting pose.
 		if (!session.replay) session.consume(line);
-		else if (line=="H" && session.pilot_id)
+		else if (line=="V") {
+			if (!session.visual_slot()) return 2;
+		} else if (line=="H" && session.pilot_id)
 			session.fly(session.pilot_id, session.held, session.held_keys);
 		else if ((line.starts_with("C") || line.starts_with("B")) && line.size()<=257) {
 			if (!session.consume(line.substr(1),line[0]=='B')) return 2;

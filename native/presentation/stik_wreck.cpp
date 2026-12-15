@@ -85,6 +85,22 @@ unsigned WreckLayout::Plan::at(double age) const {
     return mask;
 }
 
+// Reconstruct each visual update even when the renderer missed it.
+// Groups due in one update leave in installation order, as in Wreck._process.
+std::vector<unsigned> WreckLayout::Plan::activationOrder(unsigned visualFrame) const {
+    check(visualFrame<=impact::lastReleaseFrame,"invalid release frame");
+    std::vector<unsigned> order;
+    unsigned active = 0;
+    for (unsigned frame=0; frame<=visualFrame; ++frame) {
+        const auto next = at(double(frame)/impact::visualHz);
+        for (unsigned i=1; i<count; ++i)
+            if ((next&~active)&(1u<<i)) order.push_back(i);
+        active = next;
+        if (active==scheduled) break;
+    }
+    return order;
+}
+
 // Stock crash_hull_components in installation order. The selected
 // point names the struck component even when another crossed first.
 WreckLayout::Plan WreckLayout::resolve(const impact::Contact& hit, bool broken, Coord local) const {

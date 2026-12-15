@@ -5,6 +5,7 @@
 #include <functional>
 #include <istream>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace shadows::stik {
@@ -17,7 +18,8 @@ struct Impact {
     std::array<double,3> velocity{}, rates{};
     double sink{};
     std::optional<impact::Contact> contact;
-    unsigned scheduled{}, released{};
+    unsigned scheduled{}, released{}, visualFrame{};
+    std::string payload; // Same endpoint on every update for this operation.
 };
 
 // The first record fixes clear air (STIKA1), legacy (STIKG1) or soft

@@ -273,10 +273,7 @@ void cameraOnly(const char* path) {
 
 // Use only submitted corners, after all view and ground corrections.
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
-void measure(const char* path) {
-    FlightInput feed(path);
-    Fixture model;
-    require(feed.next(std::cin,model,std::cerr) && feed.next(std::cin,model,std::cerr));
+void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
     require(feed.impact() && feed.impact()->contact);
     std::array<Box,WreckLayout::count> boxes;
     std::array<unsigned,WreckLayout::count> counts{};
@@ -287,7 +284,7 @@ void measure(const char* path) {
             boxes.at(range.owner).include({v.x,v.y+model.altitude,v.z});
         }
     }
-    feed.report(std::cout,2);
+    feed.report(std::cout,stamp);
     std::cout << std::setprecision(9);
     unsigned active = 0;
     for (unsigned i=0; i<boxes.size(); ++i) {
@@ -328,8 +325,20 @@ void breakup(const char* path) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc==3 && std::string_view(argv[2])=="--measure") {
-        measure(argv[1]);
+    if (argc==3 && (std::string_view(argv[2])=="--measure" || std::string_view(argv[2])=="--probe")) {
+        FlightInput feed(argv[1]);
+        Fixture model;
+        std::string line;
+        unsigned stamp = 0;
+        while (std::getline(std::cin,line)) {
+            if (std::string_view(argv[2])=="--probe" && line.starts_with("reject ")) {
+                reject(feed,model,line.substr(7)+"\n");
+                continue;
+            }
+            require(deliver(feed,model,line+"\n"));
+            if (++stamp>1) measure(feed,model,stamp);
+        }
+        require(stamp>=2);
         return 0;
     }
     if (argc==3 && std::string_view(argv[2])=="--breakup") {

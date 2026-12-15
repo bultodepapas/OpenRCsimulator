@@ -280,6 +280,7 @@ public:
 	}
 	void save() { saved = current; }
 	void pause(bool hold) { paused = hold; }
+	bool is_paused() const { return paused; }
 	bool can_redraw(bool impact) const { return paused && !faulted && (current.guard == Step::accepted || impact); }
 	bool restore() {
 		if (!saved) return false;

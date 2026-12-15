@@ -41,7 +41,7 @@ python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 | `pause`, `resume`, `save` | Hold, release or retain a local checkpoint. No pose publication. |
 | `restore` | Restore that checkpoint on a new paused branch in the current run. |
 | `reset` | Start another run and keep the compatible save. |
-| `redraw` | In a paused intact view, request another submission of the current endpoint. The physical operation and tick stay fixed. |
+| `redraw` | In a paused intact or retained wreck view, request another submission of the current endpoint. The physical operation and tick stay fixed. |
 
 Each receipt carries request ID, acceptance, run, branch and operation for this one installation. A valid next ID with an operation consumes the request even on refusal. Duplicates and gaps leave the sequence unchanged. Refusals include a reason. Publications append `pose`, tick and 57 binary64 values in round-trip decimal form. Their order is trimmed inputs (4), previous and current rigid bodies (13 each), auxiliary state (14), wheel rates (3), loads (6), then right aileron, left aileron, elevator and rudder in degrees.
 
@@ -97,7 +97,7 @@ The masks use bit value 1 for the airframe including the replacement hub and stu
 
 Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
-Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 8,192 ordered results including initialization. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse) and `strike`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
+Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 8,192 ordered results including initialization. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse), `strike` and `visual`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
 
 Decode the final field as the hex bytes of the command including its ID, excluding the pilot timestamp and LF or CRLF terminator. A dash means no bytes. The input limit is 256 bytes. Require a successful exit, both declared counts, contiguous ordinals and both footers. Overflow invalidates the recording. A consumer that stops reading stderr can delay shutdown. No session recording is written on the clock.
 
@@ -117,7 +117,7 @@ printf '1 resume\n2 keys 2\n3 save\n4 pause\n5 redraw\n6 restore\n7 reset\n' |
 python3 -B native/tests/shadows/replay_trace.py "$program" "$digest" "$work/source.log" "$work/received.wire"
 ```
 
-The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. An optional `STIKB1` immediately before a redraw decision records a pending output write at that ordinal. Replay supplies that transport condition with the original request. The owner checks the pause, guard and command again. It rejects a pending-write marker on any other request. The POSIX stall test requests a redraw before the reset pose can leave the pipe. Removing the marker must break replay.
+The verifier checks the producer digest and sends the original commands and one `H` per repeated sampling attempt and one `V` per active release slot to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. An optional `STIKB1` immediately before a redraw decision records a pending output write at that ordinal. Replay supplies that transport condition with the original request. The owner checks the pause, guard and command again. It rejects a pending-write marker on any other request. The POSIX stall test requests a redraw before the reset pose can leave the pipe. Removing the marker must break replay.
 
 The [negative cases](../../../native/tests/shadows/replay_test.py) change a single load bit without changing the visible pose, remove a snapshot and substitute histories, pose bytes and the producer identity. A match covers the standalone accepted state. It cannot verify unseen display bytes, qualify simulator flight logs or recover an interrupted trace without its footers.
 
@@ -163,7 +163,7 @@ done
 
 Expect one initialization, three accepted controls and six invalid commands in both modes. The original live comparison at `e7c562aec` lost five of the nine command outcomes despite a valid incident footer. No request in this check advances the accepted operation.
 
-In either view mode, `redraw` sends an STIKR1 reference to the last accepted pose. It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
+A paused `redraw` sends an STIKR1 reference to the last accepted pose, except after a [visual release update](#classified-impact-packet). It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, withdrawn impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
 
 Windows byte pipes may accept only a prefix. The writer retains one unfinished record and completes it before a strike, a replacement pose or a reset. A zero-byte write can still drop an untouched telemetry record. Exercise the short-write transitions on either platform with a C++20 compiler.
 
@@ -221,27 +221,40 @@ D1–D3 follow X1–X3. Append contact north and east in metres to the same bina
 | 15–16 | Rough 0, runway 1, mown 2 |
 | 17–18 | No soft hull rule 0, energy 1, depth 2 |
 
-For a [passive comparison](compare_impact.gd), use a fresh absolute `work` directory and a [Vulkan build](../../../native/README.md#device-test-coverage) there with the producer enabled. Retain the launch and impact, omitting intermediate frames. Run the viewer on a 1080p display or under Xvfb.
+When the contact permits propagation, clocked views advance the release schedule for 350 ms of active time. The flight guard stays latched. Each 240 Hz interval ends before sampling the next command. Every second interval publishes a 120 Hz visual frame. Recording emits `visual wait` and `visual present` decisions for these two slots. They neither commit a state nor move the incident cursor. Replay consumes one `V` per slot. Synchronous `--view` has no automatic clock.
+
+```text
+STIKV1|STIKV2|STIKV3 input run branch operation tick sN|rN code strike_hex @payload
+```
+
+Use the D packet's profile, code and complete payload. The action combines the original step (`s`) or restore (`r`) with visual frame N, decimal 1–42. A consumer can miss the original transfer. For the same physical key require an identical endpoint and increasing frame, or the same frame with a newer redraw ID. The first update uses the impact request ID. After resume, use the resume ID. A paused redraw at positive age repeats the full V packet under the redraw ID.
+
+The standalone save retains the frame and any half-frame in the presentation owner. Restore installs that age on a new paused branch with cursor zero. At frame zero it sends D, otherwise V. Reset cancels the active clock and keeps the saved checkpoint. The physical state format is unchanged.
+
+For a [passive comparison](compare_impact.gd), use a fresh absolute `work` directory and a [Vulkan build](../../../native/README.md#device-test-coverage) there with the producer enabled. Run on a 1080p display or under Xvfb. Retain launch, impact and all 42 visual updates. For just the initial transfer omit the `V` loop.
 
 ```bash
-awk 'BEGIN {for(i=1;i<=801;i++) print i, "step 0 -0.29 0 0.2"}' |
-  "$work/vk/stik_stream" --runway --breakup --incidents --view >"$work/wire" 2>"$work/states"
-(head -1 "$work/wire"; tail -1 "$work/wire") |
-  "$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset flight >"$work/draw"
-(head -1 "$work/wire"; tail -1 "$work/wire") |
-  "$work/vk/tests/shadows/shadow_flight_input" native/assets/stik.asset --measure >"$work/boxes"
+profile=runway pitch=-0.29 ticks=801
+awk -v pitch="$pitch" -v ticks="$ticks" 'BEGIN {
+  print "C1 step 0", pitch, "0 0.2"
+  for(i=0;i<ticks;i++) print "H"
+  for(i=0;i<84;i++) print "V"
+}' | "$work/vk/stik_stream" "--$profile" --breakup --incidents --replay-view >"$work/wire" 2>"$work/states"
+awk 'NR==1 || /^STIK[DV]/' "$work/wire" >"$work/samples"
+"$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset flight <"$work/samples" >"$work/draw"
+"$work/vk/tests/shadows/shadow_flight_input" native/assets/stik.asset --measure <"$work/samples" >"$work/boxes"
 python3 tools/godot/run_checked.py --timeout 90 --out-dir "$work/compare" -- \
   "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
   --script "$PWD/research/one-engine/stik/compare_impact.gd" -- "$work/states" "$work/wire" "$work/draw" "$work/boxes"
 ```
 
-The comparison uses the pinned app as an observer. It requires the same operation, class, crossing, surface, soft rule, coordinates within 10⁻¹⁰ m and [initial group masks](../../../native/README.md#classified-wreck-transfer). Compare the visible triangle count and tight bounds per owner within 2 µm. Translate both poses to the horizontal CG origin to retain local precision. This check complements the [isolated triangle comparison](../../../native/README.md#wreck-groups).
+Repeat with `profile=soft pitch=-0.29 ticks=801` and `profile=final-east pitch=-0.8 ticks=281`. The pinned app advances only the release clock, including a one-second hold before frame three. It requires the same operation, class, crossing, surface, soft rule, coordinates within 10⁻¹⁰ m and [group masks at every sample](../../../native/README.md#classified-wreck-transfer). Compare the visible triangle count and tight bounds per owner within 2 µm. Translate both poses to the horizontal CG origin to retain local precision. This check complements the [isolated triangle comparison](../../../native/README.md#wreck-groups).
 
 All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D3 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
 
 ### Atomic runway records
 
-Clocked runway records occupy at most 512 bytes including the newline. POSIX writes each atomically. The [Windows writer](live.hpp) completes any partial record before starting the next. STIKG1 and STIKS1 retain the seven leading fields. In `--live-view`, the next token starts with `@` and contains exactly 23 consecutive IEEE 754 binary64 words in the usual scalar order. Each word has 16 hexadecimal digits, most significant first. STIKS1 retains a separate decimal strike tick. With five 20-digit identifiers, `restore`, the packed token, a 20-digit strike tick and newline the row uses 511 bytes. The longer `initialize` action has fixed one-digit identifiers. Holds and redraws retain their original format. Use `--view` for the original decimal pose output.
+Clocked runway records occupy at most 512 bytes including the newline. POSIX writes each atomically. The [Windows writer](live.hpp) completes any partial record before starting the next. STIKG1 and STIKS1 retain the seven leading fields. In `--live-view`, the next token starts with `@` and contains exactly 23 consecutive IEEE 754 binary64 words in the usual scalar order. Each word has 16 hexadecimal digits, most significant first. STIKS1 retains a separate decimal strike tick. With five 20-digit identifiers, `restore`, the packed token, a 20-digit strike tick and newline the row uses 511 bytes. The longer `initialize` action has fixed one-digit identifiers. For retained wrecks follow the redraw rules above. Use `--view` for the original decimal pose output.
 
 The [reader test](../../../native/tests/shadows/runway_pipe.py) compares every packed word to the decimal reference, requires equal raster results for launch, step, reset and restore, and rejects malformed lengths, digits and nonfinite values before drawing. On 13 December 2026 a clocked soft approach on the M1 with a 512-byte atomic write limit reached tick 110, paused, redrew and reset with 18 ordered callbacks in a 2560×1600 window.
 

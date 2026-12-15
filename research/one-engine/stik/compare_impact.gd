@@ -37,15 +37,14 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		if row.begins_with("STIKSTATE1 ") and row.split(" ")[3] in ["4", "5"]:
 			line = row
 			break
-	var packet := ""
+	var packets := PackedStringArray()
 	for row in FileAccess.get_file_as_string(wire_path).split("\n"):
-		if row.begins_with("STIKD"):
-			packet = row
-			break
-	if line.is_empty() or packet.is_empty():
+		if row.begins_with("STIKD") or row.begins_with("STIKV"):
+			packets.append(row)
+	if line.is_empty() or packets.size() not in [1, 43]:
 		return false
 	var fields := line.split(" ")
-	var wire := packet.split(" ")
+	var wire := packets[0].split(" ")
 	if fields.size() != 8 or fields[7].length() != 896 or wire.size() != 10 or not wire[9].begins_with("@"):
 		return false
 	if wire[0] not in ["STIKD1", "STIKD2", "STIKD3"] or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
@@ -129,38 +128,54 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	report.contact_point_world = Vector3(point[1]-s[1], 0.025, s[0]-point[0])
 	report.prop_broken = int(fields[5]) != 0
 	wreck.start(pose, Frames.ned_to_render(Array(cg)), Frames.ned_to_render(Array(M.q_rotate(q,s.slice(10,13)))), report)
+	var matched := _releases(wreck, packets, receipt_path, bounds_path, report["class"], crossing-1)
+	wreck.free()
+	plane.free()
+	if matched:
+		print("PASS contact ", named.component, " C", report["class"], " ", surface, " point=", hit.point_index,
+			" crossing=", crossing-1, " samples=", packets.size(), " error_m=", error)
+	return matched
+
+
+## Drive only the release clock. No rigid-body step runs between samples.
+func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_path: String, level: int, crossing: int) -> bool:
+	var wire := packets[0].split(" ")
+	var key := " input=%s run=%s branch=%s operation=%s tick=%s " % [wire[1], wire[2], wire[3], wire[4], wire[5]]
+	var draws := PackedStringArray()
+	for row in FileAccess.get_file_as_string(receipt_path).split("\n"):
+		if row.begins_with("verified=") and row.contains(key):
+			draws.append(row)
+	var samples := FileAccess.get_file_as_string(bounds_path).split("verified=", false)
+	if draws.size() != packets.size() or samples.size() != packets.size():
+		return false
 	var scheduled := 0
-	var released := 0
 	for i in range(1, wreck._groups.size()):
 		if wreck._groups[i].detached:
 			scheduled |= 1<<i
-		if wreck._bodies[i].visible:
-			released |= 1<<i
-	var key := " input=%s run=%s branch=%s operation=%s tick=%s " % [wire[1], wire[2], wire[3], wire[4], wire[5]]
-	var masks := " severity=C%d crossing=%d scheduled=%d released=%d " % [report["class"], crossing-1, scheduled, released]
-	var placed := _placed(wreck, bounds_path, key)
-	wreck.free()
-	plane.free()
-	if not placed:
-		return false
-	var matched := false
-	for row in FileAccess.get_file_as_string(receipt_path).split("\n"):
-		if row.begins_with("verified=") and row.contains(key):
-			if matched or not (row + " ").contains(masks):
+	for frame in packets.size():
+		if frame > 0:
+			if packets[frame] != packets[0].replace("STIKD", "STIKV").replace(" step ", " s%d " % frame):
 				return false
-			matched = true
-	if not matched:
-		printerr("Missing checked draw", key, masks)
-		return false
-	print("PASS contact ", named.component, " C", report["class"], " ", surface, " point=", hit.point_index,
-		" crossing=", crossing-1, " scheduled=", scheduled, " released=", released, " error_m=", error)
+			if frame == 3:
+				wreck.set_paused(true)
+				wreck._process(1.0)
+				wreck.set_paused(false)
+			wreck._process(1.0 / 120.0)
+		var released := 0
+		for i in range(1, wreck._groups.size()):
+			if wreck._bodies[i].visible:
+				released |= 1<<i
+		var masks := " severity=C%d crossing=%d scheduled=%d released=%d visual_frame=%d" % [level, crossing, scheduled, released, frame]
+		if not (draws[frame] + " ").contains(masks + " ") or not _placed(wreck, samples[frame], key, masks):
+			printerr("Release mismatch ", key, masks)
+			return false
 	return true
 
 
 ## Measure every referenced vertex in the same horizontal CG frame.
-func _placed(wreck, path: String, key: String) -> bool:
-	var rows := FileAccess.get_file_as_string(path).split("\n", false)
-	if rows.is_empty() or not rows[0].contains(key):
+func _placed(wreck, sample: String, key: String, masks: String) -> bool:
+	var rows := sample.split("\n", false)
+	if rows.is_empty() or not rows[0].contains(key) or not (rows[0] + " ").contains(masks + " "):
 		return false
 	var next := 1
 	var worst := 0.0

@@ -92,9 +92,12 @@ if(SHADOW_FLIGHT_STREAM)
         add_test(NAME shadow_${SHADOW_DEVICE}_breakup COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/breakup.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
-        set_tests_properties(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup
+        add_test(NAME shadow_${SHADOW_DEVICE}_aftermath COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/aftermath.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_aftermath
             PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
-        require_cases(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup)
+        require_cases(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_aftermath)
     endif()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_channel COMMAND Python3::Interpreter -B

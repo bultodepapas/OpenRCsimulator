@@ -193,6 +193,9 @@ int live_loop(Session &session) {
 		}
 		flush_live(session);
 		const auto before = session.operation;
+		// Charge the interval that just elapsed before sampling a pause or
+		// save. Two single-slot resumes must make one visual frame.
+		session.visual_slot();
 		if (pending.find('\n') == std::string::npos) {
 			const auto input = read_live(pending);
 			if (input==Input::failed) return 1;
@@ -232,7 +235,7 @@ int live_loop(Session &session) {
 		if (session.pilot_id && before == session.operation)
 			session.fly(session.pilot_id, session.held, session.held_keys);
 		// Never charge held or idle time to the next pilot.
-		if (!session.pilot_id) {
+		if (!session.pilot_id && !session.advancing()) {
 			origin = Clock::now();
 			slot = 0;
 		}
