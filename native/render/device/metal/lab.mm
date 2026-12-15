@@ -508,7 +508,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         atlas.emplace(path,mode,model.emplace());
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
-        feed.emplace(path,mode.ends_with("-north"),direct,!off);
+        feed.emplace(path,mode.ends_with("-north"),direct,!off,mode!="flight-launch");
         if (!pilot.empty()) feed->controller().start(pilot,recording);
         feed->next(model.emplace());
         model->receive = model->shadows;

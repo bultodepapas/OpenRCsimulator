@@ -19,10 +19,10 @@ H3 clubGround(H2 pixel, H4 view, H4 extent, H2 cs, H2 origin, H2 basis) {
     if (axis==0.0f) return H3(0.42f,0.46f,0.49f);
     H2 plane = (pixel-0.5f*extent.xy)/view.zw/extent.xy + view.xy;
     float x = (plane.x-extent.z*cs.y)/cs.x;
-    H2 ne = origin + (axis>0.0f ? H2(x,plane.y) : H2(-plane.y,x));
+    H2 ne = origin + abs(axis)*(axis>0.0f ? H2(x,plane.y) : H2(-plane.y,x));
     H2 p = H2(ne.y,-ne.x); // Club material uses (east, -north).
     H2 cells = H2(extent.w,basis.y);
-    float pitch = 1.0f/(view.z*extent.x);
+    float pitch = abs(axis)/(view.z*extent.x);
     float detail = 1.0f-smoothstep(0.008f,0.035f,pitch/cs.x);
     float tone = 0.77f+0.22f*turfNoise(p*0.65f,cells*13.0f)+0.24f*turfNoise(p*5.0f,cells*100.0f);
     tone += detail*0.30f*(turfNoise(p*23.0f,cells*460.0f)-0.5f);

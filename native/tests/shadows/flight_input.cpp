@@ -273,7 +273,7 @@ void cameraOnly(const char* path) {
 
 // Use only submitted corners, after all view and ground corrections.
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
-void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
+void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, bool moving) {
     require(feed.impact() && feed.impact()->contact && feed.impact()->launch);
     std::array<Box,WreckLayout::count> boxes;
     std::array<unsigned,WreckLayout::count> counts{};
@@ -281,7 +281,13 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
         counts.at(range.owner) += range.count/3;
         for (unsigned j=0; j<range.count; ++j) {
             const auto v = model.frames.at(0).at(model.indices.at(range.first+j));
-            boxes.at(range.owner).include({v.x,v.y+model.altitude,v.z});
+            const auto& map = model.map;
+            const auto& bounds = feed.impact()->current.at(range.owner);
+            const Coord local{v.x*map.metres+map.origin[0],v.y*map.metres+map.origin[1],v.z*map.metres+map.origin[2]};
+            for (unsigned k=0; k<3; ++k)
+                require(local[k]>=bounds.low[k]-2e-6f && local[k]<=bounds.high[k]+2e-6f);
+            boxes.at(range.owner).include({v.x*map.metres+map.origin[0],(v.y+model.altitude)*map.metres,
+                                           v.z*map.metres+map.origin[2]});
         }
     }
     feed.report(std::cout,stamp);
@@ -302,6 +308,13 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
         for (auto v : body.collision.low) std::cout << ' ' << v;
         for (auto v : body.collision.high) std::cout << ' ' << v;
         std::cout << ' ' << body.allocatedJ;
+        if (moving) {
+            const auto& state = *feed.impact()->launch;
+            std::cout << ' ' << body.pose.origin[0] << ' ' << body.pose.origin[1]+model.altitude*model.map.metres-model.map.origin[1]
+                      << ' ' << body.pose.origin[2];
+            for (auto x : body.pose.rotation) std::cout << ' ' << x;
+            std::cout << ' ' << bool(state.pairContacts&(1u<<i)) << ' ' << bool(state.groundContacts&(1u<<i));
+        }
         if (!i) std::cout << ' ' << feed.impact()->launch->usedJ;
         std::cout << '\n';
     }
@@ -336,17 +349,24 @@ void breakup(const char* path) {
 
 int main(int argc, char** argv) try {
     if (argc==3 && (std::string_view(argv[2])=="--measure" || std::string_view(argv[2])=="--probe")) {
-        FlightInput feed(argv[1]);
+        const bool moving = std::string_view(argv[2])=="--probe";
+        FlightInput feed(argv[1],false,true,moving);
         Fixture model;
         std::string line;
         unsigned stamp = 0;
         while (std::getline(std::cin,line)) {
-            if (std::string_view(argv[2])=="--probe" && line.starts_with("reject ")) {
+            if (moving && line.starts_with("reject ")) {
                 reject(feed,model,line.substr(7)+"\n");
                 continue;
             }
+            const auto previous = feed.impact() ? feed.impact()->current : WreckMesh::Bounds{};
+            const auto mask = feed.impact() ? feed.impact()->released : 0;
             require(deliver(feed,model,line+"\n"));
-            if (++stamp>1) measure(feed,model,stamp);
+            if (moving && !feed.reusesPose() && feed.impact() && feed.impact()->cursor && stamp>1) {
+                require(feed.impact()->previous==previous);
+                require(feed.rebuildMesh()==(mask!=feed.impact()->released));
+            }
+            if (++stamp>1) measure(feed,model,stamp,moving);
         }
         require(stamp>=2);
         return 0;

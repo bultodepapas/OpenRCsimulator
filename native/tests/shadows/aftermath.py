@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory, TemporaryFile
 import time
 
 from flight import direct_draws, require
+from incidents import outcomes
 from recover_journal import recover
 from replay_trace import identity, replay
 from window_pair import metal, render
@@ -21,16 +22,16 @@ STEP = "1 step 0 -0.29 0 0.2\n"
 def scripted(program):
     start = "C"+STEP+"H\n"*801
     # Save halfway between frames 3 and 4. Exactly 77 slots remain
-    # both on the original branch and on the paused restored branch.
+    # until the release deadline on each branch.
     hold = start+"V\n"*7+"C2 save\nC3 pause\nC4 redraw\n"
     end = hold+"C5 resume\n"+"V\n"*77
     restore = end+"C6 pause\nC7 redraw\nC8 reset\nC9 restore\nC10 redraw\n"
     args = [program,"--runway","--breakup","--incidents","--replay-view"]
-    result = subprocess.run(args, input=restore+"C11 resume\n"+"V\n"*77+"C12 reset\n",
+    result = subprocess.run(args, input=restore+"C11 resume\n"+"V\n"*(1920-7)+"C12 reset\n",
                             capture_output=True, text=True, timeout=15, check=True)
     wire = result.stdout.splitlines()
     require(replay(program,identity(program),result.stderr,wire)==wire, "release replay diverged")
-    require(result.stderr.count("STIKSTATE1 ")==805 and result.stderr.count(" visual present ")==81,
+    require(result.stderr.count("STIKSTATE1 ")==805 and result.stderr.count(" visual present ")==999,
             "release changed physics or clock")
     poses = [s for s in wire if s.startswith(("STIKD","STIKV","STIKR"))]
     hit,restored = poses[:45],poses[45:]
@@ -38,7 +39,7 @@ def scripted(program):
             hit[-2].replace("STIKV4 5 ","STIKV4 7 ")==hit[-1] and
             restored[0].startswith("STIKV4 9 2 2 804 801 r3 27157 ") and
             restored[1]==restored[0].replace("STIKV4 9 ", "STIKV4 10 "), "hold lost the current age")
-    return args, (hold,end,restore), wire[0], hit[:4]+hit[5:-1], restored[:1]+restored[2:], hit[4], wire[-1]
+    return args, (hold,end+"V\n"*(2*(960-42)),restore), wire[0], hit[:4]+hit[5:-1], restored[:1]+restored[2:], hit[4], wire[-1]
 
 
 def live(program, root):
@@ -69,7 +70,7 @@ def live(program, root):
             send("4 redraw\n5 resume\n6 pause\n7 resume\n8 pause\n9 redraw\n10 resume\n")
             require(until("STIKV4 4 ")==age and int(age[1:])<41, "hold advanced or arrived too late")
             require(until("STIKV4 9 ")=="s"+str(int(age[1:])+1), "lost fractional clock on pause")
-            while until("STIKV4 10 ")!="s42":
+            while until("STIKV4 10 ")!="s48":
                 pass
             child.stdin.close()
             require(child.wait(timeout=10)==0, "live producer failed")
@@ -80,7 +81,7 @@ def live(program, root):
         trace = log.read()
     digest = identity(program)
     replay(program,digest,trace,observed)
-    require(recover(program,digest,path.read_bytes(),trace)==(896,802,0), "wrong release seal")
+    require(recover(program,digest,path.read_bytes(),trace)==(len(outcomes(trace)),802,0), "wrong release seal")
 
 
 def cpu(program, reader, asset):
@@ -93,6 +94,26 @@ def cpu(program, reader, asset):
         result = subprocess.run([reader,asset,"--probe"],input="\n".join([launch,*rows])+"\n",
                                 text=True,capture_output=True,timeout=30,check=True)
         return [block.split("\n",1) for block in result.stdout.split("verified=")[1:]]
+
+    # No propagation delay is needed for motion. The intact core and
+    # the directly released gear still move, including across a restore.
+    for profile,elevator,throttle,ticks,grade,mask in (
+            ("--final-east","-0.09","0.2",838,0,0),
+            ("--final-east","-0.095","0.2",800,1,0),
+            ("--soft","-0.05","0",2092,2,256)):
+        script = (f"C1 step 0 {elevator} 0 {throttle}\n"+"H\n"*ticks+"V\n"*3+
+                  "C2 pause\nC3 save\nC4 redraw\nC5 resume\nV\nC6 restore\nC7 resume\nV\n")
+        result = subprocess.run([program,profile,*args[2:]],input=script,capture_output=True,
+                                text=True,timeout=15,check=True)
+        wire = result.stdout.splitlines()
+        replay(program,identity(program),result.stderr,wire)
+        samples = measure(wire[-6:],wire[0])
+        poses = [box for _,box in samples]
+        require(len(poses)==6 and all(f" severity=C{grade} " in h and
+                f" released={mask} visual_frame={f} " in h+" "
+                for (h,_),f in zip(samples,(0,1,1,2,1,2))) and
+                poses[0]!=poses[1]==poses[2]==poses[4] and poses[1]!=poses[3]==poses[5],
+                "motion stopped without pending releases")
 
     # Both soft variants. At the Club a strike at tick 280 removes the
     # blades before the spinner hit. Only the engine releases at frame 3.
@@ -109,23 +130,43 @@ def cpu(program, reader, asset):
                 for i,((header,_),mask) in enumerate(zip(samples,masks))), "soft release divergence")
 
     dense = measure(steps)
-    require(len(dense)==len(restored)+3==len(MASKS), "missing release")
+    require(len(dense)==len(MASKS) and len(restored)==958, "missing release")
     for frame,(header,boxes) in enumerate(dense):
         require(header.endswith(f"released={MASKS[frame]} visual_frame={frame}") and
                 len(boxes.splitlines())==bin(MASKS[frame]).count("1")+1, "wrong release group")
+    require(len({box for _,box in dense})==43, "advanced frame reused a moving pose")
+    first = [row.split() for row in dense[1][1].splitlines()]
+    require([row[0] for row in first]==["0","3"] and all(row[32]=="1" for row in first),
+            "missing initial engine/core contact")
+
+    # Continue after all releases. Restore a half slot at one second,
+    # lose the whole prefix on a second reader and finish at eight seconds.
+    script = ("C"+STEP+"H\n"*801+"V\n"*241+"C2 save\nC3 pause\nC4 redraw\nC5 resume\nV\n"
+              "C6 restore\nC7 redraw\nC8 resume\n"+"V\n"*(1920-241))
+    result = subprocess.run(args,input=script,capture_output=True,text=True,timeout=20,check=True)
+    wire = result.stdout.splitlines()
+    replay(program,identity(program),result.stderr,wire)
+    late = [s for s in wire if s.startswith("STIKV") and s.split()[6][1:] in ("120","121","959","960")]
+    poses = [box for _,box in measure(late)]
+    require(len(poses)==8 and poses[0]==poses[1]==poses[3]==poses[4] and
+            poses[0]!=poses[2]==poses[5] and poses[5]!=poses[6]==poses[7] and
+            poses[-1]==measure(late[-1:])[0][1], "late restore or sleep changed the wreck")
+    for line in poses[-1].splitlines():
+        values = list(map(float,line.split()))
+        require(not any(values[12:18]) and values[3]>=-.002, "wreck did not settle above the ground")
     # Deliver only selected full endpoints, including a redraw after a lost impact.
-    for sparse in ([held,steps[9],steps[-1]], [restored[0],restored[6],restored[-1]]):
+    for sparse in ([held,steps[9],steps[-1]], [restored[0],restored[6],restored[39]]):
         samples = measure(sparse)
         require([box for _,box in samples]==[dense[i][1] for i in (3,9,42)], "dropped release changed placement")
     prefix, payload = steps[4].split("@")
     raw = base64.b64decode(payload)
     changed_energy = prefix+"@"+base64.b64encode(raw[:-8]+struct.pack(">d",1.)).decode()
     invalid = [changed_energy,steps[2],steps[3],steps[0], "STIKR1 4 1 1 802 801", steps[4].replace(" s4 "," r4 "),
-               *(steps[4].replace(" s4 ",f" s{age} ") for age in ("0","01","43","2x")),
+               *(steps[4].replace(" s4 ",f" s{age} ") for age in ("0","01","961","1000","2x")),
                steps[4].replace(" 27221 "," 27220 "), steps[4].replace("@","@A",1),
                steps[4][:-25]+("B" if steps[4][-25]=="A" else "A")+steps[4][-24:]]
     samples = measure([steps[3],*("reject "+row for row in invalid),held,steps[-1],
-                       restored[0],"reject "+steps[-1],restored[-1]])
+                       restored[0],"reject "+steps[-1],restored[39]])
     require([box for _,box in samples]==[dense[i][1] for i in (3,3,42,3,42)], "stale branch or damaged pose")
     with TemporaryDirectory() as root:
         live(program,Path(root))
@@ -134,16 +175,16 @@ def cpu(program, reader, asset):
 def device_test(program, host, asset, device, option):
     _,_,initial,steps,restored,held,reset = scripted(program)
     frames = [row+"\n" for row in (initial,steps[0],steps[2],steps[3],held,steps[10],steps[42],
-                                    restored[0],restored[-1],reset)]
-    reuse = [False,False,True,False,True,False,True,False,False,False]
+                                    restored[0],restored[39],restored[117],restored[-2],restored[-1],reset)]
+    reuse = [False,False,False,False,True,False,False,False,False,False,False,True,False]
 
     # The fracture faces expand the five original draw ranges to fourteen.
-    batches = [5,5,5,5,5,14,14,5,14,5]
+    batches = [5,5,5,5,5,14,14,5,14,14,14,14,5]
     if device!="metal" and sys.platform!="linux":
         for mode in ([],[option]):
             result = subprocess.run([host,asset,"flight",*mode],input="".join(frames),text=True,
                                     stderr=subprocess.STDOUT,stdout=subprocess.PIPE,timeout=50,check=True)
-            require("PASS 10 submissions" in result.stdout, "missing submissions")
+            require("PASS 13 submissions" in result.stdout, "missing submissions")
             if mode:
                 direct_draws(result.stdout.splitlines(),reuse,batches=batches)
         return
@@ -155,9 +196,10 @@ def device_test(program, host, asset, device, option):
             return render(Path(scratch),host,asset,"flight",frames,[option] if direct else [],reuse,batches)
 
     checked = draw(False)
-    require(checked==draw(True) and checked[0]==checked[9] and checked[1]==checked[2]
-            and checked[3]==checked[4]==checked[7] and checked[5]==checked[6]==checked[8] and
-            checked[1]!=checked[5], "release, hold or restored pixels diverged")
+    require(checked==draw(True) and checked[0]==checked[-1] and checked[1]!=checked[2]
+            and checked[3]==checked[4]==checked[7] and checked[5]!=checked[6]==checked[8] and
+            checked[8]!=checked[9]!=checked[10]==checked[11] and checked[1]!=checked[5],
+            "motion, sleep, hold or restored pixels diverged")
 
 
 if __name__=="__main__":

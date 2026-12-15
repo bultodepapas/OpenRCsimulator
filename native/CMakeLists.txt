@@ -14,7 +14,7 @@ endif()
 
 set(SHADOW_DEVICE "none" CACHE STRING "Standalone lab backend (none, vk or metal)")
 set_property(CACHE SHADOW_DEVICE PROPERTY STRINGS none vk metal)
-add_library(scene_v1 STATIC presentation/handoff.cpp presentation/scene_v1.cpp presentation/stik_fixture.cpp presentation/stik_asset.cpp presentation/stik_stream.cpp presentation/stik_wreck.cpp presentation/stik_launch.cpp)
+add_library(scene_v1 STATIC presentation/handoff.cpp presentation/scene_v1.cpp presentation/stik_fixture.cpp presentation/stik_asset.cpp presentation/stik_stream.cpp presentation/stik_wreck.cpp presentation/stik_launch.cpp presentation/stik_motion.cpp)
 target_include_directories(scene_v1 PUBLIC presentation/include)
 if(WIN32)
     target_compile_definitions(scene_v1 PRIVATE _WIN32_WINNT=0x0A00 NOMINMAX WIN32_LEAN_AND_MEAN)

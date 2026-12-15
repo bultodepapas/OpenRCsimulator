@@ -729,7 +729,7 @@ static int execute(int argc, char **argv) try {
     const bool direct = option=="--present" || pilot;
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)) ||
                              (argc == 5 && pilot && *argv[4]))) {
-        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode));
+        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode),mode!="flight-launch");
         shadows::stik::Fixture model;
         if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);

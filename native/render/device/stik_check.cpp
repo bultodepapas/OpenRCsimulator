@@ -469,9 +469,9 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
           rgb[1]>.18f*light && rgb[1]<.56f*light))
         throw std::runtime_error("invalid Club turf");
     if ((x+3*y)%32) return;
-    const double pitch = double(view.width)/width;
+    const double pitch = double(view.width)*club.metres/width;
     const double stretch = std::hypot(1.,view.slope);
-    const double along = (view.center+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude;
+    const double along = (view.center*club.metres+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude*club.metres;
     const double across = (y+.5-height/2)*pitch;
     const bool north = club.x==Fixture::Club::North;
     const double e = club.east+(north ? across : along);

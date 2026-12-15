@@ -48,8 +48,8 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present, bool enabled)
-        : feed(path, northLight, enabled), direct(present), shadows(enabled) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present, bool enabled, bool motion = true)
+        : feed(path, northLight, enabled, motion), direct(present), shadows(enabled) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
@@ -71,7 +71,7 @@ public:
     lab::Pilot& controller() { return pilot; }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
     // One completed slot, fixed light, pose-relative view and immutable targets.
-    // Holds and unchanged release masks preserve every depth input. The checked path always rewrites.
+    // Only identical holds preserve every depth input. The checked path always rewrites.
     bool retainsDepth() const { return direct && depthSource && feed.reusesPose(); }
     void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
                   unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {

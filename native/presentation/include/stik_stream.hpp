@@ -20,6 +20,7 @@ struct Impact {
     std::optional<impact::Contact> contact;
     unsigned scheduled{}, released{}, visualFrame{};
     std::unique_ptr<WreckLayout::Launch> launch;
+    WreckMesh::Bounds previous{}, current{}; // Per owner, metres in the impact frame.
     std::string payload; // Same endpoint on every update for this operation.
 };
 
@@ -31,7 +32,8 @@ class FlightInput {
     Asset asset;
     std::filesystem::path layoutPath;
     std::optional<WreckLayout> layout;
-    const bool northLight, shadows;
+    std::unique_ptr<WreckMesh> topology;
+    const bool northLight, shadows, motion;
     bool runway = false, held = false;
     std::optional<Impact> wreck;
     std::optional<bool> brokenAtCheckpoint;
@@ -47,8 +49,8 @@ class FlightInput {
     enum class Record { end, replaced, pose };
     Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
-    explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true)
-        : asset(path,enabled), layoutPath(path.parent_path()/"stik.wreck"), northLight(north), shadows(enabled) {}
+    explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true, bool moveWreck = true)
+        : asset(path,enabled), layoutPath(path.parent_path()/"stik.wreck"), northLight(north), shadows(enabled), motion(moveWreck) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
