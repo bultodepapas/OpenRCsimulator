@@ -32,17 +32,27 @@ For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission)
 
 ### Regression coverage for 0.3
 
-15 December 2026 · VQ-04b-S11 / ONE-4d. [Hosted run at `5a4153953`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49587702874) for [release and launch state](../../../native/README.md#launch-state). The [input digest](../../../native/README.md#regression-evidence) was `1db23a2cb3491320654b7f56b1b0630ca6c7946204c9c01cb72a63e00abdb468`.
+15 December 2026 · VQ-04b-S11 / ONE-4d. [Hosted run at `7003d414a`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49591745232) for [launch and scatter](../../../native/README.md#launch-state). The [input digest](../../../native/README.md#regression-evidence) was `042b81f6ea1e343ea5c8853215e318ab996de8b17fb7f5fe6da8ccde570a7764`.
 
 | Configuration | Verified scope |
 | --- | --- |
-| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49587702874/job/152696121345) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49587702874/job/152696122339) | 54/54 Release tests and 29 strict compiler commands per host. Includes [launch conservation](../../../native/tests/shadows/stik_wreck.cpp), [release timing](../../../native/tests/shadows/aftermath.py), half-frame restore, journal and replay. |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49591745232/job/152710744546) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49591745232/job/152710743891) | 54/54 Release tests and 29 strict compiler commands per host. Includes [launch conservation](../../../native/tests/shadows/stik_wreck.cpp), [release timing](../../../native/tests/shadows/aftermath.py), half-frame restore, journal and replay. |
 | Debian 13 x86-64, GCC 14.2, Vulkan lavapipe, Xvfb 1920×1080 | 132/132 with synchronization validation and 31 strict compiler commands. Includes installed pilot, release and recovery checks. |
 | Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 128/128 with API validation. Includes checked and direct images, Off and the moved package. |
 
-On Debian, 15 focused ASan/UBSan checks passed with leak detection disabled. Godot 4.8 beta 2 matched [16 prepared cases](../../../native/README.md#wreck-groups), seven initial contacts and [three release sequences](../../../research/one-engine/stik/README.md#classified-impact-packet). Across 129 samples, all 1,440 visible body records matched triangle count, geometry bounds, mass, centre, linear velocity, spin and collision box within the stated tolerances. Maximum geometry bound error was 0.236 µm. The observer rejected a missing engine, a delayed release omitted at frame three and separate mutations to geometry, mass, centre, velocity, spin and collision bounds.
+On Debian, 15 focused ASan/UBSan checks passed with leak detection disabled. Godot 4.8 beta 2 matched [16 prepared cases](../../../native/README.md#wreck-groups), seven initial contacts and [three release sequences](../../../research/one-engine/stik/README.md#classified-impact-packet). Across 129 samples, all 1,440 visible body records matched triangle count, geometry bounds, mass, centre, linear velocity, spin, collision box and allocated energy within the stated tolerances. Maximum geometry bound error was 0.236 µm. The observer rejected a missing engine, a delayed release omitted at frame three and separate mutations to geometry, mass, centre, velocity, spin, collision bounds, energy share and expenditure.
 
-The [layout author](../../../tools/shadows/README.md#stik-wreck-authoring-and-comparison) produced identical 48,245-byte files twice and from an archive of the candidate sources with the imported app resources. The [installed check](../../../native/README.md#relocatable-diagnostic) accepted the complete roster after missing the impact and rejected a one-byte inventory change.
+The same ten packet sets produced byte-identical `--measure` reports on Debian and Ángela (nine significant digits). The [maximum-width restores](../../../native/tests/shadows/breakup.py) used 510 and 509 bytes including LF. Both ends rejected ticks past the Club horizon. The reader also rejected a stale version and altered energy on the same operation.
+
+| Incident | Normal energy (J) | Allocated (J) | Spent before rebound (J) |
+| --- | ---: | ---: | ---: |
+| Rigid, tick 801 | 967.925 | 116.151 | 113.677 |
+| Soft, tick 801 | 553.807 | 66.457 | 66.457 |
+| Club east, tick 281 | 185.883 | 22.306 | 22.306 |
+
+Against the same rigid packet with only normal energy zeroed, the two ailerons and the elevator reached the 14 m/s scatter limit. The [observer](../../../research/one-engine/stik/compare_impact.gd) checked expenditure through frame 42 within 0.001 J. No rigid-body solver step ran between releases.
+
+The [layout author](../../../tools/shadows/README.md#stik-wreck-authoring-and-comparison) produced identical 48,389-byte files twice and from an archive of the candidate sources with the imported app resources. The [installed check](../../../native/README.md#relocatable-diagnostic) accepted the complete roster after missing the impact and rejected a one-byte inventory change.
 
 A separate live check on both devices used `--runway --breakup --journal FILE --timed-view` and the tick 801 dive. Skip the impact and first two updates. At frame three, pause, save, redraw and hold for 120 ms. Resume to frame 42, reset, restore paused, redraw, resume to 42 and reset. Forward only launch, frames 3, 3 and 42, reset, restored frames 3, 3 and 42 and the final reset. Both direct viewers matched all nine submission keys, release masks and cursors. Each journal recovered 973 decisions through operation 805 and replay matched the observed packets. The bodies remained stationary between releases.
 
