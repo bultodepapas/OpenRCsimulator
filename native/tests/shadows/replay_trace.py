@@ -1,6 +1,7 @@
 """Replay a completed clocked Stik audit with the original standalone producer."""
 from hashlib import sha256
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -12,7 +13,7 @@ def identity(program):
 
 
 def history(text):
-    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1"))]
+    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1"))]
 
 
 def replay(program, digest, trace, observed):
@@ -37,13 +38,23 @@ def replay(program, digest, trace, observed):
             commands.extend(b"H\n")
         else:
             require(row[3] in ("initialize","strike"), "unknown decision source")
+    states = [line.split() for line in lines if line.startswith("STIKSTATE1 ")]
+    commits = [r for r in rows if r[4]=="commit"]
+    require(states and len(states)==len(commits), "incomplete solver history")
+    for op,(state,commit) in enumerate(zip(states,commits),1):
+        require(len(state)==8 and state[1:3]==commit[8:10] and state[1]==str(op) and
+                re.fullmatch("[0-9a-f]{896}",state[-1]), "invalid solver snapshot")
     args = [program,profile]
     if kind=="keys":
         args.append("--keyboard")
     result = subprocess.run([*args,"--incidents","--replay-view"], input=commands,
                             capture_output=True, timeout=30)
     require(result.returncode==0, "replay producer rejected the input")
-    require(history(result.stderr.decode("ascii"))==lines, "different decision or incident history")
+    regenerated = history(result.stderr.decode("ascii"))
+    for original,actual in zip(lines,regenerated):
+        if original.startswith("STIKSTATE1 ") and original!=actual:
+            raise ValueError(f"different solver state at operation {original.split()[1]}")
+    require(regenerated==lines, "different decision or incident history")
     poses = result.stdout.decode("ascii").splitlines()
     published = [r for r in rows if r[4] in ("commit","redraw")]
     require(len(poses)==len(published) and all(pose.split()[1:6]==r[2:3]+r[6:10]

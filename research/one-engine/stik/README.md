@@ -85,12 +85,15 @@ Read these space-separated lines from stderr after shutdown alongside the ordina
 STIKE1 profile installation count
 STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed remaining strike_tick guard point
 STIKE1_END epoch run branch operation tick cursor remaining
+STIKSTATE1 operation tick guard point strike_tick pending_strike binary64_hex
 STIKC1 profile installation axes|keys count
 STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
 STIKC1_END count epoch operation cursor
 ```
 
 The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. A terminal stop withdraws the actor. When both roles leave together, blades then airframe is the adapter's ordinal convention for one atomic withdrawal. Both rows show the same final mask. Guards are `active`, `hull_contact` and `gear_limit`.
+
+Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
 Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 8,192 ordered results including initialization. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse) and `strike`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
 
@@ -112,9 +115,9 @@ printf '1 resume\n2 keys 2\n3 save\n4 pause\n5 redraw\n6 restore\n7 reset\n' |
 python3 -B native/tests/shadows/replay_trace.py "$program" "$digest" "$work/source.log" "$work/received.wire"
 ```
 
-The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories in order and check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. A redraw refused only because of a pending pipe write may differ during replay. Reject the comparison in that case.
+The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. A redraw refused only because of a pending pipe write may differ during replay. Reject the comparison in that case.
 
-The [negative cases](../../../native/tests/shadows/replay_test.py) alter the producer identity, command and incident histories, record order and pose bytes. Reconstructed missing poses have no observed bytes to compare. This check proves neither equality of hidden solver state nor compatibility with the simulator's flight logs. It cannot recover an interrupted trace that lacks its required footers.
+The [negative cases](../../../native/tests/shadows/replay_test.py) change a single load bit without changing the visible pose, remove a snapshot and substitute histories, pose bytes and the producer identity. A match covers the standalone accepted state. It cannot verify unseen display bytes, qualify simulator flight logs or recover an interrupted trace without its footers.
 
 ## Clocked terminal input
 

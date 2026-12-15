@@ -5,8 +5,10 @@
 #include "handoff.hpp"
 #include <array>
 #include <algorithm>
+#include <bit>
 #include <optional>
 #include <ostream>
+#include <sstream>
 #include <vector>
 
 namespace stik {
@@ -37,6 +39,9 @@ class Incidents {
 		std::array<char,256> request;
 	};
 	std::vector<Outcome> outcomes;
+	// A committed operation can disappear from the pose pipe. Preserve its
+	// solver fields separately from the smaller, lossy display record.
+	std::vector<State> states;
 	bool overflow = false;
 	Journal journal;
 	struct Reader {
@@ -63,6 +68,7 @@ public:
 	Incidents() {
 		rows.reserve(capacity);
 		outcomes.reserve(limit);
+		states.reserve(limit);
 	}
 
 	void outcome(Id id, const std::string *request, const char *source, const char *result) {
@@ -87,7 +93,12 @@ public:
 
 	void observe(Id id, Id run, Id branch, Id operation, std::string_view kind, const State &state) {
 		using namespace shadows::session;
-		if (failed) return;
+		if (failed || overflow) return;
+		if (outcomes.size()==limit) {
+			overflow = true;
+			return;
+		}
+		states.push_back(state);
 		const Kind change = kind=="initialize" ? Kind::initialize : kind=="reset" ? Kind::reset :
 			kind=="restore" ? Kind::restore : kind=="strike" ? Kind::intervention : Kind::step;
 		const Key key{1,run,branch,state.tick,operation,change};
@@ -133,7 +144,7 @@ public:
 			out << "incomplete Stik command history\n";
 			return false;
 		}
-		if (failed || !reader || !journal.valid()) {
+		if (failed || !reader || !journal.valid() || states.size()!=last.operation) {
 			out << "incomplete Stik incident history\n";
 			return false;
 		}
@@ -146,9 +157,32 @@ public:
 					r.guard==Step::gear_limit ? "gear_limit" : "hull_contact") << ' ' << r.point << '\n';
 		out << "STIKE1_END " << journal.epoch() << ' ' << last.run << ' ' << last.branch << ' '
 			<< last.operation << ' ' << last.tick << ' ' << reader->receipt.cursor() << ' ' << live << '\n';
+		// Encode each field explicitly. Padding and host byte order are never
+		// evidence, and signed zero must survive the round trip.
+		constexpr char digits[] = "0123456789abcdef";
+		Id operation = 0;
+		for (const auto &s : states) {
+			std::ostringstream row;
+			row << "STIKSTATE1 " << ++operation << ' ' << s.tick << ' ' << static_cast<int>(s.guard)
+				<< ' ' << s.point << ' ' << s.strike_tick << ' ' << s.pending_strike << ' ';
+			auto words = [&](const auto &values) {
+				for (double value : values) {
+					const auto bits = std::bit_cast<uint64_t>(value);
+					for (int shift=60; shift>=0; shift-=4) row.put(digits[(bits>>shift)&15]);
+				}
+			};
+			words(s.previous);
+			words(s.body);
+			words(s.aux);
+			words(s.inputs);
+			words(s.wheels);
+			words(s.travel);
+			words(s.loads);
+			if (!row) return false;
+			out << row.str() << '\n';
+		}
 		out << "STIKC1 " << profile << ' ' << last.installation << (keyboard ? " keys " : " axes ")
 			<< outcomes.size() << '\n';
-		constexpr char digits[] = "0123456789abcdef";
 		Id ordinal = 0;
 		for (const auto &r : outcomes) {
 			out << "STIKC1_ROW " << ++ordinal << ' ' << r.input << ' ' << r.source << ' ' << r.result
