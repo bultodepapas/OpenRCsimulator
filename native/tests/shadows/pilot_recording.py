@@ -86,6 +86,7 @@ def main(launcher, program, root):
     recorded(launcher,program,root,digest,"impact","STIKX3")
     recorded(launcher,program,root,digest,"breakup","STIKD6")
     recorded(launcher,program,root,digest,"crossing","STIKD9")
+    recorded(launcher,program,root,digest,"articulated","STIKDC")
     blocked(launcher,program,root,digest)
     overflow(program,root,digest)
 

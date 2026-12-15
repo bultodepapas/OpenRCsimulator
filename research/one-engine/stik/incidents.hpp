@@ -14,7 +14,7 @@
 #include <vector>
 
 namespace stik {
-enum class Transfer { withdraw, impact, breakup, crossing };
+enum class Transfer { withdraw, impact, breakup, crossing, articulated };
 
 class Incidents {
 	using Id = shadows::session::Id;
@@ -134,6 +134,7 @@ public:
 	const std::string &identity() const { return binding; }
 
 	const char *controls() const {
+		if (policy==Transfer::articulated) return keyboard ? "keys-articulated" : "axes-articulated";
 		if (policy==Transfer::crossing) return keyboard ? "keys-crossing" : "axes-crossing";
 		if (policy==Transfer::breakup) return keyboard ? "keys-breakup" : "axes-breakup";
 		if (policy==Transfer::impact) return keyboard ? "keys-impact" : "axes-impact";

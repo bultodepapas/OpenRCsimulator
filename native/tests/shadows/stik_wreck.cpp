@@ -105,6 +105,47 @@ template<class F> void reject(F f) {
     throw std::runtime_error("invalid wreck accepted");
 }
 
+void articulationChecks(const Asset& asset, const WreckLayout& layout, bool broken) {
+    Pose pose;
+    pose.degrees = {8,-6,7,-9};
+    pose.throttle = .8f;
+    pose.propeller = .73f;
+    pose.steering = -.17f;
+    pose.wheelAngle = {.8f,-1.2f,.36f};
+    pose.compression = {.03f,.016f,.11f};
+    pose.up = {0,.8f,.6f};
+    pose.broken = broken;
+    std::vector<Vertex> flying, wreck;
+    asset.evaluate(pose,flying);
+    const auto indices = asset.indices(broken);
+    const auto plan = layout.plan(4,broken);
+    for (auto age : {0.,.08,.35}) {
+        WreckMesh mesh(layout,asset,plan,plan.at(age),pose);
+        mesh.evaluate({},wreck);
+        // Reparenting can duplicate vertices, but must preserve the entire
+        // ordered triangle stream until an owner actually moves.
+        check(mesh.indices.size()>=indices.size(),"lost aircraft surfaces");
+        for (size_t i=0; i<indices.size(); ++i)
+            check(flying.at(indices[i])==wreck.at(mesh.indices[i]),"articulation changed on release");
+        if (age!=.35) continue;
+        WreckMesh neutral(layout,asset,plan,plan.at(age));
+        std::vector<Vertex> rest;
+        neutral.evaluate({},rest);
+        unsigned moved = 0;
+        for (const auto& surface : mesh.surfaces) {
+            if (surface.first<indices.size()) continue;
+            // Independent installation slots for the three moving hinge tabs.
+            const bool hinged = surface.slot==137 || surface.slot==141 || surface.slot==146;
+            bool changed = false;
+            for (unsigned i=surface.first; i<surface.first+surface.count; ++i)
+                changed |= wreck.at(mesh.indices[i])!=rest.at(neutral.indices.at(i));
+            check(changed==hinged,"wrong side of the fracture moved");
+            moved += changed;
+        }
+        check(moved==3,"missing moving hinge tabs");
+    }
+}
+
 void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::Input* input,
          std::optional<WreckTransform> launch = {}) {
     const auto plan = layout.plan(sample.level,sample.broken,sample.selected,sample.direct,sample.contact);
@@ -524,6 +565,8 @@ int main(int argc, char** argv) try {
     if (argc<3 || argc>4) return 2;
     Asset asset(argv[1]);
     WreckLayout layout(argv[2]);
+    articulationChecks(asset,layout,false);
+    articulationChecks(asset,layout,true);
     launchChecks(layout);
     motionChecks();
     reject([&]{ WreckLayout invalid(argv[1]); });

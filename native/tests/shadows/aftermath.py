@@ -132,9 +132,9 @@ def recovery(reader,asset,frames):
     subprocess.run([reader,asset,"--recovery"],input="".join(frames),text=True,check=True,timeout=30)
 
 
-def cpu(program, reader, asset):
+def rigid_recovery(program, reader, asset, policy):
     digest = identity(program)
-    args,stops,initial,steps,restored,held,_ = scripted(program)
+    args = [program,"--runway",policy,"--incidents","--replay-view"]
     # Rigid recovery with a missed impact and two snapshots after all releases.
     script = ("C"+STEP+"H\n"*801+"V\n"*84+"C2 pause\nC3 save\nC4 redraw\nC5 resume\n"+
               "V\n"*156+"C6 pause\nC7 redraw\nC8 reset\nC9 restore\nC10 redraw\nC11 reset\n")
@@ -142,6 +142,12 @@ def cpu(program, reader, asset):
     replay(program,digest,recovered.stderr,recovered.stdout.splitlines())
     recovery(reader,asset,[s for s in recovered.stdout.splitlines(True)
                            if int(s.split()[1]) in (0,4,7,8,9,10,11)])
+
+
+def cpu(program, reader, asset):
+    digest = identity(program)
+    args,stops,initial,steps,restored,held,_ = scripted(program)
+    rigid_recovery(program,reader,asset,"--breakup")
     for stop in ("",*stops):
         result = subprocess.run(args,input=stop+"V\n",capture_output=True,text=True,timeout=10)
         require(result.returncode==2, "accepted out-of-clock release")

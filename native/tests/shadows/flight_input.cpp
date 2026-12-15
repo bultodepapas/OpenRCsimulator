@@ -125,6 +125,46 @@ void transfer(const char* path) {
     require(deliver(feed,model,packet("STIKX2 6 2 3 8 2 step gear_limit 2 1 1")));
 }
 
+// Identity model frame with no release. The launch lift cancels against
+// the view origin, so compare every indexed corner to the flight pose.
+void articulated(const char* path) {
+    using namespace shadows::impact;
+    const auto start = "STIKG1 0 1 1 1 0 initialize"+identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0\n";
+    const Articulation controls{8,-6,7,-9,.8f,-.17f,.8f,-1.2f,.36f,.03f,.016f,.14f};
+    const std::array<double,articulatedWords(false)> values{
+        0,0,-.2,1,0,0,0, 0,0,-.2,1,0,0,0, 1,.73, 12,2,-1,3,4,5,7, 0,0,3,1};
+    const auto data = packValues<float>(controls)+pack(values);
+    const auto tag = displayTag('A',1,1,2,1,'s',92,0,pack(std::array<double,3>{})+data);
+    const auto packet = "STIKDA 1 1 1 2 1 step 92 0 @"+data+" "+tag+"\n";
+    Asset asset(path);
+    Pose pose;
+    pose.impact = true;
+    pose.degrees = {8,-6,7,-9};
+    pose.throttle = .8f;
+    pose.steering = -.17f;
+    pose.propeller = .73f;
+    pose.wheelAngle = {.8f,-1.2f,.36f};
+    pose.compression = {.03f,.016f,.14f};
+    std::vector<Vertex> points;
+    asset.evaluate(pose,points);
+    const auto source = asset.indices();
+    FlightInput feed(path), off(path,false,false);
+    Fixture model, clear;
+    require(deliver(feed,model,start) && deliver(feed,model,packet) && feed.impact()->articulation &&
+            model.indices.size()==source.size());
+    const auto lift = feed.impact()->launch->bodies[0].lift;
+    require(lift>0 && model.map.origin[1]==lift);
+    for (size_t i=0; i<source.size(); ++i) {
+        auto expected = points.at(source[i]);
+        // Retain both binary32 roundings in the ground correction.
+        expected.y = (expected.y+lift)-lift;
+        require(model.frames.front().at(model.indices[i])==expected);
+    }
+    std::istringstream input(start+packet);
+    require(off.next(input,clear,std::cout) && off.next(input,clear,std::cout) &&
+            clear.frames==model.frames && clear.indices==model.indices && clear.current==PoseBounds{});
+}
+
 void backlog(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -382,6 +422,32 @@ void recovery(const char* path) {
     std::cout << "PASS recovered geometry and rejected stale poses at visual frame " << age << '\n';
 }
 
+void resumePose(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    auto row = [] {
+        std::string line;
+        require(bool(std::getline(std::cin,line)));
+        return line+"\n";
+    };
+    require(deliver(feed,model,row()));
+    auto flying = row();
+    auto invalid = flying;
+    invalid[5] = '2';
+    reject(feed,model,invalid);
+    require(deliver(feed,model,flying));
+    const Fixture saved = model;
+    require(deliver(feed,model,row()));
+    auto restored = row();
+    invalid = restored;
+    invalid[5] = '1';
+    reject(feed,model,invalid);
+    require(deliver(feed,model,restored) && model.frames==saved.frames && model.indices==saved.indices &&
+            model.surfaces==saved.surfaces && model.current==saved.current && model.map==saved.map);
+    require(deliver(feed,model,row()) && feed.impact() && feed.impact()->articulation);
+    measure(feed,model,1,"--contacts");
+}
+
 void breakup(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -433,6 +499,10 @@ int main(int argc, char** argv) try {
         require(stamp>=2);
         return 0;
     }
+    if (mode=="--resume-pose") {
+        resumePose(argv[1]);
+        return 0;
+    }
     if (mode=="--recovery") {
         recovery(argv[1]);
         return 0;
@@ -444,6 +514,7 @@ int main(int argc, char** argv) try {
     require(argc == 2);
     backlog(argv[1]);
     cameraOnly(argv[1]);
+    articulated(argv[1]);
     transfer(argv[1]);
     crosswind(argv[1]);
     damageBacklog(argv[1]);

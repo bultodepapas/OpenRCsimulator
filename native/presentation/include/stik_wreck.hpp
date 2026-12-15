@@ -106,14 +106,14 @@ private:
     std::vector<Reveal> reveals;
 };
 
-// Prepared stock articulation only, including the authored hinge reveals.
+// Freeze the selected articulation, including the authored hinge reveals.
 // Build only on ownership changes. The same indexed geometry and position
 // stream serve all passes. A release can reveal both sides of a fracture.
 class WreckMesh {
 public:
     using Transforms = WreckLayout::Transforms;
     using Bounds = std::array<Box,WreckLayout::count>;
-    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active);
+    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active, Pose pose = {});
     std::vector<std::uint32_t> indices;
     std::vector<Surface> surfaces;
     Bounds evaluate(const Transforms&, std::vector<Vertex>& output) const;

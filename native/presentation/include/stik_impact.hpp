@@ -8,13 +8,15 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
-// Both endpoints use big-endian binary64 words, with canonical padded Base64
+// Both endpoints use big-endian words, with canonical padded Base64
 // to keep the complete impact (including crosswind) in a single pipe write.
 namespace shadows::impact {
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 constexpr size_t words(bool band) { return (band ? 25 : 23) + 7; }
-constexpr size_t length(size_t count) { return (count*8+2)/3*4; }
+constexpr size_t encodedBytes(size_t bytes) { return (bytes+2)/3*4; }
+constexpr size_t length(size_t count) { return encodedBytes(count*8); }
 // STIKX3, five uint64s, restore, hull_contact, point, masks/cursor, @data,
 // strike tick and LF. Includes all separators and the widest decimal IDs.
 static_assert(7+5*21+8+13+3+2+2+1+length(words(true))+1+20+1 <= 512);
@@ -27,6 +29,13 @@ constexpr size_t classifiedWords(bool band) { return words(band)+4; }
 // D7–D9 replace four servos, throttle, steering and three wheel
 // angles with the displayed NED pose and crossing fraction.
 constexpr size_t displayedWords(bool band) { return classifiedWords(band)-9+8; }
+// DA–DC use the fixed installation CG from initialization. Its three
+// words and three travel words make room for twelve render floats.
+// This prefix ends on a Base64 block boundary, so no interior padding.
+using Articulation = std::array<float,12>;
+constexpr size_t articulationDigits = encodedBytes(sizeof(Articulation));
+constexpr size_t articulatedWords(bool band) { return displayedWords(band)-6; }
+static_assert(sizeof(Articulation)==48 && articulationDigits==length(6));
 constexpr size_t tagDigits = 8;
 static_assert(6+5*21+8+7+17+2+length(displayedWords(false))+1+tagDigits+1 <= 512);
 static_assert(6+4*21+9+8+7+8+2+length(displayedWords(true))+1+tagDigits+1 <= 512);
@@ -90,13 +99,17 @@ inline std::string displayTag(char profile, std::uint64_t run, std::uint64_t bra
     return sha256({reinterpret_cast<const std::uint8_t*>(key.data()),key.size()}).substr(0,tagDigits);
 }
 
-inline std::string pack(std::span<const double> values) {
+template<class Scalar>
+using Bits = std::conditional_t<sizeof(Scalar)==4,std::uint32_t,std::uint64_t>;
+
+template<class Scalar>
+std::string packValues(std::span<const Scalar> values) {
     std::string result;
-    result.reserve(length(values.size()));
+    result.reserve(encodedBytes(values.size_bytes()));
     unsigned tail = 0, available = 0;
-    for (double value : values) {
-        const auto word = std::bit_cast<std::uint64_t>(value);
-        for (int shift=56; shift>=0; shift-=8) {
+    for (Scalar value : values) {
+        const auto word = std::bit_cast<Bits<Scalar>>(value);
+        for (int shift=int(sizeof(Scalar)*8)-8; shift>=0; shift-=8) {
             tail = (tail << 8) | unsigned((word >> shift) & 255);
             available += 8;
             while (available >= 6) {
@@ -106,19 +119,22 @@ inline std::string pack(std::span<const double> values) {
         }
     }
     if (available) result += alphabet[(tail << (6-available)) & 63];
-    result.resize(length(values.size()),'=');
+    result.resize(encodedBytes(values.size_bytes()),'=');
     return result;
 }
 
-inline bool unpack(std::string_view payload, std::span<double> values) {
-    const auto digits = (values.size()*64+5)/6;
-    if (payload.size()!=length(values.size()) || payload.find_first_not_of('=',digits)!=payload.npos)
+inline std::string pack(std::span<const double> values) { return packValues(values); }
+
+template<class Scalar>
+bool unpackValues(std::string_view payload, std::span<Scalar> values) {
+    const auto digits = (values.size_bytes()*8+5)/6;
+    if (payload.size()!=encodedBytes(values.size_bytes()) || payload.find_first_not_of('=',digits)!=payload.npos)
         return false;
     unsigned tail = 0, available = 0;
     size_t index = 0;
     for (auto& value : values) {
-        std::uint64_t word = 0;
-        for (int i=0; i<8; ++i) {
+        Bits<Scalar> word = 0;
+        for (size_t i=0; i<sizeof(Scalar); ++i) {
             while (available < 8) {
                 const auto digit = alphabet.find(payload[index++]);
                 if (digit==alphabet.npos) return false;
@@ -128,9 +144,12 @@ inline bool unpack(std::string_view payload, std::span<double> values) {
             available -= 8;
             word = (word << 8) | ((tail >> available) & 255);
         }
-        value = std::bit_cast<double>(word);
+        value = std::bit_cast<Scalar>(word);
         if (!std::isfinite(value)) return false;
     }
     return index==digits && !(tail & ((1u << available)-1));
+}
+inline bool unpack(std::string_view payload, std::span<double> values) {
+    return unpackValues(payload,values);
 }
 } // namespace shadows::impact

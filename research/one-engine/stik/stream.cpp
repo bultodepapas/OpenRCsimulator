@@ -64,8 +64,8 @@ struct Stream {
 		sticks = {0.,0.,0.,owner.snapshot().inputs[3]};
 		held_keys = 0;
 	}
-	double phase = 0;
-	std::array<double,3> spin{};
+	double phase = 0, saved_phase = 0;
+	std::array<double,3> spin{}, saved_spin{};
 	std::string partial, pending_strike, deferred;
 	// Visual updates never commit a solver operation. Keep the original
 	// endpoint so a skipped release (even the first) needs no predecessor.
@@ -151,9 +151,13 @@ struct Stream {
 			const auto state = owner.snapshot();
 			const bool band = !owner.weather_digest().empty();
 			const bool transfer = policy!=Transfer::withdraw && state.guard!=stik::Step::accepted;
-			const bool displayed = transfer && policy==Transfer::crossing;
+			const bool articulated = transfer && policy==Transfer::articulated;
+			const bool displayed = articulated || (transfer && policy==Transfer::crossing);
 			const bool breakup = displayed || (transfer && policy==Transfer::breakup);
-			const char *header = displayed ? (band ? "STIKD9" : soft ? "STIKD8" : "STIKD7") :
+			const bool resume_pose = policy==Transfer::articulated && action=="restore" && !transfer;
+			const char *header = resume_pose ? (band ? "STIKW2" : soft ? "STIKS2" : "STIKG2") :
+				articulated ? (band ? "STIKDC" : soft ? "STIKDB" : "STIKDA") :
+				displayed ? (band ? "STIKD9" : soft ? "STIKD8" : "STIKD7") :
 				breakup ? (band ? "STIKD6" : soft ? "STIKD5" : "STIKD4") :
 				transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
 				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
@@ -195,10 +199,10 @@ struct Stream {
 				scalar(owner.steering());
 			}
 			scalar(phase);
-			for (double value : owner.model_cg()) scalar(value);
+			if (!articulated) for (double value : owner.model_cg()) scalar(value);
 			if (runway) {
 				if (!displayed) for (double value : spin) scalar(value);
-				for (double value : state.travel) scalar(value);
+				if (!articulated) for (double value : state.travel) scalar(value);
 				if (band) for (double value : owner.north_wind()) scalar(value);
 				if (transfer) {
 					for (int index : {3,4,5,10,11,12}) scalar(state.body[index]);
@@ -212,12 +216,23 @@ struct Stream {
 						scalar(hit.east);
 						scalar(hit.massKg);
 						scalar(hit.normalJ);
-						const auto payload = shadows::impact::pack({values.data(),count});
+						auto payload = shadows::impact::pack({values.data(),count});
+						std::string installation;
+						if (articulated) {
+							const auto angles = owner.angles();
+							const shadows::impact::Articulation pose{
+								float(angles[0]),float(angles[1]),float(angles[2]),float(angles[3]),
+								float(state.inputs[3]),float(owner.steering()),
+								float(spin[0]),float(spin[1]),float(spin[2]),
+								float(state.travel[0]),float(state.travel[1]),float(state.travel[2])};
+							payload = shadows::impact::packValues<float>(pose)+payload;
+							installation = shadows::impact::pack(owner.model_cg());
+						}
 						std::ostringstream endpoint;
 						endpoint << ' ' << hit.code() << ' ' << std::hex << state.strike_tick
 							<< " @" << payload;
 						if (displayed) endpoint << ' ' << shadows::impact::displayTag(header[5],run,branch,
-							operation,state.tick,kind[0],hit.code(),state.strike_tick,payload);
+							operation,state.tick,kind[0],hit.code(),state.strike_tick,installation+payload);
 						endpoint << '\n';
 						std::ostringstream key;
 						key << ' ' << run << ' ' << branch
@@ -354,6 +369,8 @@ struct Stream {
 			} else if (kind == "save" && end(row)) {
 				owner.save();
 				saved_release = aftermath.clock;
+				saved_phase = phase;
+				saved_spin = spin;
 				accepted = true;
 			} else if ((kind == "pause" || kind == "resume") && end(row)) {
 				owner.pause(kind == "pause");
@@ -376,8 +393,9 @@ struct Stream {
 		if (accepted && (publish || kind == "pause")) pilot_id = 0;
 		if (publish) {
 			++operation;
-			phase = 0;
-			spin.fill(0);
+			const bool resume_pose = kind=="restore" && policy==Transfer::articulated;
+			phase = resume_pose ? saved_phase : 0;
+			spin = resume_pose ? saved_spin : std::array<double,3>{};
 		}
 		receipt(id, accepted, publish, reason, kind.c_str(), &line, pending);
 		return true;
@@ -402,10 +420,11 @@ int main(int argc, char **argv) {
 		session.center();
 	}
 	const std::string_view option = argc>1 ? argv[1] : "";
-	if (option=="--impact" || option=="--breakup" || option=="--crossing") {
+	if (option=="--impact" || option=="--breakup" || option=="--crossing" || option=="--articulated") {
 		if (!runway || argc<3) return 2;
 		session.policy = option=="--impact" ? Transfer::impact :
-			option=="--breakup" ? Transfer::breakup : Transfer::crossing;
+			option=="--breakup" ? Transfer::breakup :
+			option=="--crossing" ? Transfer::crossing : Transfer::articulated;
 		--argc;
 		++argv;
 	}
