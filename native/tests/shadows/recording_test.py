@@ -3,9 +3,11 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
+from threading import Timer
 import time
 
 from flight import require
+from moving_session import drive
 from recover_journal import recover
 from replay_trace import identity, replay
 from weather import DIGEST as FINAL_WEATHER
@@ -42,10 +44,64 @@ def interrupted_impact(program, digest, root, profile, operation, parts):
     raise ValueError("corrupt fragment census accepted")
 
 
+def interrupted_restore(program, digest, root):
+    """Keep input open so the paused producer cannot drain on EOF."""
+    journal = root/"restore.journal"
+    args = [program,"--runway","--breakup","--journal",journal,"--timed-view"]
+    with TemporaryFile(mode="w+t") as trace, subprocess.Popen(
+            args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=trace,text=True) as owner:
+        deadline = Timer(25,owner.kill)
+        deadline.start()
+        try:
+            received,frames,saved,later = drive(owner,stop_at_restore=True)
+            while True:
+                data = journal.read_bytes()
+                count = data.count(b"STIKC1_ROW ")
+                seal = f" {b'10 redraw'.hex()}\nSTIKJ2_SYNC {count}\n".encode()
+                if data.endswith(seal):
+                    break
+                require(owner.poll() is None,"missing restored redraw seal")
+                time.sleep(.02)
+            require(owner.poll() is None,"producer ended before interruption")
+            owner.kill()
+            require(owner.wait(timeout=5)!=0,"unexpected clean restore exit")
+        finally:
+            deadline.cancel()
+            deadline.join()
+            if owner.poll() is None:
+                owner.kill()
+        trace.seek(0)
+        require("STIKC1_END" not in trace.read() and not owner.stdout.read() and
+                journal.read_bytes()==data,"unexpected footer, publication or tail")
+    require(len(frames)==6 and frames[-1].startswith(f"STIKV4 10 2 2 804 801 r{saved} ") and
+            later>saved,"missing restored wreck")
+    require(recover(program,digest,data,observed_through_seal=received)==(count,804,0),"wrong restored prefix")
+    earlier,_,ignored = recover(program,digest,data[:-1])
+    require(earlier<count and ignored>0,"accepted torn restore seal")
+    # A current endpoint cannot excuse an old branch in the middle of the stream.
+    samples = [line.rstrip("\n") for line in frames]
+    stale = samples[:4]+[samples[1],samples[-1]]
+    require(recover(program,digest,data,observed_through_seal=samples)==(count,804,0),"lost selected redraw")
+    corrupt = data.replace(b"STIKF1 804 0 0 3",b"STIKF1 804 0 0 1")
+    for raw,observed,reason in (
+            (data,stale,"lost, reordered or changed observed pose"),
+            (data,samples[:-1],"missing session boundary"),
+            (data[:-1],samples,"missing session boundary"),
+            (corrupt,samples,"different recovered decision, incident or state")):
+        try:
+            recover(program,digest,raw,observed_through_seal=observed)
+        except ValueError as error:
+            require(str(error)==reason,f"unexpected restore failure: {error}")
+            continue
+        raise ValueError("accepted stale pose, unsealed endpoint or corrupt restored roster")
+    print(f"PASS interrupted moving restore through operation 804, {count} decisions, frames {saved}/{later}")
+
+
 def main(program, root):
     digest = identity(program)
     interrupted_impact(program,digest,root,"--final-east",421,1)
     interrupted_impact(program,digest,root,"--runway",802,3)
+    interrupted_restore(program,digest,root)
     journal = root/"live.journal"
     args = [program,"--final-east","--journal",str(journal),"--timed-view"]
     with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as live:
