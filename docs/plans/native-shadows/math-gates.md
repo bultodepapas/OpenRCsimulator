@@ -16,6 +16,8 @@ Run the [CPU suite](../../../native/README.md#build-and-run) for all 17 rows. Th
 
 ## B · Establish the hard-shadow domain
 
+B1 and B2 have [procedural fitting and culling tests](../../../native/README.md#cascade-fitting). B3 includes [joint phases](../../../native/README.md#stik-phase-search), [device replay](../../../native/README.md#stik-phase-atlas) and [bounded CPU refinement](../../../native/README.md#bounded-gear-refinement). The [edge results](../../../native/README.md#nose-tire-edge-check) keep B3 open. A passing M07 vector alone cannot establish B4 on a moving aircraft.
+
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
 | B1 | World, 2.1–2.2 after A3 | Implement the [strict fit](math.md#coordinates-and-stable-bounds) in double. Compare corner mean and M02 only on eligible projections. Check every expanded corner and actual sample address after upload. Sweep FOV across the far-center transition. Reject a bucket that exposes a border on zoom. |

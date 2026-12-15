@@ -2,7 +2,7 @@
 
 **VQ-04b-S00–S12**, with UI, FW/TOD/SUN, L/LU/SC, CAM, GDU and vehicle owners. This guide owns shadow settings, caster/receiver boundaries and remaining qualification. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority; [graphics decisions](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) retain the consequential choices. Shadows consume presentation state and never change physical contacts, weather, the 240 Hz solver or flight-log identity.
 
-The **Native** option below uses the current engine. [Experimental ray tracing](optional-ray-tracing.md) has its own admission and preferences. The [standalone C++ plan](native-shadows/README.md) defines a future independent renderer. Run the [procedural CPU and Vulkan checks](../../native/README.md) separately from the flight package.
+The **Native** option below uses the current engine. [Experimental ray tracing](optional-ray-tracing.md) has its own admission and preferences. The [standalone C++ renderer](native-shadows/README.md) has a separate Stik flight diagnostic. Its [CPU, Vulkan and Metal checks](../../native/README.md) run outside the flight package.
 
 <a id="6-more-useful-settings"></a>
 <a id="7-candidate-quality-tiers-and-budgets"></a>

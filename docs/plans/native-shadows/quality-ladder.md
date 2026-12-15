@@ -2,7 +2,7 @@
 
 [VQ-04b-S00–S12](README.md) · [Production examples and measured CPU cases](../../research/native-shadows-2026-12-11/production-techniques.md) · [Allocation controls](qualification.md#budgets-to-test) · [Q41–Q45](qualification.md#optional-quality-experiments)
 
-**Decision on 13 December 2026.** Make a crisp short-range flight the first quality comparison after the split baseline. Preserve the moving aircraft, wheel contact, shelter and runway through a pan. Spend more only on a failure the pilot can see. These are experiment names for `shadow_lab`. Keep the persisted settings, [fallback policy](implementation.md#effective-routing), 30 delivery rows and current defaults.
+**Proposed quality trials.** The names below identify experiments only. Start with short range after [3.2a](work-packages.md#world-and-actor-depth). Preserve the moving aircraft, wheel contact, shelter and runway through a pan. The [current apron](../../../native/README.md#stik-split-control) uses fixed fade and identical grids. Keep the [fallback contract](implementation.md#effective-routing) separate from the simulator’s saved defaults.
 
 ## How the pilot sees a shadow
 

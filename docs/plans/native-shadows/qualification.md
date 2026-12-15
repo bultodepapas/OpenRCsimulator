@@ -66,14 +66,14 @@ These are **proposed lab rejection limits** for this plan. Freeze them or record
 
 ## Fixture register
 
-Track each result by `Q ID, subset, device, activity, profile, evidence, unresolved dependencies`. Earlier packets use the available subset only. Keep the full row open until all required cases run, including any platform-specific limitations. Missing evidence for a promised mode blocks its promotion.
+The table defines when each case can be attempted. See the [work packages](work-packages.md) for implemented subsets and [device tests](../../../native/render/device/device_tests.cmake) for executable modes. Track each result by `Q ID, subset, device, activity, profile, evidence, unresolved dependencies`. Earlier packets use the available subset only. Keep the full row open until all required cases run, including any platform-specific limitations. Missing evidence for a promised mode blocks its promotion.
 
 | Case | First executable subset | Earliest full evidence |
 | --- | --- | --- |
 | Q02 / Q18 / Q23 | 1.2 draws asymmetric orientation and handles startup failure. 1.3 adds single-slot depth and identity readback. | Q02 after packed transform and depth checks. Q18/Q23 in 5.3 with slot rotation, loss, recovery and the applicable memory path. |
 | Q03 / Q19 | 2.1 uses procedural heights. 3.1–3.2a use the Stik tape and a bounded field trial. | 4.1 field inventory and 5.1 live Stik, with actual transitions and the contact gate. |
 | Q06 / Q20 | Stik binding checks in 3.1 and two-view checks in 3.2. | Q06 after 3.3 per model and the Workshop integration in 5. Q20 after Extra shell, 4.5 rotorcraft and 5.1 live magnifier. |
-| Q13 / Q16 / Q17 / Q29 | 1a proves a single host handoff. 5.1 integrates the first flight. | Settings and preview checks in 5.2, per-family admission in 3–5 and actual crash, suspension, journal gap and replay tests on each relevant host. |
+| Q13 / Q16 / Q17 / Q29 | Test a single host handoff in 1a and the first integrated flight in 5.1. | Settings and preview checks in 5.2, per-family admission in 3–5 and actual crash, suspension, journal gap and replay tests on each relevant host. |
 
 Each row needs a deterministic native fixture, unmodified camera/pose tape, expected result and one deliberate failure. Then run equivalent live scenarios where applicable. The current [shadow tools](../../../tools/shadows/README.md) and activity tours are comparators for the old build. Their engine invocation is never required by the native lab.
 
