@@ -325,9 +325,9 @@ struct Output {
     UniqueSemaphore acquired;
     Format format = Format::eB8G8R8A8Unorm;
 
-    Output(PhysicalDevice gpu, Device device, SurfaceKHR surface, const Samples& capture) {
+    Output(PhysicalDevice gpu, Device device, SurfaceKHR surface, const Samples& capture, bool flightAudit) {
         ImageUsageFlags usage = ImageUsageFlagBits::eColorAttachment;
-        if (capture.audit()) usage |= ImageUsageFlagBits::eTransferSrc;
+        if (capture.audit() || flightAudit) usage |= ImageUsageFlagBits::eTransferSrc;
         if (!surface) {
             local.create(gpu,device,format,screen,usage);
             images.push_back(*local.image);
@@ -366,8 +366,14 @@ struct Drain {
     ~Drain() { (void)vkDeviceWaitIdle(device); }
 };
 
+enum class FlightOutput { checked, present, colorOnly, audit, auditDirect };
+
+bool directFlight(FlightOutput output) {
+    return output==FlightOutput::present || output==FlightOutput::colorOnly || output==FlightOutput::auditDirect;
+}
+
 void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
-         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false,
+         const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, FlightOutput flight = {},
          stik::PhaseAtlas *atlas = nullptr, stik::WreckTrial *wreck = nullptr, Samples capture = {}) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
@@ -378,7 +384,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool paired = mode=="apron-split";
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
-    const bool headless = capture.headless();
+    const bool direct = capture.direct() || directFlight(flight);
+    const bool flightAudit = flight==FlightOutput::audit || flight==FlightOutput::auditDirect;
+    const bool audit = capture.audit() || flightAudit;
+    const bool headless = capture.headless() || flightAudit || flight==FlightOutput::colorOnly;
     if (capture.buffered() && !headless)
         throw std::runtime_error("buffered timing requires --buffered-samples-offscreen");
     struct End {
@@ -482,7 +491,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const char *swapExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
     auto device = gpu.createDeviceUnique({{}, 1, &queueInfo, 0, nullptr, headless ? 0u : 1u, &swapExtension, nullptr, &features});
     auto queue = device->getQueue(family, 0);
-    Output output(gpu,*device,*surface,capture);
+    Output output(gpu,*device,*surface,capture,flightAudit);
+    if (headless && feed) std::cout << "target=1920x1080 window=0 format=bgra8-unorm\n";
     Target camera, record, diagnostics, map, actor;
     camera.create(gpu, *device, depth, screen);
     if (!direct) {
@@ -527,7 +537,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit";
     auto eye = pipeline(*device, *layout, output.format, Pass::Eye, fragment, model != nullptr, direct);
-    if (capture) {
+    if (capture || feed) {
         PhysicalDeviceIDProperties id;
         PhysicalDeviceDriverProperties driver;
         id.pNext = &driver;
@@ -542,7 +552,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         adapter += props.deviceName.data();
         adapter += "/";
         adapter.append(reinterpret_cast<const char*>(id.deviceUUID.data()),VK_UUID_SIZE);
-        capture.identify("vk",adapter,std::to_string(props.driverVersion)+"/"+driver.driverName.data()+
+        if (feed) {
+            std::cout << "flight_adapter=" << sha256({id.deviceUUID.data(),VK_UUID_SIZE})
+                      << " driver=" << props.driverVersion << '\n';
+        } else capture.identify("vk",adapter,std::to_string(props.driverVersion)+"/"+driver.driverName.data()+
                          "/"+driver.driverInfo.data(),shaderBundleSha256,fragment,tape,
                          output.format==Format::eB8G8R8A8Srgb ? "bgra8-srgb" : "bgra8-unorm",headless ? 0u : unsigned(output.images.size()));
     }
@@ -579,7 +592,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     constexpr DeviceSize colorBytes = screen.width*screen.height*4;
     UniqueDeviceMemory colorMemory;
     UniqueBuffer pixels;
-    if (capture.audit()) {
+    if (audit) {
         pixels = device->createBufferUnique({{},colorBytes,BufferUsageFlagBits::eTransferDst});
         colorMemory = allocate(gpu,*device,device->getBufferMemoryRequirements(*pixels),
                                MemoryPropertyFlagBits::eHostVisible | MemoryPropertyFlagBits::eHostCoherent);
@@ -605,6 +618,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const Frame empty{};
     const bool keyboard = feed && feed->controller().enabled();
     auto pump = [&] {
+        if (headless) return;
         glfwPollEvents();
         if (glfwWindowShouldClose(window.get())) throw std::runtime_error("window closed");
         if (keyboard) feed->controller().pollWindow();
@@ -779,7 +793,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
                     continue;
                 }
-                feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws);
+                feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0);
                 if (keyboard) {
                     feed->controller().pollWindow();
                     feed->controller().arm();
@@ -847,22 +861,26 @@ static int execute(int argc, char **argv) try {
         if (argc!=3 && !(argc==4 && fault=="frozen")) return 2;
         shadows::stik::Fixture model;
         shadows::stik::WreckTrial wreck(argv[1],model);
-        run({},mode,fault,&model,{},nullptr,false,nullptr,&wreck);
+        run({},mode,fault,&model,{},nullptr,{},nullptr,&wreck);
         return 0;
     }
     if (mode.starts_with("phase-")) {
         if (argc!=3 && !(argc==4 && (fault=="shift" || fault=="collapse"))) return 2;
         shadows::stik::Fixture model;
         shadows::stik::PhaseAtlas grid(argv[1],mode,model);
-        run({}, mode, fault, &model, {}, nullptr, false, &grid);
+        run({}, mode, fault, &model, {}, nullptr, {}, &grid);
         return 0;
     }
     const bool landing = mode == "landing";
     const bool pilot = option.starts_with("--pilot");
-    const bool direct = option=="--present" || pilot;
-    if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)) ||
+    const auto flight = option=="--present" || pilot ? FlightOutput::present :
+                        option=="--color-only" ? FlightOutput::colorOnly :
+                        option=="--audit-direct" ? FlightOutput::auditDirect :
+                        option=="--audit" ? FlightOutput::audit : FlightOutput::checked;
+    if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
                              (argc == 5 && pilot && *argv[4]))) {
-        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode),mode!="flight-launch");
+        const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
+        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),mode!="flight-launch");
         shadows::stik::Fixture model;
         if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);
@@ -870,7 +888,7 @@ static int execute(int argc, char **argv) try {
         std::filesystem::path directory(output);
         if (!directory.empty() && (!directory.is_absolute() || !std::filesystem::create_directory(directory)))
             throw std::runtime_error("expected fresh absolute frames directory");
-        run({}, mode, "", &model, directory, &feed, direct);
+        run({}, mode, "", &model, directory, &feed, flight);
         return 0;
     }
     const bool paired = mode=="apron-split";
@@ -899,7 +917,7 @@ static int execute(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north [--present or --frames=DIR]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
@@ -913,7 +931,7 @@ static int execute(int argc, char **argv) try {
     std::cout << "tape_sha256=" << digest << '\n';
     if (digest != tape_digest(mode))
         throw std::runtime_error("unexpected shelter fixture");
-    run(tape, mode, fault, nullptr, {}, nullptr, capture.direct(), nullptr, nullptr, capture);
+    run(tape, mode, fault, nullptr, {}, nullptr, {}, nullptr, nullptr, capture);
     return 0;
 } catch (const Unavailable &e) {
     std::cerr << "UNAVAILABLE " << e.what() << '\n';

@@ -13,7 +13,7 @@ from flight import direct_draws, require
 from incidents import outcomes
 from recover_journal import recover
 from replay_trace import identity, replay
-from window_pair import metal, render
+from window_pair import offscreen, render
 
 
 # Visible groups sampled from Wreck._process at 120 Hz on the runway C4 pair.
@@ -238,8 +238,9 @@ def cpu(program, reader, asset):
         live(program,Path(root))
 
 
-def check_pair(host, asset, device, option, frames, reuse, batches, view="flight"):
-    if device!="metal" and sys.platform!="linux":
+def check_pair(host, asset, device, option, frames, reuse, batches, view="flight", adapter=None):
+    private = device=="metal" or option=="--color-only"
+    if not private and sys.platform!="linux":
         for mode in ([],[option]):
             result = subprocess.run([host,asset,view,*mode],input="".join(frames),text=True,
                                     stderr=subprocess.STDOUT,stdout=subprocess.PIPE,timeout=50,check=True)
@@ -249,10 +250,10 @@ def check_pair(host, asset, device, option, frames, reuse, batches, view="flight
         return None
 
     def draw(direct):
-        if device=="metal":
-            return metal(host,asset,view,frames,direct,reuse,batches)
+        if private:
+            return offscreen(host,asset,view,frames,direct,device,reuse,batches,adapter)
         with TemporaryDirectory() as scratch:
-            return render(Path(scratch),host,asset,view,frames,[option] if direct else [],reuse,batches)
+            return render(Path(scratch),host,asset,view,frames,[option] if direct else [],reuse,batches,adapter)
 
     checked = draw(False)
     require(checked==draw(True), "checked and direct motion pixels diverged")

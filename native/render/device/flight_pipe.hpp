@@ -16,7 +16,7 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool direct, shadows;
+    const bool coalesce, shadows;
     unsigned depthSource = 0;
     char chunk[65536];
     std::istream input{this};
@@ -48,8 +48,8 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool present, bool enabled, bool motion = true)
-        : feed(path, northLight, enabled, motion), direct(present), shadows(enabled) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled, bool motion = true)
+        : feed(path, northLight, enabled, motion), coalesce(allowCoalescing), shadows(enabled) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
@@ -60,7 +60,7 @@ public:
 #endif
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
         pump = std::move(events);
-        if (direct) return feed.next(input, model, std::cout, [this] {
+        if (coalesce) return feed.next(input, model, std::cout, [this] {
             return std::string_view(gptr(),size_t(egptr()-gptr()));
         });
         return feed.next(input, model, std::cout);
@@ -72,7 +72,9 @@ public:
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
     // One completed slot, fixed light, pose-relative view and immutable targets.
     // Only identical holds preserve every depth input. The checked path always rewrites.
-    bool retainsDepth() const { return direct && depthSource && feed.reusesPose(); }
+    // Only rendered() can establish a direct depth source. A direct audit
+    // keeps this reuse rule even though it must consume every input.
+    bool retainsDepth() const { return depthSource && feed.reusesPose(); }
     void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
                   unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {
         const auto writes = !shadows || retainsDepth() ? 0u : ranges;

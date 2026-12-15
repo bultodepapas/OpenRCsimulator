@@ -104,6 +104,14 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_flight_input>")
         set_tests_properties(shadow_${SHADOW_DEVICE}_moving_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
         require_cases(shadow_${SHADOW_DEVICE}_moving_session)
+        if(SHADOW_DEVICE STREQUAL "vk")
+            add_test(NAME shadow_vk_moving_offscreen COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" vk --color-only "$<TARGET_FILE:shadow_flight_input>")
+            set_tests_properties(shadow_vk_moving_offscreen PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
+                ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+            require_cases(shadow_vk_moving_offscreen)
+        endif()
         add_test(NAME shadow_${SHADOW_DEVICE}_impact COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/impact.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
