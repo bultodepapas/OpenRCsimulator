@@ -35,6 +35,8 @@ def recover(program, digest, data, report=None):
     for line in regenerated:
         if line.startswith("STIKE1_ROW "):
             events.setdefault(line.split()[5],[]).append(line)
+        if line.startswith("STIKF1 "):
+            events.setdefault(line.split()[1],[]).append(line)
     states = iter(line for line in regenerated if line.startswith("STIKSTATE1 "))
     expected = []
     for line in regenerated:

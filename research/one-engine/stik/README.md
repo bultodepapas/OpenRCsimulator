@@ -70,7 +70,7 @@ The [keyboard flight window](../../../native/README.md#keyboard-flight-window) u
 
 ## Ordered incident history
 
-For a runway profile put `--incidents` after the optional `--keyboard` and before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
+For a runway profile put `--incidents` after optional `--keyboard` and [`--impact`](#first-impact-packet) and before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
 
 ```bash
 { for i in {1..419}; do echo "$i step 0 -0.29 0 0.2"; done; echo '420 reset'; } | \
@@ -84,15 +84,16 @@ Read these space-separated lines from stderr after shutdown alongside the ordina
 ```text
 STIKE1 profile installation count
 STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed remaining strike_tick guard point
+[STIKF1 operation cursor transferred_part fragments]
 STIKE1_END epoch run branch operation tick cursor remaining
 STIKSTATE1 operation tick guard point strike_tick pending_strike binary64_hex
-STIKC1 profile installation axes|keys count
+STIKC1 profile installation axes|keys|axes-impact|keys-impact count
 [STIKB1 ordinal]
 STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
 STIKC1_END count epoch operation cursor
 ```
 
-The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. A terminal stop withdraws the actor. When both roles leave together, blades then airframe is the adapter's ordinal convention for one atomic withdrawal. Both rows show the same final mask. Guards are `active`, `hull_contact` and `gear_limit`.
+The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. At a terminal stop the source loses its remaining parts together, blades first if present. Both rows show the final source mask. The default discards them. With `--impact`, each terminal `STIKE1_ROW` is followed by `STIKF1` with the same operation, cursor and removed part, plus the complete wreck mask. Restoring a stopped checkpoint installs that mask with cursor and transferred part zero. The `-impact` suffix in both `STIKC1` and `STIKJ1` selects this replay contract. Guards are `active`, `hull_contact` and `gear_limit`.
 
 Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
@@ -185,9 +186,21 @@ Each `input_ns` or `endpoint_ns` record carries request, run, branch, operation,
 
 Put `--runway` (north), `--runway-east` or `--runway-west` first, before any mode flag. The chosen heading remains fixed for launch and reset. This opts into calm air, a flat plane at zero, the stock three springs, the existing wheel and ground-effect laws and the legacy terminal hull. There are no scenery proxies, surface overrides, water or track. The profile uses the scripted FlightSession guard with manual restart. It does not qualify the player's soft contacts, propeller strikes, damage, terrain, weather or aftermath.
 
-The current physical endpoint commits before the next pilot request checks the hull and then the gear. At that boundary hull contact takes priority over excess spring travel. The next step is refused with `hull_contact` or `gear_limit`. Reset or restore a safe checkpoint to continue. A terminal endpoint or its restored checkpoint sends an STIKH1 hold instead of an intact pose. The status carries the common identity, guard, zero-based point index in the installed hull or gear, CG speed and tick sink rate in m/s. These values matched both reference crashes. A separate Linux live test stalled a 4,096-byte pipe for 3.6 seconds through the impact, received the hold while the clock was still running and recovered by reset. The latest complete status can supersede an earlier unread one. This channel cannot replay incidents.
+The current physical endpoint commits before the next pilot request checks the hull and then the gear. At that boundary hull contact takes priority over excess spring travel. The next step is refused with `hull_contact` or `gear_limit`. Reset or restore a safe checkpoint to continue. By default a terminal endpoint or its restored checkpoint sends an STIKH1 hold instead of an intact pose. The status carries the common identity, guard, zero-based point index in the installed hull or gear, CG speed and tick sink rate in m/s. These values matched both reference crashes. A separate Linux live test stalled a 4,096-byte pipe for 3.6 seconds through the impact, received the hold while the clock was still running and recovered by reset. The latest complete status can supersede an earlier unread one. This channel cannot replay incidents.
 
 STIKG1 adds three signed wheel phases and three nonnegative spring displacements to STIKA1, left, right and nose in each group. Phase uses the two endpoint speeds of each accepted tick, the installed radii and the signed trapezoid from [GroundGear](../../../app/render/ground_gear.gd). Restore resets phase and retains compression.
+
+### First impact packet
+
+Add `--impact` after the runway profile and optional `--keyboard`, before recording flags and the view mode. For example use `--final-east --impact --journal NEW_FILE --timed-view`. Only terminal output changes. This mode keeps the [first wreck pose](../../../native/README.md#first-impact-transfer) available for redraw after an explicit pause. Further steps are still refused. An active restore or reset permits flight again.
+
+```text
+STIKX1|STIKX2|STIKX3 input run branch operation tick step|restore guard point fragments cursor @payload [strike_tick]
+```
+
+Use X1 for rigid, X2 for soft and X3 for Club. X2 and X3 require a strike tick, zero for intact. The [codec](../../../native/presentation/include/stik_impact.hpp) uses padded Base64 over big-endian binary64 words. Read the 23 STIKG1 scalars, the two north winds for Club only, then body velocity (3 m/s components), body rates (3 rad/s components) and down displacement divided by the tick duration (m/s). The longest line uses 507 bytes including LF. A missed strike still leaves only the hub and stubs on the airframe. Restore resets wheel and propeller phases and installs the checkpoint census without repeating a detach.
+
+The [interruption check](../../../native/tests/shadows/recording_test.py) kills the clocked producer after synchronizing a broken and an intact impact in separate runs. It verifies the last accepted operation and the following refused step. A torn transfer recovers only the preceding seal. Changing a sealed fragment mask fails recovery.
 
 ### Atomic runway records
 

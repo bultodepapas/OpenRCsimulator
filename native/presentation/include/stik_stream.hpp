@@ -2,9 +2,19 @@
 #include "stik_fixture.hpp"
 #include <functional>
 #include <istream>
+#include <optional>
 #include <string_view>
 
 namespace shadows::stik {
+
+// All currently visible sections transfer to a single wreck at age zero.
+// Body axes and rates retain the accepted producer's convention.
+struct Impact {
+    unsigned point{}, fragments{}, cursor{};
+    bool gear{};
+    std::array<double,3> velocity{}, rates{};
+    double sink{};
+};
 
 // The first record fixes clear air (STIKA1), legacy (STIKG1) or soft
 // runway (STIKS1) or the Club crosswind (STIKW1). A strike changes ownership at the same physical tick.
@@ -14,6 +24,8 @@ class FlightInput {
     Asset asset;
     const bool northLight, shadows;
     bool runway = false, held = false;
+    std::optional<Impact> wreck;
+    std::optional<bool> brokenAtCheckpoint;
     bool soft = false;
     bool crosswind = false;
     struct Sites {
@@ -31,7 +43,8 @@ public:
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
-    bool withdrawn() const { return held; }
+    bool withdrawn() const { return held && !wreck; }
+    const std::optional<Impact>& impact() const { return wreck; }
     void report(std::ostream& output, unsigned stamp, bool compared = true) const;
 };
 

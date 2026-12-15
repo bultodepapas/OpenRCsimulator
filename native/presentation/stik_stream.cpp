@@ -1,4 +1,5 @@
 #include "stik_stream.hpp"
+#include "stik_impact.hpp"
 
 #include <bit>
 #include <charconv>
@@ -64,16 +65,17 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
     if (header == "STIKR1") {
-        require(operation && !held && id > request && r == run && b == branch && op == operation &&
+        require(operation && !withdrawn() && id > request && r == run && b == branch && op == operation &&
                 t == tick && (row >> std::ws).eof());
         request = id;
         redraw = true;
         continuous = false;
         return Record::pose;
     }
-    const bool band = header == "STIKW1" || header == "STIKH3";
-    const bool terminal = header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2";
+    const bool transfer = header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
+    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3";
+    const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
     require(!band || t <= 86400*240);
@@ -102,6 +104,23 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             require(kind == "reset" && r > run && b == 1 && !t && id > request);
         }
     }
+    std::optional<Impact> incoming;
+    std::array<double,shadows::impact::words(true)> endpoint;
+    std::span<const double> unread;
+    if (transfer) {
+        std::string cause, token;
+        require(operation && t && (kind=="step" || kind=="restore") && bool(row >> cause));
+        auto& hit = incoming.emplace();
+        hit.point = field<unsigned>(row);
+        hit.gear = cause=="gear_limit";
+        require(hit.gear ? hit.point<3 : cause=="hull_contact" && hit.point<26);
+        hit.fragments = field<unsigned>(row);
+        hit.cursor = field<unsigned>(row);
+        auto values = std::span(endpoint).first(shadows::impact::words(band));
+        require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
+                shadows::impact::unpack(std::string_view(token).substr(1),values));
+        unread = values;
+    }
     // The live runway producer can pack all binary64 scalars in one
     // token to keep the whole transaction within the POSIX atomic limit.
     std::string payload;
@@ -111,6 +130,12 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     }
     size_t cursor = 1;
     auto real = [&] {
+        if (transfer) {
+            require(!unread.empty());
+            const double value = unread.front();
+            unread = unread.subspan(1);
+            return value;
+        }
         if (payload.empty()) return field<double>(row);
         require(cursor+16<=payload.size());
         const auto* word = payload.data()+cursor;
@@ -138,15 +163,20 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = kind == "step" || kind == "strike";
         runway = flat;
         held = terminal;
+        wreck = incoming;
         model.shadows = shadows;
-        model.withdrawn = terminal;
+        model.withdrawn = withdrawn();
+        if (!same) {
+            if (kind=="restore" || b==1 || !strike || kind=="strike") brokenAtCheckpoint = kind=="restore" && strike;
+            else brokenAtCheckpoint.reset(); // A restored, already broken pose could have been dropped.
+        }
         request = id;
         run = r;
         branch = b;
         tick = t;
         operation = op;
     };
-    if (terminal) {
+    if (terminal && !transfer) {
         std::string cause;
         require(operation && t && (kind == "step" || kind == "restore") && bool(row >> cause));
         const auto point = field<unsigned>(row);
@@ -177,9 +207,10 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     const double w = real(), x = real(), y = real(), z = real();
     require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
     Pose pose;
+    pose.impact = transfer;
     std::uint64_t strikeTick = 0;
     auto control = [&] {
-        if (payload.empty()) return field<float>(row);
+        if (payload.empty() && !transfer) return field<float>(row);
         const auto value = real();
         require(std::abs(value)<100);
         return float(value);
@@ -199,11 +230,15 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || kind == "strike" || spin == 0));
             angle = float(spin);
         }
-        for (auto& distance : pose.compression) {
+        unsigned firstOvertravel = 3;
+        for (unsigned i=0; i<pose.compression.size(); ++i) {
             const double travel = real();
             // Club adds at most 7 mm of relief to the stock gear reach.
-            require(travel >= 0 && travel <= .12 && (altitude <= (band ? .358 : .351) || travel == 0));
-            distance = float(travel);
+            const double reach = band ? .358 : .351;
+            require(travel >= 0 && (transfer ? (travel==0 || altitude+travel<=reach) :
+                    travel<=.12 && (altitude<=reach || travel==0)));
+            if (travel>.12 && firstOvertravel==3) firstOvertravel=i;
+            pose.compression[i] = float(travel);
         }
         if (band) {
             require(std::abs(north)<=10000 && std::abs(east)<=10000);
@@ -211,9 +246,25 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             observed.mast = real();
             require(std::abs(observed.aircraft)<=5 && std::abs(observed.mast)<=5);
         }
+        if (incoming) {
+            if (incoming->gear) require(incoming->point==firstOvertravel);
+            for (auto& v : incoming->velocity) v = real();
+            for (auto& v : incoming->rates) v = real();
+            incoming->sink = real();
+            require(unread.empty() && std::isfinite(std::hypot(incoming->velocity[0],
+                    incoming->velocity[1],incoming->velocity[2])));
+        }
         if (flexible) {
             strikeTick = readStrike();
             pose.broken = strikeTick != 0;
+        }
+        if (incoming) {
+            require(incoming->fragments==(pose.broken ? 1u : 3u));
+            if (kind=="restore") require(incoming->cursor==0);
+            else if (!pose.broken || b==1) require(incoming->cursor==2);
+            else if (same && brokenAtCheckpoint)
+                require(incoming->cursor==(*brokenAtCheckpoint ? 1u : 2u));
+            else require(incoming->cursor==1 || incoming->cursor==2);
         }
         if (band && !operation) {
             std::string digest;
@@ -232,7 +283,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     pose.up = {float(matrix[1][0]),float(matrix[1][1]),float(matrix[1][2])};
     // Consume only consecutive steps of one held command. Each record still
     // passes admission. Only the last builds vertices and commits its cursor.
-    if (buffered && same && kind=="step" && strikeTick==strike) {
+    if (buffered && !terminal && same && kind=="step" && strikeTick==strike) {
         const auto bytes = buffered();
         const auto newline = bytes.find('\n');
         if (newline<1023 && op<UINT64_MAX) {
@@ -279,7 +330,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         model.previous = model.current;
         model.current = *current;
     }
-    model.soft = soft = flexible;
+    soft = flexible;
+    model.allowsGroundIntersection = flexible || transfer;
     crosswind = band;
     sites = observed;
     if (band) model.club = {north,east,northLight ? Fixture::Club::North : Fixture::Club::East};
@@ -293,7 +345,11 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
     output << (compared ? "verified=" : "rendered=") << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick;
     if (soft) output << " strike=" << strike;
-    if (held) output << " roster=withdrawn";
+    if (wreck) {
+        output << " roster=wreck fragments=" << wreck->fragments << " cursor=" << wreck->cursor
+               << " cause=" << (wreck->gear ? "gear_limit" : "hull_contact") << " point=" << wreck->point;
+    }
+    if (withdrawn()) output << " roster=withdrawn";
     else if (crosswind) {
         std::ostringstream sample;
         sample << std::setprecision(17) << " weather_v3=" << bandDigest << " epoch_s=0 hz=240 weather_s="

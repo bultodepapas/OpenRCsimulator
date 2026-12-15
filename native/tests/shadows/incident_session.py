@@ -13,15 +13,17 @@ from replay_trace import identity, replay
 from window_resume import presentation_times
 
 
-def main(producer, host, asset, device, option):
+def main(producer, host, asset, device, option, *, impact=False):
     require((device=="metal" and option in ("--color-only","--resume-window")) or
             (device=="vk" and option=="--present"), "invalid device and display request")
     digest = identity(producer)
+    mode = ["--impact"] if impact else []
+    restore = 10 if impact else 9
     env = os.environ.copy()
     if device=="metal":
         env["MTL_DEBUG_LAYER"] = "1"
     with TemporaryDirectory() as directory, TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
-            subprocess.Popen([producer,"--final-east","--journal",str(Path(directory)/"flight"),"--timed-view"],
+            subprocess.Popen([producer,"--final-east",*mode,"--journal",str(Path(directory)/"flight"),"--timed-view"],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=trace, text=True) as owner, \
             subprocess.Popen([host,asset,"flight-low-north",option], env=env, stdin=subprocess.PIPE,
                              stdout=report, stderr=subprocess.STDOUT, text=True) as viewer:
@@ -44,12 +46,14 @@ def main(producer, host, asset, device, option):
             for line in owner.stdout:
                 if line.startswith("STIKR1 ") or line.split()[4]=="416":
                     relay(line)
-                if line.startswith("STIKH3 "):
+                if line.startswith("STIKX3 " if impact else "STIKH3 "):
                     relay(line)
                     break
             else:
                 raise ValueError("missing terminal notice")
-            owner.stdin.write("7 step 0 0 0 0\n8 redraw\n9 restore\n10 redraw\n11 reset\n")
+            owner.stdin.write("7 step 0 0 0 0\n")
+            owner.stdin.write("8 pause\n9 redraw\n" if impact else "8 redraw\n")
+            owner.stdin.write(f"{restore} restore\n{restore+1} redraw\n{restore+2} reset\n")
             owner.stdin.close()
             for line in owner.stdout:
                 relay(line)
@@ -67,25 +71,30 @@ def main(producer, host, asset, device, option):
         journal = (Path(directory)/"flight").read_bytes()
     history = outcomes(log)
     require(recover(producer,digest,journal,log)==(len(history),423,0), "incomplete connected journal")
-    require(len(replay(producer,digest,log,observed))==425, "incomplete connected replay")
+    require(len(replay(producer,digest,log,observed))==425+impact, "incomplete connected replay")
     commands = [r for r in history if r[3]=="command"]
-    require([int(r[2]) for r in commands]==list(range(1,12)) and
+    stop = ["accepted","redraw"] if impact else ["redraw_unavailable"]
+    require([int(r[2]) for r in commands]==list(range(1,restore+3)) and
             [r[4] for r in commands]==["invalid","accepted","accepted","redraw","accepted","commit",
-                                       "hull_contact","redraw_unavailable","commit","redraw","commit"],
+                                       "hull_contact",*stop,"commit","redraw","commit"],
             "wrong ordered decisions")
+    require([r for r in log.splitlines() if r.startswith("STIKF1 ")]==
+            (["STIKF1 421 2 1 1"] if impact else []), "incorrect wreck transfer count")
     require(records(log)==["STIKE1 --final-east 1 5", START,
             "STIKE1_ROW 6 1 1 1 417 415 strike 1 0 2 1 415 active 0",
             "STIKE1_ROW 6 1 1 1 421 419 step 2 0 1 0 415 hull_contact 24",
-            "STIKE1_ROW 9 2 1 2 422 0 restore 0 0 0 3 0 active 0",
-            "STIKE1_ROW 11 3 2 1 423 0 reset 0 0 0 3 0 active 0",
+            f"STIKE1_ROW {restore} 2 1 2 422 0 restore 0 0 0 3 0 active 0",
+            f"STIKE1_ROW {restore+2} 3 2 1 423 0 reset 0 0 0 3 0 active 0",
             "STIKE1_END 3 2 1 423 0 0 3"], "wrong ownership history")
     commits = [r[2:3]+r[6:10] for r in history if r[4]=="commit"]
     endpoints = [line.split()[1:6] for line in log.splitlines() if line.startswith("endpoint_ns ")]
     require(len(commits)==423 and endpoints==commits, "wrong sealed endpoint times")
     expected = [commits[0], ["4","1","1","1","0"], commits[415], commits[420], commits[421],
-                ["10","1","2","422","0"], commits[422]]
+                [str(restore+1),"1","2","422","0"], commits[422]]
+    if impact:
+        expected.insert(4,["9","1","1","421","419"])
     require(selected==expected, "missing intact, terminal or recovery pose")
-    require("PASS 7 submissions" in text and not re.search(
+    require(f"PASS {len(expected)} submissions" in text and not re.search(
         "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug",text), "device failure")
     marker = "Metal API Validation Enabled" if device=="metal" else "Khronos validation active with synchronization"
     require(marker in text, "missing device validation")
@@ -94,15 +103,21 @@ def main(producer, host, asset, device, option):
     elif device=="metal":
         require("window=0" in text and "offscreen, display unmeasured" in text and
                 "presented=" not in text, "unexpected offscreen feedback")
-    direct_draws(text.splitlines(), [False,True,False,False,False,True,False], ground=True, withdrawn=(4,))
+    direct_draws(text.splitlines(), [key[0] in ("4",str(restore+1)) or (impact and key[0]=="9")
+                                     for key in expected], ground=True, withdrawn=() if impact else (4,))
     seen = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
             if line.startswith("rendered=")]
     require(len(seen)==len(expected), "unexpected frame count")
     for stamp,(frame,key) in enumerate(zip(seen,expected),1):
+        stopped = key[3]=="421"
         require(int(frame["rendered"])==stamp and
                 [frame[k] for k in ("input","run","branch","operation","tick")]==key and
-                frame["strike"]==("415" if stamp==4 else "0") and
-                (frame.get("roster")=="withdrawn")==(stamp==4), "wrong submission identity or ownership")
+                frame["strike"]==("415" if stopped else "0") and
+                frame.get("roster")==(("wreck" if impact else "withdrawn") if stopped else None),
+                "wrong submission identity or ownership")
+        if impact and stopped:
+            require(frame["fragments"]=="1" and frame["cursor"]=="2" and frame["point"]=="24" and
+                    frame["cause"]=="hull_contact", "stale wreck census")
 
 
 if __name__=="__main__":

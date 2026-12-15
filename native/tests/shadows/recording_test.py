@@ -10,8 +10,41 @@ from recover_journal import recover
 from replay_trace import identity, replay
 
 
+def interrupted_impact(program, digest, root, profile, operation, parts):
+    journal = root/(profile+".journal")
+    args = [program,profile,"--impact","--journal",str(journal),"--timed-view"]
+    decisions = operation+1  # The next held step is refused at the guard.
+    seal = f"STIKJ1_SYNC {decisions}\n".encode()
+    with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as child:
+        try:
+            require(child.stdout.readline().endswith(b"\n"), "missing launch")
+            child.stdin.write(b"1 step 0 -0.29 0 0.2\n")
+            child.stdin.flush()
+            deadline = time.monotonic()+12
+            while not journal.read_bytes().endswith(seal):
+                require(child.poll() is None and time.monotonic()<deadline, "missing impact seal")
+                time.sleep(.02)
+        finally:
+            child.kill()
+        _,err = child.communicate(timeout=5)
+        require(child.returncode and b"STIKC1_END" not in err, "unexpected clean impact exit")
+    data = journal.read_bytes()
+    marker = f"STIKF1 {operation} 2 1 {parts}".encode()
+    require(data.count(marker)==1 and recover(program,digest,data)==(decisions,operation,0),
+            "lost impact census")
+    count,last,tail = recover(program,digest,data[:data.index(marker)+len(marker)-1])
+    require(count<operation and last<operation and tail>0, "partial transfer accepted")
+    try:
+        recover(program,digest,data.replace(marker,marker[:-1]+b"0"))
+    except ValueError:
+        return
+    raise ValueError("corrupt fragment census accepted")
+
+
 def main(program, root):
     digest = identity(program)
+    interrupted_impact(program,digest,root,"--final-east",421,1)
+    interrupted_impact(program,digest,root,"--runway",802,3)
     journal = root/"live.journal"
     args = [program,"--final-east","--journal",str(journal),"--timed-view"]
     with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as live:

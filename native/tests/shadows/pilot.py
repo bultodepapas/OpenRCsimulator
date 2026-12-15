@@ -38,7 +38,7 @@ def exercise(host, model, producer, xdo):
                         return row
                 raise TimeoutError(pattern)
 
-            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-trace="+str(producer)],
+            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-impact-trace="+str(producer)],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, env=env) as viewer:
                 def drain():
@@ -83,6 +83,7 @@ def exercise(host, model, producer, xdo):
                     [r[2] for r in records] == expected and
                     all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
             history = outcomes(text)
+            require("STIKC1 --final-east 1 keys-impact " in text, "wrong pilot transfer policy")
             commands = [row for row in history if row[3]=="command"]
             require([bytes.fromhex(row[-1]).decode() for row in commands]==
                     [f"{i} {key}" for i,key in enumerate(expected,1)] and

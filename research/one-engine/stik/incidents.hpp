@@ -25,7 +25,7 @@ class Incidents {
 	static constexpr size_t capacity = 256;
 	struct Entry {
 		Key key;
-		Id input, epoch, cursor, ordinal, removed, remaining, strike, point;
+		Id input, epoch, cursor, ordinal, removed, remaining, fragments, strike, point;
 		Step guard;
 	};
 	// One row per command, plus initialization, interventions and each
@@ -57,6 +57,7 @@ class Incidents {
 	std::optional<Reader> reader;
 	std::vector<Entry> rows;
 	Id live = 0;
+	const bool transfer;
 	Key last{};
 	bool failed = false;
 
@@ -78,6 +79,9 @@ class Incidents {
 			<< r.cursor << ' ' << r.ordinal << ' ' << r.removed << ' ' << r.remaining << ' ' << r.strike
 			<< ' ' << (r.guard==Step::accepted ? "active" :
 				r.guard==Step::gear_limit ? "gear_limit" : "hull_contact") << ' ' << r.point << '\n';
+		if (r.fragments)
+			out << "STIKF1 " << r.key.operation << ' ' << r.cursor << ' ' << r.removed
+				<< ' ' << r.fragments << '\n';
 	}
 
 	// Encode each field explicitly. Preserve signed zero and omit padding.
@@ -116,7 +120,12 @@ class Incidents {
 	}
 
 public:
-	Incidents() : outcomes(limit), states(limit), rows(capacity) {}
+	explicit Incidents(bool impact) : outcomes(limit), states(limit), rows(capacity), transfer(impact) {}
+
+	const char *controls(bool keyboard) const {
+		if (keyboard) return transfer ? "keys-impact" : "keys";
+		return transfer ? "axes-impact" : "axes";
+	}
 
 	// Single reader, append-only. Storage never moves while the clock runs.
 	size_t available() const { return published.load(std::memory_order_acquire); }
@@ -169,22 +178,25 @@ public:
 			kind=="restore" ? Kind::restore : kind=="strike" ? Kind::intervention : Kind::step;
 		const Key key{1,run,branch,state.tick,operation,change};
 		const bool held = state.guard != Step::accepted;
-		const Id remaining = held ? 0 : state.strike_tick ? airframe : airframe|blades;
+		const Id present = state.strike_tick ? airframe : airframe|blades;
+		const Id remaining = held ? 0 : present;
+		const Id fragments = held && transfer ? present : 0;
 		auto append = [&](Id cursor, Id ordinal, Id part) {
 			if (events==capacity) return false;
-			rows[events++] = {key,id,journal.epoch(),cursor,ordinal,part,remaining,state.strike_tick,
+			rows[events++] = {key,id,journal.epoch(),cursor,ordinal,part,remaining,fragments,state.strike_tick,
 				held ? state.point : 0,state.guard};
 			return true;
 		};
 		if (change!=Kind::step && change!=Kind::intervention) {
-			if (journal.checkpoint(true,key,{remaining,0})!=Result::accepted) { failed=true; return; }
+			if (journal.checkpoint(true,key,{remaining,fragments})!=Result::accepted) { failed=true; return; }
 			reader.emplace(journal);
 			failed = !append(0,0,0);
 		} else {
 			Incident events[2];
 			size_t count=0;
 			for (Id part : {blades,airframe})
-				if ((live & part) && !(remaining & part)) events[count++]={Change::remove,part};
+				if ((live & part) && !(remaining & part))
+					events[count++]={(fragments & part) ? Change::detach : Change::remove,part};
 			if (!reader || (remaining & ~live) || journal.commit(true,key,{events,count})!=Result::accepted) {
 				failed=true;
 				return;
@@ -219,7 +231,7 @@ public:
 		out << "STIKE1_END " << journal.epoch() << ' ' << last.run << ' ' << last.branch << ' '
 			<< last.operation << ' ' << last.tick << ' ' << reader->receipt.cursor() << ' ' << live << '\n';
 		for (size_t i=0; i<commits; ++i) state_line(out,i+1,states[i]);
-		out << "STIKC1 " << profile << ' ' << last.installation << (keyboard ? " keys " : " axes ")
+		out << "STIKC1 " << profile << ' ' << last.installation << ' ' << controls(keyboard) << ' '
 			<< decisions << '\n';
 		for (size_t i=0; i<decisions; ++i) decision_line(out,i+1,outcomes[i]);
 		out << "STIKC1_END " << decisions << ' ' << journal.epoch() << ' ' << last.operation

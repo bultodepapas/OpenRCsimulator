@@ -1,5 +1,6 @@
 #include "airborne.hpp"
 #include "incidents.hpp"
+#include "stik_impact.hpp"
 #include <memory>
 
 #include <bit>
@@ -52,6 +53,8 @@ struct Stream {
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	bool keyboard = false;
+	bool impact = false;
+	bool struck_in_branch = false;
 	bool window_input = false;
 	unsigned held_keys = 0;
 	stik::Inputs sticks{};
@@ -90,13 +93,15 @@ struct Stream {
 
 	void receipt(uint64_t id, bool accepted, bool publish, const char *reason = "invalid",
 			const char *kind = "initialize", const std::string *request = nullptr, bool pending = false) {
+		const auto action = std::string_view(kind);
+		if (publish && (action=="reset" || action=="restore")) struck_in_branch = false;
+		if (publish && action=="strike") struck_in_branch = true;
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled && publish)
 			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, std::string_view(kind) == "step");
 #endif
 		if (incidents) {
 			if (publish) incidents->observe(id,run,branch,operation,kind,owner.snapshot());
-			const auto action = std::string_view(kind);
 			const char *source = action=="initialize" ? "initialize" : action=="strike" ? "strike" : "held";
 			incidents->outcome(id,request,source,!accepted ? reason : publish ? "commit" : "accepted",pending);
 		}
@@ -107,13 +112,13 @@ struct Stream {
 				pending_strike.clear();
 			const auto state = owner.snapshot();
 			const bool band = !owner.weather_digest().empty();
-			const char *header = state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
+			const bool transfer = impact && state.guard!=stik::Step::accepted;
+			const char *header = transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
+				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
 			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
 				<< state.tick << ' ' << kind;
-			// A held endpoint has no intact pose. Report FlightSession's CG
-			// speed and tick sink rate, never a guessed wheel impact velocity.
-			if (state.guard != stik::Step::accepted) {
+			if (!transfer && state.guard != stik::Step::accepted) {
 				const auto &s = state.body;
 				row << (state.guard == stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
 					<< state.point << ' ' << std::sqrt(s[3]*s[3]+s[4]*s[4]+s[5]*s[5])
@@ -126,10 +131,13 @@ struct Stream {
 			// A single atomic POSIX write must fit even a 512-byte pipe.
 			// Keep the identity readable and encode the 23 or 25 runway scalars
 			// as fixed-width, most-significant-digit-first binary64 words.
-			const bool packed = (live || replay) && runway;
+			std::array<double,shadows::impact::words(true)> values;
+			size_t count = 0;
+			const bool packed = !transfer && (live || replay) && runway;
 			if (packed) row << " @" << std::hex << std::setfill('0');
 			auto scalar = [&](double value) {
-				if (packed) row << std::setw(16) << std::bit_cast<uint64_t>(value);
+				if (transfer) values.at(count++) = value;
+				else if (packed) row << std::setw(16) << std::bit_cast<uint64_t>(value);
 				else row << ' ' << value;
 			};
 			for (int index : {0,1,2,6,7,8,9}) scalar(state.body[index]);
@@ -142,6 +150,16 @@ struct Stream {
 				for (double value : spin) scalar(value);
 				for (double value : state.travel) scalar(value);
 				if (band) for (double value : owner.north_wind()) scalar(value);
+				if (transfer) {
+					for (int index : {3,4,5,10,11,12}) scalar(state.body[index]);
+					scalar((state.body[2]-state.previous[2])/(1.0/240));
+					// Restoring a checkpoint installs its census at cursor zero.
+					const unsigned fragments = state.strike_tick ? 1 : 3;
+					const unsigned cursor = action=="restore" ? 0 : std::popcount(fragments)+struck_in_branch;
+					row << (state.guard==stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
+						<< state.point << ' ' << fragments << ' ' << cursor << " @"
+						<< shadows::impact::pack({values.data(),count});
+				}
 				if (soft) row << std::dec << ' ' << state.strike_tick;
 				if (band && !id) row << ' ' << owner.weather_digest() << " 0 240";
 			}
@@ -245,7 +263,7 @@ struct Stream {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
 				pending = recorded_pending || !partial.empty() || !deferred.empty() || !pending_strike.empty();
-				if (owner.can_redraw() && !pending && telemetry_ok) {
+				if (owner.can_redraw(impact) && !pending && telemetry_ok) {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
@@ -302,6 +320,12 @@ int main(int argc, char **argv) {
 		session.keyboard = true;
 		session.center();
 	}
+	if (argc > 1 && std::string_view(argv[1]) == "--impact") {
+		if (!runway || argc<3) return 2;
+		session.impact = true;
+		--argc;
+		++argv;
+	}
 	const char *recording = nullptr;
 	if (argc > 1 && std::string_view(argv[1]) == "--journal") {
 		if (!runway || argc!=4) return 2;
@@ -310,16 +334,17 @@ int main(int argc, char **argv) {
 		recording = argv[2];
 		argc -= 2;
 		argv += 2;
-		session.incidents = std::make_unique<stik::Incidents>();
+		session.incidents = std::make_unique<stik::Incidents>(session.impact);
 	} else if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
 		if (!runway || argc!=3 || std::string_view(argv[2])=="--live") return 2;
 		--argc;
 		++argv;
-		session.incidents = std::make_unique<stik::Incidents>();
+		session.incidents = std::make_unique<stik::Incidents>(session.impact);
 	}
 	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
+	if (session.impact && (mode.empty() || mode=="--live")) return 2;
 	session.replay = mode == "--replay-view";
 	if (session.replay && !session.incidents) return 2;
 	session.view = mode == "--view" || mode == "--live-view" || session.replay;

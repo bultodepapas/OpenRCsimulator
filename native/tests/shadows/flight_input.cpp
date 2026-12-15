@@ -1,4 +1,5 @@
 #include "stik_stream.hpp"
+#include "stik_impact.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -48,6 +49,73 @@ void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     require(rejected && model.current==current && model.previous==previous &&
             original == model.frames && indices == model.indices &&
             altitude == model.altitude && before.str() == after.str());
+}
+
+void transfer(const char* path) {
+    std::array<double,32> band{};
+    auto encoded = shadows::impact::pack(band);
+    require(encoded.ends_with("==") && shadows::impact::unpack(encoded,band));
+    encoded.back()='A';
+    require(!shadows::impact::unpack(encoded,band));
+    encoded.back()='=';
+    encoded[encoded.size()-3]='B';
+    require(!shadows::impact::unpack(encoded,band)); // nonzero padding bits
+    FlightInput feed(path);
+    Fixture model;
+    const auto body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 ";
+    const auto start = "STIKS1 0 1 1 1 0 initialize"+body+"0\n";
+    require(deliver(feed,model,start));
+    const auto initial = model.frames;
+    // Independent of the last delivered pose. Contact can push a spring
+    // beyond the airborne 120 mm limit. Keep the actual endpoint.
+    std::array<double,30> values{0,0,-.20,1,0,0,0, 0,0,7,0,.2,0,1.5, 0,0,0,
+                                 .1,.2,.3,0,0,.14, 12,2,-1,3,4,5,7};
+    const auto packet = [&](std::string prefix) {
+        return prefix+" @"+shadows::impact::pack(values)+" 1\n";
+    };
+    const std::string prefix = "STIKX2 1 1 1 4 2 step hull_contact 24 1 2";
+    const auto hit = packet(prefix);
+    reject(feed,model,packet("STIKX2 1 1 1 4 2 step hull_contact 24 3 2"));
+    reject(feed,model,packet("STIKX2 1 1 1 4 2 step hull_contact 24 1 1"));
+    reject(feed,model,packet("STIKX2 1 1 1 4 2 step gear_limit 3 1 2"));
+    reject(feed,model,packet("STIKX2 1 1 1 4 2 step gear_limit 0 1 2"));
+    reject(feed,model,hit.substr(0,hit.size()-5)+" 1\n");
+    reject(feed,model,hit.substr(0,hit.size()-4)+"! 1\n");
+    reject(feed,model,std::string(160,' ')+hit);
+    values[22]=.4;
+    reject(feed,model,packet(prefix));
+    values[22]=.14;
+    values[29]=NAN;
+    reject(feed,model,packet(prefix));
+    values[29]=7;
+    require(deliver(feed,model,hit) && feed.impact() && !feed.withdrawn());
+    const auto& wreck = *feed.impact();
+    require(!wreck.gear && wreck.point==24 && wreck.fragments==1 && wreck.cursor==2 &&
+            wreck.velocity==std::array<double,3>{12,2,-1} && wreck.rates==std::array<double,3>{3,4,5} &&
+            wreck.sink==7 && model.altitude==.20f && model.surfaces.size()==136);
+    Asset reference(path);
+    Pose pose;
+    pose.broken = pose.impact = true;
+    pose.degrees[2]=7;
+    pose.throttle=.2f;
+    pose.propeller=1.5f;
+    pose.wheelAngle={.1f,.2f,.3f};
+    pose.compression[2]=.14f;
+    std::vector<Vertex> points;
+    reference.positions(pose,points);
+    require(model.frames.at(0)==points);
+    reject(feed,model,hit);
+    reject(feed,model,"STIKS1 2 1 1 5 3 step"+body+"1\n");
+    require(deliver(feed,model,"STIKR1 2 1 1 4 2\n") && model.frames.front()==points);
+    require(deliver(feed,model,"STIKS1 3 2 1 5 0 reset"+body+"0\n"));
+    require(!feed.impact() && model.frames==initial && model.surfaces.size()==135);
+    reject(feed,model,hit);
+    values[13]=values[17]=values[18]=values[19]=0;
+    require(deliver(feed,model,packet("STIKX2 4 2 2 6 2 restore gear_limit 2 1 0")));
+    require(feed.impact()->gear && feed.impact()->cursor==0 && model.surfaces.size()==136);
+    require(deliver(feed,model,"STIKS1 5 2 3 7 1 restore"+body+"1\n"));
+    reject(feed,model,packet("STIKX2 6 2 3 8 2 step gear_limit 2 1 2"));
+    require(deliver(feed,model,packet("STIKX2 6 2 3 8 2 step gear_limit 2 1 1")));
 }
 
 void backlog(const char* path) {
@@ -207,6 +275,7 @@ int main(int argc, char** argv) try {
     require(argc == 2);
     backlog(argv[1]);
     cameraOnly(argv[1]);
+    transfer(argv[1]);
     crosswind(argv[1]);
     damageBacklog(argv[1]);
     FlightInput feed(argv[1]);
