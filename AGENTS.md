@@ -33,20 +33,22 @@ Use codebase-memory-mcp when available: `search_graph`, `trace_path`, `get_code_
 
 ## Tools
 
-- Choose the skill by the requested result. Load the matching entry directly.
+Open the skill for the requested result. Check the [tool index](docs/tools/README.md) before writing a probe.
 
-  | Task | Skill |
-  | --- | --- |
-  | Run a repeatable vehicle scenario, mixed campaign or performance tour, or explain a saved God Test result | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
-  | Drive a simulator session through the debug bridge, inspect live state or reproduce an interactive issue | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
-  | Choose a repository check, collect a physics trace, run a flight-test card, capture a scene or inspect compiler diagnostics | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
+| Task | Entry point |
+| --- | --- |
+| Checks, traces, flight cards, captures or compiler diagnostics | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
+| Interactive debugging or live simulator state | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
+| Repeatable scenarios, performance tours or saved reports | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
+| Stock paints, liveries or material finishes | [openrc-skins](.agents/skills/openrc-skins/SKILL.md) |
+| Blender assets, bridge or export | [openrc-blender](.agents/skills/openrc-blender/SKILL.md) before any pack skill |
+| Release preparation, resumption, monitoring or publication | [openrc-release](.agents/skills/openrc-release/SKILL.md) |
+| Trailer production or CodeRabbit review | [Trailer skills](tools/trailer/README.md) · [CodeRabbit by client](docs/TOOLS.md#local-cli-and-agents) |
 
-- Reuse the [tool index](docs/tools/README.md) before writing an ad-hoc probe.
-- Before tests, builds or benchmarks, [choose a host and SSH route](docs/tools/test-hosts.md). Pin the pool `host` when automatic placement could use a restricted machine. **Megatrón** is a last resort for light checks only. Never benchmark or run heavy jobs there. Prefer **Ángela** for M1 work. If other suitable hosts are busy, ask before using **Ángel** for a background job, give its estimated duration and keep the owner's screen free.
-- Use the configured [test pool](tools/testqueue/README.md) for compatible independent headless GDScript checks: `sim_test_run` by default (launch and wait in one call), or `sim_test_launch` + `sim_test_status` for detached batches; retain the request ID for `sim_test_recover`. `sim_fleet` shows host availability. Use its CLI if MCP is unavailable. Reconcile uncertain submissions before retrying; report configured-service failures instead of launching duplicates. Preserve the required OS; `any` is only for reviewed portable checks. For a Linux check on a real GPU, add `rendering_driver` (`vulkan`/`opengl3`) to the job; it runs on host `primis` ([guide](docs/tools/primis-testlab.md)).
-- On enrolled hosts, retain the owning session handle and follow admission through teardown. A bridge port is not ownership; an unavailable authority is not permission to bypass it. When no pool is configured, use the [checked local runner](docs/tools/shared.md#one-godot-script), obtaining local admission on enrolled hosts. Performance and interactive work keep their dedicated routes.
-- For native M1 access or captures, follow the [M1 guide](docs/tools/macos-m1.md), preserving SSH keys and frozen campaigns. For scratch storage, including the owner's Windows rule (`F:`, not `C:`), use [scratch and caches](docs/TOOLS.md#scratch-and-caches).
-- For stock skins and liveries use `openrc-skins`. For Blender work read `openrc-blender` before the vendored Blender pack and load only task-relevant procedures.
+- Before builds, tests or benchmarks, check [host limits and SSH](docs/tools/test-hosts.md). **Megatrón** is a last resort for light checks only. Never benchmark there. Prefer **Ángela** for M1 work. If other suitable hosts are busy, ask before using **Ángel**, estimate the duration and keep the screen free. Preserve [Mac keys and frozen campaigns](docs/tools/macos-m1.md).
+- Check `sim_fleet` and other agents' work. [Split independent jobs](docs/tools/test-hosts.md#parallel-work-and-turns) across free machines when faster. Give each benchmark an exclusive turn on its target. Wait on the same ticket and use compact status.
+- Use the configured [test pool](tools/testqueue/README.md#mcp-checked-batches) for independent headless GDScript checks. Pin `host` when placement could reach a restricted machine. Preserve the required OS. Use `any` only for reviewed portable checks. Use the CLI if MCP is unavailable. Reconcile uncertain submissions and report service failures without duplicate launches.
+- With no configured pool, use the [checked local runner](docs/tools/shared.md#one-godot-script). Performance and interactive work keep their dedicated routes. On enrolled hosts, require admission and retain the owning handle through teardown. Never bypass an unavailable authority or treat a port as ownership.
 
 ## Simulation and verification
 

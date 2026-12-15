@@ -18,6 +18,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 namespace {
 using namespace vk;
@@ -31,6 +32,19 @@ constexpr uint64_t timeout = 20'000'000'000;
 struct Unavailable : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
+#ifdef SHADOW_VK_VALIDATION
+// Require the layer's own startup report. A requested setting alone can
+// silently lose to a loader filter or a machine-wide layer configuration.
+VKAPI_ATTR VkBool32 VKAPI_CALL validationStatus(VkDebugUtilsMessageSeverityFlagBitsEXT,
+        VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT *data, void *user) {
+    const std::string_view message(data->pMessage);
+    if (message.find("Khronos Validation Layer Active") != message.npos &&
+        message.find("Current Disables: None") != message.npos &&
+        message.find("VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT") != message.npos)
+        *static_cast<bool *>(user) = true;
+    return VK_FALSE;
+}
+#endif
 using namespace shadows::lab;
 static_assert(sizeof(stik::Vertex) == 4*sizeof(float));
 static_assert(sizeof(Draw) == 128 && offsetof(Draw, inset) == 96);
@@ -319,7 +333,29 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!extensions || enumerateInstanceVersion() < VK_API_VERSION_1_3)
         throw Unavailable("requires Vulkan 1.3 WSI");
     ApplicationInfo app("OpenRC shadow lab", 1, nullptr, 0, VK_API_VERSION_1_3);
-    auto instance = createInstanceUnique({{}, &app, 0, nullptr, count, extensions});
+    InstanceCreateInfo instanceInfo({}, &app, 0, nullptr, count, extensions);
+#ifdef SHADOW_VK_VALIDATION
+    bool validated = false;
+    VkDebugUtilsMessengerCreateInfoEXT startup{};
+    startup.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+    startup.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT;
+    startup.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT;
+    startup.pfnUserCallback = validationStatus;
+    startup.pUserData = &validated;
+    constexpr auto synchronization = ValidationFeatureEnableEXT::eSynchronizationValidation;
+    ValidationFeaturesEXT featuresValidation(1, &synchronization, 0, nullptr, &startup);
+    const char *layer = "VK_LAYER_KHRONOS_validation";
+    std::vector<const char *> requested(extensions, extensions + count);
+    requested.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
+    requested.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    instanceInfo.setPEnabledLayerNames(layer).setPEnabledExtensionNames(requested).setPNext(&featuresValidation);
+#endif
+    auto instance = createInstanceUnique(instanceInfo);
+#ifdef SHADOW_VK_VALIDATION
+    if (!validated)
+        throw Unavailable("missing Vulkan API and synchronization validation report");
+    std::cerr << "Khronos validation active with synchronization\n";
+#endif
     VkSurfaceKHR raw{};
     if (glfwCreateWindowSurface(*instance, window.get(), nullptr, &raw) != VK_SUCCESS)
         throw Unavailable("no surface");

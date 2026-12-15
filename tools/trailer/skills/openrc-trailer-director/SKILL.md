@@ -1,6 +1,6 @@
 ---
 name: openrc-trailer-director
-description: Direct the OPEN RC SIMULATOR gameplay trailer as a cinematic short using a current screenplay, documented game capabilities, strong actions, specific camera moves, and visual beats. Use for creative concepts, shot lists, storyboards, trailer pacing, and scene alternatives.
+description: Plan OpenRC trailer concepts, storyboards, shot lists, camera moves and pacing.
 license: MIT
 metadata:
   author: OpenRC Simulator trailer preproduction
@@ -13,10 +13,10 @@ metadata:
 
 ## Read before directing
 
-1. Read tools/trailer/preproduction/README.md, then the current script, shot plan, title plan and direction sheet it names. The index selects the active revision; earlier scripts/storyboards are historical, not additional footage. Keep all generated cards, cuts, titles and recipes bound to the same revision.
+1. Read the [production index](../../preproduction/README.md), then the current script, shot plan, title plan and direction sheet it names. The index selects the active revision; earlier scripts/storyboards are historical, not additional footage. Keep all generated cards, cuts, titles and recipes bound to the same revision.
 2. Consult the real source or the current product feature record for every claimed game function. If no current runtime evidence exists, write "proposed — validate during capture."
 3. Distinguish actual interactive gameplay, real game UI, documented presentation-only choreography, and editorial montage. The previous v9.13 trailer showed both real footage and staged size/formation effects.
-4. Until a later explicit production request, produce only plans and documents: no engine changes, no footage claims, no generation, and no automatic downloads.
+4. Keep planning requests to plans and documents. For authorized production, follow the [capture workflow](../../README.md) and verify rights before using assets.
 
 ## Directing goal
 
@@ -35,7 +35,7 @@ For every sequence produce this compact shot card:
 - Real audio cue and the cut transition.
 - What must remain unchanged; what fails the shot; fallback if not filmable.
 
-Each camera move earns its place. Current fixed-wing source modes are pilot, fly-by, chase and orbit; a detail shot may use a separately implemented capture camera, so do not advertise closeup as an additional player mode; for the ION R5 only, rigid onboard FPV with chase/pilot; trucks have their own chase, operator and orbit choices. "Cockpit" instruments are **widgets**, not proof of an airplane interior camera.
+Check [player camera availability](../../../../docs/plans/camera-views.md#2-controls-and-saved-choices) against the filmed revision, vehicle and field. Label separate cinematic cameras as staged. Cockpit widgets alone establish no interior view.
 
 ## Dramatic composition rules
 

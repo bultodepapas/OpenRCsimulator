@@ -1,6 +1,6 @@
 ---
 name: openrc-skins
-description: Author and verify stock skins, liveries, decals and material finishes for OpenRC aircraft, helicopters and RC cars through the paint registry and source texture generators. Use for vehicle appearance work; player-created .orskin packages have a separate pipeline.
+description: Author or verify stock OpenRC paints, liveries, decals and material finishes. Player .orskin files use a separate pipeline.
 ---
 
 # Vehicle skins in OpenRC
@@ -26,9 +26,9 @@ damage and custom paint kits. Home lists stock skins from the registry.
    not hand-edited PNGs. Record sources, licences and hashes. Read-modify-write
    `app/data/vehicle_paints.json` to preserve parallel work. Regenerate the recorded
    roughness mean whenever its map changes; run the actual generator's `--check`.
-4. **Review the production builders.** Inspect Home and flight at 1920x1080 first,
-   both flanks, top and underside, then Low scene detail. Studio/atlas previews
-   support authoring; their default dimensions do not establish native 1080p review.
+4. **Review the production builders.** Inspect Home and flight at the [target resolution](../../../AGENTS.md#display-resolution-priorities),
+   both flanks, top and underside, then Low scene detail. Studio and atlas previews
+   alone cannot verify the target resolution.
    Record the actual viewport dimensions and renderer from the running app.
    Check lettering at its actual screen size, reflections at multiple angles and
    small accents on the visible aircraft. Atlas-area percentages alone cannot
@@ -96,21 +96,9 @@ damage and custom paint kits. Home lists stock skins from the registry.
 
 ## Shared-host verification
 
-Read [testqueue](../../../tools/testqueue/README.md) and
-[debug bridge](../../../tools/debug/README.md) before engine work. Use admitted
-sessions and their owning handles; a port alone is not ownership. When the host is
-busy, leave the work queued, check its state patiently and advance generators,
-provenance, visual/source review or documentation. Preserve other sessions; do not
-ask the user to close them by default merely to accelerate a skin task.
+Follow [host limits and turns](../../../docs/tools/test-hosts.md#parallel-work-and-turns). Budget space and time for snapshots, copies and imports. Reuse only compatible complete caches. Keep the session handle through cleanup. While queued, review references or generators away from the measured host.
 
-Budget disk space for frozen inputs, materialized copies and imports before
-launching. Reuse a complete, source-compatible import cache when appropriate.
-Allow the job deadline to cover import plus the actual check. For a known job,
-use infrequent status requests with only one in flight; slow status is not a reason
-to submit it again. If a submission acknowledgment is lost after registration,
-recover once from its durable receipt with `testctl.py resubmit <receipt>` before
-creating another request. Do not confuse infrastructure failure with a failed skin
-assertion. Retain logs and restore owned temporary storage changes before handoff.
+Use [checked batches](../../../tools/testqueue/README.md#mcp-checked-batches) for independent scripts and [openrc-debug](../openrc-debug/SKILL.md) for interactive checks. Recover a lost local submission with [the original receipt](../../../tools/testqueue/README.md#jobs-and-session-ownership). Distinguish infrastructure failures from failed paint assertions. Keep logs and restore task-owned storage changes.
 
 ## Sources and permissions
 

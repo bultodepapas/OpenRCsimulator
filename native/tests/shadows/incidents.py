@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import time
+from tempfile import TemporaryFile
 
 from flight import require
 
@@ -38,13 +39,51 @@ def run(program, profile, commands):
     return audit
 
 
+def outcomes(text):
+    rows = [row.split() for row in text.splitlines() if row.startswith("STIKC1")]
+    header, *body, end = rows
+    require(header[0]=="STIKC1" and int(header[-1])==len(body) and
+            end==["STIKC1_END", str(len(body)), body[-1][5], body[-1][8], body[-1][10]],
+            "incomplete command history")
+    require(all(len(row)==13 and row[:2]==["STIKC1_ROW",str(i)]
+                for i,row in enumerate(body,1)), "missing outcome")
+    return body
+
+
+def command_history(program):
+    requests = ["1 save","2 pause","3 resume","4 bad","5 bad","6 bad","7 bad","8 bad","9 bad",
+                "9 reset","11 reset","10 pause","11 step 0 0 0 0","12 redraw","13 restore"]
+    wire = "\n".join(requests)+"\n"
+    for mode in ("--view","--live-view","--timed-view"):
+        audit = subprocess.run([program,"--soft","--incidents",mode], input=wire, text=True,
+                               capture_output=True, timeout=5)
+        require(audit.returncode==0 and [line.split()[0] for line in audit.stdout.splitlines()]==
+                ["STIKS1","STIKR1","STIKS1"], "refusal published a pose or reset")
+        initial, *commands = outcomes(audit.stderr)
+        require(initial[3:5]==["initialize","commit"] and
+                [row[3] for row in commands]==["command"]*len(requests) and
+                [bytes.fromhex(row[-1]).decode() for row in commands]==requests,
+                "lost or substituted command")
+        require([row[4] for row in commands]==["accepted"]*3+["invalid"]*8+
+                ["accepted","paused","redraw","commit"], "incorrect result")
+        require(all(row[5:12]=="1 1 1 1 0 0 3".split() for row in commands[:-1]) and
+                commands[-1][5:12]=="2 1 2 2 0 0 3".split(), "wrong command key")
+    for count in (8191,8192,8193):
+        audit = run(program,"--soft",["save"]*(count-1))
+        if count<=8192:
+            require(audit.returncode==0 and len(outcomes(audit.stderr))==count, "outcome capacity")
+        else:
+            require(audit.returncode==1 and "incomplete Stik command history" in audit.stderr and
+                    "STIKC1_END" not in audit.stderr and not records(audit.stderr), "silent command overrun")
+
+
 def blocked(program):
     # First let the reader install the initial pose. Fill the rest of
     # the pipe before starting the clock, on macOS as well as Linux.
     reader, writer = os.pipe()
     with os.fdopen(reader,"rb",buffering=0) as poses, os.fdopen(writer,"wb",buffering=0) as sink:
-        with subprocess.Popen([program,"--final-east","--incidents","--live-view"],
-                              stdin=subprocess.PIPE,stdout=sink,stderr=subprocess.PIPE) as child:
+        with TemporaryFile() as log, subprocess.Popen([program,"--final-east","--incidents","--timed-view"],
+                              stdin=subprocess.PIPE,stdout=sink,stderr=log) as child:
             try:
                 require(poses.readline().startswith(b"STIKW1 0 "), "missing initial pose")
                 os.set_blocking(writer, False)
@@ -73,8 +112,19 @@ def blocked(program):
                 remaining = poses.read().splitlines()
                 require(len(remaining)==1 and remaining[0].startswith(b"STIKW1 2 2 1 422 0 reset "),
                         "lost reset or leaked damaged pose")
-                require(records(child.stderr.read().decode())==trace("--final-east",1,1,2),
+                log.seek(0)
+                report = log.read().decode()
+                require(records(report)==trace("--final-east",1,1,2),
                         "lost incident under backpressure")
+                history = outcomes(report)
+                endpoints = [r.split()[1:6] for r in report.splitlines() if r.startswith("endpoint_ns ")]
+                require([r[2:3]+r[6:10] for r in history if r[4]=="commit"]==endpoints and
+                        len(endpoints)==422, "timing and command keys diverged")
+                require(history[416][2:12]=="1 strike commit 1 1 1 417 415 1 1".split() and
+                        history[-3][2:12]=="1 held commit 1 1 1 421 419 2 0".split() and
+                        history[-2][2:12]=="1 held hull_contact 1 1 1 421 419 2 0".split() and
+                        history[-1][2:12]=="2 command commit 2 2 1 422 0 0 3".split(),
+                        "missed held outcome before recovery")
                 print("PASS strike and hull across reset with",count,"queued bytes")
             finally:
                 if child.poll() is None:
@@ -82,6 +132,7 @@ def blocked(program):
 
 
 def main(program):
+    command_history(program)
     for direction in ("--final-east","--final-west"):
         audit=run(program,direction,["restore","pause","redraw","resume"]+
                   ["step 0 -0.29 0 0.2"]*419+["step 0 0 0 0","save","reset","restore","redraw"])

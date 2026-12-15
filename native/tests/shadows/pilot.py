@@ -11,6 +11,7 @@ import threading
 import time
 
 from flight import require
+from incidents import outcomes
 
 
 def exercise(host, model, producer, xdo):
@@ -37,7 +38,7 @@ def exercise(host, model, producer, xdo):
                         return row
                 raise TimeoutError(pattern)
 
-            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east="+str(producer)],
+            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-trace="+str(producer)],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, env=env) as viewer:
                 def drain():
@@ -81,6 +82,15 @@ def exercise(host, model, producer, xdo):
             require([int(r[0]) for r in records] == list(range(1,11)) and
                     [r[2] for r in records] == expected and
                     all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
+            history = outcomes(text)
+            commands = [row for row in history if row[3]=="command"]
+            require([bytes.fromhex(row[-1]).decode() for row in commands]==
+                    [f"{i} {key}" for i,key in enumerate(expected,1)] and
+                    all(row[4] in ("accepted","commit") for row in commands),
+                    "window commands missing from producer history")
+            times = [row.split() for row in text.splitlines() if row.startswith("input_ns ")]
+            require(len(times)==len(records) and all(row[1]==key[0] and int(row[-1])>=int(key[1])
+                    for row,key in zip(times,records)), "unmatched pilot input time")
             require("PASS " in text and "readback_bytes=0" in text and not re.search(
                 "FAIL |refused |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
 

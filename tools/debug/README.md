@@ -129,6 +129,7 @@ any other bridge command.
   `ready=false` returns the initial flight state and leaves its launch menu and pause state alone.
 - `sim_launch` points that server at its own session.
 
+Check [host limits and turns](../../docs/tools/test-hosts.md#parallel-work-and-turns) before launching.
 The same server exposes `sim_test_run` (launch and wait in one call), `sim_test_launch`,
 `sim_test_status`, `sim_test_recover`, `sim_test_list` and `sim_fleet` (host availability)
 for [automatic checked batches](../testqueue/README.md#mcp-checked-batches). These

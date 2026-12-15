@@ -1,6 +1,15 @@
 # Cinematic trailer production
 
-Start with the [Trailer 2.0 production index](preproduction/README.md) for the current R7 shooting script, storyboard, shot and title plans, camera recipes, review clips and earlier drafts. The [filmmaking skills](skills/) include four OpenRC guides and five licensed production guides.
+Start with the [Trailer 2.0 production index](preproduction/README.md) for the current R7 shooting script, storyboard, shot and title plans, camera recipes, review clips and earlier drafts. Read the relevant local guide directly.
+
+| Task | OpenRC guide | Production references |
+| --- | --- | --- |
+| Plan shots | [Direction](skills/openrc-trailer-director/SKILL.md) | [Scene breakdown](skills/scene-breakdown/SKILL.md) · [Shot list](skills/shot-list/SKILL.md) |
+| Explore compositions | [AI previs](skills/openrc-trailer-ai-previs/SKILL.md) | [Color script](skills/color-script/SKILL.md) |
+| Match footage | [Continuity](skills/openrc-trailer-continuity/SKILL.md) | [Cut list](skills/cut-list/SKILL.md) |
+| Review an edit | [Editorial review](skills/openrc-trailer-edit-review/SKILL.md) | [Export checklist](skills/export-checklist/SKILL.md) |
+
+Check [host limits and turns](../../docs/tools/test-hosts.md#parallel-work-and-turns) before captures or benchmarks. On the owner's Windows workstation run the examples from a task worktree on the [scratch drive](../../docs/TOOLS.md#scratch-and-caches), including any sibling baseline. `prepare_runtime.ps1` creates checkout-relative `tmp/trailer/runtime`, so changing `TEMP` alone cannot move it.
 
 The [October production history](history/cinematic-trailer.md) and [v9.13 delivery record](history/revision-9-2026-10-29.md) cover the earlier film. TRA-02…07 presentation tools originated with the English film **Every Input Matters** (historical 58-second cut; [2026-10-21 runtime refresh](history/refresh-2026-10-21.md)).
 See the [production plan](history/cinematic-trailer.md) and its linked evidence for scope and results.

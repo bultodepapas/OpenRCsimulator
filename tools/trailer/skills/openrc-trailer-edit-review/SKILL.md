@@ -1,6 +1,6 @@
 ---
 name: openrc-trailer-edit-review
-description: Critique an OPEN RC SIMULATOR trailer storyboard, rough edit, source-media log or final export for rhythm, scene continuity, sound layering, readable night footage, game/AI provenance and version-specific technical claims. Use for editorial reviews and trailer acceptance plans.
+description: Review an OpenRC storyboard, edit or export for pacing, sound, readability and evidence.
 license: MIT
 metadata:
   author: OpenRC Simulator trailer preproduction
@@ -13,7 +13,7 @@ metadata:
 
 ## Required review evidence
 
-Read the current V2 script and original v9.13 review. Work with whatever movie, timed frames, shot log and music stems the user actually supplied. If there is no MP4, do a **script-level editorial critique**, not a fictional playback report.
+Use the [production index](../../preproduction/README.md) to select the active script. Treat v9.13 as historical context. Review the supplied movie, frames, shot log and audio. Without footage, limit conclusions to the script or storyboard.
 
 Separate source footage, licensed music, real in-game sound, graphics/title overlays, AI concept plates, and cinematic-only choreography. No final claims before full decode and inspected full-motion source.
 

@@ -10,7 +10,7 @@ source on this branch; deployed hosts may still run the older audited version.
 
 ## Automatic multi-host checked tests
 
-Apply the [host limits](../../docs/tools/test-hosts.md) before dispatch.
+Check [host limits and turns](../../docs/tools/test-hosts.md#parallel-work-and-turns) before dispatch.
 Pin each job's `host` when an OS choice alone could select a restricted machine.
 
 `testctl.py pool` coordinates independent GDScript checks across the Windows
@@ -145,12 +145,15 @@ may be lost. Individual reply bytes are not capped. Recover durable work by its
 original batch ID or session handle. Use a fresh JSON-RPC wire ID for each call;
 that wire ID is separate from the stable batch `request_id` argument.
 
-For example, pin a check to Ángela. Replace the example request ID with a fresh one and keep it for status and recovery.
+One agent can run two independent checks from one snapshot. After checking availability, pin one to Ángela and one to Primis. For a single check, keep just its row. Replace the example ID with a fresh one. Use status for progress and recovery only if the supervisor stops.
 
 ```text
-sim_test_launch: {"request_id":"math-angela-01","jobs":[{"script":"res://tests/test_math3d.gd","platform":"darwin","host":"angela","require":["0 failed"],"timeout":90}]}
-sim_test_status: {"request_id":"math-angela-01"}
-sim_test_recover: {"request_id":"math-angela-01"}
+sim_test_launch: {"request_id":"checks-01","jobs":[
+  {"script":"res://tests/test_math3d.gd","platform":"darwin","host":"angela"},
+  {"script":"res://tests/test_controller_sections.gd","platform":"linux","host":"primis"}
+]}
+sim_test_status: {"request_id":"checks-01"}
+sim_test_recover: {"request_id":"checks-01"}
 ```
 
 `platform` is `windows`, `linux`, `darwin`, a list of them (for example

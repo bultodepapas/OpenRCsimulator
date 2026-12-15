@@ -1,6 +1,6 @@
 ---
 name: openrc-trailer-continuity
-description: Audit continuity and feature truth for OPEN RC SIMULATOR footage, AI previs, skin changes, lake reflections, vehicle identity, camera mode, smoke, drone gates, triple-size choreography, widgets and sound. Use when preparing, comparing or accepting trailer shots.
+description: Check OpenRC shot continuity, vehicle identity, camera sources and gameplay claims.
 license: MIT
 metadata:
   author: OpenRC Simulator trailer preproduction
@@ -13,7 +13,7 @@ metadata:
 
 ## Canon and shot identity
 
-Read tools/trailer/preproduction/README.md first and follow its current script, shot/title plans and direction sheet. Historical scene times and skill examples do not override that active revision.
+Read the [production index](../../preproduction/README.md) first and follow its current script, shot/title plans and direction sheet. Historical scene times and skill examples do not override that active revision.
 
 Maintain one row per hero shot with: screenplay ID, game build/commit, vehicle catalog ID, actual skin ID, size and Workshop trial, field/track, camera view, weather/sky/time, lighting preset, smoke emitter/color, graphics renderer, lens effects, input source, source-media reference, output type ("gameplay" / "UI" / "presentation-only" / "AI concept"), and pass/fail evidence.
 
@@ -25,7 +25,7 @@ Use documents and code as provenance. Do not assume a planned feature is impleme
 - In the **Corsair livery orbit → lake** edit, keep aircraft identity, paint, wing/gear state, projected orientation and exposure coherent. The edited takes may have different world positions; do not imply an unbroken trajectory. A paint scheme visible on the body needs a visibly corresponding reflection in the same real frame. Editorial livery jumps are **not** gameplay UI.
 - Real **10% / 100% / 500%** Workshop trial sizes and the **same-frame trio** are different evidence classes: the trio is documented cinematic choreography. Labels: 15 cm / 1.52 m / 7.62 m approximate wingspans.
 - **Quad FPV** is a real mounted camera; its next-gate OSD and pass/medal must arise from actual local race events. Switching between FPV, chase and pilot footage is an edit. Do not claim multiplayer or a camera replay editor.
-- Fixed-wing game views are pilot, chase, fly-by and orbit. Detail framing from a separate capture adapter is not an additional player-camera feature. The **Cockpit** preset displays gauges and is **not proof of cockpit interior camera**.
+- Verify [player views](../../../../docs/plans/camera-views.md#2-controls-and-saved-choices) on the filmed build. Fixed-wing close-up and mounted FPV depend on the vehicle and field. Distinguish capture adapters and cockpit gauges from player cameras.
 - Colored smoke can be real supported Workshop show smoke. A five-plane colored smoke exhibition using capture_formation.gd is cinematic choreography, not multiplayer.
 - Helicopter rotor inspector is a mechanism presentation, not the playable X-Cell rotor model's exact physics.
 - A jet shown inverted must be physically inverted against stable ground/horizon in accepted gameplay. Rotating the video or flipping the world misleads.

@@ -1,0 +1,73 @@
+name: Native shadow lab
+
+on:
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'research/native-kernel/src/**'
+      - 'research/one-engine/stik/**'
+      - 'research/native-shadows/**'
+      - 'tools/shadows/**'
+      - '.github/workflows/native-shadows.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - 'research/native-kernel/src/**'
+      - 'research/one-engine/stik/**'
+      - 'research/native-shadows/**'
+      - 'tools/shadows/**'
+      - '.github/workflows/native-shadows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    name: Shadow CPU (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            research/native-kernel/src
+            research/one-engine/stik
+            research/native-shadows
+            tools/shadows
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Select GCC 13
+        if: runner.os == 'Linux'
+        run: echo "CXX=g++-13" >> "$GITHUB_ENV"
+      - name: Install the NK-4 MinGW-w64 GCC 15.2 toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'components-20.0.7z'
+          Invoke-WebRequest 'https://nuwen.net/files/mingw/components-20.0.7z' -OutFile $archive -MaximumRetryCount 3
+          if ((Get-FileHash $archive).Hash -ne '561d873b7f95dbb39a34b7ab00050dc6028808310a847721a8aea5e5b0bff1c9') {
+            throw 'MinGW archive hash mismatch'
+          }
+          7z x $archive "-o$env:RUNNER_TEMP" -y | Out-Null
+          if ($LASTEXITCODE) { throw 'MinGW unpack failed' }
+          $dir = Join-Path $env:RUNNER_TEMP 'components-20.0'
+          foreach ($part in (Get-ChildItem $dir -Filter '*.7z')) {
+            7z x $part.FullName "-o$dir" -y | Out-Null
+            if ($LASTEXITCODE) { throw "Cannot extract $part" }
+          }
+          "$dir\bin" >> $env:GITHUB_PATH
+          "CXX=$dir\bin\g++.exe" >> $env:GITHUB_ENV
+          "CPLUS_INCLUDE_PATH=$dir\include" >> $env:GITHUB_ENV
+      - name: Configure the lab and standalone producer
+        run: cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=none -DSHADOW_BUILD_STIK_STREAM=ON
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure --no-tests=error

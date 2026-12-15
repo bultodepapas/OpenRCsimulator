@@ -1,6 +1,6 @@
 ---
 name: openrc-godtest
-description: Plan and run repeatable OpenRC God Test vehicle scenarios, mixed campaigns and the three-aircraft performance tour. Use the saved run evidence to explain results or diagnose a failed phase.
+description: Run repeatable OpenRC vehicle scenarios, mixed campaigns and performance tours, or interpret saved reports.
 ---
 
-Read and follow the [shared God Test skill](../../../.agents/skills/openrc-godtest/SKILL.md).
+Read and follow the [shared openrc-godtest procedure](../../../.agents/skills/openrc-godtest/SKILL.md).

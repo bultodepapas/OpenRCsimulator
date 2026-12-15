@@ -38,5 +38,6 @@ embed_shaders(${modules})
 
 option(SHADOW_VK_TESTS "Run the Vulkan presentation fixture on a usable display" OFF)
 if(SHADOW_VK_TESTS)
+    target_compile_definitions(shadow_lab PRIVATE SHADOW_VK_VALIDATION)
     include(../device_tests.cmake)
 endif()

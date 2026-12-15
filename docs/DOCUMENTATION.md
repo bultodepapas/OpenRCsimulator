@@ -41,6 +41,8 @@ Verify relative and reference-style links, heading anchors and explicit instruct
 
 The root [AGENTS.md](../AGENTS.md) contains durable shared rules. Nested instructions cover exceptions or invariants specific to that subtree. Read applicable files on the path to an edit and pass them to any helpers. The root [CLAUDE.md](../CLAUDE.md) imports `@AGENTS.md` and contains client-specific guidance. A Markdown link provides navigation only.
 
+Keep each shared [OpenRC skill](../AGENTS.md#tools) in `.agents/skills/openrc-*/SKILL.md`. Its matching Claude entry repeats only the name and description and tells the agent to read the shared file. Verify both entry points, matching metadata and relative links after edits. Keep [Blender dependencies](../tools/blender/README.md#skills), [CodeRabbit](TOOLS.md#local-cli-and-agents) and [trailer guides](../tools/trailer/README.md) under their own installation and licensing rules.
+
 Put a new rule at the narrowest scope where it applies. Explain the triggering condition, required action and how to verify it. Keep commands in the [tool guide](TOOLS.md), helper routing in the [subagent guide](SUBAGENTS.md), and machine-specific preferences in local configuration. Check changes to loading or profiles in the affected client when available. Inspect the effective root, overrides, context budget and loading records if discovery is uncertain.
 
 ## Decision records

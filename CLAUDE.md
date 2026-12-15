@@ -2,16 +2,8 @@
 
 @AGENTS.md
 
-Start at the [master documentation index](docs/README.md) for task-specific reading and the [current roadmap](ROADMAP.md) for priorities. Keep shared project policy in [AGENTS.md](AGENTS.md). This explicit import supports sessions that do not load `AGENTS.md` natively; do not copy its rules here. Before editing, read the applicable nested `AGENTS.md` files as the shared rules require.
+Read applicable nested `AGENTS.md` files before editing. The [skill table](AGENTS.md#tools) points to shared procedures. Claude's `openrc-*` entries in [.claude/skills/](.claude/skills/) direct you to those same files.
 
-For delegation, use the ordinary named profiles in [`.claude/agents/`](.claude/agents/):
+For delegated work, select a [named Claude profile](docs/SUBAGENTS.md#claude-code). These helpers can read sources and return text. Supply diffs and test evidence they cannot collect. Keep execution, edits and verification with an authorized agent.
 
-| Profile | Use |
-| --- | --- |
-| `openrc-researcher` | Source research and alternatives |
-| `openrc-draft-helper` | A text patch or test proposal for lead integration |
-| `openrc-good-enemy` | Independent challenge of the actual candidate |
-
-These profiles request `sonnet` with `high` effort. They omit shell, writes, MCP, `Skill` and `Agent`; supply missing evidence or use an already-permitted capable helper for work needing those tools. A conversation fork does not select an ordinary profile.
-
-Follow [model routing, discovery and fallback](docs/SUBAGENTS.md#claude-code). Check startup instruction files under `/context all` → Memory files; read applicable nested rules separately. Verify requested versus observable helper settings without claiming an unobserved runtime. Keep client details in that guide and shared rules in `AGENTS.md`.
+Check startup imports under `/context all` → Memory files. Verify the selected profile and available tools after configuration changes.

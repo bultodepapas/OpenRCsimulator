@@ -1,6 +1,6 @@
 ---
 name: openrc-trailer-ai-previs
-description: Plan ethical AI-assisted previsualization, image-to-video reference explorations, camera prompts and storyboards for OPEN RC SIMULATOR while preserving truthful in-game marketing footage. Use when generating shot ideas, AI prompt packs, image boards, alternate camera plans and motion studies.
+description: Plan labeled AI concept studies, camera prompts and boards for OpenRC trailer previsualization.
 license: MIT
 metadata:
   author: OpenRC Simulator trailer preproduction

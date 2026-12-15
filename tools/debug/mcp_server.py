@@ -115,14 +115,12 @@ TOOLS = [
 _PLATFORM = {"anyOf": [{"type": "string", "enum": ["any", "windows", "linux", "darwin"]},
                        {"type": "array", "minItems": 1, "maxItems": 3,
                         "items": {"type": "string", "enum": ["windows", "linux", "darwin"]}}],
-             "description": "Omit to use the reviewed routing registry (tools/testqueue/routing.json), which lets a "
-                            "known-portable script run on whichever of its OSes is free; without an entry the caller's "
-                            "OS. A list such as [\"linux\", \"darwin\"] allows any of those."}
+             "description": "Headless jobs default to the reviewed registry or caller OS. Use any or a list only for "
+                            "portable checks. Set host too when an OS includes restricted machines."}
 TOOLS += [
     {"name": "sim_test_launch", "description": "Start independent headless checked tests in the shared Windows/Mac/Linux pool. "
      "Returns a durable ticket immediately; source freezing, placement and verified artifact collection run in a detached supervisor. "
-     "Reuse your stable request_id after a lost reply. Without platform, the routing registry decides (portable scripts "
-     "go to a free host of any listed OS), else the caller OS; choose any only for portable tests. "
+     "Reuse your stable request_id after a lost reply. Pin each job's host to split work across eligible machines. "
      "A job with rendering_driver (vulkan|opengl3) renders on a real GPU host (sim_fleet capability 'graphics'; "
      "Linux Intel UHD 630 on 'primis') at 1920x1080 under headless Wayland and fails unless that GPU was used. "
      "Use existing native tools for performance and composite suites.",
@@ -136,8 +134,8 @@ TOOLS += [
      "(default 60, max 300) for the result in one call. Returns the compact status: per test outcome, host, seconds, "
      "failing log lines, or a typed waiting reason. If still running, call it again with the returned request_id "
      "(or sim_test_status). request_id is optional; omit it for a new run. Waiting never cancels the tests. "
-     "Omit platform and require for scripts in the routing registry: known-portable ones run on whichever listed OS "
-     "is free, with their reviewed markers and timeout; otherwise platform defaults to the caller OS. "
+     "Check sim_fleet and docs/tools/test-hosts.md first. Pin host and platform per job to respect restrictions. "
+     "Registered headless scripts supply default markers and timeouts. "
      "Add rendering_driver (vulkan|opengl3) with platform linux to render on the real GPU lane (host primis) instead of headless.",
      "inputSchema": _schema({"request_id": {"type": "string"}, "source": {"type": "string"},
          "wait_s": {"type": "number"},
@@ -166,10 +164,9 @@ INSTRUCTIONS += (" For independent checked headless regression tests call sim_te
                  "waits for the compact result in one call (repeat it with the returned request_id while still running). "
                  "sim_fleet shows which hosts are online/idle and why others are busy; sim_test_list finds earlier requests. "
                  "sim_test_launch (stable caller-generated request_id) + sim_test_status remain for detached batches. "
-                 "Compatible tests are placed automatically across the configured pool. "
-                 "Omit platform for scripts in the routing registry (tools/testqueue/routing.json): known-portable "
-                 "ones run on whichever listed OS is free. Declare platform=any (or a list of OSes) only for portable "
-                 "checks; otherwise keep native coverage. Evidence is collected automatically. "
+                 "Follow docs/tools/test-hosts.md before dispatch. Split independent jobs across free eligible "
+                 "hosts in one batch. Pin host and platform when automatic placement could use a restricted machine. "
+                 "Wait on the original ticket. Evidence is collected automatically. "
                  "Use sim_test_recover on a stopped supervisor, preserving the same request. For a Linux real-GPU rendering check "
                  "add rendering_driver (vulkan or opengl3) with platform linux; it runs on a host with the graphics capability. "
                  "Performance checks keep their native workflows.")

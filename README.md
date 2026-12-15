@@ -287,7 +287,8 @@ Pilot reports, real-world measurements, translations, licensed assets and develo
 The production application is in `app/`. Godot runs the application and rendering; the shared float64 simulation has a GDScript reference and qualified C++ backends. [Architecture](docs/STACK.md) owns the current engine, vehicle boundaries and platform/backend distinctions. The three.js experiment in `prototypes/stage0/three/` is frozen.
 
 - [Developer setup](docs/TOOLS.md#developer-setup) — pinned tools, imports and launch.
-- [Contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md) — change and verification workflow.
+- [Contributing](CONTRIBUTING.md) — change and verification workflow.
+- [Agent instructions and skills](AGENTS.md#tools) · [Subagent roles](docs/SUBAGENTS.md) · [Shared test machines](docs/tools/test-hosts.md)
 - [Shared vehicle development](docs/plans/one-engine.md) — where to fix a behavior seen on one model and how to verify it across vehicles and desktops.
 - [Current roadmap](ROADMAP.md) — evidence-backed priorities, dependencies and remaining acceptance gates.
 - [Decisions](docs/DECISIONS.md) — consequential choices, rationale and trade-offs.

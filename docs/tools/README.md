@@ -8,7 +8,8 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 
 | Task | Entry point / contract |
 | --- | --- |
-| Choose a machine for tests, builds or benchmarks | [Host selection, restrictions and SSH](test-hosts.md) |
+| Choose a skill and machine | [Skills by task](../../AGENTS.md#tools) · [Host selection, restrictions and SSH](test-hosts.md) |
+| Run alone, split work across machines or wait for a benchmark | [Parallel work and turns](test-hosts.md#parallel-work-and-turns) |
 | Connect to the Linux development VM or locate the GPU test containers | [Linux SSH connection](linux-ssh.md) |
 | Coordinate agents/worktrees on a shared Windows desktop | [Host test queue](../../tools/testqueue/README.md): explicit ownership, durable waiting, isolated inputs and fail-closed recovery; experimental local adapter. |
 | Distribute independent headless checked tests from MCP | [Automatic checked batches](../../tools/testqueue/README.md#mcp-checked-batches): durable launch, status and same-request recovery across eligible hosts. |
@@ -93,6 +94,6 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 - [Import the pinned engine's resources](shared.md#engine) before standalone scripts in a fresh checkout or copy.
 - Use a fresh ignored output directory for each run. Read the contract before invoking generators, `--accept`, exports or cleanup; do not assume `--help` is harmless for legacy scripts.
 - Read the checked verdict and logs, not only the exit code. Verify requested cases and completion; [known caveats](shared.md#known-broken-or-stale-tools) identify partial-result and overwrite risks.
-- Keep long runs on the exact source snapshot being reviewed. Coordinate one rendered app at a time and pass your debug session's port on subsequent commands: `OPENRC_DEBUG_BRIDGE=<port> python3 tools/debug/debugctl.py …`.
+- Keep long runs on the exact source snapshot being reviewed. Coordinate one rendered app per shared desktop. Use the [managed handle or standalone port](../../tools/debug/README.md#quick-start) for every command on your session.
 - Report the platform, renderer, actual resolution and evidence limits. Pending physics checks, matching images and software-only timing do not establish physical or target-hardware acceptance.
 - Follow the repository guidance for [code discovery](../../AGENTS.md#discover-code) and [skill selection](../../AGENTS.md#tools).

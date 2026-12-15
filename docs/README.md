@@ -40,7 +40,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Measure a slow frame or stutter | [Graphics tools](tools/graphics.md) · [Session capture and diagnostics](../tools/debug/README.md) · [Full-session benchmark](../tools/godtest/README.md) |
 | Compare native and reference physics | [Backend policy](STACK.md#native-backend-policy) · [Native qualification work](plans/native-kernel-roadmap.md) |
 | Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
-| Choose a machine for tests, builds or benchmarks | [Host selection, restrictions and SSH](tools/test-hosts.md) · [Test queue](../tools/testqueue/README.md) |
+| Schedule tests, builds or benchmarks | [Host selection and SSH](tools/test-hosts.md) · [Parallel work and turns](tools/test-hosts.md#parallel-work-and-turns) · [Test queue](../tools/testqueue/README.md) |
 | Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Linux packaging](plans/linux-support-distribution.md) |
 | Change CI selection or release promotion | [Current CI contract and remaining efficiency work](plans/release-ci-efficiency.md) |
 | Change update notices or investigate automatic installation | [Current discovery, proposed updater and recovery gates](plans/github-updates.md) |
@@ -96,7 +96,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 
 ## Agent instruction files
 
-For shared and directory-specific rules, read the [repository instructions](../AGENTS.md). For helper selection and handoffs, see [subagent collaboration](SUBAGENTS.md). [Instruction maintenance](DOCUMENTATION.md#agent-instruction-files) explains loading and verification.
+Start with the [repository rules](../AGENTS.md) and the [skill for your task](../AGENTS.md#tools). Use [subagent collaboration](SUBAGENTS.md) for delegation and [instruction maintenance](DOCUMENTATION.md#agent-instruction-files) for skill updates and loading checks.
 
 ## Tracks, plans and step IDs
 

@@ -21,9 +21,26 @@ Use a separate workspace. Leave the owner's editor, checkout, display settings a
 
 Both Macs are the same model. Ángel's thermal modification may let it sustain higher performance than Ángela. Record which Mac ran the test and compare baseline and candidate on the **same physical Mac**.
 
+## Parallel work and turns
+
+One agent can drive several machines. Use the [skill for the task](../../AGENTS.md#tools) and give each run one owner from launch through cleanup.
+
+1. **Check existing work.** Inspect `sim_fleet` and, when earlier work may overlap, `sim_test_list` and assigned [subagent tasks](../SUBAGENTS.md#track-delegated-work-through-closure). Check the target for other agents' jobs, builds, reservations and shared GPU load outside the pool. An idle report is a snapshot. Confirm admission before starting.
+2. **Use one machine** for a short check, a dependent sequence or a shared device. Count transfer, imports and setup when deciding whether another host saves time.
+3. **Split independent work** across free, eligible machines. For example, build the Windows package on DEVIL while Ángela runs a Mac check. For independent scripts, send [one batch with a host per job](../../tools/testqueue/README.md#mcp-checked-batches). Keep the source stable until `source_frozen` and isolate each job's writable files, profile and output. Never race duplicate submissions.
+4. **Wait efficiently.** Prefer completion notifications or a bounded wait. Keep one status request in flight per batch and respect the next probe time. While waiting, advance unrelated work elsewhere. Read compact summaries first. Fetch logs only for failures, blockers or required evidence. A wait timeout leaves ownership unchanged. Reconcile uncertain work before retrying.
+
+### Benchmark turns
+
+- For a fleet run, track one line per target with host, owner, workload, job ID, state and result path. Keep private handles out of reports. Start independent targets as they become free. Keep each complete comparison on one physical machine.
+- **Managed hosts.** Submit once through the supported adapter. The [local queue](../../tools/testqueue/README.md#parallel-and-exclusive-admission) orders eligible jobs by arrival and protects an eligible exclusive waiter. Follow the same ticket through teardown. The [managed GOD TEST adapter](../../tools/godtest/PERFORMANCE_TOUR.md#managed-host-admission) is Windows-local. If an enrolled target lacks a suitable adapter, report that blocker and keep admission in force.
+- **Standalone hosts.** Use existing bookings. Otherwise have one coordinator order ready requests by arrival per shared device, including requests from helpers. Record the current owner and next request. Confirm release and recheck occupancy before handing over. Resolve unclear ownership before launching. The checked pool cannot reserve a standalone benchmark.
+- **Busy targets.** Keep the original place in line. Wait for the active owner, even when all other targets have finished. Never stop another session or ask the user to close it for speed. Distinguish a busy target from a failed service or an unknown attempt that needs reconciliation.
+- Keep builds, transfers, imports and other tests off the measured hardware during timing. Confirm cleanup before handing it on. Finish every requested target or identify the specific blocker for each missing result. A busy host stays pending.
+
 ## Dispatch and SSH
 
-1. For independent checked scripts, inspect `sim_fleet` or run `python tools/testqueue/testctl.py pool hosts` on the Windows coordinator. It shows configured workers. An idle slot alone does not grant permission. Check other machines through their own access procedures.
+1. Without MCP, run `python tools/testqueue/testctl.py pool hosts` on the Windows coordinator. For local managed jobs, use [`testctl.py list --json`](../../tools/testqueue/README.md#jobs-and-session-ownership).
 2. Use the [test pool](../../tools/testqueue/README.md#mcp-checked-batches) when configured. Set both `platform` and `host` if automatic placement could reach a restricted machine. For example, use `"platform":"darwin","host":"angela"` for Ángela or `"platform":"linux","host":"primis"` for Primis. The [CLI batch manifest](../../tools/testqueue/README.md#cli-checked-batches) accepts a per-job `host`. Plain `pool run` cannot pin one.
 3. For [native builds](../TOOLS.md#native-performance-experiments), [interactive sessions](../../tools/debug/README.md#quick-start) and [benchmarks](../../tools/godtest/PERFORMANCE_TOUR.md#managed-host-admission), use the dedicated procedures. Keep the owning handle through teardown on enrolled hosts. SSH access never bypasses admission.
 

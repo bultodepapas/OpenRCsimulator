@@ -29,6 +29,8 @@ For the shared-field FPS comparison across fixed-wing, drone and airship activit
 
 ## Run the complete workload
 
+For multiple targets, follow [benchmark turns](../../docs/tools/test-hosts.md#benchmark-turns). Run the complete workload on each machine. Match baseline and candidate settings within each pair and record each target's actual pixels, renderer and backend.
+
 Use a prepared checkout, the repository's pinned engine, and the Python environment
 with [the existing resource dependencies](../godot/requirements-resources.txt).
 The command creates a fresh output directory and always retains failed cases.

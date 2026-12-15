@@ -110,14 +110,18 @@ public:
     }
     void start(std::string_view option) {
         const auto equal = option.find('=');
-        const auto mode = option.substr(0,equal);
+        auto mode = option.substr(0,equal);
+        const bool trace = mode.ends_with("-trace");
+        if (trace) mode.remove_suffix(6);
         std::string profile = mode=="--pilot-east" ? "--final-east" : mode=="--pilot-west" ? "--final-west" :
                               mode=="--pilot" ? "--soft" : "";
         if (profile.empty() || equal==option.npos || !option.substr(equal+1).starts_with("/") ||
             fcntl(STDIN_FILENO,F_GETFD)<0 || fcntl(STDOUT_FILENO,F_GETFD)<0 || fcntl(STDERR_FILENO,F_GETFD)<0)
-            throw std::runtime_error("expected --pilot[-east|-west]=/absolute/path/to/stik_stream and open stdio");
+            throw std::runtime_error("expected --pilot[-east|-west][-trace]=/absolute/path/to/stik_stream and open stdio");
         std::string program(option.substr(equal+1)), keys("--keyboard"), live("--pilot-view");
-        char* args[]{program.data(),profile.data(),keys.data(),live.data(),nullptr};
+        std::string audit("--incidents");
+        char* args[]{program.data(),profile.data(),keys.data(),trace ? audit.data() : live.data(),
+                     trace ? live.data() : nullptr,nullptr};
         Pipe commands, frames;
         posix_spawn_file_actions_t actions;
         if (posix_spawn_file_actions_init(&actions)) throw std::runtime_error("pilot spawn init failed");

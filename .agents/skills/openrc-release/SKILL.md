@@ -1,6 +1,6 @@
 ---
 name: openrc-release
-description: Prepare, resume, monitor and publish an OpenRC Simulator release through exact-tag CI, verified downloads and the localized website.
+description: Prepare, resume, monitor or publish an OpenRC release and verify downloads and website delivery.
 ---
 
 # Release OpenRC Simulator
@@ -8,7 +8,7 @@ description: Prepare, resume, monitor and publish an OpenRC Simulator release th
 A request to make a release authorizes the normal commit/tag/publication sequence.
 Preparation or inspection alone does not. Preserve existing user authorization
 across retries; do not ask again for permission already given for this task.
-Asset-specific limits remain as recorded. Commands run at the repository root; use
+For local builds and checks, respect [host limits and turns](../../../docs/tools/test-hosts.md#parallel-work-and-turns). Preserve asset permissions. Commands run at the repository root; use
 `python` on native Windows and `python3` on Linux/WSL.
 
 ## Resume before rediscovering
@@ -71,10 +71,7 @@ Background execution alone does not establish automatic model wake-up.
 
 Consult [stage durations](../../../tools/release/README.md#stage-durations) before
 calling a long phase stalled. Historical timings are not ETAs; jobs overlap.
-While CI runs, do useful independent work. For a bounded uncertainty, use a
-Terra/max researcher or Good Enemy through the [subagent guide](../../../docs/SUBAGENTS.md#model-routing-and-runtime-support),
-with minimal inputs and no second CI observer. Keep new work separate from the
-frozen release. Wait for required helper results before claiming review complete.
+While CI runs, work independently of the frozen release. If a separate question merits a [helper](../../../docs/SUBAGENTS.md#model-routing-and-runtime-support), give it minimal inputs. Keep one CI observer and collect required findings before claiming review complete.
 
 ## Recover from an actionable failure
 

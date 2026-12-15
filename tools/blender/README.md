@@ -35,8 +35,8 @@ The agent client starts `mcp-server.sh` itself after you approve the project ser
 
 ## Skills
 
-Agents get Blender craft from the [blender-skills](https://github.com/arjun988/blender-skills) pack (MIT, © blender-skills contributors). It is pinned at commit `8f778d2405a214b508d4c7d80742be8e43acdd52` (v1.3.0, 2026-07-10) and copied unmodified into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex). That is 94 skills plus their shared `references/`, with the licence in `blender-skills-LICENSE.txt`. Start with `blender-director`.
+Read [openrc-blender](../../.agents/skills/openrc-blender/SKILL.md) first, then [blender-director](../../.agents/skills/blender-director/SKILL.md) and only the specialists you need. OpenRC owns [host limits](../../docs/tools/test-hosts.md), Blender Lab access, immutable deliveries and generated assets. The pack assumes `ahujasid/blender-mcp`.
 
-The pack targets the community `ahujasid/blender-mcp` server. The project skill [openrc-blender](../../.claude/skills/openrc-blender/SKILL.md) adapts it to the official server and this VM, and adds the repository rules (immutable deliveries, generator-only assets, no committed images). It wins on conflict.
+[blender-skills](https://github.com/arjun988/blender-skills) v1.3.0 (2026-07-10), commit `8f778d2405a214b508d4c7d80742be8e43acdd52`, supplies 94 skills and shared references under both `.agents/skills/` and `.claude/skills/`. MIT © blender-skills contributors. Keep both `blender-skills-LICENSE.txt` files.
 
-To update the pack, clone the new commit and copy its `.claude/skills/*` over both folders. Review the diff for instructions that conflict with the project rules, and update the commit above.
+The only local patch removes the duplicate `metadata.role` in `blender-director`, retaining `orchestrator`. On updates, preserve project entries, check for duplicate keys, compare both copies, review conflicts and refresh the pin.
