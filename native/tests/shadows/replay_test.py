@@ -1,5 +1,6 @@
 """Reject a substituted producer, missing history and incorrect received poses."""
 import subprocess
+import struct
 import sys
 
 from flight import require
@@ -35,6 +36,25 @@ def main(program):
     reject("different decision",log=trace.split("STIKC1_END")[0])
     reject("different decision",log=trace.replace("STIKE1_END 3 ","STIKE1_END 4 "))
     reject("different decision",log=trace.replace("6 command paused","6 command accepted"))
+    states = [line for line in trace.splitlines() if line.startswith("STIKSTATE1 ")]
+    require(len(states)==6 and states[1].split()[2:]==states[3].split()[2:] and
+            states[0].split()[2:]==states[-1].split()[2:], "checkpoint or initial state changed")
+    reject("incomplete solver",log=trace.replace(states[2],""))
+    reject("invalid solver",log=trace.replace(states[2],states[1]))
+    # Change only the least significant bit of a load, leaving the visible
+    # pose and command histories intact.
+    altered = states[2][:-1]+format(int(states[2][-1],16)^1,"x")
+    reject("different solver state at operation 3",log=trace.replace(states[2],altered))
+    # Compare the binary fields with the independent decimal diagnostics.
+    plain = subprocess.run([program,"--soft","--keyboard"],input="1 keys 2\n2 keys 2\n",
+                           capture_output=True,check=True,text=True,timeout=5)
+    require(len(plain.stdout.splitlines())==3, "missing decimal diagnostics")
+    for row,state in zip(plain.stdout.splitlines(),states[:3]):
+        values = [float(x) for x in row.split()[7:-4]]
+        words = bytes.fromhex(state.split()[-1])
+        expected = struct.pack(">53d",*values)
+        require(words[40*8:44*8]+words[:40*8]+words[44*8:47*8]+words[50*8:]==expected,
+                "solver fields differ from owner diagnostics")
     reject("missing session boundary",records=observed[:-1])
     reject("changed observed pose",records=[observed[0],observed[1]+"0",*observed[2:]])
     reject("reordered",records=[observed[0],observed[2],observed[1],*observed[3:]])

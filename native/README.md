@@ -88,6 +88,8 @@ A separate Linux ASan/UBSan build passed all seven selected pipe, pilot, inciden
 
 Both Apple builds used Apple Clang 21, CMake 3.30.5 and the built-in producer without optional files. The [connected dive](tests/shadows/incident_session.py) joined 423 operations plus two redraws to seven selected direct submissions. The renderer withdrew the aircraft at impact. The test makes no claim about a visible wreck, physical keyboard input, display latency or sustained speed.
 
+The subsequent [solver-state check](tests/shadows/replay_test.py) used input digest `8acaef062d8798f62c354baa7bb084c66ac8b0051481fc7a121bbe7f5b690118`. Linux and Windows passed 47/47 CPU cases each. A one-bit load change failed at operation 3 with the visible pose intact. Linux passed both replay and incident tests under ASan/UBSan and three Vulkan incident and pilot cases on lavapipe. Ángela passed four replay, incident and pilot-channel cases including offscreen Metal. The [visible tests](#restoring-the-metal-window) used the earlier producer.
+
 ## Metal on Apple Silicon
 
 Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The host embeds the source and compiles it on the selected device. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options and the final landing command to skip the stock and landing comparisons. The neutral asset and procedural checks still run.
@@ -400,6 +402,8 @@ For the [seven-frame incident comparison](tests/shadows/incident_session.py) on 
 python3 -B native/tests/shadows/incident_session.py "$bin/stik_stream" "$bin/shadow_lab" \
   "$prefix/share/openrc/stik.asset" metal --resume-window
 ```
+
+On 15 December 2026 the installed `709f20745` lab on Ángela (M1, macOS 27.0.1, Metal API validation) reported 2880×1800 screen backing, a 2560×1600 drawable and 2560×1600 internal rendering. The scripted dive confirmed all seven submissions in order. Input 6 reached tick 415 intact on drawable 6 and withdrawal at tick 419 on drawable 7. Restore, redraw and reset reached drawables 8–10. Two attempts for submission 3 were discarded. The idle check confirmed all five submissions after two six-second holds, with two discarded attempts before each recovery. Each window also discarded one startup clear. This verifies presentation callbacks on the scaled desktop. It leaves physical-key latency, visible wreck geometry and sustained delivery open.
 
 On 14 December 2026 the M1 idle check observed four discarded drawables and five confirmed poses per window at 1920×1080 and 2560×1600. Both holds recovered the original stamp, with two discards before the step and two before reset.
 
