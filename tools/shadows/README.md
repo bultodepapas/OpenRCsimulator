@@ -284,7 +284,7 @@ The author includes the normally hidden stubs. The independent check calls [Prop
 
 ### Stik wreck authoring and comparison
 
-Use the same imported checkout and verified `$work/asset` from [neutral authoring](#neutral-stik-authoring). Use new output paths. The [layout author](author_stik_wreck.gd) checks the inventory sources, follows prepared members and splits, and binds the layout to the asset, wreck controller and section splitter hashes. The [observer](observe_stik_wreck.gd) starts the stock wreck independently and reads visible triangles from its bodies. Neither step runs the flight solver.
+Use the same imported checkout and verified `$work/asset` from [neutral authoring](#neutral-stik-authoring). Use new output paths. The [layout author](author_stik_wreck.gd) checks the inventory sources and follows prepared members and splits. `ORCWRCK2` binds the asset, wreck controller, splitter, aircraft, visual datum, director and frame conversion by SHA-256. It stores the 20 model-frame inventory boxes and per-member bounds. C++ computes [mass shares and launch state](../../native/README.md#launch-state) from these inputs. Regenerate the whole layout on a source change. The [observer](observe_stik_wreck.gd) starts the stock wreck independently and reads visible triangles from its bodies. Neither step runs the flight solver.
 
 ```bash
 python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \

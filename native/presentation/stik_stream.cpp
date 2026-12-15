@@ -36,12 +36,14 @@ T field(std::istream& row) {
     return result;
 }
 
-float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan, const Impact& hit,
-                   WreckTransform root, float altitude, bool northLight, bool shadows,
+float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan, Impact& hit,
+                   WreckTransform root, Coord cg, float altitude, bool northLight, bool shadows,
                    Fixture& model, std::optional<PoseBounds>& current) {
     const auto order = plan.activationOrder(hit.visualFrame);
     WreckMesh mesh(layout,asset,plan,hit.released);
-    const auto placed = plan.place(root,-altitude,order);
+    hit.launch = std::make_unique<WreckLayout::Launch>(
+        layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,hit.contact->ground));
+    const auto& placed = hit.launch->visible;
     std::vector<Vertex> points;
     mesh.evaluate(placed,points);
     // Track the corrected core. Keep the ground at the same world
@@ -417,7 +419,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             continuous = false;
             return Record::pose;
         }
-        rise = installWreck(*layout,asset,plan,*incoming,root,float(altitude),
+        rise = installWreck(*layout,asset,plan,*incoming,root,cg,float(altitude),
                             northLight,shadows,model,current);
     } else {
         current = asset.evaluate(pose,points);

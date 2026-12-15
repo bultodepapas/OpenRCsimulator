@@ -7,21 +7,35 @@ using detail::check;
 
 WreckLayout::WreckLayout(const std::filesystem::path& path) {
     std::ifstream file(path,std::ios::binary|std::ios::ate);
-    constexpr size_t size = 46921;
+    constexpr size_t size = 48245;
     check(file.tellg()==std::streampos(size),"invalid Stik wreck size");
     Bytes bytes(size);
     check(file.seekg(0).read(reinterpret_cast<char*>(bytes.data()),size) && file.peek()==EOF &&
           sha256(bytes)==digest,"unreviewed Stik wreck");
-    check(std::equal(bytes.begin(),bytes.begin()+8,"ORCWRCK1"),"invalid wreck layout");
+    check(std::equal(bytes.begin(),bytes.begin()+8,"ORCWRCK2"),"invalid wreck layout");
     constexpr char hex[] = "0123456789abcdef";
     for (unsigned i=0; i<32; ++i) {
         const auto v = bytes[8+i];
         check(hex[v>>4]==Asset::digest[2*i] && hex[v&15]==Asset::digest[2*i+1],"wreck asset mismatch");
     }
-    // The pinned file includes both 32-byte source hashes (wreck and splitter).
-    detail::Input in{View(bytes).subspan(40+2*32)};
+    // Wreck, splitter, aircraft, visual datum, director and frame conversion.
+    detail::Input in{View(bytes).subspan(40+6*32)};
+    struct Item { double kg; Coord center, size; };
+    std::array<Item,20> inventory;
+    check(in.word()==inventory.size(),"invalid Stik inventory");
+    for (auto& item : inventory) {
+        item.kg = in.real();
+        check(item.kg>=0,"invalid item mass");
+        for (auto& x : item.center) x = in.scalar();
+        for (auto& x : item.size) {
+            x = in.scalar();
+            check(x>=0,"negative inventory dimension");
+        }
+    }
+    std::array<std::vector<Box>,count> regions;
     check(in.word()==count,"invalid Stik group count");
-    for (auto& group : groups) {
+    for (unsigned index=0; index<count; ++index) {
+        auto& group = groups[index];
         const auto n = in.word();
         check(n && n<=32 && n<=in.bytes.size(),"invalid wreck key");
         group.key.assign(in.bytes.begin(),in.bytes.begin()+n);
@@ -32,6 +46,45 @@ WreckLayout::WreckLayout(const std::filesystem::path& path) {
         for (auto& x : group.bounds.high) x = in.scalar();
         for (unsigned i=0; i<3; ++i)
             check(group.bounds.low[i]<=group.bounds.high[i],"inverted wreck bounds");
+        const auto members = in.word();
+        check(members<=137 && bool(members)==bool(index),"invalid wreck regions");
+        for (unsigned j=0; j<members; ++j) {
+            auto& box = regions[index].emplace_back();
+            for (float& v : box.low) v = in.scalar();
+            for (unsigned k=0; k<3; ++k) {
+                const float size = in.scalar();
+                check(size>=0,"negative member dimension");
+                const double pad = std::max(.01,(.06-size)*.5);
+                box.low[k] -= pad;
+                box.high[k] = box.low[k]+float(size+2*pad);
+            }
+        }
+    }
+    // Each item can touch several members and several groups. Cap a
+    // group's share first, then normalize overlaps across groups once.
+    for (const auto& item : inventory) {
+        std::array<double,count> share{};
+        double assigned = 0;
+        for (unsigned i=1; i<count; ++i) {
+            for (const auto& box : regions[i]) {
+                double f = 1;
+                for (unsigned k=0; k<3; ++k) {
+                    const double c = item.center[k], d = item.size[k];
+                    const double lo = box.low[k], hi = box.high[k];
+                    f *= d<=1e-6 ? double(lo<=c && c<=hi) :
+                         std::clamp((std::min(c+d*.5,hi)-std::max(c-d*.5,lo))/d,0.,1.);
+                }
+                share[i] += f;
+            }
+            share[i] = std::min(share[i],1.);
+            assigned += share[i];
+        }
+        share[0] = std::max(0.,1-assigned);
+        for (unsigned i=0; i<count; ++i) {
+            const double mass = item.kg*share[i]/std::max(assigned,1.);
+            groups[i].kg += mass;
+            for (unsigned k=0; k<3; ++k) groups[i].moment[k] += item.center[k]*mass;
+        }
     }
     for (unsigned i=0; i<count; ++i) check(id(groups[i].key)==i,"duplicate wreck key");
     check(groups[0].key=="core" && in.word()==surfaces.size(),"wrong wreck installation");
@@ -267,52 +320,13 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
     }
 }
 
-static std::array<Coord,3> basis(const WreckTransform& transform) {
-    const auto [w,x,y,z] = transform.rotation;
+std::array<Coord,3> WreckTransform::basis() const {
+    const auto [w,x,y,z] = rotation;
     check(std::abs(w*w+x*x+y*y+z*z-1)<1e-5f,"invalid wreck rotation");
-    for (float t : transform.origin) check(std::abs(t)<1e6f,"invalid wreck origin");
+    for (float t : origin) check(std::abs(t)<1e6f,"invalid wreck origin");
     return {{{1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)},
              {2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)},
              {2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)}}};
-}
-
-WreckLayout::Transforms WreckLayout::Plan::place(WreckTransform model, float groundY,
-                                                std::span<const unsigned> order) const {
-    check(std::isfinite(groundY),"invalid wreck ground");
-    // Wreck.start launches the whole core before even zero-delay parts leave.
-    Box core = bounds[0];
-    for (unsigned i=1; i<count; ++i) {
-        if (carrier[i]) continue;
-        core.include(bounds[i].low);
-        core.include(bounds[i].high);
-    }
-    // Wreck._limit_ground_rebound uses the oriented collision box, including
-    // a minimum edge for thin parts. Apply its bounded lift only at release.
-    const auto vertical = basis(model)[1];
-    auto lift = [&](const Box& shape) {
-        float center = model.origin[1], extent = 0;
-        for (unsigned k=0; k<3; ++k) {
-            center += vertical[k]*(shape.high[k]+shape.low[k])*.5f;
-            extent += std::abs(vertical[k])*std::max(.035f,shape.high[k]-shape.low[k])*.5f;
-        }
-        return std::clamp(extent+.015f-(center-groundY),0.f,.35f);
-    };
-    model.origin[1] += lift(core);
-    Transforms result{};
-    result[0] = model;
-    unsigned active = 0;
-    for (unsigned i : order) {
-        check(i && i<count && (scheduled&(1u<<i)) && !(active&(1u<<i)),"invalid wreck release");
-        // The new collision body starts relative to the core. Reparenting
-        // keeps the visible member's world transform, including any lift
-        // already applied to a released wing or nose leg.
-        const auto ancestor = parent[i];
-        check(ancestor<count,"invalid wreck parent");
-        result[i] = result[(active&(1u<<ancestor)) ? ancestor : 0];
-        result[i].origin[1] += lift(bounds[i]);
-        active |= 1u<<i;
-    }
-    return result;
 }
 
 WreckMesh::Bounds WreckMesh::evaluate(const Transforms& transforms, std::vector<Vertex>& output) const {
@@ -328,7 +342,7 @@ WreckMesh::Bounds WreckMesh::evaluate(const Transforms& transforms, std::vector<
     };
     for (unsigned i=0; i<transforms.size(); ++i) {
         if (!(active&(1u<<i))) continue;
-        matrix[i] = basis(transforms[i]);
+        matrix[i] = transforms[i].basis();
         result[i] = local[i].transformed([&](Coord p) { return move(i,p); });
     }
     output.resize(rest.size());

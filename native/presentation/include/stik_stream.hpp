@@ -19,6 +19,7 @@ struct Impact {
     double sink{};
     std::optional<impact::Contact> contact;
     unsigned scheduled{}, released{}, visualFrame{};
+    std::unique_ptr<WreckLayout::Launch> launch;
     std::string payload; // Same endpoint on every update for this operation.
 };
 

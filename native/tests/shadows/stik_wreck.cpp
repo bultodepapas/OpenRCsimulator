@@ -166,12 +166,82 @@ void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::I
     check(points==held,"invalid rotation touched frame");
     std::cout << "PASS active=" << sample.active() << " triangles=" << cursor/3 << " reference=" << bool(input) << '\n';
 }
+// CR-AUD-06..09 with the installed inventory. Isolate release from
+// contact impulses by keeping the whole aircraft ten metres clear.
+void launchChecks(const WreckLayout& layout) {
+    using Vector = WreckLayout::Vector;
+    const auto rough = shadows::impact::Surface::Rough;
+    constexpr double kg = 2.8786621383897963;
+    constexpr Coord cg{0,-.004791624f,-.005607563f};
+    const auto all = layout.plan(4,false);
+    const auto order = all.activationOrder(42);
+    check(order.size()==17,"incomplete release schedule");
+    const WreckTransform roll{{},{.70710678f,0,0,.70710678f}};
+    auto release = [&](const WreckLayout::Plan& plan, std::span<const unsigned> active) {
+        return layout.launch(plan,roll,-10,active,cg,{4,3,2},{1,-1,2},rough);
+    };
+    const auto initial = release(all,{}).bodies[0];
+    check(std::abs(initial.kg-kg)<1e-12,"pending body lost inventory");
+    for (unsigned k=0; k<3; ++k)
+        check(std::abs(initial.center[k]-cg[k])<1e-7,"installed inventory CG");
+
+    // Independent frame conversion for this 90 degree roll. Check the
+    // velocity at every COM as well as the aggregate after each split.
+    const Vector incoming{2,3,-4}, spin{2,-1,-1};
+    for (size_t n=0; n<=order.size(); ++n) {
+        const auto sample = release(all,std::span(order).first(n));
+        double total = 0;
+        Vector first{}, momentum{};
+        for (const auto& b : sample.bodies) {
+            if (!b.kg) {
+                check(b.collision.empty(),"inactive collision body");
+                continue;
+            }
+            check(b.kg>=.015 && !b.collision.empty() && !b.lift,"invalid body allocation");
+            total += b.kg;
+            const double x = cg[1]-b.center[1], y = b.center[0], z = b.center[2]-cg[2];
+            const Vector correction{y-z,-x-2*z,2*y+x};
+            for (unsigned k=0; k<3; ++k) {
+                check(std::abs(b.angular[k]-spin[k])<1e-6 &&
+                      std::abs(b.velocity[k]-incoming[k]-correction[k])<2e-6,"wrong point velocity");
+                first[k] += b.kg*b.center[k];
+                momentum[k] += b.kg*b.velocity[k];
+            }
+        }
+        check(std::abs(total-kg)<1e-12,"release created mass");
+        for (unsigned k=0; k<3; ++k)
+            check(std::abs(first[k]-kg*initial.center[k])<1e-12 &&
+                  std::abs(momentum[k]-kg*initial.velocity[k])<1e-12,"release changed moment or momentum");
+    }
+
+    const unsigned wing = layout.id("wing_left"), aileron = layout.id("aileron_left");
+    const auto carried = release(layout.plan(3,false,1u<<wing),std::array{wing});
+    const auto separate = release(all,order);
+    check(!carried.bodies[aileron].kg && std::abs(carried.bodies[wing].kg-
+          separate.bodies[wing].kg-separate.bodies[aileron].kg)<1e-12,"incorrect carried mass");
+    const auto& core = carried.bodies[0].collision;
+    check(core.low[0]>initial.collision.low[0] && core.high[0]==initial.collision.high[0],
+          "released wing still collides with core");
+    const auto broken = layout.plan(4,true);
+    reject([&]{ release(broken,std::array{layout.id("propeller")}); });
+    reject([&]{ release(all,std::array{wing,wing}); });
+    reject([&]{ layout.launch(all,{},0,{},cg,{0,NAN,0},{},rough); });
+    for (auto ground : {rough,shadows::impact::Surface::Runway,shadows::impact::Surface::Mown}) {
+        const auto sample = layout.launch(all,{},0,{},cg,{0,0,10},{},ground);
+        check(std::abs(sample.bodies[0].velocity[1]-(ground==rough ? .8 : .6))<1e-9,
+              "surface restitution mismatch");
+    }
+    const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},rough);
+    check(fast.bodies[0].velocity[1]==5 && fast.bodies[0].angular[1]==-30,"launch caps");
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
     if (argc<3 || argc>4) return 2;
     Asset asset(argv[1]);
     WreckLayout layout(argv[2]);
+    launchChecks(layout);
     reject([&]{ WreckLayout invalid(argv[1]); });
     reject([&]{ layout.id("wheel#3"); });
     reject([&]{ layout.plan(1,false,2); });

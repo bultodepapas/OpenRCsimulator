@@ -274,7 +274,7 @@ void cameraOnly(const char* path) {
 // Use only submitted corners, after all view and ground corrections.
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
 void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
-    require(feed.impact() && feed.impact()->contact);
+    require(feed.impact() && feed.impact()->contact && feed.impact()->launch);
     std::array<Box,WreckLayout::count> boxes;
     std::array<unsigned,WreckLayout::count> counts{};
     for (const auto& range : model.surfaces) {
@@ -288,11 +288,19 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
     std::cout << std::setprecision(9);
     unsigned active = 0;
     for (unsigned i=0; i<boxes.size(); ++i) {
+        const auto& body = feed.impact()->launch->bodies[i];
+        require(bool(counts[i])==(body.kg>0));
         if (!counts[i]) continue;
         active |= 1u<<i;
         std::cout << i << ' ' << counts[i];
         for (auto v : boxes[i].low) std::cout << ' ' << v;
         for (auto v : boxes[i].high) std::cout << ' ' << v;
+        std::cout << ' ' << body.kg;
+        for (auto v : body.center) std::cout << ' ' << v;
+        for (auto v : body.velocity) std::cout << ' ' << v;
+        for (auto v : body.angular) std::cout << ' ' << v;
+        for (auto v : body.collision.low) std::cout << ' ' << v;
+        for (auto v : body.collision.high) std::cout << ' ' << v;
         std::cout << '\n';
     }
     require(active==(feed.impact()->released|1u));
