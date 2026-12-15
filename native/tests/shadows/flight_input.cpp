@@ -273,7 +273,7 @@ void cameraOnly(const char* path) {
 
 // Use only submitted corners, after all view and ground corrections.
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
-void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, bool moving) {
+void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std::string_view mode) {
     require(feed.impact() && feed.impact()->contact && feed.impact()->launch);
     std::array<Box,WreckLayout::count> boxes;
     std::array<unsigned,WreckLayout::count> counts{};
@@ -308,12 +308,14 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, bool
         for (auto v : body.collision.low) std::cout << ' ' << v;
         for (auto v : body.collision.high) std::cout << ' ' << v;
         std::cout << ' ' << body.allocatedJ;
-        if (moving) {
+        if (mode!="--measure") {
             const auto& state = *feed.impact()->launch;
             std::cout << ' ' << body.pose.origin[0] << ' ' << body.pose.origin[1]+model.altitude*model.map.metres-model.map.origin[1]
                       << ' ' << body.pose.origin[2];
             for (auto x : body.pose.rotation) std::cout << ' ' << x;
             std::cout << ' ' << bool(state.pairContacts&(1u<<i)) << ' ' << bool(state.groundContacts&(1u<<i));
+            if (mode=="--contacts")
+                for (const auto& tick : state.contacts) std::cout << ' ' << tick[i];
         }
         if (!i) std::cout << ' ' << feed.impact()->launch->usedJ;
         std::cout << '\n';
@@ -348,8 +350,9 @@ void breakup(const char* path) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc==3 && (std::string_view(argv[2])=="--measure" || std::string_view(argv[2])=="--probe")) {
-        const bool moving = std::string_view(argv[2])=="--probe";
+    const std::string_view mode = argc==3 ? argv[2] : "";
+    if (mode=="--measure" || mode=="--probe" || mode=="--contacts") {
+        const bool moving = mode!="--measure";
         FlightInput feed(argv[1],false,true,moving);
         Fixture model;
         std::string line;
@@ -366,12 +369,12 @@ int main(int argc, char** argv) try {
                 require(feed.impact()->previous==previous);
                 require(feed.rebuildMesh()==(mask!=feed.impact()->released));
             }
-            if (++stamp>1) measure(feed,model,stamp,moving);
+            if (++stamp>1) measure(feed,model,stamp,mode);
         }
         require(stamp>=2);
         return 0;
     }
-    if (argc==3 && std::string_view(argv[2])=="--breakup") {
+    if (mode=="--breakup") {
         breakup(argv[1]);
         return 0;
     }

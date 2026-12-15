@@ -73,7 +73,7 @@ The [moving observer](../../../research/one-engine/stik/README.md#classified-imp
 | Soft C4, tick 801 | 677 | 0.160 | 0.119 | 0.512 | 0.139 | 178.3° | 16 / 22 |
 | Club east C3, tick 281 | 83 | 0.0047 | 0.0017 | 0.0118 | 0.0116 | 6.3° | 9 / 9 |
 
-Both implementations reported the same active groups, mass distribution, local collision boxes and allocated energy within the [observer tolerances](../../../research/one-engine/stik/README.md#classified-impact-packet). The same bodies reported debris contact. A bitset cannot identify partners or contact times. In the soft case C++ also reported ground hits on groups 1 and 2. The mean improved on all three cases, but the Club peak and final core differences grew slightly.
+Both implementations reported the same active groups, mass distribution, local collision boxes and allocated energy within the [observer tolerances](../../../research/one-engine/stik/README.md#classified-impact-packet). The same bodies reported debris contact. In the soft case C++ also reported ground hits on groups 1 and 2. The mean improved on all three cases, but the Club peak and final core differences grew slightly.
 
 **First contact.** In the rigid dive the stock report filled all four contact slots with the core. Increasing capacity exposed a fifth contact on the engine, a corner 26 mm below the plane on the second physics tick. The [coupled correction](../../../native/README.md#motion-after-impact) accounts for the available ground clearance. At frame one the engine's rotation error fell from 22.9° to 2.3°. Its position error grew from 18 to 24 mm. Keep first contact and post-release trajectories separate. The Club free-flight control still rejects gravity applied before drag.
 
@@ -81,7 +81,18 @@ Both implementations reported the same active groups, mass distribution, local c
 
 The [CPU controls](../../../native/tests/shadows/stik_wreck.cpp) cover rotation without kinetic spin, centred impact, a stack against the plane, a third box struck by displacement alone and a child touching down before its collider. The moving observer rejected a changed centre, local collision bound, cleared contact bit and the older expanded child box.
 
-For the next contact and angular velocity comparison, start with the first position errors above 50 mm. Rigid group 9 (`gear#2`) crossed at frame 4 and soft group 1 (`wing_left`) at frame 8. The largest position errors came at frame 42 on rigid group 7 (`gear`) and soft group 1. The largest angular errors came earlier on rigid group 16 (`wheel#1`, frame 19) and soft group 13 (`elevator`, frame 28).
+**Contact partners and velocity.** The [tick comparison](../../../research/one-engine/stik/README.md#classified-impact-packet) counts each body active before a tick once. A pair can therefore affect two counts. Godot reports solver contacts and C++ includes swept contacts. A timing difference alone can change the count. The delayed-release spin cap passed a 40 rad/s control and left all original probe fields unchanged in these three runs.
+
+| Impact | Different partner sets / body ticks | Peak velocity difference (m/s) | Peak spin difference (rad/s) |
+| --- | ---: | ---: | ---: |
+| Rigid | 414 / 1,324 | 11.01 | 235.36 |
+| Soft | 321 / 1,318 | 2.60 | 94.98 |
+| Club east | 7 / 162 | 1.22 | 11.87 |
+
+- **Rigid gear#2 (9).** The origin difference grew from 11.2 mm at release (frame 3) to 102.7 mm at frame 4. Both sides reported the core. Godot also reported group 17 then group 4 on successive ticks. C++ reported both on both ticks. Velocity differed by only 0.069 m/s at frame 4. Isolate the overlap correction on ticks 7–8.
+- **Soft left wing (1).** The difference at release (frame 5) was 6.7 mm and 0.0012 m/s. One frame later velocity differed by 1.33 m/s and spin by 5.74 rad/s. The origin difference reached 62.2 mm at frame 8. Both reported the core and right wing on all six ticks. Compare contact points, inertia and impulses from equal starting states at frame 5.
+
+Retain the position peaks at frame 42 on rigid group 7 and soft group 1. Recheck the earlier rotation peaks on rigid group 16 (frame 19) and soft group 13 (frame 28).
 
 **Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
 

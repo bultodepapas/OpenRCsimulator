@@ -43,6 +43,10 @@ public:
         Vector coreMoment{};
         std::uint64_t randomState{};
         unsigned active{}, frame{}, groundContacts{}, pairContacts{};
+        // Partners on each of the last two physics ticks, oldest first.
+        // Bit i identifies group i. The next bit identifies the plane.
+        static constexpr unsigned plane = 1u<<count;
+        std::array<std::array<unsigned,count>,2> contacts{};
         Transforms resting{};
         unsigned quietTicks{};
         bool sleeping{};

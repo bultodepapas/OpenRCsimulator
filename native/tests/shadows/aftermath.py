@@ -118,8 +118,8 @@ def cpu(program, reader, asset):
         result = subprocess.run(args,input=stop+"V\n",capture_output=True,text=True,timeout=10)
         require(result.returncode==2, "accepted out-of-clock release")
 
-    def measure(rows, launch=initial):
-        result = subprocess.run([reader,asset,"--probe"],input="\n".join([launch,*rows])+"\n",
+    def measure(rows, launch=initial, mode="--contacts"):
+        result = subprocess.run([reader,asset,mode],input="\n".join([launch,*rows])+"\n",
                                 text=True,capture_output=True,timeout=30,check=True)
         return [block.split("\n",1) for block in result.stdout.split("verified=")[1:]]
 
@@ -162,6 +162,10 @@ def cpu(program, reader, asset):
     first = [row.split() for row in dense[1][1].splitlines()]
     require([row[0] for row in first]==["0","3"] and all(row[32]=="1" for row in first),
             "missing initial engine/core contact")
+    legacy = measure(steps[:2],mode="--probe")
+    require([row[:34]+row[36:] for row in first]==[row.split() for row in legacy[1][1].splitlines()]
+            and all(int(first[0][k]) & 8 and int(first[1][k]) & 1 for k in (34,35)),
+            "partner masks changed the probe or lost a reciprocal hit")
 
     # Continue after all releases. Restore a half slot at one second,
     # lose the whole prefix on a second reader and finish at eight seconds.

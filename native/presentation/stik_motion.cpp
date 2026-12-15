@@ -326,6 +326,9 @@ bool quiet(const Body& b, const WreckTransform& anchor) {
 } // namespace
 
 void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
+    contacts[0] = contacts[1];
+    auto& partners = contacts[1];
+    partners = {};
     if (sleeping) return;
     constexpr double dt = 1./240;
     // The free-flight control applies drag to the incoming velocity only.
@@ -375,12 +378,15 @@ void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
                     if (!collide(*proxies[i],*proxies[j],!pass && !sub ? &corrections : nullptr,project))
                         continue;
                     if (!sub) overlapping[i] |= mask;
+                    partners[i] |= mask;
+                    partners[j] |= 1u<<i;
                     pairContacts |= (1u<<i)|mask;
                     any = true;
                 }
             }
             for (unsigned i=0; i<count; ++i)
                 if (proxies[i] && floorContact(*proxies[i],groundY,surface,sub!=0)) {
+                    partners[i] |= plane;
                     groundContacts |= 1u<<i;
                     any = true;
                 }
