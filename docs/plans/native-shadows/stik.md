@@ -88,15 +88,23 @@ For the next contact and angular velocity comparison, start with the first posit
 | Sparse input | 1920×1080 Vulkan lavapipe and 2560×1600 M1 Metal offscreen |
 | --- | --- |
 | Rigid C4, s29 and s33 | Both directions passed at both ages. |
-| Club C3, s2 and s43 | Neither direction exposes the nose strut at s2. At s43 only north passes. |
-| Soft C4, s27, s29 and s90 | At s27 only east on Metal failed. It had 25 extra and 25 missing self-shadow samples out of 32,873 against a limit of 37. Three differed from the sampled GPU depth. Both directions passed at s29 and s90. |
+| Club C3, s2 and s43 | At 45° neither direction exposes the nose strut at s2. At s43 only north passes. At 5° both directions passed at both ages. |
+| Soft C4, s27, s29 and s90 | Both directions passed at all three ages after [plane depth correction](../../../native/README.md#low-sun-in-flight). |
 
-The full 43-age east sequence passed on Vulkan for both C4 cases and on Metal for rigid C4. On Metal, soft C4 stopped at s27. Both Club checks stopped at s2. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream.
+Each full run includes launch and 43 ages starting at impact. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream.
 
-Two diagnostic reruns on the M1 kept the original limits.
+| Light | Rigid and soft C4 | Club C3 |
+| --- | --- | --- |
+| 45° east | Both devices passed. | Strut occluded at s2. |
+| 45° north | No strut witness at impact. | No strut witness at impact. |
+| 5° east | Metal passed at both sizes. Vulkan failed the camera check at impact. | Both devices passed. |
+| 5° north | No strut witness at impact. | Both devices passed. |
 
-- At Club s2, rasterizing only role 5 in the CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference at both output sizes. The strut is occluded. A separate observable view is still required to test its depth.
-- At soft s27 east, the 50 differences at 2560×1600 shared ten shadow texels, seven reference caster triangles and nine receiver triangles. At 1920×1080 the same packet passed with 20 differences in 17,786 samples against a limit of 22. All 20 agreed with the snapped grid and sampled GPU depth. Investigate the three disagreements at the larger size before adjusting bias.
+**Strut visibility.** On the M1 at Club s2, rasterizing only role 5 in the 45° CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference. The [device test](../../../native/tests/shadows/aftermath.py) also uses `flight-low-north` on the same motion. Before and after engine release (s2 and s43), all 192 and 173 strut texels respectively met the depth limit. The checked and direct images agreed on Xvfb and offscreen Metal.
+
+**Depth precision.** At soft s27 east on the M1, [ordinary depth](https://github.com/bultodepapas/OpenRCsimulator/commit/36436e6f29fc0445ae27cc15ae68395482c32737) produced 25 extra and 25 missing shadows at 2560×1600. These 50 differences shared ten shadow texels, seven caster triangles and nine receiver triangles. Evaluating each caster plane at the covered sample reduced the count to two extra and two missing among 32,873, below the unchanged limit of 37. Disagreement against sampled GPU depth went from three to four. At 1920×1080 Metal dropped from 20 differences to zero. Vulkan had four out of 17,786 against a limit of 22. The extra fragment cost remains unmeasured.
+
+**Camera depth at 5° east.** At 1920×1080 the [snapped camera reference](../../../native/render/device/stik_check.cpp) differed from lavapipe at 180 rigid and 211 soft pixels, over the limit of 150. Only one per case had the wrong role. A diagnostic kept snapped coverage and interpolated depth from the original projected vertices. That left one mismatch per case on lavapipe but increased M1 differences from 1 and 13 to 183 and 204. Qualify the interpolation convention with an independent sloped triangle before changing the reference. Keep the failed views open.
 
 ## Keep three evidence streams separate
 
