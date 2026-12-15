@@ -68,9 +68,17 @@ The [short controls at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimula
 
 ### Regression coverage for 0.3
 
-**First contact pose · VQ-04b-S11 / 1a.2 · 15 December 2026.** [Input digest](../../../native/README.md#regression-evidence) `1b3213682217216daf219f8f1c28d8c22a090c676dae1cd054f84fe5395f3a31`. [Five CPU cases](../../../native/tests/shadows/crossing.py) preserve the decisions and sealed states of the detected control. The [stock comparison](stik.md#first-contact-pose) separates the first frame from the later motion errors. CMake 3.31.6 Release with the built-in producer passed 136/136 on Ángela M1 at 2560×1600 offscreen with Metal API validation. Apple Clang 21 on macOS 27.0.1 also passed five targeted ASan and UBSan tests with leak detection disabled.
+**[First contact pose at `275dfa570`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49669432327) · VQ-04b-S11 / 1a.2 · 15 December 2026.** [Input digest](../../../native/README.md#regression-evidence) `1b3213682217216daf219f8f1c28d8c22a090c676dae1cd054f84fe5395f3a31`. [Five CPU cases](../../../native/tests/shadows/crossing.py) preserve the decisions and sealed states of the detected control. The [stock comparison](stik.md#first-contact-pose) separates first-frame agreement from later motion errors.
 
-On Debian 13 GCC 14.2, Vulkan with synchronization validation at 1920×1080 under Xvfb on the RTX 3060 Ti and the M1 Metal run both matched the checked and direct images in the rigid and Club east crossing sequences. Each also joined eight clocked submissions to the recorded east incident. The new trials did not measure physical display or pilot acceptance.
+| Host | Verification |
+| --- | --- |
+| [Windows 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49669432327/job/152989262266) and [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49669432327/job/152989262723) | Each passed 58/58 CPU tests and 32 strict compiler commands. |
+| Ángela M1, macOS 27.0.1, Apple Clang 21 | Metal API validation, 2560×1600 offscreen, 136/136. Five focused tests also passed ASan and UBSan with leak detection disabled. |
+| Debian 13, GCC 14.2, Vulkan synchronization validation, Xvfb 1920×1080 | 34 strict compiler commands. Lavapipe passed 140/140 and the RTX 3060 Ti passed 16/16 selected cases. The only additional registration, `shadow_vk_crossing`, passed separately on each. |
+
+The device builds used CMake 3.31.6 Release with the built-in producer. All three matched the checked and direct images for rigid and Club east crossings. Each also joined eight clocked submissions to the recorded incident. These trials did not measure physical display or pilot acceptance.
+
+On Debian the [native session comparison](../../../research/one-engine/stik/README.md#build-and-compare) regenerated the stock installation byte for byte. Godot 4.8 beta 2 with the native stage matched 960 steps and 480 replay steps. The terminal test matched 240 clocked steps. The GPU guest retains `shadow-native-275dfa570-crossing.tar.gz` under `/srv/openrc/references`, SHA-256 `a590faa82463eb43084970688d07de188bdb0886ba653aa3f9f3406b562bf45d`. Recreate the [observer samples](../../../research/one-engine/stik/README.md#compare-launch-and-motion) using the [five inputs and view limits](stik.md#first-contact-pose).
 
 **[Offscreen flight at `ad10013df`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548).** VQ-04b-S11 · 15 December 2026 · [input digest](../../../native/README.md#regression-evidence) `de823aed8a24d94a09629a6e5fb0937c7b5e75528752fd3114fa75769ba18acd`. [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548/job/152946698092) and [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548/job/152946698696) each passed 57/57 CPU cases and 32 strict compiler commands.
 
