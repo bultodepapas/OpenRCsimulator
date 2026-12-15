@@ -69,7 +69,8 @@ def recorded(launcher, program, root, digest, policy, packet):
             observed[-1].startswith("STIKW1 4 2 1 "), "missing impact or reset")
     data = journal.read_bytes()
     count,op,tail = recover(program,digest,data,result.stderr)
-    require(data.startswith(f"STIKJ1 --final-east 1 keys-{policy}\n".encode()) and b"STIKF1 " in data and
+    header = f"STIKJ2 {digest} nk-stage-rk4 standalone-cpp --final-east 1 keys-{policy} "
+    require(data.startswith(header.encode()) and b"STIKF1 " in data and
             count>op and op==int(observed[-1].split()[4]) and tail==0, "incomplete pilot journal")
     replay(program,digest,result.stderr,observed)
     for option,reason in ((args[-1],"cannot create Stik journal"),("--journal=relative","absolute path"),

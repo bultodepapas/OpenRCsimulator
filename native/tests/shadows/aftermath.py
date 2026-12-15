@@ -21,6 +21,7 @@ STEP = "1 step 0 -0.29 0 0.2\n"
 
 
 def scripted(program):
+    digest = identity(program)
     start = "C"+STEP+"H\n"*801
     # Save halfway between frames 3 and 4. Exactly 77 slots remain
     # until the release deadline on each branch.
@@ -31,7 +32,7 @@ def scripted(program):
     result = subprocess.run(args, input=restore+"C11 resume\n"+"V\n"*(1920-7)+"C12 reset\n",
                             capture_output=True, text=True, timeout=15, check=True)
     wire = result.stdout.splitlines()
-    require(replay(program,identity(program),result.stderr,wire)==wire, "release replay diverged")
+    require(replay(program,digest,result.stderr,wire)==wire, "release replay diverged")
     require(result.stderr.count("STIKSTATE1 ")==805 and result.stderr.count(" visual present ")==999,
             "release changed physics or clock")
     poses = [s for s in wire if s.startswith(("STIKD","STIKV","STIKR"))]
@@ -44,6 +45,7 @@ def scripted(program):
 
 
 def live(program, root):
+    digest = identity(program)
     path = root/"release.journal"
     observed = []
     with TemporaryFile(mode="w+t") as log, subprocess.Popen(
@@ -91,7 +93,6 @@ def live(program, root):
                 child.kill()
         log.seek(0)
         trace = log.read()
-    digest = identity(program)
     # Live output can coalesce. The replay must still contain frame 48.
     poses = replay(program,digest,trace,observed)
     require(any(s.startswith("STIKV4 10 ") and s.split()[6]=="s48" for s in poses),
@@ -100,16 +101,18 @@ def live(program, root):
 
 
 def soft_motion(program, profile, last):
+    digest = identity(program)
     elevator,ticks = {"--soft":("-0.29",801), "--final-east":("-0.8",281)}[profile]
     script = f"C1 step 0 {elevator} 0 0.2\n"+"H\n"*ticks+"V\n"*(2*last)
     result = subprocess.run([program,profile,"--breakup","--incidents","--replay-view"],
                             input=script,capture_output=True,text=True,timeout=15,check=True)
     wire = result.stdout.splitlines()
-    replay(program,identity(program),result.stderr,wire)
+    replay(program,digest,result.stderr,wire)
     return wire[0],wire[-(last+1):]
 
 
 def cpu(program, reader, asset):
+    digest = identity(program)
     args,stops,initial,steps,restored,held,_ = scripted(program)
     for stop in ("",*stops):
         result = subprocess.run(args,input=stop+"V\n",capture_output=True,text=True,timeout=10)
@@ -131,7 +134,7 @@ def cpu(program, reader, asset):
         result = subprocess.run([program,profile,*args[2:]],input=script,capture_output=True,
                                 text=True,timeout=15,check=True)
         wire = result.stdout.splitlines()
-        replay(program,identity(program),result.stderr,wire)
+        replay(program,digest,result.stderr,wire)
         samples = measure(wire[-6:],wire[0])
         poses = [box for _,box in samples]
         require(len(poses)==6 and all(f" severity=C{grade} " in h and
@@ -166,7 +169,7 @@ def cpu(program, reader, asset):
               "C6 restore\nC7 redraw\nC8 resume\n"+"V\n"*(1920-241))
     result = subprocess.run(args,input=script,capture_output=True,text=True,timeout=20,check=True)
     wire = result.stdout.splitlines()
-    replay(program,identity(program),result.stderr,wire)
+    replay(program,digest,result.stderr,wire)
     late = [s for s in wire if s.startswith("STIKV") and s.split()[6][1:] in ("120","121","959","960")]
     poses = [box for _,box in measure(late)]
     require(len(poses)==8 and poses[0]==poses[1]==poses[3]==poses[4] and

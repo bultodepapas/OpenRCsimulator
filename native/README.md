@@ -170,7 +170,7 @@ These are window callbacks on a scaled desktop. Full-screen pixel mapping, physi
 
 ## Relocatable diagnostic
 
-Configure either device in a fresh tree with `-DSHADOW_BUILD_STIK_STREAM=ON` to build the separate `stik_stream` executable from the adjacent research sources and portable handoff. It needs no engine or graphics library. To supply a [prebuilt producer](../research/one-engine/stik/README.md#build-and-compare), use only `-DSHADOW_FLIGHT_STREAM="$work/stream"`. Install to a fresh prefix. Replace `vk` with `metal` for the Apple build.
+Configure either device in a fresh tree with `-DSHADOW_BUILD_STIK_STREAM=ON` to build the separate `stik_stream` executable from the adjacent research sources, portable handoff and shared SHA-256 library. It needs no engine or graphics library. To supply a [prebuilt producer](../research/one-engine/stik/README.md#build-and-compare), use only `-DSHADOW_FLIGHT_STREAM="$work/stream"`. Install to a fresh prefix. Replace `vk` with `metal` for the Apple build.
 
 ```bash
 cmake --install "$work/vk" --config Release --component lab --prefix "$work/stage"
@@ -415,7 +415,7 @@ shasum -a 256 "$bin/stik_stream" > "$run/producer.sha256"
 
 Keep the diagnostic short. The owner holds 8,192 decisions (about 34 seconds of continuous flight at 240 Hz, less with extra commands) and 256 checkpoint or removal rows including launch. Overflow leaves only a prefix and fails at exit. With the journal alone a successful flight writes no routine producer diagnostics. Use the trace for timing and both history footers.
 
-Preserve the producer and its digest independently. [Recovery](../research/one-engine/stik/README.md#recover-an-interrupted-recording) checks the source history up to the last complete seal. The file excludes key dispatch times, renderer receipts and display feedback. The [launcher test](tests/shadows/pilot_recording.py) compares the actual pipe records through impact and reset with regenerated output and rejects an existing journal.
+Preserve the producer and its digest independently before launch. [Recovery](../research/one-engine/stik/README.md#recover-an-interrupted-recording) checks the recorded producer identity and source history up to the last complete seal. The file excludes key dispatch times, renderer receipts and display feedback. The [launcher test](tests/shadows/pilot_recording.py) compares the actual pipe records through impact and reset with regenerated output and rejects an existing journal.
 
 Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Moving the title bar on Metal also pauses. The viewer brings an out-of-bounds window back onto the same screen. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
 

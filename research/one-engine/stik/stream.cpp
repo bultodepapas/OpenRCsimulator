@@ -395,6 +395,7 @@ int main(int argc, char **argv) {
 	}
 	const char *recording = nullptr;
 	const bool journal_only = argc>1 && std::string_view(argv[1])=="--journal-only";
+	const bool audit = argc>1 && std::string_view(argv[1])=="--incidents";
 	if (journal_only || (argc>1 && std::string_view(argv[1])=="--journal")) {
 		if (!runway || argc!=4) return 2;
 		const std::string_view mode = argv[3];
@@ -403,12 +404,19 @@ int main(int argc, char **argv) {
 		recording = argv[2];
 		argc -= 2;
 		argv += 2;
-		session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup);
-	} else if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
+	} else if (audit) {
 		if (!runway || argc!=3 || std::string_view(argv[2])=="--live") return 2;
 		--argc;
 		++argv;
-		session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup);
+	}
+	if (recording || audit) {
+		try {
+			session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup,
+				session.keyboard,profile,session.owner.weather_digest());
+		} catch (const std::exception &error) {
+			std::cerr << "cannot initialize Stik history: " << error.what() << '\n';
+			return 1;
+		}
 	}
 	if (band && !journal_only)
 		std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
@@ -429,7 +437,7 @@ int main(int argc, char **argv) {
 			}
 			session.live = true;
 			stik::Recording recorder;
-			if (recording && !recorder.start(recording,*session.incidents,profile,session.keyboard)) {
+			if (recording && !recorder.start(recording,*session.incidents)) {
 				std::cerr << "cannot create Stik journal\n";
 				return 1;
 			}
@@ -446,7 +454,7 @@ int main(int argc, char **argv) {
 			for (size_t i = 0; i < session.refusals.size(); ++i)
 				std::cerr << session.refusals[(session.refused+i) % session.refusals.size()];
 			if (session.timing.enabled && !session.timing.report(std::cerr)) return 1;
-			if (!status && session.incidents && !session.incidents->report(std::cerr,profile,session.keyboard)) return 1;
+			if (!status && session.incidents && !session.incidents->report(std::cerr)) return 1;
 			return status;
 		}
 #endif
@@ -468,5 +476,5 @@ int main(int argc, char **argv) {
 		if (!std::cout) return 1;
 	}
 	if (std::cin.bad() || !std::cout) return 1;
-	return session.incidents && !session.incidents->report(std::cerr,profile,session.keyboard) ? 1 : 0;
+	return session.incidents && !session.incidents->report(std::cerr) ? 1 : 0;
 }

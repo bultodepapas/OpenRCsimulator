@@ -3,6 +3,7 @@
 #pragma once
 #include "airborne.hpp"
 #include "handoff.hpp"
+#include "producer.hpp"
 #include <array>
 #include <algorithm>
 #include <bit>
@@ -57,7 +58,9 @@ class Incidents {
 	std::optional<Reader> reader;
 	std::vector<Entry> rows;
 	Id live = 0;
-	const bool transfer, breakup;
+	const bool transfer, breakup, keyboard;
+	const std::string_view profile;
+	const std::string binding;
 	Key last{};
 	bool failed = false;
 
@@ -120,9 +123,14 @@ class Incidents {
 	}
 
 public:
-	explicit Incidents(bool impact, bool groups) : outcomes(limit), states(limit), rows(capacity), transfer(impact), breakup(groups) {}
+	Incidents(bool impact, bool groups, bool keys, std::string_view name, std::string_view weather) :
+		outcomes(limit), states(limit), rows(capacity), transfer(impact), breakup(groups), keyboard(keys),
+		profile(name), binding(producer_digest()+" nk-stage-rk4 standalone-cpp "+std::string(profile)+
+			" 1 "+controls()+" "+(weather.empty() ? "-" : std::string(weather))) {}
 
-	const char *controls(bool keyboard) const {
+	const std::string &identity() const { return binding; }
+
+	const char *controls() const {
 		if (breakup) return keyboard ? "keys-breakup" : "axes-breakup";
 		if (keyboard) return transfer ? "keys-impact" : "keys";
 		return transfer ? "axes-impact" : "axes";
@@ -229,14 +237,15 @@ public:
 		}
 		return true;
 	}
-	bool report(std::ostream &out, std::string_view profile, bool keyboard) const {
+	bool report(std::ostream &out) const {
 		if (!complete(out)) return false;
+		out << "STIKBUILD1 " << binding << '\n';
 		out << "STIKE1 " << profile << ' ' << last.installation << ' ' << events << '\n';
 		for (size_t i=0; i<events; ++i) event_line(out,rows[i]);
 		out << "STIKE1_END " << journal.epoch() << ' ' << last.run << ' ' << last.branch << ' '
 			<< last.operation << ' ' << last.tick << ' ' << reader->receipt.cursor() << ' ' << live << '\n';
 		for (size_t i=0; i<commits; ++i) state_line(out,i+1,states[i]);
-		out << "STIKC1 " << profile << ' ' << last.installation << ' ' << controls(keyboard) << ' '
+		out << "STIKC1 " << profile << ' ' << last.installation << ' ' << controls() << ' '
 			<< decisions << '\n';
 		for (size_t i=0; i<decisions; ++i) decision_line(out,i+1,outcomes[i]);
 		out << "STIKC1_END " << decisions << ' ' << journal.epoch() << ' ' << last.operation

@@ -136,7 +136,7 @@ def exercise(host, model, producer, xdo):
                         time.sleep(.12)
                         prefix = partial.read_bytes()
                         if b" held commit " in prefix and prefix.endswith(b"\n") and \
-                                prefix.splitlines()[-1].startswith(b"STIKJ1_SYNC "):
+                                prefix.splitlines()[-1].startswith(b"STIKJ2_SYNC "):
                             break
                         require(viewer.poll() is None and time.monotonic()<deadline, "no sealed window flight")
                 finally:

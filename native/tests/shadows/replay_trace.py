@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from flight import require
+from weather import DIGEST as FINAL_WEATHER
 
 
 def identity(program):
@@ -13,12 +14,15 @@ def identity(program):
 
 
 def history(text):
-    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1","STIKB1","STIKF1"))]
+    return [line for line in text.splitlines() if line.startswith(("STIKBUILD","STIKE1","STIKC1","STIKSTATE1","STIKB1","STIKF1"))]
 
 
 def regenerate(program, digest, lines):
     """Feed only command bytes, held attempts and visual slots. Never inject a state or incident."""
+    program = Path(program).resolve(strict=True)
     require(identity(program)==digest, "producer identity changed")
+    bindings = [line for line in lines if line.startswith("STIKBUILD")]
+    require(len(bindings)==1 and lines[0]==bindings[0], "missing, duplicated or misplaced producer identity")
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
     _, profile, installation, kind, count = headers[0]
@@ -26,6 +30,9 @@ def regenerate(program, digest, lines):
             "invalid replay installation, control or count")
     require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
                         "--soft-west","--final-east","--final-west"), "unknown installation")
+    weather = FINAL_WEATHER if profile.startswith("--final-") else "-"
+    require(bindings[0]==f"STIKBUILD1 {digest} nk-stage-rk4 standalone-cpp {profile} {installation} {kind} {weather}",
+            "recorded producer identity or configuration changed")
     commands = bytearray()
     pending = {line for line in lines if line.startswith("STIKB1 ")}
     rows = [line.split() for line in lines if line.startswith("STIKC1_ROW ")]
@@ -61,6 +68,7 @@ def regenerate(program, digest, lines):
                             capture_output=True, timeout=30)
     require(result.returncode==0, "replay producer rejected the input")
     regenerated = history(result.stderr.decode("ascii"))
+    require(regenerated and regenerated[0]==bindings[0], "replay producer identity changed")
     return regenerated, result.stdout.decode("ascii").splitlines(), rows
 
 
