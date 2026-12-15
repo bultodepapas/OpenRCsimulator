@@ -493,7 +493,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit", model != nullptr, direct);
     UniquePipeline shadow, inset, worldOnly;
-    const auto worldPass = lowSunFlight(mode) ? Pass::LightPlane : Pass::World;
+    const auto worldPass = flightMode(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
         shadow = pipeline(*device, *layout, format.format, worldPass, nullptr, model != nullptr);
     if (split) {
