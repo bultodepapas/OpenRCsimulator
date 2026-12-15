@@ -2,11 +2,11 @@
 
 **Research only · reviewed 15 December 2026 against `1812e1bea`.** The research build can fly the Ugly Stik with a reflected field, shaded wing, filtered diffuse light and traced water. Keep existing Full as the control.
 
-[Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
+[Start the next task](ray-tracing-execution.md#start-here) · [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability) · [VQ-RT admission, defaults and tests](optional-ray-tracing.md) · [Decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light) · [Audit and sources](../research/ray-tracing/VQ-RTL-01/README.md) · [Offline checks](../../research/performance/raytracing/realism/README.md)
 
 Visual quality owns the image. The native renderer team owns the [engine patches](../../tools/graphics/raytracing/README.md). This plan supersedes VQ-RT-R1, R2 and G1. All step IDs below take the prefix `VQ-RTL-`. No new realism tier has been qualified. VQ-RT still owns the existing shipping and experimental routes.
 
-Use the [research build](../../tools/graphics/raytracing/README.md#optional-realism-experiments) and [flight controls](../../research/performance/raytracing/realism/README.md#flight-comparisons). [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) combines the tested lighting components at 16/4/1 rays. The 4/3/1 balanced arm and its [rotated sampling](../research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths) are developer comparisons. The regular patched engine excludes the [research series](../../research/performance/raytracing/realism/series). Maximum also requires `OPENRC_RT_MAXIMUM=1` and suitable renderer support. Counts below mean sun / ambient / reflection rays.
+Use the [research build](../../tools/graphics/raytracing/README.md#optional-realism-experiments) and [flight controls](../../research/performance/raytracing/realism/README.md#flight-comparisons). [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) combines the tested lighting components at 16/4/1 rays. The 4/3/1 balanced arm and its [rotated sampling](../research/ray-tracing/VQ-RTL-L6a/README.md#three-ray-azimuths) are developer comparisons. The regular patched engine excludes the [research series](../../research/performance/raytracing/realism/series). Maximum also requires `OPENRC_RT_MAXIMUM=1` and suitable renderer support. [Verify the effective path](ray-tracing-execution.md#prove-the-rendering-path) before comparing it with a developer capture. Counts below mean sun / ambient / reflection rays.
 
 ## Qualification priorities
 
@@ -18,9 +18,9 @@ Use the [research build](../../tools/graphics/raytracing/README.md#optional-real
 | Windows RTX 3090, lake 1440p, 4 ms | [Maximum](../research/ray-tracing/VQ-RTL-V2/README.md#maximum-at-the-lake) took 7.30–7.62 ms, [4/3/1](../research/ray-tracing/VQ-RTL-V2/README.md#balanced-at-the-lake) 4.54–5.40 ms and [4/2/1](../research/ray-tracing/VQ-RTL-V2/README.md#two-ambient-rays-at-the-lake) 5.28–6.18 ms. | All three exceed the limit. [4/1/1](../research/ray-tracing/VQ-RTL-V2/README.md#club-and-lake) fits at 2.52–2.54 ms but loses detail. Board load varied between series. |
 | RTX 5090, 4K, 6 ms | No measured row. | Leave open. |
 
-1. **V2/E1 · Cost and stalls.** On the [native Linux repeat](../research/ray-tracing/VQ-RTL-V2/README.md#native-linux-chase), 4/3/1 held process pacing but added **0.534 ms per frame on the main thread** against 0.25 ms allowed. Isolate setup, render waits and scene updates at 1080p. Capture cold and warm starts with Off controls. The [Windows chase](../research/ray-tracing/VQ-RTL-V2/README.md#real-time-chase) stalled with both Off and balanced. The first Linux Off run also stalled. Their cause remains unresolved.
-2. **E2/H3/L4 · Coverage and fallback.** Finish parity under failure and scene changes before ordinary flight use. Keep the [water fallbacks](../research/ray-tracing/VQ-RTL-L4/README.md#active-planar-cost) because traced water lost to active planar at paired p95. Recheck thin geometry and shoreline stability in motion.
-3. **V1/V2 · Acceptance.** Repeat on the production native backend with matched inputs, measured peak memory and actual display timing. Compare pilot circuits at fixed exposure, including low sun and night. Require independent references and pilot readability before changing a preset.
+- **V2/E1 · Cost and stalls.** On the [native Linux repeat](../research/ray-tracing/VQ-RTL-V2/README.md#native-linux-chase), 4/3/1 held process pacing but added **0.534 ms per frame on the main thread** against 0.25 ms allowed. Isolate setup, render waits and scene updates at 1080p. Capture cold and warm starts with Off controls. The [Windows chase](../research/ray-tracing/VQ-RTL-V2/README.md#real-time-chase) stalled with both Off and balanced. The first Linux Off run also stalled. Their cause remains unresolved.
+- **E2/H3/L4 · Coverage and fallback.** Finish parity under failure and scene changes before ordinary flight use. Keep the [water fallbacks](../research/ray-tracing/VQ-RTL-L4/README.md#active-planar-cost) because traced water lost to active planar at paired p95. Recheck thin geometry and shoreline stability in motion.
+- **V1/V2 · Acceptance.** Repeat on the production native backend with matched inputs, measured peak memory and actual display timing. Compare pilot circuits at fixed exposure, including low sun and night. Require independent references and pilot readability before changing a preset.
 
 [Progress and exit criteria by phase](#3-phases-at-a-glance) · [Detailed verification protocol](#12-budgets-and-verification)
 
@@ -46,6 +46,8 @@ Read the [native scene audit](../research/ray-tracing/VQ-RTL-01/geometry.md) bef
 5. **Recover one step at a time.** Keep an open build. Every optional technique needs an independent disable path and a known lower tier. No shader compilation, full-scene discovery or texture readback in steady flight.
 
 ## 3. Phases at a glance
+
+These phases group the research by subject. Follow the [execution rows](ray-tracing-execution.md#start-here) for implementation order. They bring the moving sun shadow into the first daylight circuit and keep water and extra bounces separate.
 
 | Phase and scope | Evidence and open work | Exit decision |
 | --- | --- | --- |

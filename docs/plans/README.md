@@ -37,7 +37,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) · [Standalone C++ proposal](native-shadows/README.md) |
-| Ray tracing | [VQ-RT engine modes, admission and qualification](optional-ray-tracing.md) · [VQ-RTL lighting, reflections and performance](ray-traced-realism.md) |
+| Ray tracing | [Execution order and acceptance per task](ray-tracing-execution.md#start-here) · [VQ-RT engine modes, admission and qualification](optional-ray-tracing.md) · [VQ-RTL lighting, reflections and performance](ray-traced-realism.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
 | Club flight line and pit shelters | [Waiting airplane, helicopter bench, transport trolley and graphics options](parked-club-aircraft.md) |
 | Sky and night lighting | [Ambient delivery order](../SCENERY-PLAN.md#native-sky-passes) · [Clouds and storms](sky-clouds-weather.md) · [Rainbows](solar-rainbows.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) · [Ambient sky at night](ambient-night-lighting.md) |

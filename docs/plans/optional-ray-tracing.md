@@ -1,6 +1,6 @@
 # Optional ray tracing (VQ-RT)
 
-**Experimental · reviewed 15 December 2026 against `1812e1bea`.** The official engine offers a vehicle shadow. The patched engine adds scene lighting. No RT configuration has passed product qualification. [Step status](#60-status) · [Evidence index](../research/README.md#ray-tracing) · [Next checks](#66-order) · [Realism experiments](ray-traced-realism.md) · [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability)
+**Experimental · reviewed 15 December 2026 against `1812e1bea`.** The official engine offers a vehicle shadow. The patched engine adds scene lighting. No RT configuration has passed product qualification. [Start the next task](ray-tracing-execution.md#start-here) · [Step status](#60-status) · [Evidence index](../research/README.md#ray-tracing) · [Realism experiments](ray-traced-realism.md) · [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability)
 
 Visual quality owns the image, GDU/DT the engine and package, VQ-04b shadows, FW/TOD/SUN lighting, L/LU/SC scenery and UI settings. Use `VQ-RT-` for the steps below. The [original inputs](../research/ray-tracing/2026-12-11-plan-inputs.md) cover the pin, hardware and external audits.
 
@@ -76,7 +76,7 @@ Out of scope: any change to simulation, physics, collision, replay or the 240 Hz
 2. **Ray queries, not pipelines.** Every effect in tiers 1–7 is a visibility or short-range query. Inline queries need no shader tables and, by the Vulkan specification, run in compute and fragment shaders on any driver that exposes them.
 3. **Three integration designs.** A1 remained a feasibility experiment. A2 and B run in the application.
    - **Seam A1, official engine, shadow window.** A compute pass traces the aircraft from a sun-aligned window of ground texels around its shadow and writes a visibility texture. OpenRC's own ground and field shaders sample it in their sun term, where the projected cue is applied today. Lighting is correct by construction, MSAA is unaffected, and the ray count is a fraction of a full screen. Receivers are limited to the shaders that sample it.
-   - **Seam A2, official engine, screen composite.** A `CompositorEffect` compute pass after the transparent pass traces from the resolved depth and scales the colour by a diffuse lighting model. It reaches every receiver and the S1 probe showed it matching the shadow map's place and darkness under 4× MSAA. It cannot separate specular light, emission or other lights from the sun's share. [S3](../research/ray-tracing/VQ-RT-S3/README.md) selected it for the experimental option.
+   - **Seam A2, official engine, screen composite.** A `CompositorEffect` compute pass after the transparent pass traces from the resolved depth and scales the colour by a diffuse lighting model. The S1 probe matched the position and darkness of the shadow map under 4× MSAA on the sampled receivers. It cannot separate specular light, emission or other lights from the sun's share. [S3](../research/ray-tracing/VQ-RT-S3/README.md) selected it for the experimental option.
    - **Seam B, patched engine, integrated.** The Forward+ scene shader issues the sun visibility query itself in the directional-light path. The result is the light's own shadow term for every receiver that uses the engine's light path, including transparent surfaces and custom `light()` functions, and it is evaluated per shaded fragment under MSAA.
 4. **No screen-space shadow history.** Soft shadows come from several solar-disc samples, not from one sample plus a temporal denoiser. A fast aircraft's shadow then cannot lag or ghost, no guide or motion buffers are needed, and the 56 bytes per pixel of the audited design disappear. If the result is too noisy or too slow, the fallback is a spatial-only filter, which cannot lag.
 5. **One owner per caster.** When tracing replaces a shadow-map caster, admit its contribution once. The lit term takes the minimum of the two visibility results. [Coverage marks](#42-scene-contract) extend this design to vegetation.
@@ -158,10 +158,10 @@ For each shadow-map caster, exclude it from the selected light's shadow map only
 1. Simulation commits its tick. Presentation interpolates and poses the aircraft.
 2. The flight shell and camera run their late updates.
 3. On `RenderingServer.frame_pre_draw`, the controller snapshots registered transforms, updates changed BLAS, rebuilds the TLAS, publishes the frame's parameters and applies any ownership change. With a separate render thread the GPU calls run on that thread.
-4. Seam A1 traces its window before the scene is drawn. Seam A2 traces after the opaque pass and composites before transparency. Seam B traces during lighting.
+4. Seam B traces during lighting. The [A2 composite](../../app/render/ray_tracing/shadow_composite.gd) runs after transparency and uses resolved depth. It can darken a transparent layer over a shadowed pixel. The proposed A1 window stayed outside the flight path.
 5. Nothing flows back to simulation.
 
-A test moves a registered node later than every existing presentation update and checks that the traced transform equals the drawn one.
+F5 requires a test that moves a registered node after the other presentation updates and checks the traced transform against the drawn one.
 
 ### 4.6 Settings, admission and fallback
 
@@ -399,9 +399,7 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 
 ### 6.6 Order
 
-1. **F3/F4 and F0.** Resolve the admission and recovery gaps. Complete the baseline before using the tier budgets for acceptance.
-2. **F5/F6, S2–S5 and E2/E4.** Compare the Ugly Stik, Extra 300 EP shell and P-51 across the official and patched routes. Check ownership, unsupported paths, moving shadows, cold starts, Off cost and pilot views. Keep [realism trials](ray-traced-realism.md#qualification-priorities) isolated.
-3. **X1 → S6.** Verify the exported Windows build with its own kernel identity, replay and recovery. Run the package pairs and owner flight in S6 before qualifying any row.
+Use the [execution plan](ray-tracing-execution.md#start-here) for the next open row, closure criteria and handoff. This document owns the mode, admission and package contracts. The [realism specification](ray-traced-realism.md) owns the lighting experiments and their evidence.
 
 One runtime candidate at a time. GPU measurements on Uranio are serialized under one owner.
 
