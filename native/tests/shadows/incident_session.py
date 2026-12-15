@@ -13,7 +13,7 @@ from replay_trace import identity, replay
 from window_resume import presentation_times
 
 
-def main(producer, host, asset, device, option, *, policy=""):
+def main(producer, host, asset, device, option, *, policy="", flight="flight-low-north"):
     require((device=="metal" and option in ("--color-only","--resume-window")) or
             (device=="vk" and option=="--present"), "invalid device and display request")
     digest = identity(producer)
@@ -27,15 +27,17 @@ def main(producer, host, asset, device, option, *, policy=""):
     with TemporaryDirectory() as directory, TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
             subprocess.Popen([producer,"--final-east",*mode,"--journal",str(Path(directory)/"flight"),"--timed-view"],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=trace, text=True) as owner, \
-            subprocess.Popen([host,asset,"flight-low-north",option], env=env, stdin=subprocess.PIPE,
+            subprocess.Popen([host,asset,flight,option], env=env, stdin=subprocess.PIPE,
                              stdout=report, stderr=subprocess.STDOUT, text=True) as viewer:
         selected = []
+        forwarded = []
         observed = []
 
         def relay(line):
             fields = line.split()
             observed.append(line.rstrip("\n"))
             selected.append(fields[1:6])
+            forwarded.append(observed[-1])
             viewer.stdin.write(line)
             viewer.stdin.flush()
 
@@ -79,7 +81,8 @@ def main(producer, host, asset, device, option, *, policy=""):
     history = outcomes(log)
     require(recover(producer,digest,journal,log)==(len(history),423,0), "incomplete connected journal")
     motions = sum(row[4]=="present" for row in history)
-    require(len(replay(producer,digest,log,observed))==425+impact+motions, "incomplete connected replay")
+    publications = replay(producer,digest,log,observed)
+    require(len(publications)==425+impact+motions, "incomplete connected replay")
     commands = [r for r in history if r[3]=="command"]
     stop = ["accepted","redraw"] if impact else ["redraw_unavailable"]
     require([int(r[2]) for r in commands]==list(range(1,restore+3)) and
@@ -111,8 +114,12 @@ def main(producer, host, asset, device, option, *, policy=""):
     elif device=="metal":
         require("window=0" in text and "offscreen, display unmeasured" in text and
                 "presented=" not in text, "unexpected offscreen feedback")
+    off = flight=="flight-off-north"
+    require(text.splitlines().count("shadow_maps=0 shadow_bytes=0 camera_depth=D32F")==int(off),
+            "wrong flight shadow allocations")
     direct_draws(text.splitlines(), [key[0] in ("4",str(restore+1)) or (impact and not motions and key[0]=="9")
-                                     for key in expected], ground=True, withdrawn=() if impact else (4,))
+                                     for key in expected], ground=flight=="flight-low-north", shadows=not off,
+                 withdrawn=() if impact else (4,))
     seen = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
             if line.startswith("rendered=")]
     require(len(seen)==len(expected), "unexpected frame count")
@@ -130,6 +137,8 @@ def main(producer, host, asset, device, option, *, policy=""):
                 require(frame["severity"]=="C2" and frame["crossing"]=="25" and
                         frame["scheduled"]==frame["released"]=="0" and
                         int(frame["visual_frame"])==(motions if key[0]=="9" else 0), "wrong initial breakup")
+
+    return log,publications,forwarded,text
 
 
 if __name__=="__main__":

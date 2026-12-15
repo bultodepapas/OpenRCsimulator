@@ -533,6 +533,14 @@ The clocked east dive joins eight selected direct submissions to the replay and 
 
 Adding pilot journals gave digest `fcb1f6dc939d75f9d1436a5371421d3c8f5e1a74969105d27faed793aaacfd3e`. Windows CPU passed 51/51. The launcher replay, saturated error pipe and 257th checkpoint rejection passed on Windows, Linux and macOS. Only Xvfb exercised a window interruption. No physical presentation timing follows from these runs.
 
+#### Matched live incident
+
+Run `ctest --test-dir "$build" -V -R '_incident_pair$' --no-tests=error` with a [device test build](#device-test-coverage) and the built-in producer. The [paired check](tests/shadows/incident_pair.py) starts separate clocked east finals with `--impact`. Both use the north view. Off must have zero shadow maps and caster draws. Hard must draw the expected casters and reuse depth only for redraws.
+
+Each arm verifies the journal, replays the 423 commits and follows 12 requests through the strike, hull stop, pause, paused restore and reset. Compare the target description, decision and solver history, all 426 regenerated publications, the eight selected wire records and their rendered ownership and weather receipts. The first difference identifies the channel and row. The test prints SHA-256 for each channel over its UTF-8 lines joined by LF without a trailing newline.
+
+The active ratio uses 418 tick intervals at 240 Hz divided by wall time from the end of tick 1 to the end of tick 419. The extra operation at tick 415 advances no simulation time. The test checks event matching only. It deliberately skips poses and measures neither display latency nor shadow cost. Use [separate performance trials](../docs/plans/native-shadows/qualification.md#pair-admission) to assess delivery.
+
 ### Wreck groups
 
 Run `shadow_lab native/assets/stik.asset wreck` with [Vulkan or Metal](#device-test-coverage). The [trial](render/device/stik_check.cpp) draws ten submissions from 0 to 270 ms with a hold at 80 ms. It prescribes rotations and offsets relative to the core. Both passes use the same indexed geometry. Rebuild draw ranges on ownership changes and update positions on motion. The checker verifies the release sequence, camera and light results. Append `--fault=frozen` to leave the last upload stale and require `FAIL Stik camera mismatch`.
