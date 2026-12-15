@@ -87,6 +87,7 @@ STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed rem
 STIKE1_END epoch run branch operation tick cursor remaining
 STIKSTATE1 operation tick guard point strike_tick pending_strike binary64_hex
 STIKC1 profile installation axes|keys count
+[STIKB1 ordinal]
 STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
 STIKC1_END count epoch operation cursor
 ```
@@ -115,7 +116,7 @@ printf '1 resume\n2 keys 2\n3 save\n4 pause\n5 redraw\n6 restore\n7 reset\n' |
 python3 -B native/tests/shadows/replay_trace.py "$program" "$digest" "$work/source.log" "$work/received.wire"
 ```
 
-The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. A redraw refused only because of a pending pipe write may differ during replay. Reject the comparison in that case.
+The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. An optional `STIKB1` immediately before a redraw decision records a pending output write at that ordinal. Replay supplies that transport condition with the original request. The owner checks the pause, guard and command again. It rejects a pending-write marker on any other request. The POSIX stall test requests a redraw before the reset pose can leave the pipe. Removing the marker must break replay.
 
 The [negative cases](../../../native/tests/shadows/replay_test.py) change a single load bit without changing the visible pose, remove a snapshot and substitute histories, pose bytes and the producer identity. A match covers the standalone accepted state. It cannot verify unseen display bytes, qualify simulator flight logs or recover an interrupted trace without its footers.
 

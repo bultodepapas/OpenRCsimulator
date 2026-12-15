@@ -62,6 +62,10 @@ def main(program):
     bad = subprocess.run([program,"--soft","--incidents","--replay-view"],input=b"H\n",
                          capture_output=True, timeout=5)
     require(bad.returncode==2 and b"STIKC1_END" not in bad.stderr, "replayed unarmed input")
+    for request in (b"B1 reset\n",b"B1 redraw extra\n",b"B2 redraw\n"):
+        bad = subprocess.run([program,"--soft","--incidents","--replay-view"], input=request,
+                             capture_output=True, timeout=5)
+        require(bad.returncode==2 and b"STIKC1_END" not in bad.stderr, "invalid transport override")
     print("PASS clocked command replay, checkpoint, held sample and rejected substitutions")
 
 

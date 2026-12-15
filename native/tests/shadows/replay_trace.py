@@ -13,7 +13,7 @@ def identity(program):
 
 
 def history(text):
-    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1"))]
+    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1","STIKB1"))]
 
 
 def regenerate(program, digest, lines):
@@ -27,6 +27,7 @@ def regenerate(program, digest, lines):
     require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
                         "--soft-west","--final-east","--final-west"), "unknown installation")
     commands = bytearray()
+    pending = {line for line in lines if line.startswith("STIKB1 ")}
     rows = [line.split() for line in lines if line.startswith("STIKC1_ROW ")]
     require(len(rows)==int(count), "incomplete command history")
     for ordinal,row in enumerate(rows,1):
@@ -34,7 +35,8 @@ def regenerate(program, digest, lines):
         if row[3]=="command":
             payload = b"" if row[-1]=="-" else bytes.fromhex(row[-1])
             require(len(payload)<=256 and b"\n" not in payload, "invalid command boundary")
-            commands.extend(b"C"+payload+b"\n")
+            prefix = b"B" if f"STIKB1 {ordinal}" in pending else b"C"
+            commands.extend(prefix+payload+b"\n")
         elif row[3]=="held":
             commands.extend(b"H\n")
         else:

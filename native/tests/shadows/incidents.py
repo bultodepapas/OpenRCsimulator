@@ -1,12 +1,14 @@
 """Q17/Q29. Keep sealed damage even when reset replaces every damaged pose."""
 import os
+from pathlib import Path
 import subprocess
 import sys
 import time
-from tempfile import TemporaryFile
+from tempfile import TemporaryDirectory, TemporaryFile
 
 from flight import require
 from replay_trace import identity, replay
+from recover_journal import recover
 
 
 START = "STIKE1_ROW 0 1 1 1 1 0 initialize 0 0 0 3 0 active 0"
@@ -95,7 +97,8 @@ def blocked(program):
     digest = identity(program)
     reader, writer = os.pipe()
     with os.fdopen(reader,"rb",buffering=0) as poses, os.fdopen(writer,"wb",buffering=0) as sink:
-        with TemporaryFile() as log, subprocess.Popen([program,"--final-east","--incidents","--timed-view"],
+        with TemporaryDirectory() as directory, TemporaryFile() as log, subprocess.Popen(
+                              [program,"--final-east","--journal",str(Path(directory)/"flight"),"--timed-view"],
                               stdin=subprocess.PIPE,stdout=sink,stderr=log) as child:
             try:
                 launch = poses.readline()
@@ -113,7 +116,9 @@ def blocked(program):
                 child.stdin.write(b"1 step 0 -0.29 0 0.2\n")
                 child.stdin.flush()
                 time.sleep(2.25)
-                child.stdin.write(b"2 reset\n")
+                # Paused and otherwise eligible, but reset has not reached
+                # the reader. A redraw reference would name an unseen pose.
+                child.stdin.write(b"2 reset\n3 pause\n4 redraw\n")
                 child.stdin.close()
                 time.sleep(.15)
                 sink.close()
@@ -135,13 +140,24 @@ def blocked(program):
                         restored[420].startswith("STIKH3 1 1 1 421 419 step hull_contact 24 "),
                         "missing replay endpoints across blocked delivery")
                 history = outcomes(report)
+                marker = f"STIKB1 {len(history)}\n"
+                require(marker in report and history[-1][2:5]==["4","command","redraw_unavailable"],
+                        "missing redraw backpressure")
+                require(recover(program,digest,(Path(directory)/"flight").read_bytes(),report)==
+                        (len(history),422,0), "journal lost redraw backpressure")
+                try:
+                    replay(program,digest,report.replace(marker,""),[launch.decode().strip(),remaining[0].decode()])
+                except ValueError as error:
+                    require("different decision" in str(error), "wrong missing-backpressure failure")
+                else:
+                    raise ValueError("replayed blocked redraw without transport evidence")
                 endpoints = [r.split()[1:6] for r in report.splitlines() if r.startswith("endpoint_ns ")]
                 require([r[2:3]+r[6:10] for r in history if r[4]=="commit"]==endpoints and
                         len(endpoints)==422, "timing and command keys diverged")
                 require(history[416][2:12]=="1 strike commit 1 1 1 417 415 1 1".split() and
-                        history[-3][2:12]=="1 held commit 1 1 1 421 419 2 0".split() and
-                        history[-2][2:12]=="1 held hull_contact 1 1 1 421 419 2 0".split() and
-                        history[-1][2:12]=="2 command commit 2 2 1 422 0 0 3".split(),
+                        history[-5][2:12]=="1 held commit 1 1 1 421 419 2 0".split() and
+                        history[-4][2:12]=="1 held hull_contact 1 1 1 421 419 2 0".split() and
+                        history[-3][2:12]=="2 command commit 2 2 1 422 0 0 3".split(),
                         "missed held outcome before recovery")
                 print("PASS strike and hull across reset with",count,"queued bytes")
             finally:
