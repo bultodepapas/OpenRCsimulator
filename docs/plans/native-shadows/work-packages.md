@@ -68,6 +68,10 @@ The [short controls at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimula
 
 ### Regression coverage for 0.3
 
+**[Articulated transfer at `fed0bcd92`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49673402410) · VQ-04b-S11 / 1a.2 · 15 December 2026.** [Input digest](../../../native/README.md#regression-evidence) `fc700192bfbe5c3522106ce37260afa7650acb96bcd4bb7fad9303b6fa94370f`. [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49673402410/job/153003249018) and [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49673402410/job/153003249256) each passed 59/59 CPU cases and 32 strict compiler commands. Ángela passed 138/138 with Metal API validation at 2560×1600 offscreen. Ángel passed five CPU cases with ASan and UBSan, leak detection disabled.
+
+The [phase check](../../../native/tests/shadows/crossing.py) rejected the previous rigid and soft impacts at tick 801. The propeller advanced an extra 1.950319 radians because the stopping step commits before the guard refuses further input. All five corrected cases retained the previous blade angle, restored the last flying pose and reproduced the subsequent [impact](stik.md#first-contact-pose). Ground clearance and trajectories remain open.
+
 **[First contact pose at `275dfa570`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49669432327) · VQ-04b-S11 / 1a.2 · 15 December 2026.** [Input digest](../../../native/README.md#regression-evidence) `1b3213682217216daf219f8f1c28d8c22a090c676dae1cd054f84fe5395f3a31`. [Five CPU cases](../../../native/tests/shadows/crossing.py) preserve the decisions and sealed states of the detected control. The [stock comparison](stik.md#first-contact-pose) separates first-frame agreement from later motion errors.
 
 | Host | Verification |

@@ -1,4 +1,5 @@
 #include "stik_stream.hpp"
+#include "../../render/device/flight_pipe.hpp"
 #include "stik_impact.hpp"
 #include <algorithm>
 #include <cmath>
@@ -422,6 +423,41 @@ void recovery(const char* path) {
     std::cout << "PASS recovered geometry and rejected stale poses at visual frame " << age << '\n';
 }
 
+// Replay the same seven inputs as recovery() through the direct viewer
+// boundary. Inject old completions both before and after the new one.
+void completions(const char* path, bool delayed) {
+    FlightPipe pipe(path,false,false,true);
+    Fixture model;
+    constexpr std::array batches{5u,14u,14u,5u,14u,14u,5u};
+    const auto reuse = [=](unsigned stamp) { return stamp==6 && !delayed; };
+    auto finish = [&](std::ostream& out, unsigned stamp) {
+        const auto count = batches.at(stamp-1);
+        return pipe.rendered(out,stamp,count,reuse(stamp) ? 0 : count,count+1,false,0);
+    };
+    for (unsigned stamp=1; stamp<=batches.size(); ++stamp) {
+        require(pipe.next(model) && pipe.retainsDepth()==reuse(stamp));
+        const auto current = model.current;
+        const auto indices = model.indices;
+        const auto surfaces = model.surfaces;
+        const auto vertices = model.frames;
+        std::ostringstream rejected;
+        for (unsigned old=1; old<stamp; ++old) require(!finish(rejected,old));
+        if (stamp<batches.size()) require(!finish(rejected,stamp+1));
+        // On the second replay the first notification for each of 3–5
+        // arrives only in the next iteration, after reset, restore or hold.
+        // An unacknowledged restore forces a fresh depth pass on the hold.
+        if (delayed && stamp>=3 && stamp<=5) {
+            require(rejected.str().empty() && !pipe.retainsDepth());
+            continue;
+        }
+        require(pipe.retainsDepth()==reuse(stamp) && finish(std::cout,stamp));
+        for (unsigned old=1; old<=stamp; ++old) require(!finish(rejected,old));
+        require(rejected.str().empty() && current==model.current && vertices==model.frames &&
+                indices==model.indices && surfaces==model.surfaces);
+    }
+    require(!pipe.next(model));
+}
+
 void resumePose(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -497,6 +533,10 @@ int main(int argc, char** argv) try {
             if (++stamp>1) measure(feed,model,stamp,mode);
         }
         require(stamp>=2);
+        return 0;
+    }
+    if (mode=="--completions" || mode=="--delayed") {
+        completions(argv[1],mode=="--delayed");
         return 0;
     }
     if (mode=="--resume-pose") {

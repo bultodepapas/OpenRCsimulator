@@ -694,7 +694,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                     capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
                     continue;
                 }
-                feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0);
+                if (!feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0))
+                    throw std::runtime_error("unexpected flight completion stamp");
                 if (visible && recover) {
                     for (unsigned retry=0; ; ++retry) {
                         const auto shown=window.feedback(receipt);

@@ -129,7 +129,23 @@ def soft_motion(program, profile, last):
 
 
 def recovery(reader,asset,frames):
-    subprocess.run([reader,asset,"--recovery"],input="".join(frames),text=True,check=True,timeout=30)
+    wire = "".join(frames)
+    subprocess.run([reader,asset,"--recovery"],input=wire,text=True,check=True,timeout=30)
+    result = subprocess.run([reader,asset,"--completions"],input=wire,text=True,check=True,
+                            capture_output=True,timeout=30)
+    lines = result.stdout.splitlines()
+    direct_draws(lines,[False]*5+[True,False],batches=[5,14,14,5,14,14,5])
+    receipts = [dict(word.split("=") for word in line.split()) for line in lines if line.startswith("rendered=")]
+    require(len(receipts)==7 and all(int(receipt["rendered"])==i and
+            [receipt[k] for k in ("input","run","branch","operation","tick")]==frame.split()[1:6]
+            for i,(receipt,frame) in enumerate(zip(receipts,frames),1)), "stale completion replaced a receipt")
+    late = subprocess.run([reader,asset,"--delayed"],input=wire,text=True,check=True,
+                          capture_output=True,timeout=30)
+    draws = [dict(word.split("=") for word in line.split()) for line in late.stdout.splitlines()
+             if line.startswith("submitted=")]
+    require([(int(row["submitted"]),int(row["depth_source"]),int(row["caster_draws"])) for row in draws]
+            ==[(1,1,5),(2,2,14),(6,6,14),(7,7,5)], "held redraw reused unconfirmed depth")
+    print("PASS rejected delayed, future and duplicate completions across reset and restore")
 
 
 def rigid_recovery(program, reader, asset, policy):
