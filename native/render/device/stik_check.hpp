@@ -18,6 +18,8 @@ struct FadePair {
 };
 // Measured viewport hypotheses for these diagnostic trials only.
 enum class PhaseSnap { Reference, FloatEven, FloatUp };
+// Pixel coverage is snapped in both cases. Only the depth plane differs.
+enum class EyePlane { Snapped, Projected };
 struct WreckTrial {
     static constexpr double age[]{0,.04,.08,.08,.10,.12,.14,.20,.22,.27};
     Asset asset;
@@ -42,5 +44,5 @@ struct PhaseAtlas {
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> depth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
-             std::span<const float> actorDepth);
+             std::span<const float> actorDepth, EyePlane eyePlane);
 } // namespace shadows::stik

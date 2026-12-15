@@ -2,6 +2,7 @@
 // No engine, imported content, global device state or display timing claims.
 #include "tape_io.hpp"
 #include "../stik_check.hpp"
+#include "../camera_probe.hpp"
 #include "../flight_pipe.hpp"
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
@@ -504,7 +505,18 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     MeshBatch mesh;
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
     const size_t mapPixels = off ? 0 : tilePixels;
-    const auto readBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
+    const auto resultBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
+    std::optional<CameraProbe> probe;
+    MeshBatch ramps;
+    auto eyePlane = stik::EyePlane::Snapped;
+    if (feed && !direct && CameraProbe::distinguishable(props.limits.subPixelPrecisionBits)) {
+        probe.emplace(props.limits.subPixelPrecisionBits);
+        ramps.create(gpu,*device,probe->geometry,false);
+        ramps.upload(*device,probe->geometry.frames.front());
+    } else if (feed && !direct) {
+        std::cout << "camera_plane=snapped-unprobed subpixel_bits=" << props.limits.subPixelPrecisionBits << '\n';
+    }
+    const auto readBytes = resultBytes+(probe ? CameraProbe::bytes : 0);
     if (model && off) {
         if (map.image || actor.image || sampler || descriptors || shadow || inset || setLayout)
             throw std::runtime_error("unexpected flight shadow resources");
@@ -626,6 +638,23 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
+            if (probe && stamp==1) {
+                render(cmd,*eye,*layout,empty,probe->draw,*camera.view,targets,Pass::Eye,&ramps);
+                transition(cmd,*diagnostics.image,colourAspect,ImageLayout::eColorAttachmentOptimal,
+                           ImageLayout::eTransferSrcOptimal,PipelineStageFlagBits::eColorAttachmentOutput,
+                           AccessFlagBits::eColorAttachmentWrite,PipelineStageFlagBits::eTransfer,AccessFlagBits::eTransferRead);
+                BufferImageCopy row(resultBytes,0,0,{colourAspect,0,0,1},
+                                    {CameraProbe::x,CameraProbe::y,0},{CameraProbe::pixels,1,1});
+                cmd.copyImageToBuffer(*diagnostics.image,ImageLayout::eTransferSrcOptimal,*buffer,row);
+                transition(cmd,*diagnostics.image,colourAspect,ImageLayout::eTransferSrcOptimal,
+                           ImageLayout::eColorAttachmentOptimal,PipelineStageFlagBits::eTransfer,
+                           AccessFlagBits::eTransferRead,PipelineStageFlagBits::eColorAttachmentOutput,
+                           AccessFlagBits::eColorAttachmentWrite);
+                // The ordinary camera pass clears every shared attachment.
+                MemoryBarrier reuse(AccessFlagBits::eColorAttachmentWrite | AccessFlagBits::eDepthStencilAttachmentWrite,
+                                    AccessFlagBits::eColorAttachmentWrite | AccessFlagBits::eDepthStencilAttachmentWrite);
+                cmd.pipelineBarrier(PipelineStageFlagBits::eAllGraphics,PipelineStageFlagBits::eAllGraphics,{},reuse,{},{});
+            }
             const auto eyeDraws = render(cmd, split && !actorPass ? *worldOnly : *eye, *layout,
                 frame, trial.draw, *camera.view, targets, Pass::Eye, model ? &mesh : nullptr);
             if (model && off && (worldDraws || actorDraws || eyeDraws!=required+1))
@@ -666,7 +695,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 auto mapped = device->mapMemory(*memory, 0, readBytes);
                 std::memcpy(samples.data(), mapped, readBytes);
                 device->unmapMemory(*memory);
-                std::span<const float> values(samples);
+                std::span<const float> values(samples.data(),resultBytes/sizeof(float));
+                if (probe && stamp==1) {
+                    eyePlane = probe->classify({samples.data()+values.size(),2*CameraProbe::pixels});
+                    std::cout << "camera_plane=" << (eyePlane==stik::EyePlane::Snapped ? "snapped" : "projected")
+                              << " subpixel_bits=" << props.limits.subPixelPrecisionBits << '\n';
+                }
                 std::cout << "submitted=" << stamp << " image=" << id << " view=" << view << " world_draws=" << worldDraws;
                 if (sectors) {
                     sector.compare(view,stamp,values.data()+tilePixels,values.data()+tilePixels+diagnosticCount);
@@ -681,7 +715,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(mapPixels), values.subspan(mapPixels, diagnosticCount),
                               values.subspan(mapPixels + diagnosticCount, 2*diagnosticCount), directory,
-                              values.subspan(mapPixels + 3*diagnosticCount));
+                              values.subspan(mapPixels + 3*diagnosticCount),eyePlane);
                 if (feed) feed->report(std::cout, stamp);
                 continue;
             }

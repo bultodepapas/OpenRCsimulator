@@ -63,11 +63,13 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
 // Compare actual triangle coverage, including holes and thin components.
 enum class Layer { Combined, Aircraft, Field, Runway };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
-                        Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference) {
+                        Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference,
+                        EyePlane plane = EyePlane::Snapped) {
     const bool runway=layer==Layer::Runway;
     const int w = eye || runway ? width : side, h = eye || runway ? height : side;
-    std::vector<Point> projected;
+    std::vector<Point> projected, original;
     projected.reserve(fixture.frames[pose].size());
+    if (eye && snap && plane==EyePlane::Projected) original.reserve(fixture.frames[pose].size());
     for (auto p : fixture.frames[pose]) {
         const double x = p.role>7 ? p.x : double(p.x)*view.heading;
         const double zWorld = p.role>7 ? p.z : double(p.z)*view.heading + view.travel;
@@ -100,6 +102,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             }
         }
         if (snap > 0) {
+            if (eye && plane==EyePlane::Projected) original.push_back(q);
             // The phase atlas uses a power-of-two viewport and an axis-aligned
             // projection. Account for binary32 viewport rounding before snapping.
             auto quantize=[&](double a) {
@@ -144,6 +147,20 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             if (!range->twoSided && det<=0) continue;
         }
         if (std::abs(det) < 1e-12) continue;
+        // Keep snapped coverage, edge ownership and winding. The camera
+        // probe determines which vertex coordinates define the depth plane.
+        Point origin = a;
+        double dzdx{}, dzdy{};
+        if (!original.empty()) {
+            origin = original[idx[i]];
+            const auto p = original[idx[i+1]], q = original[idx[i+2]];
+            const auto X = p.x-origin.x, Y = p.y-origin.y, Z = p.z-origin.z;
+            const auto u = q.x-origin.x, v = q.y-origin.y, wDepth = q.z-origin.z;
+            const double area = X*v-Y*u;
+            if (std::abs(area)<1e-12) continue;
+            dzdx = (Z*v-wDepth*Y)/area;
+            dzdy = (wDepth*X-Z*u)/area;
+        }
         const auto& vertices = fixture.frames[pose];
         const int witness = eye && !snap && std::abs(det)>=64 ? int(i) : -1;
         // After snapping, pixel centres can land exactly on long horizontal or
@@ -162,7 +179,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
                 if (snap > 0 && ((e0 == 0 && !inclusive(c,a)) || (e1 == 0 && !inclusive(a,b)) ||
                                  (e2 == 0 && !inclusive(b,c)))) continue;
                 const double s = e0/det, t = e1/det;
-                const double z = a.z+s*(b.z-a.z)+t*(c.z-a.z);
+                const double z = original.empty() ? a.z+s*(b.z-a.z)+t*(c.z-a.z) :
+                    origin.z+(x+.5-origin.x)*dzdx+(y+.5-origin.y)*dzdy;
                 auto& hit = result[y*w+x];
                 if (z < hit.depth) hit = {z, unsigned(vertices[idx[i]].role),
                     std::min({s,t,1-s-t})>.05 ? witness : -1};
@@ -518,7 +536,7 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> fieldDepth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
-             std::span<const float> actorDepth) {
+             std::span<const float> actorDepth, EyePlane eyePlane) {
     const bool paired = !actorDepth.empty();
     if (!fixture.shadows && (view.ground || paired || fixture.receive || view.altitude<=0))
         throw std::runtime_error("invalid unshadowed Stik comparison");
@@ -541,7 +559,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     auto reference = fixture.shadows ? raster(fixture, pose, view, false) : std::vector<Hit>{};
     const double grid = std::ldexp(1., int(std::min(24u, subpixelBits)));
     const auto camera = raster(fixture, pose, view, true);
-    const auto snappedEye = raster(fixture, pose, view, true, grid);
+    const auto snappedEye = raster(fixture,pose,view,true,grid,Layer::Combined,PhaseSnap::Reference,eyePlane);
     const auto snapped = fixture.shadows ? raster(fixture, pose, view, false, grid) : std::vector<Hit>{};
     std::vector<Hit> ground,gridGround;
     unsigned originalErrors=0;

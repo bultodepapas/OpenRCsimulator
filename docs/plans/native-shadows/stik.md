@@ -97,14 +97,23 @@ Each full run includes launch and 43 ages starting at impact. Off passed in both
 | --- | --- | --- |
 | 45° east | Both devices passed. | Strut occluded at s2. |
 | 45° north | No strut witness at impact. | No strut witness at impact. |
-| 5° east | Metal passed at both sizes. Vulkan failed the camera check at impact. | Both devices passed. |
+| 5° east | Metal passed at both sizes. Vulkan passed on the RTX 3060 Ti and lavapipe. | All four configurations passed. |
 | 5° north | No strut witness at impact. | Both devices passed. |
 
 **Strut visibility.** On the M1 at Club s2, rasterizing only role 5 in the 45° CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference. The [device test](../../../native/tests/shadows/aftermath.py) also uses `flight-low-north` on the same motion. Before and after engine release (s2 and s43), all 192 and 173 strut texels respectively met the depth limit. The checked and direct images agreed on Xvfb and offscreen Metal.
 
 **Depth precision.** At soft s27 east on the M1, [ordinary depth](https://github.com/bultodepapas/OpenRCsimulator/commit/36436e6f29fc0445ae27cc15ae68395482c32737) produced 25 extra and 25 missing shadows at 2560×1600. These 50 differences shared ten shadow texels, seven caster triangles and nine receiver triangles. Evaluating each caster plane at the covered sample reduced the count to two extra and two missing among 32,873, below the unchanged limit of 37. Disagreement against sampled GPU depth went from three to four. At 1920×1080 Metal dropped from 20 differences to zero. Vulkan had four out of 17,786 against a limit of 22. The extra fragment cost remains unmeasured.
 
-**Camera depth at 5° east.** At 1920×1080 the [snapped camera reference](../../../native/render/device/stik_check.cpp) differed from lavapipe at 180 rigid and 211 soft pixels, over the limit of 150. Only one per case had the wrong role. A diagnostic kept snapped coverage and interpolated depth from the original projected vertices. That left one mismatch per case on lavapipe but increased M1 differences from 1 and 13 to 183 and 204. Qualify the interpolation convention with an independent sloped triangle before changing the reference. Keep the failed views open.
+**Camera depth at 5° east.** At 1920×1080 the [previous reference](https://github.com/bultodepapas/OpenRCsimulator/commit/f08a8af0c38a3413c1af64b3ed49205d8f598f7e) differed from lavapipe at 180 rigid and 211 soft impact pixels. Only one per case had the wrong role. Applying projected depth on the M1 instead increased differences from 1 and 13 to 183 and 204. The [independent control](../../../native/README.md#flight-camera-depth) now selects the camera convention once, without consulting any aircraft pixels.
+
+15 December 2026 · Three `flight-low` streams of 44 submissions each per configuration. Each pair below gives rigid then soft mismatches. The limit remains 150 per image. All Club frames stayed at or below three. Xvfb and offscreen tests exclude physical display timing.
+
+| Configuration | Measured plane | At impact | Peak over each stream |
+| --- | --- | ---: | ---: |
+| Vulkan lavapipe, Xvfb 1920×1080 | Projected | 1 / 1 | 2 / 2 |
+| Vulkan RTX 3060 Ti, Xvfb 1920×1080 | Snapped | 1 / 1 | 36 / 24 |
+| Metal M1, offscreen 1920×1080 | Snapped | 1 / 13 | 21 / 24 |
+| Metal M1, offscreen 2560×1600 | Snapped | 3 / 0 | 27 / 23 |
 
 ## Keep three evidence streams separate
 

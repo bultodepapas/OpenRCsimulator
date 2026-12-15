@@ -86,10 +86,18 @@ def main():
             "unexpected refusal set")
     submissions = [line for line in result.splitlines() if line.startswith("submitted=")]
     require(len(submissions) == len(EXPECTED), "missing submission")
+    planes = [line for line in result.splitlines() if line.startswith("camera_plane=")]
     if direct:
-        require("verified=" not in result and "eye_px=" not in result, "unexpected pixel comparison")
+        require(not planes and "verified=" not in result and "eye_px=" not in result, "unexpected pixel comparison")
         direct_draws(submissions, [request in (6, 9, 12, 16) for request, *_ in EXPECTED])
     else:
+        require(len(planes)==1, "expected one camera probe report")
+        match = re.fullmatch(r"camera_plane=(\S+) subpixel_bits=(\d+)",planes[0])
+        require(match, "invalid camera probe report")
+        plane,bits = match[1],int(match[2])
+        require(bits>=8 and (device!="metal" or bits==8), "wrong camera grid precision")
+        require(plane in ("projected","snapped") if bits<=10 else plane=="snapped-unprobed",
+                "wrong camera probe result for grid precision")
         metrics = [line.split(" pose=", 1)[1] for line in submissions]
         for index in (2, 5, 6, 7, 9):
             require(metrics[index] == metrics[index-1], f"changed display at held sample {index}")
