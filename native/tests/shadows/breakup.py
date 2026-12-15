@@ -27,6 +27,7 @@ cases = (
 
 
 def source(program, case):
+    digest = identity(program)
     profile,tick,code,strike,north,east,scheduled,released = case
     step = "step 0 -0.29 0 0.2"
     if tick>2000:
@@ -46,7 +47,7 @@ def source(program, case):
     trace, rows = run("--breakup")
     require([s.replace("axes-breakup","axes-impact") for s in trace]==original,
             "breakup changed incident, decision or committed state")
-    actual, replay, _ = regenerate(program,identity(program),trace)
+    actual, replay, _ = regenerate(program,digest,trace)
     require(actual==trace and [s for s in replay if s.startswith("STIKD")]==[rows[1],rows[4]],
             "breakup could not be replayed")
     for i in (1,4):

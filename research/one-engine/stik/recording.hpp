@@ -43,7 +43,7 @@ class Recording {
 				}
 				// A torn batch has no seal. Even a visible seal can only
 				// refer to data already synchronized by this writer.
-				if (!sync(file) || std::fprintf(file,"STIKJ1_SYNC %zu\n",next)<0 ||
+				if (!sync(file) || std::fprintf(file,"STIKJ2_SYNC %zu\n",next)<0 ||
 						std::fflush(file)) return false;
 			}
 			if (done) return sync(file);
@@ -52,7 +52,7 @@ class Recording {
 	}
 
 public:
-	bool start(const char *path, const Incidents &source, std::string_view profile, bool keys) {
+	bool start(const char *path, const Incidents &source) {
 #ifdef _WIN32
 		const int fd = _open(path,_O_WRONLY|_O_CREAT|_O_EXCL|_O_BINARY|_O_NOINHERIT,_S_IREAD|_S_IWRITE);
 		if (fd<0) return false;
@@ -64,7 +64,7 @@ public:
 		auto *file = fdopen(fd,"wb");
 		if (!file) { close(fd); return false; }
 #endif
-		if (std::fprintf(file,"STIKJ1 %.*s 1 %s\n",int(profile.size()),profile.data(),source.controls(keys))<0 ||
+		if (std::fprintf(file,"STIKJ2 %s\n",source.identity().c_str())<0 ||
 				!sync(file)) {
 			std::fclose(file);
 			return false;

@@ -10,22 +10,26 @@ def recover(program, digest, data, report=None):
     # Ignore an unterminated line and any unsealed tail. Never skip a damaged
     # batch in the middle to resume at a later synchronization marker.
     complete = data.split(b"\n")[:-1]
-    require(complete and complete[0].startswith(b"STIKJ1 "), "missing journal header")
-    header = complete[0].decode("ascii").split()
-    require(len(header)==4, "invalid journal header")
+    require(complete and complete[0].startswith(b"STIKJ2 "), "missing journal header")
+    binding = "STIKBUILD1 "+complete[0][len(b"STIKJ2 "):].decode("ascii")
+    header = binding.split()
+    require(len(header)==8, "invalid journal header")
+    profile, installation, kind = header[4:7]
     count = end = decisions = 0
     for index,line in enumerate(complete[1:],1):
         if line.startswith(b"STIKC1_ROW "):
             decisions += 1
-        if line.startswith(b"STIKJ1_SYNC "):
-            require(decisions>count and line==f"STIKJ1_SYNC {decisions}".encode() and
+        if line.startswith(b"STIKJ2_SYNC "):
+            require(decisions>count and line==f"STIKJ2_SYNC {decisions}".encode() and
                     complete[index-1].startswith(b"STIKC1_ROW ") and
                     complete[index-1].split()[3:4] in ([b"command"],[b"held"],[b"visual"],[b"initialize"]),
                     "invalid journal boundary")
             end, count = index, decisions
     require(end, "no synchronized decisions")
-    prefix = [line.decode("ascii") for line in complete[1:end] if not line.startswith(b"STIKJ1_SYNC ")]
-    regenerated, _, rows = regenerate(program,digest,[" ".join(["STIKC1",*header[1:],str(count)]),*prefix])
+    prefix = [line.decode("ascii") for line in complete[1:end] if not line.startswith(b"STIKJ2_SYNC ")]
+    require(not any(line.startswith("STIKJ") for line in prefix), "unexpected journal header or seal")
+    regenerated, _, rows = regenerate(program,digest,[
+        binding, f"STIKC1 {profile} {installation} {kind} {count}", *prefix])
     if report is not None:
         require(history(report)==regenerated, "journal differs from completed session")
 

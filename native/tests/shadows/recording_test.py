@@ -8,13 +8,14 @@ import time
 from flight import require
 from recover_journal import recover
 from replay_trace import identity, replay
+from weather import DIGEST as FINAL_WEATHER
 
 
 def interrupted_impact(program, digest, root, profile, operation, parts):
     journal = root/(profile+".journal")
     args = [program,profile,"--impact","--journal",str(journal),"--timed-view"]
     decisions = operation+1  # The next held step is refused at the guard.
-    seal = f"STIKJ1_SYNC {decisions}\n".encode()
+    seal = f"STIKJ2_SYNC {decisions}\n".encode()
     with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as child:
         try:
             require(child.stdout.readline().endswith(b"\n"), "missing launch")
@@ -51,7 +52,7 @@ def main(program, root):
         try:
             require(live.stdout.readline().startswith(b"STIKW1 0 "), "missing initial pose")
             deadline = time.monotonic()+5
-            while not journal.read_bytes().endswith(b"STIKJ1_SYNC 1\n"):
+            while not journal.read_bytes().endswith(b"STIKJ2_SYNC 1\n"):
                 require(live.poll() is None and time.monotonic()<deadline, "missing initial seal")
                 time.sleep(.02)
             live.stdin.write(b"1 restore\n2 save\n3 step 0 -0.29 0 0.2\n")
@@ -59,7 +60,7 @@ def main(program, root):
             deadline = time.monotonic()+10
             while True:
                 data = journal.read_bytes()
-                if b" held hull_contact " in data and data.endswith(b"STIKJ1_SYNC 424\n"):
+                if b" held hull_contact " in data and data.endswith(b"STIKJ2_SYNC 424\n"):
                     break
                 require(live.poll() is None and time.monotonic()<deadline, "missing durable terminal")
                 time.sleep(.02)
@@ -73,10 +74,15 @@ def main(program, root):
     truncated = data[:-1]
     count,operation,ignored = recover(program,digest,truncated)
     require(count<424 and operation<=421 and ignored>0, "accepted partial seal")
-    for invalid in (data.replace(b"strike 1 0 2",b"strike 1 0 1"),
+    header,body = data.split(b"\n",1)
+    require(header==f"STIKJ2 {digest} nk-stage-rk4 standalone-cpp --final-east 1 axes {FINAL_WEATHER}".encode(),
+            "missing interrupted capture identity")
+    for invalid in (body, header+b"\n"+data, b"STIKJ1 --final-east 1 axes\n"+body,
+                    data.replace(digest.encode(),b"0"*64), data.replace(FINAL_WEATHER.encode(),b"0"*64),
+                    data.replace(b"strike 1 0 2",b"strike 1 0 1"),
                     data.replace(b"SYNC 424",b"SYNC 420"),
                     data.replace(b"STIKSTATE1 1 ",b"STIKSTATE1 2 "),
-                    data.split(b"STIKJ1_SYNC")[0]):
+                    data.split(b"STIKJ2_SYNC")[0]):
         try:
             recover(program,digest,invalid)
         except ValueError:

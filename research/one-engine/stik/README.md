@@ -4,14 +4,14 @@ This experiment owns one fixed-step session in a separate process. It exercises 
 
 ## Build and compare
 
-From the repository root on Linux x86-64, use GCC 13. The first command group builds the session from the checked-in installation and the existing native kernel headers. No engine, extension, model loader or graphics SDK is needed to build or run it.
+From the repository root on Linux x86-64, use GCC 13 and the OpenSSL 3 development package. The first command group builds the session from the checked-in installation and the existing native kernel headers. No engine, extension, model loader or graphics SDK is needed to build or run it.
 
 ```sh
 work=$(mktemp -d)
 src=research/one-engine/stik
 g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
   -Iresearch/native-kernel/src -Inative/presentation/include \
-  native/presentation/handoff.cpp "$src/stream.cpp" -o "$work/stream"
+  native/presentation/handoff.cpp native/presentation/sha256.cpp "$src/stream.cpp" -lcrypto -o "$work/stream"
 printf '1 step 0 0 0 0.3\n2 pause\n3 step 0 0 0 0.4\n' | "$work/stream"
 ```
 
@@ -82,6 +82,7 @@ The [local recorder](incidents.hpp) consumes the [handoff](../../../native/READM
 Read these space-separated lines from stderr after shutdown alongside the ordinary diagnostics.
 
 ```text
+STIKBUILD1 executable_sha256 nk-stage-rk4 standalone-cpp profile installation controls weather_v3_or_dash
 STIKE1 profile installation count
 STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed remaining strike_tick guard point
 [STIKF1 operation cursor transferred_part fragments]
@@ -93,7 +94,7 @@ STIKC1_ROW ordinal input source result epoch run branch operation tick cursor re
 STIKC1_END count epoch operation cursor
 ```
 
-The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. At a terminal stop the source loses its remaining parts together, blades first if present. Both rows show the final source mask. The default discards them. With `--impact` or `--breakup`, each terminal `STIKE1_ROW` is followed by `STIKF1` with the same operation, cursor and removed part, plus the complete wreck mask. Restoring a stopped checkpoint installs that mask with cursor and transferred part zero. The suffix in both `STIKC1` and `STIKJ1` selects the terminal packet on replay. The incident bits never count individual wreck groups. Guards are `active`, `hull_contact` and `gear_limit`.
+The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. At a terminal stop the source loses its remaining parts together, blades first if present. Both rows show the final source mask. The default discards them. With `--impact` or `--breakup`, each terminal `STIKE1_ROW` is followed by `STIKF1` with the same operation, cursor and removed part, plus the complete wreck mask. Restoring a stopped checkpoint installs that mask with cursor and transferred part zero. The suffix in both `STIKC1` and `STIKJ2` selects the terminal packet on replay. The incident bits never count individual wreck groups. Guards are `active`, `hull_contact` and `gear_limit`.
 
 Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
@@ -105,7 +106,11 @@ The [capacity and stall checks](../../../native/tests/shadows/incidents.py) fill
 
 ### Replay a clocked trace
 
-Preserve the executable digest, build, installation and runtime dependency identities with the recording before the trial. The command stream does not authenticate those identities. Supplying a newly calculated digest at replay time cannot establish which binary produced a recording. Run the [verifier](../../../native/tests/shadows/replay_trace.py) only after a successful producer exit. Keep stdout on a pipe under the live protocol. This Linux example uses the producer from [the CPU build](../../../native/README.md#cpu-test-coverage).
+Before the trial save an independent SHA-256 of the producer, build inputs, runtime library identities and selected installation. Keep the executable and libraries unchanged throughout recording and replay.
+
+For audits and journals the [producer](producer.hpp) hashes its executable once before the clock starts. It requires a readable image up to 256 MiB. Linux opens `/proc/self/exe`, Windows uses the main module path and macOS checks the open file against the mapped main image. The header identifies the standalone C++ stage evaluator and RK4 step, profile, installation, controls, terminal policy and Club weather digest (`-` outside Club finals). It excludes linked library versions, compiler flags and renderer identity. These records detect mismatches. They cannot authenticate a recording.
+
+Run the [verifier](../../../native/tests/shadows/replay_trace.py) only after a successful producer exit. Keep stdout on a pipe under the live protocol. This Linux example uses the producer from [the CPU build](../../../native/README.md#cpu-test-coverage).
 
 ```bash
 set -eo pipefail
@@ -117,13 +122,13 @@ printf '1 resume\n2 keys 2\n3 save\n4 pause\n5 redraw\n6 restore\n7 reset\n' |
 python3 -B native/tests/shadows/replay_trace.py "$program" "$digest" "$work/source.log" "$work/received.wire"
 ```
 
-The verifier checks the producer digest and sends the original commands and one `H` per repeated sampling attempt and one `V` per active release slot to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. An optional `STIKB1` immediately before a redraw decision records a pending output write at that ordinal. Replay supplies that transport condition with the original request. The owner checks the pause, guard and command again. It rejects a pending-write marker on any other request. The POSIX stall test requests a redraw before the reset pose can leave the pipe. Removing the marker must break replay.
+The verifier requires one leading `STIKBUILD1` in the history. The captured executable digest, independent digest and replay file must agree before launch. A byte-identical copy may move. The verifier sends the original commands and one `H` per repeated sampling attempt and one `V` per active release slot to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories and every committed state bit for bit, including dropped poses. Check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. An optional `STIKB1` immediately before a redraw decision records a pending output write at that ordinal. Replay supplies that transport condition with the original request. The owner checks the pause, guard and command again. It rejects a pending-write marker on any other request. The POSIX stall test requests a redraw before the reset pose can leave the pipe. Removing the marker must break replay.
 
 The [negative cases](../../../native/tests/shadows/replay_test.py) change a single load bit without changing the visible pose, remove a snapshot and substitute histories, pose bytes and the producer identity. A match covers the standalone accepted state. It cannot verify unseen display bytes, qualify simulator flight logs or recover an interrupted trace without its footers.
 
 ### Recover an interrupted recording
 
-For runway profiles use `--journal NEW_FILE --timed-view` or `--keyboard --journal NEW_FILE --pilot-view`. The [window launcher](../../../native/README.md#keyboard-flight-window) accepts `--journal=ABSOLUTE_PATH` after its pilot option. Without `-trace` the launcher passes `--journal-only NEW_FILE --pilot-view` to the keyboard producer. It checks completeness at exit and omits timing and normal stderr output. Only prefix verification is available from that file. The [writer](recording.hpp) opens a new file exclusively. It reads immutable decisions on a separate thread, synchronizes each batch and then appends `STIKJ1_SYNC` with the last included ordinal. The simulation never waits for storage while stepping. A strike and the attempt that caused it share a publication boundary. Keep stdout on a pipe and stderr on a separate file. Recording limits are the same as [incident history](#ordered-incident-history).
+For runway profiles use `--journal NEW_FILE --timed-view` or `--keyboard --journal NEW_FILE --pilot-view`. The [window launcher](../../../native/README.md#keyboard-flight-window) accepts `--journal=ABSOLUTE_PATH` after its pilot option. Without `-trace` the launcher passes `--journal-only NEW_FILE --pilot-view` to the keyboard producer. It checks completeness at exit and omits timing and normal stderr output. Only prefix verification is available from that file. The [writer](recording.hpp) exclusively creates the file and synchronizes a `STIKJ2` header with the same fields as `STIKBUILD1` before publishing the initial pose. It reads immutable decisions on a separate thread, synchronizes each batch and then appends `STIKJ2_SYNC` with the last included ordinal. The simulation never waits for storage while stepping. A strike and the attempt that caused it share a publication boundary. Keep stdout on a pipe and stderr on a separate file. Recording limits are the same as [incident history](#ordered-incident-history).
 
 With the program and digest from the preceding example, use a fresh directory for each run.
 
@@ -135,6 +140,8 @@ printf '1 save\n2 step 0 -0.29 0 0.2\n3 pause\n4 restore\n' |
   cat >"$run/received.wire"
 python3 -B native/tests/shadows/recover_journal.py "$program" "$(cat "$run/producer.sha256")" "$run/flight"
 ```
+
+Use the [legacy tools at `631e8e779`](https://github.com/bultodepapas/OpenRCsimulator/tree/631e8e779f46d7ebe25daf7f21953411b2f2e236/native/tests/shadows) with the original producer and independently recorded digest for old `STIKJ1` journals or reports without `STIKBUILD1`. The current verifier rejects them. Never add a capture identity after the fact.
 
 After a process interruption the [reader](../../../native/tests/shadows/recover_journal.py) replays through the last complete synchronization marker. It checks the original order of commands, accepted states and incident rows. It reports the ignored byte count after the marker. Earlier missing or conflicting decisions fail recovery. No marker means no verified prefix. Retain the original file unchanged.
 
