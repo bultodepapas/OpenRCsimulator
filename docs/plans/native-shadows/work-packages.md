@@ -30,33 +30,49 @@ Use the [device test list](../../../native/render/device/device_tests.cmake) and
 
 For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission) before comparing timings.
 
+### Direct shelter timing for 0.2
+
+15 December 2026 · [VQ-04b-S11 at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimulator/commit/93cb7b2ca67bd4869abd893d1cc49a5bdb34c0c5). **Short diagnostics only.** The [earlier checked comparison](https://github.com/bultodepapas/OpenRCsimulator/blob/00fedf8cfc59f6dd34d2774f9d0ddf793db444d5/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) included probe copies and API validation. Keep its measurements separate.
+
+Use [`prepare --timing`](../../../tools/shadows/README.md#capture-a-shelter-pair) with `--pairs 5`, AC and dynamic clocks. Run AA then AB, BA, AB, BA, AB. Verify the 19 checked and direct BGRA images for each mode with API validation before collecting any samples. Each timed process draws one color target without readback and waits for completion. The [device tests](../../../tools/shadows/test_native_capture.py) reject a different adapter, a missing audit and an altered reference at view four. Vulkan also runs without a display server.
+
+- **Ángela M1.** Metal offscreen, 2560×1600 sRGB, 30 warmup and 120 measured cycles per arm (2,280 measured views). The built-in Retina panel was online.
+- **RTX 3060 Ti.** Vulkan `--vk-offscreen`, 1920×1080 UNORM, 180 warmup and 600 measured cycles (11,400 measured views). The private image bypasses the swapchain. No other GPU job was visible at launch.
+
+Times below are milliseconds per view. For each statistic take B minus A within each pair, then the median of the five changes. A/A gives the change in median between identical runs. Spans include logging gaps. Per-view times exclude those gaps.
+
+| Target | B minus A | Measured seconds per arm | A/A | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| M1 | Hard − Off | 2.384–5.846 | −0.008 | +1.469 | +1.686 | +1.952 |
+| M1 | PCF − Hard | 5.526–6.082 | −0.006 | −0.005 (unresolved) | +0.297 | +0.250 |
+| M1 | PCF − Hard, repeat | 5.197–6.241 | −0.031 | +0.013 (unresolved) | +0.221 | +0.202 |
+| RTX | Hard − Off | 0.798–0.995 | −0.00058 | +0.01399 | +0.01634 | +0.01710 |
+| RTX | PCF − Hard | 0.979–1.150 | −0.00025 | +0.01260 | +0.01642 | +0.01611 |
+
+On the M1 the median PCF change was smaller than A/A variation in both runs. The slower views showed a repeatable increase at p95.
+
+An earlier build of the collector under Xvfb on the RTX used two FIFO images. It spent a median 99.94% of each view inside `presentKHR`. Hard minus Off changed sign with launch order and A/A varied by 1.076 ms. The additional call timings identify blocking inside presentation. They cannot isolate GPU time. Repeating offscreen removed that wait.
+
+The `runs.json` SHA-256 values for Hard − Off were `9bdc3455ef4645213cef92103778dca72af4e4b0df45a87bfb8983499fbdd4e3` on M1 and `e5f8749bdd36542f2ba51e67c9c3dde113eca6f02080823ec2967837048fb0e9` on RTX. For PCF − Hard the M1 hashes were `0bbaa1cf7a59c088e0964cb82f168f000a357be7c0edac517a56e99293662a26` and `b13c4875dddb7a2c5794d12a23907bf83722ce20a5aee1dd9af91559984bcc57`. The RTX hash was `fe41cfc4c28e7cb08c31b1a4d286cb8396758e9777ff1d348bb3a97abf171201`.
+
+All windows fall short of the [required durations](qualification.md#comparison-design). On this RTX the 4,096-cycle limit cannot cover a minute at the observed speed. Stream longer runs in bounded memory before qualification. Keep flight, physical display and simulator comparisons open. The targets use different resolutions and output formats.
+
 ### Regression coverage for 0.3
 
-15 December 2026 · VQ-04b-S11. [Run at `1e42b2229`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49633993999) for [contact patches and sleeping wrecks](stik.md#motion-control-for-1a2). The [input digest](../../../native/README.md#regression-evidence) was `924e03c70e7dd5c6ae4e8e06f2af1e2a2199fc64a5a53008004c02a1bc5faeb5`.
+15 December 2026 · VQ-04b-S11. [Run at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49638416829) for [direct shelter timing](#direct-shelter-timing-for-02). The [input digest](../../../native/README.md#regression-evidence) was `4e8f47a45f7d7e5300efb5692f126b2f3b6786b84bb71947417e7bb1a9315b5a`.
 
 | Configuration | Verified scope |
 | --- | --- |
-| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49633993999/job/152862530194) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49633993999/job/152862529439) | 56/56 Release tests and 32 strict compiler commands per host. |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49638416829/job/152878322765) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49638416829/job/152878322281) | 56/56 Release tests and 32 strict compiler commands per host. |
 | Debian 13 x86-64, GCC 14.2, Vulkan lavapipe LLVM 19.1.7, Xvfb 1920×1080 | 135/135 with synchronization validation and 34 strict compiler commands. |
-| Debian 13, Vulkan RTX 3060 Ti, driver 620.70.10, Xvfb 1920×1080 | 4/4 focused tests covering the tape writer, discrete adapter capture, breakup and moving wreck recovery. |
+| Debian 13, Vulkan RTX 3060 Ti, driver 620.70.10, Xvfb 1920×1080 | 12/12 focused cases including the discrete adapter, shelter modes, private image, flight, pilot, breakup, recovery and window pairs. |
 | Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 131/131 with API validation. |
 
-Both device builds used CMake 3.31.6 Release with the built-in producer. The [observer](../../../research/one-engine/stik/README.md#classified-impact-packet) checked three stationary and three moving streams at 43 ages each. Debian also passed the wreck and input tests, breakup and aftermath with ASan and UBSan on the reader and layout, leak detection disabled and a Release producer. The [prior run](https://github.com/bultodepapas/OpenRCsimulator/blob/a0a94f5139756b28e96dbc8e5b850f742d647015/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) covers malformed partner rows and the delayed spin cap.
+Both device builds used CMake 3.31.6 Release with the built-in producer.
+
+**[Contact patches and sleeping wrecks at `1e42b2229`](https://github.com/bultodepapas/OpenRCsimulator/blob/00fedf8cfc59f6dd34d2774f9d0ddf793db444d5/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03).** The [observer](../../../research/one-engine/stik/README.md#classified-impact-packet) checked three stationary and three moving streams at 43 ages each. Debian also passed the wreck and input tests, breakup and aftermath with ASan and UBSan on the reader and layout, leak detection disabled and a Release producer. The [prior run](https://github.com/bultodepapas/OpenRCsimulator/blob/a0a94f5139756b28e96dbc8e5b850f742d647015/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) covers malformed partner rows and the delayed spin cap.
 
 **Contact controls.** The earlier solver failed both new C4 rotation checks. Reverting only the sleeping reader left stale contacts after a skipped update. In a separate Debian stress check, 30,000 single ticks used three to five overlapping boxes above the floor (`mt19937_64`, seed 241). Subtract common gravity before comparing kinetic energy. Three earlier cases gained over one part per million, with a peak gain of 0.718%. None did after the change. This sample excludes floor impacts and does not establish general energy conservation.
-
-**0.2 controls.** [Earlier device results and shader hashes](https://github.com/bultodepapas/OpenRCsimulator/blob/27d3b98773621f95e90bd12d38e3f90fe9ed23a4/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) accompany the [run at `28db35569`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893) for [checked shelter captures](../../../tools/shadows/README.md#capture-a-shelter-pair). The [input digest](../../../native/README.md#regression-evidence) was `cd7312132fdf2bdbdd2ead5b308d0dd6a72163cd0c2c552669281857eecb2a41`.
-
-The [device test](../../../tools/shadows/test_native_capture.py) checks Off, collects Hard and PCF with one A/A control followed by AB, BA, AB and rejects a changed adapter while preserving the raw output. The CPU cases reject stale completions, altered filters, poses, cameras, draw counts, warmup boundaries and invalid timing.
-
-A separate [guide check](../../../tools/shadows/README.md#capture-a-shelter-pair) used one warmup and two measured cycles per arm on AC with dynamic clocks. Each host produced 152 warmup and 304 measured views across eight processes. Recomputing from raw nanosecond boundaries reproduced the paired medians. The RTX was idle before and after the check (0% GPU, 120 MiB in use).
-
-| Checked target | Measured span per arm | A/A change, ms | PCF minus Hard, ms for AB, BA, AB |
-| --- | --- | --- | --- |
-| M1 offscreen | 0.097–0.183 s | +0.316 | +0.639, +1.086, +0.679 |
-| RTX under Xvfb | 1.711–1.736 s | −0.029 | +0.007, −0.343, +0.004 |
-
-These are differences of median checked submission times. The RTX sign changed with order. Both trials fall below the [required durations](qualification.md#comparison-design) and include validation and synchronization. Draw no flight, GPU-only or cross-device performance conclusion. Retain the original runs outside Git. SHA-256 of `runs.json` was `3a1e982c27c9941a3ffd8935145465f4846387cb7bebe10e26ad611b442a673c` for M1 and `b5aa5e86599a516d48b349a7a8d2c28402f5d832c6ebf8e29099391ebb92fe2b` for RTX.
 
 **[1a.1 replay at `239150e93`](https://github.com/bultodepapas/OpenRCsimulator/blob/62e76aa3588121159b91082373f6849b2e574c34/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03).** On Debian and Ángela we compared `631e8e779` and `239150e93` with the [runway restore script](../../../native/tests/shadows/aftermath.py) under `--breakup --incidents --replay-view`. We repeated it with the soft and east final inputs from `soft_motion`. Within each host, all 4,902 wire records and the complete histories (1,896 solver states, 7,914 decisions) matched byte for byte after excluding only the new `STIKBUILD1` line. The [substitution checks](../../../native/tests/shadows/replay_test.py) allow relocation and reject a changed executable even with its recalculated digest. On Debian the earlier verifier read a five-decision J1 journal and matched three publications. The new verifier rejected both unbound inputs.
 
