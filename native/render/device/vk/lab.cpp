@@ -4,6 +4,7 @@
 #include "../stik_check.hpp"
 #include "../camera_probe.hpp"
 #include "../flight_pipe.hpp"
+#include "../samples.hpp"
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
 #include <vulkan/vulkan.hpp>
@@ -321,7 +322,7 @@ struct Drain {
 
 void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
          const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false,
-         stik::PhaseAtlas *atlas = nullptr, stik::WreckTrial *wreck = nullptr) {
+         stik::PhaseAtlas *atlas = nullptr, stik::WreckTrial *wreck = nullptr, Samples capture = {}) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool horizon = mode == "horizon";
@@ -488,11 +489,30 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto layout = device->createPipelineLayoutUnique({{}, off ? 0u : 1u, off ? nullptr : &*setLayout, 1, &range});
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
-    auto eye = pipeline(*device, *layout, format.format, Pass::Eye,
+    const char* fragment =
                         model && off ? (direct ? "stik_off_present" : "stik_off") :
                         ground ? (direct ? "stik_ground_present" : "stik_ground") :
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
-                        off ? "off" : split ? "split" : "lit", model != nullptr, direct);
+                        off ? "off" : split ? "split" : "lit";
+    auto eye = pipeline(*device, *layout, format.format, Pass::Eye, fragment, model != nullptr, direct);
+    if (capture) {
+        PhysicalDeviceIDProperties id;
+        PhysicalDeviceDriverProperties driver;
+        id.pNext = &driver;
+        PhysicalDeviceProperties2 info;
+        info.pNext = &id;
+        gpu.getProperties2(&info);
+        const auto type = props.deviceType;
+        std::string adapter = type==PhysicalDeviceType::eDiscreteGpu ? "discrete/" :
+                              type==PhysicalDeviceType::eIntegratedGpu ? "integrated/" :
+                              type==PhysicalDeviceType::eVirtualGpu ? "virtual/" :
+                              type==PhysicalDeviceType::eCpu ? "cpu/" : "other/";
+        adapter += props.deviceName.data();
+        adapter += "/";
+        adapter.append(reinterpret_cast<const char*>(id.deviceUUID.data()),VK_UUID_SIZE);
+        capture.identify("vk",adapter,std::to_string(props.driverVersion)+"/"+driver.driverName.data()+
+                         "/"+driver.driverInfo.data(),shaderBundleSha256,fragment,tape);
+    }
     UniquePipeline shadow, inset, worldOnly;
     const auto worldPass = flightMode(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
@@ -557,8 +577,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             pump();
         return status;
     };
-    for (uint32_t pass = 0; feed || pass < frames; ++pass) {
-        const uint32_t i = feed || atlas || wreck ? 0 : pass;
+    for (uint32_t pass = 0; feed || pass < frames*capture.repetitions(); ++pass) {
+        const uint32_t i = feed || atlas || wreck ? 0 : capture ? pass%16 : pass;
         if (wreck && pass) {
             if (wreck->sample(*model,pass)) {
                 MeshBatch fresh;
@@ -587,6 +607,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
         const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
+            capture.begin();
             if (keyboard) feed->controller().beginFrame();
             Trial trial;
             stik::View projection{};
@@ -681,6 +702,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("present failed");
             if (awaitGpu([&](uint64_t limit) { return device->waitForFences(*done,true,limit); }) != Result::eSuccess)
                 throw std::runtime_error("submission timeout");
+            capture.completed();
             if (direct) {
                 if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
                     throw std::runtime_error("unexpected direct readback");
@@ -732,8 +754,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (fault == "depth") data[4] = .5f;
             if (horizon) lighting.compare(data.data(),stamp);
             else trial.check(frame, data.data(), off, dark);
+            capture.checked(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
         }
     }
+    capture.end(stamp);
     if (feed) feed->controller().finish();
     std::cout << "PASS " << stamp << " submissions, presentation queued, display unmeasured\n";
 }
@@ -742,6 +766,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
 static int execute(int argc, char **argv) try {
     std::string_view mode = argc > 2 ? argv[2] : "hard";
     std::string_view option = argc > 3 ? argv[3] : "";
+    shadows::lab::Samples capture(option,mode);
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
     if (mode=="wreck") {
@@ -795,7 +820,7 @@ static int execute(int argc, char **argv) try {
         if (argc > 4 || (argc == 4 && fault != "tap" && fault != "behind")) return 2;
     } else if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
-        (argc > 3 && fault != "readback" && fault != "pipeline" &&
+        (argc > 3 && !capture && fault != "readback" && fault != "pipeline" &&
          !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
@@ -814,7 +839,7 @@ static int execute(int argc, char **argv) try {
     std::cout << "tape_sha256=" << digest << '\n';
     if (digest != tape_digest(mode))
         throw std::runtime_error("unexpected shelter fixture");
-    run(tape, mode, fault);
+    run(tape, mode, fault, nullptr, {}, nullptr, false, nullptr, nullptr, capture);
     return 0;
 } catch (const Unavailable &e) {
     std::cerr << "UNAVAILABLE " << e.what() << '\n';
