@@ -79,6 +79,12 @@ def replay(program, digest, trace, observed):
         if original.startswith("STIKSTATE1 ") and original!=actual:
             raise ValueError(f"different solver state at operation {original.split()[1]}")
     require(regenerated==lines, "different decision or incident history")
+    match_publications(poses,rows,observed)
+    return poses
+
+
+def match_publications(poses, rows, observed):
+    """Check the complete publication schedule and an ordered sample through its last pose."""
     published = [r for r in rows if r[4] in ("commit","redraw","present")]
     require(len(poses)==len(published) and all(pose.split()[1:6]==r[2:3]+r[6:10]
             for pose,r in zip(poses,published)), "unexpected replay publication")
@@ -88,7 +94,6 @@ def replay(program, digest, trace, observed):
     available = iter(poses)
     for pose in observed:
         require(pose in available, "lost, reordered or changed observed pose")
-    return poses
 
 
 if __name__=="__main__":

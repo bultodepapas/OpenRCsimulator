@@ -145,6 +145,10 @@ Use the [legacy tools at `631e8e779`](https://github.com/bultodepapas/OpenRCsimu
 
 After a process interruption the [reader](../../../native/tests/shadows/recover_journal.py) replays through the last complete synchronization marker. It checks the original order of commands, accepted states and incident rows. It reports the ignored byte count after the marker. Earlier missing or conflicting decisions fail recovery. No marker means no verified prefix. Retain the original file unchanged.
 
+The [interrupted moving restore](../../../native/tests/shadows/recording_test.py) uses the [live driver](../../../native/tests/shadows/moving_session.py) without a viewer. After missing the impact, the selected stream resumes at a paused wreck, advances, resets and restores. Read the restored redraw and wait for its seal. Kill the producer with input still open. Run `ctest --test-dir "$build" -V -R '^stik_recording$' --no-tests=error` with the built-in producer.
+
+For this check only, pass `observed_through_seal` to `recover` to require ordered, byte-identical records from launch through the final sealed publication. Intermediate poses can be absent. A torn seal, stale pose, missing endpoint or corrupted roster must fail that comparison. If a crash leaves the last sealed pose undelivered, omit this argument to verify the journal alone. The recording cannot prove receipt.
+
 A prefix cannot certify a complete session, missing display observations, the unsealed tail or persistence after an OS crash or power loss. An orderly run still needs a successful process exit, both history footers and the [full replay check](#replay-a-clocked-trace). The [connected test](../../../native/tests/shadows/incident_session.py) requires the complete synchronized recording to regenerate the same shutdown report. The file carries no proof of authenticity. Preserve the original profile, input mode and build identity independently.
 
 ## Clocked terminal input

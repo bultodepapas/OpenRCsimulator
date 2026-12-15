@@ -3,10 +3,11 @@ from pathlib import Path
 import sys
 
 from flight import require
-from replay_trace import history, regenerate
+from replay_trace import history, match_publications, regenerate
 
 
-def recover(program, digest, data, report=None):
+def recover(program, digest, data, report=None, *, observed_through_seal=None):
+    """Optionally require receipt through the last publication in the sealed prefix."""
     # Ignore an unterminated line and any unsealed tail. Never skip a damaged
     # batch in the middle to resume at a later synchronization marker.
     complete = data.split(b"\n")[:-1]
@@ -28,7 +29,7 @@ def recover(program, digest, data, report=None):
     require(end, "no synchronized decisions")
     prefix = [line.decode("ascii") for line in complete[1:end] if not line.startswith(b"STIKJ2_SYNC ")]
     require(not any(line.startswith("STIKJ") for line in prefix), "unexpected journal header or seal")
-    regenerated, _, rows = regenerate(program,digest,[
+    regenerated, poses, rows = regenerate(program,digest,[
         binding, f"STIKC1 {profile} {installation} {kind} {count}", *prefix])
     if report is not None:
         require(history(report)==regenerated, "journal differs from completed session")
@@ -54,6 +55,8 @@ def recover(program, digest, data, report=None):
             expected.append(line)
     require(expected==prefix and not events and next(states,None) is None,
             "different recovered decision, incident or state")
+    if observed_through_seal is not None:
+        match_publications(poses,rows,observed_through_seal)
     return count, int(rows[-1][8]), len(data)-sum(len(line)+1 for line in complete[:end+1])
 
 

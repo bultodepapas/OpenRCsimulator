@@ -15,7 +15,7 @@ from replay_trace import identity, replay
 from window_resume import presentation_times
 
 
-def drive(owner, viewer):
+def drive(owner, viewer=None, *, stop_at_restore=False):
     received, selected = [], []
 
     def send(commands):
@@ -33,8 +33,9 @@ def drive(owner, viewer):
     def show(prefix):
         line = take(prefix)
         selected.append(line)
-        viewer.stdin.write(line)
-        viewer.stdin.flush()
+        if viewer is not None:
+            viewer.stdin.write(line)
+            viewer.stdin.flush()
 
     show("STIKG1 0 ")
     send(STEP)
@@ -51,12 +52,19 @@ def drive(owner, viewer):
     show("STIKV4 7 ")
     later = int(selected[-1].split()[6][1:])
     require(120<=later<240,"missed resumed motion")
-    send("8 reset\n9 restore\n10 redraw\n11 reset\n")
-    owner.stdin.close()
-    for prefix in ("STIKG1 8 ","STIKV4 9 ","STIKV4 10 ","STIKG1 11 "):
+    # Drain each required pose before a later command can replace it in
+    # the owner's deferred slot or refuse a redraw with a pending write.
+    for command,prefix in (("8 reset","STIKG1 8 "), ("9 restore","STIKV4 9 "),
+                           ("10 redraw","STIKV4 10 ")):
+        send(command+"\n")
         show(prefix)
-    viewer.stdin.close()
-    require(not owner.stdout.read(),"extra publication after reset")
+    if not stop_at_restore:
+        send("11 reset\n")
+        owner.stdin.close()
+        show("STIKG1 11 ")
+        require(not owner.stdout.read(),"extra publication after reset")
+    if viewer is not None:
+        viewer.stdin.close()
     return received,selected,saved,later
 
 
