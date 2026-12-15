@@ -371,7 +371,8 @@ struct Host {
         auto library = [device newLibraryWithSource:source options:options error:&error];
         if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
-        fragment = model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
+        fragment = !model && direct ? (off ? @"noShadowPresent" : @"shelterPresent") :
+                       model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
                        direct ? @"stikPresent" : model ? @"stikLight" : horizon ? @"horizonLight" :
                        off ? @"noShadow" : @"shelterLight";
         eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",fragment,direct);
@@ -504,8 +505,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
          const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
          bool recover, std::string_view recording, Samples capture) {
     const bool airborne = flightMode(mode);
-    require(!audit || (airborne && !visible),"color audit requires offscreen flight");
-    require(!direct || airborne,"direct output requires flight");
+    require(!audit || ((airborne || capture.audit()) && !visible),"color audit requires offscreen output");
+    require(!direct || airborne || capture.direct(),"direct output requires flight or shelter sampling");
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
@@ -571,8 +572,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     HorizonCheck lighting;
     Window window(host.device,visible,pilot.empty() ? nullptr : &feed->controller());
     // Test-only copy of the same BGRA output on both sides of the comparison.
-    if (model && off) {
-        require(!host.map && !host.inset && !host.shadow && !host.precise,"unexpected flight shadow resources");
+    if ((model || capture) && off) {
+        require(!host.map && !host.inset && !host.shadow && !host.precise,"unexpected shadow resources");
         std::cout << "shadow_maps=0 shadow_bytes=0 camera_depth=D32F\n";
     }
     constexpr size_t colorBytes = width*height*4;
@@ -586,7 +587,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
     if (capture)
         capture.identify("metal",std::string(host.device.name.UTF8String)+"/"+std::to_string(host.device.registryID),
-                         appleDriver(host.device),shaderBundleSha256,host.fragment.UTF8String,tape);
+                         appleDriver(host.device),shaderBundleSha256,host.fragment.UTF8String,tape,"bgra8-srgb");
     stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
@@ -685,6 +686,10 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                           << sha256({static_cast<const uint8_t*>(pixels.contents),colorBytes}) << '\n';
             if (direct) {
                 require(!host.record && !host.diagnostic && !host.readback,"unexpected direct readback");
+                if (capture.direct()) {
+                    capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
+                    continue;
+                }
                 feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0);
                 if (visible && recover) {
                     for (unsigned retry=0; ; ++retry) {
@@ -745,7 +750,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (fault == "depth") data[4] = .5f;
                 if (horizon) lighting.compare(data.data(),stamp);
                 else trial.check(frame,data.data(),off,dark);
-                capture.checked(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
+                capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
             }
             if (visible) window.confirm(stamp,drawableID,receipt);
         }
@@ -764,14 +769,15 @@ int main(int argc, char** argv) {
             if (argc < 3 || argc > 5) return 2;
             std::string_view option = argc >= 4 ? argv[3] : "";
             Samples capture(option,argv[2]);
+            require(!capture.headless(),"explicit offscreen switch is Vulkan only");
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
             const auto pilot = option.starts_with("--pilot") ? option : ""sv;
             if (argc==5 && (pilot.empty() || !*argv[4])) return 2;
             const bool overlap = option=="--overlap";
             const bool recover = !pilot.empty() || option=="--resume-window";
-            const bool audit = option=="--audit" || option=="--audit-direct";
-            const bool direct = recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
+            const bool audit = capture.audit() || option=="--audit" || option=="--audit-direct";
+            const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",
                 output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture);

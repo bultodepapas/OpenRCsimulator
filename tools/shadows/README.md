@@ -340,11 +340,23 @@ python3 tools/shadows/native_pairs.py plan.json runs.json \
 
 - Freeze the `openrc.shadow.pairs.v1` plan before launch. It declares A and B, exactly which variant fields differ, a common context, one channel (`frame_ms`, `cpu_ms` or `gpu_ms`), measured frames and ordered pairs. Supply the digest of the exact plan bytes to each arm. Use the actual build, shader, workload and pose hashes. Use one-based frame numbers after the declared warmup count.
 - Supply a JSON array of completed runs in launch order. Every arm requires a unique process session, actual context and variant, success without fallback, and every scheduled presentation with matching pose and camera. Each sample maps all expected passes to the same monotonically increasing frame completion token. An unavailable timing channel rejects that comparison. Use a new output directory. The reader preserves both original files and the first exclusion on failure.
-- The C++ reducer reports per-arm median, nearest-rank p50, p95 and p99, maximum and each B−A change. The report retains order medians, extrema and control changes. A/A pairs use second minus first. Missing controls, conflicting order effects and control variation spanning the observed change leave the sign unresolved. A schedule requires at least three alternating comparisons. A successful join remains exploratory.
+- The C++ reducer reports per-arm median, nearest-rank p50, p95 and p99, maximum and each B−A change. The report retains order medians, extrema and control changes. A/A pairs use second minus first. Missing controls, conflicting order effects and control variation spanning the observed change leave the sign unresolved. A schedule requires at least three alternating comparisons. The shelter reports are diagnostic. The generic reader labels other accepted comparisons exploratory.
 
-### Capture a checked shelter pair
+### Capture a shelter pair
 
-Use [native_capture.py](native_capture.py) with a Release [device build](../../native/README.md#device-test-coverage) and its validation option enabled. The [C++ sampler](../../native/render/device/samples.hpp) measures wall time from view preparation through GPU completion, including diagnostic copies and the wait. Vulkan also acquires a drawable and queues presentation. Metal runs offscreen on Apple Silicon. Inspection of the copied pixels, hashing and logging follow the timer. Interpret `frame_ms` with its `timer` field. This diagnostic cannot establish displayed FPS, isolated GPU cost or a speedup over the simulator.
+[native_capture.py](native_capture.py) freezes two modes of the same Release [device build](../../native/README.md#device-test-coverage). Choose one path at `prepare`. The plan selects it again at `collect`.
+
+| Option | Measured work | Validation |
+| --- | --- | --- |
+| Default | Three color attachments and diagnostic probe copies | Every submission |
+| `--direct` | Final color only, no readback | Every submission |
+| `--timing` | Same direct path | Checked and direct image audits only |
+
+For both direct paths, preparation saves checked SHA-256 hashes of all 19 complete BGRA images per mode. Collection first reproduces them with the single-output shader in separate processes. The first mismatch stops the run before any timed arm. Keep both directories. These checks cover every distinct view on the tape. The timed processes do not read pixels.
+
+Use `SHADOW_VK_TESTS=ON` for default and `--direct`. For `--timing` use a separate Vulkan build with `SHADOW_VK_TESTS=OFF` and keep the Khronos validation layer installed for the audits. Metal uses the same binary for all three paths. The collector requests the debug layer only for validated launches. Remove external layer overrides and profilers for timing.
+
+The [sampler](../../native/render/device/samples.hpp) measures wall time from view preparation through GPU completion. Hashing, logging and pixel inspection follow the timer. Windowed Vulkan includes FIFO acquisition and queued presentation. Direct runs record both host calls in nanoseconds inside `frame_ms`. They can block on earlier work. Do not subtract these durations to infer GPU cost. For direct Vulkan add `--vk-offscreen` to render to a private 1920×1080 image without a window, swapchain or display server. Metal always runs this fixture offscreen.
 
 From the repository root, on an idle Linux discrete GPU with a suitable display, use the following short check. On Xvfb wrap the whole sequence in one virtual display session and declare it in `--monitors`. Set the three operator fields to the actual test conditions. For Apple Silicon use the Metal build, `render/device/metal` and `--device-class apple`. Software Vulkan requires `--device-class cpu`.
 
@@ -360,7 +372,22 @@ capture=(python3 -B tools/shadows/native_capture.py
 cat "$root/discovery/plan.json"
 ```
 
-Review the selected adapter, driver and declaration before collection. Keep the prepared plan unchanged.
+For a short direct timing check instead, use a fresh directory and the same collection step below.
+
+```bash
+build="$work/timing"
+cmake -S native -B "$build" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=OFF
+cmake --build "$build" --config Release
+ctest --test-dir "$build" -R '^shelter_writer$' --no-tests=error
+root=$(mktemp -d)
+capture=(python3 -B tools/shadows/native_capture.py
+  "$build/render/device/vk/shadow_lab" "$build/shelter.bin"
+  --power AC --clocks dynamic --monitors none-1920x1080-private)
+"${capture[@]}" --out "$root/discovery" prepare --timing --vk-offscreen \
+  --device-class discrete --a off --b hard --warmup 180 --measure 600 --pairs 5
+```
+
+Review the selected adapter, driver, output, color format and declaration before collection. Keep the prepared plan unchanged.
 
 ```bash
 "${capture[@]}" --out "$root/results" collect --plan "$root/discovery/plan.json" \
@@ -370,9 +397,9 @@ cat "$root/results/report.json"
 
 - **Schedule.** Choose two of `off`, `hard` and `pcf`. Warmup and measurement each take 1–4,096 complete cycles. One 16-pose cycle contains 19 views, so its nearest-rank p95 and p99 both equal the maximum. Discovery runs separately. Collection starts with A/A then alternates A/B and B/A for `--pairs` comparisons (default three). Each arm launches a fresh process. Set `--timeout` before the action for longer runs.
 - **Identity.** The launcher verifies executable and tape bytes before and after each arm. The renderer records the Vulkan device class, UUID and driver properties or the Apple GPU registry ID and loaded AGX driver version. It identifies the selected fragment program, filter and [embedded shader payload](../../native/render/device/embed.py) before the digest declaration. The launcher records OS, CPU and a hashed boot token on Linux and macOS or a hashed Windows host name. Power, clock policy and monitors are operator declarations. Physical output remains unmeasured.
-- **Evidence.** Keep both directories. The collector preserves the exact plan, process commands, output, errors, exit codes and accepted observations. Each arm echoes the plan digest and a unique launch ID. Every view needs a fresh completion, matching draw counts, filter, camera, pose and verified pixels, including warmup. The two `*_span_ns` fields include gaps between views. Per-view samples exclude those gaps. A failure retains the first exclusion and suppresses paired statistics. Start a fresh collection after investigation.
+- **Evidence.** Keep both directories. The collector preserves the exact plan, process commands, output, errors, exit codes and accepted observations. Each arm echoes the plan digest and a unique launch ID. Every view needs a fresh completion, matching draw counts, filter, camera and pose, including warmup. The two `*_span_ns` fields include gaps between views. Per-view samples exclude those gaps. A failure retains the first exclusion and suppresses paired statistics. Start a fresh collection after investigation.
 
-The [tests](test_native_capture.py) mutate receipts, exercise both filtered and unfiltered modes and reject a different planned adapter. The short checks do not qualify the [sustained campaign](../../docs/plans/native-shadows/qualification.md#comparison-design), live event matching or production rendering. Keep historical `shadow_cost.py` reports under their original definition.
+The [tests](test_native_capture.py) mutate receipts, exercise both filters, reject a substituted adapter and stop on an altered color hash. The short checks do not qualify the [sustained campaign](../../docs/plans/native-shadows/qualification.md#comparison-design), live event matching or production rendering. Keep historical `shadow_cost.py` reports under their original definition.
 
 ## Passive session comparison
 

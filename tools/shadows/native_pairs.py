@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import json
 import math
+import re
 from pathlib import Path
 import statistics
 import subprocess
@@ -12,6 +13,9 @@ METRICS = ("median", "p50", "p95", "p99", "maximum")
 CONTEXT = ("device", "driver", "backend", "renderer", "aa", "power", "clocks", "monitors",
            "timer", "content", "quality", "tape", "internal", "drawable", "output", "warmup")
 VARIANT = ("mode", "build", "shader", "passes")
+DIRECT = "shelter-direct-api-v1"
+TIMING = "shelter-direct-timing-v1"
+DIRECT_TIMER = "steady-ns/prepare-to-completion/direct"
 
 
 def require(ok, reason):
@@ -39,6 +43,21 @@ def schedule(plan):
     identities = CONTEXT[:-1]
     if context["renderer"]=="shelter-checked-api-v1":
         identities += ("host",)
+    if context["renderer"] in (DIRECT,TIMING):
+        identities += ("host","format","presentation")
+        require(context["timer"]==DIRECT_TIMER and plan["channel"]=="frame_ms", "wrong direct timer")
+        if context["presentation"]=="offscreen":
+            require(context["output"]==context["drawable"]=="offscreen", "wrong offscreen target")
+        else:
+            require(context["backend"]=="vk" and re.fullmatch(r"fifo/[1-9][0-9]*",context["presentation"]) and
+                    context["output"]=="presentation-queued-unmeasured" and context["drawable"]==context["internal"],
+                    "wrong FIFO target")
+        reference = plan.get("reference")
+        require(isinstance(reference,dict) and set(reference)=={"A","B"} and
+                all(isinstance(images,list) and len(images)==19 and
+                    all(isinstance(h,str) and re.fullmatch("[a-f0-9]{64}",h) for h in images)
+                    for images in reference.values()), "missing shelter color reference")
+        require(reference["A"]!=reference["B"], "no visible shelter mode change")
     require(set(context) == {*identities,"warmup"} and all(named(context[k]) for k in identities), "missing identity")
     warmup = context["warmup"]
     require(type(warmup) is int and warmup >= 0, "invalid warmup")
@@ -85,6 +104,8 @@ def admit(plan, runs, digest):
             require(run["context"] == plan["context"] and type(run["context"]["warmup"]) is int,
                     "mismatched device, workload or timing method")
             require(run["variant"] == plan[arm], "wrong build, shader, mode or passes")
+            if plan["context"]["renderer"] in (DIRECT,TIMING):
+                require(run.get("audit")==plan["reference"][arm], "missing or mismatched direct color audit")
             samples = run["samples"]
             require(len(samples) == len(plan["frames"]), "incomplete window")
             times = []
@@ -101,6 +122,14 @@ def admit(plan, runs, digest):
                 time = sample.get(plan["channel"])
                 require(type(time) in (int, float) and math.isfinite(time) and 0 <= time <= 3600000,
                         "unavailable or invalid timing")
+                if plan["context"]["renderer"] in (DIRECT,TIMING):
+                    require(token==expected[0] and time>0, "wrong direct completion")
+                    if plan["context"]["presentation"]=="offscreen":
+                        require("acquire_ns" not in sample and "present_ns" not in sample, "unexpected FIFO calls")
+                    else:
+                        calls = [sample.get(k) for k in ("acquire_ns","present_ns")]
+                        require(all(type(t) is int and t>=0 for t in calls) and sum(calls)<=round(time*1e6),
+                                "invalid FIFO call intervals")
                 times.append(time)
             values.append(times)
         if order == "BA":
@@ -146,7 +175,9 @@ def analyze(plan_bytes, raw_bytes, executable):
             report["metrics"][metric] = dict(pairs=series, median_delta=medians[q], order_medians=by_order,
                                              minimum=min(deltas), maximum=max(deltas), aa=variation,
                                              unresolved=unresolved)
-        report["status"] = "exploratory"
+        # Fixed-tape checks alone never qualify a sustained or live comparison.
+        report["status"] = ("diagnostic" if plan["context"]["renderer"] in
+                            (DIRECT,TIMING,"shelter-checked-api-v1") else "exploratory")
     except (KeyError, TypeError, ValueError, IndexError, AttributeError, OverflowError, subprocess.SubprocessError, OSError) as error:
         report.pop("metrics", None)
         report["status"] = "rejected"

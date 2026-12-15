@@ -24,6 +24,7 @@ MODES = ("off", "hard", "pcf")
 ADAPTERS = ("cpu", "discrete", "integrated", "virtual", "apple")
 DIGEST = re.compile("[a-f0-9]{64}")
 TIMER = "steady-ns/prepare-to-completion/checked-copies"
+CHECKED = "shelter-checked-api-v1"
 
 
 def host_identity():
@@ -80,25 +81,30 @@ def expected_views(tape, width, height):
     return views
 
 
-def read_capture(output, errors, plan_hash, session, mode, warmup, measured, source):
+def read_capture(output, errors, plan_hash, session, mode, warmup, measured, source, route="checked", offscreen=False):
     """Validate every completion, including discarded warmup observations."""
-    require(mode in MODES and 1<=warmup<=4096 and 1<=measured<=4096, "invalid sampling window")
+    audit = route in ("audit-checked","audit-direct")
+    direct = route in ("direct","timing","audit-direct")
+    require(mode in MODES and ((warmup,measured)==(0,1) if audit else
+            route in ("checked","direct","timing") and 1<=warmup<=4096 and 1<=measured<=4096), "invalid sampling window")
     lines = output.splitlines()
     records = [s.split() for s in lines if s.startswith("SHELTER")]
     count = N*(warmup+measured)
     require(len(records)==count+2 and records[-1]==["SHELTER1_END",str(count)] and
             lines[-2]==" ".join(records[-1]) and lines[-1].startswith(f"PASS {count} submissions,"),
             "incomplete shelter run")
-    tag, digest, nonce, backend, raw_device, raw_driver, w, h, shader, tape, actual, fragment, wc, mc = records[0]
+    tag, digest, nonce, backend, raw_device, raw_driver, w, h, shader, tape, actual, fragment, wc, mc, *target = records[0]
     require(tag=="SHELTER1" and digest==plan_hash and nonce==session, "wrong declaration or session")
     require(tape==TAPE and DIGEST.fullmatch(shader) and [wc,mc]==[str(warmup),str(measured)],
             "wrong tape, shaders or window")
     require(backend in ("metal","vk") and mode==actual, "wrong renderer or mode")
     metal = backend=="metal"
     program = ("noShadow","shelterLight") if metal else ("off","lit")
+    if direct:
+        program = ("noShadowPresent","shelterPresent") if metal else ("off_present","lit_present")
     require(fragment==program[mode!="off"], "wrong fragment program")
     validation = "Metal API Validation Enabled" if metal else "Khronos validation active with synchronization"
-    require(validation in errors and not re.search(r"VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug|[Ee]rror:|[Ww]arning:", errors),
+    require((validation in errors)==(route!="timing") and not re.search(r"VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug|[Ee]rror:|[Ww]arning:", errors),
             "missing or failed API validation")
     device = bytes.fromhex(raw_device)
     if metal:
@@ -113,16 +119,36 @@ def read_capture(output, errors, plan_hash, session, mode, warmup, measured, sou
     require(pairs.named(driver) and "/" in driver, "invalid driver identity")
     size = w+"x"+h
     require(size=="1920x1080" or (metal and size=="2560x1600"), "unsupported resolution")
-    drawable = "offscreen" if metal else size
-    output_target = "offscreen" if metal else "presentation-queued-unmeasured"
-    context = dict(backend=backend, device=device, driver=driver, renderer="shelter-checked-api-v1",
+    require(not offscreen or (not metal and route!="checked"), "explicit offscreen requires Vulkan direct capture")
+    window = not (metal or offscreen)
+    ending = "presentation queued" if window else "offscreen"
+    require(lines[-1]==f"PASS {count} submissions, {ending}, display unmeasured", "wrong output target")
+    drawable = size if window else "offscreen"
+    output_target = "presentation-queued-unmeasured" if window else "offscreen"
+    context = dict(backend=backend, device=device, driver=driver, renderer=CHECKED,
                    internal=size, drawable=drawable, output=output_target, aa="1x", timer=TIMER, tape=tape,
                    content=TAPE, quality="shelter-default", warmup=warmup*N)
+    if route=="checked":
+        require(not target, "wrong capture path")
+    else:
+        require(len(target)==3 and target[0]==route and
+                (target[1]=="bgra8-srgb" or (not metal and target[1]=="bgra8-unorm")) and
+                (target[2].isdecimal() and int(target[2])>0 if window else target[2]=="0"),
+                "wrong capture path or format")
+        context.update(renderer=pairs.TIMING if route=="timing" else pairs.DIRECT,
+                       timer=pairs.DIRECT_TIMER, format=target[1],
+                       presentation="fifo/"+target[2] if window else "offscreen")
+        if audit:
+            context.update(renderer=route,timer="excluded-color-audit")
+        if mode=="off":
+            require(lines.count("shadow_maps=0 shadow_bytes=0 camera_depth=D32F")==1, "unconfirmed Off allocations")
+    copies = [line for line in lines if line.startswith("audit=")]
+    require(len(copies)==(N if audit else 0), "unexpected color copy count")
     views = expected_views(source,int(w),int(h))
     samples = []
     last = 0
     for seq, fields in enumerate(records[1:-1],1):
-        tag, phase, stamp, index, view, pose, camera, flag, depth, eye, begin, end = fields
+        tag, phase, stamp, index, view, pose, camera, flag, depth, eye, begin, end, *calls = fields
         i, v = VIEWS[(seq-1)%N]
         require(tag=="SHELTER1_ROW" and [stamp,index,view]==[str(seq),str(i),str(v)],
                 "missing or reordered completion")
@@ -132,6 +158,20 @@ def read_capture(output, errors, plan_hash, session, mode, warmup, measured, sou
         begin, end = int(begin), int(end)
         require(last<=begin<end<2**63, "overlapping or empty completion")
         last = end
+        fifo = {}
+        if window and direct and not audit:
+            require(len(calls)==4, "missing FIFO intervals")
+            a0,a1,p0,p1 = map(int,calls)
+            require(begin<=a0<=a1<=p0<=p1<=end, "invalid FIFO intervals")
+            fifo.update(acquire_ns=a1-a0, present_ns=p1-p0)
+        else:
+            require(not calls,"unexpected FIFO intervals")
+        if audit:
+            require(phase=="M","wrong audit phase")
+            prefix = f"audit={seq} bytes={int(w)*int(h)*4} bgra_sha256="
+            require(copies[seq-1].startswith(prefix) and DIGEST.fullmatch(copies[seq-1][len(prefix):]),
+                    "invalid color receipt")
+            continue
         if seq==1:
             first = begin
         if seq<=warmup*N:
@@ -144,29 +184,39 @@ def read_capture(output, errors, plan_hash, session, mode, warmup, measured, sou
         passes = {"eye":seq}
         if depth!="0":
             passes["depth"] = seq
-        samples.append(dict(frame=[seq,pose,camera], completion=seq, passes=passes, frame_ms=(end-begin)/1e6))
+        samples.append(dict(frame=[seq,pose,camera], completion=seq, passes=passes, frame_ms=(end-begin)/1e6,**fifo))
+    if audit:
+        return dict(context=context, shader=shader, colors=[line[-64:] for line in copies])
     return dict(context=context, shader=shader, samples=samples, warmup_span_ns=warm_end-first,
                 measured_span_ns=last-measured_start)
 
 
-def execute(args, label, plan_hash, mode, warmup, measured, expected_build):
+def execute(args, label, plan_hash, mode, warmup, measured, expected_build, route="checked", offscreen=False):
     """Retain original streams even if the process is interrupted or fails."""
     root = args.out/label
     root.mkdir()
     session = secrets.token_hex(16)
     host = host_identity()
     require(file_digest(args.program)==expected_build and file_digest(args.tape)==TAPE, "changed executable or tape")
-    option = f"--samples={warmup},{measured},{plan_hash},{session}"
+    audit = route.startswith("audit-")
+    flag = route if audit else "samples" if route=="checked" else route+"-samples"
+    if offscreen:
+        flag += "-offscreen"
+    window = "" if audit else f"{warmup},{measured},"
+    option = f"--{flag}={window}{plan_hash},{session}"
     command = [str(args.program),str(args.tape),mode,option]
     save(root/"command.json",command)
     with (root/"stdout").open("xb") as out, (root/"stderr").open("xb") as err:
-        result = subprocess.run(command, stdout=out, stderr=err, timeout=args.timeout,
-                                env=dict(os.environ, MTL_DEBUG_LAYER="1"))
+        env = dict(os.environ, MTL_DEBUG_LAYER="0" if route=="timing" else "1")
+        if route=="timing":
+            require(not any(env.get(k) for k in ("VK_INSTANCE_LAYERS","VK_LOADER_LAYERS_ENABLE")),
+                    "externally forced Vulkan layers")
+        result = subprocess.run(command, stdout=out, stderr=err, timeout=args.timeout,env=env)
     save(root/"status.json",result.returncode)
     require(result.returncode==0, f"failed {label} with status {result.returncode}")
     require(file_digest(args.program)==expected_build and file_digest(args.tape)==TAPE, "changed inputs during capture")
     row = read_capture((root/"stdout").read_text(),(root/"stderr").read_text(),
-                       plan_hash,session,mode,warmup,measured,args.tape.read_bytes())
+                       plan_hash,session,mode,warmup,measured,args.tape.read_bytes(),route,offscreen)
     row["context"].update(host=host, power=args.power, clocks=args.clocks, monitors=args.monitors)
     row.update(plan_sha256=plan_hash, session=session, success=True,
                variant=variant(mode,expected_build,row.pop("shader")))
@@ -181,15 +231,27 @@ def prepare(args):
     require(args.a!=args.b and 1<=args.warmup<=4096 and 1<=args.measure<=4096 and
             3<=args.pairs<=999 and (args.pairs+1)*args.measure*N<=1000000, "invalid capture schedule")
     build = file_digest(args.program)
-    probe = execute(args,"discovery","0"*64,args.a,1,1,build)
+    require(not args.vk_offscreen or ((args.direct or args.timing) and args.device_class!="apple"),
+            "--vk-offscreen requires Vulkan with --direct or --timing")
+    if args.direct or args.timing:
+        probe = execute(args,"reference-A","0"*64,args.a,0,1,build,"audit-checked",args.vk_offscreen)
+    else:
+        probe = execute(args,"discovery","0"*64,args.a,1,1,build)
     require(probe["context"]["device"].partition("/")[0]==args.device_class, "unexpected adapter class")
     a = probe["variant"]
     b = variant(args.b,build,a["shader"])
-    frames = [[args.warmup*N+j+1,*probe["samples"][j%N]["frame"][1:]] for j in range(args.measure*N)]
+    size = map(int,probe["context"]["internal"].split("x"))
+    views = expected_views(args.tape.read_bytes(),*size)
+    frames = [[args.warmup*N+j+1,*views[j%N]] for j in range(args.measure*N)]
     plan = dict(schema="openrc.shadow.pairs.v1", channel="frame_ms", A=a, B=b,
                 context=dict(probe["context"], warmup=args.warmup*N), frames=frames,
                 changes=[k for k in pairs.VARIANT if a[k]!=b[k]],
                 pairs=[["control","AA"]]+[[str(k+1),"BA" if k%2 else "AB"] for k in range(args.pairs)])
+    if args.direct or args.timing:
+        other = execute(args,"reference-B","0"*64,args.b,0,1,build,"audit-checked",args.vk_offscreen)
+        require(other["context"]==probe["context"] and other["variant"]==b, "substituted reference")
+        plan["context"].update(renderer=pairs.TIMING if args.timing else pairs.DIRECT,timer=pairs.DIRECT_TIMER)
+        plan["reference"] = {"A":probe["colors"], "B":other["colors"]}
     pairs.schedule(plan)
     save(args.out/"plan.json",plan)
     return dict(status="prepared",plan_sha256=file_digest(args.out/"plan.json"),context=plan["context"])
@@ -210,11 +272,30 @@ def collect(args):
     require(a["mode"]!=b["mode"] and all(arm==variant(arm["mode"],a["build"],a["shader"])
                                           for arm in (a,b)), "unsupported variant change")
     require(args.stats.is_file(), "missing pair reducer")
+    routes = {pairs.DIRECT:"direct", pairs.TIMING:"timing", CHECKED:"checked"}
+    require(plan["context"]["renderer"] in routes, "unsupported renderer")
+    route = routes[plan["context"]["renderer"]]
+    direct = route!="checked"
+    offscreen = plan["context"]["backend"]=="vk" and plan["context"]["output"]=="offscreen"
+    audits = {}
+    if direct:
+        # Full display copies use separate processes before the timed launches.
+        for arm in ("A","B"):
+            check = execute(args,"audit-"+arm,digest,plan[arm]["mode"],0,1,a["build"],"audit-direct",offscreen)
+            save(args.out/("audit-"+arm)/"observations.json",check)
+            expected_context = dict(plan["context"],warmup=0,renderer="audit-direct",timer="excluded-color-audit")
+            require(check["context"]==expected_context and check["variant"]==plan[arm],
+                    "substituted direct audit")
+            for seq,(expected,actual) in enumerate(zip(plan["reference"][arm],check["colors"]),1):
+                require(expected==actual, f"direct color mismatch in {arm} view {seq}")
+            audits[arm] = check["colors"]
     runs = []
     for pair, order in plan["pairs"]:
         for arm in order:
             label = f"arm-{len(runs)+1:04}"
-            row = execute(args,label,digest,plan[arm]["mode"],warmup,measured,a["build"])
+            row = execute(args,label,digest,plan[arm]["mode"],warmup,measured,a["build"],route,offscreen)
+            if direct:
+                row["audit"] = audits[arm]
             row.update(pair=pair,arm=arm, fallback=(row["context"]["device"]!=plan["context"]["device"] or
                                                     row["variant"]!=plan[arm]))
             save(args.out/label/"observations.json",row)
@@ -223,7 +304,8 @@ def collect(args):
             runs.append(row)
     save(args.out/"runs.json",runs)
     report = pairs.analyze(raw,(args.out/"runs.json").read_bytes(),args.stats.resolve())
-    report.update(timer=TIMER, samples_per_arm=N*measured, warmup_views=N*warmup)
+    report.update(timer=plan["context"]["timer"], renderer=plan["context"]["renderer"],
+                  samples_per_arm=N*measured, warmup_views=N*warmup)
     return report
 
 
@@ -238,6 +320,10 @@ def main():
     actions = parser.add_subparsers(required=True)
     probe = actions.add_parser("prepare")
     probe.set_defaults(action=prepare)
+    paths = probe.add_mutually_exclusive_group()
+    paths.add_argument("--direct",action="store_true",help="audit final colors separately and keep API validation enabled")
+    paths.add_argument("--timing",action="store_true",help="validate color audits only, request direct timing without API validation")
+    probe.add_argument("--vk-offscreen",action="store_true",help="render Vulkan into a private image without a display")
     probe.add_argument("--device-class",choices=ADAPTERS,required=True)
     probe.add_argument("--a",choices=MODES,required=True)
     probe.add_argument("--b",choices=MODES,required=True)

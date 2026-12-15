@@ -52,6 +52,9 @@ Pixel lit(uint role, constant Draw& d, float depth, float visibility, float dire
 fragment Pixel noShadow(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
     return lit(in.role,d,1,1,d.flags.z ? 0.0 : 1.0);
 }
+fragment float4 noShadowPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    return lit(in.role,d,1,1,d.flags.z ? 0.0 : 1.0).display;
+}
 fragment Pixel horizonLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
     float3 e = d.vertices[1].xyz-d.vertices[0].xyz;
     float3 f = d.vertices[2].xyz-d.vertices[0].xyz;
@@ -67,9 +70,8 @@ fragment Pixel horizonLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
     return {float4(float3(0.125f+disc.x+disc.y),1),float4(hard.x,disc,float(16*d.flags.y+in.role)),
             float2(planeOK ? basis.x : -2.0f,hard.y)};
 }
-fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
-                            depth2d<float,access::read> map [[texture(0)]],
-                            depth2d<float,access::read> actor [[texture(1)]]) {
+Pixel shelter(Varying in, constant Draw& d, depth2d<float,access::read> map,
+              depth2d<float,access::read> actor) {
     float3 receiver = in.world;
     if (d.flags.w == 3) receiver.y = 0;
     if (d.flags.w == 4) receiver.y = min(receiver.y,4.0f);
@@ -109,6 +111,16 @@ fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
     if (d.flags.w >= 2) result.linear.g = receiver.y;
     if (d.flags.w >= 5) result.linear.gb = layers;
     return result;
+}
+
+fragment Pixel shelterLight(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                            depth2d<float,access::read> map [[texture(0)]],
+                            depth2d<float,access::read> actor [[texture(1)]]) {
+    return shelter(in,d,map,actor);
+}
+fragment float4 shelterPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                               depth2d<float,access::read> map [[texture(0)]]) {
+    return shelter(in,d,map,map).display;
 }
 
 float3 positionOf(float4 vertexData, constant Draw& d) {
