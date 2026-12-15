@@ -32,15 +32,17 @@ For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission)
 
 ### Regression coverage for 0.3
 
-15 December 2026 · VQ-04b-S11 / ONE-4d. [Hosted run at `9783e50c6`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092) for the [classified transfer](../../../native/README.md#classified-wreck-transfer). The [input digest](../../../native/README.md#regression-evidence) was `85f7ed8a2d21c4b9e27031bb148b75851c3a1c79682f1dad4529fd8bd39d2838`.
+15 December 2026 · VQ-04b-S11 / ONE-4d. [Hosted run at `b8b026172`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49583415196) for [delayed releases](../../../native/README.md#classified-wreck-transfer). The [input digest](../../../native/README.md#regression-evidence) was `d03154f27481adad1efa1b689c42cd2f1a07f7e863abad284b6355beeab4be04`.
 
 | Configuration | Verified scope |
 | --- | --- |
-| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092/job/152661429040) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092/job/152661429762) | 53/53 Release tests and 28 strict compiler commands on each host. Includes both wreck modes, keyboard launch, synchronized journal, replay and reset. |
-| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe, Xvfb 1920×1080 | 130/130 with synchronization validation and 30 strict compiler commands. The installed pilot reached a C2 engine impact and reset. |
-| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 126/126 with API validation. Includes checked and direct images, Off and the moved package. |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49583415196/job/152680759686) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49583415196/job/152680760427) | 54/54 Release tests and 28 strict compiler commands per host. Includes the [release clock](../../../native/tests/shadows/aftermath.py), half-frame restore, journal and replay. |
+| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe, Xvfb 1920×1080 | 132/132 with synchronization validation and 30 strict compiler commands. Includes installed pilot, release and recovery checks. |
+| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 128/128 with API validation. Includes checked and direct images, Off and the moved package. |
 
-On Debian, 14 focused ASan/UBSan tests passed with leak detection disabled. The separate Godot 4.8 beta 2 checks matched [16 prepared samples](../../../native/README.md#wreck-groups) and [seven detected contacts](../../../research/one-engine/stik/README.md#classified-impact-packet). The contact check rejected a 1 mm change to the core bound and a receipt that omitted the engine release.
+On Debian, 15 focused ASan/UBSan checks passed with leak detection disabled. Godot 4.8 beta 2 matched [16 prepared cases](../../../native/README.md#wreck-groups), seven initial contacts and [three release sequences](../../../research/one-engine/stik/README.md#classified-impact-packet). All 129 samples matched visible triangle counts per owner. Maximum bound error was 0.236 µm. The observer rejected a 1 mm core shift, an absent engine and a missing release at frame three.
+
+A separate live check on both devices used `--runway --breakup --journal FILE --timed-view` and the tick 801 dive. Skip the impact and first two updates. At frame three, pause, save, redraw and hold for 120 ms. Resume to frame 42, reset, restore paused, redraw, resume to 42 and reset. Forward only launch, frames 3, 3 and 42, reset, restored frames 3, 3 and 42 and the final reset. Both direct viewers matched all nine submission keys, release masks and cursors. Each journal recovered 973 decisions through operation 805 and replay matched the observed packets. The bodies remained stationary between releases.
 
 Windows graphics, physical pilot response and performance remain unqualified. The [visible M1 trial](../../../native/README.md#restoring-the-metal-window) predates these transfers.
 
