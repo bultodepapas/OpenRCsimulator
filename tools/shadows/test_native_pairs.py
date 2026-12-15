@@ -57,6 +57,7 @@ def check(stats):
     require([p["delta"] for p in metric["pairs"]] == [1, 1, -17] and metric["median_delta"] == 1,
             "subtracted group medians")
     require(metric["unresolved"], "order effect lost")
+    require(list(metric["order_medians"]) == ["AB", "BA"], "unstable report order")
     _, projected = fixture([1, 1.2, 1.1], [1.3, 1.2, 1.6])
     require(abs(score(projected)["metrics"]["median"]["median_delta"]-.3) < 1e-10, "second I11 vector")
     _, noisy = fixture([3]*3, [2]*3, noise=1.2)

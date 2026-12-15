@@ -41,25 +41,53 @@ Each row reports the median of per-pair changes in milliseconds per view, B minu
 | RTX | Hard − Off | 3 | 12,000 + 68,000 | 76.625–107.909 | +0.000460 | +0.025361 | +0.020060 | +0.017161 |
 | RTX | PCF − Hard | 5 | 8,200 + 46,000 | 72.416–84.839 | −0.000090 | +0.013131 | +0.016561 | +0.015590 |
 | M1 · incomplete | PCF − Hard | 5 | 900 + 3,600 | 99.888–159.979 | −0.075960 | −0.169042 | −0.040750 | +0.100751 |
+| M1 · repeat | PCF − Hard | 5 | 1,500 + 6,000 | 177.892–255.536 | −0.058250 | +0.110583 | −0.778875 | −1.059666 |
 
 **RTX 3060 Ti.** Debian 13, Vulkan driver 620.70.10, private 1920×1080 UNORM image, AC and dynamic clocks. GPU utilization was 0% with 120 MiB in use at the session boundaries. Both comparisons cleared the duration checks. Neither resolved a change in maximum time above A/A variation. No completion interval exceeded 33.333 ms.
 
 - Hard − Off warmed up for 13.435–18.869 active seconds per arm. The three median changes ranged from +0.024871 to +0.025621 ms. The worst completion interval was 11.459 ms across 10,336,000 measured views.
 - PCF − Hard warmed up for 12.735–14.999 active seconds per arm. All five median changes were positive (+0.013011 to +0.013261 ms). The worst completion interval was 7.720 ms across 10,488,000 measured views.
 
-**Ángela M1.** Metal 2560×1600 sRGB, private image, internal Retina display online, AC and dynamic clocks. **Inconclusive.** Arms 6, 7, 9, 10 and 12 missed the 30 s warmup or 120 s measurement minimum. Warmup ranged from 23.899 to 39.380 s. The median change ranged from −0.716416 to +0.409875 ms. A background service used nearly one CPU core at the end. The system reported no thermal warning at either boundary. Across 820,800 measured views the longest completion interval was 24.681 ms. Keep the full run and repeat with more cycles.
+**Ángela M1.** Metal 2560×1600 sRGB, private image, internal Retina display online, AC and dynamic clocks. **PCF cost remains unresolved.** Neither run had a thermal warning at the boundaries. A background service used nearly one CPU core at the end of both.
 
-**Reproduction.** The first collection used the same native sampler and an earlier Python reader. [Replay](../../../tools/shadows/README.md#long-offscreen-windows) rechecked the retained raw streams and color audits. Sorting the integer nanoseconds independently reproduced the per-arm statistics, paired changes and completion maxima. The host archives use `shadow-native-1c1fd3074-<suffix>.tar.gz`.
+- First run. Arms 6, 7, 9, 10 and 12 missed the 30 s warmup or 120 s measurement minimum. Warmup ranged from 23.899 to 39.380 s. The median change ranged from −0.716416 to +0.409875 ms. Across 820,800 measured views the longest completion interval was 24.681 ms.
+- Repeat. The original binary, shaders, reader and tape were unchanged. All 12 arms met the duration minimums with 43.680–67.781 s of warmup. Across 1,368,000 measured views the longest completion interval was 15.403 ms. The median change was −0.206917 ms when Hard ran first and +0.169042 ms when PCF ran first. Individual p95 and p99 differences also crossed zero. Investigate host load and clock variation before interpreting the tail.
+
+**Reproduction.** The first collection used the same native sampler and an earlier Python reader. [Replay](../../../tools/shadows/README.md#long-offscreen-windows) rechecked the retained raw streams and color audits. Independent sorting of integer nanoseconds reproduced the per-arm statistics, paired changes and completion maxima. To reproduce the [even median](../../../native/tests/shadows/pair_stats.cpp) exactly, convert each middle sample to milliseconds before averaging. The host archives use `shadow-native-1c1fd3074-<suffix>.tar.gz`.
+
+**Report stability.** The M1 repeat exposed a different key order in `order_medians` after replay. With the [paired reader](../../../tools/shadows/native_pairs.py) sorting the keys, the [test](../../../tools/shadows/test_native_pairs.py) passed with `PYTHONHASHSEED` 0 through 4. Seed 3 failed before the change. Replaying each M1 archive with seeds 0 and 3 produced byte-identical reports with the original numerical values. The earlier archives remain unchanged.
 
 | Suffix | SHA-256 of `results/runs.json` |
 | --- | --- |
 | `rtx-hard` | `e3d02c971df5e4537abae6db8dcdf1ffba8268eff2c387f44d08327d2e1416c0` |
 | `rtx-pcf` | `6c73ec9094107b1a11801caf25202ccb451bfcd5d7c39b40474fcbce5948b598` |
 | `m1-pcf` | `e083da97ead7764ff9db36b043a30f2aa95f20485b069752a4b404e953b0b229` |
+| `m1-pcf-repeat` | `180666ead4381b1771fffc47b68aaefa36aef5e91847598bfa1009cfa2d49abb` |
 
 The [short controls at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimulator/blob/be190b64666945c0eb9aa8143d16ec91f1851f4b/docs/plans/native-shadows/work-packages.md#direct-shelter-timing-for-02) used per-view logging. On the M1 the median PCF change was smaller than A/A variation on both attempts. An earlier RTX trial under Xvfb spent a median 99.94% of the view inside `presentKHR`. Keep FIFO and offscreen results separate. No trial estimates simulator FPS, isolated GPU cost, sustained flight or panel delivery.
 
 ### Regression coverage for 0.3
+
+**[Offscreen flight at `ad10013df`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548).** VQ-04b-S11 · 15 December 2026 · [input digest](../../../native/README.md#regression-evidence) `de823aed8a24d94a09629a6e5fb0937c7b5e75528752fd3114fa75769ba18acd`. [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548/job/152946698092) and [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49657466548/job/152946698696) each passed 57/57 CPU cases and 32 strict compiler commands.
+
+The Linux and Mac builds used CMake 3.31.6 Release with the built-in producer.
+
+| Device | Scope and result |
+| --- | --- |
+| Debian 13, GCC 14.2, lavapipe | 139/139 at 1920×1080 with Vulkan synchronization validation and 34 strict compiler commands. |
+| Same build, RTX 3060 Ti, driver 620.70.10 | 16/16 selected cases including windowed and private images. |
+| Ángela M1 (macOS 27.0.1) and Ángel M1 (27.2.1), Apple Clang 21 | 134/134 on each at 2560×1600 offscreen with Metal API validation. |
+| Windows 10.0.26300, RTX 3090 | Seven poses per mode matched at 1920×1080 in a separate manual build. API validation blocked. |
+
+The Linux [private image test](../../../native/README.md#live-moving-recovery) ran with the display variables cleared. Each mode matched seven checked and direct images. Rechecking one RTX audit rejected a different adapter, changed input key, wrong draw path, short image, absent validation and injected synchronization error.
+
+**Burst regression.** Send `C1 step 0 -0.29 0 0.2` and three `H` lines to `stik_stream --runway --breakup --incidents --replay-view`. Feed all five records to `flight` at once. Before the fix the direct audit drew only launch and tick 4. Now both audits preserve all five images. Only the live direct viewer may combine the four successive steps. The [backlog test](../../../native/tests/shadows/backlog.py) also exercises a real held command.
+
+**Windows device limit.** MinGW-w64 GCC 15.2, GLFW 3.4, NVIDIA driver 621.40, the system Vulkan loader and shaders compiled on Debian. The offscreen viewer used the same adapter across five processes. Direct submissions matched the seven expected keys and draw counts. Separate checked and direct audits matched all seven BGRA images in each mode. Each hard image differed from Off. Frames 43 and 120 were selected. The SHA-256 of the concatenated ASCII image hashes in submission order was `322fc1b889275e6da4449346fab5c71be0436064614ae61975e8d408652e9001` for hard and `d8095f4c52deeaf9c7852d22473313f9ca60e64dff884411665d018458af6648` for Off.
+
+This Windows run lacks API and synchronization validation. A separate validation build refused startup with `ErrorLayerNotPresent` in the SSH session, including a trial with a temporary [Khronos layer](https://github.com/KhronosGroup/Vulkan-ValidationLayers/commit/f3fca7ed350b40d19040cda008d9f46e5e0eb079). Repeat the CTest case with a discoverable layer. Package launch, window output and physical input remain open.
+
+**Interrupted restore at [`22975e595`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49652370564).** Input digest `b63372a0c13eaaa4b7aee232828b1add834502aad977e47b3966aaa194815cda`. [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49652370564/job/152928355497) and [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49652370564/job/152928355894) passed 57/57 CPU cases and 32 strict compiler commands each. The [recording test](../../../research/one-engine/stik/README.md#recover-an-interrupted-recording) checks all received records and the selected six through the synchronized redraw. It rejects an old pose, missing endpoint, torn seal and changed fragment mask. The Debian device suites passed 138/138 on lavapipe and 14/14 on the RTX. Ángela passed 134/134 on Metal. The earlier visible trial sent reset, restore and redraw together. The updated script drains each response before sending the next command.
 
 **[Live moving recovery at `86089a534`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49647002037).** The [case](../../../native/README.md#live-moving-recovery) adds no product code. The [input digest](../../../native/README.md#regression-evidence) was `b9f198da642f32ec7f76362c53d01cacbc27b80bc1c5468f3cc8ecc1298e0e4f`. [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49647002037/job/152909093024) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49647002037/job/152909093405) each passed 57/57 CPU tests and 32 strict compiler commands. The workflow covers the C++ recovery check. Connected viewers require separate device tests.
 
@@ -109,7 +137,7 @@ The [layout author](../../../tools/shadows/README.md#stik-wreck-authoring-and-co
 
 A separate live check used `--runway --breakup --journal FILE --timed-view` and the tick 801 dive. Drop the impact and the first two updates. At frame three pause, save, redraw and hold for 120 ms. Resume to 960, reset, restore paused, redraw, resume to 960 and reset. Forward only launch, frames 3, 3 and 960, reset, restored frames 3, 3 and 960 and final reset. Both direct viewers matched all nine submission keys, release masks and cursors. Each journal recovered 4,645 decisions through operation 805 and replay matched the received packets.
 
-Windows graphics, physical pilot response and flight performance remain unqualified. Keep the [earlier M1 withdrawal trial](../../../native/README.md#restoring-the-metal-window) separate from moving recovery.
+Windows validation and presentation, physical pilot response and flight performance remain unqualified. Keep the [earlier M1 withdrawal trial](../../../native/README.md#restoring-the-metal-window) separate from moving recovery.
 
 - **Linux and Windows.** Build all [CPU targets](../../../native/README.md#cpu-test-coverage) with `SHADOW_BUILD_STIK_STREAM=ON`. Run CTest on each OS. The [short-write check](../../../research/one-engine/stik/verify_pipe.cpp) stays active in Release. Require the named CPU cases, including M01–M17, rather than relying on a nonzero test count.
 - **Numerical tests.** The [project](../../../native/CMakeLists.txt) applies strict arithmetic to libraries, executables and tests. The [GCC audit](../../../native/tests/shadows/strict_fp.py) checks every generated command for `-fno-fast-math -ffp-contract=off` and conflicting overrides. MSVC uses `/fp:strict` for supported targets. The Windows producer requires MinGW-w64 GCC.
