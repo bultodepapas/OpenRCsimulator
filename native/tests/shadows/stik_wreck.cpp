@@ -1,0 +1,184 @@
+#include "stik_wreck.hpp"
+#include "../../presentation/stik_input.hpp"
+#include <fstream>
+#include <iostream>
+#include <numeric>
+#include <unordered_map>
+
+using namespace shadows::stik;
+using detail::check;
+namespace {
+using Census = std::array<unsigned,WreckLayout::count>;
+struct Sample {
+    unsigned level, selected, direct;
+    double age;
+    Census counts;
+    bool broken = false;
+    std::optional<Coord> contact{};
+    unsigned triangles() const { return std::accumulate(counts.begin(),counts.end(),0u); }
+    unsigned active() const {
+        unsigned mask = 0;
+        for (unsigned i=1; i<counts.size(); ++i) if (counts[i]) mask |= 1u<<i;
+        return mask;
+    }
+};
+// Per-body counts observed independently in the prepared stock twin.
+constexpr unsigned gear = 7u<<7, prop = 1u<<4, tails = 3u<<5, boom = 1u<<10;
+constexpr Sample samples[] = {
+    {1,0,0,0,{176364}},
+    {2,1u<<11,0,.08,{175758,0,0,0,0,0,0,0,0,0,0,686}},
+    {2,gear,gear,0,{171664,0,0,0,0,0,0,0,0,4700},false,Coord{0,-.15f,-.2f}},
+    {3,0,0,.15,{173156,1694,1693}},
+    {3,0,0,.4,{170650,1694,1693,0,0,542,1964}},
+    {3,2,2,0,{174760,1694}},
+    {3,tails|boom,tails,.4,{173952,0,0,0,0,0,0,0,0,0,3158}},
+    {3,gear|prop,gear,.4,{156512,0,0,0,11068,0,0,48,4036,4700}},
+    {4,0,0,0,{35891,1694,1693,137265}},
+    {4,0,0,.08,{24823,1088,1087,137265,11068,0,0,0,0,0,0,686,686}},
+    {4,0,0,.4,{13627,1088,1087,137265,11068,166,932,48,884,3124,652,686,686,456,1092,1576,1576,1576}},
+    {4,0,0,.4,{24333,1088,1087,137265,0,166,932,48,884,3124,652,686,686,456,1092,1576,1576,1576},true}
+};
+
+struct Triangle {
+    unsigned body, side;
+    std::array<Coord,3> p;
+};
+
+// Bucket only to narrow the search. Match every ordered corner on the
+// same body with identical sidedness, consuming each triangle exactly once.
+using Buckets = std::unordered_multimap<std::uint64_t,Triangle>;
+constexpr float tolerance = 2e-6f;
+std::uint64_t bucket(Coord p) {
+    std::uint64_t result = 0;
+    for (float v : p) result = (result<<20) | std::uint64_t(std::floor(v*10000)+500000);
+    return result;
+}
+
+Buckets read(detail::Input& in, const Sample& sample) {
+    Buckets ref;
+    for (;;) {
+        const auto id = in.word();
+        if (id==UINT32_MAX) break;
+        const auto side = in.word(), n = in.word(), elements = in.word();
+        check(id<18 && (side==0 || side==2) && n<=251488 && elements<=529422 && !(elements%3),
+              "invalid witness surface");
+        std::vector<Coord> points(n);
+        for (auto& v : points) v = {in.scalar(),in.scalar(),in.scalar()};
+        for (unsigned i=0; i<elements; i+=3) {
+            Triangle t{id,side,{}};
+            for (auto& p : t.p) p = points.at(in.word());
+            ref.emplace(bucket(t.p[0]),t);
+        }
+    }
+    check(ref.size()==sample.triangles() && in.word()==(sample.active()|1u),"wrong witness census");
+    return ref;
+}
+
+bool consume(Buckets& ref,const Triangle& actual) {
+    const auto key = bucket(actual.p[0]);
+    auto take = [&](std::uint64_t k) {
+        auto [it,end] = ref.equal_range(k);
+        for (; it!=end; ++it) {
+            const auto& expected = it->second;
+            if (expected.body!=actual.body || expected.side!=actual.side) continue;
+            bool match = true;
+            for (unsigned j=0; j<3; ++j)
+                for (unsigned d=0; d<3; ++d)
+                    match &= std::abs(expected.p[j][d]-actual.p[j][d])<=tolerance;
+            if (match) {
+                ref.erase(it);
+                return true;
+            }
+        }
+        return false;
+    };
+    if (take(key)) return true;
+    for (int x=-1; x<=1; ++x)
+        for (int y=-1; y<=1; ++y)
+            for (int z=-1; z<=1; ++z)
+                if (take(key+x*(1LL<<40)+y*(1LL<<20)+z)) return true;
+    return false;
+}
+
+template<class F> void reject(F f) {
+    try { f(); } catch (const std::runtime_error&) { return; }
+    throw std::runtime_error("invalid wreck accepted");
+}
+
+void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::Input* input) {
+    const auto plan = layout.plan(sample.level,sample.broken,sample.selected,sample.direct,sample.contact);
+    check(plan.at(sample.age)==sample.active(),"incorrect release time");
+    WreckMesh mesh(layout,asset,plan,sample.active());
+    check(mesh.indices.size()==3*sample.triangles() && mesh.owners.size()==mesh.surfaces.size(),"wrong triangle total");
+    WreckMesh::Transforms moves;
+    for (unsigned i=1; i<moves.size(); ++i) {
+        const auto x = float(i)/128;
+        moves[i].origin = {x,-x,2*x};
+        if (i%2) moves[i].rotation = {.70710678f,0,.70710678f,0};
+    }
+    std::vector<Vertex> points;
+    const auto boxes = mesh.evaluate(moves,points);
+    auto reference = input ? read(*input,sample) : Buckets{};
+    unsigned cursor = 0;
+    Census observed{};
+    for (size_t i=0; i<mesh.surfaces.size(); ++i) {
+        const auto s = mesh.surfaces[i];
+        const auto id = mesh.owners[i];
+        check(s.first==cursor && s.count && s.count%3==0 && s.slot<152 && id<18,"missing range");
+        observed[id] += s.count/3;
+        for (unsigned j=0; j<s.count; j+=3) {
+            Triangle t{id,s.twoSided ? 2u : 0u,{}};
+            for (auto& p : t.p) {
+                const auto v = points.at(mesh.indices.at(cursor++));
+                p = {v.x,v.y,v.z};
+                check(boxes[id].contains(p),"escaped wreck bounds");
+            }
+            if (input && !consume(reference,t)) {
+                std::cerr << "mismatch owner=" << layout.group(id).key << " slot=" << s.slot << " index=" << cursor-3 << '\n';
+                throw std::runtime_error("wrong wreck geometry");
+            }
+        }
+    }
+    check(cursor==mesh.indices.size() && observed==sample.counts && reference.empty(),"missing wreck member");
+    auto held = points;
+    check(mesh.evaluate(moves,points)==boxes && points==held,"unstable wreck redraw");
+    moves[0].rotation[2]=1;
+    reject([&]{ mesh.evaluate(moves,points); });
+    check(points==held,"invalid rotation touched frame");
+    std::cout << "PASS active=" << sample.active() << " triangles=" << cursor/3 << " reference=" << bool(input) << '\n';
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    if (argc<3 || argc>4) return 2;
+    Asset asset(argv[1]);
+    WreckLayout layout(argv[2]);
+    reject([&]{ WreckLayout invalid(argv[1]); });
+    reject([&]{ layout.id("wheel#3"); });
+    reject([&]{ layout.plan(1,false,2); });
+    reject([&]{ WreckMesh mesh(layout,asset,layout.plan(3,false,2),4); });
+    reject([&]{ WreckMesh mesh(layout,asset,layout.plan(4,true),prop); });
+    const auto wing = layout.plan(3,false,2);
+    reject([&]{ wing.at(NAN); });
+    const auto contact = layout.plan(4,false,0,2,Coord{0,0,0});
+    check(contact.at(0)==2 && contact.at(.019)==2 && contact.at(.35)==WreckLayout::all,"contact ordering");
+    check(wing.carrier[layout.id("aileron_left")]==layout.id("wing_left"),"lost aileron");
+    shadows::Bytes data;
+    if (argc==4) {
+        std::ifstream file(argv[3],std::ios::binary|std::ios::ate);
+        check(file.tellg()>156 && file.tellg()<100000000,"wrong comparison length");
+        data.resize(size_t(file.tellg()));
+        check(file.seekg(0).read(reinterpret_cast<char*>(data.data()),data.size()) &&
+              std::equal(data.begin(),data.begin()+8,"ORCWRFX1"),"wrong comparison");
+        // Includes the engine commit and model, wreck, splitter and observer hashes.
+        check(shadows::sha256(data)=="8720c515d8cb694ab672478f1dac91244e909e1f68a0674f33175bb664c7e4c3",
+              "unreviewed Stik comparison");
+    }
+    detail::Input input{shadows::View(data).subspan(data.empty() ? 0 : 8+20+4*32)};
+    for (auto sample : samples) run(asset,layout,sample,argc==4 ? &input : nullptr);
+    check(input.bytes.empty(),"unexpected extra comparison");
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << "FAIL " << e.what() << '\n';
+    return 1;
+}

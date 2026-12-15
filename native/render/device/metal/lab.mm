@@ -499,7 +499,11 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     std::optional<stik::Fixture> model;
     std::optional<stik::FlightPipe> feed;
     std::optional<stik::PhaseAtlas> atlas;
-    if (mode.starts_with("phase-")) {
+    std::optional<stik::WreckTrial> wreck;
+    if (mode=="wreck") {
+        require(directory.empty() && (fault.empty() || fault=="frozen"),"invalid wreck options");
+        wreck.emplace(path,model.emplace());
+    } else if (mode.starts_with("phase-")) {
         require(directory.empty() && (fault.empty() || fault=="shift" || fault=="collapse"),"invalid phase options");
         atlas.emplace(path,mode,model.emplace());
     } else if (airborne) {
@@ -555,8 +559,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
-    for (unsigned pass=0; feed || pass<(atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size()); ++pass) {
-        const unsigned i = feed || atlas ? 0 : pass;
+    for (unsigned pass=0; feed || pass<(wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size()); ++pass) {
+        const unsigned i = feed || atlas || wreck ? 0 : pass;
+        if (wreck && pass) {
+            if (wreck->sample(*model,pass)) host.mesh.install(host.device,*model,false);
+            if (!(fault=="frozen" && pass+1==std::size(wreck->age))) host.mesh.last = nullptr;
+        }
         if (atlas) {
             atlas->pack(*model,pass,fault=="collapse");
             host.mesh.last = nullptr;
@@ -570,7 +578,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             Trial trial;

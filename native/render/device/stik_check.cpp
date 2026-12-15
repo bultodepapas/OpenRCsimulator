@@ -287,6 +287,48 @@ void PhaseAtlas::check(const Fixture& mesh, View v, unsigned bits, PhaseSnap sna
     if (errors) throw std::runtime_error("Stik phase raster mismatch");
 }
 
+WreckTrial::WreckTrial(const std::filesystem::path& path, Fixture& model)
+    : asset(path,false), layout(path.parent_path()/"stik.wreck"), plan(layout.plan(4,false)) {
+    model.receive = true;
+    model.frames.emplace_back();
+    model.digest = Asset::digest;
+    sample(model,0);
+    std::cout << "stik_sha256=" << model.digest << " wreck_sha256=" << WreckLayout::digest << '\n';
+}
+
+// Prescribed relative velocities in the falling core frame. Exercise
+// scheduled topology changes and a hold without advancing any solver.
+bool WreckTrial::sample(Fixture& model, unsigned pass) {
+    const auto next = plan.at(age[pass]);
+    const bool changed = !mesh || next!=active;
+    if (changed) {
+        active = next;
+        mesh.emplace(layout,asset,plan,active);
+        model.indices = mesh->indices;
+        model.surfaces = mesh->surfaces;
+    }
+    WreckMesh::Transforms poses;
+    auto since = [&](unsigned i) { return float(std::max(0.,age[pass]-plan.due[i])); };
+    for (unsigned i=1; i<poses.size(); ++i) {
+        if (!(active&(1u<<i))) continue;
+        auto& p = poses[i];
+        const float t = since(i);
+        const auto& key = layout.group(i).key;
+        if (key=="wing_left" || key=="wing_right" || key.starts_with("aileron_")) {
+            p.origin[1] = float(age[pass])*.23f;
+            if (key.starts_with("aileron_")) p.origin[2] = .35f*t;
+        } else if (key=="engine" || key=="propeller") {
+            p.origin[2] = -.24f*t;
+            p.rotation = {std::cos(t),0,0,std::sin(t)};
+        } else if (key=="tail_boom") p.origin[2] = .30f*t;
+        else if (key=="wheel" || key.starts_with("wheel#")) p.origin[1] = -.35f*t;
+    }
+    mesh->evaluate(poses,model.frames.front());
+    std::cout << "wreck_age=" << age[pass] << " active=" << active
+              << " triangles=" << model.indices.size()/3 << '\n';
+    return changed;
+}
+
 // Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     Asset asset(path);

@@ -166,7 +166,7 @@ struct Asset::Data {
                 for (unsigned state = 0; state < 2; ++state) {
                     if (!part.visible(state)) continue;
                     auto& target = roster[state];
-                    target.surfaces.push_back({std::uint32_t(target.indices.size()), elements, side == 2});
+                    target.surfaces.push_back({std::uint32_t(target.indices.size()), elements, side == 2, std::uint16_t(surfaceCount-count+j)});
                     for (auto index : local) target.indices.push_back(target.base+index);
                     target.base += n;
                 }

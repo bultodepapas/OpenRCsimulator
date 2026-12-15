@@ -41,7 +41,7 @@ def main():
             require(not path.is_symlink(), f"unexpected link {path}")
             if not path.is_dir():
                 files.add(path)
-        require(files == {host, producer, model}, f"unexpected installed files {files}")
+        require(files == {host, producer, model, model.with_suffix(".wreck")}, f"unexpected installed files {files}")
         for binary in (host, producer):
             dependencies(binary)
         print(model.name, sha256(model.read_bytes()).hexdigest())

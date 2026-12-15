@@ -11,6 +11,8 @@ else()
         set(marker "PASS 60 submissions")
     elseif(MODE STREQUAL "apron-split")
         set(marker "PASS 31 submissions")
+    elseif(MODE STREQUAL "wreck")
+        set(marker "PASS 10 submissions")
     elseif(MODE STREQUAL "landing")
         set(marker "PASS 24 submissions")
     elseif(MODE STREQUAL "horizon")
@@ -27,6 +29,17 @@ execute_process(COMMAND "${PROGRAM}" "${TAPE}" "${MODE}" ${arg}
 message("${output}${errors}")
 if(FAULT STREQUAL "unfit" AND output MATCHES "submitted=")
     message(FATAL_ERROR "Submitted a view after failed fit")
+endif()
+if(MODE STREQUAL "wreck")
+    string(REGEX MATCHALL "wreck_age=[0-9.]+ active=[0-9]+" releases "${output}")
+    set(expected "wreck_age=0 active=14" "wreck_age=0.04 active=30"
+        "wreck_age=0.08 active=6174" "wreck_age=0.08 active=6174"
+        "wreck_age=0.1 active=7198" "wreck_age=0.12 active=7294"
+        "wreck_age=0.14 active=31870" "wreck_age=0.2 active=32766"
+        "wreck_age=0.22 active=262142" "wreck_age=0.27 active=262142")
+    if(NOT releases STREQUAL expected)
+        message(FATAL_ERROR "Unexpected wreck activation or hold")
+    endif()
 endif()
 if(MODE STREQUAL "apron-split" AND NOT FAULT)
     string(REGEX MATCHALL "requested_m=1 backup=1" backups "${output}")

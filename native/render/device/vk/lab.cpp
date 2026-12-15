@@ -320,7 +320,7 @@ struct Drain {
 
 void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::Fixture *model = nullptr,
          const std::filesystem::path &directory = {}, stik::FlightPipe *feed = nullptr, bool direct = false,
-         stik::PhaseAtlas *atlas = nullptr) {
+         stik::PhaseAtlas *atlas = nullptr, stik::WreckTrial *wreck = nullptr) {
     if (!model && tape.frames.size() != 16)
         throw std::runtime_error("expected 16-frame shelter tape");
     const bool horizon = mode == "horizon";
@@ -528,7 +528,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     HorizonCheck lighting;
     stik::FadePair fallback;
     uint32_t stamp = 0;
-    const auto frames = atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size();
+    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
     const bool keyboard = feed && feed->controller().enabled();
     auto pump = [&] {
@@ -546,7 +546,15 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         return status;
     };
     for (uint32_t pass = 0; feed || pass < frames; ++pass) {
-        const uint32_t i = feed || atlas ? 0 : pass;
+        const uint32_t i = feed || atlas || wreck ? 0 : pass;
+        if (wreck && pass) {
+            if (wreck->sample(*model,pass)) {
+                MeshBatch fresh;
+                fresh.create(gpu,*device,*model,false);
+                std::swap(mesh,fresh);
+            }
+            if (!(fault=="frozen" && pass+1==frames)) mesh.uploaded = nullptr;
+        }
         if (atlas) {
             atlas->pack(*model,pass,fault=="collapse");
             mesh.uploaded = nullptr;
@@ -565,7 +573,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = atlas ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             if (keyboard) feed->controller().beginFrame();
             Trial trial;
@@ -702,6 +710,13 @@ static int execute(int argc, char **argv) try {
     std::string_view option = argc > 3 ? argv[3] : "";
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
     const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
+    if (mode=="wreck") {
+        if (argc!=3 && !(argc==4 && fault=="frozen")) return 2;
+        shadows::stik::Fixture model;
+        shadows::stik::WreckTrial wreck(argv[1],model);
+        run({},mode,fault,&model,{},nullptr,false,nullptr,&wreck);
+        return 0;
+    }
     if (mode.starts_with("phase-")) {
         if (argc!=3 && !(argc==4 && (fault=="shift" || fault=="collapse"))) return 2;
         shadows::stik::Fixture model;
