@@ -5,6 +5,7 @@ import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
+from threading import Timer
 import time
 
 from flight import direct_draws, require
@@ -56,10 +57,13 @@ def live(program, root):
             while True:
                 line = child.stdout.readline()
                 require(line.endswith("\n"), "lost release stream")
-                observed.append(line.rstrip())
+                observed.append(line.rstrip("\n"))
                 if line.startswith(prefix):
                     return line.split()[6]
 
+        # Cover blocking reads as well as process exit.
+        deadline = Timer(30,child.kill)
+        deadline.start()
         try:
             until("STIKG1 0 ")
             send(STEP)
@@ -70,17 +74,28 @@ def live(program, root):
             send("4 redraw\n5 resume\n6 pause\n7 resume\n8 pause\n9 redraw\n10 resume\n")
             require(until("STIKV4 4 ")==age and int(age[1:])<41, "hold advanced or arrived too late")
             require(until("STIKV4 9 ")=="s"+str(int(age[1:])+1), "lost fractional clock on pause")
-            while until("STIKV4 10 ")!="s48":
+            while int(until("STIKV4 10 ")[1:])<48:
                 pass
+            # Delay the reader across several slots. The clock can publish
+            # again before it reads EOF, even after stdin closes.
+            time.sleep(.04)
             child.stdin.close()
+            for line in child.stdout:
+                require(line.endswith("\n"), "truncated release stream")
+                observed.append(line.rstrip("\n"))
             require(child.wait(timeout=10)==0, "live producer failed")
         finally:
+            deadline.cancel()
+            deadline.join()
             if child.poll() is None:
                 child.kill()
         log.seek(0)
         trace = log.read()
     digest = identity(program)
-    replay(program,digest,trace,observed)
+    # Live output can coalesce. The replay must still contain frame 48.
+    poses = replay(program,digest,trace,observed)
+    require(any(s.startswith("STIKV4 10 ") and s.split()[6]=="s48" for s in poses),
+            "missing release frame in replay")
     require(recover(program,digest,path.read_bytes(),trace)==(len(outcomes(trace)),802,0), "wrong release seal")
 
 
