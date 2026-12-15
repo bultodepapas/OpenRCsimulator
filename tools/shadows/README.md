@@ -282,6 +282,27 @@ ctest --test-dir "$work/geometry" -R '^asset_' --output-on-failure --no-tests=er
 
 The author includes the normally hidden stubs. The independent check calls [PropBreak](../../app/render/crash/prop_break.gd) before collecting visible surfaces in four poses. Review any different source hash, roster, order, linkage binding, coverage or numerical result before replacing the installed asset and manifest or updating [the reader](../../native/presentation/include/stik_asset.hpp). Only the neutral installation belongs in Git. The [motion witnesses](check_stik_motion.gd) and stock captures are disposable reference data. See the [device and error limits](../../native/README.md#neutral-stik-asset).
 
+### Stik wreck authoring and comparison
+
+Use the same imported checkout and verified `$work/asset` from [neutral authoring](#neutral-stik-authoring). Use new output paths. The [layout author](author_stik_wreck.gd) checks the inventory sources, follows prepared members and splits, and binds the layout to the asset, wreck controller and section splitter hashes. The [observer](observe_stik_wreck.gd) starts the stock wreck independently and reads visible triangles from its bodies. Neither step runs the flight solver.
+
+```bash
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/author_stik_wreck.gd" -- "$work/asset" "$work/stik.wreck"
+cmp "$work/stik.wreck" native/assets/stik.wreck
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/observe_stik_wreck.gd" -- "$work/wreck.bin"
+cmake -S native -B "$work/wreck-test" -DCMAKE_BUILD_TYPE=Release \
+  -DSHADOW_AUTHOR_ROOT="$PWD" -DSHADOW_WRECK_REFERENCE="$work/wreck.bin"
+cmake --build "$work/wreck-test" --target shadow_stik_wreck shadow_asset
+ctest --test-dir "$work/wreck-test" -R '^(asset_admission|stik_wreck|stik_wreck_reference)$' \
+  --output-on-failure --no-tests=error
+```
+
+Keep only the reviewed layout alongside the neutral asset. The disposable reference records the engine commit and SHA-256 of the model, controller, splitter and observer. Review any identity or geometry change before updating the [layout](../../native/presentation/include/stik_wreck.hpp) or [comparison](../../native/tests/shadows/stik_wreck.cpp) pins. See [scope and discrepancies](../../native/README.md#wreck-groups).
+
 ## Stock Stik comparison export
 
 VQ-04b-S04/S11. Use the pinned engine in an imported checkout and follow [runner admission](../../docs/tools/shared.md#one-godot-script). From the repository root on Linux, create a fresh disposable input directory.

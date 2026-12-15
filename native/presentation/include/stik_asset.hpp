@@ -49,6 +49,7 @@ struct Pose {
 struct Surface {
     std::uint32_t first, count;
     bool twoSided;
+    std::uint16_t slot = UINT16_MAX; // Stable installation ordinal before roster compaction.
 };
 
 // Full opaque caster geometry in the model frame. No flight or pose tape dependency.

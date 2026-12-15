@@ -1,0 +1,255 @@
+#include "stik_wreck.hpp"
+#include "stik_input.hpp"
+#include <fstream>
+
+namespace shadows::stik {
+using detail::check;
+
+WreckLayout::WreckLayout(const std::filesystem::path& path) {
+    std::ifstream file(path,std::ios::binary|std::ios::ate);
+    constexpr size_t size = 46921;
+    check(file.tellg()==std::streampos(size),"invalid Stik wreck size");
+    Bytes bytes(size);
+    check(file.seekg(0).read(reinterpret_cast<char*>(bytes.data()),size) && file.peek()==EOF &&
+          sha256(bytes)==digest,"unreviewed Stik wreck");
+    check(std::equal(bytes.begin(),bytes.begin()+8,"ORCWRCK1"),"invalid wreck layout");
+    constexpr char hex[] = "0123456789abcdef";
+    for (unsigned i=0; i<32; ++i) {
+        const auto v = bytes[8+i];
+        check(hex[v>>4]==Asset::digest[2*i] && hex[v&15]==Asset::digest[2*i+1],"wreck asset mismatch");
+    }
+    // The pinned file includes both 32-byte source hashes (wreck and splitter).
+    detail::Input in{View(bytes).subspan(40+2*32)};
+    check(in.word()==count,"invalid Stik group count");
+    for (auto& group : groups) {
+        const auto n = in.word();
+        check(n && n<=32 && n<=in.bytes.size(),"invalid wreck key");
+        group.key.assign(in.bytes.begin(),in.bytes.begin()+n);
+        in.bytes = in.bytes.subspan(n);
+        group.delay = in.real();
+        check(group.delay>=0 && group.delay<=.35,"invalid wreck delay");
+        for (auto& x : group.bounds.low) x = in.scalar();
+        for (auto& x : group.bounds.high) x = in.scalar();
+        for (unsigned i=0; i<3; ++i)
+            check(group.bounds.low[i]<=group.bounds.high[i],"inverted wreck bounds");
+    }
+    for (unsigned i=0; i<count; ++i) check(id(groups[i].key)==i,"duplicate wreck key");
+    check(groups[0].key=="core" && in.word()==surfaces.size(),"wrong wreck installation");
+    auto chain = [&] {
+        const auto path = in.word();
+        unsigned seen = 0;
+        for (auto item=path; item; item>>=5) {
+            const auto group = item&31u;
+            check(group && group<count && !(seen&(1u<<group)),"invalid wreck member");
+            seen |= 1u<<group;
+        }
+        return path;
+    };
+    for (auto& ranges : surfaces) {
+        const auto n = in.word();
+        check(n && n<=16,"invalid Stik section runs");
+        for (unsigned i=0; i<n; ++i) {
+            const auto path = chain(), triangles = in.word();
+            check(triangles && triangles<=176474,"invalid Stik section");
+            ranges.push_back({path,3*triangles});
+        }
+    }
+    const auto extras = in.word();
+    check(extras==15,"missing Stik fracture faces");
+    for (unsigned i=0; i<extras; ++i) {
+        const auto path = chain(), trigger = in.word(), cull = in.word(), n = in.word();
+        check(trigger && !(trigger&~all) && (cull==0 || cull==2) && n && !(n%3) &&
+              n<=in.bytes.size()/12,"invalid Stik reveal");
+        auto& surface = reveals.emplace_back(Reveal{path,trigger,cull==2,{}});
+        for (unsigned j=0; j<n; ++j)
+            surface.vertices.push_back({in.scalar(),in.scalar(),in.scalar(),0});
+    }
+    check(in.bytes.empty(),"trailing Stik wreck data");
+}
+
+unsigned WreckLayout::id(std::string_view key) const {
+    for (unsigned i=0; i<count; ++i) if (key==groups[i].key) return i;
+    throw std::runtime_error("unknown wreck group");
+}
+
+unsigned WreckLayout::Plan::at(double age) const {
+    check(std::isfinite(age) && age>=0,"invalid wreck age");
+    unsigned mask = 0;
+    for (unsigned i=1; i<count; ++i)
+        if (age>=due[i]) mask |= scheduled&(1u<<i);
+    return mask;
+}
+
+WreckLayout::Plan WreckLayout::plan(unsigned level, bool broken, unsigned selected, unsigned direct,
+                                    std::optional<Coord> contact) const {
+    check(level<=4 && !(selected&~all) && !(direct&~all) &&
+          (!selected || level==2 || level==3),"invalid wreck selection");
+    if (contact) for (float x : *contact) check(std::isfinite(x),"invalid impact point");
+    if (level==4) selected = all;
+    if (level==3 && !selected) {
+        for (auto key : {"wing_left","wing_right","horizontal_tail","vertical_tail"})
+            selected |= 1u<<id(key);
+    }
+    if (broken) selected &= ~(1u<<id("propeller"));
+    Plan result;
+    result.broken = broken;
+    for (unsigned i=0; i<count; ++i) result.bounds[i] = groups[i].bounds;
+    // In Wreck._carry_attached precedence and the initial carrier box
+    // matter. A just-absorbed neighbour must not extend its 30 mm reach.
+    auto kind = [&](unsigned i) {
+        auto key = std::string_view(groups[i].key);
+        return key.substr(0,key.find('#'));
+    };
+    auto distance = [&](const Box& box) {
+        double sum = 0;
+        for (unsigned k=0; k<3; ++k) {
+            const double d = (box.low[k]+box.high[k])*.5-(*contact)[k];
+            sum += d*d;
+        }
+        return std::sqrt(sum);
+    };
+    // A C2 hit only releases the nearest section of each selected
+    // kind. Ties retain the first prepared section, before carriage.
+    if (level==2 && contact) {
+        for (unsigned i=1; i<count; ++i) {
+            if (!(selected&(1u<<i))) continue;
+            unsigned nearest = i;
+            for (unsigned j=i+1; j<count; ++j) {
+                if (!(selected&(1u<<j)) || kind(j)!=kind(i)) continue;
+                if (distance(groups[j].bounds)<distance(groups[nearest].bounds)) nearest = j;
+                selected &= ~(1u<<j);
+            }
+            selected = (selected&~(1u<<i)) | (1u<<nearest);
+        }
+    }
+    result.scheduled = selected;
+    auto carry = [&](std::string_view parent,std::initializer_list<std::string_view> children) {
+        for (unsigned i=1; i<count; ++i) {
+            if (kind(i)!=parent || !(result.scheduled&(1u<<i))) continue;
+            const Box reach = result.bounds[i];
+            for (unsigned j=1; j<count; ++j) {
+                if (result.carrier[j] || std::find(children.begin(),children.end(),kind(j))==children.end()) continue;
+                const Box part = result.bounds[j];
+                bool touches = true;
+                for (unsigned k=0; k<3; ++k)
+                    touches &= reach.low[k]-.03f<part.high[k] && reach.high[k]+.03f>part.low[k];
+                if (!touches) continue;
+                result.carrier[j] = i;
+                result.scheduled &= ~(1u<<j);
+                result.bounds[i].include(part.low);
+                result.bounds[i].include(part.high);
+            }
+        }
+    };
+    if (level<4) {
+        carry("tail_boom",{"horizontal_tail","vertical_tail","elevator","rudder"});
+        carry("horizontal_tail",{"elevator"});
+        carry("vertical_tail",{"rudder"});
+        carry("wing_left",{"aileron_left"});
+        carry("wing_right",{"aileron_right"});
+        carry("gear",{"wheel"});
+    }
+    for (unsigned i=1; i<count; ++i) {
+        if (!(result.scheduled&(1u<<i)) || direct&(1u<<i)) continue;
+        if (contact) result.due[i] = std::clamp(distance(result.bounds[i])/15,.02,.35);
+        else if (level==3) result.due[i] = kind(i).starts_with("wing_") ? .14 : .32;
+        else result.due[i] = groups[i].delay;
+    }
+    return result;
+}
+
+WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
+                     const WreckLayout::Plan& plan, unsigned released) : active(released|1u) {
+    Pose pose;
+    pose.broken = plan.broken;
+    check(!(plan.scheduled&~WreckLayout::all) && !(released&~plan.scheduled) &&
+          !(pose.broken && (plan.scheduled&(1u<<layout.id("propeller")))),"invalid wreck activation");
+    auto owner = [&](unsigned chain) {
+        for (; chain; chain>>=5) {
+            const auto group = chain&31u;
+            const auto carrier = plan.carrier[group];
+            check(!carrier || (carrier<WreckLayout::count && (plan.scheduled&(1u<<carrier)) &&
+                  !(plan.scheduled&(1u<<group))),"invalid wreck carrier");
+            const auto effective = carrier ? carrier : group;
+            if (active&(1u<<effective)) return effective;
+        }
+        return 0u;
+    };
+    auto append = [&](unsigned id, Vertex v) {
+        local[id].include({v.x,v.y,v.z});
+        body.push_back(id);
+        rest.push_back(v);
+    };
+    std::vector<Vertex> posed;
+    asset.evaluate(pose,posed);
+    const auto source = asset.indices(pose.broken);
+    // Do not weld opposite sides of the same cut. Two triangles can
+    // reference the same source vertex and subsequently move apart.
+    std::vector<unsigned> remap(posed.size(),UINT32_MAX);
+    indices.reserve(source.size()+4096);
+    rest.reserve(posed.size()+4096);
+    body.reserve(rest.capacity());
+    for (const auto& surface : asset.surfaces(pose.broken)) {
+        auto remaining = source.subspan(surface.first,surface.count);
+        for (auto range : layout.surfaces.at(surface.slot)) {
+            check(range.elements<=remaining.size(),"overlapping wreck sections");
+            const auto id = owner(range.chain);
+            owners.push_back(id);
+            surfaces.push_back({unsigned(indices.size()),range.elements,surface.twoSided,surface.slot});
+            const auto first = rest.size();
+            for (auto v : remaining.first(range.elements)) {
+                auto& dest = remap.at(v);
+                if (dest==UINT32_MAX || dest<first) {
+                    dest = unsigned(rest.size());
+                    append(id,posed[v]);
+                }
+                indices.push_back(dest);
+            }
+            remaining = remaining.subspan(range.elements);
+        }
+        check(remaining.empty(),"incomplete wreck sections");
+    }
+    for (unsigned i=0; i<layout.reveals.size(); ++i) {
+        const auto& face = layout.reveals[i];
+        if (!(released&face.trigger)) continue;
+        const auto id = owner(face.chain);
+        owners.push_back(id);
+        surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
+                            std::uint16_t(layout.surfaces.size()+i)});
+        for (auto v : face.vertices) {
+            indices.push_back(unsigned(rest.size()));
+            append(id,v);
+        }
+    }
+}
+
+WreckMesh::Bounds WreckMesh::evaluate(const Transforms& transforms, std::vector<Vertex>& output) const {
+    Bounds result;
+    std::array<std::array<Coord,3>,WreckLayout::count> matrix;
+    auto move = [&](unsigned id,Coord p) {
+        Coord q;
+        for (unsigned i=0; i<3; ++i) {
+            const auto& row = matrix[id][i];
+            q[i] = row[0]*p[0]+row[1]*p[1]+row[2]*p[2]+transforms[id].origin[i];
+        }
+        return q;
+    };
+    for (unsigned i=0; i<transforms.size(); ++i) {
+        if (!(active&(1u<<i))) continue;
+        const auto [w,x,y,z] = transforms[i].rotation;
+        check(std::abs(w*w+x*x+y*y+z*z-1)<1e-5f,"invalid wreck rotation");
+        for (float t : transforms[i].origin) check(std::abs(t)<1e6f,"invalid wreck origin");
+        matrix[i] = {{{1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)},
+                      {2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)},
+                      {2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)}}};
+        result[i] = local[i].transformed([&](Coord p) { return move(i,p); });
+    }
+    output.resize(rest.size());
+    for (size_t i=0; i<rest.size(); ++i) {
+        const auto v = rest[i];
+        const auto q = move(body[i],{v.x,v.y,v.z});
+        output[i] = {q[0],q[1],q[2],v.role};
+    }
+    return result;
+}
+} // namespace shadows::stik

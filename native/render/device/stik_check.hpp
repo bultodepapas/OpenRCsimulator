@@ -1,5 +1,6 @@
 #pragma once
 #include "stik_fixture.hpp"
+#include "stik_wreck.hpp"
 #include <span>
 #include <string_view>
 
@@ -17,6 +18,16 @@ struct FadePair {
 };
 // Measured viewport hypotheses for these diagnostic trials only.
 enum class PhaseSnap { Reference, FloatEven, FloatUp };
+struct WreckTrial {
+    static constexpr double age[]{0,.04,.08,.08,.10,.12,.14,.20,.22,.27};
+    Asset asset;
+    WreckLayout layout;
+    WreckLayout::Plan plan;
+    std::optional<WreckMesh> mesh;
+    unsigned active = 0;
+    WreckTrial(const std::filesystem::path&, Fixture&);
+    bool sample(Fixture&, unsigned pass);
+};
 struct PhaseAtlas {
     static constexpr unsigned cases = 60;
     Asset asset;
