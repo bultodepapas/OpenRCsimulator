@@ -1,6 +1,6 @@
 #include "airborne.hpp"
 #include "incidents.hpp"
-#include "stik_impact.hpp"
+#include "contact.hpp"
 #include <memory>
 
 #include <bit>
@@ -53,7 +53,7 @@ struct Stream {
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	bool keyboard = false;
-	bool impact = false;
+	bool impact = false, breakup = false;
 	bool struck_in_branch = false;
 	bool window_input = false;
 	unsigned held_keys = 0;
@@ -113,7 +113,8 @@ struct Stream {
 			const auto state = owner.snapshot();
 			const bool band = !owner.weather_digest().empty();
 			const bool transfer = impact && state.guard!=stik::Step::accepted;
-			const char *header = transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
+			const char *header = transfer && breakup ? (band ? "STIKD3" : soft ? "STIKD2" : "STIKD1") :
+				transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
 				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
 			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
@@ -131,7 +132,7 @@ struct Stream {
 			// A single atomic POSIX write must fit even a 512-byte pipe.
 			// Keep the identity readable and encode the 23 or 25 runway scalars
 			// as fixed-width, most-significant-digit-first binary64 words.
-			std::array<double,shadows::impact::words(true)> values;
+			std::array<double,shadows::impact::words(true)+2> values;
 			size_t count = 0;
 			const bool packed = !transfer && (live || replay) && runway;
 			if (packed) row << " @" << std::hex << std::setfill('0');
@@ -156,11 +157,19 @@ struct Stream {
 					// Restoring a checkpoint installs its census at cursor zero.
 					const unsigned fragments = state.strike_tick ? 1 : 3;
 					const unsigned cursor = action=="restore" ? 0 : std::popcount(fragments)+struck_in_branch;
-					row << (state.guard==stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
-						<< state.point << ' ' << fragments << ' ' << cursor << " @"
-						<< shadows::impact::pack({values.data(),count});
+					if (breakup) {
+						auto hit = stik::contact::describe(state,owner.installed());
+						hit.cursor = cursor;
+						scalar(hit.north);
+						scalar(hit.east);
+						row << ' ' << hit.code() << ' ' << std::hex << state.strike_tick << std::dec;
+					} else {
+						row << (state.guard==stik::Step::gear_limit ? " gear_limit " : " hull_contact ")
+							<< state.point << ' ' << fragments << ' ' << cursor;
+					}
+					row << " @" << shadows::impact::pack({values.data(),count});
 				}
-				if (soft) row << std::dec << ' ' << state.strike_tick;
+				if (soft && !(transfer && breakup)) row << std::dec << ' ' << state.strike_tick;
 				if (band && !id) row << ' ' << owner.weather_digest() << " 0 240";
 			}
 			row << '\n';
@@ -320,9 +329,10 @@ int main(int argc, char **argv) {
 		session.keyboard = true;
 		session.center();
 	}
-	if (argc > 1 && std::string_view(argv[1]) == "--impact") {
+	if (argc > 1 && (std::string_view(argv[1]) == "--impact" || std::string_view(argv[1]) == "--breakup")) {
 		if (!runway || argc<3) return 2;
 		session.impact = true;
+		session.breakup = std::string_view(argv[1])=="--breakup";
 		--argc;
 		++argv;
 	}
@@ -336,12 +346,12 @@ int main(int argc, char **argv) {
 		recording = argv[2];
 		argc -= 2;
 		argv += 2;
-		session.incidents = std::make_unique<stik::Incidents>(session.impact);
+		session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup);
 	} else if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
 		if (!runway || argc!=3 || std::string_view(argv[2])=="--live") return 2;
 		--argc;
 		++argv;
-		session.incidents = std::make_unique<stik::Incidents>(session.impact);
+		session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup);
 	}
 	if (band && !journal_only)
 		std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";

@@ -56,21 +56,20 @@ def overflow(program, root, digest):
             recover(program,digest,journal.read_bytes())==(256,256,0), "accepted a partial recording")
 
 
-def main(launcher, program, root):
-    digest = identity(program)
-    journal = root/"pilot impact.journal"
-    args = [launcher,program,"--impact-trace","--journal="+str(journal)]
+def recorded(launcher, program, root, digest, policy, packet):
+    journal = root/f"pilot {policy}.journal"
+    args = [launcher,program,f"--{policy}-trace","--journal="+str(journal)]
     # The Windows pilot deliberately mutes telemetry on a synchronous pipe.
     output = root/"pilot.log"
     with output.open("w") as log:
         result = subprocess.run(args,stdout=log,stderr=subprocess.PIPE,text=True,timeout=15)
     require(result.returncode==0, "pilot recording failed: "+result.stderr[-256:])
     observed = [line for line in output.read_text().splitlines() if line.startswith("STIK")]
-    require(any(line.startswith("STIKX3 3 ") for line in observed) and
+    require(any(line.startswith(packet+" 3 ") for line in observed) and
             observed[-1].startswith("STIKW1 4 2 1 "), "missing impact or reset")
     data = journal.read_bytes()
     count,op,tail = recover(program,digest,data,result.stderr)
-    require(data.startswith(b"STIKJ1 --final-east 1 keys-impact\n") and b"STIKF1 " in data and
+    require(data.startswith(f"STIKJ1 --final-east 1 keys-{policy}\n".encode()) and b"STIKF1 " in data and
             count>op and op==int(observed[-1].split()[4]) and tail==0, "incomplete pilot journal")
     replay(program,digest,result.stderr,observed)
     for option,reason in ((args[-1],"cannot create Stik journal"),("--journal=relative","absolute path"),
@@ -78,9 +77,15 @@ def main(launcher, program, root):
         invalid = subprocess.run([*args[:-1],option],capture_output=True,text=True,timeout=8)
         require(invalid.returncode==1 and reason in invalid.stderr and journal.read_bytes()==data,
                 "unexpected journal admission or overwrite")
+    print("PASS recovered",count,policy,"pilot decisions and matched",len(observed),"delivered records")
+
+
+def main(launcher, program, root):
+    digest = identity(program)
+    recorded(launcher,program,root,digest,"impact","STIKX3")
+    recorded(launcher,program,root,digest,"breakup","STIKD3")
     blocked(launcher,program,root,digest)
     overflow(program,root,digest)
-    print("PASS recovered",count,"pilot decisions and matched",len(observed),"delivered records")
 
 
 if __name__=="__main__":

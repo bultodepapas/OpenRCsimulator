@@ -1,5 +1,7 @@
 #pragma once
 #include "stik_fixture.hpp"
+#include "stik_impact.hpp"
+#include "stik_wreck.hpp"
 #include <functional>
 #include <istream>
 #include <optional>
@@ -7,13 +9,15 @@
 
 namespace shadows::stik {
 
-// All currently visible sections transfer to a single wreck at age zero.
+// STIKX transfers a single wreck. STIKD also resolves prepared groups.
 // Body axes and rates retain the accepted producer's convention.
 struct Impact {
     unsigned point{}, fragments{}, cursor{};
     bool gear{};
     std::array<double,3> velocity{}, rates{};
     double sink{};
+    std::optional<impact::Contact> contact;
+    unsigned scheduled{}, released{};
 };
 
 // The first record fixes clear air (STIKA1), legacy (STIKG1) or soft
@@ -22,6 +26,8 @@ struct Impact {
 class FlightInput {
     using Buffered = std::function<std::string_view()>;
     Asset asset;
+    std::filesystem::path layoutPath;
+    std::optional<WreckLayout> layout;
     const bool northLight, shadows;
     bool runway = false, held = false;
     std::optional<Impact> wreck;
@@ -33,16 +39,17 @@ class FlightInput {
         double aircraft{}, mast{};
     } sites;
     std::uint64_t strike = 0;
-    bool redraw = false, continuous = false;
+    bool redraw = false, continuous = false, rebind = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
     enum class Record { end, replaced, pose };
     Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
     explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true)
-        : asset(path,enabled), northLight(north), shadows(enabled) {}
+        : asset(path,enabled), layoutPath(path.parent_path()/"stik.wreck"), northLight(north), shadows(enabled) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
+    bool rebuildMesh() const { return rebind && !redraw; }
     bool withdrawn() const { return held && !wreck; }
     const std::optional<Impact>& impact() const { return wreck; }
     void report(std::ostream& output, unsigned stamp, bool compared = true) const;

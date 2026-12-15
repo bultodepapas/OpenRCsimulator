@@ -78,7 +78,7 @@ public:
         return WriteFile(commands.value,line.data(),DWORD(line.size()),&n,nullptr) && n==line.size();
     }
 
-    void start(const std::string& program, const std::string& profile, bool trace, bool impact,
+    void start(const std::string& program, const std::string& profile, bool trace, const std::string& transfer,
                const std::string& journal) {
         const std::filesystem::path path(program);
         if (!path.is_absolute() || program.find('"')!=std::string::npos)
@@ -104,7 +104,7 @@ public:
         startup.StartupInfo.hStdError = errors.value;
         HANDLE handles[]{reader.value,writer.value,errors.value};
         auto line = L"\""+path.wstring()+L"\" "+std::wstring(profile.begin(),profile.end())+L" --keyboard";
-        if (impact) line += L" --impact";
+        if (!transfer.empty()) line += L" "+std::wstring(transfer.begin(),transfer.end());
         if (!journal.empty()) {
             line += trace ? L" --journal " : L" --journal-only ";
             line += L"\""+std::filesystem::path(journal).wstring()+L"\"";

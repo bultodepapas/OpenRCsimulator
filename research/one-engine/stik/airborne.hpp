@@ -260,6 +260,7 @@ public:
 	}
 	Airborne(const Airborne &) = delete;
 	State snapshot() const { return current; }
+	const Installation& installed() const { return installation; }
 	const Keyboard &keyboard() const { return installation.keyboard; }
 	std::string_view weather_digest() const { return installation.weather_digest; }
 	// The admitted v3 field is purely northward. Sample the accepted CG and

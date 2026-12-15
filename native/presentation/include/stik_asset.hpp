@@ -50,6 +50,7 @@ struct Surface {
     std::uint32_t first, count;
     bool twoSided;
     std::uint16_t slot = UINT16_MAX; // Stable installation ordinal before roster compaction.
+    std::uint8_t owner{}; // Core or released wreck body for this draw range.
 };
 
 // Full opaque caster geometry in the model frame. No flight or pose tape dependency.

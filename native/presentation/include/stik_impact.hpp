@@ -17,6 +17,42 @@ constexpr size_t length(size_t count) { return (count*8+2)/3*4; }
 // strike tick and LF. Includes all separators and the widest decimal IDs.
 static_assert(7+5*21+8+13+3+2+2+1+length(words(true))+1+20+1 <= 512);
 
+// STIKD3 uses a decimal contact code, hexadecimal strike tick and
+// the original scalars plus the two horizontal contact coordinates.
+static_assert(7+5*21+8+7+17+2+length(words(true)+2)+1 <= 512);
+
+enum class Surface { Rough, Runway, Mown };
+enum class Rule { Rigid, Energy, Depth };
+inline Surface surface(double north, double east) {
+    // Default Club field, in director.surface_at priority order.
+    if (north>=9 && north<=21 && std::abs(east)<=50) return Surface::Runway;
+    if (north>=3 && north<=9 && std::abs(east)<=3) return Surface::Mown;
+    return Surface::Rough;
+}
+
+struct Contact {
+    unsigned point{}, cursor{}, level{}, crossing{}; // Crossing is one-based, zero when unavailable.
+    Surface ground{};
+    Rule rule{};
+    double north{}, east{};
+    bool gear() const { return point>=26; }
+    unsigned code() const {
+        return point | (cursor<<5) | (level<<7) | (crossing<<10) |
+               (unsigned(ground)<<15) | (unsigned(rule)<<17);
+    }
+    bool decode(unsigned bits, bool soft) {
+        point = bits&31;
+        cursor = (bits>>5)&3;
+        level = (bits>>7)&7;
+        crossing = (bits>>10)&31;
+        ground = Surface((bits>>15)&3);
+        rule = Rule(bits>>17);
+        return point<29 && cursor<3 && level<=4 && crossing<=26 && ground<=Surface::Mown &&
+               rule<=Rule::Depth && (!gear() || !crossing) &&
+               (soft && !gear() ? rule!=Rule::Rigid && level>=2 : rule==Rule::Rigid);
+    }
+};
+
 inline std::string pack(std::span<const double> values) {
     std::string result;
     result.reserve(length(values.size()));
