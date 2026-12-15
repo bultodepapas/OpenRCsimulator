@@ -180,8 +180,19 @@ void launchChecks(const WreckLayout& layout) {
     check(order.size()==17,"incomplete release schedule");
     const WreckTransform roll{{},{.70710678f,0,0,.70710678f}};
     auto release = [&](const WreckLayout::Plan& plan, std::span<const unsigned> active) {
-        return layout.launch(plan,roll,-10,active,cg,{4,3,2},{1,-1,2},contact);
+        return layout.launch(plan,roll,-10,active,cg,{4,3,2},{1,-1,2},contact,roll);
     };
+    // The displayed model is rolled, but launch velocities come from
+    // the identity attitude at detection. Split before checking the arm.
+    const auto crossing = layout.launch(all,roll,-10,order,cg,{4,3,2},{1,-1,2},contact,{});
+    for (const auto& body : crossing.bodies) {
+        const double x = cg[1]-body.center[1], y = body.center[0], z = body.center[2]-cg[2];
+        const Vector expected{3+y-2*z,-2-x+z,-4-y+2*x};
+        const Vector angular{-1,-2,-1};
+        for (unsigned k=0; k<3; ++k)
+            check(std::abs(body.velocity[k]-expected[k])<2e-6 && body.angular[k]==angular[k],
+                  "displayed pose replaced detected velocity frame");
+    }
     const auto initial = release(all,{}).bodies[0];
     check(std::abs(initial.kg-kg)<1e-12,"pending body lost inventory");
     for (unsigned k=0; k<3; ++k)
@@ -233,20 +244,20 @@ void launchChecks(const WreckLayout& layout) {
     const auto broken = layout.plan(4,true);
     reject([&]{ release(broken,std::array{layout.id("propeller")}); });
     reject([&]{ release(all,std::array{wing,wing}); });
-    reject([&]{ layout.launch(all,{},0,{},cg,{0,NAN,0},{},contact); });
+    reject([&]{ layout.launch(all,{},0,{},cg,{0,NAN,0},{},contact,{}); });
     for (auto ground : {rough,shadows::impact::Surface::Runway,shadows::impact::Surface::Mown}) {
         contact.ground = ground;
-        const auto sample = layout.launch(all,{},0,{},cg,{0,0,10},{},contact);
+        const auto sample = layout.launch(all,{},0,{},cg,{0,0,10},{},contact,{});
         check(std::abs(sample.bodies[0].velocity[1]-(ground==rough ? .8 : .6))<1e-9,
               "surface restitution mismatch");
     }
-    const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},contact);
+    const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},contact,{});
     check(fast.bodies[0].velocity[1]==5 && fast.bodies[0].angular[1]==-30,"launch caps");
 
     // Simulate spin gained from a contact before the next separation.
     auto delayed = layout.plan(3,false,1u<<wing);
     delayed.due[wing] = 1./120;
-    auto split = layout.launch(delayed,{},-10,{},cg,{},{},contact);
+    auto split = layout.launch(delayed,{},-10,{},cg,{},{},contact,{});
     split.bodies[0].angular = {0,0,40};
     WreckLayout::advance(split,delayed,-10,rough,1);
     const auto& parent = split.bodies[0];
@@ -263,7 +274,7 @@ void launchChecks(const WreckLayout& layout) {
     contact.level = 4;
     contact.normalJ = 100;
     auto slide = [&](const WreckLayout::Plan& plan, std::span<const unsigned> active) {
-        return layout.launch(plan,{},-10,active,cg,{0,14,9},{},contact);
+        return layout.launch(plan,{},-10,active,cg,{0,14,9},{},contact,{});
     };
     const auto full = slide(all,order);
     double along = 0, across = 0, allocated = 0;

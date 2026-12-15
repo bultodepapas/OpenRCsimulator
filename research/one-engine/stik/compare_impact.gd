@@ -47,9 +47,13 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		return false
 	var fields := line.split(" ")
 	var wire := packets[0].split(" ")
-	if fields.size() != 8 or fields[7].length() != 896 or wire.size() != 10 or not wire[9].begins_with("@"):
+	if fields.size() != 8 or fields[7].length() != 896 or wire.size() not in [10, 11] or not wire[9].begins_with("@"):
 		return false
-	if wire[0] not in ["STIKD4", "STIKD5", "STIKD6"] or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
+	var displayed := wire[0] in ["STIKD7", "STIKD8", "STIKD9"]
+	if displayed != (wire.size() == 11):
+		return false
+	var club := wire[0] in ["STIKD6", "STIKD9"]
+	if (not displayed and wire[0] not in ["STIKD4", "STIKD5", "STIKD6"]) or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
 		return false
 	var buffer := StreamPeerBuffer.new()
 	buffer.big_endian = true
@@ -65,14 +69,14 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	var rule := 0
 	if fields[3] == "5":
 		var surfaces := PackedFloat64Array()
-		if wire[0] == "STIKD6":
+		if club:
 			var table := GroundSurfaces.load_table(GroundSurfaces.DEFAULT_PATH)
 			var built := GroundSurfaces.build(table.table, field) if table.ok else table
 			if not built.ok:
 				return false
 			surfaces = built.rects
 		hit = Snapshot.gear_limit(s, tick, m.landing_gear, surfaces)
-	elif wire[0] == "STIKD4":
+	elif wire[0] in ["STIKD4", "STIKD7"]:
 		hit = Snapshot.hull_contact(s, tick, m.crash_hull, previous)
 	else:
 		var prepared := Hull.prepare(m.crash_hull, m.mass_kg, m.inertia, {}, PackedFloat64Array(), m.get("crash_tolerance", {}))
@@ -102,10 +106,32 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		report["class"] = maxi(2, report["class"])
 	var code := int(wire[7])
 	buffer.data_array = Marshalls.base64_to_raw(wire[9].substr(1))
-	if buffer.get_size() != (288 if wire[0] == "STIKD6" else 272):
+	var offset := 1 if displayed else 0
+	if buffer.get_size() != (288 if club else 272) - 8*offset:
 		return false
+	# Main._current_pose chooses the first crossing when available. The
+	# director still rotates velocity and spin with the detected attitude.
+	var position := s.slice(0, 3)
+	var attitude := q
+	var fraction := 1.0
+	var phase := 0.0
+	if displayed:
+		if crossing:
+			position = hit.crossing.position_ned
+			attitude = hit.crossing.attitude
+			fraction = hit.crossing.fraction
+		for expected in [s.slice(0, 3), q, position, attitude, PackedFloat64Array([fraction])]:
+			for value: float in expected:
+				var received := buffer.get_double()
+				if not is_finite(received) or absf(received-value) > 1e-10:
+					printerr("Display mismatch ", received, " expected ", value)
+					return false
+		phase = buffer.get_double()
+		if not is_finite(phase) or phase < 0.0 or phase >= TAU:
+			return false
+		print("Crossing fraction=", fraction, " displacement_m=", Vector3(position[0]-s[0], position[1]-s[1], position[2]-s[2]).length())
 	if fields[3] == "5":
-		buffer.seek(8*(20+hit.point_index))
+		buffer.seek(8*(20-offset+hit.point_index))
 		if not hit.has_compression or absf(buffer.get_double()-hit.compression_m) > 1e-10:
 			return false
 	buffer.seek(buffer.get_size()-32)
@@ -122,7 +148,7 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		return false
 	var visual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft_models/jensen-das-ugly-stik-60.json"))
 	var center := Vector3(m.cg_le[1], visual.datum.model_y_thrust + m.cg_le[2], visual.datum.model_z_le + m.cg_le[0])
-	var pose := Frames.root_transform(Frames.quat_to_render(q), Vector3(0, -s[2], 0), center)
+	var pose := Frames.root_transform(Frames.quat_to_render(attitude), Vector3(0, -position[2], 0), center)
 	var model := Model.build()
 	Linkages.set_throttle(model.controls, 0.5)
 	var plane: Node3D = model.root
@@ -132,7 +158,20 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	wreck.set_process(false)
 	if not wreck.prepare(plane):
 		return false
-	report.contact_point_world = Vector3(point[1]-s[1], 0.025, s[0]-point[0])
+	# Challenge the stock twin with a moving source after preparation.
+	# Only premium installations opt into copying live transforms.
+	var prepared := []
+	if displayed:
+		if not wreck._pose_sources.is_empty():
+			return false
+		for part: Node3D in [model.propeller, model.hinges.elevator, model.gear.steering, model.gear.left]:
+			var twin := wreck._twin.get_node(plane.get_path_to(part)) as Node3D
+			prepared.append([twin, pose.basis * twin.global_basis])
+		model.propeller.rotation.z = phase
+		model.hinges.elevator.rotate_x(0.17)
+		model.gear.steering.rotate_y(-0.21)
+		model.gear.left.rotate_x(0.38)
+	report.contact_point_world = Vector3(point[1]-position[1], 0.025, position[0]-point[0])
 	report.prop_broken = int(fields[5]) != 0
 	report.mass_kg = m.mass_kg
 	report.cg_model = center
@@ -146,6 +185,10 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	if moving:
 		await physics_frame
 	wreck.start(pose, Frames.ned_to_render(Array(cg)), Frames.ned_to_render(Array(M.q_rotate(q,s.slice(10,13)))), report)
+	for pair in prepared:
+		if not pair[0].global_basis.is_equal_approx(pair[1]):
+			printerr("Prepared articulation changed ", pair[0].name)
+			return false
 	var matched := await _releases(wreck, packets, receipt_path, bounds_path, report["class"], crossing-1, moving)
 	wreck.free()
 	plane.free()
@@ -162,6 +205,8 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 	var draws := PackedStringArray()
 	for row in FileAccess.get_file_as_string(receipt_path).split("\n"):
 		if (row.begins_with("verified=") or (moving and row.begins_with("rendered="))) and row.contains(key):
+			if wire[0] in ["STIKD7", "STIKD8", "STIKD9"] and not row.contains(" articulation=prepared"):
+				return false
 			draws.append(row)
 	var samples := FileAccess.get_file_as_string(bounds_path).split("verified=", false)
 	if draws.size() != packets.size() or samples.size() != packets.size():

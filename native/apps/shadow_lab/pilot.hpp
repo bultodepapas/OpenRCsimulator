@@ -79,11 +79,12 @@ public:
         std::string transfer;
         if (mode.ends_with("-impact")) transfer = "--impact";
         else if (mode.ends_with("-breakup")) transfer = "--breakup";
+        else if (mode.ends_with("-crossing")) transfer = "--crossing";
         if (!transfer.empty()) mode.remove_suffix(transfer.size()-1);
         std::string profile = mode=="--pilot-east" ? "--final-east" : mode=="--pilot-west" ? "--final-west" :
                               mode=="--pilot" ? "--soft" : "";
         if (process.active() || profile.empty() || equal==option.npos)
-            throw std::runtime_error("expected --pilot[-east|-west][-impact|-breakup][-trace]=absolute-producer-path");
+            throw std::runtime_error("expected --pilot[-east|-west][-impact|-breakup|-crossing][-trace]=absolute-producer-path");
         std::string journal;
         if (!recording.empty()) {
             if (!recording.starts_with("--journal="))

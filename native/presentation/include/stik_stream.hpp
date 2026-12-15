@@ -18,6 +18,8 @@ struct Impact {
     std::array<double,3> velocity{}, rates{};
     double sink{};
     std::optional<impact::Contact> contact;
+    std::optional<impact::DisplayPose> display;
+    WreckTransform detected; // Only the detected basis rotates velocities into world axes.
     unsigned scheduled{}, released{}, visualFrame{};
     std::unique_ptr<WreckLayout::Launch> launch;
     WreckMesh::Bounds previous{}, current{}; // Per owner, metres in the impact frame.

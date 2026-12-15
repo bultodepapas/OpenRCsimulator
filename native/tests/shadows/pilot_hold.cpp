@@ -8,8 +8,9 @@ using namespace std::chrono_literals;
 int main(int argc,char** argv) try {
     if (argc<2 || argc>4) return 2;
     const std::string_view option = argc>2 ? argv[2] : "";
+    const bool crossing = option=="--crossing-trace";
     const bool breakup = option=="--breakup-trace";
-    const bool impact = option=="--impact" || (argc==4 && (option=="--impact-trace" || breakup));
+    const bool impact = option=="--impact" || (argc==4 && (option=="--impact-trace" || breakup || crossing));
     if (argc!=2 && !impact) return 2;
     Pilot pilot;
     const auto mode = impact ? "--pilot-east"+std::string(option.substr(1))+"=" : "--pilot=";
@@ -44,7 +45,7 @@ int main(int argc,char** argv) try {
             }
             throw std::runtime_error("missing pilot impact or recovery");
         };
-        awaitLine(breakup ? "\nSTIKD6 3 1 1 " : "\nSTIKX3 3 1 1 ");
+        awaitLine(crossing ? "\nSTIKD9 3 1 1 " : breakup ? "\nSTIKD6 3 1 1 " : "\nSTIKX3 3 1 1 ");
         pilot.key(Pilot::Reset,true);
         awaitLine("\nSTIKW1 4 2 1 ");
         pilot.key(Pilot::Quit,true);

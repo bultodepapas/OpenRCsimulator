@@ -51,7 +51,7 @@ inline std::optional<double> first_root(std::array<double,4> c) {
 	return -1.; // Clear throughout.
 }
 
-inline void crossing(Contact& out, const State& state, const Installation& model) {
+inline void crossing(Contact& out, DisplayPose& display, const State& state, const Installation& model) {
 	const auto& from = state.previous;
 	const auto& to = state.body;
 	Quaternion a{}, b{};
@@ -97,17 +97,26 @@ inline void crossing(Contact& out, const State& state, const Installation& model
 	out.north = point(0);
 	out.east = point(1);
 	out.crossing = index/3+1;
+	display.fraction = best;
+	for (unsigned k=0; k<3; ++k) display.position[k] = from[k]+(to[k]-from[k])*best;
+	for (unsigned k=0; k<4; ++k) display.attitude[k] = q[k];
 }
 
 inline unsigned grade(double specific) {
 	return unsigned(specific>.5)+unsigned(specific>2.5)+unsigned(specific>25)+unsigned(specific>150);
 }
 
-inline Contact describe(const State& state, const Installation& model) {
+struct Report : Contact {
+	DisplayPose display;
+};
+
+inline Report describe(const State& state, const Installation& model) {
 	const bool gear = state.guard==Step::gear_limit;
 	if (gear ? state.point>=3 : state.guard!=Step::hull_contact || state.point>=26)
 		throw std::invalid_argument("invalid terminal contact");
-	Contact out;
+	Report out;
+	std::copy_n(state.body.begin(),3,out.display.position.begin());
+	std::copy_n(state.body.begin()+6,4,out.display.attitude.begin());
 	out.point = unsigned(state.point)+(gear ? 26 : 0);
 	std::array<nk::R,13> s;
 	std::copy(state.body.begin(),state.body.end(),s.begin());
@@ -122,7 +131,7 @@ inline Contact describe(const State& state, const Installation& model) {
 		const auto offset = nk::q_rotate3(s.data()+6,p);
 		out.north += offset[0].v;
 		out.east += offset[1].v;
-		crossing(out,state,model);
+		crossing(out,out.display,state,model);
 		auto local = nk::cross3({s[10],s[11],s[12]},arm);
 		for (unsigned i=0; i<3; ++i) local[i] = s[3+i]+local[i];
 		velocity = nk::q_rotate3(s.data()+6,local.data());

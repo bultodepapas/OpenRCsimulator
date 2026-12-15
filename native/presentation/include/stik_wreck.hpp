@@ -81,7 +81,8 @@ public:
     // Velocities in body axes at the accepted aircraft CG. The visual
     // owner converts them once and keeps them out of the flight solver.
     Launch launch(const Plan&, WreckTransform model, float groundY, std::span<const unsigned> order,
-                  Coord cg, Vector velocity, Vector rates, const impact::Contact&) const;
+                  Coord cg, Vector velocity, Vector rates, const impact::Contact&,
+                  const WreckTransform& detected) const;
     static void advance(Launch&, const Plan&, float groundY, impact::Surface, unsigned frame);
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }

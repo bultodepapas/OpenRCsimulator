@@ -1,5 +1,7 @@
 #pragma once
 
+#include "sha256.hpp"
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -22,6 +24,12 @@ static_assert(7+5*21+8+13+3+2+2+1+length(words(true))+1+20+1 <= 512);
 // Club weather limits tick to eight decimal digits and strike to seven hex.
 constexpr std::uint64_t clubLastTick = 86400*240;
 constexpr size_t classifiedWords(bool band) { return words(band)+4; }
+// D7–D9 replace four servos, throttle, steering and three wheel
+// angles with the displayed NED pose and crossing fraction.
+constexpr size_t displayedWords(bool band) { return classifiedWords(band)-9+8; }
+constexpr size_t tagDigits = 8;
+static_assert(6+5*21+8+7+17+2+length(displayedWords(false))+1+tagDigits+1 <= 512);
+static_assert(6+4*21+9+8+7+8+2+length(displayedWords(true))+1+tagDigits+1 <= 512);
 static_assert(clubLastTick<100000000 && clubLastTick<0x10000000);
 static_assert(6+5*21+8+7+17+2+length(classifiedWords(false))+1 <= 512);
 static_assert(6+4*21+9+8+7+8+2+length(classifiedWords(true))+1 <= 512);
@@ -41,6 +49,12 @@ inline Surface surface(double north, double east) {
     if (north>=3 && north<=9 && std::abs(east)<=3) return Surface::Mown;
     return Surface::Rough;
 }
+
+struct DisplayPose {
+    std::array<double,3> position{};
+    std::array<double,4> attitude{};
+    double fraction = 1;
+};
 
 struct Contact {
     unsigned point{}, cursor{}, level{}, crossing{}; // Crossing is one-based, zero when unavailable.
@@ -64,6 +78,17 @@ struct Contact {
                (soft && !gear() ? rule!=Rule::Rigid && level>=2 : rule==Rule::Rigid);
     }
 };
+
+// Short integrity check for accidental substitution, not authentication.
+// A redraw or later age can change the input ID but never the physical key.
+inline std::string displayTag(char profile, std::uint64_t run, std::uint64_t branch,
+                              std::uint64_t operation, std::uint64_t tick, char action,
+                              unsigned code, std::uint64_t strike, std::string_view payload) {
+    const auto key = std::string(1,profile)+" "+std::to_string(run)+" "+std::to_string(branch)+" "+
+                     std::to_string(operation)+" "+std::to_string(tick)+" "+action+" "+
+                     std::to_string(code)+" "+std::to_string(strike)+" "+std::string(payload);
+    return sha256({reinterpret_cast<const std::uint8_t*>(key.data()),key.size()}).substr(0,tagDigits);
+}
 
 inline std::string pack(std::span<const double> values) {
     std::string result;
