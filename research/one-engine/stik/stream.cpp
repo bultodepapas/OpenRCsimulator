@@ -44,7 +44,7 @@ struct Stream {
 		: runway(flat), soft(flexible), owner(flat, launch, flexible, band) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
-	bool live = false, telemetry_ok = true, view = false;
+	bool live = false, telemetry_ok = true, view = false, replay = false;
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 	stik::Timeline timing;
 #endif
@@ -125,7 +125,7 @@ struct Stream {
 			// A single atomic POSIX write must fit even a 512-byte pipe.
 			// Keep the identity readable and encode the 23 or 25 runway scalars
 			// as fixed-width, most-significant-digit-first binary64 words.
-			const bool packed = live && runway;
+			const bool packed = (live || replay) && runway;
 			if (packed) row << " @" << std::hex << std::setfill('0');
 			auto scalar = [&](double value) {
 				if (packed) row << std::setw(16) << std::bit_cast<uint64_t>(value);
@@ -305,8 +305,10 @@ int main(int argc, char **argv) {
 	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
-	session.view = mode == "--view" || mode == "--live-view";
-	if (argc == 2 && mode != "--view") {
+	session.replay = mode == "--replay-view";
+	if (session.replay && !session.incidents) return 2;
+	session.view = mode == "--view" || mode == "--live-view" || session.replay;
+	if (argc == 2 && mode != "--view" && !session.replay) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		session.window_input = session.keyboard && mode == "--pilot-view";
 		if (session.window_input) session.view = true;
@@ -331,7 +333,14 @@ int main(int argc, char **argv) {
 	session.receipt(0, true, true);
 	for (std::string line; std::getline(std::cin, line);) {
 		if (!line.empty() && line.back()=='\r') line.pop_back();
-		session.consume(line);
+		// Replay only the adapter's decisions. The owner must regenerate
+		// strikes, terminal guards, accepted keys and every resulting pose.
+		if (!session.replay) session.consume(line);
+		else if (line=="H" && session.pilot_id)
+			session.fly(session.pilot_id, session.held, session.held_keys);
+		else if (line.starts_with("C") && line.size()<=257)
+			session.consume(line.substr(1));
+		else return 2;
 		if (!std::cout) return 1;
 	}
 	if (std::cin.bad() || !std::cout) return 1;

@@ -20,8 +20,27 @@ def check(text, expected):
     frames = [tuple(map(int, row)) for row in re.findall(
         r"^rendered=\d+ input=(\d+) run=(\d+) branch=(\d+) operation=(\d+) tick=(\d+)", text, re.M)]
     require(frames == expected, "a retry changed the accepted flight")
+    times = presentation_times(text,5)
+    require(times[1]-times[0]>5.9 and times[3]-times[2]>5.9, "missing idle interval")
+
+
+def presentation_times(text, count):
+    """Require ordered display feedback for every submission, including retries."""
+    pixels = re.search(r"screen_backing=(\d+x\d+) internal=(\d+x\d+)",text)
+    startup = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
+               if line.startswith("startup=")]
+    require(pixels and f"target={pixels[2]} window=1" in text and 1<=len(startup)<=3 and
+            f"PASS {count} submissions, Metal presentation callbacks verified" in text,
+            "missing display geometry or callbacks")
+    for index,row in enumerate(startup):
+        shown = float(row["host_seconds"])
+        require(int(row["startup"])==index and row["drawable_px"]==pixels[2] and
+                (not index or int(row["drawable"])>int(startup[index-1]["drawable"])) and
+                math.isfinite(shown) and (shown>0 if index==len(startup)-1 else shown==0),
+                "invalid startup feedback")
+    first = float(startup[-1]["host_seconds"])
     times = []
-    last = -1
+    last = int(startup[-1]["drawable"])
     retries = 0
     discarded = 0
     for line in text.splitlines():
@@ -39,12 +58,12 @@ def check(text, expected):
                     "invalid discarded attempt")
         else:
             require(int(fields["presented"])==len(times)+1 and shown>0 and
-                    (not times or shown>times[-1]), "missing display observation")
+                    shown>(times[-1] if times else first), "missing display observation")
             times.append(shown)
             retries = 0
-    require(len(times)==5 and not retries and times[1]-times[0]>5.9 and times[3]-times[2]>5.9,
-            "missing idle interval")
+    require(len(times)==count and not retries, "incomplete presentation history")
     print(f"discarded={discarded}", "retry path observed" if discarded else "retry coverage inconclusive")
+    return times
 
 
 def main(producer, host, asset):

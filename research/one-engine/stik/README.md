@@ -98,6 +98,24 @@ Decode the final field as the hex bytes of the command including its ID, excludi
 
 The [capacity and stall checks](../../../native/tests/shadows/incidents.py) fill the pose pipe across a strike, hull stop and reset on POSIX. The [connected test](../../../native/tests/shadows/incident_session.py) instead relays selected live frames, skipping every damaged pose before the terminal notice. Neither promises durable history or external acknowledgements.
 
+### Replay a clocked trace
+
+Preserve the executable digest before the trial. Run the [verifier](../../../native/tests/shadows/replay_trace.py) only after a successful producer exit. Keep stdout on a pipe under the live protocol. This Linux example uses the producer from [the CPU build](../../../native/README.md#cpu-test-coverage).
+
+```bash
+set -eo pipefail
+program="$work/cpu/stik_stream"
+digest=$(sha256sum "$program" | cut -d' ' -f1)
+printf '1 resume\n2 keys 2\n3 save\n4 pause\n5 redraw\n6 restore\n7 reset\n' |
+  "$program" --soft --keyboard --incidents --timed-view 2>"$work/source.log" |
+  cat >"$work/received.wire"
+python3 -B native/tests/shadows/replay_trace.py "$program" "$digest" "$work/source.log" "$work/received.wire"
+```
+
+The verifier checks the producer digest and sends the original commands and one explicit hold per repeated sampling attempt to `--incidents --replay-view`. The owner regenerates the strikes and terminal guard. It never receives a prerecorded pose. Compare both histories in order and check every received record against the regenerated stream, including launch and the final drained endpoint. A held attempt without an armed command fails. A redraw refused only because of a pending pipe write may differ during replay. Reject the comparison in that case.
+
+The [negative cases](../../../native/tests/shadows/replay_test.py) alter the producer identity, command and incident histories, record order and pose bytes. Reconstructed missing poses have no observed bytes to compare. This check proves neither equality of hidden solver state nor compatibility with the simulator's flight logs. It cannot recover an interrupted trace that lacks its required footers.
+
 ## Clocked terminal input
 
 The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.
