@@ -1,4 +1,5 @@
 """Embed the validated SPIR-V modules or the Metal source in the standalone host."""
+from hashlib import sha256
 from pathlib import Path
 import struct
 import sys
@@ -38,7 +39,10 @@ def main():
         header = "\n".join(spirv(sources))
     else:
         raise ValueError("expected Metal source or SPIR-V modules")
-    output.write_text(header + "\n", encoding="utf-8")
+    # Hash the canonical payload before appending its own identity.
+    payload = (header + "\n").encode("utf-8")
+    identity = f'static constexpr char shaderBundleSha256[] = "{sha256(payload).hexdigest()}";\n'
+    output.write_bytes(payload + identity.encode("ascii"))
 
 
 if __name__ == "__main__":

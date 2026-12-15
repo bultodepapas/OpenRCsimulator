@@ -1,0 +1,125 @@
+"""VQ-04b-S11. Exercise raw receipt admission and the two device hosts."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+if __package__:
+    from . import native_capture as capture
+else:
+    import native_capture as capture
+
+require = capture.require
+
+
+def controls(tape):
+    digest, session = "c"*64, "b"*32
+    words = ["SHELTER1",digest,session,"metal",b"M1/123".hex(),b"AGX/360".hex(),"2560","1600",
+             "a"*64,capture.TAPE,"pcf","shelterLight","1","1"]
+    lines = [" ".join(words)]
+    views = capture.expected_views(tape,2560,1600)
+    for j,(i,v) in enumerate(capture.VIEWS*2):
+        phase = "W" if j<19 else "M"
+        pose, camera = views[j%19]
+        depth = 2 if i in (12,13) else 4
+        eye = 6 if i==13 else 8
+        begin = j*10_000_000
+        end = begin+(8_000_000 if phase=="W" else 1_000_000)
+        lines.append(f"SHELTER1_ROW {phase} {j+1} {i} {v} {pose} {camera} 1 {depth} {eye} {begin} {end}")
+    lines.extend(["SHELTER1_END 38","PASS 38 submissions, offscreen, display unmeasured"])
+    def read(log, err="Metal API Validation Enabled"):
+        return capture.read_capture("\n".join(log),err,digest,session,"pcf",1,1,tape)
+    row = read(lines)
+    require(row["context"]["warmup"]==19 and row["warmup_span_ns"]==188000000 and
+            row["measured_span_ns"]==181000000 and len(row["samples"])==19 and
+            all(r["frame_ms"]==1 and r["completion"]==20+i for i,r in enumerate(row["samples"])),
+            "warmup or inspection gaps leaked into the measured distribution")
+
+    def reject(log, reason, err="Metal API Validation Enabled"):
+        try:
+            read(log,err)
+        except ValueError as error:
+            require(reason in str(error),f"wrong rejection: {error}")
+            return
+        raise ValueError("accepted damaged capture")
+
+    for line,field,wrong,reason in (
+            (0,1,"0"*64,"declaration"), (0,2,"0"*32,"session"), (0,4,b"M1/0".hex(),"registry"),
+            (0,8,"bad","shaders"), (0,9,"0"*64,"tape"), (0,10,"hard","mode"),
+            (0,11,"noShadow","fragment"), (0,12,"2","window"),
+            (1,1,"M","early"), (20,1,"W","late"), (21,2,"20","reordered"),
+            (20,3,"1","reordered"), (20,4,"1","reordered"), (1,5,"f"*64,"pose"),
+            (20,6,views[1][1],"camera"), (20,7,"0","filter"), (20,8,"0","draw"),
+            (20,9,"6","draw"), (20,10,"1","overlapping"), (20,11,"190000000","empty")):
+        changed = lines.copy()
+        tokens = changed[line].split()
+        tokens[field] = wrong
+        changed[line] = " ".join(tokens)
+        reject(changed,reason)
+    for log in (lines[1:],lines[:-1],lines[:8]+lines[9:],lines[:8]+lines[7:]):
+        reject(log,"incomplete")
+    reject(lines,"validation","")
+    reject(lines,"validation","Metal API Validation Enabled\nMTLDebug error")
+    print("PASS observed warmup, frame boundaries, identities, pass counts and malformed receipts")
+
+
+def device(root, tape, program, stats, backend):
+    common = [sys.executable,"-B",capture.__file__,program,tape,"--power","test-only",
+              "--clocks","test-only","--monitors","test-only","--out"]
+    prepared = root/"discovery"
+    # CTest exercises whichever backend is installed. A campaign must
+    # explicitly name its target class before the discovery launch.
+    digest, nonce = "f"*64, "a"*32
+    off = subprocess.run([program,tape,"off",f"--samples=1,1,{digest},{nonce}"],
+                         env=dict(os.environ,MTL_DEBUG_LAYER="1"),text=True,capture_output=True,
+                         timeout=45,check=True)
+    result = capture.read_capture(off.stdout,off.stderr,digest,nonce,"off",1,1,Path(tape).read_bytes())
+    adapter = result["context"]["device"].partition("/")[0]
+    require(adapter==os.environ.get("SHADOW_TEST_ADAPTER",adapter), "unexpected test adapter")
+    require(all(s["passes"]=={"eye":s["completion"]} for s in result["samples"]), "Off drew depth")
+    print("Off adapter",result["context"]["device"].rsplit("/",1)[0])
+    subprocess.run([*common,prepared,"prepare","--device-class",adapter,"--a","hard","--b","pcf","--warmup","1","--measure","1"],
+                   check=True,timeout=45)
+    plan = prepared/"plan.json"
+    schedule = json.loads(plan.read_bytes())
+    require(schedule["context"]["backend"]==backend and schedule["changes"]==["mode"],
+            "wrong device or changed depth inventory")
+    require(schedule["context"]["output"]==("offscreen" if backend=="metal" else "presentation-queued-unmeasured"),
+            "claimed physical output")
+    def collect(out, status):
+        result = subprocess.run([*common,out,"collect","--plan",plan,"--stats",stats],timeout=180)
+        require(result.returncode==status, "unexpected collection status")
+        return json.loads((out/"report.json").read_bytes())
+
+    out = root/"pairs"
+    report = collect(out,0)
+    require(report["status"]=="exploratory" and report["samples_per_arm"]==19 and
+            report["plan_sha256"]==sha256(plan.read_bytes()).hexdigest(), "missing frozen plan")
+    runs = json.loads((out/"runs.json").read_bytes())
+    require("".join(r["arm"] for r in runs)=="AAABBAAB" and len({r["session"] for r in runs})==8 and
+            all(r["warmup_span_ns"]>0 and r["measured_span_ns"]>0 for r in runs), "incorrect arm order or span")
+    # A different planned adapter must fail even if its workload and timings look valid.
+    schedule["context"]["device"] += "/other"
+    plan.write_text(json.dumps(schedule))
+    bad = root/"wrong-device"
+    excluded = collect(bad,1)
+    require(excluded["exclusions"]==["substituted arm-0001"] and "metrics" not in excluded and
+            (bad/"arm-0001/stdout").read_bytes() and (bad/"arm-0001/stderr").read_bytes() and
+            (bad/"plan.json").read_bytes()==plan.read_bytes(), "lost raw exclusion")
+    for mode,cycles in (("off","0,1"),("pcf","1,4097"),("split","1,1")):
+        failed = subprocess.run([program,tape,mode,f"--samples={cycles},{'a'*64},{'b'*32}"],
+                                capture_output=True,timeout=10)
+        require(failed.returncode==1 and b"FAIL" in failed.stderr and b"SHELTER1" not in failed.stdout,
+                "invalid native sample request")
+    print("PASS frozen shelter control and three alternating pairs, rejected wrong adapter")
+
+
+if __name__=="__main__":
+    if len(sys.argv)==2:
+        controls(Path(sys.argv[1]).read_bytes())
+    else:
+        with TemporaryDirectory() as directory:
+            device(Path(directory),*sys.argv[1:])

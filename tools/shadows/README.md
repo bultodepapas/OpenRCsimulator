@@ -342,7 +342,37 @@ python3 tools/shadows/native_pairs.py plan.json runs.json \
 - Supply a JSON array of completed runs in launch order. Every arm requires a unique process session, actual context and variant, success without fallback, and every scheduled presentation with matching pose and camera. Each sample maps all expected passes to the same monotonically increasing frame completion token. An unavailable timing channel rejects that comparison. Use a new output directory. The reader preserves both original files and the first exclusion on failure.
 - The C++ reducer reports per-arm median, nearest-rank p50, p95 and p99, maximum and each B−A change. The report retains order medians, extrema and control changes. A/A pairs use second minus first. Missing controls, conflicting order effects and control variation spanning the observed change leave the sign unresolved. A schedule requires at least three alternating comparisons. A successful join remains exploratory.
 
-The current readback lab supplies correctness information only. Independent timing collection, actual device identity, warmup duration, live event matching and [promotion gates](../../docs/plans/native-shadows/qualification.md#comparison-design) still need separate evidence. Keep historical `shadow_cost.py` reports under their original definition.
+### Capture a checked shelter pair
+
+Use [native_capture.py](native_capture.py) with a Release [device build](../../native/README.md#device-test-coverage) and its validation option enabled. The [C++ sampler](../../native/render/device/samples.hpp) measures wall time from view preparation through GPU completion, including diagnostic copies and the wait. Vulkan also acquires a drawable and queues presentation. Metal runs offscreen on Apple Silicon. Inspection of the copied pixels, hashing and logging follow the timer. Interpret `frame_ms` with its `timer` field. This diagnostic cannot establish displayed FPS, isolated GPU cost or a speedup over the simulator.
+
+From the repository root, on an idle Linux discrete GPU with a suitable display, use the following short check. On Xvfb wrap the whole sequence in one virtual display session and declare it in `--monitors`. Set the three operator fields to the actual test conditions. For Apple Silicon use the Metal build, `render/device/metal` and `--device-class apple`. Software Vulkan requires `--device-class cpu`.
+
+```bash
+build="$work/vk"
+ctest --test-dir "$build" -R '^shelter_writer$' --no-tests=error
+root=$(mktemp -d)
+capture=(python3 -B tools/shadows/native_capture.py
+  "$build/render/device/vk/shadow_lab" "$build/shelter.bin"
+  --power AC --clocks dynamic --monitors single-1080p)
+"${capture[@]}" --out "$root/discovery" prepare --device-class discrete \
+  --a hard --b pcf --warmup 1 --measure 2
+cat "$root/discovery/plan.json"
+```
+
+Review the selected adapter, driver and declaration before collection. Keep the prepared plan unchanged.
+
+```bash
+"${capture[@]}" --out "$root/results" collect --plan "$root/discovery/plan.json" \
+  --stats "$build/tests/shadows/shadow_pair_stats"
+cat "$root/results/report.json"
+```
+
+- **Schedule.** Choose two of `off`, `hard` and `pcf`. Warmup and measurement each take 1–4,096 complete cycles. One 16-pose cycle contains 19 views, so its nearest-rank p95 and p99 both equal the maximum. Discovery runs separately. Collection starts with A/A then alternates A/B and B/A for `--pairs` comparisons (default three). Each arm launches a fresh process. Set `--timeout` before the action for longer runs.
+- **Identity.** The launcher verifies executable and tape bytes before and after each arm. The renderer records the Vulkan device class, UUID and driver properties or the Apple GPU registry ID and loaded AGX driver version. It identifies the selected fragment program, filter and [embedded shader payload](../../native/render/device/embed.py) before the digest declaration. The launcher records OS, CPU and a hashed boot token on Linux and macOS or a hashed Windows host name. Power, clock policy and monitors are operator declarations. Physical output remains unmeasured.
+- **Evidence.** Keep both directories. The collector preserves the exact plan, process commands, output, errors, exit codes and accepted observations. Each arm echoes the plan digest and a unique launch ID. Every view needs a fresh completion, matching draw counts, filter, camera, pose and verified pixels, including warmup. The two `*_span_ns` fields include gaps between views. Per-view samples exclude those gaps. A failure retains the first exclusion and suppresses paired statistics. Start a fresh collection after investigation.
+
+The [tests](test_native_capture.py) mutate receipts, exercise both filtered and unfiltered modes and reject a different planned adapter. The short checks do not qualify the [sustained campaign](../../docs/plans/native-shadows/qualification.md#comparison-design), live event matching or production rendering. Keep historical `shadow_cost.py` reports under their original definition.
 
 ## Passive session comparison
 

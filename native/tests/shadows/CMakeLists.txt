@@ -160,6 +160,11 @@ add_executable(shadow_pair_stats pair_stats.cpp)
 add_test(NAME shadow_pair_admission COMMAND Python3::Interpreter -B
     "${PROJECT_SOURCE_DIR}/../tools/shadows/test_native_pairs.py" "$<TARGET_FILE:shadow_pair_stats>")
 
+add_test(NAME shadow_capture_admission COMMAND Python3::Interpreter -B
+    "${PROJECT_SOURCE_DIR}/../tools/shadows/test_native_capture.py" "${tape}")
+set_tests_properties(shadow_capture_admission PROPERTIES FIXTURES_REQUIRED shelter_tape)
+require_cases(shadow_capture_admission)
+
 add_executable(shadow_mesh mesh.cpp)
 target_link_libraries(shadow_mesh PRIVATE shadow_cook)
 add_test(NAME shadow_mesh_admission COMMAND shadow_mesh)

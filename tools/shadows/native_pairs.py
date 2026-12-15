@@ -36,7 +36,10 @@ def named(value):
 def schedule(plan):
     require(plan["schema"] == "openrc.shadow.pairs.v1", "wrong schedule schema")
     context = plan["context"]
-    require(set(context) == set(CONTEXT) and all(named(context[k]) for k in CONTEXT[:-1]), "missing identity")
+    identities = CONTEXT[:-1]
+    if context["renderer"]=="shelter-checked-api-v1":
+        identities += ("host",)
+    require(set(context) == {*identities,"warmup"} and all(named(context[k]) for k in identities), "missing identity")
     warmup = context["warmup"]
     require(type(warmup) is int and warmup >= 0, "invalid warmup")
     require(plan["channel"] in ("frame_ms", "cpu_ms", "gpu_ms"), "unknown timing channel")

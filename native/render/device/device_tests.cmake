@@ -47,11 +47,18 @@ device_case(sided_eye sided reverse "Stik camera mismatch")
 device_case(sided_light sided reverse-depth "missing nose strut depth")
 device_case(asset_backlight asset backlight "Stik lighting mismatch")
 device_case(asset_wire asset wire "missing nose strut depth")
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+add_test(NAME shadow_${SHADOW_DEVICE}_capture COMMAND Python3::Interpreter -B
+    "${PROJECT_SOURCE_DIR}/../tools/shadows/test_native_capture.py" "${CMAKE_BINARY_DIR}/shelter.bin"
+    "$<TARGET_FILE:shadow_lab>" "$<TARGET_FILE:shadow_pair_stats>" "${SHADOW_DEVICE}")
+set_tests_properties(shadow_${SHADOW_DEVICE}_capture PROPERTIES
+    FIXTURES_REQUIRED shelter_tape RUN_SERIAL TRUE TIMEOUT 240)
+require_cases(shadow_${SHADOW_DEVICE}_capture)
+
 if(SHADOW_FLIGHT_STREAM)
     if(NOT SHADOW_BUILD_STIK_STREAM AND NOT EXISTS "${SHADOW_FLIGHT_STREAM}")
         message(FATAL_ERROR "Missing SHADOW_FLIGHT_STREAM")
     endif()
-    find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
     if(SHADOW_DEVICE STREQUAL "metal")
         set(direct_option --color-only)
         add_test(NAME shadow_metal_color_pair COMMAND Python3::Interpreter -B

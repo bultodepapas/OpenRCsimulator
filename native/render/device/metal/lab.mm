@@ -8,6 +8,7 @@
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
 #include "../display.hpp"
+#include "../samples.hpp"
 #include "tape_io.hpp"
 #include "shaders.hpp"
 
@@ -329,10 +330,27 @@ struct Mesh {
     }
 };
 
+// API validation wraps the device class. Resolve the sole loaded Apple
+// GPU driver bundle instead of reporting the MetalTools wrapper version.
+std::string appleDriver(id<MTLDevice> device) {
+    require([device supportsFamily:MTLGPUFamilyApple1] && device.registryID,
+            "shelter sampling requires an Apple GPU with registry identity");
+    std::string identity;
+    for (NSBundle *bundle in [NSBundle allBundles]) {
+        if (![bundle.bundleIdentifier hasPrefix:@"com.apple.AGXMetal"]) continue;
+        NSString *version = [bundle objectForInfoDictionaryKey:@"CFBundleVersion"];
+        require(identity.empty() && version.length,"ambiguous Metal driver");
+        identity = std::string(bundle.bundleIdentifier.UTF8String)+"/"+version.UTF8String;
+    }
+    require(!identity.empty(),"missing Apple GPU driver");
+    return identity;
+}
+
 struct Host {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     id<MTLCommandQueue> queue = [device newCommandQueue];
     id<MTLDepthStencilState> test;
+    NSString *fragment;
     id<MTLRenderPipelineState> eye, shadow = nil, precise = nil;
     id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
     id<MTLBuffer> readback;
@@ -353,10 +371,10 @@ struct Host {
         auto library = [device newLibraryWithSource:source options:options error:&error];
         if (!library) throw std::runtime_error(error.localizedDescription.UTF8String);
         if (fault == "pipeline") throw std::runtime_error("injected missing pipeline");
-        eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",
-                       model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
+        fragment = model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
                        direct ? @"stikPresent" : model ? @"stikLight" : horizon ? @"horizonLight" :
-                       off ? @"noShadow" : @"shelterLight",direct);
+                       off ? @"noShadow" : @"shelterLight";
+        eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",fragment,direct);
         auto depth = [MTLDepthStencilDescriptor new];
         depth.depthCompareFunction = MTLCompareFunctionLess;
         depth.depthWriteEnabled = YES;
@@ -484,7 +502,7 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
          const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
-         bool recover, std::string_view recording) {
+         bool recover, std::string_view recording, Samples capture) {
     const bool airborne = flightMode(mode);
     require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
@@ -566,11 +584,16 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     if (visible) window.prepareSurface(host.queue);
     std::cout << "device=" << host.device.name.UTF8String << " mode=" << mode
               << " target=" << width << "x" << height << " window=" << visible << " depth=D32F\n";
+    if (capture)
+        capture.identify("metal",std::string(host.device.name.UTF8String)+"/"+std::to_string(host.device.registryID),
+                         appleDriver(host.device),shaderBundleSha256,host.fragment.UTF8String,tape);
     stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
-    for (unsigned pass=0; feed || pass<(wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size()); ++pass) {
-        const unsigned i = feed || atlas || wreck ? 0 : pass;
+    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases :
+                        model ? model->frames.size() : tape.frames.size();
+    for (unsigned pass=0; feed || pass<frames*capture.repetitions(); ++pass) {
+        const unsigned i = feed || atlas || wreck ? 0 : capture ? pass%16 : pass;
         if (wreck && pass) {
             if (wreck->sample(*model,pass)) host.mesh.install(host.device,*model,false);
             if (!(fault=="frozen" && pass+1==std::size(wreck->age))) host.mesh.last = nullptr;
@@ -591,6 +614,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
+            capture.begin();
             Trial trial;
             stik::View projection{};
             ++stamp;
@@ -651,6 +675,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 else {
                     [commands commit];
                     [commands waitUntilCompleted];
+                    capture.completed();
                     if (commands.status != MTLCommandBufferStatusCompleted)
                         throw std::runtime_error(commands.error.localizedDescription.UTF8String);
                 }
@@ -720,10 +745,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (fault == "depth") data[4] = .5f;
                 if (horizon) lighting.compare(data.data(),stamp);
                 else trial.check(frame,data.data(),off,dark);
+                capture.checked(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
             }
             if (visible) window.confirm(stamp,drawableID,receipt);
         }
     }
+    capture.end(stamp);
     window.finish();
     if (feed) feed->controller().finish();
     std::cout << "PASS " << stamp << " submissions, "
@@ -736,6 +763,7 @@ int main(int argc, char** argv) {
         try {
             if (argc < 3 || argc > 5) return 2;
             std::string_view option = argc >= 4 ? argv[3] : "";
+            Samples capture(option,argv[2]);
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
             const auto pilot = option.starts_with("--pilot") ? option : ""sv;
@@ -744,9 +772,9 @@ int main(int argc, char** argv) {
             const bool recover = !pilot.empty() || option=="--resume-window";
             const bool audit = option=="--audit" || option=="--audit-direct";
             const bool direct = recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
-            if (argc == 4 && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
+            if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",
-                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "");
+                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';
