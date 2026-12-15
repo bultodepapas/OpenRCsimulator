@@ -26,8 +26,12 @@ std::array<double,5> read_arm(unsigned n) {
 }
 
 int main() try {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     unsigned pairs = 0, samples = 0;
-    if (!(std::cin >> pairs >> samples) || !pairs || !samples || pairs > 1000 || samples > 1000000/pairs)
+    // read_arm retains only one arm at a time, even in multi-minute captures.
+    if (!(std::cin >> pairs >> samples) || !pairs || !samples || pairs > 1000 ||
+        samples > 1900000 || samples > 12000000/pairs)
         throw std::runtime_error("invalid pair dimensions");
     std::array<Series,5> deltas;
     std::cout << std::setprecision(17);

@@ -351,10 +351,11 @@ python3 tools/shadows/native_pairs.py plan.json runs.json \
 | Default | Three color attachments and diagnostic probe copies | Every submission |
 | `--direct` | Final color only, no readback | Every submission |
 | `--timing` | Same direct path | Checked and direct image audits only |
+| [`--buffered`](#long-offscreen-windows) | Offscreen direct draws with deferred interval output | Same audits as `--timing` |
 
-For both direct paths, preparation saves checked SHA-256 hashes of all 19 complete BGRA images per mode. Collection first reproduces them with the single-output shader in separate processes. The first mismatch stops the run before any timed arm. Keep both directories. These checks cover every distinct view on the tape. The timed processes do not read pixels.
+For all direct paths, preparation saves checked SHA-256 hashes of all 19 complete BGRA images per mode. Collection first reproduces them with the single-output shader in separate processes. The first mismatch stops the run before any timed arm. Keep both directories. These checks cover every distinct view on the tape. The timed processes do not read pixels.
 
-Use `SHADOW_VK_TESTS=ON` for default and `--direct`. For `--timing` use a separate Vulkan build with `SHADOW_VK_TESTS=OFF` and keep the Khronos validation layer installed for the audits. Metal uses the same binary for all three paths. The collector requests the debug layer only for validated launches. Remove external layer overrides and profilers for timing.
+Use `SHADOW_VK_TESTS=ON` for default and `--direct`. For `--timing` and `--buffered` use a separate Vulkan build with `SHADOW_VK_TESTS=OFF` and keep the Khronos validation layer installed for the audits. Metal uses the same binary for all paths. The collector requests the debug layer only for validated launches. Remove external layer overrides and profilers for timing.
 
 The [sampler](../../native/render/device/samples.hpp) measures wall time from view preparation through GPU completion. Hashing, logging and pixel inspection follow the timer. Windowed Vulkan includes FIFO acquisition and queued presentation. Direct runs record both host calls in nanoseconds inside `frame_ms`. They can block on earlier work. Do not subtract these durations to infer GPU cost. For direct Vulkan add `--vk-offscreen` to render to a private 1920×1080 image without a window, swapchain or display server. Metal always runs this fixture offscreen.
 
@@ -395,11 +396,31 @@ Review the selected adapter, driver, output, color format and declaration before
 cat "$root/results/report.json"
 ```
 
-- **Schedule.** Choose two of `off`, `hard` and `pcf`. Warmup and measurement each take 1–4,096 complete cycles. One 16-pose cycle contains 19 views, so its nearest-rank p95 and p99 both equal the maximum. Discovery runs separately. Collection starts with A/A then alternates A/B and B/A for `--pairs` comparisons (default three). Each arm launches a fresh process. Set `--timeout` before the action for longer runs.
+- **Schedule.** Choose two of `off`, `hard` and `pcf`. Except with `--buffered`, warmup and measurement each take 1–4,096 complete cycles. One 16-pose cycle contains 19 views, so its nearest-rank p95 and p99 both equal the maximum. Discovery runs separately. Collection starts with A/A then alternates A/B and B/A for `--pairs` comparisons (default three). Each arm launches a fresh process. Set `--timeout` before the action for longer runs.
 - **Identity.** The launcher verifies executable and tape bytes before and after each arm. The renderer records the Vulkan device class, UUID and driver properties or the Apple GPU registry ID and loaded AGX driver version. It identifies the selected fragment program, filter and [embedded shader payload](../../native/render/device/embed.py) before the digest declaration. The launcher records OS, CPU and a hashed boot token on Linux and macOS or a hashed Windows host name. Power, clock policy and monitors are operator declarations. Physical output remains unmeasured.
 - **Evidence.** Keep both directories. The collector preserves the exact plan, process commands, output, errors, exit codes and accepted observations. Each arm echoes the plan digest and a unique launch ID. Every view needs a fresh completion, matching draw counts, filter, camera and pose, including warmup. The two `*_span_ns` fields include gaps between views. Per-view samples exclude those gaps. A failure retains the first exclusion and suppresses paired statistics. Start a fresh collection after investigation.
 
 The [tests](test_native_capture.py) mutate receipts, exercise both filters, reject a substituted adapter and stop on an altered color hash. The short checks do not qualify the [sustained campaign](../../docs/plans/native-shadows/qualification.md#comparison-design), live event matching or production rendering. Keep historical `shadow_cost.py` reports under their original definition.
+
+### Long offscreen windows
+
+Use the [timing build](#capture-a-shelter-pair) and its `capture` array. Select counts from a separate pilot run on the fastest mode, allow headroom and freeze both counts before collection. The example is for a fast Vulkan device. For Metal omit `--vk-offscreen`, use `--device-class apple` and choose at least five comparisons. Reserve an exclusive [benchmark turn](../../docs/tools/test-hosts.md#benchmark-turns). Keep the evidence on a scratch volume outside Git.
+
+```bash
+root=$(mktemp -d)
+"${capture[@]}" --timeout 420 --out "$root/discovery" prepare --buffered --vk-offscreen \
+  --device-class discrete --a off --b hard --warmup 12000 --measure 68000 --pairs 3
+cat "$root/discovery/plan.json"
+"${capture[@]}" --timeout 420 --out "$root/results" collect --plan "$root/discovery/plan.json" \
+  --stats "$build/tests/shadows/shadow_pair_stats"
+python3 -B tools/shadows/native_capture.py replay "$root/results" --tape "$build/shelter.bin" \
+  --stats "$build/tests/shadows/shadow_pair_stats" --out "$root/recheck"
+```
+
+- **Limits.** The `openrc.shadow.cycles.v1` plan holds one cycle of 19 measured views and the repetition count. Each phase takes 1–100,000 cycles. Include the control in `(pairs + 1) × 19 × (warmup + measure) ≤ 12,000,000`. The sampler reserves 16 bytes per submission. Allow space for both arms of every pair, raw streams and a temporary statistics file.
+- **Checks.** The first warmup cycle records every pose and camera hash. On each repeat the sampler checks the same immutable frame, view, camera bytes, filter, draws and next completion. It writes subsequent intervals after the last GPU wait. Keep the entire results directory. Replay requires the original direct color audits, success records, observations and streams bound to the plan. The generic JSON reader alone cannot admit these runs.
+- **Clocks.** The per-arm `*_active_ns` fields sum preparation through GPU completion. `duration_check` applies the [minimum times and pair count](../../docs/plans/native-shadows/qualification.md#comparison-design) to every arm, including A/A. Short windows stay visible. Even a passing duration check only covers a fixed tape.
+- **Pauses.** `runs.json` counts submissions above 33.333, 50 and 100 ms. In launch order, `report.json` also reports `completion_intervals` with these thresholds and the longest gap between submissions. Measure the first interval from the first measured start and later intervals from the previous completion. The 1% low in views per second is the reciprocal of the mean of the slowest `max(1, floor(N/100))` such intervals in seconds. Physical frames, isolated GPU time and simulation rate remain unmeasured.
 
 ## Passive session comparison
 

@@ -1,5 +1,6 @@
 #include "fixture.hpp"
 #include "../../render/device/trial.hpp"
+#include "../../render/device/samples.hpp"
 #include "stik_fixture.hpp"
 #include "oracle.hpp"
 #include "math_cases.hpp"
@@ -74,6 +75,50 @@ void test_sections(const Tape& tape) {
     std::cout << "PASS " << samples << " section rays at " << outputWidth << "x" << outputHeight << '\n';
 }
 
+// Exercise the actual repeated-view guard even on CI hosts without a GPU.
+void test_buffered(const Tape& tape) {
+    using lab::Samples;
+    const std::string suffix = ","+std::string(64,'a')+","+std::string(32,'b');
+    const std::string option = "--buffered-samples-offscreen=1,1"+suffix;
+    Samples capture(option,"hard");
+    check(capture.timing() && capture.headless() && capture.repetitions()==2,"wrong buffered path");
+    capture.identify("vk","test","test","shader","lit_present",tape,"bgra8-unorm");
+    auto submit = [](Samples& samples, unsigned stamp, unsigned i, unsigned v, const Frame& frame,
+                     bool move=false, bool missing=false) {
+        lab::Trial trial(frame,i,v);
+        if (move) trial.draw.eye[0] += 1;
+        samples.begin();
+        samples.completed();
+        samples.record(stamp,i,v,frame,trial.draw.eye,0,missing ? 0 : i==12 || i==13 ? 2 : 4,
+                       i==13 ? 6 : 8);
+    };
+    unsigned stamp = 0;
+    auto cycle = [&] {
+        for (unsigned i=0; i<16; ++i)
+            for (unsigned v=0; v<(i==0 ? 2u : i==1 ? 3u : 1u); ++v)
+                submit(capture,++stamp,i,v,tape.frames[i]);
+    };
+    cycle();
+    auto rejects = [&](auto operation, std::string_view reason) {
+        try { operation(capture); }
+        catch (const std::runtime_error& error) {
+            check(error.what()==reason,"wrong buffered rejection");
+            return;
+        }
+        throw std::runtime_error("accepted a damaged repetition");
+    };
+    const auto& frame = tape.frames[0];
+    rejects([&](Samples s) { submit(s,21,0,0,frame); },"out-of-order buffered completion");
+    rejects([&](Samples s) { submit(s,20,0,0,tape.frames[1]); },"changed buffered view");
+    rejects([&](Samples s) { submit(s,20,0,0,frame,true); },"changed buffered view");
+    rejects([&](Samples s) { submit(s,20,0,0,frame,false,true); },"incomplete sample draws");
+    rejects([](Samples s) { s.end(38); },"missing buffered completion");
+    rejects([&](Samples) { Samples bad("--buffered-samples=1,100001"+suffix,"hard"); },
+            "invalid shelter cycle count");
+    cycle();
+    capture.end(stamp);
+}
+
 void test_failures(Tape tape) {
     for (auto& t : tape.frames[0].triangles) {
         if (t.id == 2) t.a.y = t.b.y = t.c.y = 0;
@@ -126,6 +171,8 @@ int main(int argc, char** argv) try {
         test_sections(tape);
     } else if (command == "hits") {
         test_hits(tape);
+    } else if (command == "buffered") {
+        test_buffered(tape);
     } else if (command == "fault") {
         test_failures(tape);
     } else if (command != "read") {

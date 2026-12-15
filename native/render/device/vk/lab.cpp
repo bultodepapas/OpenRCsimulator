@@ -379,6 +379,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool headless = capture.headless();
+    if (capture.buffered() && !headless)
+        throw std::runtime_error("buffered timing requires --buffered-samples-offscreen");
     struct End {
         bool active;
         ~End() { if (active) glfwTerminate(); }

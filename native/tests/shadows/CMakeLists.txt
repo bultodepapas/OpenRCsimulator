@@ -27,7 +27,7 @@ endif()
 set(tape "${CMAKE_BINARY_DIR}/shelter.bin")
 add_test(NAME shelter_writer COMMAND shadow_tests write "${tape}")
 set_tests_properties(shelter_writer PROPERTIES FIXTURES_SETUP shelter_tape)
-foreach(test hits round_trip fault)
+foreach(test hits round_trip fault buffered)
     add_test(NAME shelter_${test} COMMAND shadow_tests ${test} "${tape}")
     set_tests_properties(shelter_${test} PROPERTIES FIXTURES_REQUIRED shelter_tape)
 endforeach()
@@ -190,7 +190,7 @@ target_link_libraries(shadow_sectors PRIVATE shadow_core)
 add_test(NAME shadow_sectors COMMAND shadow_sectors)
 
 require_cases(display_order section_writer section_rays shelter_writer shelter_hits
-    shelter_round_trip shelter_fault shelter_admission shadow_math_admission asset_geometry
+    shelter_round_trip shelter_fault shelter_buffered shelter_admission shadow_math_admission asset_geometry
     stik_phases stik_contact stik_refinement stik_tire_edges gear_limits stik_bounds
     flight_input asset_admission shadow_handoff shadow_pair_admission shadow_mesh_admission
     shadow_mesh_limits shadow_cascades shadow_sectors)
