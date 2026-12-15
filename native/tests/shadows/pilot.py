@@ -12,6 +12,8 @@ import time
 
 from flight import require
 from incidents import outcomes
+from recover_journal import recover
+from replay_trace import identity
 
 
 def exercise(host, model, producer, xdo):
@@ -38,7 +40,10 @@ def exercise(host, model, producer, xdo):
                         return row
                 raise TimeoutError(pattern)
 
-            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-impact-trace="+str(producer)],
+            digest = identity(producer)
+            journal = host.parent/"window flight.journal"
+            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-impact-trace="+str(producer),
+                                   "--journal="+str(journal)],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, env=env) as viewer:
                 def drain():
@@ -83,6 +88,8 @@ def exercise(host, model, producer, xdo):
                     [r[2] for r in records] == expected and
                     all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
             history = outcomes(text)
+            require(recover(producer,digest,journal.read_bytes(),text)==(len(history),int(history[-1][8]),0),
+                    "installed window differs from synchronized journal")
             require("STIKC1 --final-east 1 keys-impact " in text, "wrong pilot transfer policy")
             commands = [row for row in history if row[3]=="command"]
             require([bytes.fromhex(row[-1]).decode() for row in commands]==
@@ -102,6 +109,31 @@ def exercise(host, model, producer, xdo):
                     rendered[-1][1:]==commits[-1], "submission without a matching committed endpoint")
             require("PASS " in text and "readback_bytes=0" in text and not re.search(
                 "FAIL |refused |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
+
+            # Interrupt the viewer while a held key is still being sampled.
+            # Only use bytes that were already present before termination.
+            partial = host.parent/"interrupted.journal"
+            with subprocess.Popen([host, model, "flight-off-north", "--pilot-east-impact="+str(producer),
+                                   "--journal="+str(partial)], stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.PIPE,env=env) as viewer:
+                try:
+                    window = keys("search", "--sync", "--onlyvisible", "--name", "^OpenRC Stik")
+                    deadline = time.monotonic()+8
+                    while True:
+                        keys("windowfocus",window,"key","p")
+                        time.sleep(.12)
+                        prefix = partial.read_bytes()
+                        if b" held commit " in prefix and prefix.endswith(b"\n") and \
+                                prefix.splitlines()[-1].startswith(b"STIKJ1_SYNC "):
+                            break
+                        require(viewer.poll() is None and time.monotonic()<deadline, "no sealed window flight")
+                finally:
+                    if viewer.poll() is None:
+                        viewer.kill()
+                    viewer.communicate(timeout=6)
+            count,op,tail = recover(producer,digest,prefix)
+            require(viewer.returncode<0 and partial.read_bytes().startswith(prefix) and count>op>2 and tail==0,
+                    "lost interrupted window prefix")
 
             # Keep stdout full before launch. Neither keyboard polling nor
             # teardown may wait for a reader, including after an active hold.

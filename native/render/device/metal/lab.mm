@@ -481,7 +481,8 @@ struct Host {
 };
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
-         const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot, bool recover) {
+         const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
+         bool recover, std::string_view recording) {
     const bool airborne = flightMode(mode);
     require(!audit || (airborne && !visible),"color audit requires offscreen flight");
     require(!direct || airborne,"direct output requires flight");
@@ -504,7 +505,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode.ends_with("-north"),direct,!off);
-        if (!pilot.empty()) feed->controller().start(pilot);
+        if (!pilot.empty()) feed->controller().start(pilot,recording);
         feed->next(model.emplace());
         model->receive = model->shadows;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
@@ -697,17 +698,19 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
 int main(int argc, char** argv) {
     @autoreleasepool {
         try {
-            if (argc < 3 || argc > 4) return 2;
-            std::string_view option = argc == 4 ? argv[3] : "";
+            if (argc < 3 || argc > 5) return 2;
+            std::string_view option = argc >= 4 ? argv[3] : "";
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
             const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
             const auto pilot = option.starts_with("--pilot") ? option : ""sv;
+            if (argc==5 && (pilot.empty() || !*argv[4])) return 2;
             const bool overlap = option=="--overlap";
             const bool recover = !pilot.empty() || option=="--resume-window";
             const bool audit = option=="--audit" || option=="--audit-direct";
             const bool direct = recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
-            run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",output,direct,overlap,audit,pilot,recover);
+            run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",
+                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "");
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

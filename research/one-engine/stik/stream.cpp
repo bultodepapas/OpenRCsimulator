@@ -327,9 +327,11 @@ int main(int argc, char **argv) {
 		++argv;
 	}
 	const char *recording = nullptr;
-	if (argc > 1 && std::string_view(argv[1]) == "--journal") {
+	const bool journal_only = argc>1 && std::string_view(argv[1])=="--journal-only";
+	if (journal_only || (argc>1 && std::string_view(argv[1])=="--journal")) {
 		if (!runway || argc!=4) return 2;
 		const std::string_view mode = argv[3];
+		if (journal_only && mode!="--pilot-view") return 2;
 		if (mode!="--timed-view" && !(session.keyboard && mode=="--pilot-view")) return 2;
 		recording = argv[2];
 		argc -= 2;
@@ -341,7 +343,8 @@ int main(int argc, char **argv) {
 		++argv;
 		session.incidents = std::make_unique<stik::Incidents>(session.impact);
 	}
-	if (band) std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
+	if (band && !journal_only)
+		std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
 	if (session.impact && (mode.empty() || mode=="--live")) return 2;
@@ -353,7 +356,7 @@ int main(int argc, char **argv) {
 		session.window_input = session.keyboard && mode == "--pilot-view";
 		if (session.window_input) session.view = true;
 		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
-			if (mode == "--timed-view" || (session.window_input && session.incidents)) {
+			if (mode == "--timed-view" || (session.window_input && session.incidents && !journal_only)) {
 				session.view = true;
 				session.timing.start();
 			}
@@ -368,6 +371,9 @@ int main(int argc, char **argv) {
 				std::cerr << "incomplete Stik journal\n";
 				return 1;
 			}
+			// A pilot journal alone must not depend on draining an inherited
+			// diagnostics pipe. Keep the same history limits and failure status.
+			if (journal_only) return session.incidents->complete(std::cerr) ? status : 1;
 			if (!session.incidents && session.refused > session.refusals.size())
 				std::cerr << "incomplete Stik refusal diagnostics\n";
 			for (size_t i = 0; i < session.refusals.size(); ++i)

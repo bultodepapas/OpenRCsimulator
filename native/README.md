@@ -387,13 +387,23 @@ bin="$prefix/bin"
 
 Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal waits for a verified presentation before accepting another pose. Vulkan waits for the first queued presentation and completed GPU work before arming the keyboard. It has no display timestamp.
 
-Append `-impact` to the pilot option to keep the [first wreck pose](#first-impact-transfer), for example `--pilot-east-impact-trace="$bin/stik_stream"` with recording.
+Append `-impact` to keep the [first wreck pose](#first-impact-transfer). Append `-trace` last for [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. For recovery during flight, supply `--journal=` with a fresh absolute file path. Add `-trace` explicitly to get both. With tracing enabled, save both output streams separately in files or drain them throughout shutdown. A blocked trace can prevent a clean exit. The Windows launcher suppresses telemetry on inherited stdout pipes to avoid blocking the event loop.
 
-For a bounded diagnostic append `-trace` to the pilot option, for example `--pilot-east-trace="$bin/stik_stream"`. Save stdout and stderr to separate fresh files. This adds [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. The producer rejects incomplete history. The Windows launcher uses an absolute executable path and a private pipe pair. It suppresses viewer telemetry on inherited stdout pipes to avoid a blocked event loop. Use a file for recording. The [pipe test](tests/shadows/pipe_pump.py) requires the event callback to continue during idle and partial input and rejects truncated EOF.
+```bash
+run=$(mktemp -d)
+shasum -a 256 "$bin/stik_stream" > "$run/producer.sha256"
+"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-low-north \
+  --pilot-east-impact-trace="$bin/stik_stream" --journal="$run/flight" \
+  >"$run/viewer.log" 2>"$run/owner.log"
+```
+
+Keep the diagnostic short. The owner holds 8,192 decisions (about 34 seconds of continuous flight at 240 Hz, less with extra commands) and 256 checkpoint or removal rows including launch. Overflow leaves only a prefix and fails at exit. With the journal alone a successful flight writes no routine producer diagnostics. Use the trace for timing and both history footers.
+
+Preserve the producer and its digest independently. [Recovery](../research/one-engine/stik/README.md#recover-an-interrupted-recording) checks the source history up to the last complete seal. The file excludes key dispatch times, renderer receipts and display feedback. The [launcher test](tests/shadows/pilot_recording.py) compares the actual pipe records through impact and reset with regenerated output and rejects an existing journal.
 
 Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Moving the title bar on Metal also pauses. The viewer brings an out-of-bounds window back onto the same screen. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
 
-Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It covers blocked telemetry and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
+Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It also interrupts a second installed viewer and checks the previously sealed flight prefix. Separate controls cover blocked telemetry, [idle event pumping](tests/shadows/pipe_pump.py) and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
 
 A pending frame that takes 350 ms without completing the display check pauses the pilot, even if the window continues to service events. Each retry belongs to the original frame. Once the picture returns, press P to resume. The [stall test](tests/shadows/pilot_hold.cpp) checks that a real producer stops sampling the held keys, rejects early starts and waits for a new key after recovery.
 
@@ -502,6 +512,10 @@ The optional [impact packet](../research/one-engine/stik/README.md#first-impact-
 The [impact checks](tests/shadows/impact.py) compare all committed states to the default path. Reciprocal Club dives strike the propeller at tick 415 and stop at 419. The rigid control stops at 801 with intact blades. Only the terminal packet permits compression beyond 120 mm, bounded by gear reach and altitude. The runway clips buried fragments. The rigid control uses `flight` because the north projection hides the entire nose strut at impact and fails the required depth witness.
 
 The clocked east dive joins eight selected direct submissions to the replay and the synchronized journal. The west dive compares seven complete checked and direct images including redraw, restored impact and reset. Reinstating the blades at the same pose must change the image. Both west and rigid controls also check Off. These are scripted tests. The [product director](../app/render/crash/director.gd) takes the displayed pose and the detected velocities separately. The [wreck](../app/render/crash/wreck.gd) copies moving parts and releases groups on a visual clock. Displayed-pose parity, breakup, hidden damage meshes, lamps, crash focus and physical input through presentation remain open.
+
+15 December 2026 · VQ-04b-S11 / ONE-4d. The [input digest](#regression-evidence) for the first transfer was `37cd94a9dae2d9eabc6e84856a32e594d331de1420566d0b953b0d17702e37dc`. Windows CPU passed 50/50, Debian lavapipe 124/124 at 1920×1080 with synchronization validation and Ángela M1 Metal 120/120 offscreen at 2560×1600 with API validation. The [visible window trial](#restoring-the-metal-window) predates the impact mode.
+
+Adding pilot journals gave digest `fcb1f6dc939d75f9d1436a5371421d3c8f5e1a74969105d27faed793aaacfd3e`. Windows CPU passed 51/51. The launcher replay, saturated error pipe and 257th checkpoint rejection passed on Windows, Linux and macOS. Only Xvfb exercised a window interruption. No physical presentation timing follows from these runs.
 
 ### Club weather receipts
 
