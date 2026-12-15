@@ -89,10 +89,17 @@ The [CPU controls](../../../native/tests/shadows/stik_wreck.cpp) cover rotation 
 | Soft | 321 / 1,318 | 2.60 | 94.98 |
 | Club east | 7 / 162 | 1.22 | 11.87 |
 
-- **Rigid gear#2 (9).** The origin difference grew from 11.2 mm at release (frame 3) to 102.7 mm at frame 4. Both sides reported the core. Godot also reported group 17 then group 4 on successive ticks. C++ reported both on both ticks. Velocity differed by only 0.069 m/s at frame 4. Isolate the overlap correction on ticks 7–8.
+- **Rigid gear#2 (9).** The origin difference grew from 11.2 mm at release (frame 3) to 102.7 mm at frame 4. Both sides reported the core. Godot also reported wheel#2 (17) then the propeller (4) on successive ticks. C++ detected both overlaps on both ticks. Velocity differed by only 0.069 m/s at frame 4.
 - **Soft left wing (1).** The difference at release (frame 5) was 6.7 mm and 0.0012 m/s. One frame later velocity differed by 1.33 m/s and spin by 5.74 rad/s. The origin difference reached 62.2 mm at frame 8. Both reported the core and right wing on all six ticks. Compare contact points, inertia and impulses from equal starting states at frame 5.
 
-Retain the position peaks at frame 42 on rigid group 7 and soft group 1. Recheck the earlier rotation peaks on rigid group 16 (frame 19) and soft group 13 (frame 28).
+**Rigid isolation at [`264039790`](https://github.com/bultodepapas/OpenRCsimulator/commit/2640397905d29b26cd8e7df6bb131e4cdc121e5c).** On disposable copies, compare the change in orientation across each physics step. Gear#2 turned 2.33° in C++ and 2.41° in Godot on tick 7, then 21.68° and 0.44° on tick 8. Omitting only the gear/core overlap correction on tick 8 reduced the native turn to 0.33°. The edge axis won over the face by 0.078 mm at 128 mm penetration. Neither trial below qualified a replacement.
+
+| Change to [the solver](../../../native/presentation/stik_motion.cpp) | Result over the same 43 ages |
+| --- | --- |
+| Prefer the face if an edge reduces penetration by at most 1%. | Gear rotation difference at frame 4 fell from 21.40° to 0.48°. Peak origin error grew to 1.496 m rigid and 0.729 m soft. |
+| Defer a new swept pair sharing an existing neighbour until the next tick. | Rigid mean fell to 0.187 m. Propeller ground contact disappeared through 350 ms. Godot recorded it in frame 42 and the original C++ solver in frame 41. |
+
+Next isolate how the swept gear/propeller correction on tick 7 changes the next gear/core contact. Preserve the third-box catch and propeller ground contact. Retain the position peaks at frame 42 on rigid group 7 and soft group 1. Recheck the earlier rotation peaks on rigid group 16 (frame 19) and soft group 13 (frame 28).
 
 **Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
 

@@ -32,18 +32,20 @@ For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission)
 
 ### Regression coverage for 0.3
 
-15 December 2026 · VQ-04b-S11. [Run at `28db35569`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893) for [checked shelter captures](../../../tools/shadows/README.md#capture-a-checked-shelter-pair). The [input digest](../../../native/README.md#regression-evidence) was `cd7312132fdf2bdbdd2ead5b308d0dd6a72163cd0c2c552669281857eecb2a41`.
+15 December 2026 · VQ-04b-S11. [Run at `264039790`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49626524825) for [delayed spin and contact partners](stik.md#motion-control-for-1a2). The [input digest](../../../native/README.md#regression-evidence) was `48255d61c40ad23382552e236f1f16dd202c2f39859858effcc85ecacdfde0f9`.
 
 | Configuration | Verified scope |
 | --- | --- |
-| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893/job/152819385209) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893/job/152819385026) | 56/56 Release tests and 32 strict compiler commands per host. Debian 13 CPU with GCC 13.3 passed the same counts. |
-| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe LLVM 19.1.7, Xvfb 1920×1080 | 135/135 with synchronization validation and 34 strict compiler commands. The capture test required a software adapter. |
-| Debian 13, Vulkan RTX 3060 Ti, driver 620.70.10, Xvfb 1920×1080 | 2/2 focused tests including the tape writer. The collector required a discrete adapter and identified the RTX. |
-| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 131/131 with API validation. The collector identified Apple M1 and loaded AGX driver 360.34.5. |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49626524825/job/152835731551) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49626524825/job/152835732193) | 56/56 Release tests and 32 strict compiler commands per host. |
+| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe LLVM 19.1.7, Xvfb 1920×1080 | 135/135 with synchronization validation and 34 strict compiler commands. |
+| Debian 13, Vulkan RTX 3060 Ti, driver 620.70.10, Xvfb 1920×1080 | 4/4 focused tests covering the tape writer, discrete adapter capture, breakup and moving wreck recovery. |
+| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 131/131 with API validation. |
 
-Both device builds used CMake 3.31.6 Release with the built-in producer. The [shader payload](../../../native/render/device/embed.py) before appending its identity retained SHA-256 `a96422b1c119099f135c3842217b72e76f65b5f1338ebd373d38dc4343d9cc6a` for Vulkan and `217cbceb0ed9d91109209113d29fc51268b89d914ccdfe5f20dc5dc05a4b71a4` for Metal.
+Both device builds used CMake 3.31.6 Release with the built-in producer. Both recovered the same nine receipts after late arrival, pause, redraw and restore. The [observer](../../../research/one-engine/stik/README.md#classified-impact-packet) checked three stationary and three moving streams at 43 ages each. All earlier probe fields matched byte for byte. Removing the delayed spin cap failed the CPU control. The observer rejected a self hit, a one-sided pair, an inactive partner, a pre-release hit, a cleared history flag and a short row.
 
-**0.2 controls.** The [device test](../../../tools/shadows/test_native_capture.py) checks Off, collects Hard and PCF with one A/A control followed by AB, BA, AB and rejects a changed adapter while preserving the raw output. The CPU cases reject stale completions, altered filters, poses, cameras, draw counts, warmup boundaries and invalid timing.
+**0.2 controls.** [Earlier device results and shader hashes](https://github.com/bultodepapas/OpenRCsimulator/blob/27d3b98773621f95e90bd12d38e3f90fe9ed23a4/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) accompany the [run at `28db35569`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893) for [checked shelter captures](../../../tools/shadows/README.md#capture-a-checked-shelter-pair). The [input digest](../../../native/README.md#regression-evidence) was `cd7312132fdf2bdbdd2ead5b308d0dd6a72163cd0c2c552669281857eecb2a41`.
+
+The [device test](../../../tools/shadows/test_native_capture.py) checks Off, collects Hard and PCF with one A/A control followed by AB, BA, AB and rejects a changed adapter while preserving the raw output. The CPU cases reject stale completions, altered filters, poses, cameras, draw counts, warmup boundaries and invalid timing.
 
 A separate [guide check](../../../tools/shadows/README.md#capture-a-checked-shelter-pair) used one warmup and two measured cycles per arm on AC with dynamic clocks. Each host produced 152 warmup and 304 measured views across eight processes. Recomputing from raw nanosecond boundaries reproduced the paired medians. The RTX was idle before and after the check (0% GPU, 120 MiB in use).
 
