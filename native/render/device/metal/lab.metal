@@ -236,7 +236,9 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 address.y=flightRow(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.light.z,size);
             if (!(all(address>=0) && all(address<size)))
                 return {float4(1,0,1,0),float4(1,0,1,0),float2(-1)};
-            float2 shift = (floor(address)+0.5f-address)*d.light.z/size;
+            // The screen row selects the texel. Offset its centre from the
+            // interpolated receiver used for q.z, even on an exact row tie.
+            float2 shift = (floor(address)+0.5f-q.xy*size)*d.light.z/size;
             float stored = map.read(uint2(address));
             float nu = n.x*d.light.y-n.y*d.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
