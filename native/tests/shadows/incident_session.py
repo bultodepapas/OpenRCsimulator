@@ -19,7 +19,7 @@ def main(producer, host, asset, device, option, *, policy=""):
     digest = identity(producer)
     impact = bool(policy)
     mode = [policy] if impact else []
-    terminal = {"":"STIKH3 ", "--impact":"STIKX3 ", "--breakup":"STIKD3 "}[policy]
+    terminal = {"":"STIKH3 ", "--impact":"STIKX3 ", "--breakup":"STIKD6 "}[policy]
     restore = 10 if impact else 9
     env = os.environ.copy()
     if device=="metal":

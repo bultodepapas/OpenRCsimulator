@@ -42,7 +42,7 @@ float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLay
     const auto order = plan.activationOrder(hit.visualFrame);
     WreckMesh mesh(layout,asset,plan,hit.released);
     hit.launch = std::make_unique<WreckLayout::Launch>(
-        layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,hit.contact->ground));
+        layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,*hit.contact));
     const auto& placed = hit.launch->visible;
     std::vector<Vertex> points;
     mesh.evaluate(placed,points);
@@ -114,16 +114,17 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool visual = header=="STIKV1" || header=="STIKV2" || header=="STIKV3";
+    const bool visual = header=="STIKV4" || header=="STIKV5" || header=="STIKV6";
     if (visual) header[4] = 'D';
-    const bool breakup = header=="STIKD1" || header=="STIKD2" || header=="STIKD3";
+    const bool breakup = header=="STIKD4" || header=="STIKD5" || header=="STIKD6";
+    if (breakup) require(input.gcount()<=512);
     const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
-    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD3";
+    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6";
     const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD2";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
-    require(!band || t <= 86400*240);
+    require(!band || t <= impact::clubLastTick);
     const bool flat = header != "STIKA1";
     require(!operation || flat == runway);
     require(!operation || soft == flexible);
@@ -163,7 +164,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         }
     }
     std::optional<Impact> incoming;
-    std::array<double,impact::words(true)+2> endpoint;
+    std::array<double,impact::classifiedWords(true)> endpoint;
     std::span<const double> unread;
     std::uint64_t damageTick = 0;
     if (transfer) {
@@ -191,7 +192,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             hit.fragments = field<unsigned>(row);
             hit.cursor = field<unsigned>(row);
         }
-        auto values = std::span(endpoint).first(impact::words(band)+(breakup ? 2 : 0));
+        auto values = std::span(endpoint).first(breakup ? impact::classifiedWords(band) : impact::words(band));
         require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
                 shadows::impact::unpack(std::string_view(token).substr(1),values));
         if (breakup) {
@@ -338,6 +339,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
                 auto& info = *incoming->contact;
                 info.north = real();
                 info.east = real();
+                info.massKg = real();
+                info.normalJ = real();
                 require(std::hypot(info.north-north,info.east-east)<2 &&
                         info.ground==impact::surface(info.north,info.east));
                 if (incoming->gear) require(info.north==north && info.east==east);

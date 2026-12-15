@@ -83,7 +83,7 @@ def recorded(launcher, program, root, digest, policy, packet):
 def main(launcher, program, root):
     digest = identity(program)
     recorded(launcher,program,root,digest,"impact","STIKX3")
-    recorded(launcher,program,root,digest,"breakup","STIKD3")
+    recorded(launcher,program,root,digest,"breakup","STIKD6")
     blocked(launcher,program,root,digest)
     overflow(program,root,digest)
 

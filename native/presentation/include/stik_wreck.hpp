@@ -18,7 +18,7 @@ class WreckLayout {
 public:
     static constexpr unsigned count = 18;
     static constexpr unsigned all = (1u << count)-2; // Core never detaches.
-    static constexpr char digest[] = "88b6f0ad34481ddd0f163a33781fdb65b2893f060aa85f8df7673908e3998250";
+    static constexpr char digest[] = "5110d92fa97aa4e3eb0f6254211d35135fb09d1e3e8d9f8afbcc7baba3f9fdee";
     using Transforms = std::array<WreckTransform,count>;
     using Vector = std::array<double,3>;
     struct Body {
@@ -27,15 +27,17 @@ public:
         double kg{};
         Vector center{}, velocity{}, angular{};
         Box collision;
+        double allocatedJ{};
         float lift{}; // Height correction on this body alone.
     };
     struct Launch {
         Transforms visible{};
+        double usedJ{}; // Positive kinetic energy change before ground rebound.
         std::array<Body,count> bodies{};
     };
     struct Group {
         std::string key;
-        double delay;
+        double delay, weight;
         Box bounds;
         double kg{};
         Vector moment{}; // kg m, before floors and carriage
@@ -57,7 +59,7 @@ public:
     // Velocities in body axes at the accepted aircraft CG. The visual
     // owner converts them once and keeps them out of the flight solver.
     Launch launch(const Plan&, WreckTransform model, float groundY, std::span<const unsigned> order,
-                  Coord cg, Vector velocity, Vector rates, impact::Surface) const;
+                  Coord cg, Vector velocity, Vector rates, const impact::Contact&) const;
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }
     Plan resolve(const impact::Contact&, bool broken, Coord local) const;

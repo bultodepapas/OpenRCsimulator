@@ -150,7 +150,7 @@ struct Stream {
 			const auto state = owner.snapshot();
 			const bool band = !owner.weather_digest().empty();
 			const bool transfer = impact && state.guard!=stik::Step::accepted;
-			const char *header = transfer && breakup ? (band ? "STIKD3" : soft ? "STIKD2" : "STIKD1") :
+			const char *header = transfer && breakup ? (band ? "STIKD6" : soft ? "STIKD5" : "STIKD4") :
 				transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
 				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
@@ -169,7 +169,7 @@ struct Stream {
 			// A single atomic POSIX write must fit even a 512-byte pipe.
 			// Keep the identity readable and encode the 23 or 25 runway scalars
 			// as fixed-width, most-significant-digit-first binary64 words.
-			std::array<double,shadows::impact::words(true)+2> values;
+			std::array<double,shadows::impact::classifiedWords(true)> values;
 			size_t count = 0;
 			const bool packed = !transfer && (live || replay) && runway;
 			if (packed) row << " @" << std::hex << std::setfill('0');
@@ -199,6 +199,8 @@ struct Stream {
 						hit.cursor = cursor;
 						scalar(hit.north);
 						scalar(hit.east);
+						scalar(hit.massKg);
+						scalar(hit.normalJ);
 						std::ostringstream endpoint;
 						endpoint << ' ' << hit.code() << ' ' << std::hex << state.strike_tick
 							<< " @" << shadows::impact::pack({values.data(),count}) << '\n';

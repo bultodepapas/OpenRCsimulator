@@ -47,7 +47,7 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	var wire := packets[0].split(" ")
 	if fields.size() != 8 or fields[7].length() != 896 or wire.size() != 10 or not wire[9].begins_with("@"):
 		return false
-	if wire[0] not in ["STIKD1", "STIKD2", "STIKD3"] or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
+	if wire[0] not in ["STIKD4", "STIKD5", "STIKD6"] or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
 		return false
 	var buffer := StreamPeerBuffer.new()
 	buffer.big_endian = true
@@ -63,14 +63,14 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	var rule := 0
 	if fields[3] == "5":
 		var surfaces := PackedFloat64Array()
-		if wire[0] == "STIKD3":
+		if wire[0] == "STIKD6":
 			var table := GroundSurfaces.load_table(GroundSurfaces.DEFAULT_PATH)
 			var built := GroundSurfaces.build(table.table, field) if table.ok else table
 			if not built.ok:
 				return false
 			surfaces = built.rects
 		hit = Snapshot.gear_limit(s, tick, m.landing_gear, surfaces)
-	elif wire[0] == "STIKD1":
+	elif wire[0] == "STIKD4":
 		hit = Snapshot.hull_contact(s, tick, m.crash_hull, previous)
 	else:
 		var prepared := Hull.prepare(m.crash_hull, m.mass_kg, m.inertia, {}, PackedFloat64Array(), m.get("crash_tolerance", {}))
@@ -100,14 +100,19 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		report["class"] = maxi(2, report["class"])
 	var code := int(wire[7])
 	buffer.data_array = Marshalls.base64_to_raw(wire[9].substr(1))
-	if buffer.get_size() != (272 if wire[0] == "STIKD3" else 256):
+	if buffer.get_size() != (288 if wire[0] == "STIKD6" else 272):
 		return false
 	if fields[3] == "5":
 		buffer.seek(8*(20+hit.point_index))
 		if not hit.has_compression or absf(buffer.get_double()-hit.compression_m) > 1e-10:
 			return false
-	buffer.seek(buffer.get_size()-16)
+	buffer.seek(buffer.get_size()-32)
 	var error := maxf(absf(buffer.get_double()-point[0]), absf(buffer.get_double()-point[1]))
+	var mass := buffer.get_double()
+	var energy := buffer.get_double()
+	if mass != m.mass_kg or not is_finite(energy) or absf(energy-report.normal_energy_j)>1e-9:
+		printerr("Invalid mass or energy ", mass, " ", energy, " expected ", report.normal_energy_j)
+		return false
 	if not is_finite(error) or error > 1e-10 or (code&31) != hit.point_index + (26 if fields[3]=="5" else 0) \
 			or ((code>>7)&7) != report["class"] or ((code>>10)&31) != crossing \
 			or ((code>>15)&3) != ["rough","runway","mown"].find(surface) or code>>17 != rule:
@@ -129,7 +134,6 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	report.prop_broken = int(fields[5]) != 0
 	report.mass_kg = m.mass_kg
 	report.cg_model = center
-	report.scatter_energy_fraction = 0.0
 	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.AIRCRAFT))
 	var datum := Vector2(visual.datum.model_z_le, visual.datum.model_y_thrust)
 	report.inventory_boxes = []
@@ -195,11 +199,17 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 			return false
 		var fields := rows[next].split(" ")
 		next += 1
-		if fields.size() != 24 or int(fields[0]) != i:
+		if fields.size() != (26 if i==0 else 25) or int(fields[0]) != i:
 			return false
 		for value in fields:
 			if not value.is_valid_float() or not is_finite(float(value)):
 				return false
+		if absf(float(fields[24])-wreck._groups[i].scatter_energy_j) > 1e-6:
+			printerr("Scatter share mismatch ", i, " ", fields[24], " expected ", wreck._groups[i].scatter_energy_j)
+			return false
+		if i==0 and absf(float(fields[25])-wreck.stats().scatter_energy_j) > 1e-3:
+			printerr("Scatter expenditure mismatch ", fields[25], " expected ", wreck.stats().scatter_energy_j)
+			return false
 		var origin: Vector3 = wreck._groups[i].center
 		var box: AABB = wreck._body_local_bounds(i)
 		var expected := [origin + body.center_of_mass, body.linear_velocity, body.angular_velocity,

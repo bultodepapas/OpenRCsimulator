@@ -172,13 +172,15 @@ void launchChecks(const WreckLayout& layout) {
     using Vector = WreckLayout::Vector;
     const auto rough = shadows::impact::Surface::Rough;
     constexpr double kg = 2.8786621383897963;
+    shadows::impact::Contact contact{};
+    contact.massKg = kg;
     constexpr Coord cg{0,-.004791624f,-.005607563f};
     const auto all = layout.plan(4,false);
     const auto order = all.activationOrder(42);
     check(order.size()==17,"incomplete release schedule");
     const WreckTransform roll{{},{.70710678f,0,0,.70710678f}};
     auto release = [&](const WreckLayout::Plan& plan, std::span<const unsigned> active) {
-        return layout.launch(plan,roll,-10,active,cg,{4,3,2},{1,-1,2},rough);
+        return layout.launch(plan,roll,-10,active,cg,{4,3,2},{1,-1,2},contact);
     };
     const auto initial = release(all,{}).bodies[0];
     check(std::abs(initial.kg-kg)<1e-12,"pending body lost inventory");
@@ -225,14 +227,60 @@ void launchChecks(const WreckLayout& layout) {
     const auto broken = layout.plan(4,true);
     reject([&]{ release(broken,std::array{layout.id("propeller")}); });
     reject([&]{ release(all,std::array{wing,wing}); });
-    reject([&]{ layout.launch(all,{},0,{},cg,{0,NAN,0},{},rough); });
+    reject([&]{ layout.launch(all,{},0,{},cg,{0,NAN,0},{},contact); });
     for (auto ground : {rough,shadows::impact::Surface::Runway,shadows::impact::Surface::Mown}) {
-        const auto sample = layout.launch(all,{},0,{},cg,{0,0,10},{},ground);
+        contact.ground = ground;
+        const auto sample = layout.launch(all,{},0,{},cg,{0,0,10},{},contact);
         check(std::abs(sample.bodies[0].velocity[1]-(ground==rough ? .8 : .6))<1e-9,
               "surface restitution mismatch");
     }
-    const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},rough);
+    const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},contact);
     check(fast.bodies[0].velocity[1]==5 && fast.bodies[0].angular[1]==-30,"launch caps");
+
+    // Match the horizontal slide in test_crash_breakup.gd. Each prefix
+    // must launch the same parts at the same velocities as the full order.
+    contact.level = 4;
+    contact.normalJ = 100;
+    auto slide = [&](const WreckLayout::Plan& plan, std::span<const unsigned> active) {
+        return layout.launch(plan,{},-10,active,cg,{0,14,9},{},contact);
+    };
+    const auto full = slide(all,order);
+    double along = 0, across = 0, allocated = 0;
+    for (size_t n=0; n<=order.size(); ++n) {
+        const auto prefix = slide(all,std::span(order).first(n));
+        if (n) {
+            const unsigned i = order[n-1];
+            const auto& b = prefix.bodies[i];
+            check(b.velocity==full.bodies[i].velocity && b.allocatedJ>0,"unstable scatter");
+            allocated += b.allocatedJ;
+            along += b.velocity[0]-14;
+            across += std::abs(b.velocity[2]);
+        }
+        check(prefix.usedJ<=allocated+1e-9 && !prefix.bodies[0].allocatedJ,"scatter overspend");
+    }
+    check(std::abs(allocated-12)<1e-9 && full.usedJ>0 && along>across,"scatter direction or budget");
+    contact.level = 2;
+    check(!slide(layout.plan(2,false,1u<<wing),std::array{wing}).usedJ,"C2 scatter");
+    contact.level = 3;
+    const auto one = slide(layout.plan(3,false,1u<<wing),std::array{wing});
+    check(one.bodies[wing].allocatedJ==12 && !one.bodies[aileron].allocatedJ,"carried scatter");
+    contact.level = 4;
+    contact.normalJ = 1e6;
+    contact.massKg = 2*kg;
+    const auto capped = slide(broken,broken.activationOrder(42));
+    double total = 0;
+    allocated = 0;
+    for (const auto& body : capped.bodies) {
+        total += body.kg;
+        allocated += body.allocatedJ;
+        if (body.kg) check(std::hypot(body.velocity[0]-14,body.velocity[1]+9,body.velocity[2])<=14+1e-9,
+                           "scatter speed limit");
+    }
+    check(std::abs(total-contact.massKg)<1e-12 && std::abs(allocated-600)<1e-9 &&
+          capped.usedJ>0 && capped.usedJ<allocated && !capped.bodies[layout.id("propeller")].allocatedJ,
+          "scaled mass, energy cap or absent blades");
+    contact.massKg = .1;
+    reject([&]{ slide(all,{}); }); // Unable to fund all pending section floors.
 }
 
 } // namespace

@@ -301,6 +301,8 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp) {
         for (auto v : body.angular) std::cout << ' ' << v;
         for (auto v : body.collision.low) std::cout << ' ' << v;
         for (auto v : body.collision.high) std::cout << ' ' << v;
+        std::cout << ' ' << body.allocatedJ;
+        if (!i) std::cout << ' ' << feed.impact()->launch->usedJ;
         std::cout << '\n';
     }
     require(active==(feed.impact()->released|1u));
