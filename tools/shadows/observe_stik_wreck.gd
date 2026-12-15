@@ -21,7 +21,7 @@ func _run() -> void:
 	if file == null:
 		quit(1)
 		return
-	file.store_buffer("ORCWRFX1".to_ascii_buffer())
+	file.store_buffer("ORCWRFX2".to_ascii_buffer())
 	file.store_buffer(Engine.get_version_info().hash.hex_decode())
 	for path in ["res://aircraft/ugly_stik_model.gd", "res://render/crash/wreck.gd", "res://render/crash/section_splitter.gd", get_script().resource_path]:
 		file.store_buffer(FileAccess.get_sha256(path).hex_decode())
@@ -32,12 +32,21 @@ func _run() -> void:
 		if not _observe(sample[0], sample[1], sample[2], sample[3]):
 			quit(1)
 			return
+	# Leave every body where the incumbent places it on its flat ground.
+	for sample in [[1, "", 0.0, false, Basis.IDENTITY],
+			[3, "tail", 0.4, false, Basis(Vector3.RIGHT, PI/6)],
+			[4, "", 0.4, false, Basis(Vector3.BACK, PI/2)],
+			[4, "", 0.4, true, Basis(Vector3.RIGHT, PI/2)]]:
+		if not _observe(sample[0], sample[1], sample[2], sample[3], true, sample[4]):
+			quit(1)
+			return
 	file.close()
 	print("STIK WRECK REFERENCES ", FileAccess.get_sha256(args[0]))
 	quit()
 
 
-func _observe(level: int, component: String, elapsed: float, broken: bool) -> bool:
+func _observe(level: int, component: String, elapsed: float, broken: bool,
+		grounded := false, attitude := Basis.IDENTITY) -> bool:
 	var model := Model.build()
 	Linkages.set_throttle(model.controls, 0.5)
 	var plane: Node3D = model.root
@@ -56,7 +65,7 @@ func _observe(level: int, component: String, elapsed: float, broken: bool) -> bo
 	var impact := {"class": level, "component": component, "prop_broken": broken, "seed": 61}
 	if level == 2 and component == "gear":
 		impact.contact_point_world = Vector3.UP + Vector3(0, -0.15, -0.2)
-	wreck.start(Transform3D(Basis.IDENTITY, Vector3.UP), Vector3.ZERO, Vector3.ZERO, impact)
+	wreck.start(Transform3D(attitude, Vector3.ZERO if grounded else Vector3.UP), Vector3.ZERO, Vector3.ZERO, impact)
 	if level == 1:
 		print("prepared_prop_unchanged=", copy.transform.is_equal_approx(rest),
 			" live_prop_copied=", copy.transform.is_equal_approx(model.propeller.transform))
@@ -75,9 +84,12 @@ func _observe(level: int, component: String, elapsed: float, broken: bool) -> bo
 		active |= 1 << i
 		# A different rigid placement per owner exposes misassigned triangles.
 		# No physics step occurs between these independent observations.
-		var basis := Basis(Vector3.UP, PI/2) if i % 2 else Basis.IDENTITY
-		var offset := Vector3(i, -i, 2*i) / 128.0
-		body.global_transform = Transform3D(basis, offset) * body.global_transform.translated(Vector3.DOWN)
+		if not grounded:
+			var basis := Basis(Vector3.UP, PI/2) if i % 2 else Basis.IDENTITY
+			var offset := Vector3(i, -i, 2*i) / 128.0
+			body.global_transform = Transform3D(basis, offset) * body.global_transform.translated(Vector3.DOWN)
+		elif i == 0:
+			print("placed_core_y=", wreck._twin.global_position.y)
 		for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			if not node.is_visible_in_tree():
 				continue

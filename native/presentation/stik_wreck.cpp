@@ -35,12 +35,17 @@ WreckLayout::WreckLayout(const std::filesystem::path& path) {
     }
     for (unsigned i=0; i<count; ++i) check(id(groups[i].key)==i,"duplicate wreck key");
     check(groups[0].key=="core" && in.word()==surfaces.size(),"wrong wreck installation");
+    unsigned assigned = 0;
     auto chain = [&] {
         const auto path = in.word();
         unsigned seen = 0;
         for (auto item=path; item; item>>=5) {
             const auto group = item&31u;
             check(group && group<count && !(seen&(1u<<group)),"invalid wreck member");
+            const auto ancestor = (item>>5)&31u;
+            check(!(assigned&(1u<<group)) || parent[group]==ancestor,"inconsistent wreck parent");
+            parent[group] = ancestor;
+            assigned |= 1u<<group;
             seen |= 1u<<group;
         }
         return path;
@@ -93,6 +98,7 @@ WreckLayout::Plan WreckLayout::plan(unsigned level, bool broken, unsigned select
     if (broken) selected &= ~(1u<<id("propeller"));
     Plan result;
     result.broken = broken;
+    result.parent = parent;
     for (unsigned i=0; i<count; ++i) result.bounds[i] = groups[i].bounds;
     // In Wreck._carry_attached precedence and the initial carrier box
     // matter. A just-absorbed neighbour must not extend its 30 mm reach.
@@ -223,6 +229,54 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
     }
 }
 
+static std::array<Coord,3> basis(const WreckTransform& transform) {
+    const auto [w,x,y,z] = transform.rotation;
+    check(std::abs(w*w+x*x+y*y+z*z-1)<1e-5f,"invalid wreck rotation");
+    for (float t : transform.origin) check(std::abs(t)<1e6f,"invalid wreck origin");
+    return {{{1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)},
+             {2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)},
+             {2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)}}};
+}
+
+WreckLayout::Transforms WreckLayout::Plan::place(WreckTransform model, float groundY,
+                                                std::span<const unsigned> order) const {
+    check(std::isfinite(groundY),"invalid wreck ground");
+    // Wreck.start launches the whole core before even zero-delay parts leave.
+    Box core = bounds[0];
+    for (unsigned i=1; i<count; ++i) {
+        if (carrier[i]) continue;
+        core.include(bounds[i].low);
+        core.include(bounds[i].high);
+    }
+    // Wreck._limit_ground_rebound uses the oriented collision box, including
+    // a minimum edge for thin parts. Apply its bounded lift only at release.
+    const auto vertical = basis(model)[1];
+    auto lift = [&](const Box& shape) {
+        float center = model.origin[1], extent = 0;
+        for (unsigned k=0; k<3; ++k) {
+            center += vertical[k]*(shape.high[k]+shape.low[k])*.5f;
+            extent += std::abs(vertical[k])*std::max(.035f,shape.high[k]-shape.low[k])*.5f;
+        }
+        return std::clamp(extent+.015f-(center-groundY),0.f,.35f);
+    };
+    model.origin[1] += lift(core);
+    Transforms result{};
+    result[0] = model;
+    unsigned active = 0;
+    for (unsigned i : order) {
+        check(i && i<count && (scheduled&(1u<<i)) && !(active&(1u<<i)),"invalid wreck release");
+        // The new collision body starts relative to the core. Reparenting
+        // keeps the visible member's world transform, including any lift
+        // already applied to a released wing or nose leg.
+        const auto ancestor = parent[i];
+        check(ancestor<count,"invalid wreck parent");
+        result[i] = result[(active&(1u<<ancestor)) ? ancestor : 0];
+        result[i].origin[1] += lift(bounds[i]);
+        active |= 1u<<i;
+    }
+    return result;
+}
+
 WreckMesh::Bounds WreckMesh::evaluate(const Transforms& transforms, std::vector<Vertex>& output) const {
     Bounds result;
     std::array<std::array<Coord,3>,WreckLayout::count> matrix;
@@ -236,12 +290,7 @@ WreckMesh::Bounds WreckMesh::evaluate(const Transforms& transforms, std::vector<
     };
     for (unsigned i=0; i<transforms.size(); ++i) {
         if (!(active&(1u<<i))) continue;
-        const auto [w,x,y,z] = transforms[i].rotation;
-        check(std::abs(w*w+x*x+y*y+z*z-1)<1e-5f,"invalid wreck rotation");
-        for (float t : transforms[i].origin) check(std::abs(t)<1e6f,"invalid wreck origin");
-        matrix[i] = {{{1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)},
-                      {2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)},
-                      {2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)}}};
+        matrix[i] = basis(transforms[i]);
         result[i] = local[i].transformed([&](Coord p) { return move(i,p); });
     }
     output.resize(rest.size());
