@@ -105,16 +105,35 @@ template<class F> void reject(F f) {
     throw std::runtime_error("invalid wreck accepted");
 }
 
-void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::Input* input) {
+void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::Input* input,
+         std::optional<WreckTransform> launch = {}) {
     const auto plan = layout.plan(sample.level,sample.broken,sample.selected,sample.direct,sample.contact);
     check(plan.at(sample.age)==sample.active(),"incorrect release time");
     WreckMesh mesh(layout,asset,plan,sample.active());
     check(mesh.indices.size()==3*sample.triangles() && mesh.owners.size()==mesh.surfaces.size(),"wrong triangle total");
     WreckMesh::Transforms moves;
-    for (unsigned i=1; i<moves.size(); ++i) {
-        const auto x = float(i)/128;
-        moves[i].origin = {x,-x,2*x};
-        if (i%2) moves[i].rotation = {.70710678f,0,.70710678f,0};
+    if (launch) {
+        std::vector<unsigned> order;
+        unsigned released = 0;
+        for (double age : {0.,sample.age}) {
+            const auto next = plan.at(age);
+            for (unsigned i=1; i<moves.size(); ++i)
+                if ((next&~released)&(1u<<i)) order.push_back(i);
+            released = next;
+        }
+        moves = plan.place(*launch,0,order);
+        const float expected = sample.level==1 ? .2731f : .35f;
+        check(std::abs(moves[0].origin[1]-expected)<=tolerance,"wrong core lift");
+        if (sample.level==4) {
+            const auto lower = layout.id(sample.broken ? "rudder" : "wing_left");
+            check(std::abs(moves[lower].origin[1]-.7f)<=tolerance,"wrong section lift");
+        }
+    } else {
+        for (unsigned i=1; i<moves.size(); ++i) {
+            const auto x = float(i)/128;
+            moves[i].origin = {x,-x,2*x};
+            if (i%2) moves[i].rotation = {.70710678f,0,.70710678f,0};
+        }
     }
     std::vector<Vertex> points;
     const auto boxes = mesh.evaluate(moves,points);
@@ -160,22 +179,40 @@ int main(int argc, char** argv) try {
     reject([&]{ WreckMesh mesh(layout,asset,layout.plan(4,true),prop); });
     const auto wing = layout.plan(3,false,2);
     reject([&]{ wing.at(NAN); });
+    reject([&]{ wing.place({},0,std::array{2u}); });
+    reject([&]{ wing.place({},0,std::array{1u,1u}); });
+    reject([&]{ wing.place({},NAN,{}); });
+    check(wing.place({},-1,{})[0].origin[1]==0,"lifted clear aircraft");
+    check(std::abs(wing.place({},.05f,{})[0].origin[1]-.3231f)<=tolerance,"wrong ground datum");
+    const WreckTransform rolled{{},{.70710678f,0,0,.70710678f}};
+    const auto left = layout.id("wing_left"), aileron = layout.id("aileron_left");
+    const auto destroyed = layout.plan(4,false);
+    const auto parentFirst = destroyed.place(rolled,0,std::array{left,aileron});
+    const auto childFirst = destroyed.place(rolled,0,std::array{aileron,left});
+    check(std::abs(parentFirst[aileron].origin[1]-1.05f)<=tolerance &&
+          std::abs(childFirst[aileron].origin[1]-.70f)<=tolerance,"lost release order");
     const auto contact = layout.plan(4,false,0,2,Coord{0,0,0});
     check(contact.at(0)==2 && contact.at(.019)==2 && contact.at(.35)==WreckLayout::all,"contact ordering");
-    check(wing.carrier[layout.id("aileron_left")]==layout.id("wing_left"),"lost aileron");
+    check(wing.carrier[aileron]==left,"lost aileron");
     shadows::Bytes data;
     if (argc==4) {
         std::ifstream file(argv[3],std::ios::binary|std::ios::ate);
         check(file.tellg()>156 && file.tellg()<100000000,"wrong comparison length");
         data.resize(size_t(file.tellg()));
         check(file.seekg(0).read(reinterpret_cast<char*>(data.data()),data.size()) &&
-              std::equal(data.begin(),data.begin()+8,"ORCWRFX1"),"wrong comparison");
+              std::equal(data.begin(),data.begin()+8,"ORCWRFX2"),"wrong comparison");
         // Includes the engine commit and model, wreck, splitter and observer hashes.
-        check(shadows::sha256(data)=="8720c515d8cb694ab672478f1dac91244e909e1f68a0674f33175bb664c7e4c3",
+        check(shadows::sha256(data)=="779a74b9b0b7f8cd7ff63094ebcfebaee59521df0b5cffbcbd4f85616bec95e9",
               "unreviewed Stik comparison");
     }
     detail::Input input{shadows::View(data).subspan(data.empty() ? 0 : 8+20+4*32)};
-    for (auto sample : samples) run(asset,layout,sample,argc==4 ? &input : nullptr);
+    auto* comparison = argc==4 ? &input : nullptr;
+    for (auto sample : samples) run(asset,layout,sample,comparison);
+    // Repeat the same rosters with the stock flat-ground launch placement.
+    run(asset,layout,samples[0],comparison,WreckTransform{});
+    run(asset,layout,samples[6],comparison,WreckTransform{{},{.96592583f,.25881905f,0,0}});
+    run(asset,layout,samples[10],comparison,rolled);
+    run(asset,layout,samples[11],comparison,WreckTransform{{},{.70710678f,.70710678f,0,0}});
     check(input.bytes.empty(),"unexpected extra comparison");
     return 0;
 } catch (const std::exception& e) {

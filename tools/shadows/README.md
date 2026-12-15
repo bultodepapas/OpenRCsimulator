@@ -301,7 +301,7 @@ ctest --test-dir "$work/wreck-test" -R '^(asset_admission|stik_wreck|stik_wreck_
   --output-on-failure --no-tests=error
 ```
 
-Keep only the reviewed layout alongside the neutral asset. The disposable reference records the engine commit and SHA-256 of the model, controller, splitter and observer. Review any identity or geometry change before updating the [layout](../../native/presentation/include/stik_wreck.hpp) or [comparison](../../native/tests/shadows/stik_wreck.cpp) pins. See [scope and discrepancies](../../native/README.md#wreck-groups).
+Keep only the reviewed layout alongside the neutral asset. The disposable `ORCWRFX2` reference includes twelve independent placements and four flat-ground launches. It records the engine commit and SHA-256 of the model, controller, splitter and observer. Review any identity or geometry change before updating the [layout](../../native/presentation/include/stik_wreck.hpp) or [comparison](../../native/tests/shadows/stik_wreck.cpp) pins. See [scope and discrepancies](../../native/README.md#wreck-groups).
 
 ## Stock Stik comparison export
 

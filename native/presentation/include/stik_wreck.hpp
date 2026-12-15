@@ -17,6 +17,7 @@ public:
     static constexpr unsigned count = 18;
     static constexpr unsigned all = (1u << count)-2; // Core never detaches.
     static constexpr char digest[] = "a36e01018bf071624c564a94b9638b13a170c324e531998d67be4fda15f7f899";
+    using Transforms = std::array<WreckTransform,count>;
     struct Group {
         std::string key;
         double delay;
@@ -25,10 +26,13 @@ public:
     struct Plan {
         bool broken{};
         unsigned scheduled{};
-        std::array<unsigned,count> carrier{};
+        std::array<unsigned,count> carrier{}, parent{};
         std::array<Box,count> bounds{};
         std::array<double,count> due{};
         unsigned at(double age) const;
+        // Flat-ground launch before any solver step. Supply releases in
+        // activation order, including those due immediately after impact.
+        Transforms place(WreckTransform model, float groundY, std::span<const unsigned> order) const;
     };
     explicit WreckLayout(const std::filesystem::path& path);
     unsigned id(std::string_view key) const;
@@ -47,6 +51,7 @@ private:
         std::vector<Vertex> vertices;
     };
     std::array<Group,count> groups;
+    std::array<unsigned,count> parent{};
     std::array<std::vector<Range>,137> surfaces;
     std::vector<Reveal> reveals;
 };
@@ -56,7 +61,7 @@ private:
 // stream serve all passes. A release can reveal both sides of a fracture.
 class WreckMesh {
 public:
-    using Transforms = std::array<WreckTransform,WreckLayout::count>;
+    using Transforms = WreckLayout::Transforms;
     using Bounds = std::array<Box,WreckLayout::count>;
     WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active);
     std::vector<std::uint32_t> indices;
