@@ -504,6 +504,7 @@ func _make_card(card_name: String) -> Dictionary:
 	underlay.name = "Glass"
 	underlay.show_behind_parent = true
 	card.add_child(underlay, false, Node.INTERNAL_MODE_BACK)
+	UiTheme.ensure_glass_global()
 	var material := ShaderMaterial.new()
 	material.shader = GLASS
 	material.set_shader_parameter("primary", 1.0)

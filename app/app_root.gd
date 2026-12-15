@@ -2783,6 +2783,7 @@ func _apply_presentation(config: Dictionary) -> void:
 	UiTheme.text_scale = float(config.ui_scale)
 	UiTheme.opaque_panels = bool(config.opaque_panels)
 	UiTheme.reduced_motion = bool(config.reduced_motion)
+	UiTheme.set_advanced_glass(bool(config.get("advanced_glass", DisplayPreferences.DEFAULTS.advanced_glass)))
 	if theme_changed:
 		_refresh_screen_themes(self)
 	# These settings affect presentation only, including an already paused flight.

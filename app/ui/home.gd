@@ -1515,6 +1515,9 @@ func _apply_responsive_layout() -> void:
 			_set_responsive_font(utility, UiTheme.SIZE.small)
 		else:
 			utility.remove_theme_font_size_override("font_size")
+		if utility.size.y > utility.get_combined_minimum_size().y + 1.0:
+			utility.reset_size()
+			_utility_row.queue_sort()
 	language_button.custom_minimum_size.x = maxf(200.0, language_button.get_theme_font("font").get_string_size(
 		language_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, language_button.get_theme_font_size("font_size")).x + 32.0)
 	settings_button.custom_minimum_size.x = maxf(130.0, settings_button.get_theme_font("font").get_string_size(
@@ -1638,7 +1641,8 @@ func _place_update_notice() -> void:
 ## and drop the chip, whose information stays in the entry's tooltip.
 func _place_controls_entry(in_navigation: bool) -> void:
 	var parent: Node = _navigation if in_navigation else _utility_row
-	if controls_button.get_parent() != parent:
+	var moved := controls_button.get_parent() != parent
+	if moved:
 		var had_focus := controls_button.has_focus()
 		controls_button.reparent(parent, false)
 		if parent == _utility_row:
@@ -1655,7 +1659,7 @@ func _place_controls_entry(in_navigation: bool) -> void:
 	for glyph in controls_button.get_children():
 		if glyph is Widgets.RowGlyph:
 			(glyph as Control).visible = in_navigation
-	if not in_navigation:
+	if not in_navigation and moved:
 		controls_button.remove_theme_font_size_override("font_size")
 	input_chip.visible = in_navigation
 	_link_entry_focus()

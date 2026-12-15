@@ -15344,3 +15344,9 @@ msgstr "Details im Vorbereitungsbereich"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "Automatisch übernimmt die Szenendetailstufe. Die Einstellung wird beim Laden des Vereinsgeländes wirksam."
+
+msgid "Advanced glass effect"
+msgstr "Erweiterter Glaseffekt"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "Rendert geschichtetes fluoreszierendes 3D-Glas auf Schaltflächen, Feldern und Warnungen. Auf schwächeren Geräten für einen schlichteren, weicheren Stil deaktivieren."

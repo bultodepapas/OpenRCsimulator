@@ -15371,3 +15371,9 @@ msgstr "Détail des stands"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "Le mode automatique suit le niveau de détail de la scène. Le réglage s’applique au chargement du terrain du club."
+
+msgid "Advanced glass effect"
+msgstr "Effet de verre avancé"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "Affiche un verre fluorescent 3D en couches sur les boutons, panneaux et alertes. Désactivez sur les appareils modestes pour un style plus simple et doux."

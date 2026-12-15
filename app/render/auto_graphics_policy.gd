@@ -48,6 +48,7 @@ const BASIC_SETTINGS := {
 # ladder resolves, in flight and in Home (docs/research/god-test/2026-12-04-automatic-defaults-uhd630-rtx3060ti.md).
 const LIGHTWEIGHT_SETTINGS := {
 	"scene_detail": "low", "tree_detail": "simple", "ground_detail": "simple", "mountain_rainbow": false,
+	"advanced_glass": false,
 	"shadow_distance": "near", "shadow_softness": "hard",
 	"aircraft_lighting_quality": "low", "aircraft_lighting_show_vfx": false,
 	"lens_effects": "off", "lens_rain": "off", "lens_grime": "off", "impact_effects": "off",

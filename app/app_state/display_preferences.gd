@@ -17,7 +17,7 @@ const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
 	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
 ## These settings follow a different adapter only after the player previews and keeps its recommendation.
-const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "mountain_rainbow", "dynamic_resolution_fps",
+const GPU_REVIEW_ONLY_KEYS := ["scene_detail", "tree_detail", "ground_detail", "mountain_rainbow", "advanced_glass", "dynamic_resolution_fps",
 	"shadow_softness", "aircraft_lighting_show_vfx", "lens_effects", "lens_rain", "lens_grime", "impact_effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
@@ -80,6 +80,7 @@ const DEFAULTS := {
 	"parked_detail": "auto",
 	"balloon_model": "auto",
 	"mountain_rainbow": true,
+	"advanced_glass": true,
 	"runway_meadow": "on",
 	"rc_track": "auto",
 	"shadow_quality": ShadowSettings.DEFAULTS.shadow_quality,
@@ -123,7 +124,7 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
@@ -325,6 +326,9 @@ static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gp
 	var rainbow: Variant = first_run_defaults.get("mountain_rainbow")
 	if rainbow is bool:
 		result.mountain_rainbow = rainbow
+	var glass_default: Variant = first_run_defaults.get("advanced_glass")
+	if glass_default is bool:
+		result.advanced_glass = glass_default
 	result.writable = true
 	result.note = ""
 	if not FileAccess.file_exists(file_path):
@@ -347,7 +351,7 @@ static func recommended_defaults() -> Dictionary:
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The RC circuit and parked aircraft
 ## are field layout choices and keep their terrain and collision settings when graphics defaults are restored.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "parked_detail",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_detail",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -395,7 +399,7 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 			result[key] = value
 		elif key in LENS_FILE_KEYS and _valid_lens_value(key, value):
 			result[key] = value
-		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow"] and value is bool:
+		elif key in ["aircraft_lighting_show_vfx", "mountain_rainbow", "advanced_glass"] and value is bool:
 			result[key] = value
 		elif key == "birds" and value in BIRD_LEVELS:
 			result[key] = value
@@ -446,6 +450,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
 	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
+	raw.advanced_glass = cfg.get_value("graphics", "advanced_glass", result.advanced_glass)
 	raw.parked_enabled = cfg.get_value("field", "parked_enabled", DEFAULTS.parked_enabled)
 	raw.parked_detail = cfg.get_value("graphics", "parked_detail", DEFAULTS.parked_detail)
 	raw.balloon_model = cfg.get_value("graphics", "balloon_model", DEFAULTS.balloon_model)
@@ -569,6 +574,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
+	cfg.set_value("graphics", "advanced_glass", checked.config.advanced_glass)
 	cfg.set_value("field", "parked_enabled", checked.config.parked_enabled)
 	cfg.set_value("graphics", "parked_detail", checked.config.parked_detail)
 	cfg.set_value("graphics", "balloon_model", checked.config.balloon_model)
@@ -655,6 +661,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
 	if typeof(mountain_rainbow) != TYPE_BOOL:
 		errors.append("mountain_rainbow must be boolean")
+	var advanced_glass: Variant = raw.get("advanced_glass", DEFAULTS.advanced_glass)
+	if typeof(advanced_glass) != TYPE_BOOL:
+		errors.append("advanced_glass must be boolean")
 	var parked_enabled: Variant = raw.get("parked_enabled", DEFAULTS.parked_enabled)
 	if typeof(parked_enabled) != TYPE_BOOL:
 		errors.append("parked_enabled must be boolean")
@@ -724,6 +733,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"parked_detail": parked_detail,
 		"balloon_model": balloon_model,
 		"mountain_rainbow": mountain_rainbow,
+		"advanced_glass": advanced_glass,
 		"runway_meadow": runway_meadow,
 		"rc_track": rc_track,
 		"ui_scale": float(raw.ui_scale),

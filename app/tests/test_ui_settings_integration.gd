@@ -206,6 +206,10 @@ func _run() -> void:
 	await ui.settle()
 	_check("motion policy updates without rebuilding Home's theme", UiTheme.reduced_motion
 		and app.home.theme == home_theme_before_motion)
+	settings._advanced_glass_toggle.button_pressed = false
+	await ui.settle()
+	_check("advanced glass toggles live without rebuilding Home's theme", not UiTheme.advanced_glass
+		and app.home.theme == home_theme_before_motion)
 	settings._opaque_toggle.button_pressed = true
 	await ui.settle()
 	_check("opacity still replaces themes and updates Home scrims", UiTheme.opaque_panels
@@ -214,8 +218,8 @@ func _run() -> void:
 	home_theme_before_motion = null
 	settings._revert()
 	await ui.settle()
-	_check("Revert restores translucent scrims and motion policy", not UiTheme.opaque_panels
-		and not UiTheme.reduced_motion
+	_check("Revert restores translucent scrims, motion policy and advanced glass", not UiTheme.opaque_panels
+		and not UiTheme.reduced_motion and UiTheme.advanced_glass
 		and is_equal_approx(app.home._rail_scrim.texture.gradient.get_color(0).a, 0.92))
 
 	# Choose Spanish through the live language selector; the root persists it immediately and refreshes open screens.

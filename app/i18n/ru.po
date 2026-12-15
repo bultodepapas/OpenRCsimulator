@@ -15200,3 +15200,9 @@ msgstr "Детализация зоны подготовки"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "В автоматическом режиме используется уровень детализации сцены. Настройка применяется при загрузке поля клуба."
+
+msgid "Advanced glass effect"
+msgstr "Улучшенный эффект стекла"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "Отрисовывает многослойное объёмное флуоресцентное стекло на кнопках, панелях и уведомлениях. Отключите на слабых устройствах для более простого и мягкого стиля."

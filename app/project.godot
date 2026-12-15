@@ -100,3 +100,7 @@ openrc_ground_simple={
 "type": "bool",
 "value": false
 }
+openrc_glass_simple={
+"type": "bool",
+"value": false
+}

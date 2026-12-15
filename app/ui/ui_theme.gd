@@ -55,12 +55,34 @@ const SIZE := {
 const FOCUS_WIDTH := 3
 const RADIUS := 7
 const COMPACT_FACTOR := 0.8461538462
+const GLASS_SIMPLE_GLOBAL := &"openrc_glass_simple"
 
 static var text_scale := 1.0
 static var opaque_panels := false
 static var reduced_motion := false
+static var advanced_glass := true
+static var _glass_global_registered := false
 static var compact_layout := false
 static var _icon_cache := {}
+
+
+static func ensure_glass_global() -> void:
+	if _glass_global_registered:
+		return
+	var present: bool
+	if DisplayServer.get_name() == "headless":
+		present = RenderingServer.global_shader_parameter_get_list().has(GLASS_SIMPLE_GLOBAL)
+	else:
+		present = ProjectSettings.has_setting("shader_globals/%s" % GLASS_SIMPLE_GLOBAL)
+	if not present:
+		RenderingServer.global_shader_parameter_add(GLASS_SIMPLE_GLOBAL, RenderingServer.GLOBAL_VAR_TYPE_BOOL, not advanced_glass)
+	_glass_global_registered = true
+
+
+static func set_advanced_glass(enabled: bool) -> void:
+	advanced_glass = enabled
+	ensure_glass_global()
+	RenderingServer.global_shader_parameter_set(GLASS_SIMPLE_GLOBAL, not enabled)
 
 
 static func build() -> Theme:
@@ -201,14 +223,14 @@ static func _primary_button(theme: Theme, type: String, font_size: int) -> void:
 	_button(theme, type, PRIMARY, FOCUS, 1, font_size, PRIMARY_TEXT, DISABLED_TEXT)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := theme.get_stylebox(state, type) as StyleBoxFlat
-		box.border_color = Color(GLASS_EMISSION, 0.10 if state == "pressed" else 0.12) if state != "disabled" else EDGE
+		box.border_color = Color(GLASS_EMISSION, 0.16 if state == "pressed" else 0.22) if state != "disabled" else EDGE
 		box.border_width_top = 1
 		box.border_blend = true
 		box.set_corner_radius_all(12)
 		if opaque_panels: box.bg_color.a = 1.0
 		if state != "disabled":
-			box.shadow_color = Color(GLASS_EMISSION, 0.06 if state == "hover" else 0.04)
-			box.shadow_size = 3 if state == "hover" else (1 if state == "pressed" else 2)
+			box.shadow_color = Color(GLASS_EMISSION, 0.20 if state == "hover" else (0.08 if state == "pressed" else 0.13))
+			box.shadow_size = 6 if state == "hover" else (2 if state == "pressed" else 4)
 	# Native side brackets sit inside the dark well, clear of the luminous wall and label ink.
 	var focus := theme.get_stylebox("focus", "Button").duplicate() as StyleBoxFlat
 	focus.border_color = CRYSTAL

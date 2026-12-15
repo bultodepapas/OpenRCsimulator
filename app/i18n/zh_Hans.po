@@ -14399,3 +14399,9 @@ msgstr "准备区细节"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "自动模式跟随场景细节设置。加载俱乐部场地时生效。"
+
+msgid "Advanced glass effect"
+msgstr "高级玻璃效果"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "在按钮、面板和警报上渲染分层 3D 荧光玻璃效果。在低配置设备上关闭可使用更简单柔和的样式。"

@@ -413,7 +413,7 @@ func _independent_recovery() -> void:
 		["graphics", "vsync_mode", "adaptive"], ["graphics", "msaa_3d", 4],
 		["graphics", "reconstruction", "unknown"], ["graphics", "fsr2_sharpness", 2.0],
 		["graphics", "parked_detail", "invalid"], ["field", "parked_enabled", 0],
-		["graphics", "mountain_rainbow", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
+		["graphics", "mountain_rainbow", "invalid"], ["graphics", "advanced_glass", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],
 	]
@@ -592,10 +592,12 @@ func _test_independent_field_details() -> void:
 	_check("fresh profile persists independent simple choices",
 		store.apply_gpu_defaults(true) == OK and store.config.tree_detail == "simple" and store.config.ground_detail == "simple")
 	_check("the lightweight GPU starts with the mountain rainbow unchecked", not store.config.mountain_rainbow)
+	_check("the lightweight GPU starts with advanced glass disabled", not store.config.advanced_glass)
 	var manual := store.config.duplicate()
 	manual.tree_detail = "off"
 	manual.mountain_rainbow = true
-	_check("manual tree and rainbow choices persist independently of ground detail",
+	manual.advanced_glass = true
+	_check("manual tree, rainbow and glass choices persist independently of ground detail",
 		store.save(manual) == OK and DisplayPreferences.new(PREFS).config == manual)
 	manual.ground_detail = "invalid"
 	_check("invalid ground detail is rejected without losing tree choice",
@@ -603,13 +605,16 @@ func _test_independent_field_details() -> void:
 	var older := ConfigFile.new()
 	older.load(PREFS)
 	older.erase_section_key("graphics", "mountain_rainbow")
+	older.erase_section_key("graphics", "advanced_glass")
 	older.save(PREFS)
 	for adapter: String in ["Intel(R) UHD Graphics 630", "Apple M1 (Apple7)", "NVIDIA GeForce RTX 3090"]:
 		DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run(adapter)
 		var expected := adapter != "Intel(R) UHD Graphics 630"
-		_check("missing rainbow option and Restore use the hardware default for " + adapter,
+		_check("missing rainbow and glass options and Restore use the hardware default for " + adapter,
 			DisplayPreferences.new(PREFS).config.mountain_rainbow == expected
-			and DisplayPreferences.recommended_defaults().mountain_rainbow == expected)
+			and DisplayPreferences.recommended_defaults().mountain_rainbow == expected
+			and DisplayPreferences.new(PREFS).config.advanced_glass == expected
+			and DisplayPreferences.recommended_defaults().advanced_glass == expected)
 	DisplayPreferences.first_run_defaults = previous
 
 
@@ -634,6 +639,7 @@ func _test_adapter_review() -> void:
 	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
 		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"
 		and changes.get("ground_detail") == "full" and changes.get("mountain_rainbow") == true
+		and changes.get("advanced_glass") == true
 		and not changes.has("max_fps") and not changes.has("tree_detail"))
 	var accepted := manual.merged(changes, true)
 	store.writable = false

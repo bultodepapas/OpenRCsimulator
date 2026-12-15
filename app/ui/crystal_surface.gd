@@ -28,6 +28,30 @@ var _pointer_goal := POINTER_CENTER
 var _pointer_pending := false
 var _engaged := false
 var _settled := false
+var _lazy_hooks := false
+var _last_sync_key := &""
+var _last_sync_supported := false
+var _last_sync_disabled := false
+var _last_sync_source_id := -1
+var _last_sync_corner_radius := -1.0
+
+static var _skin_cache: Dictionary = {}
+
+
+static func _border_skin(source: StyleBoxFlat) -> StyleBoxFlat:
+	var id := source.get_instance_id()
+	if _skin_cache.has(id):
+		var entry: Dictionary = _skin_cache[id]
+		if entry.source.get_ref() == source:
+			return entry.skin
+	if _skin_cache.size() >= 64:
+		for cached_id: Variant in _skin_cache.keys():
+			if (_skin_cache[cached_id] as Dictionary).source.get_ref() == null:
+				_skin_cache.erase(cached_id)
+	var skin := source.duplicate() as StyleBoxFlat
+	skin.draw_center = false
+	_skin_cache[id] = {source = weakref(source), skin = skin}
+	return skin
 
 
 static func attach(target: Control) -> void:
@@ -48,6 +72,10 @@ static func decorate(root: Node) -> void:
 		decorate(child)
 
 
+func _needs_eager_setup() -> bool:
+	return _target is PanelContainer or (_button != null and _target.theme_type_variation in PRIMARY_TYPES)
+
+
 func _ready() -> void:
 	_target = get_parent() as Control
 	_button = _target as Button
@@ -57,16 +85,80 @@ func _ready() -> void:
 	# 2026-11-26: a surface on a hidden page (another tab of Controls or Settings) is built when it first shows.
 	# Building all of them when a screen opens (221 on Controls, 84% on hidden tabs) was part of its 150–250 ms
 	# freeze; its duplicated styles keep the native margins, so the layout does not depend on it.
-	if is_visible_in_tree():
-		_setup()
+	# Secondary buttons stay identical to native StyleBoxFlat at rest, so they also defer Material/ColorRect
+	# creation until first hover/focus/press or promotion to a primary variation.
+	if _needs_eager_setup():
+		if is_visible_in_tree():
+			_setup()
+	else:
+		_connect_lazy_hooks()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and _material == null and is_node_ready() and is_visible_in_tree():
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _material == null and is_node_ready() and is_visible_in_tree() and _needs_eager_setup():
+		_disconnect_lazy_hooks()
 		_setup()
 
 
+func _connect_lazy_hooks() -> void:
+	if _lazy_hooks or _button == null:
+		return
+	_lazy_hooks = true
+	_target.mouse_entered.connect(_on_lazy_engage)
+	_target.focus_entered.connect(_on_lazy_engage)
+	_target.button_down.connect(_on_lazy_press)
+	_target.pressed.connect(_on_lazy_confirm)
+	_target.theme_changed.connect(_on_lazy_theme_changed)
+
+
+func _disconnect_lazy_hooks() -> void:
+	if not _lazy_hooks or _target == null:
+		return
+	_lazy_hooks = false
+	if _target.mouse_entered.is_connected(_on_lazy_engage): _target.mouse_entered.disconnect(_on_lazy_engage)
+	if _target.focus_entered.is_connected(_on_lazy_engage): _target.focus_entered.disconnect(_on_lazy_engage)
+	if _target.button_down.is_connected(_on_lazy_press): _target.button_down.disconnect(_on_lazy_press)
+	if _target.pressed.is_connected(_on_lazy_confirm): _target.pressed.disconnect(_on_lazy_confirm)
+	if _target.theme_changed.is_connected(_on_lazy_theme_changed): _target.theme_changed.disconnect(_on_lazy_theme_changed)
+
+
+func _materialize() -> void:
+	_disconnect_lazy_hooks()
+	if _material == null:
+		_setup()
+
+
+func _on_lazy_engage() -> void:
+	if _button != null and _button.disabled:
+		return
+	_materialize()
+	_engage()
+
+
+func _on_lazy_press() -> void:
+	if _button != null and _button.disabled:
+		return
+	_materialize()
+	_press(true)
+
+
+func _on_lazy_confirm() -> void:
+	if _button != null and _button.disabled:
+		return
+	_materialize()
+	_confirm()
+
+
+func _on_lazy_theme_changed() -> void:
+	if _needs_eager_setup():
+		if is_visible_in_tree():
+			_materialize()
+		else:
+			_disconnect_lazy_hooks()
+
+
 func _setup() -> void:
+	UiTheme.ensure_glass_global()
 	_material = ShaderMaterial.new()
 	_material.shader = GLASS
 	_glass = ColorRect.new()
@@ -93,6 +185,8 @@ func _setup() -> void:
 
 
 func _resize() -> void:
+	if _glass.size == _target.size and _uniforms.get(&"rect_size") == _target.size:
+		return
 	_glass.size = _target.size
 	_uniform(&"rect_size", _target.size)
 
@@ -125,12 +219,12 @@ func _rebuild_styles() -> void:
 			_skins.erase(key)
 			continue
 		_sources[key] = source
-		var skin := source.duplicate() as StyleBoxFlat
-		skin.draw_center = false
+		var skin := _border_skin(source)
 		_skins[key] = skin
 		_target.add_theme_stylebox_override(key, skin)
 	_target.end_bulk_theme_override()
 	_updating = false
+	_last_sync_source_id = -1
 	var was_primary := _is_primary
 	_is_primary = _button != null and _target.theme_type_variation in PRIMARY_TYPES
 	if was_primary != _is_primary:
@@ -160,15 +254,29 @@ func _sync_state(animate := true) -> void:
 	if _button != null and key == &"normal" and _target.has_focus() and _skins.has(&"hover"):
 		key = &"hover"
 	var source := _sources.get(key) as StyleBoxFlat
-	_glass.visible = source != null and supported
+	var is_disabled := _button != null and _button.disabled
+	var source_id := source.get_instance_id() if source != null else 0
+	var should_show := source != null and supported
+	var corner_radius := float(source.corner_radius_top_left) if source != null else 0.0
+	if key == _last_sync_key and supported == _last_sync_supported and is_disabled == _last_sync_disabled \
+			and source_id == _last_sync_source_id and corner_radius == _last_sync_corner_radius \
+			and _glass.visible == should_show:
+		if source != null and _base_goal == source.bg_color:
+			return
+	_last_sync_key = key
+	_last_sync_supported = supported
+	_last_sync_disabled = is_disabled
+	_last_sync_source_id = source_id
+	_last_sync_corner_radius = corner_radius
+	_glass.visible = should_show
 	if not _glass.visible:
 		_settle()
 	if source == null:
 		return
 	_fade_base(source.bg_color, animate)
-	_uniform(&"corner_radius", float(source.corner_radius_top_left))
-	_uniform(&"disabled", 1.0 if _button != null and _button.disabled else 0.0)
-	if _button != null and _button.disabled:
+	_uniform(&"corner_radius", corner_radius)
+	_uniform(&"disabled", 1.0 if is_disabled else 0.0)
+	if is_disabled:
 		_settle()
 
 
@@ -196,6 +304,15 @@ func _can_animate() -> bool:
 		and (_button == null or not _button.disabled)
 
 
+func _can_animate_advanced() -> bool:
+	return _can_animate() and UiTheme.advanced_glass
+
+
+static func _kill_tween(tween: Tween) -> void:
+	if tween != null and tween.is_valid():
+		tween.kill()
+
+
 ## Each channel has one owner; replacing it preserves its displayed value.
 func _replace_tween(previous: Tween, transition := Tween.TRANS_QUAD, ease := Tween.EASE_OUT) -> Tween:
 	if previous != null and previous.is_valid(): previous.kill()
@@ -212,12 +329,16 @@ func _engage() -> void:
 		return # Mouse entry and focus acquisition are one engagement, not two sweeps.
 	_engaged = true
 	if _button != null:
-		if _is_primary and not _button.is_hovered(): _point_to(POINTER_CENTER)
+		if _is_primary and UiTheme.advanced_glass and not _button.is_hovered(): _point_to(POINTER_CENTER)
 		_energy_tween = _replace_tween(_energy_tween)
 		_energy_tween.tween_method(_energy, float(_uniforms.get(&"energy", 0.0)), 1.0, 0.18)
 	# Panel reflections use shine only; they do not consume button energy.
-	_shine_tween = _replace_tween(_shine_tween, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-	_shine_tween.tween_method(_shine, -0.25, 1.65, 0.56)
+	if _can_animate_advanced():
+		_shine_tween = _replace_tween(_shine_tween, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_shine_tween.tween_method(_shine, -0.25, 1.65, 0.56)
+	else:
+		_kill_tween(_shine_tween)
+		_uniform(&"shine_progress", -1.0)
 
 
 func _release() -> void:
@@ -246,17 +367,21 @@ func _press(down: bool) -> void:
 		return
 	if not _is_primary:
 		return # Secondary controls already transition their native pressed color.
+	if not _can_animate_advanced():
+		_kill_tween(_press_tween)
+		_uniform(&"press_depth", 0.0)
+		return
 	_press_tween = _replace_tween(_press_tween)
 	_press_tween.tween_method(_depth, float(_uniforms.get(&"press_depth", 0.0)), 1.0 if down else 0.0, 0.08 if down else 0.14)
 
 
 func _pointer_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and _button.is_hovered():
+	if UiTheme.advanced_glass and event is InputEventMouseMotion and _button.is_hovered():
 		_point_to((event.position / _target.size.max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2.ONE))
 
 
 func _point_to(position: Vector2) -> void:
-	if not _is_primary or not _can_animate() or _pointer_goal.is_equal_approx(position):
+	if not _is_primary or not _can_animate_advanced() or _pointer_goal.is_equal_approx(position):
 		return
 	_pointer_goal = position
 	_settled = false
@@ -273,6 +398,11 @@ func _flush_pointer() -> void:
 	if not _can_animate():
 		_settle()
 		return
+	if not UiTheme.advanced_glass:
+		_kill_tween(_pointer_tween)
+		_pointer_goal = POINTER_CENTER
+		_uniform(&"pointer_uv", POINTER_CENTER)
+		return
 	var current: Vector2 = _uniforms.get(&"pointer_uv", POINTER_CENTER)
 	if current.is_equal_approx(_pointer_goal):
 		if _pointer_tween != null and _pointer_tween.is_valid(): _pointer_tween.kill()
@@ -284,6 +414,12 @@ func _flush_pointer() -> void:
 func _pointer(value: Vector2) -> void:
 	if not _can_animate():
 		_settle()
+		return
+	if not UiTheme.advanced_glass:
+		_kill_tween(_pointer_tween)
+		_pointer_pending = false
+		_pointer_goal = POINTER_CENTER
+		_uniform(&"pointer_uv", POINTER_CENTER)
 		return
 	_uniform(&"pointer_uv", value)
 
@@ -317,12 +453,20 @@ func _shine(value: float) -> void:
 	if not _can_animate():
 		_settle()
 		return
+	if not UiTheme.advanced_glass:
+		_kill_tween(_shine_tween)
+		_uniform(&"shine_progress", -1.0)
+		return
 	_uniform(&"shine_progress", value)
 
 
 func _depth(value: float) -> void:
 	if not _can_animate():
 		_settle()
+		return
+	if not UiTheme.advanced_glass:
+		_kill_tween(_press_tween)
+		_uniform(&"press_depth", 0.0)
 		return
 	_uniform(&"press_depth", value)
 
@@ -338,8 +482,12 @@ func _settle() -> void:
 	if _settled:
 		return
 	_settled = true
-	for tween in [_energy_tween, _shine_tween, _press_tween, _color_tween, _pointer_tween, _confirm_tween]:
-		if tween != null and tween.is_valid(): tween.kill()
+	_kill_tween(_energy_tween)
+	_kill_tween(_shine_tween)
+	_kill_tween(_press_tween)
+	_kill_tween(_color_tween)
+	_kill_tween(_pointer_tween)
+	_kill_tween(_confirm_tween)
 	_engaged = false
 	_pointer_pending = false
 	_pointer_goal = POINTER_CENTER
@@ -352,4 +500,5 @@ func _settle() -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_lazy_hooks()
 	_settle()

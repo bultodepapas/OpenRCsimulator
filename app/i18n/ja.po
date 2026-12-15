@@ -14450,3 +14450,9 @@ msgstr "ピットの詳細度"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "自動ではシーンの詳細度に従います。クラブ飛行場の読み込み時に適用されます。"
+
+msgid "Advanced glass effect"
+msgstr "高度なガラス効果"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "ボタン、パネル、警告に立体的な多層蛍光ガラスを描画します。低スペック環境ではオフにすると、よりシンプルで柔らかな表示になります。"

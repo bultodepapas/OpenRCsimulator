@@ -173,6 +173,7 @@ var _graphics_restart_button: Button
 var _scale_picker: OptionButton
 var _opaque_toggle: CheckButton
 var _motion_toggle: CheckButton
+var _advanced_glass_toggle: CheckButton
 var _language_picker: OptionButton
 var _category_buttons: Array[Button] = []
 var _categories: GridContainer
@@ -334,6 +335,7 @@ func _build() -> void:
 		_pages.append(category)
 	var display_page := _pages[0]
 	var interface_page := _pages[1]
+	interface_page.add_theme_constant_override("separation", 10)
 	var sound_page := _pages[2]
 	var graphics_page := _pages[3]
 	graphics_page.add_theme_constant_override("separation", 6)
@@ -629,6 +631,13 @@ func _build() -> void:
 	_set_localized_tooltip(_motion_toggle, "Reduce interface motion")
 	_motion_toggle.toggled.connect(_motion_toggled)
 	_add_row(interface_page, "Reduce interface motion", _motion_toggle)
+
+	_advanced_glass_toggle = CheckButton.new()
+	_advanced_glass_toggle.name = "AdvancedGlass"
+	_advanced_glass_toggle.theme_type_variation = "SettingsToggle"
+	_set_localized_tooltip(_advanced_glass_toggle, "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style.")
+	_advanced_glass_toggle.toggled.connect(_advanced_glass_toggled)
+	_add_row(interface_page, "Advanced glass effect", _advanced_glass_toggle)
 	_lighting_flashes_toggle = CheckButton.new()
 	_lighting_flashes_toggle.name = "AircraftLightingReducedFlashes"
 	_lighting_flashes_toggle.theme_type_variation = "SettingsToggle"
@@ -1547,6 +1556,11 @@ func _motion_toggled(enabled: bool) -> void:
 	_on_presentation_option_changed()
 
 
+func _advanced_glass_toggled(enabled: bool) -> void:
+	_draft.advanced_glass = enabled
+	_on_presentation_option_changed()
+
+
 func _language_selected(index: int) -> void:
 	var selected := str(_language_picker.get_item_metadata(index))
 	if selected == _language:
@@ -1756,6 +1770,7 @@ func _sync_controls() -> void:
 	_select_metadata(_scale_picker, _draft.ui_scale)
 	_opaque_toggle.set_pressed_no_signal(bool(_draft.opaque_panels))
 	_motion_toggle.set_pressed_no_signal(bool(_draft.reduced_motion))
+	_advanced_glass_toggle.set_pressed_no_signal(bool(_draft.get("advanced_glass", DisplayPreferences.DEFAULTS.advanced_glass)))
 	_select_metadata(_language_picker, _language)
 	_volume_slider.set_value_no_signal(float(_draft.menu_volume))
 	_master_slider.set_value_no_signal(float(_draft.get("master_volume", 1.0)))

@@ -62,6 +62,7 @@ func _run() -> void:
 	# Alpha is checked over white AND black; the native check samples actual pixels.
 	var brightest := Color(0.10, 0.30, 0.10, UiTheme.PRIMARY.normal.a)
 	_check("light text meets 4.5:1 at the brightest translucent glass interior", UiTheme.contrast(UiTheme.PRIMARY_TEXT, brightest) >= 4.5)
+	var adv_rim := Color.BLACK
 	if DisplayServer.get_name() != "headless":
 		# Read the actual shader result against the most demanding bright backdrop.
 		# Hide glyphs only for sampling, keeping native surface geometry and styles.
@@ -79,6 +80,7 @@ func _run() -> void:
 		var origin := Vector2i(button.get_global_rect().position)
 		var center := rendered.get_pixelv(origin + Vector2i(160, 28))
 		var rim := rendered.get_pixelv(origin + Vector2i(160, 2))
+		adv_rim = rim
 		_check("rendered glass center keeps light text readable over white", UiTheme.contrast(UiTheme.PRIMARY_TEXT, center) >= 4.5)
 		var worst_contrast := INF
 		for x in range(14, 307, 12):
@@ -90,6 +92,16 @@ func _run() -> void:
 			UiTheme.contrast(focus_color, rendered.get_pixelv(origin + Vector2i(10, 28))) >= 3.0
 			and UiTheme.contrast(focus_color, rendered.get_pixelv(origin + Vector2i(309, 28))) >= 3.0)
 		_check("rendered green fluorescence is concentrated at the lip", rim.g > center.g + 0.15 and rim.g > rim.r * 1.4)
+		UiTheme.set_advanced_glass(false)
+		await RenderingServer.frame_post_draw
+		var simple_img := root.get_texture().get_image()
+		var simple_center := simple_img.get_pixelv(origin + Vector2i(160, 28))
+		var simple_rim := simple_img.get_pixelv(origin + Vector2i(160, 2))
+		_check("simple glass mode keeps light text and focus readable with softer rim",
+			UiTheme.contrast(UiTheme.PRIMARY_TEXT, simple_center) >= 4.5
+			and UiTheme.contrast(focus_color, simple_img.get_pixelv(origin + Vector2i(10, 28))) >= 3.0
+			and simple_rim.g < adv_rim.g)
+		UiTheme.set_advanced_glass(true)
 		button.text = "Continue"
 		backdrop.queue_free()
 	button.grab_focus()
@@ -133,8 +145,31 @@ func _run() -> void:
 	button.add_theme_stylebox_override("normal", custom)
 	await process_frame
 	_check("a screen-specific style override is preserved", button.get_theme_stylebox("normal") == custom)
+	var button2 := Widgets.button("Another", "PrimaryButton")
+	screen.add_child(button2)
+	await process_frame
+	var effect2 := button2.get_node("CrystalSurface")
+	var theme_normal := screen.theme.get_stylebox("normal", "PrimaryButton") as StyleBoxFlat
+	_check("multiple decorated buttons share the cached border skin without mutating theme",
+		effect._skins[&"hover"] == effect2._skins[&"hover"] and theme_normal.draw_center)
 	UiTheme.reduced_motion = false
 	UiTheme.opaque_panels = false
+	button2.grab_focus()
+	effect2._point_to(Vector2(0.8, 0.2))
+	await process_frame
+	effect2._press(true)
+	UiTheme.set_advanced_glass(false)
+	effect2._shine_tween.custom_step(0.016)
+	effect2._pointer_tween.custom_step(0.016)
+	effect2._press_tween.custom_step(0.016)
+	_check("disabling advanced glass settles shine, pointer and press without theme rebuild",
+		not effect2._shine_tween.is_running() and effect2._material.get_shader_parameter("shine_progress") == -1.0
+		and effect2._material.get_shader_parameter("pointer_uv") == Vector2(0.5, 0.5)
+		and effect2._material.get_shader_parameter("press_depth") == 0.0)
+	button2.release_focus()
+	button2.grab_focus()
+	_check("simple glass mode skips shine sweep allocation on engage", not effect2._shine_tween.is_running())
+	UiTheme.set_advanced_glass(true)
 	screen.queue_free()
 	await process_frame
 	await process_frame
@@ -295,6 +330,19 @@ func _interaction_checks() -> void:
 	page.visible = false
 	later_effect._settle()
 	_check("a built surface settles while hidden", not later_effect._engaged)
+	var idle_secondary := Widgets.button("Idle secondary", "HomeAction")
+	idle_secondary.position = Vector2(50, 220)
+	idle_secondary.size = Vector2(260, 48)
+	screen.add_child(idle_secondary)
+	await process_frame
+	var idle_effect: Node = idle_secondary.get_node_or_null("CrystalSurface")
+	_check("idle visible secondary buttons skip ShaderMaterial and ColorRect allocation",
+		idle_effect != null and idle_effect._material == null and idle_effect._glass == null)
+	idle_secondary.grab_focus()
+	await process_frame
+	_check("focusing an idle secondary button materializes its glass and engages feedback",
+		idle_effect._material != null and idle_effect._glass != null and idle_effect._engaged
+		and idle_effect._material.get_shader_parameter("primary") == -1.0)
 	screen.queue_free()
 	await driver.settle()
 	UiInput.isolate_joypads()

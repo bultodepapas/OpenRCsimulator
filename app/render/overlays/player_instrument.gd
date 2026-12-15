@@ -233,6 +233,7 @@ func _build_glass() -> void:
 	underlay.name = "HudCrystalSurface"
 	underlay.show_behind_parent = true
 	add_child(underlay, false, Node.INTERNAL_MODE_BACK)
+	UiTheme.ensure_glass_global()
 	_glass_material = ShaderMaterial.new()
 	_glass_material.shader = GLASS
 	_glass_material.set_shader_parameter("primary", 0.0)

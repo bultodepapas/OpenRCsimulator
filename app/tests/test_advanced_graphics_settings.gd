@@ -80,6 +80,9 @@ func _run() -> void:
 		and not settings._resolution_picker.disabled)
 	if DisplayServer.get_name() != "headless":
 		_check("fullscreen timeout restores native mode and size", root.mode == Window.MODE_WINDOWED and root.size == initial_size and root.position == initial_position)
+	var glass_toggle := settings.find_child("AdvancedGlass", true, false) as CheckButton
+	_check("advanced glass is enabled on a new profile", glass_toggle != null and glass_toggle.button_pressed and UiTheme.advanced_glass)
+	glass_toggle.button_pressed = false
 	settings._show_category(3)
 	var rainbow: CheckButton = settings.find_child("MountainRainbow", true, false)
 	_check("mountain rainbows are enabled on a new profile", rainbow.button_pressed and FieldDetail.mountain_rainbow)
@@ -177,6 +180,7 @@ func _run() -> void:
 		pit_detail.get_selected_metadata() == "auto" and not parked_toggle.button_pressed and not FieldDetail.parked_enabled())
 	_check("graphics defaults restore Reflex On", DisplayPreferences.load_from(PREFS + ".display").nvidia_reflex == "on")
 	_check("graphics defaults restore the mountain rainbow", rainbow.button_pressed and FieldDetail.mountain_rainbow)
+	_check("graphics defaults restore advanced glass", glass_toggle.button_pressed and UiTheme.advanced_glass)
 	_check("restoring graphics defaults returns the balloon to Automatic",
 		balloon_picker.get_selected_metadata() == "auto" and FieldDetail.balloon_model("low") == "off"
 		and FieldDetail.balloon_model("high") == "detailed" and DisplayPreferences.load_from(PREFS + ".display").balloon_model == "auto")

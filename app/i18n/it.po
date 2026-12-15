@@ -15226,3 +15226,9 @@ msgstr "Dettaglio dei box"
 
 msgid "Automatic follows Scene detail. Applies when the Club field loads."
 msgstr "La modalità automatica segue il livello di dettaglio della scena. La modifica si applica al caricamento del campo del club."
+
+msgid "Advanced glass effect"
+msgstr "Effetto vetro avanzato"
+
+msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
+msgstr "Renderizza vetro fluorescente 3D a strati su pulsanti, pannelli e avvisi. Disattiva sui dispositivi di fascia bassa per uno stile più semplice e morbido."
