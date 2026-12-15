@@ -1,5 +1,6 @@
 """Exercise delayed Stik releases, including missed draws and branch changes."""
 import base64
+import math
 from pathlib import Path
 import struct
 import subprocess
@@ -18,6 +19,22 @@ from window_pair import metal, render
 # Visible groups sampled from Wreck._process at 120 Hz on the runway C4 pair.
 MASKS = [8,8,8,131864,230168,230174,236318,237342,237406,245758]+[262142]*33
 STEP = "1 step 0 -0.29 0 0.2\n"
+
+
+def contact_control(samples, frame, group, reference, ground):
+    # Godot 4.8 beta 2, compare_impact.gd at 240 Hz. Guard the first
+    # divergent rotations and ground roster through 350 ms independently.
+    def rows(age):
+        return (line.split() for line in samples[age][1].splitlines())
+
+    bodies = {int(row[0]): row for row in rows(frame)}
+    q = tuple(map(float, bodies[group][28:32]))
+    norm = math.hypot(*q)
+    require(len(q)==4 and abs(norm-1)<1e-5, "invalid motion quaternion")
+    cosine = abs(sum(x*y for x,y in zip(q,reference)))/(norm*math.hypot(*reference))
+    require(cosine>=math.cos(math.radians(1)), f"group {group} drift exceeded two degrees at frame {frame}")
+    hits = {int(row[0]) for row in rows(-1) if row[33]=="1"}
+    require(hits==ground, f"wrong ground contacts at 350 ms: {hits}")
 
 
 def scripted(program):
@@ -152,9 +169,12 @@ def cpu(program, reader, asset):
         samples = measure(poses,launch)
         require(len(samples)==43 and all(f" released={mask} visual_frame={i} " in header+" "
                 for i,((header,_),mask) in enumerate(zip(samples,masks))), "soft release divergence")
+        if profile=="--soft":
+            contact_control(samples,8,1,(.51555747,-.85539114,-.03365094,-.03707020),{4})
 
     dense = measure(steps)
     require(len(dense)==len(MASKS) and len(restored)==958, "missing release")
+    contact_control(dense,4,9,(.63197803,-.77407867,-.02569282,-.02731176),{3,4})
     for frame,(header,boxes) in enumerate(dense):
         require(header.endswith(f"released={MASKS[frame]} visual_frame={frame}") and
                 len(boxes.splitlines())==bin(MASKS[frame]).count("1")+1, "wrong release group")
@@ -182,6 +202,7 @@ def cpu(program, reader, asset):
     for line in poses[-1].splitlines():
         values = list(map(float,line.split()))
         require(not any(values[12:18]) and values[3]>=-.002, "wreck did not settle above the ground")
+        require(not any(values[34:36]), "sleeping wreck replayed an earlier contact")
     # A carried member's visible mesh can touch the floor before its own
     # collision box. At rest this regression was no longer visible.
     falling = [s for s in wire if s.startswith("STIKV") and s.split()[6] in ("s76","r124")]

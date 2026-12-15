@@ -275,6 +275,7 @@ void cameraOnly(const char* path) {
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
 void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std::string_view mode) {
     require(feed.impact() && feed.impact()->contact && feed.impact()->launch);
+    if (mode!="--measure") require(feed.impact()->launch->frame==feed.impact()->visualFrame);
     std::array<Box,WreckLayout::count> boxes;
     std::array<unsigned,WreckLayout::count> counts{};
     for (const auto& range : model.surfaces) {

@@ -455,6 +455,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         if (update && (motion ? frame==wreck->visualFrame || wreck->launch->sleeping :
                                   incoming->released==wreck->released)) {
             // No body has moved or changed ownership in this interval.
+            // The final contact window still expires on a sleeping advance.
+            if (motion) WreckLayout::advance(*wreck->launch,plan,-float(altitude),hit.ground,frame);
             request = id;
             wreck->visualFrame = frame;
             redraw = true;
