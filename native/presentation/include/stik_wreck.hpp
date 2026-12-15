@@ -12,6 +12,7 @@ struct WreckTransform {
     Coord origin{};
     std::array<Coord,3> basis() const;
     std::array<float,4> rotation{1,0,0,0}; // Unit quaternion, wxyz.
+    bool operator==(const WreckTransform&) const = default;
 };
 
 class WreckLayout {
@@ -30,11 +31,13 @@ public:
         WreckTransform pose; // Collider model origin, independent of reparented visuals.
         double allocatedJ{};
         float lift{}; // Height correction on this body alone.
+        bool operator==(const Body&) const = default;
     };
     struct Launch {
         struct Section {
             double kg{}, allocatedJ{};
             Vector moment{};
+            bool operator==(const Section&) const = default;
         };
         Transforms visible{};
         double usedJ{}; // Positive kinetic energy change before ground rebound.
@@ -50,6 +53,7 @@ public:
         Transforms resting{};
         unsigned quietTicks{};
         bool sleeping{};
+        bool operator==(const Launch&) const = default;
         // Advance the visual bodies only. One tick is 1/240 s.
         void step(float groundY, impact::Surface surface);
     };

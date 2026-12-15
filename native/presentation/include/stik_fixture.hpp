@@ -20,6 +20,7 @@ struct Fixture {
     struct Map {
         Coord origin{};
         float metres = 1;
+        bool operator==(const Map&) const = default;
     } map, previousMap;
     struct Club {
         double north{}, east{};

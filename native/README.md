@@ -602,6 +602,20 @@ After the release window and a ground contact, the wreck sleeps together if all 
 
 Keep previous and current caster bounds in the impact frame. Centre and scale the diagnostic view around the complete wreck and apply the same mapping to colour, depth and the Club ground with shadows on or off. This framing can change between draws. The [moving comparison](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) measures differences from Godot. Terrain, changing fuel mass, the interpolated handoff and the final camera remain open.
 
+#### Live moving recovery
+
+Run `ctest --test-dir "$build" -V -R '_moving_session$' --no-tests=error` with the built-in producer and [device tests](#device-test-coverage). The [live test](tests/shadows/moving_session.py) keeps the clocked producer and viewer running together. It drops the impact and early releases. After at least 42 visual frames it pauses, saves and sends the full wreck on redraw. It resumes to at least frame 120, pauses again, resets, restores the saved wreck, redraws and resets. The producer journal and replay cover all 805 operations. Seven selected records reach the viewer.
+
+The [C++ reader](tests/shadows/flight_input.cpp) checks that the full roster, vertices, indices, local bounds, view mapping and moving body state return on restore. It injects the earlier branch after both reset and restore. Only the held redraw can reuse depth. A separate image check replays the selected records. Metal compares complete offscreen image hashes. Linux compares settled Xvfb samples, which can miss a delayed presentation. Windows checks direct draw receipts only. None of these checks observes panel output.
+
+For a separate Metal display check, keep the desktop unlocked and the window unobstructed. Use a Retina device build on a 2× display. The [display observer](tests/shadows/window_resume.py) requires seven ordered presentation callbacks. Image inspection still runs separately.
+
+```bash
+python3 -B native/tests/shadows/moving_session.py "$build/stik_stream" \
+  "$build/render/device/metal/shadow_lab" native/assets/stik.asset metal --resume-window \
+  "$build/tests/shadows/shadow_flight_input"
+```
+
 ### Club weather receipts
 
 Use the [crosswind producer](../research/one-engine/stik/README.md#club-crosswind-finals) with `flight-low-north`. STIKW1 fixes the v3 field, epoch zero and 240 Hz rate on initialization. Reject an unknown digest, epoch, rate or later switch of profile. STIKH3 carries terminal status. Preserve the strike and recovery rules of STIKS1. The diagnostic view covers positive heights through 80 m. A higher pose ends the viewer with an explicit altitude diagnostic, even if the weather field still permits flight.

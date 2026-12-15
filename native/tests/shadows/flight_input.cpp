@@ -40,15 +40,21 @@ void reject(FlightInput& feed, Fixture& model, const std::string& text) {
     const auto original = model.frames;
     const auto current = model.current, previous = model.previous;
     const auto indices = model.indices;
+    const auto surfaces = model.surfaces;
+    const auto map = model.map, previousMap = model.previousMap;
     const auto altitude = model.altitude;
     std::ostringstream before, after;
     feed.report(before, 1);
     bool rejected = false;
-    try { deliver(feed,model,text); }
+    // Only a rejection from the reader counts. An assertion in deliver()
+    // after an incorrectly accepted packet must never satisfy this check.
+    std::istringstream row(text);
+    try { feed.next(row,model,std::cout); }
     catch (const std::runtime_error&) { rejected = true; }
     feed.report(after, 1);
     require(rejected && model.current==current && model.previous==previous &&
-            original == model.frames && indices == model.indices &&
+            original == model.frames && indices == model.indices && surfaces==model.surfaces &&
+            map==model.map && previousMap==model.previousMap &&
             altitude == model.altitude && before.str() == after.str());
 }
 
@@ -324,6 +330,58 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
     require(active==(feed.impact()->released|1u));
 }
 
+// The checkpoint holds a fully released rigid wreck. Compare the actual
+// submitted geometry, independently of whether a different pose looks similar.
+void recovery(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    auto next = [&] {
+        std::string row;
+        require(bool(std::getline(std::cin,row)));
+        require(deliver(feed,model,row+"\n"));
+        return row+"\n";
+    };
+    auto samePose = [&](const Fixture& saved) {
+        require(model.frames==saved.frames && model.indices==saved.indices && model.current==saved.current &&
+                model.map==saved.map && model.altitude==saved.altitude && model.surfaces==saved.surfaces);
+    };
+    next();
+    const Fixture initial = model;
+    next();
+    require(feed.impact() && feed.impact()->launch && feed.impact()->released==WreckLayout::all && feed.rebuildMesh());
+    const auto launch = *feed.impact()->launch;
+    const Fixture saved = model;
+    const auto owners = feed.impact()->current;
+    const auto age = feed.impact()->visualFrame;
+    const auto later = next();
+    require(feed.impact() && feed.impact()->visualFrame>age && !feed.reusesPose() && !feed.rebuildMesh() &&
+            model.frames!=saved.frames && feed.impact()->previous==owners && feed.impact()->current!=owners &&
+            model.previousMap==saved.map);
+    next();
+    require(!feed.impact() && feed.rebuildMesh());
+    reject(feed,model,later);
+    require(!feed.impact() && feed.rebuildMesh());
+    samePose(initial);
+    auto restored = [&] {
+        samePose(saved);
+        require(feed.impact() && !feed.impact()->cursor && feed.impact()->visualFrame==age &&
+                feed.impact()->current==owners && feed.impact()->previous==WreckMesh::Bounds{} &&
+                feed.impact()->launch && *feed.impact()->launch==launch);
+    };
+    next();
+    restored();
+    reject(feed,model,later);
+    require(feed.rebuildMesh());
+    restored();
+    next();
+    require(feed.reusesPose() && !feed.rebuildMesh());
+    restored();
+    next();
+    require(!feed.impact() && feed.rebuildMesh() && std::cin.peek()==std::char_traits<char>::eof());
+    samePose(initial);
+    std::cout << "PASS recovered geometry and rejected stale poses at visual frame " << age << '\n';
+}
+
 void breakup(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -373,6 +431,10 @@ int main(int argc, char** argv) try {
             if (++stamp>1) measure(feed,model,stamp,mode);
         }
         require(stamp>=2);
+        return 0;
+    }
+    if (mode=="--recovery") {
+        recovery(argv[1]);
         return 0;
     }
     if (mode=="--breakup") {
