@@ -44,6 +44,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Compare two performance-tour suites as Markdown tables | [`tour_compact.py`](../../tools/godtest/README.md#compact-tour-summaries): compact per-case JSON from retained suites, then `compare`. |
 | Find frame drops, slow loads or the first fault in a retained God Test run | [`godtest diagnose`](../../tools/godtest/README.md#diagnose-a-saved-run): ranked callback-budget overruns per phase, pace, loading, Home growth and faults with next experiments; no engine needed. |
 | Repeatable Ugly Stik, jet and Corsair runway/menu FPS and stutter campaign on MacBook, Linux GPU and Windows | [Three-aircraft performance tour](../../tools/godtest/PERFORMANCE_TOUR.md); `performance-tour --dry-run`, continuous frame watch, CPU/GPU capability evidence and independently rebuilt reports. |
+| Ray-tracing builds, device probes or offline cost checks | [Patched engine and research build](../../tools/graphics/raytracing/README.md) · [Guarded GPU fixtures](../../research/performance/raytracing/README.md#guarded-runner) · [Realism measurements](../../research/performance/raytracing/realism/README.md) |
 | High profile or Windows NVIDIA package | [Graphics modes](../../tools/graphics/README.md); [NVIDIA build/launch](../../tools/graphics/native/README.md). |
 
 ### Running-app diagnostics
