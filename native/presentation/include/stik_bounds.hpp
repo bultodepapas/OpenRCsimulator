@@ -63,7 +63,7 @@ struct SurfaceExtent {
 };
 
 // Indexed by installation ordinal, never compacted when blades change.
-using PoseBounds = std::array<SurfaceExtent,137>;
+using PoseBounds = std::array<SurfaceExtent,137+15>; // Include the impact reveals.
 
 inline Box endpoints(const SurfaceExtent& old, const SurfaceExtent& current) {
     Box result = old.box;

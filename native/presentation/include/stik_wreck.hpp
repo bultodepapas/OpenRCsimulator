@@ -1,5 +1,6 @@
 #pragma once
 #include "stik_asset.hpp"
+#include "stik_impact.hpp"
 #include <string>
 #include <string_view>
 
@@ -37,6 +38,7 @@ public:
     explicit WreckLayout(const std::filesystem::path& path);
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }
+    Plan resolve(const impact::Contact&, bool broken, Coord local) const;
     // The session selects the struck sections. Resolve carriage once,
     // before activation, including when only some releases have fired.
     Plan plan(unsigned level, bool broken, unsigned selected = 0, unsigned direct = 0,
@@ -66,7 +68,6 @@ public:
     WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active);
     std::vector<std::uint32_t> indices;
     std::vector<Surface> surfaces;
-    std::vector<unsigned> owners; // One effective rigid body per draw range.
     Bounds evaluate(const Transforms&, std::vector<Vertex>& output) const;
 private:
     std::vector<Vertex> rest;

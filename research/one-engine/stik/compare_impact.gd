@@ -1,0 +1,198 @@
+extends SceneTree
+
+## Compare an accepted pair of states, never supply a pose to the producer.
+const Aircraft := preload("res://physics/aircraft_data.gd")
+const Scenarios := preload("res://sim/scenarios.gd")
+const Field := preload("res://data/field_loader.gd")
+const GroundSurfaces := preload("res://physics/ground_surfaces.gd")
+const Linkages := preload("res://aircraft/ugly_stik_controls.gd")
+const Snapshot := preload("res://physics/impact_snapshot.gd")
+const Effective := preload("res://physics/effective_mass.gd")
+const Hull := preload("res://physics/hull_contact.gd")
+const M := preload("res://physics/math3d.gd")
+const Severity := preload("res://render/crash/severity.gd")
+const Director := preload("res://render/crash/director.gd")
+const Frames := preload("res://render/frames.gd")
+const Model := preload("res://aircraft/ugly_stik_model.gd")
+const Wreck := preload("res://render/crash/wreck.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var data := Aircraft.load_file(Scenarios.AIRCRAFT)
+	var club := Field.load_from()
+	if args.size() != 4 or not data.ok or not club.ok or not _compare(data.model, club.field, args[0], args[1], args[2], args[3]):
+		quit(1)
+		return
+	quit()
+
+
+func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: String, receipt_path: String, bounds_path: String) -> bool:
+	var line := ""
+	for row in FileAccess.get_file_as_string(log_path).split("\n"):
+		if row.begins_with("STIKSTATE1 ") and row.split(" ")[3] in ["4", "5"]:
+			line = row
+			break
+	var packet := ""
+	for row in FileAccess.get_file_as_string(wire_path).split("\n"):
+		if row.begins_with("STIKD"):
+			packet = row
+			break
+	if line.is_empty() or packet.is_empty():
+		return false
+	var fields := line.split(" ")
+	var wire := packet.split(" ")
+	if fields.size() != 8 or fields[7].length() != 896 or wire.size() != 10 or not wire[9].begins_with("@"):
+		return false
+	if wire[0] not in ["STIKD1", "STIKD2", "STIKD3"] or fields[1] != wire[4] or fields[2] != wire[5] or wire[6] != "step":
+		return false
+	var buffer := StreamPeerBuffer.new()
+	buffer.big_endian = true
+	buffer.data_array = fields[7].hex_decode()
+	var previous := PackedFloat64Array()
+	var s := PackedFloat64Array()
+	for i in 13:
+		previous.append(buffer.get_double())
+	for i in 13:
+		s.append(buffer.get_double())
+	var tick := int(fields[2])
+	var hit
+	var rule := 0
+	if fields[3] == "5":
+		var surfaces := PackedFloat64Array()
+		if wire[0] == "STIKD3":
+			var table := GroundSurfaces.load_table(GroundSurfaces.DEFAULT_PATH)
+			var built := GroundSurfaces.build(table.table, field) if table.ok else table
+			if not built.ok:
+				return false
+			surfaces = built.rects
+		hit = Snapshot.gear_limit(s, tick, m.landing_gear, surfaces)
+	elif wire[0] == "STIKD1":
+		hit = Snapshot.hull_contact(s, tick, m.crash_hull, previous)
+	else:
+		var prepared := Hull.prepare(m.crash_hull, m.mass_kg, m.inertia, {}, PackedFloat64Array(), m.get("crash_tolerance", {}))
+		var guard := Hull.terminal(previous, s, prepared)
+		rule = 2 if guard.rule == "depth" else 1
+		hit = Snapshot.hull_point(s, tick, m.crash_hull, guard.index, previous, guard.rule)
+	if hit == null or hit.point_index < 0 or hit.point_index != int(fields[4]):
+		return false
+	var q := s.slice(6, 10)
+	var cg := M.q_rotate(q, s.slice(3, 6))
+	var v: PackedFloat64Array = hit.velocity_ned if hit.has_kinematics else cg
+	var point: PackedFloat64Array = hit.point_ned if hit.has_kinematics else s.slice(0, 3)
+	var crossing := 0
+	if hit.crossing != null and hit.crossing.available:
+		crossing = hit.crossing.point_index + 1
+		point = hit.crossing.point_ned
+	var surface := Director.surface_at(field, point[0], point[1])
+	var named := Director.component_for(hit.trigger, hit.point_index, hit.body_point, m.crash_hull_components, m.reference.b, m.reference.c)
+	var effective := Effective.at_point(q, hit.body_point, PackedFloat64Array([0,0,-1]), m.mass_kg, m.inertia)
+	var normal := maxf(0, v[2])
+	var slide := sqrt(maxf(0, M.dot(v, v) - v[2]*v[2]))
+	var report := Severity.estimate(m.mass_kg, normal, slide, rad_to_deg(atan2(normal, slide)),
+		surface, named.component, effective, 1.0, cg[2])
+	if not report.valid:
+		return false
+	if rule:
+		report["class"] = maxi(2, report["class"])
+	var code := int(wire[7])
+	buffer.data_array = Marshalls.base64_to_raw(wire[9].substr(1))
+	if buffer.get_size() != (272 if wire[0] == "STIKD3" else 256):
+		return false
+	if fields[3] == "5":
+		buffer.seek(8*(20+hit.point_index))
+		if not hit.has_compression or absf(buffer.get_double()-hit.compression_m) > 1e-10:
+			return false
+	buffer.seek(buffer.get_size()-16)
+	var error := maxf(absf(buffer.get_double()-point[0]), absf(buffer.get_double()-point[1]))
+	if not is_finite(error) or error > 1e-10 or (code&31) != hit.point_index + (26 if fields[3]=="5" else 0) \
+			or ((code>>7)&7) != report["class"] or ((code>>10)&31) != crossing \
+			or ((code>>15)&3) != ["rough","runway","mown"].find(surface) or code>>17 != rule:
+		printerr("Contact mismatch ", code, " ", report, " error=", error, " crossing=", crossing)
+		return false
+	var visual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft_models/jensen-das-ugly-stik-60.json"))
+	var center := Vector3(m.cg_le[1], visual.datum.model_y_thrust + m.cg_le[2], visual.datum.model_z_le + m.cg_le[0])
+	var pose := Frames.root_transform(Frames.quat_to_render(q), Vector3(0, -s[2], 0), center)
+	var model := Model.build()
+	Linkages.set_throttle(model.controls, 0.5)
+	var plane: Node3D = model.root
+	root.add_child(plane)
+	var wreck := Wreck.new()
+	root.add_child(wreck)
+	wreck.set_process(false)
+	if not wreck.prepare(plane):
+		return false
+	report.contact_point_world = Vector3(point[1]-s[1], 0.025, s[0]-point[0])
+	report.prop_broken = int(fields[5]) != 0
+	wreck.start(pose, Frames.ned_to_render(Array(cg)), Frames.ned_to_render(Array(M.q_rotate(q,s.slice(10,13)))), report)
+	var scheduled := 0
+	var released := 0
+	for i in range(1, wreck._groups.size()):
+		if wreck._groups[i].detached:
+			scheduled |= 1<<i
+		if wreck._bodies[i].visible:
+			released |= 1<<i
+	var key := " input=%s run=%s branch=%s operation=%s tick=%s " % [wire[1], wire[2], wire[3], wire[4], wire[5]]
+	var masks := " severity=C%d crossing=%d scheduled=%d released=%d " % [report["class"], crossing-1, scheduled, released]
+	var placed := _placed(wreck, bounds_path, key)
+	wreck.free()
+	plane.free()
+	if not placed:
+		return false
+	var matched := false
+	for row in FileAccess.get_file_as_string(receipt_path).split("\n"):
+		if row.begins_with("verified=") and row.contains(key):
+			if matched or not (row + " ").contains(masks):
+				return false
+			matched = true
+	if not matched:
+		printerr("Missing checked draw", key, masks)
+		return false
+	print("PASS contact ", named.component, " C", report["class"], " ", surface, " point=", hit.point_index,
+		" crossing=", crossing-1, " scheduled=", scheduled, " released=", released, " error_m=", error)
+	return true
+
+
+## Measure every referenced vertex in the same horizontal CG frame.
+func _placed(wreck, path: String, key: String) -> bool:
+	var rows := FileAccess.get_file_as_string(path).split("\n", false)
+	if rows.is_empty() or not rows[0].contains(key):
+		return false
+	var next := 1
+	var worst := 0.0
+	for i in wreck._groups.size():
+		var body: Node3D = wreck._bodies[i]
+		if not body.visible:
+			continue
+		if next >= rows.size():
+			return false
+		var fields := rows[next].split(" ")
+		next += 1
+		if fields.size() != 8 or int(fields[0]) != i:
+			return false
+		var count := 0
+		var low := Vector3(INF, INF, INF)
+		var high := -low
+		for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			if not node.is_visible_in_tree():
+				continue
+			for surface in node.mesh.get_surface_count():
+				var arrays := node.mesh.surface_get_arrays(surface)
+				var points: PackedVector3Array = node.global_transform * arrays[Mesh.ARRAY_VERTEX]
+				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+				count += indices.size()
+				for index in indices:
+					low = low.min(points[index])
+					high = high.max(points[index])
+		for k in 3:
+			worst = maxf(worst, absf(low[k]-float(fields[k+2])))
+			worst = maxf(worst, absf(high[k]-float(fields[k+5])))
+		if not is_finite(worst) or worst > 2e-6 or count != 3*int(fields[1]):
+			printerr("Placement mismatch ", rows[next-1], " expected ", count, " corners ", low, high, " error=", worst)
+			return false
+	print("Placed bodies=", next-1, " worst_m=", worst)
+	return next == rows.size()

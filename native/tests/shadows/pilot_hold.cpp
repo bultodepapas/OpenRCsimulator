@@ -6,12 +6,14 @@ using namespace shadows::lab;
 using namespace std::chrono_literals;
 
 int main(int argc,char** argv) try {
-    const bool trace = argc==4 && std::string_view(argv[2])=="--impact-trace";
-    const bool impact = trace || ((argc==3 || argc==4) && std::string_view(argv[2])=="--impact");
+    if (argc<2 || argc>4) return 2;
+    const std::string_view option = argc>2 ? argv[2] : "";
+    const bool breakup = option=="--breakup-trace";
+    const bool impact = option=="--impact" || (argc==4 && (option=="--impact-trace" || breakup));
     if (argc!=2 && !impact) return 2;
     Pilot pilot;
-    const auto mode = trace ? "--pilot-east-impact-trace=" : impact ? "--pilot-east-impact=" : "--pilot=";
-    pilot.start(std::string(mode)+argv[1],argc==4 ? argv[3] : "");
+    const auto mode = impact ? "--pilot-east"+std::string(option.substr(1))+"=" : "--pilot=";
+    pilot.start(mode+argv[1],argc==4 ? argv[3] : "");
     std::string input;
     auto receive = [&](int timeout) {
         char bytes[8192];
@@ -42,7 +44,7 @@ int main(int argc,char** argv) try {
             }
             throw std::runtime_error("missing pilot impact or recovery");
         };
-        awaitLine("\nSTIKX3 3 1 1 ");
+        awaitLine(breakup ? "\nSTIKD3 3 1 1 " : "\nSTIKX3 3 1 1 ");
         pilot.key(Pilot::Reset,true);
         awaitLine("\nSTIKW1 4 2 1 ");
         pilot.key(Pilot::Quit,true);

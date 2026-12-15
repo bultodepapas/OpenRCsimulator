@@ -85,6 +85,30 @@ unsigned WreckLayout::Plan::at(double age) const {
     return mask;
 }
 
+// Stock crash_hull_components in installation order. The selected
+// point names the struck component even when another crossed first.
+WreckLayout::Plan WreckLayout::resolve(const impact::Contact& hit, bool broken, Coord local) const {
+    auto bit = [&](std::string_view key) { return 1u<<id(key); };
+    unsigned selected = 0, direct = 0;
+    const auto p = hit.point;
+    if (p<12) direct = bit(p%2 ? "wing_right" : "wing_left");
+    else if (p<14) direct = bit("horizontal_tail");
+    else if (p<16) direct = bit("vertical_tail");
+    else if (p<19) direct = bit("horizontal_tail") | bit("vertical_tail");
+    else if (p>=21 && p<25) direct = bit("engine");
+    else if (p==25) direct = bit("propeller");
+    else if (hit.gear()) direct = bit("gear") | bit("gear#1") | bit("gear#2");
+    if (hit.level==2) {
+        if (hit.gear() || (p>=12 && p<16)) selected = direct;
+        else if (p==19 || p==20 || p==25) selected = bit("propeller");
+    } else if (hit.level==3) {
+        if (p<12) selected = direct;
+        else if (p<19) selected = bit("horizontal_tail") | bit("vertical_tail") | bit("tail_boom");
+        else selected = bit("propeller") | (hit.gear() ? direct : bit("engine"));
+    }
+    return plan(hit.level,broken,selected,direct,local);
+}
+
 WreckLayout::Plan WreckLayout::plan(unsigned level, bool broken, unsigned selected, unsigned direct,
                                     std::optional<Coord> contact) const {
     check(level<=4 && !(selected&~all) && !(direct&~all) &&
@@ -200,8 +224,7 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
         for (auto range : layout.surfaces.at(surface.slot)) {
             check(range.elements<=remaining.size(),"overlapping wreck sections");
             const auto id = owner(range.chain);
-            owners.push_back(id);
-            surfaces.push_back({unsigned(indices.size()),range.elements,surface.twoSided,surface.slot});
+            surfaces.push_back({unsigned(indices.size()),range.elements,surface.twoSided,surface.slot,std::uint8_t(id)});
             const auto first = rest.size();
             for (auto v : remaining.first(range.elements)) {
                 auto& dest = remap.at(v);
@@ -219,9 +242,8 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
         const auto& face = layout.reveals[i];
         if (!(released&face.trigger)) continue;
         const auto id = owner(face.chain);
-        owners.push_back(id);
         surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
-                            std::uint16_t(layout.surfaces.size()+i)});
+                            std::uint16_t(layout.surfaces.size()+i),std::uint8_t(id)});
         for (auto v : face.vertices) {
             indices.push_back(unsigned(rest.size()));
             append(id,v);

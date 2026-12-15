@@ -35,6 +35,51 @@ T field(std::istream& row) {
     }
     return result;
 }
+
+float installWreck(const WreckLayout& layout, const Asset& asset, Impact& hit, bool broken,
+                   WreckTransform root, Coord local, float altitude, bool northLight, bool shadows,
+                   Fixture& model, std::optional<PoseBounds>& current) {
+    const auto plan = layout.resolve(*hit.contact,broken,local);
+    hit.scheduled = plan.scheduled;
+    hit.released = plan.at(0);
+    std::vector<unsigned> order;
+    for (unsigned i=1; i<WreckLayout::count; ++i)
+        if (hit.released&(1u<<i)) order.push_back(i);
+    WreckMesh mesh(layout,asset,plan,hit.released);
+    const auto placed = plan.place(root,-altitude,order);
+    std::vector<Vertex> points;
+    mesh.evaluate(placed,points);
+    // Track the corrected core. Keep the ground at the same world
+    // height and retain each released section's additional offset.
+    const float rise = placed[0].origin[1]-root.origin[1];
+    for (auto& p : points) {
+        p.y -= rise;
+        if (northLight) p = {-p.z,p.y,p.x,p.role};
+    }
+    if (shadows) {
+        current.emplace();
+        // Each draw range owns a contiguous span, in first-use order.
+        // A split surface can have multiple runs under one ordinal.
+        for (size_t i=0; i<mesh.surfaces.size(); ++i) {
+            const auto& range = mesh.surfaces[i];
+            auto& extent = current->at(range.slot);
+            const auto first = mesh.indices[range.first];
+            const auto end = i+1==mesh.surfaces.size() ? unsigned(points.size()) :
+                             mesh.indices[mesh.surfaces[i+1].first];
+            if (!extent.count) extent.first = first;
+            require(extent.first+extent.count==first && first<end && end<=points.size());
+            extent.count += end-first;
+            for (auto j=first; j<end; ++j) {
+                const auto& p = points[j];
+                extent.box.include({p.x,p.y,p.z});
+            }
+        }
+    }
+    model.indices = std::move(mesh.indices);
+    model.surfaces = std::move(mesh.surfaces);
+    model.frames.at(0).swap(points);
+    return rise;
+}
 } // namespace
 
 bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered) {
@@ -72,10 +117,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool transfer = header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
-    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3";
+    const bool breakup = header=="STIKD1" || header=="STIKD2" || header=="STIKD3";
+    const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
+    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD3";
     const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD2";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
     require(!band || t <= 86400*240);
@@ -105,18 +151,35 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         }
     }
     std::optional<Impact> incoming;
-    std::array<double,shadows::impact::words(true)> endpoint;
+    std::array<double,impact::words(true)+2> endpoint;
     std::span<const double> unread;
+    std::uint64_t damageTick = 0;
     if (transfer) {
-        std::string cause, token;
-        require(operation && t && (kind=="step" || kind=="restore") && bool(row >> cause));
+        std::string token;
+        require(operation && t && (kind=="step" || kind=="restore"));
         auto& hit = incoming.emplace();
-        hit.point = field<unsigned>(row);
-        hit.gear = cause=="gear_limit";
-        require(hit.gear ? hit.point<3 : cause=="hull_contact" && hit.point<26);
-        hit.fragments = field<unsigned>(row);
-        hit.cursor = field<unsigned>(row);
-        auto values = std::span(endpoint).first(shadows::impact::words(band));
+        if (breakup) {
+            auto& info = hit.contact.emplace();
+            require(info.decode(field<unsigned>(row),flexible));
+            hit.gear = info.gear();
+            hit.point = info.point-(hit.gear ? 26 : 0);
+            hit.cursor = info.cursor;
+            require((row >> token) && token.size()<=16 && (token=="0" || token.front()!='0') &&
+                    token.find_first_not_of("0123456789abcdef")==token.npos);
+            const auto end = token.data()+token.size();
+            const auto parsed = std::from_chars(token.data(),end,damageTick,16);
+            require(parsed.ec==std::errc{} && parsed.ptr==end && (flexible || !damageTick));
+            hit.fragments = damageTick ? 1 : 3;
+        } else {
+            std::string cause;
+            require(bool(row >> cause));
+            hit.point = field<unsigned>(row);
+            hit.gear = cause=="gear_limit";
+            require(hit.gear ? hit.point<3 : cause=="hull_contact" && hit.point<26);
+            hit.fragments = field<unsigned>(row);
+            hit.cursor = field<unsigned>(row);
+        }
+        auto values = std::span(endpoint).first(impact::words(band)+(breakup ? 2 : 0));
         require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
                 shadows::impact::unpack(std::string_view(token).substr(1),values));
         unread = values;
@@ -148,7 +211,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         return value;
     };
     auto readStrike = [&] {
-        const auto value = field<uint64_t>(row);
+        const auto value = breakup ? damageTick : field<uint64_t>(row);
         require(value <= t && (kind != "strike" || value == t));
         if (kind == "step" || terminal) require(value < t);
         if (same) {
@@ -162,6 +225,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         redraw = false;
         continuous = kind == "step" || kind == "strike";
         runway = flat;
+        rebind = breakup || withdrawn() || (wreck && wreck->contact);
         held = terminal;
         wreck = incoming;
         model.shadows = shadows;
@@ -251,6 +315,14 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             for (auto& v : incoming->velocity) v = real();
             for (auto& v : incoming->rates) v = real();
             incoming->sink = real();
+            if (breakup) {
+                auto& info = *incoming->contact;
+                info.north = real();
+                info.east = real();
+                require(std::hypot(info.north-north,info.east-east)<2 &&
+                        info.ground==impact::surface(info.north,info.east));
+                if (incoming->gear) require(info.north==north && info.east==east);
+            }
             require(unread.empty() && std::isfinite(std::hypot(incoming->velocity[0],
                     incoming->velocity[1],incoming->velocity[2])));
         }
@@ -300,27 +372,47 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     }
     std::vector<Vertex> initial;
     auto& points = operation ? model.frames.at(0) : initial;
-    auto current = asset.evaluate(pose,points);
-    require(current.has_value()==shadows);
-    auto transform = [&](Coord p) {
-        const double a = p[0]-cx, h = p[1]-cy, d = p[2]-cz;
-        auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
-        Coord q{rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2])};
-        // One fixed horizontal camera/light basis for both reciprocal
-        // approaches. +X points north and +Z east in this diagnostic.
-        return northLight ? Coord{-q[2],q[1],q[0]} : q;
-    };
-    if (current)
-        for (auto& extent : *current) extent.box = extent.box.transformed(transform);
-    for (auto& p : points) {
-        const auto q = transform({p.x,p.y,p.z});
-        p = {q[0],q[1],q[2],p.role};
-    }
-    if (!operation || held || pose.broken != bool(strike)) {
-        auto indices = asset.indices(pose.broken);
-        model.indices.assign(indices.begin(), indices.end());
-        auto ranges = asset.surfaces(pose.broken);
-        model.surfaces.assign(ranges.begin(),ranges.end());
+    std::optional<PoseBounds> current;
+    float rise = 0;
+    if (breakup) {
+        asset.validate(pose);
+        if (!layout) layout.emplace(layoutPath);
+        const auto& hit = *incoming->contact;
+        // Model origin in the CG-tracking view, before the optional north turn.
+        WreckTransform root;
+        root.rotation = {float(w),float(y),float(-z),float(-x)};
+        const Coord cg{float(cx),float(cy),float(cz)};
+        const double delta[]{hit.east-east,.025-altitude,north-hit.north};
+        Coord local = cg;
+        for (unsigned i=0; i<3; ++i)
+            for (unsigned j=0; j<3; ++j) {
+                root.origin[i] -= float(matrix[i][j]*cg[j]);
+                local[i] += float(matrix[j][i]*delta[j]);
+            }
+        rise = installWreck(*layout,asset,*incoming,pose.broken,root,local,float(altitude),
+                            northLight,shadows,model,current);
+    } else {
+        current = asset.evaluate(pose,points);
+        auto transform = [&](Coord p) {
+            const double a = p[0]-cx, h = p[1]-cy, d = p[2]-cz;
+            auto rotate = [&](const double* v) { return float(v[0]*a + v[1]*h + v[2]*d); };
+            Coord q{rotate(matrix[0]),rotate(matrix[1]),rotate(matrix[2])};
+            // One fixed horizontal camera/light basis for both reciprocal
+            // approaches. +X points north and +Z east in this diagnostic.
+            return northLight ? Coord{-q[2],q[1],q[0]} : q;
+        };
+        if (current)
+            for (auto& extent : *current) extent.box = extent.box.transformed(transform);
+        for (auto& p : points) {
+            const auto q = transform({p.x,p.y,p.z});
+            p = {q[0],q[1],q[2],p.role};
+        }
+        if (!operation || held || pose.broken != bool(strike)) {
+            auto indices = asset.indices(pose.broken);
+            model.indices.assign(indices.begin(), indices.end());
+            auto ranges = asset.surfaces(pose.broken);
+            model.surfaces.assign(ranges.begin(),ranges.end());
+        }
     }
     if (!operation) {
         model.digest = Asset::digest;
@@ -336,7 +428,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     sites = observed;
     if (band) model.club = {north,east,northLight ? Fixture::Club::North : Fixture::Club::East};
     strike = strikeTick;
-    model.altitude = float(altitude);
+    model.altitude = float(altitude)+rise;
     accept();
     return Record::pose;
 }
@@ -348,6 +440,11 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
     if (wreck) {
         output << " roster=wreck fragments=" << wreck->fragments << " cursor=" << wreck->cursor
                << " cause=" << (wreck->gear ? "gear_limit" : "hull_contact") << " point=" << wreck->point;
+    }
+    if (wreck && wreck->contact) {
+        const auto& hit = *wreck->contact;
+        output << " severity=C" << hit.level << " crossing=" << int(hit.crossing)-1
+               << " scheduled=" << wreck->scheduled << " released=" << wreck->released;
     }
     if (withdrawn()) output << " roster=withdrawn";
     else if (crosswind) {

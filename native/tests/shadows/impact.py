@@ -62,7 +62,7 @@ def source(program, profile, steps):
 
 
 def device_test(program, host, asset, device, option):
-    connected(program,host,asset,device,option,impact=True)
+    connected(program,host,asset,device,option,policy="--impact")
     west = source(program,"--final-west",419)
     checked(host,asset,device,west,"-north",1)
     if device=="metal" or sys.platform=="linux":
@@ -92,7 +92,7 @@ def paired(host,asset,device,frames):
     print("PASS paired impact, redraw, restored checkpoint and reset",*pixels)
 
 
-def checked(host,asset,device,wire,axis,parts):
+def checked(host,asset,device,wire,axis,parts,expected=None):
     env = os.environ.copy()
     if device=="metal":
         env["MTL_DEBUG_LAYER"] = "1"
@@ -109,6 +109,8 @@ def checked(host,asset,device,wire,axis,parts):
         require(len(frames)==7 and [i for i,row in enumerate(frames) if "roster=wreck" in row]==[1,2,4,5]
                 and all(f"fragments={parts} cursor=2" in frames[i] for i in (1,2))
                 and all(f"fragments={parts} cursor=0" in frames[i] for i in (4,5)), "wrong fragment lifetime")
+        if expected:
+            require(all(expected in frames[i] for i in (1,2,4,5)), "wrong prepared wreck groups")
         pixels = [(int(a),int(b)) for a,b in re.findall(r"eye_px=(\d+) shadow_px=(\d+)",text)]
         require(len(pixels)==7 and pixels[1]==pixels[2] and pixels[4]==pixels[5] and
                 pixels[0]==pixels[3]==pixels[6] and pixels[1]!=pixels[0] and

@@ -86,6 +86,7 @@ public:
             << " color_targets=1 readback_bytes=" << auditBytes << '\n';
         feed.report(out, stamp, false);
     }
+    bool rebuildMesh() const { return feed.rebuildMesh(); }
     bool reusesPose() const { return feed.reusesPose(); }
 };
 } // namespace shadows::stik

@@ -57,7 +57,7 @@ class Incidents {
 	std::optional<Reader> reader;
 	std::vector<Entry> rows;
 	Id live = 0;
-	const bool transfer;
+	const bool transfer, breakup;
 	Key last{};
 	bool failed = false;
 
@@ -120,9 +120,10 @@ class Incidents {
 	}
 
 public:
-	explicit Incidents(bool impact) : outcomes(limit), states(limit), rows(capacity), transfer(impact) {}
+	explicit Incidents(bool impact, bool groups) : outcomes(limit), states(limit), rows(capacity), transfer(impact), breakup(groups) {}
 
 	const char *controls(bool keyboard) const {
+		if (breakup) return keyboard ? "keys-breakup" : "axes-breakup";
 		if (keyboard) return transfer ? "keys-impact" : "keys";
 		return transfer ? "axes-impact" : "axes";
 	}

@@ -13,11 +13,13 @@ from replay_trace import identity, replay
 from window_resume import presentation_times
 
 
-def main(producer, host, asset, device, option, *, impact=False):
+def main(producer, host, asset, device, option, *, policy=""):
     require((device=="metal" and option in ("--color-only","--resume-window")) or
             (device=="vk" and option=="--present"), "invalid device and display request")
     digest = identity(producer)
-    mode = ["--impact"] if impact else []
+    impact = bool(policy)
+    mode = [policy] if impact else []
+    terminal = {"":"STIKH3 ", "--impact":"STIKX3 ", "--breakup":"STIKD3 "}[policy]
     restore = 10 if impact else 9
     env = os.environ.copy()
     if device=="metal":
@@ -46,7 +48,7 @@ def main(producer, host, asset, device, option, *, impact=False):
             for line in owner.stdout:
                 if line.startswith("STIKR1 ") or line.split()[4]=="416":
                     relay(line)
-                if line.startswith("STIKX3 " if impact else "STIKH3 "):
+                if line.startswith(terminal):
                     relay(line)
                     break
             else:
@@ -118,6 +120,9 @@ def main(producer, host, asset, device, option, *, impact=False):
         if impact and stopped:
             require(frame["fragments"]=="1" and frame["cursor"]=="2" and frame["point"]=="24" and
                     frame["cause"]=="hull_contact", "stale wreck census")
+            if policy=="--breakup":
+                require(frame["severity"]=="C2" and frame["crossing"]=="25" and
+                        frame["scheduled"]==frame["released"]=="0", "wrong initial breakup")
 
 
 if __name__=="__main__":

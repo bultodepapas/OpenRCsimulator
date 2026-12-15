@@ -70,7 +70,7 @@ The [keyboard flight window](../../../native/README.md#keyboard-flight-window) u
 
 ## Ordered incident history
 
-For a runway profile put `--incidents` after optional `--keyboard` and [`--impact`](#first-impact-packet) and before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
+For a runway profile put `--incidents` after optional `--keyboard` and either [`--impact`](#first-impact-packet) or [`--breakup`](#classified-impact-packet) and before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
 
 ```bash
 { for i in {1..419}; do echo "$i step 0 -0.29 0 0.2"; done; echo '420 reset'; } | \
@@ -87,13 +87,13 @@ STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed rem
 [STIKF1 operation cursor transferred_part fragments]
 STIKE1_END epoch run branch operation tick cursor remaining
 STIKSTATE1 operation tick guard point strike_tick pending_strike binary64_hex
-STIKC1 profile installation axes|keys|axes-impact|keys-impact count
+STIKC1 profile installation axes|keys|axes-impact|keys-impact|axes-breakup|keys-breakup count
 [STIKB1 ordinal]
 STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
 STIKC1_END count epoch operation cursor
 ```
 
-The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. At a terminal stop the source loses its remaining parts together, blades first if present. Both rows show the final source mask. The default discards them. With `--impact`, each terminal `STIKE1_ROW` is followed by `STIKF1` with the same operation, cursor and removed part, plus the complete wreck mask. Restoring a stopped checkpoint installs that mask with cursor and transferred part zero. The `-impact` suffix in both `STIKC1` and `STIKJ1` selects this replay contract. Guards are `active`, `hull_contact` and `gear_limit`.
+The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. At a terminal stop the source loses its remaining parts together, blades first if present. Both rows show the final source mask. The default discards them. With `--impact` or `--breakup`, each terminal `STIKE1_ROW` is followed by `STIKF1` with the same operation, cursor and removed part, plus the complete wreck mask. Restoring a stopped checkpoint installs that mask with cursor and transferred part zero. The suffix in both `STIKC1` and `STIKJ1` selects the terminal packet on replay. The incident bits never count individual wreck groups. Guards are `active`, `hull_contact` and `gear_limit`.
 
 Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
@@ -201,6 +201,43 @@ STIKX1|STIKX2|STIKX3 input run branch operation tick step|restore guard point fr
 Use X1 for rigid, X2 for soft and X3 for Club. X2 and X3 require a strike tick, zero for intact. The [codec](../../../native/presentation/include/stik_impact.hpp) uses padded Base64 over big-endian binary64 words. Read the 23 STIKG1 scalars, the two north winds for Club only, then body velocity (3 m/s components), body rates (3 rad/s components) and down displacement divided by the tick duration (m/s). The longest line uses 507 bytes including LF. A missed strike still leaves only the hub and stubs on the airframe. Restore resets wheel and propeller phases and installs the checkpoint census without repeating a detach.
 
 The [interruption check](../../../native/tests/shadows/recording_test.py) kills the clocked producer after synchronizing a broken and an intact impact in separate runs. It verifies the last accepted operation and the following refused step. A torn transfer recovers only the preceding seal. Changing a sealed fragment mask fails recovery.
+
+### Classified impact packet
+
+Use `--breakup` in the same position as `--impact`. The [contact report](contact.hpp) reads the accepted pair without changing the solver. The stopping point determines the component. The first unambiguous hull crossing supplies the horizontal location. Otherwise use the current hull point, or the CG for a gear limit. Grade the current point velocity including rotation, with CG speed for gear. Both use the installed arm for effective mass. Only terminal soft hull rules impose a C2 minimum.
+
+```text
+STIKD1|STIKD2|STIKD3 input run branch operation tick step|restore code strike_hex @payload
+```
+
+D1–D3 follow X1–X3. Append contact north and east in metres to the same binary payload. Use lowercase hexadecimal for the strike tick, zero for intact. The longest line uses 511 bytes including LF. The decimal [code](../../../native/presentation/include/stik_impact.hpp) packs these fields, numbered from the least significant bit.
+
+| Bits | Meaning |
+| --- | --- |
+| 0–4 | Hull index 0–25 or gear index plus 26 |
+| 5–6 | Transfer cursor 0–2 |
+| 7–9 | Severity 0–4 |
+| 10–14 | First crossing index plus one, zero for fallback |
+| 15–16 | Rough 0, runway 1, mown 2 |
+| 17–18 | No soft hull rule 0, energy 1, depth 2 |
+
+For a [passive comparison](compare_impact.gd), use a fresh absolute `work` directory and a [Vulkan build](../../../native/README.md#device-test-coverage) there with the producer enabled. Retain the launch and impact, omitting intermediate frames. Run the viewer on a 1080p display or under Xvfb.
+
+```bash
+awk 'BEGIN {for(i=1;i<=801;i++) print i, "step 0 -0.29 0 0.2"}' |
+  "$work/vk/stik_stream" --runway --breakup --incidents --view >"$work/wire" 2>"$work/states"
+(head -1 "$work/wire"; tail -1 "$work/wire") |
+  "$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset flight >"$work/draw"
+(head -1 "$work/wire"; tail -1 "$work/wire") |
+  "$work/vk/tests/shadows/shadow_flight_input" native/assets/stik.asset --measure >"$work/boxes"
+python3 tools/godot/run_checked.py --timeout 90 --out-dir "$work/compare" -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/one-engine/stik/compare_impact.gd" -- "$work/states" "$work/wire" "$work/draw" "$work/boxes"
+```
+
+The comparison uses the pinned app as an observer. It requires the same operation, class, crossing, surface, soft rule, coordinates within 10⁻¹⁰ m and [initial group masks](../../../native/README.md#classified-wreck-transfer). Compare the visible triangle count and tight bounds per owner within 2 µm. Translate both poses to the horizontal CG origin to retain local precision. This check complements the [isolated triangle comparison](../../../native/README.md#wreck-groups).
+
+All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D3 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
 
 ### Atomic runway records
 

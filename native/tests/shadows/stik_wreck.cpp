@@ -110,7 +110,7 @@ void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::I
     const auto plan = layout.plan(sample.level,sample.broken,sample.selected,sample.direct,sample.contact);
     check(plan.at(sample.age)==sample.active(),"incorrect release time");
     WreckMesh mesh(layout,asset,plan,sample.active());
-    check(mesh.indices.size()==3*sample.triangles() && mesh.owners.size()==mesh.surfaces.size(),"wrong triangle total");
+    check(mesh.indices.size()==3*sample.triangles(),"wrong triangle total");
     WreckMesh::Transforms moves;
     if (launch) {
         std::vector<unsigned> order;
@@ -142,7 +142,7 @@ void run(const Asset& asset, const WreckLayout& layout, Sample sample, detail::I
     Census observed{};
     for (size_t i=0; i<mesh.surfaces.size(); ++i) {
         const auto s = mesh.surfaces[i];
-        const auto id = mesh.owners[i];
+        const unsigned id = s.owner;
         check(s.first==cursor && s.count && s.count%3==0 && s.slot<152 && id<18,"missing range");
         observed[id] += s.count/3;
         for (unsigned j=0; j<s.count; j+=3) {

@@ -76,12 +76,14 @@ public:
         auto mode = option.substr(0,equal);
         const bool trace = mode.ends_with("-trace");
         if (trace) mode.remove_suffix(6);
-        const bool impact = mode.ends_with("-impact");
-        if (impact) mode.remove_suffix(7);
+        std::string transfer;
+        if (mode.ends_with("-impact")) transfer = "--impact";
+        else if (mode.ends_with("-breakup")) transfer = "--breakup";
+        if (!transfer.empty()) mode.remove_suffix(transfer.size()-1);
         std::string profile = mode=="--pilot-east" ? "--final-east" : mode=="--pilot-west" ? "--final-west" :
                               mode=="--pilot" ? "--soft" : "";
         if (process.active() || profile.empty() || equal==option.npos)
-            throw std::runtime_error("expected --pilot[-east|-west][-impact][-trace]=absolute-producer-path");
+            throw std::runtime_error("expected --pilot[-east|-west][-impact|-breakup][-trace]=absolute-producer-path");
         std::string journal;
         if (!recording.empty()) {
             if (!recording.starts_with("--journal="))
@@ -91,7 +93,7 @@ public:
             if (!path.is_absolute() || !path.has_filename() || journal.find('"')!=journal.npos)
                 throw std::runtime_error("expected absolute path to a new pilot journal");
         }
-        process.start(std::string(option.substr(equal+1)),profile,trace,impact,journal);
+        process.start(std::string(option.substr(equal+1)),profile,trace,transfer,journal);
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "

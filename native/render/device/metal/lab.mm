@@ -573,7 +573,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (!feed->next(*model, [&] { @autoreleasepool { window.pollEvents(); window.finish(false); } })) break;
             if (!feed->reusesPose()) host.mesh.last = nullptr; // Prior command buffer has completed.
             host.mesh.withdrawn = model->withdrawn;
-            if (!host.mesh.withdrawn && host.mesh.shadowCount != model->indices.size())
+            if (!host.mesh.withdrawn && (feed->rebuildMesh() || host.mesh.shadowCount != model->indices.size()))
                 host.mesh.install(host.device,*model,false);
         }
         if (sectors) sector.arrange(tape,i);

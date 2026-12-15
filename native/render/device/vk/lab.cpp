@@ -563,8 +563,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (!feed->next(*model,pump)) break;
             if (!feed->reusesPose()) mesh.uploaded = nullptr; // Completed fence protects the reused frame slot.
             mesh.withdrawn = model->withdrawn;
-            if (!mesh.withdrawn && mesh.indices != model->indices.size()) {
-                // Both reviewed rosters have distinct counts. Replace vertex
+            if (!mesh.withdrawn && (feed->rebuildMesh() || mesh.indices != model->indices.size())) {
+                // A wreck can reuse a triangle count with new indices. Replace vertex
                 // and index storage together after the prior submission retires.
                 MeshBatch fresh;
                 fresh.create(gpu,*device,*model,false);

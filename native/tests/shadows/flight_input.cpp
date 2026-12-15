@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <iomanip>
 #include <sstream>
 #include <stdexcept>
 
@@ -269,9 +270,72 @@ void cameraOnly(const char* path) {
                 clear.frames==normal.frames && clear.indices==normal.indices);
     }
 }
+
+// Use only submitted corners, after all view and ground corrections.
+// Keep horizontal coordinates CG-relative and put the runway at y=0.
+void measure(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    require(feed.next(std::cin,model,std::cerr) && feed.next(std::cin,model,std::cerr));
+    require(feed.impact() && feed.impact()->contact);
+    std::array<Box,WreckLayout::count> boxes;
+    std::array<unsigned,WreckLayout::count> counts{};
+    for (const auto& range : model.surfaces) {
+        counts.at(range.owner) += range.count/3;
+        for (unsigned j=0; j<range.count; ++j) {
+            const auto v = model.frames.at(0).at(model.indices.at(range.first+j));
+            boxes.at(range.owner).include({v.x,v.y+model.altitude,v.z});
+        }
+    }
+    feed.report(std::cout,2);
+    std::cout << std::setprecision(9);
+    unsigned active = 0;
+    for (unsigned i=0; i<boxes.size(); ++i) {
+        if (!counts[i]) continue;
+        active |= 1u<<i;
+        std::cout << i << ' ' << counts[i];
+        for (auto v : boxes[i].low) std::cout << ' ' << v;
+        for (auto v : boxes[i].high) std::cout << ' ' << v;
+        std::cout << '\n';
+    }
+    require(active==(feed.impact()->released|1u));
+}
+
+void breakup(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    auto row = [] {
+        std::string text;
+        require(bool(std::getline(std::cin,text)));
+        return text+"\n";
+    };
+    require(deliver(feed,model,row()));
+    const auto initial = model.frames.front();
+    const auto topology = model.indices;
+    for (unsigned i=0; i<4; ++i) reject(feed,model,row());
+    for (unsigned cycle=0; cycle<2; ++cycle) {
+        require(deliver(feed,model,row()) && feed.rebuildMesh() && feed.impact() && feed.impact()->contact);
+        feed.report(std::cout,1);
+        size_t count = 0;
+        for (const auto& extent : model.current) count += extent.count;
+        require(count==model.frames.front().size());
+        require(deliver(feed,model,row()) && feed.reusesPose() && !feed.rebuildMesh());
+        feed.report(std::cout,2);
+        require(deliver(feed,model,row()) && feed.rebuildMesh() && !feed.impact() &&
+                model.indices==topology && model.frames.front()==initial);
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) try {
+    if (argc==3 && std::string_view(argv[2])=="--measure") {
+        measure(argv[1]);
+        return 0;
+    }
+    if (argc==3 && std::string_view(argv[2])=="--breakup") {
+        breakup(argv[1]);
+        return 0;
+    }
     require(argc == 2);
     backlog(argv[1]);
     cameraOnly(argv[1]);

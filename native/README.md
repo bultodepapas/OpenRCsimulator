@@ -387,13 +387,13 @@ bin="$prefix/bin"
 
 Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal waits for a verified presentation before accepting another pose. Vulkan waits for the first queued presentation and completed GPU work before arming the keyboard. It has no display timestamp.
 
-Append `-impact` to keep the [first wreck pose](#first-impact-transfer). Append `-trace` last for [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. For recovery during flight, supply `--journal=` with a fresh absolute file path. Add `-trace` explicitly to get both. With tracing enabled, save both output streams separately in files or drain them throughout shutdown. A blocked trace can prevent a clean exit. The Windows launcher suppresses telemetry on inherited stdout pipes to avoid blocking the event loop.
+Append `-impact` to keep the [first wreck pose](#first-impact-transfer) or `-breakup` to [release the first groups](#classified-wreck-transfer). Append `-trace` last for [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. For recovery during flight, supply `--journal=` with a fresh absolute file path. Add `-trace` explicitly to get both. With tracing enabled, save both output streams separately in files or drain them throughout shutdown. A blocked trace can prevent a clean exit. The Windows launcher suppresses telemetry on inherited stdout pipes to avoid blocking the event loop.
 
 ```bash
 run=$(mktemp -d)
 shasum -a 256 "$bin/stik_stream" > "$run/producer.sha256"
 "$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-low-north \
-  --pilot-east-impact-trace="$bin/stik_stream" --journal="$run/flight" \
+  --pilot-east-breakup-trace="$bin/stik_stream" --journal="$run/flight" \
   >"$run/viewer.log" 2>"$run/owner.log"
 ```
 
@@ -528,11 +528,25 @@ The required [CPU test](tests/shadows/stik_wreck.cpp) checks per-body triangle c
 - **Ownership.** Twelve C1–C4 samples cover an unnamed hit, nearest gear, carried tail, intermediate releases and both propeller states. Start 1 m above ground and remove that translation before giving each owner a distinct transform.
 - **Placement.** Four more samples keep the actual flat-ground transforms before any physics step. The level core rises 273.1 mm. A 30° pitch with tail separation and separate 90° roll and pitch cases reach the 350 mm core correction limit. At each release the new collision box starts from the corrected core. The visible geometry retains its parent's displacement. On the rolled Stik the left aileron inherits the wing's lift if it leaves second. Reversing the order in the native control changes its total lift from 1.05 m to 0.70 m.
 
-For [live transfer](../docs/plans/native-shadows/stik.md#from-impact-to-moving-wreck-groups), the prepared stock twin retained its original propeller angle after a 0.7 rad change on the live model. This diagnostic accepts only prepared articulation. The [flight packet](#first-impact-transfer) still retains one stationary wreck. The flat-ground comparison covers initial positions only. It leaves terrain slope, rebound velocities, solver motion and displayed moving parts open.
+For [live transfer](../docs/plans/native-shadows/stik.md#from-impact-to-moving-wreck-groups), the prepared stock twin retained its original propeller angle after a 0.7 rad change on the live model. This diagnostic accepts only prepared articulation. The [original packet](#first-impact-transfer) retains one stationary wreck. The flat-ground comparison covers initial positions only. It leaves terrain slope, rebound velocities, solver motion and displayed moving parts open.
 
 15 December 2026 · VQ-04b-S11 / 1a.2. Initial twelve cases, [input digest](#regression-evidence) `c67ccc1e0910af5047f6a7a8d3932dcfd0f10c9b1d052d260830fc4d599da8ad`. Debian 13 GCC 14.2 passed 129/129 with the optional reference, source checks, Vulkan lavapipe, synchronization validation and 1920×1080 Xvfb. The strict arithmetic audit covered 30 translation units. Ángela M1, macOS 27.0.1 and Apple Clang 21 passed 124/124 with Metal API validation at 2560×1600 offscreen. Both detected the stale upload, ran the moved package and refused a one-bit layout mutation. Linux also passed 14 focused ASan/UBSan tests with leak detection disabled and rejected a stale authoring source hash and an altered witness. These are correctness checks. Display timing and pilot response remain unmeasured.
 
 The flat-ground addition gave digest `ce03a58c94893c92d670a5884e28e541aac5362b1672b8741766fd45e6d13025`. The first roll comparison failed at the left aileron (slot 15) until the placement preserved the parent's lift. All 16 samples then matched without relaxing the tolerance. The same Linux build passed 14/14 sanitizer checks and the strict arithmetic audit. Both device builds passed the wreck, frozen upload and relocation controls.
+
+### Classified wreck transfer
+
+The [classified packet](../research/one-engine/stik/README.md#classified-impact-packet) selects the prepared Stik sections at the accepted endpoint. The [reader](presentation/stik_stream.cpp) loads the sibling `stik.wreck` on demand. It corrects the core and immediate releases against flat ground, then feeds identical positions to color and depth. Reinstall the index buffer on transition even when the number of triangles stays constant. Reusing it gave a camera mismatch. A redraw keeps the same upload. A terminal restore rebuilds the initial pose with cursor zero.
+
+The [seven scripted cases](tests/shadows/breakup.py) match the app observer on rough grass. The rigid dive stops at tick 801 on engine point 21 although the spinner crossed first. The soft dive stops on the spinner. Both are C4 and schedule all 17 detachable groups. Only the struck group releases immediately. Both steep Club finals stop at 419 after a strike at 415 and keep the C2 engine assembly together. A C2 right wingtip at 2091 also stays together. The gear limit at 2092 releases one gear group. The Club nose gear reaches 120.301 mm at tick 838. It stops the flight but grades C0. The [observer](../research/one-engine/stik/README.md#classified-impact-packet) compares triangle counts and the six bounds of each visible body in a horizontal CG frame. All seven matched within 0.12 µm on Linux.
+
+The CPU test compares decisions and solver states to `--impact`, regenerates the packets and rejects malformed transfers without replacing the pose. Device checks drop every intermediate pose, compare shadows and Off and verify reset after the rigid dive, west final and gear limit. Use north light for the latter two to expose the strut. The rigid comparison requires identical checked and direct images and a visible difference from the original wreck.
+
+On the M1 at 2560×1600 the rigid impact failed with 30 self-shadow disagreements in 23,855 samples. One inclined face accounted for 29 disagreements with the sampled depth. In [Metal](render/device/metal/lab.metal) and [Vulkan](render/device/vk/stik.frag) the shared screen row selects the texel. Measure the plane offset from the interpolated receiver that supplied the depth. This reduced M1 disagreements to two under the original limit of 28.
+
+The [clocked east approach](tests/shadows/incident_session.py) checks eight submissions, including a broken wreck and its redraw, against the same journal and replay. The [installed Linux pilot](tests/shadows/pilot.py) follows a focus loss and reset with a held dive and another reset. It joins 14 injected key commands to the received submissions. It permits only the next automatic step to report the terminal guard.
+
+`scheduled` and `released` are group bitsets. Bit zero is reserved for the core. Only releases due at zero are shown. [Motion in the separate trial](#wreck-groups) is prescribed. The session still needs the displayed root, articulated handoff, delayed releases, rebound and independent visual clock.
 
 ### Club weather receipts
 

@@ -42,7 +42,7 @@ def exercise(host, model, producer, xdo):
 
             digest = identity(producer)
             journal = host.parent/"window flight.journal"
-            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-impact-trace="+str(producer),
+            with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-breakup-trace="+str(producer),
                                    "--journal="+str(journal)],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, env=env) as viewer:
@@ -73,6 +73,11 @@ def exercise(host, model, producer, xdo):
                     observe(r"^pilot_input=9 .* command=pause")
                     keys("key", "r")
                     observe(r"^rendered=\d+ input=10 run=2 branch=1 .* tick=0 ")
+                    # Exercise a full held dive on the installed producer.
+                    keys("key", "p", "keydown", "Up")
+                    observe(r"^rendered=\d+ input=13 run=2 .* roster=wreck .* severity=C[0-4] .* released=\d+")
+                    keys("key", "r", "keyup", "Up")
+                    observe(r"^rendered=\d+ input=14 run=3 branch=1 .* tick=0 ")
                     keys("key", "q")
                     require(viewer.wait(timeout=10)==0, "pilot failed to exit")
                 finally:
@@ -82,15 +87,15 @@ def exercise(host, model, producer, xdo):
                     print("".join(log))
             text = "".join(log)
             expected = ["resume", "keys 0", "keys 2", "keys 130", "keys 128", "pause",
-                        "resume", "keys 0", "pause", "reset"]
+                        "resume", "keys 0", "pause", "reset", "resume", "keys 0", "keys 4", "reset"]
             records = re.findall(r"^pilot_input=(\d+) dispatch_ns=(\d+) command=(.+)$", text, re.M)
-            require([int(r[0]) for r in records] == list(range(1,11)) and
+            require([int(r[0]) for r in records] == list(range(1,len(expected)+1)) and
                     [r[2] for r in records] == expected and
                     all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
             history = outcomes(text)
             require(recover(producer,digest,journal.read_bytes(),text)==(len(history),int(history[-1][8]),0),
                     "installed window differs from synchronized journal")
-            require("STIKC1 --final-east 1 keys-impact " in text, "wrong pilot transfer policy")
+            require("STIKC1 --final-east 1 keys-breakup " in text, "wrong pilot transfer policy")
             commands = [row for row in history if row[3]=="command"]
             require([bytes.fromhex(row[-1]).decode() for row in commands]==
                     [f"{i} {key}" for i,key in enumerate(expected,1)] and
@@ -107,8 +112,15 @@ def exercise(host, model, producer, xdo):
             require(commits==endpoints and [row[0] for row in rendered]==submitted and
                     all(row[1:]==commits[int(row[4])-1] for row in rendered) and
                     rendered[-1][1:]==commits[-1], "submission without a matching committed endpoint")
+            # Before reset the next held tick may reach the terminal guard.
+            # No other refusal is valid, including one on an explicit key.
+            stopped = [r for r in history if r[3]=="held" and r[4]!="commit"]
+            require(len(stopped)<=1 and all(r[2]=="13" and r[4]=="hull_contact" and
+                    r[8]==commits[-2][3] for r in stopped), "unexpected held refusal")
+            require([line for line in text.splitlines() if " refused " in line]==
+                    [f"13 refused 2 1 {r[8]} hull_contact" for r in stopped], "unmatched refusal")
             require("PASS " in text and "readback_bytes=0" in text and not re.search(
-                "FAIL |refused |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
+                "FAIL |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
 
             # Interrupt the viewer while a held key is still being sampled.
             # Only use bytes that were already present before termination.
