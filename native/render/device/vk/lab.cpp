@@ -21,6 +21,7 @@
 #include "shaders.hpp"
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -36,7 +37,6 @@ constexpr uint64_t timeout = 20'000'000'000;
 struct Unavailable : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
-#ifdef SHADOW_VK_VALIDATION
 std::atomic_bool validationFailed = false;
 // Require the layer's own startup report. A requested setting alone can
 // silently lose to a loader filter or a machine-wide layer configuration.
@@ -74,7 +74,6 @@ struct ValidationMonitor {
     ValidationMonitor(const ValidationMonitor&) = delete;
     ValidationMonitor& operator=(const ValidationMonitor&) = delete;
 };
-#endif
 using namespace shadows::lab;
 static_assert(sizeof(stik::Vertex) == 4*sizeof(float));
 static_assert(sizeof(Draw) == 128 && offsetof(Draw, inset) == 96);
@@ -315,6 +314,53 @@ void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Ima
     cmd.copyImageToBuffer(record, ImageLayout::eTransferSrcOptimal, buffer, eyeRegion);
 }
 
+// One colour target in both direct paths. Offscreen runs have no surface,
+// presentation queue or swapchain semaphores. The fence protects reuse.
+struct Output {
+    Target local;
+    UniqueSwapchainKHR chain;
+    std::vector<Image> images;
+    std::vector<UniqueImageView> views;
+    std::vector<UniqueSemaphore> presented;
+    UniqueSemaphore acquired;
+    Format format = Format::eB8G8R8A8Unorm;
+
+    Output(PhysicalDevice gpu, Device device, SurfaceKHR surface, const Samples& capture) {
+        ImageUsageFlags usage = ImageUsageFlagBits::eColorAttachment;
+        if (capture.audit()) usage |= ImageUsageFlagBits::eTransferSrc;
+        if (!surface) {
+            local.create(gpu,device,format,screen,usage);
+            images.push_back(*local.image);
+            views.push_back(std::move(local.view));
+            return;
+        }
+        auto caps = gpu.getSurfaceCapabilitiesKHR(surface);
+        if (caps.currentExtent!=screen || !(caps.supportedCompositeAlpha & CompositeAlphaFlagBitsKHR::eOpaque))
+            throw Unavailable("requires fixed 1920x1080 opaque surface");
+        if ((caps.supportedUsageFlags & usage)!=usage)
+            throw Unavailable("unsupported presentation image usage");
+        const auto formats = gpu.getSurfaceFormatsKHR(surface);
+        auto selected = formats.begin();
+        if (capture.direct() || capture.audit()) {
+            selected = std::find_if(formats.begin(),formats.end(),[](auto f) {
+                return (f.format==Format::eB8G8R8A8Srgb || f.format==Format::eB8G8R8A8Unorm) &&
+                       f.colorSpace==ColorSpaceKHR::eSrgbNonlinear;
+            });
+        }
+        if (selected==formats.end()) throw Unavailable("no compatible presentation format");
+        format = selected->format;
+        chain = device.createSwapchainKHRUnique({{},surface,caps.minImageCount,format,selected->colorSpace,
+                screen,1,usage,SharingMode::eExclusive,0,nullptr,caps.currentTransform,
+                CompositeAlphaFlagBitsKHR::eOpaque,PresentModeKHR::eFifo,true});
+        images = device.getSwapchainImagesKHR(*chain);
+        acquired = device.createSemaphoreUnique({});
+        for (auto image : images) {
+            views.push_back(make_view(device,image,format));
+            presented.push_back(device.createSemaphoreUnique({}));
+        }
+    }
+};
+
 struct Drain {
     Device device;
     ~Drain() { (void)vkDeviceWaitIdle(device); }
@@ -332,17 +378,19 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool paired = mode=="apron-split";
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
-    if (!glfwInit())
-        throw Unavailable("no display");
+    const bool headless = capture.headless();
     struct End {
-        ~End() { glfwTerminate(); }
-    } end;
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-    std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> window(
-        glfwCreateWindow(screen.width, screen.height, "OpenRC shadow lab", nullptr, nullptr), glfwDestroyWindow);
-    if (!window)
-        throw Unavailable("no window");
+        bool active;
+        ~End() { if (active) glfwTerminate(); }
+    } end{!headless};
+    std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> window(nullptr,glfwDestroyWindow);
+    if (!headless) {
+        if (!glfwInit()) throw Unavailable("no display");
+        glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+        window.reset(glfwCreateWindow(screen.width,screen.height,"OpenRC shadow lab",nullptr,nullptr));
+        if (!window) throw Unavailable("no window");
+    }
     uint32_t count = 0;
     if (feed && feed->controller().enabled()) {
         using lab::Pilot;
@@ -359,12 +407,18 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Key(k),action==GLFW_PRESS);
         });
     }
-    const char **extensions = glfwGetRequiredInstanceExtensions(&count);
-    if (!extensions || enumerateInstanceVersion() < VK_API_VERSION_1_3)
-        throw Unavailable("requires Vulkan 1.3 WSI");
+    const char **extensions = headless ? nullptr : glfwGetRequiredInstanceExtensions(&count);
+    if ((!headless && !extensions) || enumerateInstanceVersion() < VK_API_VERSION_1_3)
+        throw Unavailable("requires Vulkan 1.3 and WSI for windowed output");
     ApplicationInfo app("OpenRC shadow lab", 1, nullptr, 0, VK_API_VERSION_1_3);
     InstanceCreateInfo instanceInfo({}, &app, 0, nullptr, count, extensions);
 #ifdef SHADOW_VK_VALIDATION
+    if (capture.timing()) throw std::runtime_error("timing requires SHADOW_VK_TESTS=OFF");
+    constexpr bool validate = true;
+#else
+    // Validate both preflight processes using the same binary as timing.
+    const bool validate = capture.audit();
+#endif
     bool validated = false;
     VkDebugUtilsMessengerCreateInfoEXT startup{};
     startup.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
@@ -376,20 +430,20 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     constexpr auto synchronization = ValidationFeatureEnableEXT::eSynchronizationValidation;
     ValidationFeaturesEXT featuresValidation(1, &synchronization, 0, nullptr, &startup);
     const char *layer = "VK_LAYER_KHRONOS_validation";
-    std::vector<const char *> requested(extensions, extensions + count);
+    std::vector<const char *> requested;
+    if (count) requested.assign(extensions,extensions+count);
     requested.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
     requested.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-    instanceInfo.setPEnabledLayerNames(layer).setPEnabledExtensionNames(requested).setPNext(&featuresValidation);
-#endif
+    if (validate) instanceInfo.setPEnabledLayerNames(layer).setPEnabledExtensionNames(requested).setPNext(&featuresValidation);
     auto instance = createInstanceUnique(instanceInfo);
-#ifdef SHADOW_VK_VALIDATION
-    if (!validated)
-        throw Unavailable("missing Vulkan API and synchronization validation report");
-    ValidationMonitor monitor(*instance,startup);
-    std::cerr << "Khronos validation active with synchronization\n";
-#endif
+    std::optional<ValidationMonitor> monitor;
+    if (validate) {
+        if (!validated) throw Unavailable("missing Vulkan API and synchronization validation report");
+        monitor.emplace(*instance,startup);
+        std::cerr << "Khronos validation active with synchronization\n";
+    }
     VkSurfaceKHR raw{};
-    if (glfwCreateWindowSurface(*instance, window.get(), nullptr, &raw) != VK_SUCCESS)
+    if (!headless && glfwCreateWindowSurface(*instance, window.get(), nullptr, &raw) != VK_SUCCESS)
         throw Unavailable("no surface");
     UniqueSurfaceKHR surface(raw, *instance);
     PhysicalDevice gpu;
@@ -403,7 +457,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         auto families = candidate.getQueueFamilyProperties();
         for (uint32_t i = 0; i < families.size(); ++i) {
             if ((families[i].queueFlags & QueueFlagBits::eGraphics) &&
-                candidate.getSurfaceSupportKHR(i, *surface)) {
+                (headless || candidate.getSurfaceSupportKHR(i, *surface))) {
                 gpu = candidate;
                 family = i;
                 break;
@@ -413,7 +467,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             break;
     }
     if (!gpu)
-        throw Unavailable("requires a Vulkan 1.3 graphics and present queue with dynamic rendering");
+        throw Unavailable("requires a Vulkan 1.3 graphics queue supporting the requested output and dynamic rendering");
     auto props = gpu.getProperties();
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
@@ -424,34 +478,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     PhysicalDeviceVulkan13Features features;
     features.dynamicRendering = true;
     const char *swapExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
-    auto device = gpu.createDeviceUnique({{}, 1, &queueInfo, 0, nullptr, 1, &swapExtension, nullptr, &features});
+    auto device = gpu.createDeviceUnique({{}, 1, &queueInfo, 0, nullptr, headless ? 0u : 1u, &swapExtension, nullptr, &features});
     auto queue = device->getQueue(family, 0);
-    auto caps = gpu.getSurfaceCapabilitiesKHR(*surface);
-    if (caps.currentExtent != screen || !(caps.supportedCompositeAlpha & CompositeAlphaFlagBitsKHR::eOpaque))
-        throw Unavailable("requires fixed 1920x1080 opaque surface");
-    auto format = gpu.getSurfaceFormatsKHR(*surface).at(0);
-    auto chain = device->createSwapchainKHRUnique({{},
-                                                   *surface,
-                                                   caps.minImageCount,
-                                                   format.format,
-                                                   format.colorSpace,
-                                                   screen,
-                                                   1,
-                                                   ImageUsageFlagBits::eColorAttachment,
-                                                   SharingMode::eExclusive,
-                                                   0,
-                                                   nullptr,
-                                                   caps.currentTransform,
-                                                   CompositeAlphaFlagBitsKHR::eOpaque,
-                                                   PresentModeKHR::eFifo,
-                                                   true});
-    auto images = device->getSwapchainImagesKHR(*chain);
-    std::vector<UniqueImageView> views;
-    std::vector<UniqueSemaphore> presented;
-    for (auto image : images) {
-        views.push_back(make_view(*device, image, format.format));
-        presented.push_back(device->createSemaphoreUnique({}));
-    }
+    Output output(gpu,*device,*surface,capture);
     Target camera, record, diagnostics, map, actor;
     camera.create(gpu, *device, depth, screen);
     if (!direct) {
@@ -490,11 +519,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     const char* fragment =
+                        capture.direct() ? (off ? "off_present" : "lit_present") :
                         model && off ? (direct ? "stik_off_present" : "stik_off") :
                         ground ? (direct ? "stik_ground_present" : "stik_ground") :
                         direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit";
-    auto eye = pipeline(*device, *layout, format.format, Pass::Eye, fragment, model != nullptr, direct);
+    auto eye = pipeline(*device, *layout, output.format, Pass::Eye, fragment, model != nullptr, direct);
     if (capture) {
         PhysicalDeviceIDProperties id;
         PhysicalDeviceDriverProperties driver;
@@ -511,15 +541,16 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         adapter += "/";
         adapter.append(reinterpret_cast<const char*>(id.deviceUUID.data()),VK_UUID_SIZE);
         capture.identify("vk",adapter,std::to_string(props.driverVersion)+"/"+driver.driverName.data()+
-                         "/"+driver.driverInfo.data(),shaderBundleSha256,fragment,tape);
+                         "/"+driver.driverInfo.data(),shaderBundleSha256,fragment,tape,
+                         output.format==Format::eB8G8R8A8Srgb ? "bgra8-srgb" : "bgra8-unorm",headless ? 0u : unsigned(output.images.size()));
     }
     UniquePipeline shadow, inset, worldOnly;
     const auto worldPass = flightMode(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
-        shadow = pipeline(*device, *layout, format.format, worldPass, nullptr, model != nullptr);
+        shadow = pipeline(*device, *layout, output.format, worldPass, nullptr, model != nullptr);
     if (split) {
-        inset = pipeline(*device, *layout, format.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
-        if (!paired && !ground) worldOnly = pipeline(*device, *layout, format.format, Pass::Eye, "lit");
+        inset = pipeline(*device, *layout, output.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
+        if (!paired && !ground) worldOnly = pipeline(*device, *layout, output.format, Pass::Eye, "lit");
     }
     UniqueDeviceMemory memory;
     MeshBatch mesh;
@@ -537,12 +568,21 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         std::cout << "camera_plane=snapped-unprobed subpixel_bits=" << props.limits.subPixelPrecisionBits << '\n';
     }
     const auto readBytes = resultBytes+(probe ? CameraProbe::bytes : 0);
-    if (model && off) {
+    if ((model || capture) && off) {
         if (map.image || actor.image || sampler || descriptors || shadow || inset || setLayout)
-            throw std::runtime_error("unexpected flight shadow resources");
+            throw std::runtime_error("unexpected shadow resources");
         std::cout << "shadow_maps=0 shadow_bytes=0 camera_depth=D32F\n";
     }
     UniqueBuffer buffer;
+    constexpr DeviceSize colorBytes = screen.width*screen.height*4;
+    UniqueDeviceMemory colorMemory;
+    UniqueBuffer pixels;
+    if (capture.audit()) {
+        pixels = device->createBufferUnique({{},colorBytes,BufferUsageFlagBits::eTransferDst});
+        colorMemory = allocate(gpu,*device,device->getBufferMemoryRequirements(*pixels),
+                               MemoryPropertyFlagBits::eHostVisible | MemoryPropertyFlagBits::eHostCoherent);
+        device->bindBufferMemory(*pixels,*colorMemory,0);
+    }
     if (!direct) {
         buffer = device->createBufferUnique({{}, readBytes, BufferUsageFlagBits::eTransferDst});
         memory = allocate(gpu, *device, device->getBufferMemoryRequirements(*buffer),
@@ -552,7 +592,6 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto pool = device->createCommandPoolUnique({CommandPoolCreateFlagBits::eResetCommandBuffer, family});
     auto commands = device->allocateCommandBuffers({*pool, CommandBufferLevel::ePrimary, 1});
     auto cmd = commands.front();
-    auto acquired = device->createSemaphoreUnique({});
     auto done = device->createFenceUnique({});
     Drain drain{*device};
     std::vector<float> samples(!direct && (model || sectors) ? readBytes/sizeof(float) : 0);
@@ -617,13 +656,17 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
             const bool actorPass = !horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
             const bool wing = i != 12 && i != 13;
-            pump();
             uint32_t id = 0;
-            const auto status = awaitGpu([&](uint64_t limit) {
-                return device->acquireNextImageKHR(*chain,limit,*acquired,{},&id);
-            });
-            if (status != Result::eSuccess)
-                throw std::runtime_error("acquire failed");
+            if (!headless) {
+                pump();
+                capture.acquiring();
+                const auto status = awaitGpu([&](uint64_t limit) {
+                    return device->acquireNextImageKHR(*output.chain,limit,*output.acquired,{},&id);
+                });
+                capture.acquired();
+                if (status!=Result::eSuccess) throw std::runtime_error("acquire failed");
+            }
+            const Image color = output.images[id];
             cmd.reset();
             cmd.begin({CommandBufferUsageFlagBits::eOneTimeSubmit});
             uint32_t worldDraws = 0, actorDraws = 0;
@@ -652,12 +695,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 attachment(cmd, *record.image, false);
                 attachment(cmd, *diagnostics.image, false);
             }
-            attachment(cmd, images[id], false);
+            attachment(cmd, color, false);
             const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (!direct && !(model && off) && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
                 worldDraws + actorDraws != ((cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
-            std::vector<ImageView> targets{*views[id]};
+            std::vector<ImageView> targets{*output.views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
             if (probe && stamp==1) {
                 render(cmd,*eye,*layout,empty,probe->draw,*camera.view,targets,Pass::Eye,&ramps);
@@ -687,25 +730,53 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     copy(cmd, *record.image, *buffer, trial, 0);
                     copy(cmd, *diagnostics.image, *buffer, trial, 16);
                 }
+            }
+            if (pixels) {
+                transition(cmd,color,colourAspect,ImageLayout::eColorAttachmentOptimal,
+                           ImageLayout::eTransferSrcOptimal,PipelineStageFlagBits::eColorAttachmentOutput,
+                           AccessFlagBits::eColorAttachmentWrite,PipelineStageFlagBits::eTransfer,AccessFlagBits::eTransferRead);
+                BufferImageCopy full(0,0,0,{colourAspect,0,0,1},{},{screen.width,screen.height,1});
+                cmd.copyImageToBuffer(color,ImageLayout::eTransferSrcOptimal,*pixels,full);
+            }
+            if (!direct || pixels) {
                 MemoryBarrier host(AccessFlagBits::eTransferWrite, AccessFlagBits::eHostRead);
                 cmd.pipelineBarrier(PipelineStageFlagBits::eTransfer, PipelineStageFlagBits::eHost, {}, host, {}, {});
             }
-            transition(cmd, images[id], colourAspect, ImageLayout::eColorAttachmentOptimal,
-                       ImageLayout::ePresentSrcKHR, PipelineStageFlagBits::eColorAttachmentOutput,
-                       AccessFlagBits::eColorAttachmentWrite, PipelineStageFlagBits::eBottomOfPipe, {});
+            if (!headless) transition(cmd, color, colourAspect,
+                       pixels ? ImageLayout::eTransferSrcOptimal : ImageLayout::eColorAttachmentOptimal,
+                       ImageLayout::ePresentSrcKHR,
+                       pixels ? PipelineStageFlagBits::eTransfer : PipelineStageFlagBits::eColorAttachmentOutput,
+                       pixels ? AccessFlagBits::eTransferRead : AccessFlagBits::eColorAttachmentWrite,
+                       PipelineStageFlagBits::eBottomOfPipe, {});
             cmd.end();
-            // Order the swap image's discard transition after the acquire, too.
-            PipelineStageFlags stage = PipelineStageFlagBits::eAllCommands;
             device->resetFences(*done);
-            queue.submit(SubmitInfo(1, &*acquired, &stage, 1, &cmd, 1, &*presented[id]), *done);
-            if (queue.presentKHR({1, &*presented[id], 1, &*chain, &id}) != Result::eSuccess)
-                throw std::runtime_error("present failed");
+            if (headless) {
+                queue.submit(SubmitInfo(0,nullptr,nullptr,1,&cmd),*done);
+            } else {
+                // Order the swap image's discard transition after the acquire, too.
+                PipelineStageFlags stage = PipelineStageFlagBits::eAllCommands;
+                queue.submit(SubmitInfo(1,&*output.acquired,&stage,1,&cmd,1,&*output.presented[id]),*done);
+                capture.presenting();
+                if (queue.presentKHR({1,&*output.presented[id],1,&*output.chain,&id})!=Result::eSuccess)
+                    throw std::runtime_error("present failed");
+                capture.presented();
+            }
             if (awaitGpu([&](uint64_t limit) { return device->waitForFences(*done,true,limit); }) != Result::eSuccess)
                 throw std::runtime_error("submission timeout");
             capture.completed();
+            if (pixels) {
+                auto data = static_cast<const uint8_t*>(device->mapMemory(*colorMemory,0,colorBytes));
+                std::cout << "audit=" << stamp << " bytes=" << colorBytes << " bgra_sha256="
+                          << sha256({data,colorBytes}) << '\n';
+                device->unmapMemory(*colorMemory);
+            }
             if (direct) {
-                if (!feed || targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
+                if (targets.size()!=1 || !samples.empty() || buffer || memory || record.image || diagnostics.image)
                     throw std::runtime_error("unexpected direct readback");
+                if (capture.direct()) {
+                    capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
+                    continue;
+                }
                 feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws);
                 if (keyboard) {
                     feed->controller().pollWindow();
@@ -754,12 +825,13 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (fault == "depth") data[4] = .5f;
             if (horizon) lighting.compare(data.data(),stamp);
             else trial.check(frame, data.data(), off, dark);
-            capture.checked(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
+            capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
         }
     }
     capture.end(stamp);
     if (feed) feed->controller().finish();
-    std::cout << "PASS " << stamp << " submissions, presentation queued, display unmeasured\n";
+    std::cout << "PASS " << stamp << (headless ? " submissions, offscreen, display unmeasured\n" :
+                                   " submissions, presentation queued, display unmeasured\n");
 }
 } // namespace
 
@@ -839,7 +911,7 @@ static int execute(int argc, char **argv) try {
     std::cout << "tape_sha256=" << digest << '\n';
     if (digest != tape_digest(mode))
         throw std::runtime_error("unexpected shelter fixture");
-    run(tape, mode, fault, nullptr, {}, nullptr, false, nullptr, nullptr, capture);
+    run(tape, mode, fault, nullptr, {}, nullptr, capture.direct(), nullptr, nullptr, capture);
     return 0;
 } catch (const Unavailable &e) {
     std::cerr << "UNAVAILABLE " << e.what() << '\n';
@@ -851,8 +923,6 @@ static int execute(int argc, char **argv) try {
 
 int main(int argc, char **argv) {
     const int status = execute(argc,argv);
-#ifdef SHADOW_VK_VALIDATION
     if (validationFailed) return 3; // Distinct from an expected injected failure.
-#endif
     return status;
 }

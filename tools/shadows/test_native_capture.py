@@ -63,7 +63,53 @@ def controls(tape):
         reject(log,"incomplete")
     reject(lines,"validation","")
     reject(lines,"validation","Metal API Validation Enabled\nMTLDebug error")
-    print("PASS observed warmup, frame boundaries, identities, pass counts and malformed receipts")
+    direct = lines.copy()
+    direct[0] = lines[0].replace("shelterLight","shelterPresent")+" direct bgra8-srgb 0"
+    def read_direct(log):
+        return capture.read_capture("\n".join(log),"Metal API Validation Enabled",digest,session,
+                                    "pcf",1,1,tape,"direct")
+    require(read_direct(direct)["context"]["timer"]==capture.pairs.DIRECT_TIMER,"wrong direct clock")
+    for log,reason in [(lines,"fragment"),([*direct[:1],"audit=1",*direct[1:]],"copy"),
+                       ([direct[0].replace("direct ","audit-direct "),*direct[1:]],"path")]:
+        try:
+            read_direct(log)
+        except ValueError as error:
+            require(reason in str(error),f"wrong direct rejection: {error}")
+        else:
+            raise ValueError("accepted direct readback or substituted program")
+    timed = direct.copy()
+    timed[0] = direct[0].replace(" direct "," timing ")
+    require(capture.read_capture("\n".join(timed),"",digest,session,"pcf",1,1,tape,"timing")
+            ["context"]["renderer"]==capture.pairs.TIMING, "misidentified timing route")
+    vk = timed[0].split()
+    vk[3:8] = ["vk",(b"discrete/adapter/"+b"d"*16).hex(),b"driver/1".hex(),"1920","1080"]
+    vk[11],vk[-1] = "lit_present","3"
+    probed = [" ".join(vk)]
+    images = capture.expected_views(tape,1920,1080)
+    for j,fields in enumerate(map(str.split,lines[1:-2])):
+        fields[5:7] = images[j%19]
+        t = int(fields[10])
+        probed.append(" ".join(fields)+f" {t} {t+1000} {t+3000} {t+5000}")
+    probed.extend(lines[-2:])
+    probed[-1] = probed[-1].replace("offscreen","presentation queued")
+    def timing(log, errors=""):
+        return capture.read_capture("\n".join(log),errors,digest,session,"pcf",1,1,tape,"timing")
+    sample = timing(probed)["samples"][0]
+    require(sample["acquire_ns"]==1000 and sample["present_ns"]==2000 and sample["frame_ms"]==1,
+            "changed wall interval or lost FIFO calls")
+    for error,change in [("Khronos validation active with synchronization",None),("",-1),("",-3)]:
+        damaged = probed.copy()
+        if change:
+            tokens = damaged[1].split()
+            tokens[change] = "9000000"
+            damaged[1] = " ".join(tokens)
+        try:
+            timing(damaged,error)
+        except ValueError as exc:
+            require(("validation" if error else "FIFO") in str(exc),f"wrong timing rejection: {exc}")
+        else:
+            raise ValueError("accepted invalid timing evidence")
+    print("PASS observed warmup, FIFO intervals, frame boundaries, identities, pass counts and malformed receipts")
 
 
 def device(root, tape, program, stats, backend):
@@ -96,7 +142,7 @@ def device(root, tape, program, stats, backend):
 
     out = root/"pairs"
     report = collect(out,0)
-    require(report["status"]=="exploratory" and report["samples_per_arm"]==19 and
+    require(report["status"]=="diagnostic" and report["samples_per_arm"]==19 and
             report["plan_sha256"]==sha256(plan.read_bytes()).hexdigest(), "missing frozen plan")
     runs = json.loads((out/"runs.json").read_bytes())
     require("".join(r["arm"] for r in runs)=="AAABBAAB" and len({r["session"] for r in runs})==8 and
@@ -115,6 +161,57 @@ def device(root, tape, program, stats, backend):
         require(failed.returncode==1 and b"FAIL" in failed.stderr and b"SHELTER1" not in failed.stdout,
                 "invalid native sample request")
     print("PASS frozen shelter control and three alternating pairs, rejected wrong adapter")
+
+    # A separate checked reference and direct audit for every view. Collect
+    # only after both agree. Never include either set of copies in timing.
+    prepared = root/"reference"
+    subprocess.run([*common,prepared,"prepare","--direct","--device-class",adapter,"--a","off",
+                    "--b","pcf","--warmup","1","--measure","1"],check=True,timeout=60)
+    plan = prepared/"plan.json"
+    schedule = json.loads(plan.read_bytes())
+    require(schedule["changes"]==["mode","passes"] and
+            schedule["context"]["renderer"]==capture.pairs.DIRECT, "wrong direct declaration")
+    out = root/"direct"
+    report = collect(out,0)
+    runs = json.loads((out/"runs.json").read_bytes())
+    require(report["status"]=="diagnostic" and report["timer"]==capture.pairs.DIRECT_TIMER and
+            len(runs)==8 and all(len(row["samples"])==19 and
+            row["audit"]==schedule["reference"][row["arm"]] for row in runs), "missing direct arm")
+    for arm in ("A","B"):
+        audit = json.loads((out/("audit-"+arm)/"observations.json").read_bytes())
+        require("samples" not in audit and audit["colors"]==schedule["reference"][arm],"timed audit")
+    runs[0].pop("audit")
+    denied = capture.pairs.analyze(plan.read_bytes(),json.dumps(runs).encode(),stats)
+    require(denied["status"]=="rejected" and "audit" in denied["exclusions"][0], "accepted unverified colors")
+    schedule["reference"]["A"][3] = "f"*64
+    plan.write_text(json.dumps(schedule))
+    bad = root/"wrong-color"
+    excluded = collect(bad,1)
+    require(excluded["exclusions"]==["direct color mismatch in A view 4"] and
+            (bad/"audit-A/stdout").read_bytes() and not (bad/"arm-0001").exists(),"timed after color mismatch")
+    print("PASS direct shelter comparison, rejected modified color before measurement")
+    if backend=="vk":
+        # Exercise the private image with neither X11 nor Wayland available.
+        env = dict(os.environ)
+        for name in ("DISPLAY","WAYLAND_DISPLAY"):
+            env.pop(name,None)
+        def headless(flag,warmup,code=0):
+            prefix = "1,1," if warmup else ""
+            result = subprocess.run([program,tape,"hard",f"--{flag}-offscreen={prefix}{digest},{nonce}"],
+                                    env=env,text=True,capture_output=True,timeout=45)
+            require(result.returncode==code, result.stderr)
+            if code:
+                require("timing requires SHADOW_VK_TESTS=OFF" in result.stderr,"bypassed test validation")
+                return
+            route = flag.removesuffix("-samples")
+            row = capture.read_capture(result.stdout,result.stderr,digest,nonce,"hard",warmup,1,
+                                       Path(tape).read_bytes(),route,True)
+            require(row["context"]["device"]==schedule["context"]["device"],"substituted offscreen GPU")
+            return row
+        require(headless("audit-checked",0)["colors"]==headless("audit-direct",0)["colors"],
+                "offscreen direct pixels changed")
+        require(len(headless("direct-samples",1)["samples"])==19,"missing offscreen completions")
+        headless("timing-samples",1,1)
 
 
 if __name__=="__main__":

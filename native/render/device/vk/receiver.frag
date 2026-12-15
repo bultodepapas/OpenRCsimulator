@@ -4,8 +4,10 @@
 
 layout(location = 0) in vec3 world;
 layout(location = 0) out vec4 display;
+#ifndef PRESENT_ONLY
 layout(location = 1) out vec4 linearSample;
 layout(location = 2) out vec2 depthVisibility;
+#endif
 
 #ifndef OFF
 layout(binding = 0) uniform sampler2D depthMap;
@@ -50,7 +52,9 @@ float visibility(vec3 p) {
     vec2 size = vec2(textureSize(depthMap, 0));
     vec2 texel = p.xy * size;
     ivec2 centre = ivec2(floor(texel));
+#ifndef PRESENT_ONLY
     depthVisibility.x = texelFetch(depthMap, centre, 0).r;
+#endif
     // All surfaces in this fixture are horizontal. Evaluate their depth
     // at each texel centre before comparing to avoid slope self-shadow.
     float gradient = -draw.light.x / draw.light.y * draw.light.z / draw.light.w;
@@ -74,7 +78,9 @@ float visibility(vec3 p) {
 
 void main() {
     float v = 1.0;
+#ifndef PRESENT_ONLY
     depthVisibility.x = 1.0;
+#endif
 #ifndef OFF
     vec3 receiver = world;
     if (draw.flags.w == 3u) receiver.y = 0.0;
@@ -90,17 +96,19 @@ void main() {
     } else v *= actorVisibility(p);
 #endif
 #endif
-    depthVisibility.y = v;
     float direct = mix(1.0, v, draw.inset.w);
 #ifdef NO_BEAM
     direct = 0.0;
 #endif
     vec3 linear = draw.flags.x == 4u ? vec3(1, 0, 0) : vec3(0.125 + direct);
+#ifndef PRESENT_ONLY
+    depthVisibility.y = v;
     linearSample = vec4(linear, float(16u * draw.flags.y + draw.flags.x));
 #ifndef OFF
     if (draw.flags.w >= 2u) linearSample.g = receiver.y;
 #ifdef SPLIT
     if (draw.flags.w >= 5u) linearSample.gb = layer.xy;
+#endif
 #endif
 #endif
     display = vec4(linear, 1.0);
