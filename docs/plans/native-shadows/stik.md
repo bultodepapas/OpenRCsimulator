@@ -52,6 +52,19 @@ The [prepared installation](../../../native/README.md#wreck-groups) matched tria
 
 Preserve activation order separately from delivery. [Wreck._process](../../../app/render/crash/wreck.gd) visits due groups in installation order on each visual update. A missed draw must not combine earlier updates into one new release batch. The [roll control](../../../native/README.md#wreck-groups) shows why it matters for a child inheriting its parent's lift.
 
+#### Motion control for 1a.2
+
+In a separate Godot 4.8 beta 2 headless trial on Debian (15 December 2026), the engine and core already reported mutual contact on the first physics frame of the rigid dive. At 350 ms the core origins differed by 1.01 m with mutual collision disabled. Ground contact alone misses a material part of this case.
+
+Reproduce with the [tick 801 pair](../../../research/one-engine/stik/README.md#classified-impact-packet) and a disposable copy of the observer. Run at `--fixed-fps 240`. After `wreck.start`, replace the static release comparison with 84 waits for `physics_frame`. Call `wreck._process(1.0 / 120.0)` after every second wait. Keep automatic processing off, record colliding body names after the first wait and read `_core_body.global_position` after the last release update.
+
+| Collision control | Final core origin in the initial horizontal CG frame (m) | Scatter spent (J) |
+| --- | --- | ---: |
+| Stock debris layer | (−0.218, 1.160, 2.029) | 115.797 |
+| Move only the ground to layer bit 18. Set all body masks to `1 << 18` at start and after each release update. | (−0.145, 0.768, 1.098) | 113.295 |
+
+These are reference observations. The standalone [launch checks](work-packages.md#regression-coverage-for-03) hold the bodies still between releases. A moving comparison must sample the core’s current pose and velocity at each separation and cover body contacts before checking the resulting shadows.
+
 ## Keep three evidence streams separate
 
 - **Repeatable physical reference.** Use the [landing driver](../../../app/tests/landing_test_driver.gd) and [card](../../../app/tests/crosswind_landing_card.gd) as comparison sources. Record event ordinal, installed wheel ID, before/after ticks, signed clearance and [endpoint compression](../../../app/tests/crosswind_wheel_metrics.gd). Preserve every downward crossing, including multiple wheels on one tick. The card's regular 0.1 s samples are 24 ticks apart. They cannot timestamp first touch. A contact crossing is bracketed by the two endpoints. Keep the previous tick's loads separate from any endpoint recomputation.
