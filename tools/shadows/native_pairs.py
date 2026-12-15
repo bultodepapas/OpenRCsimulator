@@ -193,7 +193,7 @@ def analyze(plan_bytes, raw_bytes, executable, read_arm=None, scratch=None):
                       for (pair, order, _), row in zip(comparisons, rows)]
             deltas = [row["delta"] for row in series]
             by_order = {order: statistics.median(row["delta"] for row in series if row["order"] == order)
-                        for order in {row["order"] for row in series}}
+                        for order in sorted({row["order"] for row in series})}
             variation = {pair: row[3*q+2] for (pair, _, _), row in zip(controls, noise)}
             unresolved = len(by_order) < 2 or not variation or min(by_order.values())*max(by_order.values()) <= 0 \
                 or max(map(abs, variation.values())) >= abs(medians[q])
