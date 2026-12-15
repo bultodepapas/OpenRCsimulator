@@ -142,6 +142,8 @@ inline Contact describe(const State& state, const Installation& model) {
 	const double transfer = out.ground==Surface::Rough ? .88 : .82;
 	const double friction = out.ground==Surface::Runway ? .40 : out.ground==Surface::Mown ? .45 : .55;
 	const double energy = .5*effective*(normal*normal);
+	out.massKg = mass;
+	out.normalJ = energy;
 	const double slap = cg[2]>0. ? std::max(0.,.5*mass*cg[2].v*cg[2].v-energy) : 0.;
 	const double abrasion = std::min(friction*effective*normal*slide,.5*effective*(slide*slide));
 	out.level = std::max({grade(energy*transfer/mass),grade(slap*transfer/mass),

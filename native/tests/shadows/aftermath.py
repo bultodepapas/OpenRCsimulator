@@ -1,5 +1,7 @@
 """Exercise delayed Stik releases, including missed draws and branch changes."""
+import base64
 from pathlib import Path
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -32,10 +34,10 @@ def scripted(program):
             "release changed physics or clock")
     poses = [s for s in wire if s.startswith(("STIKD","STIKV","STIKR"))]
     hit,restored = poses[:45],poses[45:]
-    require(hit[3].replace("STIKV1 1 ","STIKV1 4 ")==hit[4] and
-            hit[-2].replace("STIKV1 5 ","STIKV1 7 ")==hit[-1] and
-            restored[0].startswith("STIKV1 9 2 2 804 801 r3 27157 ") and
-            restored[1]==restored[0].replace("STIKV1 9 ", "STIKV1 10 "), "hold lost the current age")
+    require(hit[3].replace("STIKV4 1 ","STIKV4 4 ")==hit[4] and
+            hit[-2].replace("STIKV4 5 ","STIKV4 7 ")==hit[-1] and
+            restored[0].startswith("STIKV4 9 2 2 804 801 r3 27157 ") and
+            restored[1]==restored[0].replace("STIKV4 9 ", "STIKV4 10 "), "hold lost the current age")
     return args, (hold,end,restore), wire[0], hit[:4]+hit[5:-1], restored[:1]+restored[2:], hit[4], wire[-1]
 
 
@@ -60,14 +62,14 @@ def live(program, root):
         try:
             until("STIKG1 0 ")
             send(STEP)
-            until("STIKV1 1 ")
+            until("STIKV4 1 ")
             send("2 pause\n3 redraw\n")
-            age = until("STIKV1 3 ")
+            age = until("STIKV4 3 ")
             time.sleep(.1)
             send("4 redraw\n5 resume\n6 pause\n7 resume\n8 pause\n9 redraw\n10 resume\n")
-            require(until("STIKV1 4 ")==age and int(age[1:])<41, "hold advanced or arrived too late")
-            require(until("STIKV1 9 ")=="s"+str(int(age[1:])+1), "lost fractional clock on pause")
-            while until("STIKV1 10 ")!="s42":
+            require(until("STIKV4 4 ")==age and int(age[1:])<41, "hold advanced or arrived too late")
+            require(until("STIKV4 9 ")=="s"+str(int(age[1:])+1), "lost fractional clock on pause")
+            while until("STIKV4 10 ")!="s42":
                 pass
             child.stdin.close()
             require(child.wait(timeout=10)==0, "live producer failed")
@@ -115,7 +117,10 @@ def cpu(program, reader, asset):
     for sparse in ([held,steps[9],steps[-1]], [restored[0],restored[6],restored[-1]]):
         samples = measure(sparse)
         require([box for _,box in samples]==[dense[i][1] for i in (3,9,42)], "dropped release changed placement")
-    invalid = [steps[2],steps[3],steps[0], "STIKR1 4 1 1 802 801", steps[4].replace(" s4 "," r4 "),
+    prefix, payload = steps[4].split("@")
+    raw = base64.b64decode(payload)
+    changed_energy = prefix+"@"+base64.b64encode(raw[:-8]+struct.pack(">d",1.)).decode()
+    invalid = [changed_energy,steps[2],steps[3],steps[0], "STIKR1 4 1 1 802 801", steps[4].replace(" s4 "," r4 "),
                *(steps[4].replace(" s4 ",f" s{age} ") for age in ("0","01","43","2x")),
                steps[4].replace(" 27221 "," 27220 "), steps[4].replace("@","@A",1),
                steps[4][:-25]+("B" if steps[4][-25]=="A" else "A")+steps[4][-24:]]

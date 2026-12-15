@@ -44,7 +44,7 @@ int main(int argc,char** argv) try {
             }
             throw std::runtime_error("missing pilot impact or recovery");
         };
-        awaitLine(breakup ? "\nSTIKD3 3 1 1 " : "\nSTIKX3 3 1 1 ");
+        awaitLine(breakup ? "\nSTIKD6 3 1 1 " : "\nSTIKX3 3 1 1 ");
         pilot.key(Pilot::Reset,true);
         awaitLine("\nSTIKW1 4 2 1 ");
         pilot.key(Pilot::Quit,true);

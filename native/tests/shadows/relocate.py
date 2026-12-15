@@ -32,7 +32,7 @@ def check_launch(producer, host, model, device, empty, env):
     endpoint = subprocess.run([producer,"--runway","--breakup","--incidents","--replay-view"],
                               input=script,capture_output=True,text=True,timeout=10,check=True,
                               cwd=empty,env=env).stdout.splitlines()
-    require(endpoint[-1].startswith("STIKV1 1 1 1 802 801 s42 "), "missing late release")
+    require(endpoint[-1].startswith("STIKV4 1 1 1 802 801 s42 "), "missing late release")
     if device=="metal":
         env = dict(env,MTL_DEBUG_LAYER="1")
 

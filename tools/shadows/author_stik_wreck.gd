@@ -61,7 +61,7 @@ func _run() -> void:
 
 
 func _write(wreck: Node3D, plane: Node3D, inventory: Dictionary) -> bool:
-	stream.put_data("ORCWRCK2".to_ascii_buffer())
+	stream.put_data("ORCWRCK3".to_ascii_buffer())
 	stream.put_data(String(inventory.sha256).hex_decode())
 	for path in ["res://render/crash/wreck.gd", "res://render/crash/section_splitter.gd",
 			Scenarios.AIRCRAFT, VISUAL, "res://render/crash/director.gd", "res://render/frames.gd"]:
@@ -83,6 +83,7 @@ func _write(wreck: Node3D, plane: Node3D, inventory: Dictionary) -> bool:
 		var key := String(group.get("key", group.kind))
 		stream.put_utf8_string(key)
 		stream.put_double(float(WreckController.GROUP_DELAYS_S.get(group.kind, 0.10)))
+		stream.put_double(wreck._group_weight(key))
 		var box: AABB = group.bounds
 		stream.put_data(PackedVector3Array([box.position, box.end]).to_byte_array())
 		var regions: Array = group.get("member_bounds", [])

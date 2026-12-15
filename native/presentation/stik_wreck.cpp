@@ -7,12 +7,12 @@ using detail::check;
 
 WreckLayout::WreckLayout(const std::filesystem::path& path) {
     std::ifstream file(path,std::ios::binary|std::ios::ate);
-    constexpr size_t size = 48245;
+    constexpr size_t size = 48389;
     check(file.tellg()==std::streampos(size),"invalid Stik wreck size");
     Bytes bytes(size);
     check(file.seekg(0).read(reinterpret_cast<char*>(bytes.data()),size) && file.peek()==EOF &&
           sha256(bytes)==digest,"unreviewed Stik wreck");
-    check(std::equal(bytes.begin(),bytes.begin()+8,"ORCWRCK2"),"invalid wreck layout");
+    check(std::equal(bytes.begin(),bytes.begin()+8,"ORCWRCK3"),"invalid wreck layout");
     constexpr char hex[] = "0123456789abcdef";
     for (unsigned i=0; i<32; ++i) {
         const auto v = bytes[8+i];
@@ -41,6 +41,8 @@ WreckLayout::WreckLayout(const std::filesystem::path& path) {
         group.key.assign(in.bytes.begin(),in.bytes.begin()+n);
         in.bytes = in.bytes.subspan(n);
         group.delay = in.real();
+        group.weight = in.real();
+        check(group.weight>0 && group.weight<=1,"invalid wreck weight");
         check(group.delay>=0 && group.delay<=.35,"invalid wreck delay");
         for (auto& x : group.bounds.low) x = in.scalar();
         for (auto& x : group.bounds.high) x = in.scalar();

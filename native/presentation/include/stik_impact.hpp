@@ -17,9 +17,14 @@ constexpr size_t length(size_t count) { return (count*8+2)/3*4; }
 // strike tick and LF. Includes all separators and the widest decimal IDs.
 static_assert(7+5*21+8+13+3+2+2+1+length(words(true))+1+20+1 <= 512);
 
-// STIKD3 uses a decimal contact code, hexadecimal strike tick and
-// the original scalars plus the two horizontal contact coordinates.
-static_assert(7+5*21+8+7+17+2+length(words(true)+2)+1 <= 512);
+// Classified contacts append north, east, mass and normal energy.
+// D4/D5 allow full-width ticks. D6 includes the two wind samples, but
+// Club weather limits tick to eight decimal digits and strike to seven hex.
+constexpr std::uint64_t clubLastTick = 86400*240;
+constexpr size_t classifiedWords(bool band) { return words(band)+4; }
+static_assert(clubLastTick<100000000 && clubLastTick<0x10000000);
+static_assert(6+5*21+8+7+17+2+length(classifiedWords(false))+1 <= 512);
+static_assert(6+4*21+9+8+7+8+2+length(classifiedWords(true))+1 <= 512);
 
 // The longest propagation delay is 350 ms. STIKV replaces step/restore
 // with s1..s42/r1..r42, leaving the full endpoint in every transaction.
@@ -40,7 +45,7 @@ struct Contact {
     unsigned point{}, cursor{}, level{}, crossing{}; // Crossing is one-based, zero when unavailable.
     Surface ground{};
     Rule rule{};
-    double north{}, east{};
+    double north{}, east{}, massKg{}, normalJ{};
     bool gear() const { return point>=26; }
     // C2 releases only a directly hit section, except for the propeller
     // selected by a nose hit. A prior strike already removed its blades.

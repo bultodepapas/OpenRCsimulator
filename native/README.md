@@ -554,13 +554,15 @@ Compare the three schedules to Godot at all 43 ages. On Vulkan/Xvfb and offscree
 
 #### Launch state
 
-The [layout reader](presentation/stik_wreck.cpp) distributes the 20 inventory items over individual member boxes. It caps the share per group, normalizes overlapping shares and leaves the remainder on the core. The stock inventory totals 2.878662138389796 kg. Each 15 g section floor comes from the core at the section centre. A carried part contributes its mass and first moment to its carrier.
+The [layout reader](presentation/stik_wreck.cpp) distributes the 20 inventory items over individual member boxes. It caps the share per group, normalizes overlapping shares and leaves the remainder on the core. The stock inventory totals 2.878662138389796 kg. Scale each mass and first moment to the transferred mass before applying floors. Reject a transfer if all scheduled releases would leave less than 15 g on the core. Each 15 g section floor comes from the core at the section centre. A carried part contributes its mass and first moment to its carrier.
 
 At release [C++](presentation/stik_launch.cpp) updates both centres of mass and removes the released bounds from the core collision box. Each body inherits the velocity at its new centre, `v + ω × (r_new − r_old)`, with offsets rotated to world axes. A child can retain a visual offset from its parent while its collision body starts relative to the core. Initial ground correction includes bounded lift and surface restitution.
 
-The [CPU control](tests/shadows/stik_wreck.cpp) rolls the installed inventory 90° clear of the ground. It checks mass, first moment and linear momentum after every release, then tests a carried aileron, wing removal, velocity caps and three surfaces. The [passive comparison](../research/one-engine/stik/README.md#classified-impact-packet) disables scatter on the reference and samples the same release ages without intervening solver steps.
+For C3 and C4, divide 12% of the incoming normal energy (up to 600 J) among scheduled groups by prepared weight. A carrier takes the shares of its attached pieces. The core receives none. Each funded release uses the next three seeded PCG32 samples. Reconstruct them in activation order after a lost frame. Horizontal travel above 1 m/s leads the direction. Otherwise the part moves outward. Solve the velocity increment along that direction from the allocated energy, limit it to 14 m/s and cap the resulting speed at 120 m/s. Measure the positive kinetic energy change before rebound. Unused energy stays unspent.
 
-The live viewer retains these velocities with the launch transforms. Pieces stay in place between releases. [Motion in the separate trial](#wreck-groups) is prescribed. Independent motion, collision response over time, scatter, changing mass and the interpolated handoff remain open.
+The [CPU control](tests/shadows/stik_wreck.cpp) rolls the installed inventory 90° clear of the ground. With zero scatter it checks mass, first moment and linear momentum after every release. A sliding impact exercises direction, capped energy, carried shares, absent blades and identical launch velocities across release prefixes. The [passive comparison](../research/one-engine/stik/README.md#classified-impact-packet) uses stock scatter on both sides without intervening solver steps.
+
+The live viewer retains these velocities with the launch transforms. Pieces stay in place between releases. [Motion in the separate trial](#wreck-groups) is prescribed. Independent motion, collision response over time, changing mass and the interpolated handoff remain open.
 
 ### Club weather receipts
 

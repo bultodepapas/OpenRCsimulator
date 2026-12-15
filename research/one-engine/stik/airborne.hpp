@@ -71,6 +71,10 @@ struct Installation {
 	std::string_view weather_digest;
 	nk::Vec3 mast_ned{};
 
+	bool covers_tick(uint64_t tick) const {
+		return !stage.spatial_weather || double(tick)*stage.dt <= stage.spatial.time_horizon_s;
+	}
+
 	Installation(Launch launch, bool soft, bool band = false) {
 		auto &a = stage.aero;
 		auto &gear = stage.ground.gear;
@@ -312,7 +316,8 @@ public:
 			candidate.inputs[i] = std::clamp(pilot[i] + initial.inputs[i], -1.0, 1.0);
 		candidate.inputs[3] = pilot[3];
 		outside = false;
-		if (current.tick >= (uint64_t{1} << 51) || !advance(candidate)) {
+		if (current.tick >= (uint64_t{1} << 51) || !installation.covers_tick(current.tick+1) ||
+				!advance(candidate)) {
 			if (outside) return Step::low_altitude;
 			faulted = paused = true;
 			return Step::fault;

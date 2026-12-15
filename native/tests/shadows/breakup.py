@@ -51,23 +51,49 @@ def source(program, case):
             "breakup could not be replayed")
     for i in (1,4):
         hit, old = rows[i].split(), control[i].split()
-        require(len(rows[i])+1<=512 and len(hit)==10 and hit[0]==old[0].replace("X","D") and
+        require(len(rows[i])+1<=512 and len(hit)==10 and hit[0]==f"STIKD{int(old[0][-1])+3}" and
                 hit[1:7]==old[1:7] and hit[5]==str(tick) and hit[7:9]==[str(code if i==1 else code-64),f"{strike:x}"]
                 and hit[9].startswith("@"), "incorrect classification, strike or restore cursor")
         payload = base64.b64decode(hit[9][1:],validate=True)
-        require(payload[:-16]==base64.b64decode(old[11][1:],validate=True), "changed endpoint")
+        require(payload[:-32]==base64.b64decode(old[11][1:],validate=True), "changed endpoint")
         if tick==838:
             require(.12<struct.unpack_from(">d",payload,22*8)[0]<.1204, "lost Club travel boundary")
-        n,e = struct.unpack(">2d",payload[-16:])
+        n,e,mass,energy = struct.unpack(">4d",payload[-32:])
+        require(mass==2.8786621383897963 and energy>=0, "invalid launch inputs")
         require(abs(n-north)<1e-10 and abs(e-east)<1e-10, "different contact location")
     expected = (f"severity=C{(code>>7)&7} crossing={((code>>10)&31)-1} "
                 f"scheduled={scheduled} released={released}")
     return rows,control,expected
 
 
+def boundaries(reader, asset, rows, club):
+    # A checkpoint on a fresh branch can legitimately follow a gap of any size.
+    packet = rows[4].split()
+    packet[1:5] = [str(2**64-1)]*4
+    tick = 86400*240 if club else 2**64-2
+    packet[5] = str(tick)
+    packet[8] = f"{tick-1:x}"
+    valid = " ".join(packet)
+    require(len(valid)+1==(509 if club else 510), "unexpected atomic packet limit")
+    raw = base64.b64decode(packet[9][1:])
+    stale = str(int(packet[0][-1])-3)
+    bad = [valid.ljust(512),valid.replace(packet[0],"STIKD"+stale),
+           valid.replace(packet[0],"STIKV"+stale).replace(" restore "," r1 "),
+           valid.replace(" "+packet[8]+" @",f" {tick:x} @")]
+    if club:
+        bad.append(valid.replace(f" {tick} restore",f" {tick+1} restore"))
+    for mass,energy in ((0.,1.),(81.,1.),(2.,-1.),(2.,float("nan")),(float("inf"),1.)):
+        bad.append(valid.split("@")[0]+"@"+base64.b64encode(raw[:-16]+struct.pack(">2d",mass,energy)).decode())
+    wire = "\n".join([rows[0],*("reject "+row for row in bad),valid])+"\n"
+    subprocess.run([reader,asset,"--probe"],input=wire,text=True,
+                   stdout=subprocess.DEVNULL,timeout=25,check=True)
+
+
 def cpu(program, reader, asset):
     for case in cases:
         rows,_,expected = source(program,case)
+        if case in cases[1:3]:
+            boundaries(reader,asset,rows,case==cases[2])
         hit = rows[1].split()
         bad = []
         for index,value in ((7,str(int(hit[7])|1<<20)),(7,str(int(hit[7])^1<<15)),(8,"00")):
@@ -75,7 +101,7 @@ def cpu(program, reader, asset):
             fields[index] = value
             bad.append(" ".join(fields))
         raw = base64.b64decode(hit[9][1:])
-        hit[9] = "@"+base64.b64encode(raw[:-16]+struct.pack(">2d",100.,100.)).decode()
+        hit[9] = "@"+base64.b64encode(raw[:-32]+struct.pack(">2d",100.,100.)+raw[-16:]).decode()
         bad.append(" ".join(hit))
         wire = "\n".join([rows[0],*bad,*rows[1:]])+"\n"
         result = subprocess.run([reader,asset,"--breakup"],input=wire,text=True,

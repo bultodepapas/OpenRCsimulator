@@ -207,10 +207,12 @@ The [interruption check](../../../native/tests/shadows/recording_test.py) kills 
 Use `--breakup` in the same position as `--impact`. The [contact report](contact.hpp) reads the accepted pair without changing the solver. The stopping point determines the component. The first unambiguous hull crossing supplies the horizontal location. Otherwise use the current hull point, or the CG for a gear limit. Grade the current point velocity including rotation, with CG speed for gear. Both use the installed arm for effective mass. Only terminal soft hull rules impose a C2 minimum.
 
 ```text
-STIKD1|STIKD2|STIKD3 input run branch operation tick step|restore code strike_hex @payload
+STIKD4|STIKD5|STIKD6 input run branch operation tick step|restore code strike_hex @payload
 ```
 
-D1–D3 follow X1–X3. Append contact north and east in metres to the same binary payload. Use lowercase hexadecimal for the strike tick, zero for intact. The longest line uses 511 bytes including LF. The decimal [code](../../../native/presentation/include/stik_impact.hpp) packs these fields, numbered from the least significant bit.
+D4–D6 extend X1–X3 respectively. Append four binary64 values in order, contact north and east (m), aircraft mass (kg) and normal energy (J) before surface transfer. Use lowercase hexadecimal for the strike tick, zero for intact. The reader rejects the earlier D1–D3 and V1–V3 records.
+
+The [maximum-width restores](../../../native/tests/shadows/breakup.py) use 510 bytes with 34 words and 509 bytes for Club with 36 words, including LF. Both ends enforce the [Club weather horizon](final.inc) of 20,736,000 ticks. This limits the tick to eight decimal digits and a prior strike to seven hexadecimal digits. The decimal [code](../../../native/presentation/include/stik_impact.hpp) packs these fields, numbered from the least significant bit.
 
 | Bits | Meaning |
 | --- | --- |
@@ -224,7 +226,7 @@ D1–D3 follow X1–X3. Append contact north and east in metres to the same bina
 When the contact permits propagation, clocked views advance the release schedule for 350 ms of active time. The flight guard stays latched. Each 240 Hz interval ends before sampling the next command. Every second interval publishes a 120 Hz visual frame. Recording emits `visual wait` and `visual present` decisions for these two slots. They neither commit a state nor move the incident cursor. Replay consumes one `V` per slot. Synchronous `--view` has no automatic clock.
 
 ```text
-STIKV1|STIKV2|STIKV3 input run branch operation tick sN|rN code strike_hex @payload
+STIKV4|STIKV5|STIKV6 input run branch operation tick sN|rN code strike_hex @payload
 ```
 
 Use the D packet's profile, code and complete payload. The action combines the original step (`s`) or restore (`r`) with visual frame N, decimal 1–42. A consumer can miss the original transfer. For the same physical key require an identical endpoint and increasing frame, or the same frame with a newer redraw ID. The first update uses the impact request ID. After resume, use the resume ID. A paused redraw at positive age repeats the full V packet under the redraw ID.
@@ -250,9 +252,9 @@ python3 tools/godot/run_checked.py --timeout 90 --out-dir "$work/compare" -- \
 
 Repeat with `profile=soft pitch=-0.29 ticks=801` and `profile=final-east pitch=-0.8 ticks=281`. The pinned app advances only the release clock, including a one-second hold before frame three. It requires the same operation, class, crossing, surface, soft rule, coordinates within 10⁻¹⁰ m and [group masks at every sample](../../../native/README.md#classified-wreck-transfer). Compare the visible triangle count and tight bounds per owner within 2 µm. Translate both poses to the horizontal CG origin to retain local precision. This check complements the [isolated triangle comparison](../../../native/README.md#wreck-groups).
 
-For the [launch control](../../../native/README.md#launch-state), the observer supplies the stock inventory, mass and CG and sets the scatter energy fraction to zero. Each `--measure` owner row starts with the group index, triangle count, low and high visible corners. It then reports mass, model-space centre of mass, world linear and angular velocity and the low and high model-space collision corners. Compare mass within 2 × 10⁻⁶ kg, centres and collision corners within 2 µm, and velocity vectors within 2 × 10⁻⁵ m/s or rad/s. Check all visible bodies after each release and hold.
+For the [launch control](../../../native/README.md#launch-state), the observer supplies the stock inventory, mass and CG and uses the default scatter fraction and seed. Require the same aircraft mass and compare normal energy within 10⁻⁹ J. Each `--measure` owner row starts with the group index, triangle count, low and high visible corners. It then reports mass, model-space centre of mass, world linear and angular velocity and the low and high model-space collision corners. The last field is the allocated share in joules. The core row adds one further field for the cumulative energy spent before rebound. Compare shares within 10⁻⁶ J and expenditure within 10⁻³ J to allow for binary32 velocities. Compare mass within 2 × 10⁻⁶ kg, centres and collision corners within 2 µm, and velocity vectors within 2 × 10⁻⁵ m/s or rad/s. Check all visible bodies after each release and hold.
 
-All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D3 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
+All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D6 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
 
 ### Atomic runway records
 
@@ -315,13 +317,13 @@ for task in prepare_final final-east final-west; do
     --headless --path app --audio-driver Dummy --script "$PWD/$src/$script.gd" -- "$@" || exit 1
 done
 g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
-  -Iresearch/native-kernel/src "$src/verify_weather.cpp" -o "$work/verify_weather"
+  -Iresearch/native-kernel/src -Inative/presentation/include "$src/verify_weather.cpp" -o "$work/verify_weather"
 "$work/verify_weather"
 python3 -B "$src/verify_final.py" "$work/stream" "$work"
 python3 -B "$src/verify_final.py" "$work/stream" "$work" --viewer "$work/vk/render/device/vk/shadow_lab"
 ```
 
-The [weather check](verify_weather.cpp) subtracts the matched background at five moving sites at 0 and 10 s, distinguishes a stationary site and refuses an invalid depth. The [flight comparison](verify_final.py) feeds the commands from a separate [native session](reference.gd) to the candidate. Compare all 57 values per tick, then the transmitted position, attitude, actuator angles, throttle, steering, datum, blade and wheel phases and spring displacements. Save at tick 1920, cross the band, reset, restore, refuse a paused step, then repeat the remaining commands. A trial omitting the Club tables first diverged on both headings at tick 1055 as ground effect began. Using the field microrelief in the kernel restored exact agreement.
+The [weather check](verify_weather.cpp) subtracts the matched background at five moving sites at 0 and 10 s, distinguishes a stationary site, refuses an invalid depth and checks the last valid tick against the packet limit. The [flight comparison](verify_final.py) feeds the commands from a separate [native session](reference.gd) to the candidate. Compare all 57 values per tick, then the transmitted position, attitude, actuator angles, throttle, steering, datum, blade and wheel phases and spring displacements. Save at tick 1920, cross the band, reset, restore, refuse a paused step, then repeat the remaining commands. A trial omitting the Club tables first diverged on both headings at tick 1055 as ground effect began. Using the field microrelief in the kernel restored exact agreement.
 
 On 13 December 2026, Linux x86-64 GCC 13 release and ASan/UBSan matched 6,600 steps and 2,760 restored steps. First positive travel by left, right and nose wheel was 2160, 2163, 2209 east and 2166, 2163, 2211 west. The [joint-stage oracle](../../native-kernel/weather_stage_oracle.gd) also matched 1,999 comparisons against the reference with 128 states, 64 ticks and spatial scenarios enabled. The independent [contact refinement](../../../app/tests/test_traveling_band_flight.gd) passed with `--backend=native --contact-refinement` at 240, 480 and 960 Hz. Each direction passed 13 checked 5° views on software Vulkan at 1080p and Metal M1 at 1080p and 2560×1600. M1 used `--commands-only` with the Linux command tape. This verifies wheel order and rendering there. Exact state comparison remains specific to Linux.
 

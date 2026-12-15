@@ -1,9 +1,13 @@
 // Weather contract for the independent Club final. No view or flight log required.
 #include "airborne.hpp"
+#include "stik_impact.hpp"
 #include <iostream>
 
 int main() try {
 	const stik::Installation flight(stik::Launch::east, true, true);
+	constexpr auto last = shadows::impact::clubLastTick;
+	if (!flight.covers_tick(last) || flight.covers_tick(last+1))
+		throw std::runtime_error("weather and wire horizons differ");
 	const auto &band = flight.stage.spatial;
 	auto background = band;
 	background.has_band = false;
