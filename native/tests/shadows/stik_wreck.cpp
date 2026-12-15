@@ -353,6 +353,103 @@ void motionChecks() {
     check(!pair.contacts[0][0] && !pair.contacts[1][0] && pair.pairContacts==3,
           "skipped interval retained a contact or lost its history");
 
+    // Equal and opposite spin unloads two corners. A centred, inelastic
+    // face impact can arrest both bodies without a rebound or net torque.
+    for (unsigned left : {0u,1u}) {
+        State spinning;
+        box(spinning,left,{},1);
+        box(spinning,1-left,{.18f,0,0},1);
+        for (unsigned i : {0u,1u}) {
+            const double sign = i==left ? 1 : -1;
+            spinning.bodies[i].velocity[0] = sign;
+            spinning.bodies[i].angular[2] = 2*sign;
+        }
+        spinning.step(-10,rough);
+        for (unsigned i : {0u,1u}) {
+            const auto& body = spinning.bodies[i];
+            check(std::abs(body.velocity[0])<1e-6 && std::abs(body.angular[2])<1e-5,
+                  "face impact retained a spurious impulse");
+        }
+    }
+
+    // Two crossed, slightly tilted beams overlap on their broad faces.
+    // Reversing enumeration must not turn the near tie into a single
+    // corner correction or create kinetic energy.
+    for (unsigned first : {0u,1u}) {
+        State beams;
+        box(beams,first,{},1);
+        box(beams,1-first,{.15f,0,0},1);
+        auto& a = beams.bodies[first];
+        auto& b = beams.bodies[1-first];
+        a.collision = {{-.1f,-.6f,-.05f},{.1f,.6f,.05f}};
+        b.collision = {{-.1f,-.05f,-.6f},{.1f,.05f,.6f}};
+        b.pose.rotation = {std::sqrt(1.f-2e-6f),0,.001f,.001f};
+        beams.visible[1-first] = b.pose;
+        beams.step(-10,rough);
+        check(beams.pairContacts==3 && b.pose.origin[0]-a.pose.origin[0]>.18f &&
+              a.pose.rotation[0]>.99998f && b.pose.rotation[0]>.99998f &&
+              a.angular==WreckLayout::Vector{} && b.angular==WreckLayout::Vector{},
+              "nearly parallel supports tipped during overlap correction");
+    }
+
+    // Both neighbours change the middle beam's slip, on contacts whose
+    // tangent directions have different effective masses. Account for
+    // rotational energy in the final body frame and remove common gravity.
+    State sliding;
+    constexpr WreckLayout::Vector half{.1,.025,.6};
+    const WreckLayout::Vector velocities[] = {{3,1,.5},{-1,-.5,1},{-2,-.5,-1.5}};
+    double before = 0, linear = 0, angular = 0;
+    WreckLayout::Vector momentum{};
+    for (unsigned i=0; i<3; ++i) {
+        box(sliding,i,{.18f*i,0,0},1);
+        auto& body = sliding.bodies[i];
+        body.collision = {{-.1f,-.025f,-.6f},{.1f,.025f,.6f}};
+        body.velocity = velocities[i];
+        for (double value : body.velocity) before += value*value;
+    }
+    sliding.step(-10,rough);
+    for (unsigned i=0; i<3; ++i) {
+        const auto& body = sliding.bodies[i];
+        const auto axes = body.pose.basis();
+        for (unsigned k=0; k<3; ++k) {
+            const double v = body.velocity[k]+(k==1 ? 9.8/240 : 0);
+            momentum[k] += v;
+            linear += v*v;
+            double rate = 0;
+            for (unsigned j=0; j<3; ++j) rate += axes[j][k]*body.angular[j];
+            const double u = half[(k+1)%3], w = half[(k+2)%3];
+            angular += (u*u+w*w)*rate*rate/3;
+        }
+    }
+    check(sliding.contacts[1][1]==5 && angular>0 &&
+          linear+angular<=before*(1-1.6/240)*(1-1.6/240)+1e-6 &&
+          std::hypot(momentum[0],momentum[1],momentum[2])<1e-9,
+          "sliding beam contacts added energy or lost momentum");
+
+    // A separating pair has no kinetic impulse. An off-centre correction
+    // turns the long box, changing inertia along its existing spin axis.
+    State turning;
+    box(turning,0,{},1);
+    box(turning,1,{.14f,.14f,0},1);
+    auto& rod = turning.bodies[0];
+    rod.collision = {{-.1f,-.3f,-.05f},{.1f,.3f,.05f}};
+    rod.angular = {2,2,0};
+    rod.velocity = {-2,0,0};
+    turning.bodies[1].velocity = {2,0,0};
+    turning.step(-10,rough);
+    const auto axes = rod.pose.basis();
+    double spinEnergy = 0;
+    constexpr double inertia[] = {(.09+.0025)/3,(.01+.0025)/3,(.01+.09)/3};
+    for (unsigned k=0; k<3; ++k) {
+        const double rate = rod.angular[0]*axes[0][k]+rod.angular[1]*axes[1][k];
+        spinEnergy += inertia[k]*rate*rate;
+    }
+    const double damped = 2*(1-2.1/240);
+    check(turning.pairContacts==3 && std::abs(axes[1][0])>.001 &&
+          std::abs(rod.angular[0]-rod.angular[1])<1e-9 && !rod.angular[2] &&
+          std::abs(spinEnergy-(inertia[0]+inertia[1])*damped*damped)<1e-6,
+          "overlap correction changed spin energy");
+
     // An offset overlap rotates both boxes, without physical spin.
     State offset;
     box(offset,0,{},1);

@@ -54,52 +54,27 @@ Preserve activation order separately from delivery. [Wreck._process](../../../ap
 
 #### Motion control for 1a.2
 
-In a separate Godot 4.8 beta 2 headless trial on Debian (15 December 2026), the engine and core already reported mutual contact on the first physics frame of the rigid dive. At 350 ms the core origins differed by 1.01 m with mutual collision disabled. Ground contact alone misses a material part of this case.
+**Still open.** On Debian 13 x86-64 (GCC 14.2, Godot 4.8 beta 2, 15 December 2026) the [moving observer](../../../research/one-engine/stik/README.md#classified-impact-packet) sampled 43 ages through 350 ms at 120 Hz. Each visible group at each age contributes one sample. Compare the same three impacts before and after the [contact solver change](../../../native/README.md#motion-after-impact). The [prior run and isolation trials](https://github.com/bultodepapas/OpenRCsimulator/blob/a0a94f5139756b28e96dbc8e5b850f742d647015/docs/plans/native-shadows/stik.md#motion-control-for-1a2) include the collision-layer control, visible floor penetration and rejected face and sweep variants.
 
-Historical isolation control with the tick 801 pair and a disposable observer. It waited for 84 physics frames after launch at `--fixed-fps 240`, manually advancing releases every second frame. Repeat the layer change separately from the stock comparison.
+| Impact | Samples | Mean origin error before → after (mm) | Peak (mm) | Core at 350 ms (mm) | Mean rotation error before → after | Peak rotation error |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rigid C4, tick 801 | 680 | 217.1 → 162.2 | 1,412.8 | 76.9 | 38.88° → 30.38° | 177.6° |
+| Soft C4, tick 801 | 677 | 119.4 → 68.4 | 291.2 | 80.1 | 20.82° → 19.47° | 178.4° |
+| Club east C3, tick 281 | 83 | 1.73 → 1.75 | 11.8 | 11.6 | 0.71° → 0.70° | 6.2° |
 
-| Collision control | Final core origin in the initial horizontal CG frame (m) | Scatter spent (J) |
-| --- | --- | ---: |
-| Stock debris layer | (−0.218, 1.160, 2.029) | 115.797 |
-| Move only the ground to layer bit 18. Set all body masks to `1 << 18` at start and after each release update. | (−0.145, 0.768, 1.098) | 113.295 |
+The [stationary launch checks](../../../research/one-engine/stik/README.md#classified-impact-packet) isolate release from motion. With motion enabled the active groups, masses, centres, local collision boxes and energy shares still matched at the observer tolerances. Count each body active before a tick once. Godot reports solver contacts and C++ counts overlaps during any substep. A different report can indicate a timing difference, even without a physical impulse.
 
-The [moving observer](../../../research/one-engine/stik/README.md#classified-impact-packet) now starts both clocks at a physics boundary. It compares 43 ages from impact through 350 ms. The [standalone viewer](../../../native/README.md#motion-after-impact) uses the core's current pose and velocity at each separation. The [launch control](work-packages.md#regression-coverage-for-03) holds bodies stationary between releases.
+| Impact | Different partner sets before → after / body ticks | Peak velocity error (m/s) | Peak spin error (rad/s) | Ground masks, Godot / C++ |
+| --- | ---: | ---: | ---: | ---: |
+| Rigid | 414 → 474 / 1,324 | 10.87 | 239.60 | 24 / 24 |
+| Soft | 321 → 178 / 1,318 | 2.09 | 52.56 | 16 / 16 |
+| Club east | 7 → 7 / 162 | 1.22 | 11.87 | 9 / 9 |
 
-15 December 2026 · Debian 13 x86-64, GCC 14.2 and Godot 4.8 beta 2. Each visible body at each age contributes one sample. Distances compare body origins in metres. Compare with the [translation-only run](https://github.com/bultodepapas/OpenRCsimulator/blob/c08858ae7203e337904aa66f47fadd5291f65767/docs/plans/native-shadows/stik.md#motion-control-for-1a2). The last column gives cumulative ground contact bitsets in Godot and C++ respectively.
+The rigid peak spin error increased from 235.36 to 239.60 rad/s. The Club mean position error increased by 0.022 mm. The [CPU regression](../../../native/tests/shadows/aftermath.py) allows 2° at two diagnostic ages and requires the observed C4 ground rosters at 350 ms. These are local regression limits. Full trajectory and displayed shadow acceptance remain separate.
 
-| Impact | Samples | Previous mean | Current mean | Maximum | Core at 350 ms | Max rotation difference | Ground masks |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rigid C4, tick 801 | 680 | 0.325 | 0.217 | 1.461 | 0.084 | 179.2° | 24 / 24 |
-| Soft C4, tick 801 | 677 | 0.160 | 0.119 | 0.512 | 0.139 | 178.3° | 16 / 22 |
-| Club east C3, tick 281 | 83 | 0.0047 | 0.0017 | 0.0118 | 0.0116 | 6.3° | 9 / 9 |
-
-Both implementations reported the same active groups, mass distribution, local collision boxes and allocated energy within the [observer tolerances](../../../research/one-engine/stik/README.md#classified-impact-packet). The same bodies reported debris contact. In the soft case C++ also reported ground hits on groups 1 and 2. The mean improved on all three cases, but the Club peak and final core differences grew slightly.
-
-**First contact.** In the rigid dive the stock report filled all four contact slots with the core. Increasing capacity exposed a fifth contact on the engine, a corner 26 mm below the plane on the second physics tick. The [coupled correction](../../../native/README.md#motion-after-impact) accounts for the available ground clearance. At frame one the engine's rotation error fell from 22.9° to 2.3°. Its position error grew from 18 to 24 mm. Keep first contact and post-release trajectories separate. The Club free-flight control still rejects gravity applied before drag.
-
-**Floor support.** A trial with only the body box supporting carried pieces allowed visible vertices up to 173 mm below the plane in the rigid dive and 168 mm in the soft one. All pieces had cleared the plane by the last frame. The [recovery test](../../../native/tests/shadows/aftermath.py) now checks intermediate frames 76 and 124. With separate support at the visible offset, the three streams had no visible corner below ground across all 961 samples each. The soft case's mean origin error rose from 104 to 119 mm with this correction.
-
-The [CPU controls](../../../native/tests/shadows/stik_wreck.cpp) cover rotation without kinetic spin, centred impact, a stack against the plane, a third box struck by displacement alone and a child touching down before its collider. The moving observer rejected a changed centre, local collision bound, cleared contact bit and the older expanded child box.
-
-**Contact partners and velocity.** The [tick comparison](../../../research/one-engine/stik/README.md#classified-impact-packet) counts each body active before a tick once. A pair can therefore affect two counts. Godot reports solver contacts and C++ includes swept contacts. A timing difference alone can change the count. The delayed-release spin cap passed a 40 rad/s control and left all original probe fields unchanged in these three runs.
-
-| Impact | Different partner sets / body ticks | Peak velocity difference (m/s) | Peak spin difference (rad/s) |
-| --- | ---: | ---: | ---: |
-| Rigid | 414 / 1,324 | 11.01 | 235.36 |
-| Soft | 321 / 1,318 | 2.60 | 94.98 |
-| Club east | 7 / 162 | 1.22 | 11.87 |
-
-- **Rigid gear#2 (9).** The origin difference grew from 11.2 mm at release (frame 3) to 102.7 mm at frame 4. Both sides reported the core. Godot also reported wheel#2 (17) then the propeller (4) on successive ticks. C++ detected both overlaps on both ticks. Velocity differed by only 0.069 m/s at frame 4.
-- **Soft left wing (1).** The difference at release (frame 5) was 6.7 mm and 0.0012 m/s. One frame later velocity differed by 1.33 m/s and spin by 5.74 rad/s. The origin difference reached 62.2 mm at frame 8. Both reported the core and right wing on all six ticks. Compare contact points, inertia and impulses from equal starting states at frame 5.
-
-**Rigid isolation at [`264039790`](https://github.com/bultodepapas/OpenRCsimulator/commit/2640397905d29b26cd8e7df6bb131e4cdc121e5c).** On disposable copies, compare the change in orientation across each physics step. Gear#2 turned 2.33° in C++ and 2.41° in Godot on tick 7, then 21.68° and 0.44° on tick 8. Omitting only the gear/core overlap correction on tick 8 reduced the native turn to 0.33°. The edge axis won over the face by 0.078 mm at 128 mm penetration. Neither trial below qualified a replacement.
-
-| Change to [the solver](../../../native/presentation/stik_motion.cpp) | Result over the same 43 ages |
-| --- | --- |
-| Prefer the face if an edge reduces penetration by at most 1%. | Gear rotation difference at frame 4 fell from 21.40° to 0.48°. Peak origin error grew to 1.496 m rigid and 0.729 m soft. |
-| Defer a new swept pair sharing an existing neighbour until the next tick. | Rigid mean fell to 0.187 m. Propeller ground contact disappeared through 350 ms. Godot recorded it in frame 42 and the original C++ solver in frame 41. |
-
-Next isolate how the swept gear/propeller correction on tick 7 changes the next gear/core contact. Preserve the third-box catch and propeller ground contact. Retain the position peaks at frame 42 on rigid group 7 and soft group 1. Recheck the earlier rotation peaks on rigid group 16 (frame 19) and soft group 13 (frame 28).
+- **Rigid gear#2 (9), frame 4.** Rotation error fell from 21.40° to 0.48° and position error from 102.7 to 88.0 mm. The propeller still touched down at frame 41 in C++ and 42 in Godot. Omitting only the swept gear/propeller projection on tick 7 of the earlier solver reduced gear error to 29.5 mm but lost that ground hit. Keep the third-box and visible-floor controls.
+- **Soft left wing (1), frame 8.** Rotation error fell from 7.02° to 0.90° and position error from 62.2 to 17.2 mm. The two extra wing ground hits disappeared. The rudder (14) now has the largest translation error at frame 42 and the elevator (13) the largest rotation error at frame 41.
+- **Next rigid checks.** Both wings differed in partner sets on 67 ticks each. At frame 42 C++ still reports mutual overlap. Godot reports only the left wing touching the core. Separate overlap correction from physical closing speed without postponing a real swept strike. Trace gear (7) through frames 9–12 and its position peak at frame 42. Check the rotation peak on gear#2 (9) at frame 27. Compare impulses and contact points at equal starting poses.
 
 **Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
 
