@@ -302,11 +302,13 @@ struct Stream {
 				held = axes;
 				pilot_id = id;
 				++operation;
-				// Prescribed instantaneous blade presentation at every accepted tick.
-				// Advance even when the telemetry reader is stalled.
+				// The stopping step commits before the guard refuses further input.
+				// Main freezes the propeller on this step. Wheel observations still
+				// integrate accepted speeds through contact, even on a stalled pipe.
 				const auto state = owner.snapshot();
-				phase = std::fmod(phase + 2*std::numbers::pi*(state.aux[0]/60.0)*(1.0/240),
-					2*std::numbers::pi);
+				if (policy!=Transfer::articulated || state.guard==stik::Step::accepted)
+					phase = std::fmod(phase + 2*std::numbers::pi*(state.aux[0]/60.0)*(1.0/240),
+						2*std::numbers::pi);
 				if (runway) for (size_t i = 0; i < spin.size(); ++i)
 					spin[i] = std::fmod(spin[i] - .5*(before[i]+state.wheels[i])*(1.0/240)/owner.radius(i),
 						2*std::numbers::pi);

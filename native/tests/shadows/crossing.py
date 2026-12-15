@@ -64,8 +64,12 @@ def sample(program,case,articulated=False):
                 continue
             initial = payload
             axes = struct.unpack(">6d",endpoint[56:104])+struct.unpack(">6d",endpoint[136:184])
+            previous = wire[wire.index(packet)-1].split()
+            phase = bytes.fromhex(previous[7][1:])[104:112]
+            require(previous[6] in ("step","strike") and payload[168:176]==phase,
+                    "propeller advanced on the stopping step")
             require(payload[:48]==struct.pack(">12f",*axes) and payload[48:104]==endpoint[:56] and
-                    payload[168:176]==endpoint[104:112] and payload[176:]==endpoint[184:] and
+                    payload[176:]==endpoint[184:] and
                     abs(struct.unpack_from(">d",payload,160)[0]-fraction)<1e-10,
                     "lost moving parts, impact phase or contact state")
             continue
