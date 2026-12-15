@@ -1,0 +1,66 @@
+"""Replay a completed clocked Stik audit with the original standalone producer."""
+from hashlib import sha256
+from pathlib import Path
+import subprocess
+import sys
+
+from flight import require
+
+
+def identity(program):
+    return sha256(Path(program).read_bytes()).hexdigest()
+
+
+def history(text):
+    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1"))]
+
+
+def replay(program, digest, trace, observed):
+    """Feed only command bytes and held attempts. Never inject a state or incident."""
+    require(identity(program)==digest, "producer identity changed")
+    lines = history(trace)
+    headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
+    require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
+    _, profile, installation, kind, count = headers[0]
+    require(installation=="1" and kind in ("axes","keys") and 1<=int(count)<=8192,
+            "invalid replay installation, control or count")
+    commands = bytearray()
+    rows = [line.split() for line in lines if line.startswith("STIKC1_ROW ")]
+    require(len(rows)==int(count), "incomplete command history")
+    for ordinal,row in enumerate(rows,1):
+        require(len(row)==13 and int(row[1])==ordinal, "missing or reordered result")
+        if row[3]=="command":
+            payload = b"" if row[-1]=="-" else bytes.fromhex(row[-1])
+            require(len(payload)<=256 and b"\n" not in payload, "invalid command boundary")
+            commands.extend(b"C"+payload+b"\n")
+        elif row[3]=="held":
+            commands.extend(b"H\n")
+        else:
+            require(row[3] in ("initialize","strike"), "unknown decision source")
+    args = [program,profile]
+    if kind=="keys":
+        args.append("--keyboard")
+    result = subprocess.run([*args,"--incidents","--replay-view"], input=commands,
+                            capture_output=True, timeout=30)
+    require(result.returncode==0, "replay producer rejected the input")
+    require(history(result.stderr.decode("ascii"))==lines, "different decision or incident history")
+    poses = result.stdout.decode("ascii").splitlines()
+    published = [r for r in rows if r[4] in ("commit","redraw")]
+    require(len(poses)==len(published) and all(pose.split()[1:6]==r[2:3]+r[6:10]
+            for pose,r in zip(poses,published)), "unexpected replay publication")
+    # Output can coalesce, but every actually received record must survive
+    # as an ordered byte-for-byte match, including the final drained endpoint.
+    require(observed and observed[0]==poses[0] and observed[-1]==poses[-1], "missing session boundary")
+    available = iter(poses)
+    for pose in observed:
+        require(pose in available, "lost, reordered or changed observed pose")
+    return poses
+
+
+if __name__=="__main__":
+    program, digest, trace, wire = sys.argv[1:]
+    data = Path(wire).read_bytes()
+    require(data.endswith(b"\n"), "truncated live output")
+    observed = data.decode("ascii").splitlines()
+    poses = replay(program,digest,Path(trace).read_text(encoding="ascii"),observed)
+    print(f"PASS regenerated {len(poses)} publications, matched {len(observed)} observed records")

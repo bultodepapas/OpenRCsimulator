@@ -58,7 +58,7 @@ For a virtual X display prefix each display command with `xvfb-run -a -s '-scree
 
 ### Regression evidence
 
-15 December 2026 · VQ-04b-S11 (0.3 and 1a). The candidate used CMake 3.31.6 Release, the built-in producer, the committed Stik asset (`a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73`) and no optional comparison files. The Linux input digest after the flag audit update was `d1def8f37c4e9ea8afcd14e67a5eae8487e22820c8419a32ca5a849c1e0425eb`. Reproduce it in a clean LF checkout with GNU tools.
+15 December 2026 · VQ-04b-S11 (0.3 and 1a) at `ecf9b184f`. The candidate used CMake 3.31.6 Release, the built-in producer, the committed Stik asset (`a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73`) and no optional comparison files. The Linux input digest after the flag audit update was `d1def8f37c4e9ea8afcd14e67a5eae8487e22820c8419a32ca5a849c1e0425eb`. Reproduce it in a clean LF checkout with GNU tools.
 
 ```bash
 find native research/one-engine/stik research/native-kernel/src research/native-shadows tools/shadows \
@@ -71,9 +71,22 @@ find native research/one-engine/stik research/native-kernel/src research/native-
 | Windows 10.0.26300 x86-64, MinGW-w64 GCC 15.2, Python 3.12 | 46/46 CPU tests and 26 compiler commands. Includes the [real child process](tests/shadows/pilot_hold.cpp), pause, resume, expiry, synthetic short-write transitions and idle event pumping. A separate manual MinGW link used GLFW 3.4, the system Vulkan loader and Linux-generated embedded shaders. The executable rejected a truncated input before graphics startup. No Windows display result. |
 | Debian, lavapipe LLVM 19.1.7, Khronos validation 1.4.309, Xvfb 1920×1080 | 119/119 including CPU cases, 28 compiler commands, API and synchronization validation. [One live dive](tests/shadows/incident_session.py) joined 423 accepted operations to seven selected submissions. The [pilot test](tests/shadows/pilot.py) matched ten injected key commands to source records and checked the rendered subset. No physical display timing. |
 
-For Vulkan add `-DSHADOW_BUILD_STIK_STREAM=ON` to the device configuration. Add `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` to audit either build with `python3 -B native/tests/shadows/strict_fp.py BUILD/compile_commands.json`. The [CPU workflow](../.github/workflows/native-shadows.yml) passed local workflow lint. Hosted jobs and a new Metal run remain unverified.
+For Vulkan add `-DSHADOW_BUILD_STIK_STREAM=ON` to the device configuration. Add `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` to audit either build with `python3 -B native/tests/shadows/strict_fp.py BUILD/compile_commands.json`. The [CPU workflow](../.github/workflows/native-shadows.yml) passed local workflow lint. Hosted jobs remain unverified.
 
 A separate Linux ASan/UBSan build passed all seven selected pipe, pilot, incident, flight input and handoff checks. Disposable controls rejected a missing short-write case, missing pilot case, missing xdotool, contraction overrides and unsafe arithmetic flags. The Vulkan checker rejected a hidden validation layer, an allocation refusal mislabeled as a pipeline failure and an injected debug-utils error during the allocation case (exit 3). These checks establish diagnostic behavior only.
+
+### Replay and Metal evidence
+
+15 December 2026 · ONE-4d / 1a.1. Adding [clocked replay](../research/one-engine/stik/README.md#replay-a-clocked-trace) changed the producer. The [input digest](#regression-evidence) for the rerun was `9e81af808dd59c2a61fbde50dbde643bb2792a63c77fe32ee464fe2513fb2a81`. After tightening display checks, the digest became `92b95ec8e92166f123f8cf257f5f4720a2039585f92c36ce398ea2eef2ee9fea`. The affected connected incident case passed again on all three device builds.
+
+| Configuration | Result |
+| --- | --- |
+| Linux and Windows CPU, same toolchains as above | 47/47 each, including keyboard replay with a checkpoint, pause, rejected step, redraw and reset. Linux ASan/UBSan passed eight targeted cases. |
+| Linux lavapipe at 1920×1080 | 120/120 with validation. The stalled pipe revealed only launch and reset. Replay regenerated 422 records and matched both observed endpoints. |
+| Ángela, M1, macOS 27.0.1, internal 2560×1600 | 116/116 offscreen with Metal API validation. |
+| Ángel, M1, macOS 27.2.1, internal 1920×1080 | 116/116 offscreen with Metal API validation. |
+
+Both Apple builds used Apple Clang 21, CMake 3.30.5 and the built-in producer without optional files. The [connected dive](tests/shadows/incident_session.py) joined 423 operations plus two redraws to seven selected direct submissions. The renderer withdrew the aircraft at impact. The test makes no claim about a visible wreck, physical keyboard input, display latency or sustained speed.
 
 ## Metal on Apple Silicon
 
@@ -375,6 +388,13 @@ On an unlocked desktop run the [idle test](tests/shadows/window_resume.py). It h
 
 ```bash
 python3 -B native/tests/shadows/window_resume.py "$bin/stik_stream" "$bin/shadow_lab" "$prefix/share/openrc/stik.asset"
+```
+
+For the [seven-frame incident comparison](tests/shadows/incident_session.py) on the same unlocked desktop, use the installed binaries. Keep the window visible. Require an increasing presentation time per submission, including the terminal withdrawal and both recovery operations. Discarded attempts receive no display credit.
+
+```bash
+python3 -B native/tests/shadows/incident_session.py "$bin/stik_stream" "$bin/shadow_lab" \
+  "$prefix/share/openrc/stik.asset" metal --resume-window
 ```
 
 On 14 December 2026 the M1 idle check observed four discarded drawables and five confirmed poses per window at 1920×1080 and 2560×1600. Both holds recovered the original stamp, with two discards before the step and two before reset.

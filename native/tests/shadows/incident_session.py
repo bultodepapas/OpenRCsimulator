@@ -7,9 +7,14 @@ from tempfile import TemporaryFile
 
 from flight import direct_draws, require
 from incidents import outcomes, records, START
+from replay_trace import identity, replay
+from window_resume import presentation_times
 
 
 def main(producer, host, asset, device, option):
+    require((device=="metal" and option in ("--color-only","--resume-window")) or
+            (device=="vk" and option=="--present"), "invalid device and display request")
+    digest = identity(producer)
     env = os.environ.copy()
     if device=="metal":
         env["MTL_DEBUG_LAYER"] = "1"
@@ -19,9 +24,11 @@ def main(producer, host, asset, device, option):
             subprocess.Popen([host,asset,"flight-low-north",option], env=env, stdin=subprocess.PIPE,
                              stdout=report, stderr=subprocess.STDOUT, text=True) as viewer:
         selected = []
+        observed = []
 
         def relay(line):
             fields = line.split()
+            observed.append(line.rstrip("\n"))
             selected.append(fields[1:6])
             viewer.stdin.write(line)
             viewer.stdin.flush()
@@ -56,6 +63,7 @@ def main(producer, host, asset, device, option):
         trace.seek(0)
         log = trace.read()
     history = outcomes(log)
+    require(len(replay(producer,digest,log,observed))==425, "incomplete connected replay")
     commands = [r for r in history if r[3]=="command"]
     require([int(r[2]) for r in commands]==list(range(1,12)) and
             [r[4] for r in commands]==["invalid","accepted","accepted","redraw","accepted","commit",
@@ -77,6 +85,11 @@ def main(producer, host, asset, device, option):
         "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug",text), "device failure")
     marker = "Metal API Validation Enabled" if device=="metal" else "Khronos validation active with synchronization"
     require(marker in text, "missing device validation")
+    if option=="--resume-window":
+        presentation_times(text,len(expected))
+    elif device=="metal":
+        require("window=0" in text and "offscreen, display unmeasured" in text and
+                "presented=" not in text, "unexpected offscreen feedback")
     direct_draws(text.splitlines(), [False,True,False,False,False,True,False], ground=True, withdrawn=(4,))
     seen = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
             if line.startswith("rendered=")]

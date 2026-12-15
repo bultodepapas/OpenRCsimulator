@@ -6,6 +6,7 @@ import time
 from tempfile import TemporaryFile
 
 from flight import require
+from replay_trace import identity, replay
 
 
 START = "STIKE1_ROW 0 1 1 1 1 0 initialize 0 0 0 3 0 active 0"
@@ -91,12 +92,14 @@ def command_history(program):
 def blocked(program):
     # First let the reader install the initial pose. Fill the rest of
     # the pipe before starting the clock, on macOS as well as Linux.
+    digest = identity(program)
     reader, writer = os.pipe()
     with os.fdopen(reader,"rb",buffering=0) as poses, os.fdopen(writer,"wb",buffering=0) as sink:
         with TemporaryFile() as log, subprocess.Popen([program,"--final-east","--incidents","--timed-view"],
                               stdin=subprocess.PIPE,stdout=sink,stderr=log) as child:
             try:
-                require(poses.readline().startswith(b"STIKW1 0 "), "missing initial pose")
+                launch = poses.readline()
+                require(launch.startswith(b"STIKW1 0 "), "missing initial pose")
                 os.set_blocking(writer, False)
                 count = 0
                 for block in (4096,512,1):
@@ -127,6 +130,10 @@ def blocked(program):
                 report = log.read().decode()
                 require(records(report)==trace("--final-east",1,1,2),
                         "lost incident under backpressure")
+                restored = replay(program,digest,report,[launch.decode().strip(),remaining[0].decode()])
+                require(len(restored)==422 and restored[416].startswith("STIKW1 1 1 1 417 415 strike ") and
+                        restored[420].startswith("STIKH3 1 1 1 421 419 step hull_contact 24 "),
+                        "missing replay endpoints across blocked delivery")
                 history = outcomes(report)
                 endpoints = [r.split()[1:6] for r in report.splitlines() if r.startswith("endpoint_ns ")]
                 require([r[2:3]+r[6:10] for r in history if r[4]=="commit"]==endpoints and
