@@ -32,17 +32,29 @@ For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission)
 
 ### Regression coverage for 0.3
 
-15 December 2026 · VQ-04b-S11 / ONE-4d. [Run at `239150e93`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49617587567) for [producer identity and replay](../../../research/one-engine/stik/README.md#replay-a-clocked-trace). The [input digest](../../../native/README.md#regression-evidence) was `c81cae5eb022c83dace0f5fa0bbc9ea35b9bbe310eb3b072a6c7de788d39a2f3`.
+15 December 2026 · VQ-04b-S11. [Run at `28db35569`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893) for [checked shelter captures](../../../tools/shadows/README.md#capture-a-checked-shelter-pair). The [input digest](../../../native/README.md#regression-evidence) was `cd7312132fdf2bdbdd2ead5b308d0dd6a72163cd0c2c552669281857eecb2a41`.
 
 | Configuration | Verified scope |
 | --- | --- |
-| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49617587567/job/152803706457) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49617587567/job/152803705979) | 55/55 Release tests and 32 strict compiler commands per host. Debian 13 CPU with GCC 13.3 passed the same counts. |
-| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe LLVM 19.1.7, Xvfb 1920×1080 | 133/133 with synchronization validation and 34 strict compiler commands. Includes installed pilot and recovery checks. |
-| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 129/129 with API validation, including Off and the relocated package. |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893/job/152819385209) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49621962893/job/152819385026) | 56/56 Release tests and 32 strict compiler commands per host. Debian 13 CPU with GCC 13.3 passed the same counts. |
+| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe LLVM 19.1.7, Xvfb 1920×1080 | 135/135 with synchronization validation and 34 strict compiler commands. The capture test required a software adapter. |
+| Debian 13, Vulkan RTX 3060 Ti, driver 620.70.10, Xvfb 1920×1080 | 2/2 focused tests including the tape writer. The collector required a discrete adapter and identified the RTX. |
+| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 131/131 with API validation. The collector identified Apple M1 and loaded AGX driver 360.34.5. |
 
-Both device builds used CMake 3.31.6 Release with the built-in producer. SHA-256 of the [embedded shader header](../../../native/render/device/embed.py) was `a96422b1c119099f135c3842217b72e76f65b5f1338ebd373d38dc4343d9cc6a` for Vulkan and `217cbceb0ed9d91109209113d29fc51268b89d914ccdfe5f20dc5dc05a4b71a4` for Metal.
+Both device builds used CMake 3.31.6 Release with the built-in producer. The [shader payload](../../../native/render/device/embed.py) before appending its identity retained SHA-256 `a96422b1c119099f135c3842217b72e76f65b5f1338ebd373d38dc4343d9cc6a` for Vulkan and `217cbceb0ed9d91109209113d29fc51268b89d914ccdfe5f20dc5dc05a4b71a4` for Metal.
 
-**1a.1 replay.** On Debian and Ángela we compared `631e8e779` and `239150e93` with the [runway restore script](../../../native/tests/shadows/aftermath.py) under `--breakup --incidents --replay-view`. We repeated it with the soft and east final inputs from `soft_motion`. Within each host, all 4,902 wire records and the complete histories (1,896 solver states, 7,914 decisions) matched byte for byte after excluding only the new `STIKBUILD1` line. The [substitution checks](../../../native/tests/shadows/replay_test.py) allow relocation and reject a changed executable even with its recalculated digest. On Debian the earlier verifier read a five-decision J1 journal and matched three publications. The new verifier rejected both unbound inputs.
+**0.2 controls.** The [device test](../../../tools/shadows/test_native_capture.py) checks Off, collects Hard and PCF with one A/A control followed by AB, BA, AB and rejects a changed adapter while preserving the raw output. The CPU cases reject stale completions, altered filters, poses, cameras, draw counts, warmup boundaries and invalid timing.
+
+A separate [guide check](../../../tools/shadows/README.md#capture-a-checked-shelter-pair) used one warmup and two measured cycles per arm on AC with dynamic clocks. Each host produced 152 warmup and 304 measured views across eight processes. Recomputing from raw nanosecond boundaries reproduced the paired medians. The RTX was idle before and after the check (0% GPU, 120 MiB in use).
+
+| Checked target | Measured span per arm | A/A change, ms | PCF minus Hard, ms for AB, BA, AB |
+| --- | --- | --- | --- |
+| M1 offscreen | 0.097–0.183 s | +0.316 | +0.639, +1.086, +0.679 |
+| RTX under Xvfb | 1.711–1.736 s | −0.029 | +0.007, −0.343, +0.004 |
+
+These are differences of median checked submission times. The RTX sign changed with order. Both trials fall below the [required durations](qualification.md#comparison-design) and include validation and synchronization. Draw no flight, GPU-only or cross-device performance conclusion. Retain the original runs outside Git. SHA-256 of `runs.json` was `3a1e982c27c9941a3ffd8935145465f4846387cb7bebe10e26ad611b442a673c` for M1 and `b5aa5e86599a516d48b349a7a8d2c28402f5d832c6ebf8e29099391ebb92fe2b` for RTX.
+
+**[1a.1 replay at `239150e93`](https://github.com/bultodepapas/OpenRCsimulator/blob/62e76aa3588121159b91082373f6849b2e574c34/docs/plans/native-shadows/work-packages.md#regression-coverage-for-03).** On Debian and Ángela we compared `631e8e779` and `239150e93` with the [runway restore script](../../../native/tests/shadows/aftermath.py) under `--breakup --incidents --replay-view`. We repeated it with the soft and east final inputs from `soft_motion`. Within each host, all 4,902 wire records and the complete histories (1,896 solver states, 7,914 decisions) matched byte for byte after excluding only the new `STIKBUILD1` line. The [substitution checks](../../../native/tests/shadows/replay_test.py) allow relocation and reject a changed executable even with its recalculated digest. On Debian the earlier verifier read a five-decision J1 journal and matched three publications. The new verifier rejected both unbound inputs.
 
 The live Vulkan and Metal runs each matched nine submissions through operation 805 and replayed 4,645 decisions including pause and restore at visual frame 3. Producer SHA-256 was `38c0c446b234582b0d0b569c24c3ac0fd3966874e02cb0f4f126befe2689d311` on Debian Vulkan and `36895f716b86772478e00ede3a69e5e67f4a13705676e6db6ee428b43185e03b` on Metal.
 
