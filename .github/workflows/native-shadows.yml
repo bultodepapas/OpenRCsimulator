@@ -68,6 +68,7 @@ jobs:
           "CXX=$dir\bin\g++.exe" >> $env:GITHUB_ENV
           "CPLUS_INCLUDE_PATH=$dir\include" >> $env:GITHUB_ENV
       - name: Configure the lab and standalone producer
-        run: cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=none -DSHADOW_BUILD_STIK_STREAM=ON
+        run: cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DSHADOW_DEVICE=none -DSHADOW_BUILD_STIK_STREAM=ON
+      - run: python native/tests/shadows/strict_fp.py build/compile_commands.json
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure --no-tests=error

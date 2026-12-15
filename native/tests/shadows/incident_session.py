@@ -1,0 +1,92 @@
+"""Q17/Q29. Join a live clocked dive to selected direct submissions."""
+import os
+import re
+import subprocess
+import sys
+from tempfile import TemporaryFile
+
+from flight import direct_draws, require
+from incidents import outcomes, records, START
+
+
+def main(producer, host, asset, device, option):
+    env = os.environ.copy()
+    if device=="metal":
+        env["MTL_DEBUG_LAYER"] = "1"
+    with TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
+            subprocess.Popen([producer,"--final-east","--incidents","--timed-view"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=trace, text=True) as owner, \
+            subprocess.Popen([host,asset,"flight-low-north",option], env=env, stdin=subprocess.PIPE,
+                             stdout=report, stderr=subprocess.STDOUT, text=True) as viewer:
+        selected = []
+
+        def relay(line):
+            fields = line.split()
+            selected.append(fields[1:6])
+            viewer.stdin.write(line)
+            viewer.stdin.flush()
+
+        try:
+            relay(owner.stdout.readline())
+            owner.stdin.write("1 restore\n2 save\n3 pause\n4 redraw\n5 resume\n6 step 0 -0.29 0 0.2\n")
+            owner.stdin.flush()
+            # Relay a fixed subset while both processes are running. Drop every
+            # damaged pose before the hold, including the same-tick replacement.
+            for line in owner.stdout:
+                if line.startswith("STIKR1 ") or line.split()[4]=="416":
+                    relay(line)
+                if line.startswith("STIKH3 "):
+                    relay(line)
+                    break
+            else:
+                raise ValueError("missing terminal notice")
+            owner.stdin.write("7 step 0 0 0 0\n8 redraw\n9 restore\n10 redraw\n11 reset\n")
+            owner.stdin.close()
+            for line in owner.stdout:
+                relay(line)
+            viewer.stdin.close()
+            require(owner.wait(timeout=6)==0 and viewer.wait(timeout=45)==0, "session failed")
+        finally:
+            for process in (owner,viewer):
+                if process.poll() is None:
+                    process.kill()
+            report.seek(0)
+            text = report.read()
+            print(text)
+        trace.seek(0)
+        log = trace.read()
+    history = outcomes(log)
+    commands = [r for r in history if r[3]=="command"]
+    require([int(r[2]) for r in commands]==list(range(1,12)) and
+            [r[4] for r in commands]==["invalid","accepted","accepted","redraw","accepted","commit",
+                                       "hull_contact","redraw_unavailable","commit","redraw","commit"],
+            "wrong ordered decisions")
+    require(records(log)==["STIKE1 --final-east 1 5", START,
+            "STIKE1_ROW 6 1 1 1 417 415 strike 1 0 2 1 415 active 0",
+            "STIKE1_ROW 6 1 1 1 421 419 step 2 0 1 0 415 hull_contact 24",
+            "STIKE1_ROW 9 2 1 2 422 0 restore 0 0 0 3 0 active 0",
+            "STIKE1_ROW 11 3 2 1 423 0 reset 0 0 0 3 0 active 0",
+            "STIKE1_END 3 2 1 423 0 0 3"], "wrong ownership history")
+    commits = [r[2:3]+r[6:10] for r in history if r[4]=="commit"]
+    endpoints = [line.split()[1:6] for line in log.splitlines() if line.startswith("endpoint_ns ")]
+    require(len(commits)==423 and endpoints==commits, "wrong sealed endpoint times")
+    expected = [commits[0], ["4","1","1","1","0"], commits[415], commits[420], commits[421],
+                ["10","1","2","422","0"], commits[422]]
+    require(selected==expected, "missing intact, terminal or recovery pose")
+    require("PASS 7 submissions" in text and not re.search(
+        "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug",text), "device failure")
+    marker = "Metal API Validation Enabled" if device=="metal" else "Khronos validation active with synchronization"
+    require(marker in text, "missing device validation")
+    direct_draws(text.splitlines(), [False,True,False,False,False,True,False], ground=True, withdrawn=(4,))
+    seen = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
+            if line.startswith("rendered=")]
+    require(len(seen)==len(expected), "unexpected frame count")
+    for stamp,(frame,key) in enumerate(zip(seen,expected),1):
+        require(int(frame["rendered"])==stamp and
+                [frame[k] for k in ("input","run","branch","operation","tick")]==key and
+                frame["strike"]==("415" if stamp==4 else "0") and
+                (frame.get("roster")=="withdrawn")==(stamp==4), "wrong submission identity or ownership")
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

@@ -11,12 +11,16 @@ int main(int argc,char** argv) try {
     pilot.start(std::string("--pilot=")+argv[1]);
     std::string input;
     auto receive = [&](int timeout) {
+        char bytes[8192];
+#ifdef _WIN32
+        const int n=readPoses(pilot.input(),bytes,sizeof(bytes),timeout);
+#else
         pollfd fd{pilot.input(),POLLIN,0};
         if (poll(&fd,1,timeout)!=1) return false;
-        char bytes[8192];
         const auto n=read(pilot.input(),bytes,sizeof(bytes));
         if (n<0) throw std::runtime_error("pilot read failed");
-        if (n) input.append(bytes,n);
+#endif
+        if (n>0) input.append(bytes,n);
         return n>0;
     };
     if (!receive(3000) || !input.starts_with("STIKS1 0 ")) throw std::runtime_error("missing initial pose");

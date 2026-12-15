@@ -51,6 +51,17 @@ def outcomes(text):
 
 
 def command_history(program):
+    for mode in ("--view","--live-view"):
+        for eol in (b"\n",b"\r\n"):
+            payload = b"1 save".ljust(256)
+            result = subprocess.run([program,"--soft","--incidents",mode], input=payload+eol,
+                                    capture_output=True, timeout=5)
+            require(result.returncode==0 and bytes.fromhex(outcomes(result.stderr.decode())[-1][-1])==payload,
+                    "command boundary or line ending changed")
+            result = subprocess.run([program,"--soft","--incidents",mode], input=payload+b" "+eol,
+                                    capture_output=True, timeout=5)
+            require(result.returncode!=0 and b"STIKC1_END" not in result.stderr,
+                    "overlong command trace accepted")
     requests = ["1 save","2 pause","3 resume","4 bad","5 bad","6 bad","7 bad","8 bad","9 bad",
                 "9 reset","11 reset","10 pause","11 step 0 0 0 0","12 redraw","13 restore"]
     wire = "\n".join(requests)+"\n"

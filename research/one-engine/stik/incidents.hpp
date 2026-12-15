@@ -26,7 +26,7 @@ class Incidents {
 		Step guard;
 	};
 	// One row per command, plus initialization, interventions and each
-	// automatic attempt on a held command. Keep the original input bytes
+	// automatic attempt on a held command. Keep the command bytes (no EOL)
 	// even when parsing failed or the ID was reused.
 	static constexpr size_t limit = 8192;
 	struct Outcome {

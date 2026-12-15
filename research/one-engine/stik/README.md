@@ -66,11 +66,11 @@ python3 -B "$src/verify_keyboard.py" "$work/stream" "$work"
 
 On 14 December 2026 Linux matched all 57 binary64 values on each Club heading for 720 steps plus 700 after handing back a checkpoint saved with a partially deflected stick. The clocked check compares packed poses against the same accepted key intervals in single-step playback. Scripted keys do not establish human input latency or radio support.
 
-The [keyboard flight window](../../../native/README.md#keyboard-flight-window) uses `--keyboard --pilot-view`. Every command starts with the dispatch time in local CLOCK_MONOTONIC nanoseconds, then a space and the ordinary command. A line of the form `STAMP_NS poll` refreshes the connection without changing the input ID or advancing the operation sequence. While controlling flight the window sends a pulse after 100 ms without another command. The owner checks liveness before each active tick. It exits on a stale channel after 750 ms or on a zero, decreasing, future or expired timestamp. A full command pipe terminates the session. Neither the terminal nor the comparison protocols require pulses.
+The [keyboard flight window](../../../native/README.md#keyboard-flight-window) uses `--keyboard --pilot-view`. Every command starts with the dispatch time in local monotonic nanoseconds (POSIX `CLOCK_MONOTONIC` or the [Windows performance counter](../../../native/presentation/include/session_clock.hpp)), then a space and the ordinary command. A line of the form `STAMP_NS poll` refreshes the connection without changing the input ID or advancing the operation sequence. While controlling flight the window sends a pulse after 100 ms without another command. The owner checks liveness before each active tick. It exits on a stale channel after 750 ms or on a zero, decreasing, future or expired timestamp. A full command pipe terminates the session. Neither the terminal nor the comparison protocols require pulses.
 
 ## Ordered incident history
 
-For a runway profile put `--incidents` after the optional `--keyboard` and before `--view` or `--live-view`. For example, hold a dive through the first strike and hull stop, then reset.
+For a runway profile put `--incidents` after the optional `--keyboard` and before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
 
 ```bash
 { for i in {1..419}; do echo "$i step 0 -0.29 0 0.2"; done; echo '420 reset'; } | \
@@ -85,11 +85,18 @@ Read these space-separated lines from stderr after shutdown alongside the ordina
 STIKE1 profile installation count
 STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed remaining strike_tick guard point
 STIKE1_END epoch run branch operation tick cursor remaining
+STIKC1 profile installation axes|keys count
+STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
+STIKC1_END count epoch operation cursor
 ```
 
 The masks use bit value 1 for the airframe including the replacement hub and stubs, and 2 for intact blades. Checkpoint rows remove zero. A terminal stop withdraws the actor. When both roles leave together, blades then airframe is the adapter's ordinal convention for one atomic withdrawal. Both rows show the same final mask. Guards are `active`, `hull_contact` and `gear_limit`.
 
-Require success, exactly the declared row count and a complete footer. The local buffer holds 256 rows including checkpoints. Overflow fails the run without publishing a partial history. The [test](../../../native/tests/shadows/incidents.py) stalls the pose pipe across strike, terminal stop and reset. This checks local consumption only. Durable storage and independent reader acknowledgement remain unqualified.
+Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 8,192 ordered results including initialization. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse) and `strike`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
+
+Decode the final field as the hex bytes of the command including its ID, excluding the pilot timestamp and LF or CRLF terminator. A dash means no bytes. The input limit is 256 bytes. Require a successful exit, both declared counts, contiguous ordinals and both footers. Overflow invalidates the recording. A consumer that stops reading stderr can delay shutdown. No session recording is written on the clock.
+
+The [capacity and stall checks](../../../native/tests/shadows/incidents.py) fill the pose pipe across a strike, hull stop and reset on POSIX. The [connected test](../../../native/tests/shadows/incident_session.py) instead relays selected live frames, skipping every damaged pose before the terminal notice. Neither promises durable history or external acknowledgements.
 
 ## Clocked terminal input
 
@@ -97,7 +104,7 @@ The default stream runs one step per command. On Linux use `"$work/stream" --liv
 
 The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. On POSIX, standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
 
-Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). The airborne profile emits accepted STIKA1 poses. Runway profiles use the records below. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes on POSIX and retries the latest pending pose during holds. It reports its last four refusals on stderr only after the clock stops. There is no reliable event service in this profile.
+Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). The airborne profile emits accepted STIKA1 poses. Runway profiles use the records below. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes on POSIX and retries the latest pending pose during holds. Ordinary live diagnostics report the last four refusals after the clock stops and flag truncation. Use [ordered history](#ordered-incident-history) for complete command outcomes.
 
 **Command history check for [1a.1](../../../docs/plans/native-shadows/implementation.md#sealed-events-and-droppable-snapshots).** Compare the same numbered requests with and without the clock. Use the Linux build above. Keep stdout on a pipe in live mode.
 
@@ -107,18 +114,19 @@ for mode in --view --live-view; do
   printf '1 save\n2 pause\n3 resume\n4 bad\n5 bad\n6 bad\n7 bad\n8 bad\n9 bad\n' |
     "$work/stream" --soft --incidents "$mode" 2>"$work/$mode.log" | cat >/dev/null
   grep -qx 'STIKE1_END 1 1 1 1 0 0 3' "$work/$mode.log"
-  cat "$work/$mode.log"
+  grep -qx 'STIKC1_END 10 1 1 0' "$work/$mode.log"
+  grep '^STIKC1_ROW' "$work/$mode.log"
 done
 ```
 
-On 15 December 2026 at `e7c562aec` the [Linux Release producer](../../../native/README.md#cpu-test-coverage) exited successfully in both modes. Single-step reported all nine outcomes. Live reported refusals 6–9 only, without a truncation marker. Both incident histories ended with the same valid footer. Save, pause and resume leave the accepted pose unchanged. A complete incident history cannot establish delivery of those command results.
+Expect one initialization, three accepted controls and six invalid commands in both modes. The original live comparison at `e7c562aec` lost five of the nine command outcomes despite a valid incident footer. No request in this check advances the accepted operation.
 
 In either view mode, `redraw` sends an STIKR1 reference to the last accepted pose. It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
 
 Windows byte pipes may accept only a prefix. The writer retains one unfinished record and completes it before a strike, a replacement pose or a reset. A zero-byte write can still drop an untouched telemetry record. Exercise the short-write transitions on either platform with a C++20 compiler.
 
 ```sh
-g++ -std=c++20 -Wall -Wextra "$src/verify_pipe.cpp" -o "$work/verify_pipe"
+g++ -std=c++20 -Wall -Wextra -Inative/presentation/include "$src/verify_pipe.cpp" -o "$work/verify_pipe"
 "$work/verify_pipe"
 ```
 
@@ -130,7 +138,7 @@ The default binding declines every RK stage and endpoint at or below the install
 
 Use `--timed-view` instead of `--live-view` for the short [window timing check](../../../native/README.md#flight-timing). Supply a dedicated output pipe and redirect stderr to a fresh regular file. The viewer receives the same atomic records. The producer reserves 8,192 time records before launch and writes them to stderr only after the live loop exits. Exhaustion or a clock error invalidates the trace and returns failure at shutdown. Ordinary modes allocate no timing buffer.
 
-Each `input_ns` or `endpoint_ns` record carries request, run, branch, operation, tick, earliest and latest POSIX `CLOCK_MONOTONIC` nanoseconds. Input records identify the pre-command state just after reading the next valid request ID and verb. A refusal can have an input record. Only published changes get endpoint records, even if the pipe later drops a pose. For a step, sample immediately before invoking the owner and again at receipt construction after presentation phases advance. Other records use one timestamp. A held redraw retains the source endpoint. Timing traces supplement the separate refusal and flight records. They cannot reproduce the pilot or simulation on their own.
+Each `input_ns` or `endpoint_ns` record carries request, run, branch, operation, tick, earliest and latest local monotonic nanoseconds in the [keyboard clock domain](#keyboard-input). Input records identify the pre-command state just after reading the next valid request ID and verb. A refusal can have an input record. Only published changes get endpoint records, even if the pipe later drops a pose. For a step, sample immediately before invoking the owner and again at receipt construction after presentation phases advance. Other records use one timestamp. A held redraw retains the source endpoint. Timing traces supplement the separate refusal and flight records. They cannot reproduce the pilot or simulation on their own.
 
 ## Flat runway
 

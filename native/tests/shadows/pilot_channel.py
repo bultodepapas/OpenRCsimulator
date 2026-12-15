@@ -8,6 +8,8 @@ from flight import require
 
 def main(producer):
     def now():
+        if sys.platform=="win32":
+            return time.perf_counter_ns()
         return time.clock_gettime_ns(time.CLOCK_MONOTONIC)
 
     command = [producer, "--soft", "--keyboard", "--pilot-view"]

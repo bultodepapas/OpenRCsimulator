@@ -10,6 +10,8 @@
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -33,10 +35,16 @@ struct Unavailable : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 #ifdef SHADOW_VK_VALIDATION
+std::atomic_bool validationFailed = false;
 // Require the layer's own startup report. A requested setting alone can
 // silently lose to a loader filter or a machine-wide layer configuration.
-VKAPI_ATTR VkBool32 VKAPI_CALL validationStatus(VkDebugUtilsMessageSeverityFlagBitsEXT,
+VKAPI_ATTR VkBool32 VKAPI_CALL validationStatus(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
         VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT *data, void *user) {
+    if (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
+        validationFailed = true;
+        std::fprintf(stderr,"Validation Error: %s\n",data->pMessage);
+        return VK_FALSE;
+    }
     const std::string_view message(data->pMessage);
     if (message.find("Khronos Validation Layer Active") != message.npos &&
         message.find("Current Disables: None") != message.npos &&
@@ -44,6 +52,26 @@ VKAPI_ATTR VkBool32 VKAPI_CALL validationStatus(VkDebugUtilsMessageSeverityFlagB
         *static_cast<bool *>(user) = true;
     return VK_FALSE;
 }
+
+// The messenger in the instance creation chain only observes creation and
+// destruction. Keep an error sink active for all device work in between.
+struct ValidationMonitor {
+    VkInstance instance;
+    VkDebugUtilsMessengerEXT messenger{};
+    PFN_vkDestroyDebugUtilsMessengerEXT destroy;
+    ValidationMonitor(VkInstance handle, VkDebugUtilsMessengerCreateInfoEXT config) : instance(handle) {
+        auto create = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+            vkGetInstanceProcAddr(instance,"vkCreateDebugUtilsMessengerEXT"));
+        destroy = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
+            vkGetInstanceProcAddr(instance,"vkDestroyDebugUtilsMessengerEXT"));
+        config.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+        if (!create || !destroy || create(instance,&config,nullptr,&messenger)!=VK_SUCCESS)
+            throw Unavailable("missing Vulkan validation messenger");
+    }
+    ~ValidationMonitor() { destroy(instance,messenger,nullptr); }
+    ValidationMonitor(const ValidationMonitor&) = delete;
+    ValidationMonitor& operator=(const ValidationMonitor&) = delete;
+};
 #endif
 using namespace shadows::lab;
 static_assert(sizeof(stik::Vertex) == 4*sizeof(float));
@@ -338,8 +366,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     bool validated = false;
     VkDebugUtilsMessengerCreateInfoEXT startup{};
     startup.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-    startup.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT;
-    startup.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT;
+    startup.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    startup.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                          VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
     startup.pfnUserCallback = validationStatus;
     startup.pUserData = &validated;
     constexpr auto synchronization = ValidationFeatureEnableEXT::eSynchronizationValidation;
@@ -354,6 +383,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
 #ifdef SHADOW_VK_VALIDATION
     if (!validated)
         throw Unavailable("missing Vulkan API and synchronization validation report");
+    ValidationMonitor monitor(*instance,startup);
     std::cerr << "Khronos validation active with synchronization\n";
 #endif
     VkSurfaceKHR raw{};
@@ -667,7 +697,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
 }
 } // namespace
 
-int main(int argc, char **argv) try {
+static int execute(int argc, char **argv) try {
     std::string_view mode = argc > 2 ? argv[2] : "hard";
     std::string_view option = argc > 3 ? argv[3] : "";
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
@@ -742,4 +772,12 @@ int main(int argc, char **argv) try {
 } catch (const std::exception &e) {
     std::cerr << "\nFAIL " << e.what() << '\n';
     return 1;
+}
+
+int main(int argc, char **argv) {
+    const int status = execute(argc,argv);
+#ifdef SHADOW_VK_VALIDATION
+    if (validationFailed) return 3; // Distinct from an expected injected failure.
+#endif
+    return status;
 }

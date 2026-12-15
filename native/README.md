@@ -2,7 +2,7 @@
 
 VQ-04b-S00/S01/S03/S04/S05/S07/S11. See the [implementation status](../docs/plans/native-shadows/README.md) and [shelter reference](../docs/plans/native-shadows/work-packages.md#analytic-scene-for-01). Run the lab independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, [airborne transactions](#airborne-stik-stream), the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. A separate process owns the flight.
 
-Read each result with its original inputs, host and test selection. Counts from different builds are independent. See [regression coverage](../docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) for the proposed CI checks.
+Read each result with its original inputs, host and test selection. Counts from different builds are independent. See [regression coverage](../docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) for the automated checks.
 
 | Task | Start here |
 | --- | --- |
@@ -32,7 +32,7 @@ ctest --test-dir "$work/cpu" -C Release -N
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-The default `SHADOW_BUILD_STIK_STREAM=OFF` omits `stik_incidents`. On UNIX, either a built or external producer enables `pilot_hold`. Stock motion, landing and passive session comparisons need their own fixtures. Check the test list before interpreting a pass.
+The [CPU workflow](../.github/workflows/native-shadows.yml) builds with the producer on Linux GCC 13 and Windows MinGW-w64 GCC 15.2. Use Ninja and the pinned Windows compiler for the producer. Its kernel math uses GCC-specific assembly. The workflow checks the generated arithmetic options and runs CTest. With the default `SHADOW_BUILD_STIK_STREAM=OFF`, the short-write and journal cases are absent. An external producer still enables `pilot_hold`. Stock motion, landing and passive session comparisons need their own fixtures. Check the test list before interpreting a pass.
 
 **15 December 2026 · [e7c562aec](https://github.com/bultodepapas/OpenRCsimulator/tree/e7c562aeca2bd2aa38b1fd420fd40ff23aa45d57).** Linux x86-64, GCC 13.3, CMake 3.28.3, OpenSSL 3.0.13 and Python 3.12.3 passed 43/43 Release tests with the producer enabled and no optional fixtures. The build used temporary Ubuntu package headers and the system Crypto library. The [full tire sweeps](#nose-tire-edge-check) ran separately. No device, Windows, sanitizer or pilot claim follows.
 
@@ -42,21 +42,38 @@ The default cases cover [the neutral aircraft](#neutral-stik-asset), [cascade fi
 
 A CPU build does not create `shadow_lab`. Configure a separate device tree with the matching test option. The [registration script](render/device/device_tests.cmake) adds connected flight cases only with a producer. Add `-DSHADOW_BUILD_STIK_STREAM=ON` or configure an [external producer](#relocatable-diagnostic) in that tree too. The Vulkan and Metal configure commands below omit the producer.
 
-On Linux with Vulkan and a producer, CMake registers `shadow_vk_pilot` only if it finds both `xdotool` and `Xvfb`. The five window comparisons require `xvfb-run`. Inspect `ctest -N` in the build directory. Missing cases never reach the [result checker](render/device/check_run.cmake). Require independent confirmation that the requested Vulkan validation layers ran.
+On Linux with Vulkan tests and a producer, configuration requires `xdotool`, `Xvfb`, `xvfb-run` and `xauth`. CMake checks registration of the pilot and five window comparisons. Check `ctest -N` against the requested fixtures. A Vulkan test build requires the Khronos layer to report synchronization validation enabled and no disabled checks. An unavailable or unrecognized startup report fails the run. A persistent debug messenger reports errors through teardown and forces exit 3, distinct from a deliberate fault. Use a separate build with `SHADOW_VK_TESTS=OFF` for timing.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The build [embeds](render/device/embed.py) the validated SPIR-V modules in the host.
 
 ```bash
 cmake -S native -B "$work/vk" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=vk -DSHADOW_VK_TESTS=ON
 cmake --build "$work/vk" --config Release
-export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
-export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
 ctest --test-dir "$work/vk" -C Release --output-on-failure --no-tests=error
 cmp "$work/cpu/shelter.bin" "$work/vk/shelter.bin"
 "$work/vk/render/device/vk/shadow_lab" "$work/cpu/shelter.bin" split
 ```
 
 For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. Registered fixture cases reject unexpected exits, wrong diagnostics and reported validation hazards.
+
+### Regression evidence
+
+15 December 2026 · VQ-04b-S11 (0.3 and 1a). The candidate used CMake 3.31.6 Release, the built-in producer, the committed Stik asset (`a41e47290dbeadd42ccc05076b319d99295ede4cbfa2dd03dfba7ad8c48a8a73`) and no optional comparison files. The Linux input digest after the flag audit update was `d1def8f37c4e9ea8afcd14e67a5eae8487e22820c8419a32ca5a849c1e0425eb`. Reproduce it in a clean LF checkout with GNU tools.
+
+```bash
+find native research/one-engine/stik research/native-kernel/src research/native-shadows tools/shadows \
+  -type f ! -name '*.md' ! -name '*.pyc' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+```
+
+| Host and build | Result and scope |
+| --- | --- |
+| Debian 13 x86-64, GCC 14.2, Python 3.13 | 46/46 CPU tests. The [compiler check](tests/shadows/strict_fp.py) accepted all 26 translation units. |
+| Windows 10.0.26300 x86-64, MinGW-w64 GCC 15.2, Python 3.12 | 46/46 CPU tests and 26 compiler commands. Includes the [real child process](tests/shadows/pilot_hold.cpp), pause, resume, expiry, synthetic short-write transitions and idle event pumping. A separate manual MinGW link used GLFW 3.4, the system Vulkan loader and Linux-generated embedded shaders. The executable rejected a truncated input before graphics startup. No Windows display result. |
+| Debian, lavapipe LLVM 19.1.7, Khronos validation 1.4.309, Xvfb 1920×1080 | 119/119 including CPU cases, 28 compiler commands, API and synchronization validation. [One live dive](tests/shadows/incident_session.py) joined 423 accepted operations to seven selected submissions. The [pilot test](tests/shadows/pilot.py) matched ten injected key commands to source records and checked the rendered subset. No physical display timing. |
+
+For Vulkan add `-DSHADOW_BUILD_STIK_STREAM=ON` to the device configuration. Add `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` to audit either build with `python3 -B native/tests/shadows/strict_fp.py BUILD/compile_commands.json`. The [CPU workflow](../.github/workflows/native-shadows.yml) passed local workflow lint. Hosted jobs and a new Metal run remain unverified.
+
+A separate Linux ASan/UBSan build passed all seven selected pipe, pilot, incident, flight input and handoff checks. Disposable controls rejected a missing short-write case, missing pilot case, missing xdotool, contraction overrides and unsafe arithmetic flags. The Vulkan checker rejected a hidden validation layer, an allocation refusal mislabeled as a pipeline failure and an injected debug-utils error during the allocation case (exit 3). These checks establish diagnostic behavior only.
 
 ## Metal on Apple Silicon
 
@@ -342,6 +359,8 @@ bin="$prefix/bin"
 
 Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal waits for a verified presentation before accepting another pose. Vulkan waits for the first queued presentation and completed GPU work before arming the keyboard. It has no display timestamp.
 
+For a bounded diagnostic append `-trace` to the pilot option, for example `--pilot-east-trace="$bin/stik_stream"`. Save stdout and stderr to separate fresh files. This adds [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. The producer rejects incomplete history. The Windows launcher uses an absolute executable path and a private pipe pair. It suppresses viewer telemetry on inherited stdout pipes to avoid a blocked event loop. Use a file for recording. The [pipe test](tests/shadows/pipe_pump.py) requires the event callback to continue during idle and partial input and rejects truncated EOF.
+
 Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Moving the title bar on Metal also pauses. The viewer brings an out-of-bounds window back onto the same screen. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
 
 Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It covers blocked telemetry and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
@@ -413,7 +432,7 @@ A follow-up M1 trial based on `8b80b58f9` delayed reads relative to the previous
 
 ### Held command backlog
 
-On POSIX, direct viewers can combine up to 128 complete steps already in a 64 KiB input buffer. Consecutive steps must have the same profile, run, branch and pilot request. Tick and operation must both advance by one. Validate each superseded pose against the installation before skipping vertex evaluation. Build only the last pose in the group. Keep changes of ownership, the first recovered damage roster, reset, restore, terminal holds, redraws and changes of input separate. Never wait for a partial next line. Checked and capture modes still process every delivered pose.
+On POSIX and Windows byte pipes, direct viewers can combine up to 128 complete steps already in a 64 KiB input buffer. Consecutive steps must have the same profile, run, branch and pilot request. Tick and operation must both advance by one. Validate each superseded pose against the installation before skipping vertex evaluation. Build only the last pose in the group. Keep changes of ownership, the first recovered damage roster, reset, restore, terminal holds, redraws and changes of input separate. Never wait for a partial next line. Checked and capture modes still process every delivered pose.
 
 For a `coalesced` count N at operation K, the skipped operations are K−N through K−1. The [clocked test](tests/shadows/backlog.py) buffers at least 64 real steps before replay to the viewer, checks two redraws and reset, then injects an invalid intermediate servo angle. The [reader tests](tests/shadows/flight_input.cpp) cover the group limit, gaps, partial lines, an explicit strike and recovery without a strike record. A short 2560×1600 M1 window run reached tick 195 with 26 submitted motion samples and 169 superseded poses. Initialization, paused redraw and reset brought the total to 29 presentation callbacks. This bounds work per group. End-to-end age and reliable delivery across a saturated pipe remain open.
 

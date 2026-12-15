@@ -78,6 +78,12 @@ if(SHADOW_FLIGHT_STREAM)
         "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    if(SHADOW_BUILD_STIK_STREAM)
+        add_test(NAME shadow_${SHADOW_DEVICE}_incident_session COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/incident_session.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_incident_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    endif()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_channel COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/pilot_channel.py" "${SHADOW_FLIGHT_STREAM}")
@@ -171,3 +177,11 @@ device_case(horizon horizon)
 device_case(horizon_tangent horizon tangent "grazing depth mismatch")
 device_case(horizon_shading horizon shading "hard horizon mismatch")
 device_case(horizon_centre horizon centre "disc horizon mismatch")
+if(SHADOW_FLIGHT_STREAM)
+    if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        require_cases(shadow_vk_pilot shadow_vk_window_pair shadow_vk_contact_pair
+            shadow_vk_low_pair shadow_vk_off_pair shadow_vk_club_pair)
+    elseif(SHADOW_DEVICE STREQUAL "metal")
+        require_cases(shadow_metal_color_pair shadow_metal_club_pair)
+    endif()
+endif()

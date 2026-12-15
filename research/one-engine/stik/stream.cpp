@@ -308,9 +308,7 @@ int main(int argc, char **argv) {
 	session.view = mode == "--view" || mode == "--live-view";
 	if (argc == 2 && mode != "--view") {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
-#ifndef _WIN32
 		session.window_input = session.keyboard && mode == "--pilot-view";
-#endif
 		if (session.window_input) session.view = true;
 		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
 			if (mode == "--timed-view" || (session.window_input && session.incidents)) {
@@ -332,6 +330,7 @@ int main(int argc, char **argv) {
 	}
 	session.receipt(0, true, true);
 	for (std::string line; std::getline(std::cin, line);) {
+		if (!line.empty() && line.back()=='\r') line.pop_back();
 		session.consume(line);
 		if (!std::cout) return 1;
 	}
