@@ -387,7 +387,7 @@ bin="$prefix/bin"
 
 Select `--pilot-west` for the reciprocal [Club final](../research/one-engine/stik/README.md#club-crosswind-finals) or `--pilot` for calm soft contact. Use `flight-off-north` to inspect the same camera without shadow work. The window drives the direct path. Metal waits for a verified presentation before accepting another pose. Vulkan waits for the first queued presentation and completed GPU work before arming the keyboard. It has no display timestamp.
 
-Append `-impact` to keep the [first wreck pose](#first-impact-transfer) or `-breakup` to [release the first groups](#classified-wreck-transfer). Append `-trace` last for [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. For recovery during flight, supply `--journal=` with a fresh absolute file path. Add `-trace` explicitly to get both. With tracing enabled, save both output streams separately in files or drain them throughout shutdown. A blocked trace can prevent a clean exit. The Windows launcher suppresses telemetry on inherited stdout pipes to avoid blocking the event loop.
+Append `-impact` to keep the [first wreck pose](#first-impact-transfer) or `-breakup` to [enable delayed releases](#classified-wreck-transfer). Append `-trace` last for [ordered command, incident and timing records](../research/one-engine/stik/README.md#ordered-incident-history) at shutdown. For recovery during flight, supply `--journal=` with a fresh absolute file path. Add `-trace` explicitly to get both. With tracing enabled, save both output streams separately in files or drain them throughout shutdown. A blocked trace can prevent a clean exit. The Windows launcher suppresses telemetry on inherited stdout pipes to avoid blocking the event loop.
 
 ```bash
 run=$(mktemp -d)
@@ -536,7 +536,7 @@ The flat-ground addition gave digest `ce03a58c94893c92d670a5884e28e541aac5362b16
 
 ### Classified wreck transfer
 
-The [classified packet](../research/one-engine/stik/README.md#classified-impact-packet) selects the prepared Stik sections at the accepted endpoint. The [reader](presentation/stik_stream.cpp) loads the sibling `stik.wreck` on demand. It corrects the core and immediate releases against flat ground, then feeds identical positions to color and depth. Reinstall the index buffer on transition even when the number of triangles stays constant. Reusing it gave a camera mismatch. A redraw keeps the same upload. A terminal restore rebuilds the initial pose with cursor zero.
+The [classified packet](../research/one-engine/stik/README.md#classified-impact-packet) selects the prepared Stik sections at the accepted endpoint. The [reader](presentation/stik_stream.cpp) loads the sibling `stik.wreck` on demand. It corrects the core and immediate releases against flat ground, then feeds identical positions to color and depth. Reinstall the index buffer on transition even when the number of triangles stays constant. Reusing it gave a camera mismatch. A redraw keeps the same upload. A terminal restore rebuilds the saved release set with cursor zero.
 
 The [seven scripted cases](tests/shadows/breakup.py) match the app observer on rough grass. The rigid dive stops at tick 801 on engine point 21 although the spinner crossed first. The soft dive stops on the spinner. Both are C4 and schedule all 17 detachable groups. Only the struck group releases immediately. Both steep Club finals stop at 419 after a strike at 415 and keep the C2 engine assembly together. A C2 right wingtip at 2091 also stays together. The gear limit at 2092 releases one gear group. The Club nose gear reaches 120.301 mm at tick 838. It stops the flight but grades C0. The [observer](../research/one-engine/stik/README.md#classified-impact-packet) compares triangle counts and the six bounds of each visible body in a horizontal CG frame. All seven matched within 0.12 µm on Linux.
 
@@ -546,7 +546,13 @@ On the M1 at 2560×1600 the rigid impact failed with 30 self-shadow disagreement
 
 The [clocked east approach](tests/shadows/incident_session.py) checks eight submissions, including a broken wreck and its redraw, against the same journal and replay. The [installed Linux pilot](tests/shadows/pilot.py) follows a focus loss and reset with a held dive and another reset. It joins 14 injected key commands to the received submissions. It permits only the next automatic step to report the terminal guard.
 
-`scheduled` and `released` are group bitsets. Bit zero is reserved for the core. Only releases due at zero are shown. [Motion in the separate trial](#wreck-groups) is prescribed. The session still needs the displayed root, articulated handoff, delayed releases, rebound and independent visual clock.
+`scheduled` and `released` are group bitsets. Bit zero is reserved for the core. The [release clock](../research/one-engine/stik/README.md#classified-impact-packet) advances `visual_frame` through 42 at a fixed physical tick. The reader reconstructs the order from every intervening 120 Hz interval. On a changed mask it rebuilds the owners, fracture faces, bounds and shadow ranges. Unchanged masks reuse the upload and direct depth.
+
+The [recovery test](tests/shadows/aftermath.py) covers a lost impact, skipped releases, redraw, stale input and a paused restore halfway between frames three and four. For the rigid C4 dive the engine starts alone, the first delayed groups release at 25 ms and all 17 are out by frame ten. The soft C4 spinner strike follows a different schedule. In the C3 Club case the blades leave at tick 280, the spinner stops the flight at 281 and only the engine releases at 25 ms. Use east light for that case. The north view hides the strut.
+
+Compare the three schedules to Godot at all 43 ages. On Vulkan/Xvfb and offscreen Metal the rigid case also compares ten checked and direct images. The fully separated geometry needs fourteen caster ranges instead of five. Held frames write none. Windows direct submissions alone cannot establish image agreement.
+
+Each released group keeps its initial flat-ground correction. [Motion in the separate trial](#wreck-groups) is prescribed. The connected session still needs the interpolated displayed pose, articulated handoff, independent body motion and rebound.
 
 ### Club weather receipts
 

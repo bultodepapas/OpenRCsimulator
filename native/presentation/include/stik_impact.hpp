@@ -21,6 +21,12 @@ static_assert(7+5*21+8+13+3+2+2+1+length(words(true))+1+20+1 <= 512);
 // the original scalars plus the two horizontal contact coordinates.
 static_assert(7+5*21+8+7+17+2+length(words(true)+2)+1 <= 512);
 
+// The longest propagation delay is 350 ms. STIKV replaces step/restore
+// with s1..s42/r1..r42, leaving the full endpoint in every transaction.
+constexpr unsigned visualHz = 120;
+constexpr unsigned lastReleaseFrame = 42;
+static_assert(lastReleaseFrame*1000==350*visualHz && lastReleaseFrame<100);
+
 enum class Surface { Rough, Runway, Mown };
 enum class Rule { Rigid, Energy, Depth };
 inline Surface surface(double north, double east) {
@@ -36,6 +42,11 @@ struct Contact {
     Rule rule{};
     double north{}, east{};
     bool gear() const { return point>=26; }
+    // C2 releases only a directly hit section, except for the propeller
+    // selected by a nose hit. A prior strike already removed its blades.
+    bool canPropagate(bool broken) const {
+        return level>=3 || (level==2 && (point==19 || point==20) && !broken);
+    }
     unsigned code() const {
         return point | (cursor<<5) | (level<<7) | (crossing<<10) |
                (unsigned(ground)<<15) | (unsigned(rule)<<17);

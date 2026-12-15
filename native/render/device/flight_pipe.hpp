@@ -71,7 +71,7 @@ public:
     lab::Pilot& controller() { return pilot; }
     void report(std::ostream& out, unsigned stamp) const { feed.report(out, stamp); }
     // One completed slot, fixed light, pose-relative view and immutable targets.
-    // STIKR1 alone preserves every depth input. The checked path always rewrites.
+    // Holds and unchanged release masks preserve every depth input. The checked path always rewrites.
     bool retainsDepth() const { return direct && depthSource && feed.reusesPose(); }
     void rendered(std::ostream& out, unsigned stamp, unsigned ranges, unsigned casterDraws,
                   unsigned eyeDraws, bool ground, unsigned groundDraws, size_t auditBytes = 0) {

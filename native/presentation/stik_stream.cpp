@@ -36,15 +36,10 @@ T field(std::istream& row) {
     return result;
 }
 
-float installWreck(const WreckLayout& layout, const Asset& asset, Impact& hit, bool broken,
-                   WreckTransform root, Coord local, float altitude, bool northLight, bool shadows,
+float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan, const Impact& hit,
+                   WreckTransform root, float altitude, bool northLight, bool shadows,
                    Fixture& model, std::optional<PoseBounds>& current) {
-    const auto plan = layout.resolve(*hit.contact,broken,local);
-    hit.scheduled = plan.scheduled;
-    hit.released = plan.at(0);
-    std::vector<unsigned> order;
-    for (unsigned i=1; i<WreckLayout::count; ++i)
-        if (hit.released&(1u<<i)) order.push_back(i);
+    const auto order = plan.activationOrder(hit.visualFrame);
     WreckMesh mesh(layout,asset,plan,hit.released);
     const auto placed = plan.place(root,-altitude,order);
     std::vector<Vertex> points;
@@ -110,13 +105,15 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
     if (header == "STIKR1") {
-        require(operation && !withdrawn() && id > request && r == run && b == branch && op == operation &&
+        require((!wreck || !wreck->visualFrame) && operation && !withdrawn() && id > request && r == run && b == branch && op == operation &&
                 t == tick && (row >> std::ws).eof());
         request = id;
         redraw = true;
         continuous = false;
         return Record::pose;
     }
+    const bool visual = header=="STIKV1" || header=="STIKV2" || header=="STIKV3";
+    if (visual) header[4] = 'D';
     const bool breakup = header=="STIKD1" || header=="STIKD2" || header=="STIKD3";
     const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
     const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD3";
@@ -128,10 +125,23 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     const bool flat = header != "STIKA1";
     require(!operation || flat == runway);
     require(!operation || soft == flexible);
-    require(bool(row >> kind) && op > operation && r && b);
+    require(bool(row >> kind) && r && b);
+    unsigned frame = 0;
+    if (visual) {
+        require(kind.size()>=2 && kind.size()<=3 && (kind[0]=='s' || kind[0]=='r') && kind[1]!='0');
+        const auto end = kind.data()+kind.size();
+        const auto parsed = std::from_chars(kind.data()+1,end,frame);
+        require(parsed.ec==std::errc{} && parsed.ptr==end && frame && frame<=impact::lastReleaseFrame);
+        kind = kind[0]=='s' ? "step" : "restore";
+    }
+    const bool update = visual && op==operation;
+    require(update || op>operation);
     require(t < op && r <= op && b <= op);
     const bool same = r == run && b == branch;
-    if (!operation) {
+    if (update) {
+        require(wreck && wreck->contact && same && t==tick && id>=request &&
+                (frame>wreck->visualFrame || (frame==wreck->visualFrame && id>request)));
+    } else if (!operation) {
         require(kind == "initialize" && !id && r == 1 && b == 1 && op == 1 && !t);
     } else {
         require(id && (id > request || (continuous && id == request)) &&
@@ -182,6 +192,13 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         auto values = std::span(endpoint).first(impact::words(band)+(breakup ? 2 : 0));
         require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
                 shadows::impact::unpack(std::string_view(token).substr(1),values));
+        if (breakup) {
+            hit.visualFrame = frame;
+            hit.payload = std::move(token);
+            if (visual) require(hit.contact->canPropagate(damageTick!=0));
+            if (update) require(hit.payload==wreck->payload && hit.contact->code()==wreck->contact->code() &&
+                                strike==damageTick);
+        }
         unread = values;
     }
     // The live runway producer can pack all binary64 scalars in one
@@ -227,7 +244,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         runway = flat;
         rebind = breakup || withdrawn() || (wreck && wreck->contact);
         held = terminal;
-        wreck = incoming;
+        wreck = std::move(incoming);
         model.shadows = shadows;
         model.withdrawn = withdrawn();
         if (!same) {
@@ -389,7 +406,18 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
                 root.origin[i] -= float(matrix[i][j]*cg[j]);
                 local[i] += float(matrix[j][i]*delta[j]);
             }
-        rise = installWreck(*layout,asset,*incoming,pose.broken,root,local,float(altitude),
+        const auto plan = layout->resolve(hit,pose.broken,local);
+        incoming->scheduled = plan.scheduled;
+        incoming->released = plan.at(double(frame)/impact::visualHz);
+        if (update && incoming->released==wreck->released) {
+            // No body has moved or changed ownership in this interval.
+            request = id;
+            wreck->visualFrame = frame;
+            redraw = true;
+            continuous = false;
+            return Record::pose;
+        }
+        rise = installWreck(*layout,asset,plan,*incoming,root,float(altitude),
                             northLight,shadows,model,current);
     } else {
         current = asset.evaluate(pose,points);
@@ -444,7 +472,8 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
     if (wreck && wreck->contact) {
         const auto& hit = *wreck->contact;
         output << " severity=C" << hit.level << " crossing=" << int(hit.crossing)-1
-               << " scheduled=" << wreck->scheduled << " released=" << wreck->released;
+               << " scheduled=" << wreck->scheduled << " released=" << wreck->released
+               << " visual_frame=" << wreck->visualFrame;
     }
     if (withdrawn()) output << " roster=withdrawn";
     else if (crosswind) {

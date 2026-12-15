@@ -187,6 +187,14 @@ int main(int argc, char** argv) try {
     const WreckTransform rolled{{},{.70710678f,0,0,.70710678f}};
     const auto left = layout.id("wing_left"), aileron = layout.id("aileron_left");
     const auto destroyed = layout.plan(4,false);
+    auto delayed = destroyed;
+    delayed.scheduled = (1u<<left)|(1u<<aileron);
+    delayed.due[left] = .03;
+    delayed.due[aileron] = .02;
+    check(delayed.activationOrder(3)==std::vector{aileron} &&
+          delayed.activationOrder(4)==std::vector{aileron,left},"skipped child release");
+    delayed.due[left] = .024;
+    check(delayed.activationOrder(3)==std::vector{left,aileron},"same frame release order");
     const auto parentFirst = destroyed.place(rolled,0,std::array{left,aileron});
     const auto childFirst = destroyed.place(rolled,0,std::array{aileron,left});
     check(std::abs(parentFirst[aileron].origin[1]-1.05f)<=tolerance &&

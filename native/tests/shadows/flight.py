@@ -37,7 +37,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def direct_draws(lines, redraws, ground=False, audit_bytes=0, withdrawn=(), shadows=True):
+def direct_draws(lines, redraws, ground=False, audit_bytes=0, withdrawn=(), shadows=True, batches=None):
     actual = [line for line in lines if line.startswith("submitted=")]
     expected = []
     source = 0
@@ -45,10 +45,11 @@ def direct_draws(lines, redraws, ground=False, audit_bytes=0, withdrawn=(), shad
         retired = index in withdrawn
         if not redraw:
             source = 0 if retired or not shadows else index
-        writes = 0 if redraw or retired or not shadows else 5
+        ranges = (0 if retired else 5) if batches is None else batches[index-1]
+        writes = 0 if redraw or not shadows else ranges
         plane = f" ground_draws={writes}" if ground else ""
         expected.append(f"submitted={index} depth_source={source}{plane} caster_draws={writes} "
-                        f"eye_draws={1 if retired else 6} color_targets=1 readback_bytes={audit_bytes}")
+                        f"eye_draws={ranges+1} color_targets=1 readback_bytes={audit_bytes}")
     require(actual == expected and expected, "wrong depth source or direct passes")
 
 

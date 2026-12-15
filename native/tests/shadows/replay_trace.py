@@ -17,7 +17,7 @@ def history(text):
 
 
 def regenerate(program, digest, lines):
-    """Feed only command bytes and held attempts. Never inject a state or incident."""
+    """Feed only command bytes, held attempts and visual slots. Never inject a state or incident."""
     require(identity(program)==digest, "producer identity changed")
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
@@ -37,6 +37,9 @@ def regenerate(program, digest, lines):
             require(len(payload)<=256 and b"\n" not in payload, "invalid command boundary")
             prefix = b"B" if f"STIKB1 {ordinal}" in pending else b"C"
             commands.extend(prefix+payload+b"\n")
+        elif row[3]=="visual":
+            require(kind.endswith("-breakup") and row[4] in ("wait","present") and row[-1]=="-", "invalid visual update")
+            commands.extend(b"V\n")
         elif row[3]=="held":
             commands.extend(b"H\n")
         else:
@@ -68,7 +71,7 @@ def replay(program, digest, trace, observed):
         if original.startswith("STIKSTATE1 ") and original!=actual:
             raise ValueError(f"different solver state at operation {original.split()[1]}")
     require(regenerated==lines, "different decision or incident history")
-    published = [r for r in rows if r[4] in ("commit","redraw")]
+    published = [r for r in rows if r[4] in ("commit","redraw","present")]
     require(len(poses)==len(published) and all(pose.split()[1:6]==r[2:3]+r[6:10]
             for pose,r in zip(poses,published)), "unexpected replay publication")
     # Output can coalesce, but every actually received record must survive

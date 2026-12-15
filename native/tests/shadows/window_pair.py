@@ -29,7 +29,7 @@ def snapshot(file):
     return sha256(pixels).hexdigest()
 
 
-def render(directory, host, source, mode, frames, options):
+def render(directory, host, source, mode, frames, options, redraws=None, batches=None):
     file = directory / "Xvfb_screen0"
     command = ["xvfb-run", "-a", "-s", f"-screen 0 1920x1080x24 -fbdir {directory}",
                host, source, mode, *options]
@@ -69,12 +69,14 @@ def render(directory, host, source, mode, frames, options):
     require(f"PASS {len(frames)} submissions" in report and not re.search("VUID-|SYNC-HAZARD|Validation Error", report),
             "incomplete or invalid window run")
     if options:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], ground=mode.startswith(("flight-contact", "flight-low")),
-                     withdrawn=retired(frames), shadows=not mode.startswith("flight-off"))
+        if redraws is None:
+            redraws = [row.startswith("STIKR1") for row in frames]
+        direct_draws(report.splitlines(), redraws, ground=mode.startswith(("flight-contact", "flight-low")),
+                     withdrawn=retired(frames), shadows=not mode.startswith("flight-off"), batches=batches)
     return hashes
 
 
-def metal(host, source, mode, frames, direct):
+def metal(host, source, mode, frames, direct, redraws=None, batches=None):
     result = subprocess.run([host, source, mode, "--audit-direct" if direct else "--audit"],
                             input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1"),
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
@@ -90,8 +92,10 @@ def metal(host, source, mode, frames, direct):
     require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,len(frames)+1)],
             "missing color evidence")
     if direct:
-        direct_draws(report.splitlines(), [row.startswith("STIKR1") for row in frames], mode.startswith(("flight-contact", "flight-low")),
-                     count, withdrawn=retired(frames), shadows=not mode.startswith("flight-off"))
+        if redraws is None:
+            redraws = [row.startswith("STIKR1") for row in frames]
+        direct_draws(report.splitlines(), redraws, mode.startswith(("flight-contact", "flight-low")),
+                     count, withdrawn=retired(frames), shadows=not mode.startswith("flight-off"), batches=batches)
     return [digest for _, _, digest in samples]
 
 

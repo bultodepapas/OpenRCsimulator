@@ -20,7 +20,7 @@ def recover(program, digest, data, report=None):
         if line.startswith(b"STIKJ1_SYNC "):
             require(decisions>count and line==f"STIKJ1_SYNC {decisions}".encode() and
                     complete[index-1].startswith(b"STIKC1_ROW ") and
-                    complete[index-1].split()[3:4] in ([b"command"],[b"held"],[b"initialize"]),
+                    complete[index-1].split()[3:4] in ([b"command"],[b"held"],[b"visual"],[b"initialize"]),
                     "invalid journal boundary")
             end, count = index, decisions
     require(end, "no synchronized decisions")

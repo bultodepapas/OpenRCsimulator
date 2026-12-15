@@ -31,6 +31,7 @@ public:
         std::array<Box,count> bounds{};
         std::array<double,count> due{};
         unsigned at(double age) const;
+        std::vector<unsigned> activationOrder(unsigned visualFrame) const;
         // Flat-ground launch before any solver step. Supply releases in
         // activation order, including those due immediately after impact.
         Transforms place(WreckTransform model, float groundY, std::span<const unsigned> order) const;
