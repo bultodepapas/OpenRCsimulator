@@ -64,7 +64,7 @@ public:
 		auto *file = fdopen(fd,"wb");
 		if (!file) { close(fd); return false; }
 #endif
-		if (std::fprintf(file,"STIKJ1 %.*s 1 %s\n",int(profile.size()),profile.data(),keys?"keys":"axes")<0 ||
+		if (std::fprintf(file,"STIKJ1 %.*s 1 %s\n",int(profile.size()),profile.data(),source.controls(keys))<0 ||
 				!sync(file)) {
 			std::fclose(file);
 			return false;

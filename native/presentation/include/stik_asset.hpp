@@ -43,6 +43,7 @@ struct Pose {
     std::array<float,3> wheelAngle{}, compression{}; // Left, right, nose. Radians and metres.
     std::array<float,3> up{0,1,0}; // World up in aircraft model space.
     bool broken = false;
+    bool impact = false; // The detected endpoint can exceed the flying gear limit.
 };
 
 struct Surface {

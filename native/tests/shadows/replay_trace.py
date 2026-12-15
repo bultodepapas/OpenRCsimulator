@@ -13,7 +13,7 @@ def identity(program):
 
 
 def history(text):
-    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1","STIKB1"))]
+    return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1","STIKB1","STIKF1"))]
 
 
 def regenerate(program, digest, lines):
@@ -22,7 +22,7 @@ def regenerate(program, digest, lines):
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
     _, profile, installation, kind, count = headers[0]
-    require(installation=="1" and kind in ("axes","keys") and 1<=int(count)<=8192,
+    require(installation=="1" and kind in ("axes","keys","axes-impact","keys-impact") and 1<=int(count)<=8192,
             "invalid replay installation, control or count")
     require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
                         "--soft-west","--final-east","--final-west"), "unknown installation")
@@ -48,8 +48,10 @@ def regenerate(program, digest, lines):
         require(len(state)==8 and state[1:3]==commit[8:10] and state[1]==str(op) and
                 re.fullmatch("[0-9a-f]{896}",state[-1]), "invalid solver snapshot")
     args = [program,profile]
-    if kind=="keys":
+    if kind.startswith("keys"):
         args.append("--keyboard")
+    if kind.endswith("-impact"):
+        args.append("--impact")
     result = subprocess.run([*args,"--incidents","--replay-view"], input=commands,
                             capture_output=True, timeout=30)
     require(result.returncode==0, "replay producer rejected the input")

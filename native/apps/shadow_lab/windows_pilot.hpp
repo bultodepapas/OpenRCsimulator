@@ -78,7 +78,7 @@ public:
         return WriteFile(commands.value,line.data(),DWORD(line.size()),&n,nullptr) && n==line.size();
     }
 
-    void start(const std::string& program, const std::string& profile, bool trace) {
+    void start(const std::string& program, const std::string& profile, bool trace, bool impact) {
         const std::filesystem::path path(program);
         if (!path.is_absolute() || program.find('"')!=std::string::npos)
             throw std::runtime_error("expected absolute path to stik_stream.exe");
@@ -102,8 +102,10 @@ public:
         startup.StartupInfo.hStdOutput = writer.value;
         startup.StartupInfo.hStdError = errors.value;
         HANDLE handles[]{reader.value,writer.value,errors.value};
-        auto line = L"\""+path.wstring()+L"\" "+std::wstring(profile.begin(),profile.end())+
-                    (trace ? L" --keyboard --incidents --pilot-view" : L" --keyboard --pilot-view");
+        auto line = L"\""+path.wstring()+L"\" "+std::wstring(profile.begin(),profile.end())+L" --keyboard";
+        if (impact) line += L" --impact";
+        if (trace) line += L" --incidents";
+        line += L" --pilot-view";
         SIZE_T size = 0;
         InitializeProcThreadAttributeList(nullptr,1,0,&size);
         std::vector<unsigned char> bytes(size);

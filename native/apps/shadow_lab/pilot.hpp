@@ -75,11 +75,13 @@ public:
         auto mode = option.substr(0,equal);
         const bool trace = mode.ends_with("-trace");
         if (trace) mode.remove_suffix(6);
+        const bool impact = mode.ends_with("-impact");
+        if (impact) mode.remove_suffix(7);
         std::string profile = mode=="--pilot-east" ? "--final-east" : mode=="--pilot-west" ? "--final-west" :
                               mode=="--pilot" ? "--soft" : "";
         if (process.active() || profile.empty() || equal==option.npos)
-            throw std::runtime_error("expected --pilot[-east|-west][-trace]=absolute-producer-path");
-        process.start(std::string(option.substr(equal+1)),profile,trace);
+            throw std::runtime_error("expected --pilot[-east|-west][-impact][-trace]=absolute-producer-path");
+        process.start(std::string(option.substr(equal+1)),profile,trace,impact);
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "

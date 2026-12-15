@@ -204,7 +204,8 @@ void Asset::validate(const Pose& p) const {
     for (float x : p.wheelAngle) check(std::isfinite(x), "invalid wheel angle");
     const auto& u = p.up;
     check(std::abs(u[0]*u[0] + u[1]*u[1] + u[2]*u[2] - 1) < 1e-5f, "invalid model up");
-    for (float x : p.compression) check(x >= 0 && x <= .12f, "invalid compression");
+    for (float x : p.compression)
+        check(x >= 0 && x <= (p.impact ? .358f : .12f), "invalid compression");
     for (unsigned i = 0; i < 4; ++i)
         check(std::abs(p.degrees[i]) <= data->limits[i], "surface beyond throw");
 }

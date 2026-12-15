@@ -72,7 +72,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double x = p.role>7 ? p.x : double(p.x)*view.heading;
         const double zWorld = p.role>7 ? p.z : double(p.z)*view.heading + view.travel;
         const double y = p.role>7 ? p.y : double(p.y) + view.lift;
-        if (fixture.landing.empty() && !view.altitude ? y <= 0 : !fixture.soft && y + view.altitude < -.01)
+        if (fixture.landing.empty() && !view.altitude ? y <= 0 :
+                !fixture.allowsGroundIntersection && y + view.altitude < -.01)
             throw std::runtime_error("incomplete Stik coverage");
         Point q{};
         if (fixture.shadows) {

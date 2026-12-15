@@ -6,9 +6,10 @@ using namespace shadows::lab;
 using namespace std::chrono_literals;
 
 int main(int argc,char** argv) try {
-    if (argc!=2) return 2;
+    const bool impact = argc==3 && std::string_view(argv[2])=="--impact";
+    if (argc!=2 && !impact) return 2;
     Pilot pilot;
-    pilot.start(std::string("--pilot=")+argv[1]);
+    pilot.start(std::string(impact ? "--pilot-east-impact=" : "--pilot=")+argv[1]);
     std::string input;
     auto receive = [&](int timeout) {
         char bytes[8192];
@@ -23,7 +24,31 @@ int main(int argc,char** argv) try {
         if (n>0) input.append(bytes,n);
         return n>0;
     };
-    if (!receive(3000) || !input.starts_with("STIKS1 0 ")) throw std::runtime_error("missing initial pose");
+    if (!receive(3000) || !input.starts_with(impact ? "STIKW1 0 " : "STIKS1 0 "))
+        throw std::runtime_error("missing initial pose");
+    if (impact) {
+        pilot.arm();
+        pilot.key(Pilot::Start,true);
+        pilot.key(Pilot::Up,true);
+        auto awaitLine = [&](std::string_view header) {
+            const auto deadline = std::chrono::steady_clock::now()+5s;
+            while (std::chrono::steady_clock::now()<deadline) {
+                pilot.pollWindow();
+                receive(10);
+                const auto found = input.find(header);
+                if (found!=input.npos && input.find('\n',found)!=input.npos) return;
+            }
+            throw std::runtime_error("missing pilot impact or recovery");
+        };
+        awaitLine("\nSTIKX3 3 1 1 ");
+        pilot.key(Pilot::Reset,true);
+        awaitLine("\nSTIKW1 4 2 1 ");
+        pilot.key(Pilot::Quit,true);
+        while (receive(500)) {}
+        pilot.finish();
+        std::cout << "PASS keyboard flight through wreck transfer and reset\n";
+        return 0;
+    }
     pilot.key(Pilot::Start,true);
     if (receive(60)) throw std::runtime_error("active before first image");
     pilot.arm();

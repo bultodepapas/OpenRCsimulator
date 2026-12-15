@@ -22,7 +22,7 @@ struct Fixture {
     bool shadows = true; // Session setting, independent of the accepted flight.
     bool receive = false; // Score the aircraft as an opaque receiver.
     std::uint32_t fieldStart = 0; // First static index in the combined trial, zero for aircraft only.
-    bool soft = false; // The physical hull can sink into the plane before a terminal hold.
+    bool allowsGroundIntersection = false; // Soft contact or a detected impact at the end of a step.
     bool withdrawn = false; // Terminal notice. Only the runway remains visible.
     std::vector<Endpoint> landing;
     std::string digest;
