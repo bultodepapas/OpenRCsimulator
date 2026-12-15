@@ -37,6 +37,7 @@ While 1a is open, continue independent Stik and procedural tests. Defer fleet co
 
 | Evidence | Engineering consequence |
 | --- | --- |
+| [Direct shelter timing](work-packages.md#direct-shelter-timing-for-02) checks every final image in separate processes. Vulkan presentation dominated the virtual display trial. | Use a private image for offscreen cost and keep FIFO waits in the windowed result. These short runs cannot predict flight performance. |
 | [CPU suite](../../../native/README.md#cpu-test-coverage) and [producer comparison](../../../research/one-engine/stik/README.md#clocked-terminal-input) | Require both history footers and match command keys to endpoints and submissions. A strike can change the roster at the same tick. |
 | [Apron split](../../../native/README.md#stik-split-control) preserves the actor at three fixed fades and recovers a failed 1 m fit. | This establishes ownership on a common grid. Separate cascade and sector tests leave moving coverage unproven. |
 | [Nose tire](../../../native/README.md#nose-tire-edge-check) and [runway projection](../../../native/README.md#runway-projection) | The hard-map test passes by reproducing a known gap. CPU refinement still leaves ambiguous samples. The GPU projection handles one flat receiver at pixel centres. Q03 stays open. |
