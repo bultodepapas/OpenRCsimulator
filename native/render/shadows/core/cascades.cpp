@@ -51,6 +51,23 @@ bool partition(Cascades& out, const Lens& lens, double farPlane, double lambda) 
     return true;
 }
 
+void place(Slice& slice, Axes axes, Support support) {
+    const Point world=slice.centre;
+    auto snap=[&](Point axis) {
+        const double cell=dot(world,axis)/slice.pitch;
+        require(std::abs(cell)<0x1p51,"unrepresentable absolute centre");
+        return std::round(cell)*slice.pitch;
+    };
+    slice.centreU=snap(axes.u);
+    slice.centreV=snap(axes.v);
+    for (auto p : slice.receivers) {
+        const double extent=std::max(std::abs(dot(p,axes.u)-slice.centreU),
+                                     std::abs(dot(p,axes.v)-slice.centreV));
+        require((extent+support.extraMetres)/slice.pitch+support.reachTexels+support.reserveTexels
+                <= .5*support.pixels,"insufficient receiver border");
+    }
+}
+
 void fit_slice(Slice& slice, const Lens& lens, const Camera& camera, Axes axes,
                Support support, double casterMin, double casterMax) {
     const double n=slice.expandedBegin, f=slice.expandedEnd;
@@ -87,25 +104,13 @@ void fit_slice(Slice& slice, const Lens& lens, const Camera& camera, Axes axes,
     // change of floating origin move a world-space texel.
     slice.pitch=std::nextafter(float(pitch),std::numeric_limits<float>::infinity());
     require(std::isfinite(slice.pitch),"pitch overflow");
-    const Point world=absolute(centre);
-    auto snap=[&](Point axis) {
-        const double cell=dot(world,axis)/slice.pitch;
-        require(std::abs(cell)<0x1p51,"unrepresentable absolute centre");
-        return std::round(cell)*slice.pitch;
-    };
-    slice.centreU=snap(axes.u);
-    slice.centreV=snap(axes.v);
+    slice.centre=absolute(centre);
+    place(slice,axes,support);
     const double margin=std::max(.001,(high-low)*1e-5);
     slice.z0=low-margin;
     slice.z1=high+margin;
     require(std::isfinite(slice.z1-slice.z0) && slice.z0<low && slice.z1>high &&
             float((high-slice.z0)/(slice.z1-slice.z0))<1.f,"unsafe depth interval");
-    for (auto p : slice.receivers) {
-        const double extent=std::max(std::abs(dot(p,axes.u)-slice.centreU),
-                                     std::abs(dot(p,axes.v)-slice.centreV));
-        require((extent+support.extraMetres)/slice.pitch+support.reachTexels+support.reserveTexels
-                <= .5*support.pixels,"insufficient receiver border");
-    }
 }
 } // namespace
 
@@ -194,6 +199,43 @@ PackedLayer pack(const Cascades& fit, unsigned layer, Point origin,
         checkAxis(p,result.u,fit.light.u,slice.centreU);
         checkAxis(p,result.v,fit.light.v,slice.centreV);
     }
+    return result;
+}
+
+PreparedCascades CascadeTracker::prepare(const Lens& lens, const Camera& camera, Point toSource,
+        const Request& request, std::span<const Point> casterBounds, Point renderOrigin,
+        FitFrame frame, double shrinkDelay) {
+    const auto [current,sequence,seconds]=frame;
+    require(sequence>last.sequence, "stale cascade request");
+    require(current.view && current.source && current.basis, "missing cascade epoch");
+    require(seconds>=0 && std::isfinite(seconds) && shrinkDelay>=0 && std::isfinite(shrinkDelay),
+            "invalid zoom clock");
+    const bool sameView = current==last.epoch && renderOrigin.x==origin.x && renderOrigin.y==origin.y &&
+        renderOrigin.z==origin.z && orthographic==lens.orthographic && support==request.support;
+    require(!sameView || seconds>=last.seconds, "rewound zoom clock without a cut");
+
+    PreparedCascades result{frame,fit(lens,camera,toSource,request,casterBounds),{}};
+    auto& layers=result.layers;
+    auto next=scales;
+    for (unsigned i=0; i<layers.count; ++i) {
+        auto& slice=layers.slices[i];
+        auto& scale=next[i];
+        if (sameView && count==layers.count && slice.pitch<scale.pitch) {
+            if (scale.smallerSince<0) scale.smallerSince=seconds;
+            if (seconds-scale.smallerSince<shrinkDelay) {
+                slice.pitch=scale.pitch;
+                place(slice,layers.light,layers.support);
+            } else scale={slice.pitch};
+        } else scale={slice.pitch};
+        result.upload[i]=pack(layers,i,renderOrigin,casterBounds);
+    }
+    // A failed layer must not partially advance the next frame's policy.
+    scales=next;
+    last=frame;
+    origin=renderOrigin;
+    support=request.support;
+    orthographic=lens.orthographic;
+    count=layers.count;
     return result;
 }
 
