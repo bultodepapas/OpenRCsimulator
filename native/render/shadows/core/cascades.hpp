@@ -15,6 +15,7 @@ struct Camera {
 struct Support {
     unsigned pixels;
     double extraMetres, reachTexels, reserveTexels;
+    bool operator==(const Support&) const = default;
 };
 struct Request {
     unsigned layers;
@@ -25,6 +26,7 @@ struct Axes { Point u, v, w; };
 struct Slice {
     double begin, end, expandedBegin, expandedEnd;
     double radius, pitch, centreU, centreV, z0, z1;
+    Point centre; // Current absolute receiver centre, before snapping.
     std::array<Point,8> receivers;
 };
 struct Cascades {
@@ -48,4 +50,38 @@ Axes celestial(Point toSource);
 Cascades fit(const Lens& lens, const Camera& camera, Point toSource,
              const Request& request, std::span<const Point> casterBounds);
 Choice select(const Cascades& fit, double positiveCameraDepth);
+
+// One tracker per view and source. Change view on a cut, source on a
+// replacement and basis on a discontinuity. Continuous rotation still refits.
+struct FitEpoch {
+    std::uint64_t view, source, basis;
+    bool operator==(const FitEpoch&) const = default;
+};
+struct FitFrame {
+    FitEpoch epoch;
+    std::uint64_t sequence; // Increases across holds and cuts for this tracker.
+    double seconds;
+    bool operator==(const FitFrame&) const = default;
+};
+struct PreparedCascades {
+    FitFrame frame;
+    Cascades layers;
+    std::array<PackedLayer,Cascades::capacity> upload;
+};
+class CascadeTracker {
+    struct Scale { double pitch{}, smallerSince = -1; };
+    std::array<Scale,Cascades::capacity> scales{};
+    FitFrame last{};
+    Support support{};
+    Point origin{};
+    unsigned count{};
+    bool orthographic{};
+public:
+    // Only pitch can survive a frame. Never reuse centres, depth or contents.
+    // The owner serializes calls and verifies the returned frame at submission.
+    // Times are accepted presentation seconds, independent of render cadence.
+    PreparedCascades prepare(const Lens&, const Camera&, Point toSource, const Request&,
+                             std::span<const Point> casterBounds, Point renderOrigin,
+                             FitFrame frame, double shrinkDelay);
+};
 } // namespace shadows::core

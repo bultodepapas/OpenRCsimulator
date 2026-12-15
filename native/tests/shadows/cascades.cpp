@@ -108,6 +108,90 @@ void motion() {
     check(std::abs(s.radius-radius)<1e-12 && s.pitch<pitch,"symmetric minimum sphere");
 }
 
+void zoomHistory() {
+    constexpr FitEpoch initial{1,1,1};
+    constexpr Lens narrow{-.26,.27,-.15,.15,1,200,false};
+    const auto wide=fit(perspective,camera,overhead,request,bounds);
+    const auto tight=fit(narrow,camera,overhead,request,bounds);
+    CascadeTracker tracker;
+    std::uint64_t sequence=0;
+    auto frame=[&](Lens lens, double time, FitEpoch key=FitEpoch{1,1,1}, Point origin=Point{}) {
+        const FitFrame stamp{key,++sequence,time};
+        auto result=tracker.prepare(lens,camera,overhead,request,bounds,origin,stamp,.25);
+        check(result.frame==stamp,"wrong fit identity");
+        return result;
+    };
+    auto sameSize=[](const PreparedCascades& frame, const Cascades& reference) {
+        check(frame.layers.count==reference.count,"changed count");
+        for (unsigned j=0; j<reference.count; ++j)
+            check(frame.layers.slices[j].pitch==reference.slices[j].pitch,"wrong zoom scale");
+    };
+    sameSize(frame(perspective,0),wide);
+    sameSize(frame(narrow,.125),wide);
+    // The held frame cannot accumulate a frame-count-based delay.
+    for (int i=0; i<20; ++i) sameSize(frame(narrow,.125),wide);
+    reject([&]{ frame(narrow,.0625); });
+    reject([&]{ frame(narrow,.25,{2,1,1},{1e20,0,0}); });
+    sameSize(frame(narrow,.25),wide);
+    sameSize(frame(narrow,.375),tight);
+    sameSize(frame(perspective,.375),wide);
+    // Returning to the enclosing size cancels an earlier shrink request.
+    sameSize(frame(narrow,.5),wide);
+    sameSize(frame(perspective,.625),wide);
+    sameSize(frame(narrow,.75),wide);
+    for (FitEpoch key : {FitEpoch{2,1,1},FitEpoch{1,2,1},FitEpoch{1,1,2}}) {
+        sameSize(frame(narrow,0,key),tight);
+        sameSize(frame(perspective,1),wide);
+    }
+    sameSize(frame(narrow,1,initial,{1,0,0}),tight);
+    sameSize(frame(perspective,1),wide);
+    auto ortho=narrow;
+    ortho.orthographic=true;
+    sameSize(frame(ortho,1),fit(ortho,camera,overhead,request,bounds));
+    reject([&]{ frame(narrow,1,{1,1,0}); });
+    reject([&]{ frame(narrow,std::numeric_limits<double>::infinity()); });
+    reject([&]{ tracker.prepare(narrow,camera,overhead,request,bounds,{},{initial,++sequence,1},-1); });
+
+    // Same time, different camera edits. Late work cannot undo the current fit
+    // or restart the shrink delay, even when it carries an older cut.
+    const auto before=frame(perspective,2);
+    const auto after=frame(narrow,2);
+    for (auto stale : {before.frame,after.frame,FitFrame{{9,9,9},before.frame.sequence,3}})
+        reject([&]{ tracker.prepare(perspective,camera,overhead,request,bounds,{},stale,.25); });
+    sameSize(frame(narrow,2.25),tight);
+
+    // Vary camera pitch, position and source continuously while zoomed in.
+    // Both slices must cover all overlap corners with the current addresses.
+    for (unsigned hz : {30u,60u,120u,144u}) {
+        CascadeTracker moving;
+        moving.prepare(perspective,camera,overhead,request,bounds,{},{initial,1,0},.25);
+        for (unsigned i=0; i<=hz; ++i) {
+            const double t=double(i)/hz;
+            const double s=std::sin(t), c=std::cos(t);
+            const Camera eye{{t*8,t*3,-t},{1,0,0},{0,c,s},{0,s,-c}};
+            const Point source{s,1,c};
+            const auto current=moving.prepare(narrow,eye,source,request,bounds,{},{initial,i+2,t},.25);
+            sameSize(current,t<.25 ? wide : tight);
+            const auto fresh=fit(narrow,eye,source,request,bounds);
+            for (unsigned k=0; k<fresh.count; ++k) {
+                const auto& slice=current.layers.slices[k];
+                const auto& exact=fresh.slices[k];
+                const auto& rows=current.upload[k];
+                check(slice.z0==exact.z0 && slice.z1==exact.z1 && rows.z==pack(fresh,k,{},bounds).z,
+                      "stale depth after source or eye motion");
+                for (const auto p : exact.receivers) {
+                    for (const auto& axis : {rows.u,rows.v}) {
+                        const auto address=(float(p.x)*axis[0]+float(p.y)*axis[1]+float(p.z)*axis[2]+axis[3])*1024;
+                        const double reach=3+.2/slice.pitch;
+                        check(std::floor(address-reach)>=0 && std::floor(address+reach)<1024,
+                              "moving filter outside layer");
+                    }
+                }
+            }
+        }
+    }
+}
+
 void failures() {
     reject([]{ celestial({}); });
     reject([]{ celestial({0,-1,0}); });
@@ -130,6 +214,7 @@ int main() {
     try {
         splits();
         motion();
+        zoomHistory();
         failures();
         std::cout << "PASS cascade fit, overlap, packed borders and depth\n";
     } catch (const std::exception& e) {

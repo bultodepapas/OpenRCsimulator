@@ -100,7 +100,7 @@ The [capacity and stall checks](../../../native/tests/shadows/incidents.py) fill
 
 ### Replay a clocked trace
 
-Preserve the executable digest before the trial. Run the [verifier](../../../native/tests/shadows/replay_trace.py) only after a successful producer exit. Keep stdout on a pipe under the live protocol. This Linux example uses the producer from [the CPU build](../../../native/README.md#cpu-test-coverage).
+Preserve the executable digest, build, installation and runtime dependency identities with the recording before the trial. The command stream does not authenticate those identities. Supplying a newly calculated digest at replay time cannot establish which binary produced a recording. Run the [verifier](../../../native/tests/shadows/replay_trace.py) only after a successful producer exit. Keep stdout on a pipe under the live protocol. This Linux example uses the producer from [the CPU build](../../../native/README.md#cpu-test-coverage).
 
 ```bash
 set -eo pipefail
